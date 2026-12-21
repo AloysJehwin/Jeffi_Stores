@@ -31,6 +31,7 @@ vi.mock('@controller/lib/outreach/agent/runtime', () => ({ onCallEnded: h.onCall
 vi.mock('@controller/lib/outreach/session', () => ({ readVoiceSettings: h.readVoiceSettings, loadCallContext: vi.fn() }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.getProgramState, WINDOW_MIN: '09:30', WINDOW_MAX: '20:30' }))
 vi.mock('@/lib/shared/s3', () => ({ presignPlatformObjectGet: h.presign }))
+vi.mock('@controller/lib/team-whatsapp/timeline', () => import('./team-timeline-stub'))
 
 import { handleCallEvent, normalizeTurns, recordingUrl, getCallDetail } from '@controller/lib/outreach/call-events'
 

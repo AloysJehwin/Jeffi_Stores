@@ -6,7 +6,7 @@ import type { SupportPrincipal } from './access'
 
 export interface SupportAuditEntry {
   action: string
-  entityType: 'owner_support_conversation' | 'owner_support_canned_reply' | 'tenant'
+  entityType: 'owner_support_conversation' | 'owner_support_canned_reply' | 'tenant' | 'team_wa_conversation'
   entityId: string
   summary: string
   diff?: Record<string, { from: unknown; to: unknown }> | null

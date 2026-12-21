@@ -1,3 +1,4 @@
+import { CONTROLLER_ROLES, ROLE_LABELS } from '@/lib/controller-auth/roles'
 import { forOps, serviceFields, TOOL_FIELDS } from './ops'
 import { needContact, type NodeSpec, type OperationSpec } from './types'
 
@@ -58,7 +59,12 @@ const OPERATIONS: OperationSpec[] = [
     value: 'hand_off',
     label: 'Hand to a person',
     description: 'Stops automation for this contact and flags them for the team, with the reason. For when they ask for a person or the matter is beyond the automation. Nothing is sent to them after this until the team resumes.',
-    outputs: [{ key: 'reason', help: 'The reason that was given.' }],
+    outputs: [
+      { key: 'reason', help: 'The reason that was given.' },
+      { key: 'teamChat', help: 'With "Open a Team WhatsApp chat": the chat opened for the team, its id and url.', type: 'object' },
+      { key: 'teamChatError', help: 'Why no chat was opened: no_team_number (bind one in Providers → Numbers), no_phone or team_chat_failed.' },
+      { key: 'teamChatHint', help: 'With no_team_number: where to bind the number (/providers/numbers#team).' },
+    ],
   },
   {
     value: 'opt_out',
@@ -164,6 +170,31 @@ export const CONTACT_NODES: Record<string, NodeSpec> = needContact({
         ],
       },
       { key: 'reason', label: 'Reason', kind: 'text', required: true, displayOptions: forOps(['hand_off']), help: 'Why the team should take over.' },
+      {
+        key: 'teamChat',
+        label: 'Open a Team WhatsApp chat',
+        kind: 'boolean',
+        default: false,
+        displayOptions: forOps(['hand_off']),
+        help: 'Opens their chat in Support → Team WhatsApp for the team below. Nothing is sent to them. Needs a Team WhatsApp number bound in Providers → Numbers; without one the hand-off still happens and the output says no_team_number.',
+      },
+      {
+        key: 'teamRole',
+        label: 'Team',
+        kind: 'select',
+        displayOptions: { show: { operation: ['hand_off'], teamChat: [true] } },
+        help: 'The team the chat is assigned to. Empty: unassigned, or the member’s team.',
+        options: CONTROLLER_ROLES.map(r => ({ value: r, label: ROLE_LABELS[r] })),
+      },
+      {
+        key: 'teamMember',
+        label: 'Member',
+        kind: 'select',
+        loadOptions: 'team_members',
+        dependsOn: ['teamRole'],
+        displayOptions: { show: { operation: ['hand_off'], teamChat: [true] } },
+        help: 'Optional: one person on that team.',
+      },
       { key: 'listId', label: 'List', kind: 'list', required: true, displayOptions: forOps(['add_to_list']) },
       ...TOOL_FIELDS,
     ],

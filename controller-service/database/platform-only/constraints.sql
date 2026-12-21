@@ -98,3 +98,10 @@ ALTER TABLE ONLY public.ctl_team_meetings ADD CONSTRAINT ctl_team_meetings_range
 ALTER TABLE ONLY public.ctl_team_meeting_attendees ADD CONSTRAINT ctl_team_meeting_attendees_pkey PRIMARY KEY (meeting_id, email);
 ALTER TABLE ONLY public.ctl_team_google_accounts ADD CONSTRAINT ctl_team_google_accounts_pkey PRIMARY KEY (admin_id);
 ALTER TABLE ONLY public.outreach_place_searches ADD CONSTRAINT outreach_place_searches_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_phone_key UNIQUE (phone);
+ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_status_check CHECK ((status = ANY (ARRAY['open'::text, 'pending'::text, 'resolved'::text])));
+ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_direction_check CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text])));
+ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_kind_check CHECK ((kind = ANY (ARRAY['text'::text, 'media'::text, 'template'::text, 'note'::text, 'system'::text, 'call'::text])));
+ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_sender_kind_check CHECK ((sender_kind = ANY (ARRAY['customer'::text, 'team'::text, 'workflow'::text, 'ai'::text, 'system'::text])));

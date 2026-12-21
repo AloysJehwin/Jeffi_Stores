@@ -82,6 +82,12 @@ async function handleChange(wabaId: string, { field, value }: CloudWebhookChange
         console.error(`[meta-whatsapp] ${field}: no store for number ${phoneNumberId ?? wabaId}`)
         return
       }
+      // The platform team's own number: messages go to the Team WhatsApp inbox only; echoes, history and app sync
+      // belong to a store inbox, so they stop here.
+      if (sender.audience === 'team') {
+        if (field === 'messages') await onTeamMessages(value)
+        return
+      }
       const ran = await inTenant(sender.tenantId, () => (field === 'messages' ? onMessages(value, sender) : field === 'smb_message_echoes' ? onEchoes(value) : field === 'history' ? onHistory(value, sender) : onStateSync(value, sender)))
       if (!ran) console.error(`[meta-whatsapp] ${field}: store ${sender.tenantId} not found`)
       return
@@ -144,6 +150,24 @@ async function onMessages(value: Value, sender: MetaSender): Promise<void> {
       if (r) await onInboxMessage(r.session, r.message, { repliedToSid, phone: from, provider: 'meta' })
     } catch (err) {
       console.error('[meta-whatsapp] message failed', err instanceof Error ? err.message : err)
+    }
+  }
+}
+
+async function onTeamMessages(value: Value): Promise<void> {
+  for (const st of value.statuses ?? []) {
+    const error = st.errors?.[0] ? cloudErrorText(st.errors[0]) : null
+    await applyDeliveryStatus({ providerSid: st.id, status: st.status, provider: 'meta', error })
+  }
+  if (!value.messages?.length) return
+  const { handleTeamWhatsApp } = await import('@controller/lib/team-whatsapp/inbound')
+  for (const m of value.messages) {
+    if (m.type === 'reaction' || m.type === 'edit' || m.type === 'revoke' || SKIP_TYPES.has(m.type)) continue
+    try {
+      const profileName = value.contacts?.find(c => c.wa_id === m.from)?.profile?.name ?? null
+      await handleTeamWhatsApp({ provider: 'meta', providerSid: m.id, from: `+${digits(m.from)}`, text: cloudMessageText(m), profileName, media: mediaOf(m) })
+    } catch (err) {
+      console.error('[meta-whatsapp] team message failed', err instanceof Error ? err.message : err)
     }
   }
 }

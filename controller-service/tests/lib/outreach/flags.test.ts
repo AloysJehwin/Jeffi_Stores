@@ -7,6 +7,7 @@ vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: h.recordEvent }
 vi.mock('@controller/lib/outreach/workflows/nodes/voice', () => ({ callPlace: {} }))
 vi.mock('@controller/lib/outreach/workflows/nodes/inbound', () => ({ callAnswer: {} }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ actorOf: (ctx: any) => `workflow:${ctx.workflow.id}`, errText: (e: any) => String(e?.message || 'error') }))
+vi.mock('@controller/lib/team-whatsapp/timeline', () => import('./team-timeline-stub'))
 
 import { OUTREACH_FLAGS } from '@/lib/filters/entities/outreach-contacts-flags'
 import { saveCallFlags } from '@controller/lib/outreach/call-flags'

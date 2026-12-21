@@ -12,6 +12,8 @@ import { slotsOf, templateSlots } from '@controller/lib/outreach/workflows/templ
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
 import { getLibraryTemplate, messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { outreachPool } from '@controller/lib/outreach/db'
+import { listMembers } from '@controller/lib/team-whatsapp/store'
+import { isControllerRole, ROLE_LABELS } from '@/lib/controller-auth/roles'
 import { failure } from '../_shared'
 import { resilientFetch } from '@jeffi/resilience'
 import { NON_UTILITY_WA_SLUGS } from '@jeffi/api-contracts/src/wa-utility'
@@ -127,6 +129,12 @@ export async function GET(req: NextRequest) {
       const [rows, active] = await Promise.all([libraryTemplates('whatsapp'), activeWhatsAppProvider()])
       const picks = pickTemplates(rows.filter(utility), t => approvedOnProvider(t, active))
       return NextResponse.json({ options: picks.map(t => ({ value: t.slug, label: t.name, ...(t.approved ? {} : { description: 'Not approved yet' }) })) })
+    }
+    // The hand-off's "Member": active controller members, of the chosen team when one is.
+    if (load === 'team_members') {
+      const role = req.nextUrl.searchParams.get('teamRole')
+      const members = await listMembers(isControllerRole(role) ? role : null)
+      return NextResponse.json({ options: members.map(m => ({ value: m.id, label: m.name, hint: ROLE_LABELS[m.role] })) })
     }
     if (load === 'wa_template_params' || load === 'sms_template_params') {
       const slug = String(req.nextUrl.searchParams.get('template') ?? '').trim()

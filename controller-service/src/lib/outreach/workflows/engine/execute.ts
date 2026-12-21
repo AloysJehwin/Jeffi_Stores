@@ -10,6 +10,7 @@ import type { OutreachContact } from '../../types'
 import type { NodeSpec } from '../node-manifest'
 import { isAgentNode } from '../library/hooks'
 import { executorOf } from '../library/registry'
+import { takeoverHold } from '../nodes/apps-shared'
 import { NIL_UUID } from '../nodes/shared'
 import { withNodeSignal, type NodeContext } from '../nodes/types'
 import { currentRunLog } from '../run-log'
@@ -25,6 +26,8 @@ const BUSY_RETRY_MIN = 5
 /** Every channel node goes through here first: who may be contacted, and when. Null lets the node run. */
 async function gate(contact: OutreachContact): Promise<NodeResult | null> {
   if (contact.opted_out_at || contact.status === 'opted_out' || contact.status === 'suppressed' || (await recipientRefusal(contact.phone))) return { kind: 'end', outcome: 'opted_out' }
+  const held = await takeoverHold(contact)
+  if (held) return held
   if (contact.handoff_at) return { kind: 'end', outcome: 'handed_off' }
   const state = await getProgramState(settingsProgram(contact)).catch(() => null)
   if (!mayReach(state, contact.phone)) return { kind: 'delay', until: new Date(Date.now() + DISABLED_RETRY_MIN * 60_000).toISOString(), blocked: true, reason: 'program_disabled' }

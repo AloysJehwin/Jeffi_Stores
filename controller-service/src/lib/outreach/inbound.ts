@@ -6,7 +6,7 @@ import { findActiveByPhone } from './contacts'
 import { normalizePhone } from './phone'
 import { PROGRAM_OF } from './agent/types'
 import { InvalidTransitionError, transition } from './state'
-import { captureMode, recordInbound, sendOutreachText, waAudience } from './whatsapp'
+import { captureMode, isLead, recordInbound, sendOutreachText, waAudience } from './whatsapp'
 import { runAgentTurn } from './agent/runtime'
 import { OPT_OUT_CONFIRMATION } from './agent/wa-lines'
 import type { OutreachBrief } from './build'
@@ -73,6 +73,8 @@ export interface OutreachInbound {
   /** The tapped reply button's id (b1..b3 on a Buttons node), when the message is a button tap. */
   buttonId?: string | null
   receivedAt?: Date
+  /** The number it came in on, when not the contact's usual one: 'team' (the Team WhatsApp inbox marks its own reads). */
+  audience?: 'team'
 }
 
 export type InboundResult =
@@ -174,7 +176,7 @@ async function startMessageWorkflows(contact: OutreachContact, m: OutreachInboun
 export async function handleOutreachInbound(contact: OutreachContact, m: OutreachInbound, opts: { workflowOnly?: boolean } = {}): Promise<InboundResult> {
   const stored = await recordInbound(contact, { text: m.text, providerMessageId: m.providerMessageId, receivedAt: m.receivedAt, hasMedia: m.hasMedia })
   if (!stored) return { action: 'duplicate' }
-  if (m.providerMessageId && !captureMode()) void markWhatsAppRead(m.providerMessageId, waAudience(contact))
+  if (m.providerMessageId && !captureMode() && m.audience !== 'team') void markWhatsAppRead(m.providerMessageId, waAudience(contact))
   const lang = replyLanguage(contact, m.text)
   if (isOptOut(m.text)) return { action: 'opted_out', confirmed: await optOut(contact, lang, { via: 'keyword', text: m.text }) }
   const resumed = await resumeWorkflows(contact, m, stored.messageId)
@@ -182,9 +184,20 @@ export async function handleOutreachInbound(contact: OutreachContact, m: Outreac
   if ((await startMessageWorkflows(contact, m, stored.messageId)) > 0) return { action: 'workflow', resumed: 0 }
   // Reached only because a workflow waited for it, and it no longer does: nothing for the legacy agent.
   if (opts.workflowOnly) return { action: 'no_reply', tools: [] }
+  // A team member has the lead (Team WhatsApp): the AI does not answer.
+  if (await teamHasLead(contact)) return { action: 'paused', tools: [] }
   const r = await runAgentTurn({ contact, channel: 'whatsapp', trigger: { kind: 'inbound', messageId: stored.messageId }, language: lang })
   if (r.action === 'opted_out') return { action: 'opted_out', confirmed: r.confirmed ?? false }
   return { action: r.action, ...(r.reply ? { reply: r.reply } : {}), tools: r.tools }
+}
+
+async function teamHasLead(contact: OutreachContact): Promise<boolean> {
+  if (!isLead(contact)) return false
+  try {
+    return await (await import('@controller/lib/team-whatsapp/timeline')).takenOver(contact.phone)
+  } catch {
+    return false
+  }
 }
 
 /** Status opted_out, the number on the suppression list, and one confirmation. False when it was already done. */

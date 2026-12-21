@@ -28,6 +28,8 @@ export async function saveCallFlags(callId: string, flags: Flags, actor: string 
     )
     const contactId = r.rows[0]?.contact_id
     if (contactId) await recordEvent(contactId, 'call_flagged', { callId, actor, data: flags })
+    // The call's Team WhatsApp timeline entry carries the flags too.
+    if (contactId) await import('@controller/lib/team-whatsapp/timeline').then(m => m.recordCallEntry(callId)).catch(() => {})
   } catch (e) {
     console.warn(`[outreach] flags of call ${callId} not saved:`, (e as Error)?.message)
   }

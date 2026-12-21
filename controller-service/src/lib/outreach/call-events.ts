@@ -214,6 +214,8 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
     },
   })
   const redialed = await settleContact(call, type, redial, now)
+  // A lead's call on their Team WhatsApp timeline (refreshed when its flags land); never an error here.
+  void import('@controller/lib/team-whatsapp/timeline').then(m => m.recordCallEntry(callId)).catch(() => {})
   // A language ring-back continues the same conversation, so nothing follows up yet.
   if (!redialed) {
     try {

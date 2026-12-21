@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "830785b2ab70c2affb4f03312887d4972eb822bbec7fe9187bac03dcf81c08b0",
+ "manifestHash": "1b5eeee9dfefab5dbaa70660ad0997a1f4782f7d11d91219a9a4a76c33ba789f",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -46494,7 +46494,9 @@
        "customer",
        "admin",
        "ecom",
-       "inbox"
+       "inbox",
+       "api",
+       "team"
       ],
       "default": "customer"
      }
@@ -46537,7 +46539,9 @@
        "customer",
        "admin",
        "ecom",
-       "inbox"
+       "inbox",
+       "api",
+       "team"
       ],
       "default": "customer"
      }
@@ -46710,7 +46714,9 @@
        "customer",
        "admin",
        "ecom",
-       "inbox"
+       "inbox",
+       "api",
+       "team"
       ],
       "default": "customer"
      }
@@ -64226,7 +64232,9 @@
        "customer",
        "admin",
        "ecom",
-       "inbox"
+       "inbox",
+       "api",
+       "team"
       ],
       "default": "customer"
      }
@@ -64272,7 +64280,9 @@
        "customer",
        "admin",
        "ecom",
-       "inbox"
+       "inbox",
+       "api",
+       "team"
       ],
       "default": "customer"
      }
@@ -64448,7 +64458,9 @@
        "customer",
        "admin",
        "ecom",
-       "inbox"
+       "inbox",
+       "api",
+       "team"
       ],
       "default": "customer"
      }
@@ -64559,7 +64571,9 @@
       "enum": [
        "customer",
        "admin",
-       "ecom"
+       "ecom",
+       "api",
+       "team"
       ]
      },
      "number": {
@@ -64612,7 +64626,9 @@
       "enum": [
        "customer",
        "admin",
-       "ecom"
+       "ecom",
+       "api",
+       "team"
       ]
      },
      "displayName": {
@@ -64656,7 +64672,9 @@
       "enum": [
        "customer",
        "admin",
-       "ecom"
+       "ecom",
+       "api",
+       "team"
       ]
      }
     }
@@ -64671,7 +64689,9 @@
     "enum": [
      "customer",
      "admin",
-     "ecom"
+     "ecom",
+     "api",
+     "team"
     ]
    },
    "bodySource": "zod",
@@ -71293,6 +71313,7 @@
    "pathParams": [],
    "query": [
     "load",
+    "teamRole",
     "template"
    ],
    "queryParams": [
@@ -71302,8 +71323,23 @@
       "type": "string",
       "enum": [
        "wa_templates",
+       "team_members",
        "wa_template_params",
        "sms_template_params"
+      ]
+     }
+    },
+    {
+     "name": "teamRole",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "administrator",
+       "manager",
+       "developer",
+       "finance",
+       "support",
+       "viewer"
       ]
      }
     },
@@ -72600,6 +72636,374 @@
    "noBody": true,
    "summary": "Send a failed reply again.",
    "command": "platform support-conversations-messages retry"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/team-whatsapp/conversations",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/team-whatsapp/conversations",
+   "gatewayPath": "/v1/platform/ecom/support/team-whatsapp/conversations",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/team-whatsapp/conversations/route.ts",
+   "pathParams": [],
+   "query": [
+    "cursor",
+    "q",
+    "view"
+   ],
+   "queryParams": [
+    {
+     "name": "cursor",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "view",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "mine",
+       "team",
+       "unassigned",
+       "open",
+       "pending",
+       "resolved",
+       "takenOver",
+       "automated",
+       "all"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "The Team WhatsApp inbox: one page of chats for a view (?view, ?q, ?cursor), plus every view's count.",
+   "command": "platform support-team-whatsapp-conversations list"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/team-whatsapp/conversations/{id}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/team-whatsapp/conversations/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/team-whatsapp/conversations/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/team-whatsapp/conversations/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "One chat and its contact pane (the outreach contact, last call, Showcase site). Reading marks nothing.",
+   "command": "platform support-team-whatsapp-conversations get"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/support/team-whatsapp/conversations/{id}",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/support/team-whatsapp/conversations/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/team-whatsapp/conversations/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/team-whatsapp/conversations/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "pending",
+       "resolved"
+      ]
+     },
+     "assigneeRole": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "administrator",
+         "manager",
+         "developer",
+         "finance",
+         "support",
+         "viewer"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "assigneeId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "read": {
+      "const": true,
+      "type": "boolean"
+     },
+     "takeover": {
+      "type": "boolean"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Status and assignment (manage); takeover (reply): true takes the lead over from the workflow, false hands it back; read: the member opened it (unread clears, WhatsApp gets the read receipt).",
+   "command": "platform support-team-whatsapp-conversations update"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/team-whatsapp/conversations/{id}/media",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/team-whatsapp/conversations/{id}/media",
+   "gatewayPath": "/v1/platform/ecom/support/team-whatsapp/conversations/{id}/media",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/team-whatsapp/conversations/[id]/media/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "required": [
+     "file"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "A file (multipart: file, caption?) from the Team WhatsApp number. Inside the 24-hour window only.",
+   "command": "platform support-team-whatsapp-conversations media"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/team-whatsapp/conversations/{id}/messages",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/team-whatsapp/conversations/{id}/messages",
+   "gatewayPath": "/v1/platform/ecom/support/team-whatsapp/conversations/{id}/messages",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/team-whatsapp/conversations/[id]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "before",
+    "limit"
+   ],
+   "queryParams": [
+    {
+     "name": "before",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "number",
+      "examples": [
+       ""
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "A page of the chat with its notes (?limit, ?before=<oldest held id>), oldest first. Reading marks nothing.",
+   "command": "platform support-team-whatsapp-conversations-messages list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/team-whatsapp/conversations/{id}/messages",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/team-whatsapp/conversations/{id}/messages",
+   "gatewayPath": "/v1/platform/ecom/support/team-whatsapp/conversations/{id}/messages",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/team-whatsapp/conversations/[id]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "text",
+       "note"
+      ],
+      "default": "text"
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A reply from the Team WhatsApp number (free text in the window, the support/reply template outside it) or a note.",
+   "command": "platform support-team-whatsapp-conversations-messages create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/team-whatsapp/conversations/{id}/messages/{messageId}/media",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/team-whatsapp/conversations/{id}/messages/{messageId}/media",
+   "gatewayPath": "/v1/platform/ecom/support/team-whatsapp/conversations/{id}/messages/{messageId}/media",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/team-whatsapp/conversations/[id]/messages/[messageId]/media/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "messageId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "A message's file, downloaded on demand (ours from the bucket, theirs through the team sender). Never a provider URL.",
+   "command": "platform support-team-whatsapp-conversations-messages media"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/team-whatsapp/members",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/team-whatsapp/members",
+   "gatewayPath": "/v1/platform/ecom/support/team-whatsapp/members",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/team-whatsapp/members/route.ts",
+   "pathParams": [],
+   "query": [
+    "role"
+   ],
+   "queryParams": [
+    {
+     "name": "role",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "administrator",
+       "manager",
+       "developer",
+       "finance",
+       "support",
+       "viewer"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Active controller members to assign a chat to (?role= one team).",
+   "command": "platform support-team-whatsapp members"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/team-whatsapp/status",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/team-whatsapp/status",
+   "gatewayPath": "/v1/platform/ecom/support/team-whatsapp/status",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/team-whatsapp/status/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Whether a Team WhatsApp number is bound (masked), for the Support tab and the hand-off option.",
+   "command": "platform support-team-whatsapp status"
   },
   {
    "id": "platform GET /api/admin/ecom/support/tenants",
