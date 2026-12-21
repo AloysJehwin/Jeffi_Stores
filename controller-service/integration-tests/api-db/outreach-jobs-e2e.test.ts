@@ -128,7 +128,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
       }
     }
     if (db) {
-      await db.query(`DELETE FROM customer_tasks WHERE user_id = $1`, [userId]).catch(() => {})
+      await db.query(`DELETE FROM tasks WHERE user_id = $1`, [userId]).catch(() => {})
       await db.query(`DELETE FROM customer_notes WHERE user_id = $1`, [userId]).catch(() => {})
       await db.query(`DELETE FROM order_items WHERE order_id = ANY($1::uuid[])`, [[order1.id, order2.id]]).catch(() => {})
       await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [[order1.id, order2.id]]).catch(() => {})
@@ -258,7 +258,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     expect((await cp.query(`SELECT summary FROM outreach_calls WHERE id = $1`, [call1])).rows[0].summary).toBe('review_link_sent')
 
     // a rating of 5 makes no staff task; every call is audited, and the review token never reaches the audit rows
-    expect((await db.query(`SELECT 1 FROM customer_tasks WHERE user_id = $1 AND source_ref_id = $2`, [userId, `rating:${order1.id}`])).rows).toHaveLength(0)
+    expect((await db.query(`SELECT 1 FROM tasks WHERE user_id = $1 AND source_ref_id = $2`, [userId, `rating:${order1.id}`])).rows).toHaveLength(0)
     const audit = await toolEvents(call1)
     expect(audit.map((e: any) => e.data.tool)).toEqual(['getJob', 'getOrder', 'recordRating', 'recordConsent', 'sendReviewLink', 'setOutcome'])
     expect(audit.every((e: any) => e.data.ok === true)).toBe(true)
@@ -294,7 +294,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     expect(rating.body.ok).toBe(true)
     expect((rating.body as any).data).toMatchObject({ recorded: true, rating: 2, lowRating: true, teamWillFollowUp: true })
 
-    const tasks = (await db.query(`SELECT * FROM customer_tasks WHERE user_id = $1 AND source_kind = 'outreach_agent'`, [userId])).rows
+    const tasks = (await db.query(`SELECT * FROM tasks WHERE user_id = $1 AND source_kind = 'outreach_agent'`, [userId])).rows
     expect(tasks).toHaveLength(1)
     expect(tasks[0]).toMatchObject({ source_ref_id: `rating:${order2.id}`, priority: 'high', status: 'pending', auto_created: true })
     expect(tasks[0].title).toContain(`#${order2.number}`)
@@ -307,7 +307,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     // the same rating again is recorded once
     const repeat = await tool(call2, 'recordRating', { rating: 2, comment: 'arrived broken' })
     expect((repeat.body as any).data).toMatchObject({ alreadyRecorded: true })
-    expect((await db.query(`SELECT 1 FROM customer_tasks WHERE user_id = $1 AND source_kind = 'outreach_agent'`, [userId])).rows).toHaveLength(1)
+    expect((await db.query(`SELECT 1 FROM tasks WHERE user_id = $1 AND source_kind = 'outreach_agent'`, [userId])).rows).toHaveLength(1)
 
     // an outcome the agent does not declare is refused and leaves the job open
     const bogus = await tool(call2, 'setOutcome', { outcome: 'bogus' })

@@ -303,8 +303,8 @@ export async function getDashboardInsights(
         (SELECT COUNT(*) FROM support_ai_actions WHERE kind = 'reply' AND status = 'pending' AND awaiting = 'admin') AS reply_approvals,
         (SELECT COUNT(*) FROM support_sessions WHERE created_at >= ${startExpr}) AS support_in_range,
         (SELECT AVG(EXTRACT(EPOCH FROM (closed_at - created_at)) / 3600) FROM support_sessions WHERE closed_at IS NOT NULL AND created_at >= ${startExpr}) AS support_hours,
-        (SELECT COUNT(*) FROM customer_tasks WHERE status IN ('pending', 'in_progress') AND due_date < CURRENT_DATE) AS overdue_tasks,
-        (SELECT COUNT(*) FROM customer_tasks WHERE status IN ('pending', 'in_progress')) AS open_tasks,
+        (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress') AND due_date < CURRENT_DATE) AS overdue_tasks,
+        (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress')) AS open_tasks,
         (SELECT COUNT(*) FROM business_rfqs WHERE status = 'pending') AS pending_rfqs,
         (SELECT COUNT(*) FROM users WHERE created_at >= ${startExpr} AND COALESCE(is_guest, false) = false) AS signups,
         (SELECT COUNT(*) FROM users WHERE ${prevWindow} AND COALESCE(is_guest, false) = false) AS signups_prev

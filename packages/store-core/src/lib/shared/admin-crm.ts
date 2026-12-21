@@ -198,7 +198,7 @@ export async function getCrmDashboardData(adminId: string) {
         COUNT(*) FILTER (WHERE ct.status IN ('pending', 'in_progress')) AS open_count,
         COUNT(*) FILTER (WHERE ct.status IN ('pending', 'in_progress') AND ct.due_date < CURRENT_DATE) AS overdue_count,
         COUNT(*) FILTER (WHERE ct.status IN ('pending', 'in_progress') AND ct.assigned_to = $1) AS mine_count
-      FROM customer_tasks ct
+      FROM tasks ct WHERE ct.user_id IS NOT NULL
     `,
       [adminId]
     ),

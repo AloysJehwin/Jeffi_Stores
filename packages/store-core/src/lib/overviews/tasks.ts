@@ -4,7 +4,7 @@ import type { Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { kpi, n, nn, periodSql, plural, snapshot, type OverviewKpi } from './ops-kpi'
 
-// Tasks strip over customer_tasks (the only task table). Open is pending or in progress;
+// Tasks strip over every issue in tasks. Open is pending or in progress (the legacy status the trigger keeps);
 // overdue is open with a due date before today in IST, as the tasks list defines it.
 
 const OPEN = `status IN ('pending', 'in_progress')`
@@ -59,10 +59,10 @@ export async function getTaskOverview(period: Period, scope?: FilterScope) {
     queryMany<Record<string, unknown>>(
       `SELECT p, SUM(created) AS created, SUM(completed) AS completed, AVG(hours) AS hours FROM (
          SELECT CASE WHEN ${ps.cur('created_at')} THEN 'cur' ELSE 'prev' END AS p, 1 AS created, 0 AS completed, NULL::float8 AS hours
-         FROM customer_tasks WHERE ${ps.span('created_at')}${flowScope.sql}
+         FROM tasks WHERE ${ps.span('created_at')}${flowScope.sql}
          UNION ALL
          SELECT CASE WHEN ${ps.cur('completed_at')} THEN 'cur' ELSE 'prev' END, 0, 1, EXTRACT(EPOCH FROM (completed_at - created_at)) / 3600
-         FROM customer_tasks WHERE status = 'completed' AND ${ps.span('completed_at')}${flowScope.sql}
+         FROM tasks WHERE status = 'completed' AND ${ps.span('completed_at')}${flowScope.sql}
        ) x GROUP BY p`,
       [...ps.params, ...flowScope.params]
     ),
@@ -72,7 +72,7 @@ export async function getTaskOverview(period: Period, scope?: FilterScope) {
               COUNT(*) FILTER (WHERE ${OPEN} AND due_date < ${TODAY} AND priority IN ('high', 'urgent')) AS overdue_urgent,
               COUNT(*) FILTER (WHERE ${OPEN} AND due_date = ${TODAY}) AS due_today,
               COUNT(*) FILTER (WHERE ${OPEN} AND assigned_to IS NULL) AS unassigned
-       FROM customer_tasks${snapScope.sql ? ` WHERE TRUE${snapScope.sql}` : ''}`,
+       FROM tasks${snapScope.sql ? ` WHERE TRUE${snapScope.sql}` : ''}`,
       ...(snapScope.params.length ? [snapScope.params] : [])
     ),
     queryMany<Record<string, unknown>>(
@@ -83,7 +83,7 @@ export async function getTaskOverview(period: Period, scope?: FilterScope) {
               COUNT(*) FILTER (WHERE ct.status = 'completed' AND ${ps.cur('ct.completed_at')}) AS completed,
               AVG(EXTRACT(EPOCH FROM (ct.completed_at - ct.created_at)) / 3600)
                 FILTER (WHERE ct.status = 'completed' AND ${ps.cur('ct.completed_at')}) AS hours
-       FROM customer_tasks ct
+       FROM tasks ct
        LEFT JOIN admins a ON a.id = ct.assigned_to
        LEFT JOIN users u ON u.id = a.user_id${ownerScope.sql ? `\n       WHERE TRUE${ownerScope.sql}` : ''}
        GROUP BY ct.assigned_to, u.first_name, u.last_name, u.email

@@ -35,7 +35,7 @@ export const TOOL_SCOPES: Record<string, string | 'owner'> = {
   propose_bulk_update_products: 'controls:write',
   propose_rollback_bulk_update: 'controls:write',
 
-  // Customers (tasks routes are gated on customers:*)
+  // Customers (a customer's own tasks are gated on customers:*; the store-wide task list on tasks:*)
   search_customers: 'customers:read',
   get_recent_customers: 'customers:read',
   get_customer: 'customers:read',
@@ -45,7 +45,7 @@ export const TOOL_SCOPES: Record<string, string | 'owner'> = {
   get_customer_health: 'customers:read',
   list_tag_definitions: 'customers:read',
   list_customers_by_tag: 'customers:read',
-  list_open_tasks: 'customers:read',
+  list_open_tasks: 'tasks:read',
   propose_add_customer_note: 'customers:write',
   propose_add_customer_tag: 'customers:write',
   propose_remove_customer_tag: 'customers:write',

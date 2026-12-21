@@ -29,6 +29,7 @@ interface PendingTask {
   due_date: string | null
   overdue: boolean
   customer_name: string | null
+  key: string | null
 }
 
 // Overdue first, then urgent to low, then soonest due.
@@ -38,8 +39,10 @@ async function getMyPendingTasks(adminId: string): Promise<PendingTask[]> {
     `SELECT ct.id::text, ct.title, ct.priority,
             ct.due_date::text,
             (ct.due_date IS NOT NULL AND ct.due_date < CURRENT_DATE) AS overdue,
-            NULLIF(TRIM(COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')), '') AS customer_name
-       FROM customer_tasks ct
+            NULLIF(TRIM(COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')), '') AS customer_name,
+            p.key || '-' || ct.number AS key
+       FROM tasks ct
+       LEFT JOIN task_projects p ON p.id = ct.project_id
        LEFT JOIN users u ON u.id = ct.user_id
       WHERE ct.assigned_to = $1::uuid
         AND ct.status IN ('pending', 'in_progress')

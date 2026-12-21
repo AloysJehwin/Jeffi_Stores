@@ -67,7 +67,7 @@ const ADMIN_NAME = `COALESCE(NULLIF(TRIM(COALESCE(u.first_name, '') || ' ' || CO
 // Lazy wrappers keep vi.mock('@/lib/shared/db') working.
 export const ADMIN_TEAM_SCOPE: TeamScope = {
   db: { query: (t, p) => query(t, p), queryOne: (t, p) => queryOne(t, p) as any, queryMany: (t, p) => queryMany(t, p) as any },
-  tables: { channels: 'team_channels', members: 'team_channel_members', messages: 'team_messages', meetings: 'team_meetings', attendees: 'team_meeting_attendees', google: 'team_google_accounts', tasks: 'team_tasks' },
+  tables: { channels: 'team_channels', members: 'team_channel_members', messages: 'team_messages', meetings: 'team_meetings', attendees: 'team_meeting_attendees', google: 'team_google_accounts', tasks: 'tasks' },
   users: {
     from: 'admins a JOIN users u ON u.id = a.user_id',
     join: (col, kind = 'INNER') => (kind === 'LEFT' ? `LEFT JOIN admins a ON a.id = ${col} LEFT JOIN users u ON u.id = a.user_id` : `JOIN admins a ON a.id = ${col} JOIN users u ON u.id = a.user_id`),
