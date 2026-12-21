@@ -50,7 +50,6 @@ interface Variant {
   unit?: string
   numeric_value?: number | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   variant_images?: ProductImage[]
   sub_variants?: SubVariant[]
 }
@@ -122,7 +121,6 @@ export interface PdpProduct extends RibbonFields {
     max_qty?: number | null
     qty_step?: number | null
   }>
-  sell_unit_id?: string | null
   // Identification & Compliance
   barcode?: string | null
   isbn?: string | null
@@ -368,7 +366,6 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     onSelectionChange: (variantId, subVariantId) =>
       setMediaSel(cur => (cur.variantId === variantId && cur.subVariantId === subVariantId ? cur : { variantId, subVariantId })),
     productUnits: product.product_units ?? [],
-    sellUnitId: product.sell_unit_id ?? null,
     launchDate: product.launch_date ?? null,
     discontinueDate: product.discontinue_date ?? null,
     stickyImage: primaryImage?.thumbnail_url || primaryImage?.image_url || null,

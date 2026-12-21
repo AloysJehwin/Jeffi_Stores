@@ -5,6 +5,10 @@ import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/i
 import { syncPerishableStock } from '@/lib/catalog/shelf'
 import { toSellingUnit, toBaseQuantity, serialCountForBaseQuantity, type SellingUnit } from '@/lib/catalog/selling-unit'
 import { buildShortfall, type Shortfall } from '@/lib/documents/invoice-line-items'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+
+// Rows of the selling-unit set in force for the line ($2 product, $3 variant, $4 sub-variant).
+const LINE_SET = unitScopeSql('pu', '$2', '$3', '$4')
 
 /**
  * Thrown when a sale can't be fulfilled from available stock (batches/serials/
@@ -185,11 +189,14 @@ const posNum = (v: unknown): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
+// 'unit' or blank names no unit of its own.
+const unitName = (u: string | null | undefined) => (u && u.trim() && u.trim().toLowerCase() !== 'unit' ? u.trim() : null)
+
 /**
  * Selling unit + base-piece quantity for a sold line. Order of precedence:
  *   1. order_items.base_quantity / sold_unit_factor (snapshotted at sale time)
- *   2. buy_unit, 3. sold_unit (both at the most specific grain defining them)
- *   4. variant/product default sell_unit_id (only with `defaultUnitFallback`)
+ *   2. buy_unit, 3. sold_unit (both looked up in the set in force for the line's grain)
+ *   4. that set's default unit (only with `defaultUnitFallback`)
  * One query regardless of which branch wins. Shared by the stock check and the
  * deduction so both see the same base quantity.
  */
@@ -202,33 +209,18 @@ export async function resolveLineUnit(
   const r = await client.query(
     `SELECT unit, factor::text AS factor, dimension,
             qty_step::text AS qty_step, min_qty::text AS min_qty, max_qty::text AS max_qty
-       FROM (
-         SELECT pu.*, 1 AS pri FROM product_units pu
-          WHERE $1::text IS NOT NULL AND pu.unit = $1 AND pu.product_id = $2
-            AND ( ($4::uuid IS NOT NULL AND pu.sub_variant_id = $4::uuid)
-                  OR (pu.sub_variant_id IS NULL AND pu.variant_id = $3)
-                  OR (pu.sub_variant_id IS NULL AND pu.variant_id IS NULL) )
-         UNION ALL
-         SELECT pu.*, 2 FROM product_units pu
-          WHERE $5::text IS NOT NULL AND pu.unit = $5 AND pu.product_id = $2
-            AND ( ($4::uuid IS NOT NULL AND pu.sub_variant_id = $4::uuid)
-                  OR (pu.sub_variant_id IS NULL AND pu.variant_id = $3)
-                  OR (pu.sub_variant_id IS NULL AND pu.variant_id IS NULL) )
-         UNION ALL
-         SELECT pu.*, 3 FROM product_units pu JOIN product_variants v ON v.sell_unit_id = pu.id
-          WHERE $6::boolean AND v.id = $3
-         UNION ALL
-         SELECT pu.*, 4 FROM product_units pu JOIN products p ON p.sell_unit_id = pu.id
-          WHERE $6::boolean AND p.id = $2
-       ) x
-      ORDER BY pri, sub_variant_id NULLS LAST, variant_id NULLS LAST
+       FROM product_units pu
+      WHERE ${LINE_SET}
+        AND (lower(pu.unit) IN (lower($1::text), lower($5::text)) OR $6::boolean)
+      ORDER BY (lower(pu.unit) = lower($1::text)) IS TRUE DESC, (lower(pu.unit) = lower($5::text)) IS TRUE DESC,
+               ${unitDefaultOrderSql('pu')}
       LIMIT 1`,
     [
-      item.buy_unit || null,
+      unitName(item.buy_unit),
       item.product_id,
       item.variant_id || null,
       item.sub_variant_id || null,
-      item.sold_unit || null,
+      unitName(item.sold_unit),
       !!opts.defaultUnitFallback,
     ]
   )

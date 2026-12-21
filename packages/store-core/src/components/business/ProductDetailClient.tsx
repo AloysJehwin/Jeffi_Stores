@@ -57,7 +57,6 @@ interface Variant {
   unit?: string
   numeric_value?: number | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   variant_images?: ProductImage[]
   sub_variants?: SubVariant[]
 }
@@ -117,7 +116,6 @@ interface ProductDetailClientProps {
       max_qty?: number | null
       qty_step?: number | null
     }>
-    sell_unit_id?: string | null
     // Identification & Compliance
     barcode?: string | null
     isbn?: string | null
@@ -517,7 +515,6 @@ export default function ProductDetailClient({
           onUnitChange={(key, label, meta) => setSelectedUnit({ key, label, ...meta })}
           categoryId={categoryId ?? null}
           productUnits={product.product_units ?? []}
-          sellUnitId={product.sell_unit_id ?? null}
           digital={isDigital}
           isSubscription={(product as { is_subscription?: boolean }).is_subscription ?? false}
           subscriptionIntervals={

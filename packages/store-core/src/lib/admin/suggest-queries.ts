@@ -11,6 +11,15 @@ import { buildAttributeFilterClauses, type FilterParams } from '@/lib/catalog/pr
 import { productQuickClauses } from '@/lib/filters/entities/products'
 import { hasScope } from '@/lib/auth/scopes'
 import { getTranslations } from 'next-intl/server'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+
+// The default unit of a row's set in force (the most specific level with units).
+const sellUnitJoin = (variant: string, subVariant: string) => `LEFT JOIN LATERAL (
+         SELECT u.unit, u.display_label, u.dimension FROM product_units u
+          WHERE ${unitScopeSql('u', 'p.id', variant, subVariant)}
+          ORDER BY ${unitDefaultOrderSql('u')} LIMIT 1) pu ON TRUE`
+const sellUnitIdSql = (variant: string, subVariant: string) =>
+  `(SELECT u.id FROM product_units u WHERE ${unitScopeSql('u', 'p.id', variant, subVariant)} ORDER BY ${unitDefaultOrderSql('u')} LIMIT 1)`
 
 export type SuggestItem = {
   id: string
@@ -169,7 +178,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
               COALESCE(pu.display_label, pu.unit) AS sell_unit_label,
               pu.dimension AS sell_unit_dimension
        FROM products p
-       LEFT JOIN product_units pu ON pu.id = p.sell_unit_id
+       ${sellUnitJoin('NULL', 'NULL')}
        WHERE p.has_variants = false AND ${ls.product}
        UNION ALL
        SELECT p.id AS product_id, pv.id AS variant_id, p.name, pv.variant_name, NULL AS sub_variant_name,
@@ -177,12 +186,11 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
               COALESCE(pv.mrp, p.mrp) AS mrp,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               p.search_vector,
-              COALESCE(vpu.display_label, vpu.unit, ppu.display_label, ppu.unit) AS sell_unit_label,
-              COALESCE(vpu.dimension, ppu.dimension) AS sell_unit_dimension
+              COALESCE(pu.display_label, pu.unit) AS sell_unit_label,
+              pu.dimension AS sell_unit_dimension
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id
-       LEFT JOIN product_units vpu ON vpu.id = pv.sell_unit_id
-       LEFT JOIN product_units ppu ON ppu.id = p.sell_unit_id
+       ${sellUnitJoin('pv.id', 'NULL')}
        WHERE ${ls.variant}
          AND NOT EXISTS (SELECT 1 FROM product_sub_variants WHERE variant_id = pv.id AND is_active = true)
        UNION ALL
@@ -192,13 +200,12 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
               COALESCE(ps.mrp, pv.mrp, p.mrp) AS mrp,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               p.search_vector,
-              COALESCE(vpu.display_label, vpu.unit, ppu.display_label, ppu.unit) AS sell_unit_label,
-              COALESCE(vpu.dimension, ppu.dimension) AS sell_unit_dimension
+              COALESCE(pu.display_label, pu.unit) AS sell_unit_label,
+              pu.dimension AS sell_unit_dimension
        FROM product_sub_variants ps
        JOIN product_variants pv ON pv.id = ps.variant_id
        JOIN products p ON p.id = pv.product_id
-       LEFT JOIN product_units vpu ON vpu.id = pv.sell_unit_id
-       LEFT JOIN product_units ppu ON ppu.id = p.sell_unit_id
+       ${sellUnitJoin('pv.id', 'ps.id')}
        WHERE ps.is_active = true AND pv.is_active = true AND p.is_active = true AND ${ls.sub}
      ) r
      ORDER BY ${ls.rank}, name ASC, variant_name ASC NULLS FIRST
@@ -447,7 +454,7 @@ export async function suggestLabelProducts(q: string, o: SuggestOpts = DEFAULT_O
               COALESCE(p.mrp,0)::numeric AS mrp, p.price_ex_gst, p.base_price,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage,
               b.name AS brand_name, p.gtin, COALESCE(p.inventory_quantity,0) AS inventory_quantity,
-              p.id AS product_id, p.sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
+              p.id AS product_id, ${sellUnitIdSql('NULL', 'NULL')} AS sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
        FROM products p LEFT JOIN brands b ON b.id = p.brand_id
        WHERE p.is_active = true AND p.has_variants = false AND ${ls.product}
        UNION ALL
@@ -456,7 +463,7 @@ export async function suggestLabelProducts(q: string, o: SuggestOpts = DEFAULT_O
               COALESCE(pv.price, p.base_price) AS base_price,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage,
               b.name AS brand_name, COALESCE(pv.gtin, p.gtin) AS gtin, COALESCE(pv.inventory_quantity,0) AS inventory_quantity,
-              p.id AS product_id, COALESCE(pv.sell_unit_id, p.sell_unit_id) AS sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
+              p.id AS product_id, ${sellUnitIdSql('pv.id', 'NULL')} AS sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id LEFT JOIN brands b ON b.id = p.brand_id
        WHERE pv.is_active = true AND p.is_active = true AND ${ls.variant}
@@ -469,7 +476,7 @@ export async function suggestLabelProducts(q: string, o: SuggestOpts = DEFAULT_O
               COALESCE(ps.price,0) AS base_price,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage,
               b.name AS brand_name, COALESCE(pv.gtin, p.gtin) AS gtin, COALESCE(ps.inventory_quantity,0) AS inventory_quantity,
-              p.id AS product_id, COALESCE(pv.sell_unit_id, p.sell_unit_id) AS sell_unit_id, pv.id AS parent_variant_id, p.search_vector
+              p.id AS product_id, ${sellUnitIdSql('pv.id', 'ps.id')} AS sell_unit_id, pv.id AS parent_variant_id, p.search_vector
        FROM product_sub_variants ps
        JOIN product_variants pv ON pv.id = ps.variant_id
        JOIN products p ON p.id = pv.product_id LEFT JOIN brands b ON b.id = p.brand_id
@@ -533,7 +540,7 @@ export async function suggestScopedLabelProducts(q: string, o: SuggestOpts, flag
               COALESCE(p.mrp,0)::numeric AS mrp, p.price_ex_gst, p.base_price,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage,
               b.name AS brand_name, p.gtin, COALESCE(p.inventory_quantity,0) AS inventory_quantity,
-              p.id AS product_id, p.sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
+              p.id AS product_id, ${sellUnitIdSql('NULL', 'NULL')} AS sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
        FROM products p LEFT JOIN brands b ON b.id = p.brand_id
        WHERE p.is_active = true AND p.has_variants = false AND ${flag} AND ${ls.product}
        UNION ALL
@@ -542,7 +549,7 @@ export async function suggestScopedLabelProducts(q: string, o: SuggestOpts, flag
               COALESCE(pv.price, p.base_price) AS base_price,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage,
               b.name AS brand_name, COALESCE(pv.gtin, p.gtin) AS gtin, COALESCE(pv.inventory_quantity,0) AS inventory_quantity,
-              p.id AS product_id, COALESCE(pv.sell_unit_id, p.sell_unit_id) AS sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
+              p.id AS product_id, ${sellUnitIdSql('pv.id', 'NULL')} AS sell_unit_id, NULL::uuid AS parent_variant_id, p.search_vector
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id LEFT JOIN brands b ON b.id = p.brand_id
        WHERE pv.is_active = true AND p.is_active = true AND ${flag} AND ${ls.variant}
@@ -555,7 +562,7 @@ export async function suggestScopedLabelProducts(q: string, o: SuggestOpts, flag
               COALESCE(ps.price,0) AS base_price,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage,
               b.name AS brand_name, COALESCE(pv.gtin, p.gtin) AS gtin, COALESCE(ps.inventory_quantity,0) AS inventory_quantity,
-              p.id AS product_id, COALESCE(pv.sell_unit_id, p.sell_unit_id) AS sell_unit_id, pv.id AS parent_variant_id, p.search_vector
+              p.id AS product_id, ${sellUnitIdSql('pv.id', 'ps.id')} AS sell_unit_id, pv.id AS parent_variant_id, p.search_vector
        FROM product_sub_variants ps
        JOIN product_variants pv ON pv.id = ps.variant_id
        JOIN products p ON p.id = pv.product_id LEFT JOIN brands b ON b.id = p.brand_id

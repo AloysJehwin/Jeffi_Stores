@@ -195,7 +195,11 @@ export async function POST(request: NextRequest) {
           ])
           if (!b || (b as any).unit == null) {
             // There was no base unit row before — remove any the operation created
-            await client.query(`DELETE FROM product_units WHERE variant_id = $1 AND is_base = true`, [vu.variant_id])
+            // sub-variant rows carry their variant_id; leave them alone
+            await client.query(
+              `DELETE FROM product_units WHERE variant_id = $1 AND sub_variant_id IS NULL AND is_base = true`,
+              [vu.variant_id]
+            )
           } else {
             const ub = b as any
             await client.query(

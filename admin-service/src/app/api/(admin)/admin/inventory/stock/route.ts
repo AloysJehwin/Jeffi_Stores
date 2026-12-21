@@ -13,6 +13,7 @@ import { LEDGER_ENTITY, VALUATION_ENTITY } from '@/lib/filters/entities/inventor
 import { LEDGER_DEFAULT_DAYS } from '@/lib/filters/fields/inventory'
 import { adminApi } from '@/lib/i18n/api-text'
 import { localizeForStaff, STAFF_PRODUCT_LINE, STAFF_VALUATION_ROW } from '@/lib/i18n/content/staff'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 const PatchSchema = z
   .object({
@@ -185,7 +186,13 @@ export async function PATCH(request: NextRequest) {
         display_label: string | null
         unit: string
         dimension: string
-      }>('SELECT id, factor, display_label, unit, dimension FROM product_units WHERE id = $1', [parsed.data.unit_id])
+      }>(
+        // only a unit of the set in force for this product/variant/sub-variant
+        `SELECT id, factor, display_label, unit, dimension FROM product_units pu
+          WHERE pu.id = $1
+            AND ${unitScopeSql('pu', '$2', 'COALESCE($3::uuid, (SELECT variant_id FROM product_sub_variants WHERE id = $4::uuid))', '$4')}`,
+        [parsed.data.unit_id, product_id, variant_id ?? null, sub_variant_id ?? null]
+      )
       if (!unitRow) return NextResponse.json({ error: await adminApi('unitNotFound') }, { status: 400 })
       unitId = unitRow.id
       unitLabel = unitRow.display_label || unitRow.unit

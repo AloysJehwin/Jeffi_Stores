@@ -4,7 +4,11 @@ import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
 import { presignStoredUrl } from '@/lib/shared/s3'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { ajioInvoiceSql } from '@/lib/marketplace/ajio-invoice'
+
+// The line's unit (any dimension) in the set in force for its product / variant / sub-variant.
+const LINE_UNIT = `${unitScopeSql('pu', 'oi.product_id', 'oi.variant_id', 'oi.sub_variant_id')} AND lower(pu.unit) = lower(oi.buy_unit)`
 
 export async function getAllOrders() {
   return queryMany(`
@@ -144,8 +148,8 @@ export async function getOrder(id: string) {
             'variant_id', oi.variant_id,
             'sub_variant_id', oi.sub_variant_id,
             'sell_unit', ${orderItemUnitSql()},
-            'sell_unit_factor', COALESCE(${orderItemFactorSql()}, (SELECT pu.factor FROM product_units pu WHERE pu.unit = oi.buy_unit AND pu.product_id = oi.product_id LIMIT 1)),
-            'sell_unit_dimension', (SELECT pu.dimension FROM product_units pu WHERE pu.unit = oi.buy_unit AND pu.product_id = oi.product_id LIMIT 1),
+            'sell_unit_factor', COALESCE(${orderItemFactorSql()}, (SELECT pu.factor FROM product_units pu WHERE ${LINE_UNIT} LIMIT 1)),
+            'sell_unit_dimension', (SELECT pu.dimension FROM product_units pu WHERE ${LINE_UNIT} LIMIT 1),
             'products', json_build_object(
               'id', pr.id, 'name', pr.name, 'sku', pr.sku,
               'slug', pr.slug,

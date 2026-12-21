@@ -243,7 +243,7 @@ export async function POST(request: NextRequest) {
           `SELECT p.id, p.name,
                   pu.unit, pu.factor, pu.dimension, pu.display_label, pu.min_qty, pu.max_qty, pu.qty_step
            FROM products p
-           LEFT JOIN product_units pu ON pu.product_id = p.id AND pu.is_base = true AND pu.variant_id IS NULL
+           LEFT JOIN product_units pu ON pu.product_id = p.id AND pu.is_base = true AND pu.variant_id IS NULL AND pu.sub_variant_id IS NULL
            WHERE p.id = ANY($1::uuid[])`,
           [ids]
         )
@@ -269,7 +269,7 @@ export async function POST(request: NextRequest) {
             `SELECT pv.id AS variant_id, pv.product_id, pv.unit AS variant_unit,
                     pu.unit, pu.factor, pu.dimension, pu.display_label, pu.min_qty, pu.max_qty, pu.qty_step
              FROM product_variants pv
-             LEFT JOIN product_units pu ON pu.variant_id = pv.id AND pu.is_base = true
+             LEFT JOIN product_units pu ON pu.variant_id = pv.id AND pu.sub_variant_id IS NULL AND pu.is_base = true
              WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active = true`,
             [ids]
           )
@@ -562,15 +562,18 @@ export async function POST(request: NextRequest) {
         }
 
         if (inherit_to_variants) {
-          // Upsert same unit row on every active variant of the selected products.
+          // Variants without units of their own already inherit the product's set; only those with their own set
+          // (which replaces the product's whole) get the unit as their base.
           const variants = await client.query(
-            `SELECT pv.id, pv.product_id FROM product_variants pv WHERE pv.product_id=ANY($1::uuid[]) AND pv.is_active=true`,
+            `SELECT pv.id, pv.product_id FROM product_variants pv
+              WHERE pv.product_id=ANY($1::uuid[]) AND pv.is_active=true
+                AND EXISTS (SELECT 1 FROM product_units pu WHERE pu.variant_id = pv.id AND pu.sub_variant_id IS NULL)`,
             [ids]
           )
           for (const v of variants.rows) {
             // Demote any existing base row for this variant first, then upsert on (variant_id, unit)
             await client.query(
-              `UPDATE product_units SET is_base = false WHERE variant_id = $1 AND is_base = true AND unit != $2`,
+              `UPDATE product_units SET is_base = false WHERE variant_id = $1 AND sub_variant_id IS NULL AND is_base = true AND unit != $2`,
               [v.id, unit]
             )
             await client.query(

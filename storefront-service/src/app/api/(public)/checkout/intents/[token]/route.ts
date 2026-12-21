@@ -13,6 +13,7 @@ import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { lineExtraDays, optionDelivery } from '@/lib/shipping/option-delivery'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 interface ProductDisplay {
   name: string
@@ -122,10 +123,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
       getPriorPrice({ productId, variantId, subVariantId }),
       buyMode && buyMode !== 'unit'
         ? queryOne<{ factor: string | number }>(
-            `SELECT factor FROM product_units
-              WHERE product_id = $1 AND unit = $2
-                AND (sub_variant_id = $4::uuid OR (sub_variant_id IS NULL AND (variant_id = $3::uuid OR variant_id IS NULL)))
-              ORDER BY sub_variant_id NULLS LAST, variant_id NULLS LAST
+            `SELECT pu.factor FROM product_units pu
+              WHERE ${unitScopeSql('pu', '$1', '$3', '$4')} AND pu.unit = $2
               LIMIT 1`,
             [productId, buyMode, variantId ?? null, subVariantId ?? null]
           )

@@ -153,10 +153,10 @@ describe('resolveLineUnit — fallback order', () => {
     expect(r.baseQty).toBe(20)
     expect(r.unit?.unit).toBe('SET')
     const [sql, params] = c.query.mock.calls[0]
-    // priority order in the single query, and the params feeding each branch
-    expect(sql.indexOf('pu.unit = $1')).toBeLessThan(sql.indexOf('pu.unit = $5'))
-    expect(sql.indexOf('pu.unit = $5')).toBeLessThan(sql.indexOf('v.sell_unit_id'))
-    expect(sql.indexOf('v.sell_unit_id')).toBeLessThan(sql.indexOf('p.sell_unit_id'))
+    // buy_unit, then sold_unit, then the default, all within the line's set in force
+    expect(sql.indexOf('= lower($1::text)) IS TRUE DESC')).toBeLessThan(sql.indexOf('= lower($5::text)) IS TRUE DESC'))
+    expect(sql).not.toContain('sell_unit_id')
+    expect(sql).toContain('THEN pu.sub_variant_id = ($4)::uuid')
     expect(params).toEqual([null, PID, null, null, 'SET', true])
   })
 

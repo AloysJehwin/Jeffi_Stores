@@ -11,6 +11,8 @@
  * quantity — which the serialized-product flow relies on (1 serial = 1 qty_step).
  */
 
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
+
 export interface SellingUnit {
   unit: string
   factor: number
@@ -235,9 +237,8 @@ export interface UnitGuardScope {
 }
 
 /**
- * The base unit in force at a grain, resolved MOST SPECIFIC FIRST:
- * sub-variant, then variant, then product. Every intake and sale path must use
- * this so the serial-count rule (base / qty_step) agrees across them.
+ * The default unit of the set in force at a grain (the most specific level with units, as a whole). Every intake
+ * and sale path must use this so the serial-count rule (base / qty_step) agrees across them.
  */
 export async function resolveGrainUnit(
   runner: UnitGuardRunner,
@@ -246,16 +247,27 @@ export async function resolveGrainUnit(
   const res = await runner.query(
     `SELECT unit, factor::text AS factor, dimension,
             qty_step::text AS qty_step, min_qty::text AS min_qty, max_qty::text AS max_qty
-       FROM product_units
-      WHERE product_id = $1 AND is_base = true
-        AND ( ($3::uuid IS NOT NULL AND sub_variant_id = $3::uuid)
-              OR (sub_variant_id IS NULL AND variant_id = $2)
-              OR (sub_variant_id IS NULL AND variant_id IS NULL) )
-      ORDER BY sub_variant_id NULLS LAST, variant_id NULLS LAST
+       FROM product_units pu
+      WHERE ${unitScopeSql('pu', '$1', '$2', '$3')}
+      ORDER BY ${unitDefaultOrderSql('pu')}
       LIMIT 1`,
     [scope.productId, scope.variantId ?? null, scope.subVariantId ?? null]
   )
   return toSellingUnit(res.rows[0])
+}
+
+/**
+ * SQL: LEFT JOIN LATERAL `alias` = the product_units row for document line `line` (a table alias with product_id,
+ * variant_id and sub_variant_id): the first of `names` (SQL expressions; 'unit' or blank names none) found in the
+ * line's set in force, else that set's default unit.
+ */
+export function lineUnitJoinSql(alias: string, line: string, names: string[]): string {
+  const byName = names.map(n => `(lower(pu.unit) = lower(NULLIF(${n}, 'unit'))) IS TRUE DESC, `).join('')
+  return `LEFT JOIN LATERAL (
+         SELECT pu.* FROM product_units pu
+          WHERE ${unitScopeSql('pu', `${line}.product_id`, `${line}.variant_id`, `${line}.sub_variant_id`)}
+          ORDER BY ${byName}${unitDefaultOrderSql('pu')}
+          LIMIT 1) ${alias} ON TRUE`
 }
 
 /**

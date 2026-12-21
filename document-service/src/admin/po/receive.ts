@@ -148,8 +148,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           // Serial count follows the same rule as the sale side: one serial per
           // qty_step of BASE quantity. qtyReceived is already in base units
           // (receive_qty × purchase_unit_factor), so expected = qtyReceived / qty_step.
-          // Resolve at the most specific grain that defines a base unit — sub-variant,
-          // then variant, then product. The old lookup went through sell_unit_id, which
+          // The default unit of the set in force (the most specific level with units:
+          // sub-variant, then variant, then product). The old lookup went through sell_unit_id, which
           // sub-variants do not have, so a sub-variant silently used its parent's step.
           const grainUnit = await resolveGrainUnit(client, { productId, variantId, subVariantId })
           const qtyStep = grainUnit && grainUnit.qty_step > 0 ? grainUnit.qty_step : 1

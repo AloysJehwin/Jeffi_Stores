@@ -10,6 +10,8 @@ import {
   validateUnitQuantityBounds,
 } from '@/lib/catalog/selling-unit'
 import { adminApi } from '@/lib/i18n/api-text'
+import { inheritedUnits, overrideUnits, resetUnits } from '@/lib/catalog/unit-scope'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,24 +45,13 @@ export async function GET(request: NextRequest, { params }: Params) {
             created_at, updated_at
      FROM product_units
      WHERE variant_id = $1 AND sub_variant_id IS NULL
-     ORDER BY is_base DESC, unit ASC`,
+     ORDER BY is_base DESC, factor ASC, unit ASC`,
     [variantId]
   )
 
-  // If no variant-specific rows, fall back to product-level units (inherited)
+  // No rows of its own: the variant sells in the product's set.
   const inherited = variantUnits.length === 0
-  const units = inherited
-    ? await queryMany(
-        `SELECT id, product_id, variant_id, sub_variant_id, unit, factor, dimension, conversion_meta,
-                is_base, display_label, notes, min_qty, max_qty, qty_step,
-                created_at, updated_at
-         FROM product_units
-         WHERE product_id = $1 AND variant_id IS NULL AND sub_variant_id IS NULL
-         ORDER BY is_base DESC, unit ASC`,
-        [id]
-      )
-    : variantUnits
-
+  const units = inherited ? (await inheritedUnits({ query }, { productId: id, variantId })).units : variantUnits
   const unitIds = units.map(u => u.id)
   const rules = unitIds.length
     ? await queryMany(
@@ -72,7 +63,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       )
     : []
 
-  return NextResponse.json({ units, rules, inherited })
+  return NextResponse.json({ units, rules, inherited, inherited_from: inherited && units.length ? 'product' : null })
 }
 
 export async function POST(request: NextRequest, { params }: Params) {
@@ -88,6 +79,15 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   if (await isDigitalProduct(id))
     return NextResponse.json({ error: await adminApi('digitalProductsCannotHaveVariants') }, { status: 409 })
+
+  // { action: 'override' }: the variant gets its own set, a copy of the product's.
+  if (body.action === 'override') {
+    if (!(await ensureVariant(id, variantId))) {
+      return NextResponse.json({ error: await adminApi('variantNotFound') }, { status: 404 })
+    }
+    const units = await withTransaction(client => overrideUnits(client, { productId: id, variantId }))
+    return NextResponse.json({ units, inherited: false })
+  }
 
   const unit = String(body.unit || '').trim()
   const factor = Number(body.factor)
@@ -131,9 +131,11 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   // An upsert on an existing unit overwrites factor/dimension/qty_step, so it is a
   // change like any other — refuse it when stock was recorded under the old values.
+  // Checked against the set in force: an inherited unit of that name is copied in below.
   const existingUnit = await queryOne<{ unit: string; factor: string; dimension: string; qty_step: string }>(
-    `SELECT unit, factor::text, dimension, qty_step::text FROM product_units WHERE variant_id = $1 AND unit = $2 AND sub_variant_id IS NULL`,
-    [variantId, unit]
+    `SELECT unit, factor::text, dimension, qty_step::text FROM product_units pu
+      WHERE ${unitScopeSql('pu', '$1', '$2', 'NULL')} AND pu.unit = $3`,
+    [id, variantId, unit]
   )
   if (existingUnit) {
     const guardErr = await assertUnitChangeAllowed(
@@ -146,8 +148,10 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   try {
     const upserted = await withTransaction(async client => {
+      // A first own unit starts from a copy of the product's set, so the rest of that set stays on sale.
+      await overrideUnits(client, { productId: id, variantId })
       if (isBase) {
-        await client.query(`UPDATE product_units SET is_base = FALSE WHERE variant_id = $1`, [variantId])
+        await client.query(`UPDATE product_units SET is_base = FALSE WHERE variant_id = $1 AND sub_variant_id IS NULL`, [variantId])
       }
       const res = await client.query(
         `INSERT INTO product_units (
@@ -196,4 +200,22 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
     return NextResponse.json({ error: await adminApi('failedToCreateUnit') }, { status: 500 })
   }
+}
+
+// Drops the variant's own set: it sells in the product's units again.
+export async function DELETE(request: NextRequest, { params }: Params) {
+  const { id, variantId } = await params
+  const admin = await authenticateAdmin(request)
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasScope(admin.role, admin.scopes, 'products:write')) {
+    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  }
+  if (!(await ensureVariant(id, variantId))) {
+    return NextResponse.json({ error: await adminApi('variantNotFound') }, { status: 404 })
+  }
+  const scope = { productId: id, variantId }
+  const err = await withTransaction(client => resetUnits(client, scope))
+  if (err) return NextResponse.json({ error: err }, { status: 409 })
+  const { units } = await inheritedUnits({ query }, scope)
+  return NextResponse.json({ units, inherited: true, inherited_from: units.length ? 'product' : null })
 }

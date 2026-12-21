@@ -11,6 +11,7 @@ import { useAuthStore } from '../../stores/authStore'
 import { showToast } from '../../stores/toastStore'
 import { num, pickUnitPrice, round2, stickyBarAction } from './pdp'
 import { trackAddToCart, trackViewItem } from '../../lib/analytics'
+import { unitInForce, unitsInForce } from '../../../../../packages/api-contracts/src/selling-units'
 
 // State and pricing of the web's ProductActions, lifted into a hook so the sticky bar can live outside the scroll view.
 
@@ -273,44 +274,16 @@ export function useProductPurchase(
       ? getPerUnitRate(effectivePrice, Number(selectedVariant.numeric_value), selectedVariant.unit)
       : null
 
-  // Selling unit: most specific grain first (sub-variant, variant pointer/row, product pointer/row).
+  // Selling units: the most specific level with units of its own, as a whole set (the server's rule).
   const productUnits = digital ? [] : (product.product_units ?? [])
-  const sellUnitId = product.sell_unit_id ?? null
-  const variantSellUnitId = selectedVariant?.sell_unit_id ?? null
-  const sellUnit = (() => {
-    if (selectedSubVariantId) {
-      const u =
-        productUnits.find(u => u.sub_variant_id === selectedSubVariantId && u.is_base) ??
-        productUnits.find(u => u.sub_variant_id === selectedSubVariantId)
-      if (u) return u
-    }
-    if (variantSellUnitId) {
-      const u = productUnits.find(u => u.id === variantSellUnitId)
-      if (u) return u
-    }
-    if (selectedVariantId) {
-      const u =
-        productUnits.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null && u.is_base) ??
-        productUnits.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null)
-      if (u) return u
-    }
-    if (sellUnitId) {
-      const u = productUnits.find(u => u.id === sellUnitId)
-      if (u) return u
-    }
-    return productUnits.find(u => u.variant_id === null && u.sub_variant_id === null && u.is_base) ?? productUnits[0] ?? null
-  })()
+  const unitSet = unitsInForce(productUnits, selectedVariantId, selectedSubVariantId)
+  const sellUnit = unitInForce(productUnits, selectedVariantId, selectedSubVariantId)
   const effectiveUnitKey = sellUnit?.unit ?? 'unit'
   const effectiveUnitLabel = sellUnit?.display_label ?? sellUnit?.unit ?? null
   const dimension = sellUnit?.dimension ?? 'count'
   const isContinuous = dimension === 'length' || dimension === 'weight' || dimension === 'area' || dimension === 'volume'
   const unitFactor = sellUnit?.factor != null ? Number(sellUnit.factor) : 1
-  const baseUnit = (() => {
-    const variantUnits = selectedVariantId ? productUnits.filter(u => u.variant_id === selectedVariantId) : []
-    const productLevel = productUnits.filter(u => u.variant_id === null)
-    const pool = variantUnits.length > 0 ? variantUnits : productLevel
-    return pool.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  })()
+  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
   const baseUnitLabel = baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && dimension === 'count' ? 'pc' : null)
   const showPerBasePrice = unitFactor !== 1
   const perUnitLabel = showPerBasePrice ? (baseUnitLabel ?? effectiveUnitLabel) : effectiveUnitLabel

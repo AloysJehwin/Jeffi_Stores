@@ -31,6 +31,17 @@ Products can be sold in a "selling unit" that differs from the base unit (e.g. s
 
 ---
 
+## Inheritance: the most specific set wins whole
+
+A product's units apply to all its variants and sub-variants. A variant with rows of its own replaces the product's set as a whole; a sub-variant with rows of its own replaces its variant's. Less specific levels are ignored for that line: they are never merged by unit name. With no rows of its own a level inherits again. The set's default unit is `is_base`, else the smallest factor, else the name. A buy unit of `unit` or blank means that default.
+
+- One resolver: `packages/api-contracts/src/selling-units.ts`. `unitsInForce` / `unitInForce` in TypeScript (web, document-service, the Expo app), `unitScopeSql` / `unitDefaultOrderSql` in SQL. Its test keeps the two equal.
+- Stock is kept and deducted in base pieces: quantity × the factor of the line's unit in the set in force (or the factor snapshotted on the order line).
+- Admin API: `/api/admin/products/{id}/units` writes the product's set only and refuses `variant_id` / `sub_variant_id`. `…/variants/{variantId}/units` and `…/sub-variants/{subVariantId}/units` answer GET with `{ units, inherited, inherited_from }`. POST `{ action: 'override' }` copies the inherited set (with its rules) into the scope. The first own write does the same, so the rest of the set stays on sale. DELETE on the collection resets the scope to inherit. It is refused when stock recorded under the scope can't be reread.
+- Drafts (`/api/admin/products/{id}/draft/units?variant_id=&sub_variant_id=`) do the same in the draft: POST `{ action: 'override' }`, DELETE `{ reset: true }`. The reset leaves a `_cleared` sentinel that publish applies.
+
+---
+
 ## Key Derived Values
 
 These are computed in `ProductActions.tsx` (both visitor and business) and `ProductCard.tsx`:

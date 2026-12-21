@@ -1330,6 +1330,7 @@
   "packages/store-core/src/lib/catalog/store-socials.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/catalog/storefront-counts.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/catalog/unit-factor.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/catalog/unit-scope.ts": ["admin"],
   "packages/store-core/src/lib/catalog/units.ts": ["controller","admin"],
   "packages/store-core/src/lib/catalog/variant-purge.ts": ["controller","admin"],
   "packages/store-core/src/lib/catalog/web-surface.ts": ["controller","storefront","admin","business","showcase"],

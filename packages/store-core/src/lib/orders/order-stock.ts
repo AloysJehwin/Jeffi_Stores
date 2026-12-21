@@ -2,6 +2,12 @@ import type { PoolClient } from 'pg'
 import { withTransaction } from '@/lib/shared/db'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
 import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+
+// A line's bought unit ($1) within the set in force for its product / variant / sub-variant ($2-$4).
+const LINE_UNIT_SQL = `SELECT pu.factor, pu.dimension FROM (SELECT 1) x
+  LEFT JOIN product_units pu ON ${unitScopeSql('pu', '$2', '$3', '$4')} AND pu.unit = $1
+  LIMIT 1`
 
 /**
  * Restores inventory when an order is returned or cancelled.
@@ -224,14 +230,12 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
       const variantId: string | null = item.variant_id || null
       const subVariantId: string | null = item.sub_variant_id || null
 
-      const unitRow = await client.query<{ factor: string; dimension: string }>(
-        `SELECT COALESCE(puv.factor, pup.factor) AS factor,
-                COALESCE(puv.dimension, pup.dimension) AS dimension
-         FROM (SELECT 1) x
-         LEFT JOIN product_units puv ON puv.unit = $1 AND puv.product_id = $2 AND puv.variant_id = $3
-         LEFT JOIN product_units pup ON pup.unit = $1 AND pup.product_id = $2 AND pup.variant_id IS NULL`,
-        [item.buy_unit, item.product_id, variantId]
-      )
+      const unitRow = await client.query<{ factor: string; dimension: string }>(LINE_UNIT_SQL, [
+        item.buy_unit,
+        item.product_id,
+        variantId,
+        subVariantId,
+      ])
       const u = unitRow.rows[0]
       const qty = u?.dimension === 'count' && u?.factor ? rawQty * parseFloat(u.factor) : rawQty
 
@@ -364,14 +368,12 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
         [item.product_id]
       )
       if (perishRow.rows[0]?.perishable || perishRow.rows[0]?.serialized) continue
-      const unitRow = await client.query<{ factor: string; dimension: string }>(
-        `SELECT COALESCE(puv.factor, pup.factor) AS factor,
-                COALESCE(puv.dimension, pup.dimension) AS dimension
-         FROM (SELECT 1) x
-         LEFT JOIN product_units puv ON puv.unit = $1 AND puv.product_id = $2 AND puv.variant_id = $3
-         LEFT JOIN product_units pup ON pup.unit = $1 AND pup.product_id = $2 AND pup.variant_id IS NULL`,
-        [item.buy_unit, item.product_id, item.variant_id || null]
-      )
+      const unitRow = await client.query<{ factor: string; dimension: string }>(LINE_UNIT_SQL, [
+        item.buy_unit,
+        item.product_id,
+        item.variant_id || null,
+        item.sub_variant_id || null,
+      ])
       const u = unitRow.rows[0]
       const baseQty =
         u?.dimension === 'count' && u?.factor

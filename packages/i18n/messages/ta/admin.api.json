@@ -132,6 +132,7 @@
   "dimensionMustBeOneOf": "dimension இவற்றில் ஒன்றாக இருக்க வேண்டும்: {value}",
   "aUnitWithThisNameAlreadyExists2": "இந்த துணை வகைக்கு இந்தப் பெயரில் அலகு ஏற்கெனவே உள்ளது",
   "failedToCreateUnit": "அலகை உருவாக்க முடியவில்லை",
+  "unitsUseScopeRoute": "இந்த ரூட் தயாரிப்பின் சொந்த அலகுகளை மட்டுமே அமைக்கும். வேரியண்டிற்கு {variantRoute}, துணை வேரியண்டிற்கு {subVariantRoute} பயன்படுத்தவும்.",
   "codeRequired": "code தேவை",
   "translateFailed": "இந்த உரையை மொழிபெயர்க்க முடியவில்லை",
   "loyaltyDisabled": "லாயல்டி நிறுத்தப்பட்டுள்ளது",

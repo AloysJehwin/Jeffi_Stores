@@ -16,6 +16,7 @@ import { generateOrderInvoice, assignInvoiceNumber } from '@/lib/documents/invoi
 import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
 import { logActivity } from '@/lib/shared/activity'
 import { deductOrderStock } from '@/lib/orders/inventory-deduct'
+import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { attributeConversion } from '@/lib/shared/marketing'
@@ -452,6 +453,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     if (statusChanged && status === 'processing' && inventoryValidationEnabled) {
       const items = await queryMany<any>(
         `SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.quantity, oi.buy_unit, oi.product_name, oi.variant_name,
+          COALESCE(oi.base_quantity, oi.quantity * COALESCE(${orderItemFactorSql()}, 1)) AS base_qty,
           CASE
             WHEN oi.sub_variant_id IS NOT NULL THEN (SELECT inventory_quantity FROM product_sub_variants WHERE id = oi.sub_variant_id)
             WHEN oi.variant_id IS NOT NULL THEN (SELECT inventory_quantity FROM product_variants WHERE id = oi.variant_id)
@@ -462,16 +464,8 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
       )
       const insufficient: string[] = []
       for (const item of items) {
-        const rawQty = parseFloat(item.quantity)
-        const unitRow = await queryOne<{ factor: string; dimension: string }>(
-          `SELECT COALESCE(puv.factor, pup.factor) AS factor,
-                  COALESCE(puv.dimension, pup.dimension) AS dimension
-           FROM (SELECT 1) x
-           LEFT JOIN product_units puv ON puv.unit = $1 AND puv.product_id = $2 AND puv.variant_id = $3
-           LEFT JOIN product_units pup ON pup.unit = $1 AND pup.product_id = $2 AND pup.variant_id IS NULL`,
-          [item.buy_unit, item.product_id, item.variant_id || null]
-        )
-        const baseQty = unitRow?.dimension === 'count' && unitRow?.factor ? rawQty * parseFloat(unitRow.factor) : rawQty
+        // Pieces: the snapshot, else qty × the bought count unit of the set in force.
+        const baseQty = parseFloat(item.base_qty)
         const stock = Number(item.inventory_quantity) || 0
         if (stock < baseQty) {
           insufficient.push(`${productLabel(item)} (available: ${stock}, required: ${baseQty})`)

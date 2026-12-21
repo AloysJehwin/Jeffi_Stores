@@ -132,6 +132,7 @@
   "dimensionMustBeOneOf": "dimension यापैकी एक असले पाहिजे: {value}",
   "aUnitWithThisNameAlreadyExists2": "या सब-व्हेरिएंटसाठी या नावाचे युनिट आधीच आहे",
   "failedToCreateUnit": "युनिट तयार करता आले नाही",
+  "unitsUseScopeRoute": "हा रूट फक्त उत्पादनाची स्वतःची एकके सेट करतो. व्हेरिएंटसाठी {variantRoute} आणि सब-व्हेरिएंटसाठी {subVariantRoute} वापरा.",
   "codeRequired": "code आवश्यक आहे",
   "translateFailed": "या मजकुराचे भाषांतर होऊ शकले नाही",
   "loyaltyDisabled": "लॉयल्टी बंद आहे",

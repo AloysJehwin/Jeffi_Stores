@@ -6,6 +6,7 @@ import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { sendPurchaseOrderEmail } from '../../lib/mail'
 import { parseBody } from '../../lib/validate'
+import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { announceLock, assertHolder, canDiscard, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
 
 const PatchSchema = z
@@ -44,14 +45,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
               p.perishable,
               p.serialized,
               pv.variant_name,
-              COALESCE(vsu.display_label, vsu.unit, psu.display_label, psu.unit) AS sell_unit_label,
-              COALESCE(vsu.dimension, psu.dimension) AS sell_unit_dimension,
-              COALESCE(vsu.qty_step, psu.qty_step) AS sell_unit_qty_step
+              COALESCE(su.display_label, su.unit) AS sell_unit_label,
+              su.dimension AS sell_unit_dimension,
+              su.qty_step AS sell_unit_qty_step
        FROM purchase_order_items poi
        LEFT JOIN products p ON p.id = poi.product_id
        LEFT JOIN product_variants pv ON pv.id = poi.variant_id
-       LEFT JOIN product_units vsu ON vsu.id = pv.sell_unit_id
-       LEFT JOIN product_units psu ON psu.id = p.sell_unit_id
+       ${lineUnitJoinSql('su', 'poi', [])}
        WHERE poi.po_id = $1
        ORDER BY poi.id`,
       [id]

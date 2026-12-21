@@ -159,7 +159,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const updated = await withTransaction(async client => {
       if (setBase) {
-        await client.query(`UPDATE product_units SET is_base = FALSE WHERE variant_id = $1`, [variantId])
+        await client.query(`UPDATE product_units SET is_base = FALSE WHERE variant_id = $1 AND sub_variant_id IS NULL`, [variantId])
         updates.push(`is_base = TRUE`)
       }
       if (updates.length === 0) {
@@ -206,7 +206,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
   // deleting it falls back to inheriting the product-level unit.
   if (existing.is_base) {
     const sibling = await queryOne<{ id: string }>(
-      `SELECT id FROM product_units WHERE variant_id = $1 AND id <> $2 LIMIT 1`,
+      `SELECT id FROM product_units WHERE variant_id = $1 AND sub_variant_id IS NULL AND id <> $2 LIMIT 1`,
       [variantId, unitId]
     )
     if (sibling) {

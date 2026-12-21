@@ -2,6 +2,7 @@ import { query, queryOne, queryMany, getClient } from '@jeffi/tenancy'
 import { PoolClient } from 'pg'
 import { buildProductSearchClause, buildProductSearchRank } from './search'
 import { round2 } from './gst'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
 export type TransactionType = 'purchase' | 'sale' | 'return' | 'adjustment'
 export type ReferenceType = 'order' | 'grn' | 'manual' | 'cash_sale'
@@ -380,7 +381,7 @@ export async function getStockValuation(
         su.display_label AS sell_unit_label,
         su.dimension AS sell_unit_dimension,
         su.factor AS sell_unit_factor,
-        bu.display_label AS base_unit_label,
+        CASE WHEN su.is_base THEN su.display_label END AS base_unit_label,
         p.perishable,
         p.serialized,
         (SELECT COALESCE(SUM(pb2.quantity_remaining), 0) FROM product_batches pb2
@@ -389,16 +390,12 @@ export async function getStockValuation(
       FROM products p
       LEFT JOIN categories c ON c.id = p.category_id
       LEFT JOIN brands b ON b.id = p.brand_id
+      -- default unit of the row's set in force (most specific level with units)
       LEFT JOIN LATERAL (
-        SELECT unit, display_label, dimension, factor FROM product_units
-        WHERE product_id = p.id AND variant_id IS NULL AND sub_variant_id IS NULL
-        ORDER BY is_base DESC LIMIT 1
+        SELECT unit, display_label, dimension, factor, is_base FROM product_units pu
+        WHERE ${unitScopeSql('pu', 'p.id', 'NULL', 'NULL')}
+        ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1
       ) su ON TRUE
-      LEFT JOIN LATERAL (
-        SELECT display_label FROM product_units
-        WHERE product_id = p.id AND variant_id IS NULL AND sub_variant_id IS NULL AND is_base = TRUE
-        LIMIT 1
-      ) bu ON TRUE
       WHERE p.has_variants = FALSE AND p.is_active = TRUE
       UNION ALL
       SELECT
@@ -421,7 +418,7 @@ export async function getStockValuation(
         su.display_label AS sell_unit_label,
         su.dimension AS sell_unit_dimension,
         su.factor AS sell_unit_factor,
-        bu.display_label AS base_unit_label,
+        CASE WHEN su.is_base THEN su.display_label END AS base_unit_label,
         p.perishable,
         p.serialized,
         (SELECT COALESCE(SUM(pb2.quantity_remaining), 0) FROM product_batches pb2
@@ -432,15 +429,10 @@ export async function getStockValuation(
       LEFT JOIN categories c ON c.id = p.category_id
       LEFT JOIN brands b ON b.id = p.brand_id
       LEFT JOIN LATERAL (
-        SELECT unit, display_label, dimension, factor FROM product_units
-        WHERE product_id = p.id AND variant_id = pv.id AND sub_variant_id IS NULL
-        ORDER BY is_base DESC LIMIT 1
+        SELECT unit, display_label, dimension, factor, is_base FROM product_units pu
+        WHERE ${unitScopeSql('pu', 'p.id', 'pv.id', 'NULL')}
+        ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1
       ) su ON TRUE
-      LEFT JOIN LATERAL (
-        SELECT display_label FROM product_units
-        WHERE product_id = p.id AND variant_id = pv.id AND sub_variant_id IS NULL AND is_base = TRUE
-        LIMIT 1
-      ) bu ON TRUE
       WHERE p.is_active = TRUE AND pv.is_active = TRUE
         AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = TRUE)
       UNION ALL
@@ -464,7 +456,7 @@ export async function getStockValuation(
         su.display_label AS sell_unit_label,
         su.dimension AS sell_unit_dimension,
         su.factor AS sell_unit_factor,
-        bu.display_label AS base_unit_label,
+        CASE WHEN su.is_base THEN su.display_label END AS base_unit_label,
         p.perishable,
         p.serialized,
         (SELECT COALESCE(SUM(pb2.quantity_remaining), 0) FROM product_batches pb2
@@ -476,42 +468,10 @@ export async function getStockValuation(
       LEFT JOIN categories c ON c.id = p.category_id
       LEFT JOIN brands b ON b.id = p.brand_id
       LEFT JOIN LATERAL (
-        SELECT unit, display_label, dimension, factor FROM (
-          SELECT unit, display_label, dimension, factor, 1 AS tier FROM product_units
-          WHERE product_id = p.id AND sub_variant_id = sv.id
-          ORDER BY is_base DESC LIMIT 1
-        ) t1
-        UNION ALL
-        SELECT unit, display_label, dimension, factor FROM (
-          SELECT unit, display_label, dimension, factor FROM product_units
-          WHERE product_id = p.id AND variant_id = pv.id AND sub_variant_id IS NULL
-          ORDER BY is_base DESC LIMIT 1
-        ) t2
-        UNION ALL
-        SELECT unit, display_label, dimension, factor FROM (
-          SELECT unit, display_label, dimension, factor FROM product_units
-          WHERE product_id = p.id AND variant_id IS NULL AND sub_variant_id IS NULL
-          ORDER BY is_base DESC LIMIT 1
-        ) t3
-        LIMIT 1
+        SELECT unit, display_label, dimension, factor, is_base FROM product_units pu
+        WHERE ${unitScopeSql('pu', 'p.id', 'pv.id', 'sv.id')}
+        ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1
       ) su ON TRUE
-      LEFT JOIN LATERAL (
-        SELECT display_label FROM (
-          SELECT display_label FROM product_units
-          WHERE product_id = p.id AND sub_variant_id = sv.id AND is_base = TRUE LIMIT 1
-        ) b1
-        UNION ALL
-        SELECT display_label FROM (
-          SELECT display_label FROM product_units
-          WHERE product_id = p.id AND variant_id = pv.id AND sub_variant_id IS NULL AND is_base = TRUE LIMIT 1
-        ) b2
-        UNION ALL
-        SELECT display_label FROM (
-          SELECT display_label FROM product_units
-          WHERE product_id = p.id AND variant_id IS NULL AND sub_variant_id IS NULL AND is_base = TRUE LIMIT 1
-        ) b3
-        LIMIT 1
-      ) bu ON TRUE
       WHERE p.is_active = TRUE AND pv.is_active = TRUE AND sv.is_active = TRUE
     )
   `

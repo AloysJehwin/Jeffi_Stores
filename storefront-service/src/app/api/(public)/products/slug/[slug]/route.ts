@@ -9,6 +9,7 @@ import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
 import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
 import { getProductPriorPrices } from '@/lib/catalog/prior-price'
+import { unitDefaultOrderSql } from '@jeffi/api-contracts/src/selling-units'
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   // Listings link a translated slug in the reader's language.
@@ -76,7 +77,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
                'min_qty', pu.min_qty,
                'max_qty', pu.max_qty,
                'qty_step', pu.qty_step
-             ) ORDER BY pu.is_base DESC
+             ) ORDER BY ${unitDefaultOrderSql('pu')}
            )
            FROM product_units pu WHERE pu.product_id = p.id
           ),

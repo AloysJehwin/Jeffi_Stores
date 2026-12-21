@@ -7283,6 +7283,7 @@
     },
     "errors": {
       "reset": "Failed to reset",
+      "override": "Failed to override the units",
       "changeDefault": "Could not change the default unit",
       "delete": "Failed to delete",
       "nameRequired": "Unit name is required",

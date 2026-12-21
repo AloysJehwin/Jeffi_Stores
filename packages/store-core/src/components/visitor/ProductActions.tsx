@@ -28,6 +28,7 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
 import AddonChoices from '@/components/shared/AddonChoices'
 import type { AddonLayout, AddonShow } from '@/components/shared/addon-choice-styles'
+import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 
 interface VariantImage {
   id: string
@@ -63,7 +64,6 @@ interface Variant {
   numeric_value?: number | null
   variant_type?: string | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   variant_images?: VariantImage[]
   sub_variants?: SubVariant[]
   extra_delivery_days?: number | null
@@ -108,7 +108,6 @@ interface ProductActionsProps {
     unitMeta: { min: number; max: number | null; step: number; factor: number; dimension: string }
   ) => void
   productUnits?: ProductUnit[]
-  sellUnitId?: string | null
   extraDeliveryDays?: number
   handlingDays?: number
   is_active?: boolean
@@ -167,7 +166,6 @@ export function useProductPurchase({
   onSelectionChange,
   onUnitChange,
   productUnits: productUnitsProp,
-  sellUnitId,
   extraDeliveryDays = 0,
   handlingDays = 2,
   is_active = true,
@@ -433,40 +431,9 @@ export function useProductPurchase({
       : null
 
   const productUnits = digital ? [] : (productUnitsProp ?? [])
-  // Resolve MOST SPECIFIC GRAIN FIRST. A sell_unit_id pointer only speaks for the
-  // grain that owns it: the variant's own pointer, never the product's standing in
-  // for it. Collapsing the two (variant?.sell_unit_id ?? sellUnitId) made a
-  // sub-variant with its own unit show the PRODUCT's unit, because the variant has
-  // no pointer of its own and the product's matched before the sub-variant was read.
-  const variantSellUnitId = selectedVariant?.sell_unit_id ?? null
-  const sellUnit = (() => {
-    // 1. Sub-variant's own unit row — the most specific grain.
-    if (selectedSubVariantId) {
-      const u =
-        productUnits.find(u => u.sub_variant_id === selectedSubVariantId && u.is_base) ??
-        productUnits.find(u => u.sub_variant_id === selectedSubVariantId)
-      if (u) return u
-    }
-    // 2. Variant's explicit pointer, then its own unit row.
-    if (variantSellUnitId) {
-      const u = productUnits.find(u => u.id === variantSellUnitId)
-      if (u) return u
-    }
-    if (selectedVariantId) {
-      const u =
-        productUnits.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null && u.is_base) ??
-        productUnits.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null)
-      if (u) return u
-    }
-    // 3. Product-level pointer, then its own unit row.
-    if (sellUnitId) {
-      const u = productUnits.find(u => u.id === sellUnitId)
-      if (u) return u
-    }
-    return (
-      productUnits.find(u => u.variant_id === null && u.sub_variant_id === null && u.is_base) ?? productUnits[0] ?? null
-    )
-  })()
+  // The selection's units: the most specific level with units of its own, as a whole set (the server's rule).
+  const unitSet = unitsInForce(productUnits, selectedVariantId, selectedSubVariantId)
+  const sellUnit = unitInForce(productUnits, selectedVariantId, selectedSubVariantId)
   const effectiveUnitKey = sellUnit?.unit ?? 'unit'
   const effectiveUnitLabel = sellUnit?.display_label ?? sellUnit?.unit ?? null
 
@@ -496,12 +463,7 @@ export function useProductPurchase({
   const toggleAddon = (id: string) => setSelectedAddonIds(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))
   const addonMeasured = isContinuous
   // baseUnit = the factor-1 unit that is distinct from the sell unit (e.g. "pc" when selling by "pair")
-  const baseUnit = (() => {
-    const variantUnits = selectedVariantId ? productUnits.filter(u => u.variant_id === selectedVariantId) : []
-    const productLevelUnits = productUnits.filter(u => u.variant_id === null)
-    const pool = variantUnits.length > 0 ? variantUnits : productLevelUnits
-    return pool.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  })()
+  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
   const baseUnitLabel =
     baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
   const showPerBasePrice = unitFactor !== 1

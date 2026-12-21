@@ -1039,7 +1039,7 @@ describe('publishProductDraft', () => {
     expect(clearSubSell.length).toBe(0)
   })
 
-  it('inserts sub-variant-level unit via savepoint (success path)', async () => {
+  it('inserts a sub-variant unit with its variant taken from the sub-variant row', async () => {
     const draft = {
       product_id: 'prod-1',
       fields: baseFields({ has_variants: true }),
@@ -1052,17 +1052,19 @@ describe('publishProductDraft', () => {
 
     await publishProductDraft('prod-1')
 
-    const savepoint = mockClientQuery.mock.calls.filter(
-      ([sql]: [string]) => typeof sql === 'string' && sql.includes('SAVEPOINT sv_unit')
+    const insert = mockClientQuery.mock.calls.find(
+      ([sql]: [string]) => typeof sql === 'string' && sql.includes('ON CONFLICT (sub_variant_id, unit)')
     )
-    expect(savepoint.length).toBeGreaterThan(0)
-    const release = mockClientQuery.mock.calls.filter(
-      ([sql]: [string]) => typeof sql === 'string' && sql.includes('RELEASE SAVEPOINT sv_unit')
+    expect(insert?.[0]).toContain('SELECT sv_.variant_id FROM product_sub_variants sv_ WHERE sv_.id = $11')
+    // the set is whole: units the draft no longer lists for sv-1 go
+    const prune = mockClientQuery.mock.calls.find(
+      ([sql]: [string]) =>
+        typeof sql === 'string' && sql.includes('sub_variant_id = $2 AND NOT (unit = ANY($3::text[]))')
     )
-    expect(release.length).toBeGreaterThan(0)
+    expect(prune?.[1]).toEqual(['prod-1', 'sv-1', ['box']])
   })
 
-  it('sub-variant-level unit unique-violation → rolls back and updates in place', async () => {
+  it('a sub-variant unit unique violation fails the publish instead of being dropped', async () => {
     const draft = {
       product_id: 'prod-1',
       fields: baseFields({ has_variants: true }),
@@ -1074,7 +1076,6 @@ describe('publishProductDraft', () => {
     const router = (sql: string) => {
       if (typeof sql !== 'string') return Promise.resolve({ rows: [], rowCount: 0 })
       if (sql.includes('COUNT(*)')) return Promise.resolve({ rows: [{ count: '0' }], rowCount: 1 })
-      // The sub-variant INSERT ... ON CONFLICT (sub_variant_id, unit) collides on (product_id, unit)
       if (sql.includes('ON CONFLICT (sub_variant_id, unit)')) {
         const err: any = new Error('duplicate key')
         err.code = '23505'
@@ -1082,20 +1083,15 @@ describe('publishProductDraft', () => {
       }
       return Promise.resolve({ rows: [], rowCount: 0 })
     }
-    setupPublish(draft, router, { perishable: false, serialized: false, has_variants: false })
+    mockQueryOne.mockResolvedValueOnce(draft)
+    mockQueryOne.mockResolvedValueOnce({ perishable: false, serialized: false, has_variants: false })
+    mockQueryMany.mockResolvedValue([])
+    mockWithTransaction.mockImplementation(async (fn: any) => {
+      await fn({ query: mockClientQuery })
+    })
+    mockClientQuery.mockImplementation(router)
 
-    await publishProductDraft('prod-1')
-
-    const rollback = mockClientQuery.mock.calls.filter(
-      ([sql]: [string]) => typeof sql === 'string' && sql.includes('ROLLBACK TO SAVEPOINT sv_unit')
-    )
-    expect(rollback.length).toBeGreaterThan(0)
-    // fallback in-place UPDATE
-    const inPlace = mockClientQuery.mock.calls.filter(
-      ([sql]: [string]) =>
-        typeof sql === 'string' && sql.includes('UPDATE product_units SET') && sql.includes('AND unit = $14')
-    )
-    expect(inPlace.length).toBeGreaterThan(0)
+    await expect(publishProductDraft('prod-1')).rejects.toThrow('duplicate key')
   })
 
   it('sub-variant-level unit non-unique error → rethrows', async () => {
