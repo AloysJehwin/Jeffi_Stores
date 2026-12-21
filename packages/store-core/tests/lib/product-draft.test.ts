@@ -614,7 +614,7 @@ describe('publishProductDraft', () => {
     expect(variantUnitUpsert.length).toBeGreaterThan(0)
   })
 
-  it('handles sub_variant_id as additional column in variant-level unit', async () => {
+  it("a unit carrying both variant_id and sub_variant_id publishes as the sub-variant's own", async () => {
     const draft = {
       product_id: 'prod-1',
       fields: {
@@ -668,13 +668,16 @@ describe('publishProductDraft', () => {
     mockClientQuery.mockImplementation(smartClientMock)
 
     await publishProductDraft('prod-1')
-    // Uses the variant_id ON CONFLICT path; sub_variant_id is stored as param index 11 (0-based)
+    // A unit with a sub_variant_id is the sub-variant's own set: the sub-variant upsert, variant kept as a column.
     const upsert = mockClientQuery.mock.calls.find(
-      ([sql]: [string]) => typeof sql === 'string' && sql.includes('ON CONFLICT (variant_id, unit)')
+      ([sql]: [string]) => typeof sql === 'string' && sql.includes('ON CONFLICT (sub_variant_id, unit)')
     )
     expect(upsert).toBeDefined()
-    // sub_variant_id is the 12th param (index 11)
-    expect(upsert![1][11]).toBe('sv-1')
+    expect(upsert![1][10]).toBe('sv-1')
+    expect(upsert![1][14]).toBe('v-1')
+    expect(
+      mockClientQuery.mock.calls.some(([sql]: [string]) => typeof sql === 'string' && sql.includes('ON CONFLICT (variant_id, unit)') && sql.includes('INSERT'))
+    ).toBe(false)
   })
 
   // Helper: set up transaction + queryMany and run publish with a per-SQL router.
@@ -1091,7 +1094,8 @@ describe('publishProductDraft', () => {
     })
     mockClientQuery.mockImplementation(router)
 
-    await expect(publishProductDraft('prod-1')).rejects.toThrow('duplicate key')
+    // Publish's handler turns the unique violation into the admin's message.
+    await expect(publishProductDraft('prod-1')).rejects.toThrow('A record with these details already exists.')
   })
 
   it('sub-variant-level unit non-unique error → rethrows', async () => {
