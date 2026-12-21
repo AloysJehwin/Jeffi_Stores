@@ -663,7 +663,7 @@
   "packages/store-core/src/components/ui/AutoGrowTextarea.tsx": ["controller","storefront","admin","business"],
   "packages/store-core/src/components/ui/BlurhashCanvas.tsx": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/components/ui/CheckMark.tsx": ["controller","storefront"],
-  "packages/store-core/src/components/ui/CopySku.tsx": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/components/ui/CopySku.tsx": ["controller","admin"],
   "packages/store-core/src/components/ui/DatePicker.tsx": ["controller","storefront","admin","business"],
   "packages/store-core/src/components/ui/DateTimePicker.tsx": ["controller","admin"],
   "packages/store-core/src/components/ui/HoverCard.tsx": ["admin"],
