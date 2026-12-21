@@ -10060,8 +10060,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/embed-products.ts": {
-    "mtime": 1797704241.272264,
-    "ast_hash": "c316d0bbfef956d302c9e0c9d006fd88",
+    "mtime": 1797881717.0700502,
+    "ast_hash": "1f2bba203719b56ac8144fda768ed0d9",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/form-file.ts": {
@@ -16575,8 +16575,8 @@
     "semantic_hash": ""
   },
   "business-service/src/app/(business)/business/products/[slug]/page.tsx": {
-    "mtime": 1797835504.814005,
-    "ast_hash": "29f10713330f8b4edae1a60188c6fb03",
+    "mtime": 1797881661.9348605,
+    "ast_hash": "7399b1430af9380a8d6c10fb973b710d",
     "semantic_hash": ""
   },
   "business-service/src/app/(business)/business/products/loading.tsx": {
@@ -17045,8 +17045,8 @@
     "semantic_hash": ""
   },
   "storefront-service/src/app/(storefront)/products/[slug]/page.tsx": {
-    "mtime": 1797835505.575947,
-    "ast_hash": "47bbd98697554ac19e64d8a18b6d43e8",
+    "mtime": 1797881661.9339578,
+    "ast_hash": "2ff225d6259fe7d086f3eeb83dea57b7",
     "semantic_hash": ""
   },
   "storefront-service/src/app/(storefront)/r/[code]/route.ts": {
@@ -27055,8 +27055,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/enrichment.ts": {
-    "mtime": 1797704241.1758754,
-    "ast_hash": "944e14d5cc7c4256d2ee4d29f87faad2",
+    "mtime": 1797881717.070688,
+    "ast_hash": "3d2f9ce9d4bb19909485dd9c703b5d19",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/product-jsonld.ts": {
@@ -38120,8 +38120,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1797876245.4415216,
-    "ast_hash": "102eb316c2fe2b84f76d8e7c0d15c33e",
+    "mtime": 1797881864.760947,
+    "ast_hash": "454f4fcc5d80f191eea7319006405485",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -65612,6 +65612,11 @@
   "packages/store-core/src/lib/live/tables.ts": {
     "mtime": 1797874591.2918813,
     "ast_hash": "d8dc53c81c5ade26f01c406383488b50",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/shared/embedding-upsert.ts": {
+    "mtime": 1797881710.9832222,
+    "ast_hash": "1a59d26f3d3406e91c7b4b990da38ca6",
     "semantic_hash": ""
   }
 }
