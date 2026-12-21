@@ -316,5 +316,313 @@
     "hint": "Enter to create, Esc to cancel",
     "open": "Create issue",
     "placeholder": "What needs to be done?"
+  },
+  "dashboard": {
+    "configure": "Customise dashboard",
+    "retry": "Try again",
+    "errors": {
+      "load": "Could not load the dashboard.",
+      "save": "Could not save your dashboard. It is back as it was."
+    },
+    "scope": {
+      "all": "All projects",
+      "oneProject": "One project",
+      "line": "{project} · last {days} days",
+      "period": "Last {days} days"
+    },
+    "noGadgets": {
+      "title": "Every gadget is hidden",
+      "body": "Choose the gadgets to show on your dashboard.",
+      "action": "Choose gadgets"
+    },
+    "gadgets": {
+      "assigned": "Assigned to me",
+      "due": "Due soon",
+      "created_resolved": "Created vs resolved",
+      "burndown": "Sprint burndown",
+      "workload": "Workload",
+      "status_pie": "Status breakdown",
+      "activity": "Recent activity"
+    },
+    "config": {
+      "title": "Customise dashboard",
+      "gadgets": "Gadgets",
+      "gadgetsHint": "Switch a gadget on to show it. The arrows change the order.",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "project": "Project",
+      "projectHint": "Assigned to me and Due soon always cover every project.",
+      "allProjects": "All projects",
+      "oneProject": "One project",
+      "period": "Period",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "assigned": {
+      "count": "{count, plural, one {# open issue} other {# open issues}}",
+      "top": "Top {count} by priority",
+      "empty": "Nothing open is assigned to you."
+    },
+    "due": {
+      "hint": "Your issues in every project",
+      "overdue": "Overdue",
+      "soon": "Due in the next 7 days",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "dueOn": "Due {date}",
+      "overdueSince": "Overdue since {date}",
+      "empty": "Nothing of yours is overdue or due this week."
+    },
+    "createdResolved": {
+      "created": "Created",
+      "resolved": "Resolved",
+      "totals": "{created} created, {resolved} resolved",
+      "aria": "Issues created and resolved per day over the last {days} days: {created} created, {resolved} resolved",
+      "empty": "No issues were created or resolved in this period."
+    },
+    "burndown": {
+      "remaining": "Remaining",
+      "ideal": "Ideal",
+      "dates": "{start} – {end}",
+      "left": "{left} of {total} left",
+      "aria": "Burndown of {name}: {left} of {total} left",
+      "empty": "No active sprint. Start one from the backlog to follow its burndown."
+    },
+    "workload": {
+      "hint": "Open issues per person",
+      "open": "{count} open",
+      "overdue": "{count} overdue",
+      "empty": "No open issues."
+    },
+    "status": {
+      "hint": "Open, plus done in the last {days} days",
+      "issues": "{count, plural, one {issue} other {issues}}",
+      "count": "{status}: {count}",
+      "empty": "No issues in this period."
+    },
+    "activity": {
+      "someone": "Someone",
+      "empty": "No activity yet.",
+      "created": "<b>{actor}</b> created the issue",
+      "commentAdded": "<b>{actor}</b> commented",
+      "commentRemoved": "<b>{actor}</b> deleted a comment",
+      "attached": "<b>{actor}</b> attached {name}",
+      "attachmentRemoved": "<b>{actor}</b> removed the attachment {name}",
+      "linked": "<b>{actor}</b> linked it to {key}",
+      "unlinked": "<b>{actor}</b> removed a link",
+      "logged": "<b>{actor}</b> logged {time} of work",
+      "worklogRemoved": "<b>{actor}</b> removed a work log",
+      "recordAdded": "<b>{actor}</b> linked a store record",
+      "recordRemoved": "<b>{actor}</b> unlinked a store record",
+      "watching": "<b>{actor}</b> started watching",
+      "unwatching": "<b>{actor}</b> stopped watching",
+      "status": "<b>{actor}</b> moved it from {from} to {to}",
+      "assigned": "<b>{actor}</b> assigned it to {name}",
+      "unassigned": "<b>{actor}</b> unassigned it",
+      "priority": "<b>{actor}</b> set the priority to {priority}",
+      "sprint": "<b>{actor}</b> moved it to {name}",
+      "sprintRemoved": "<b>{actor}</b> moved it to the backlog",
+      "field": "<b>{actor}</b> changed the {field}",
+      "fields": {
+        "title": "title",
+        "description": "description",
+        "type": "type",
+        "status": "status",
+        "priority": "priority",
+        "assignee": "assignee",
+        "sprint": "sprint",
+        "startDate": "start date",
+        "dueDate": "due date",
+        "dueAt": "due time",
+        "estimateMinutes": "estimate",
+        "remainingMinutes": "remaining estimate",
+        "storyPoints": "story points",
+        "resolution": "resolution",
+        "customer": "customer",
+        "parent": "parent issue",
+        "labels": "labels",
+        "components": "components",
+        "project": "project",
+        "other": "details"
+      }
+    }
+  },
+  "settings": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving",
+    "retry": "Try again",
+    "notifications": {
+      "title": "My notifications",
+      "hint": "Emails about your tasks. The bell in the admin always shows them.",
+      "digestHour": "Send the digest at (IST)",
+      "saved": "Saved",
+      "failed": "Could not save the setting.",
+      "loadFailed": "Could not load your notification settings.",
+      "flags": {
+        "emailAssign": {
+          "label": "Assigned to me",
+          "hint": "When someone assigns an issue to you."
+        },
+        "emailMention": {
+          "label": "Mentions",
+          "hint": "When someone mentions you in a comment."
+        },
+        "emailComment": {
+          "label": "Comments",
+          "hint": "New comments on issues you watch."
+        },
+        "emailStatus": {
+          "label": "Status changes",
+          "hint": "When an issue you watch moves to another status."
+        },
+        "emailDue": {
+          "label": "Due soon",
+          "hint": "Once, when an issue assigned to you is due tomorrow or today."
+        },
+        "digest": {
+          "label": "Daily digest",
+          "hint": "One email a day with your open, overdue and due-today issues and new mentions. Skipped when there is nothing to report."
+        }
+      }
+    },
+    "projects": {
+      "title": "Projects",
+      "hint": "Each project has its own issue keys, workflow and components.",
+      "new": "New project",
+      "columns": {
+        "key": "Key",
+        "name": "Name",
+        "lead": "Lead",
+        "assignee": "Default assignee",
+        "actions": "Actions"
+      },
+      "default": "Default",
+      "archived": "Archived",
+      "none": "None",
+      "inactive": "Former team member",
+      "edit": "Edit {name}",
+      "makeDefault": "Make {name} the default project",
+      "archive": "Archive {name}",
+      "unarchive": "Restore {name}",
+      "madeDefault": "{name} is now the default project",
+      "archivedDone": "{name} archived",
+      "restored": "{name} restored",
+      "created": "{name} created",
+      "saved": "Project saved",
+      "failed": "Could not save the project.",
+      "loadFailed": "Could not load the projects.",
+      "form": {
+        "createTitle": "New project",
+        "editTitle": "Edit {name}",
+        "key": "Key",
+        "keyHint": "2 to 10 capital letters or digits, starting with a letter. Issue keys start with it, like {example}.",
+        "keyFixed": "The key cannot change once the project exists.",
+        "keyInvalid": "Use 2 to 10 capital letters or digits, starting with a letter.",
+        "name": "Name",
+        "nameRequired": "Give the project a name.",
+        "defaultNameHint": "Leave empty to show {name} in each person's language.",
+        "description": "Description",
+        "lead": "Lead",
+        "defaultAssignee": "Default assignee",
+        "defaultAssigneeHint": "Used when an issue is created without naming an assignee.",
+        "create": "Create"
+      }
+    },
+    "scope": {
+      "label": "Project",
+      "hint": "The workflow and components below belong to this project."
+    },
+    "workflow": {
+      "title": "Workflow",
+      "hint": "Statuses and transitions of {project}.",
+      "statuses": "Statuses",
+      "statusesHint": "In board order. The category decides when an issue counts as started or done.",
+      "columns": {
+        "name": "Name",
+        "category": "Category",
+        "wip": "WIP limit",
+        "colour": "Colour"
+      },
+      "categories": {
+        "todo": "To do",
+        "in_progress": "In progress",
+        "done": "Done"
+      },
+      "colours": {
+        "slate": "Slate",
+        "blue": "Blue",
+        "cyan": "Cyan",
+        "green": "Green",
+        "amber": "Amber",
+        "orange": "Orange",
+        "red": "Red",
+        "pink": "Pink",
+        "violet": "Violet"
+      },
+      "colourNone": "No colour",
+      "builtIn": "Built-in",
+      "builtInHint": "Leave the name empty to show it in each person's language.",
+      "namePlaceholder": "Status name",
+      "newStatus": "New status",
+      "nameAria": "Name of status {n}",
+      "categoryAria": "Category of {name}",
+      "wipAria": "WIP limit of {name}",
+      "wipNone": "None",
+      "colourAria": "Colour of {name}",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "remove": "Remove {name}",
+      "add": "Add status",
+      "removeDialog": {
+        "title": "Remove {name}?",
+        "body": "Its issues move to the status you pick. Nothing changes until you save the workflow.",
+        "moveTo": "Move its issues to",
+        "confirm": "Remove"
+      },
+      "transitions": {
+        "title": "Transitions",
+        "hint": "Where an issue may move from each status. A status ticked under Any may move to every other status.",
+        "caption": "Allowed moves, from each row's status to each column's status",
+        "from": "From",
+        "any": "Any",
+        "anyAria": "{name} may move to any status",
+        "allow": "Allow moving from {from} to {to}",
+        "emptyRow": "Nothing is ticked for {name}, so it may move to any status."
+      },
+      "errors": {
+        "needsTodoDone": "Keep at least one status in the Done category and one in another category.",
+        "nameRequired": "Give every new status a name.",
+        "tooMany": "A workflow holds at most 20 statuses.",
+        "wip": "A WIP limit is a whole number from 1 to 999, or empty for none."
+      },
+      "unsaved": "Unsaved changes",
+      "discard": "Discard changes",
+      "save": "Save workflow",
+      "saved": "Workflow saved",
+      "failed": "Could not save the workflow."
+    },
+    "components": {
+      "title": "Components",
+      "hint": "Parts of {project} that issues can be filed under, each with an optional lead.",
+      "empty": "No components yet.",
+      "name": "Name",
+      "lead": "Lead",
+      "noLead": "No lead",
+      "nameAria": "Name of {name}",
+      "leadAria": "Lead of {name}",
+      "newName": "New component",
+      "add": "Add component",
+      "delete": "Delete {name}",
+      "deleteTitle": "Delete {name}?",
+      "deleteBody": "It comes off every issue that uses it. This cannot be undone.",
+      "deleteConfirm": "Delete",
+      "added": "{name} added",
+      "saved": "Component saved",
+      "deleted": "{name} deleted",
+      "nameRequired": "Give the component a name.",
+      "failed": "Could not save the component."
+    }
   }
 }

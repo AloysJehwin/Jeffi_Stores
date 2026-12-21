@@ -139,7 +139,13 @@ export const PreferencesSchema = z.object({
   emailDue: z.boolean().optional(),
   digest: z.boolean().optional(),
   digestHour: z.number().int().min(0).max(23).optional(),
-  dashboard: z.object({ gadgets: z.array(z.enum(DASHBOARD_GADGETS)).max(20).optional(), projectId: uuid.nullable().optional() }).optional(),
+  dashboard: z
+    .object({
+      gadgets: z.array(z.enum(DASHBOARD_GADGETS)).max(20).optional(),
+      projectId: uuid.nullable().optional(),
+      days: z.union([z.literal(7), z.literal(30), z.literal(90)]).optional(),
+    })
+    .optional(),
   board: z
     .object({ swimlane: z.enum(SWIMLANES).optional(), projectId: uuid.nullable().optional(), quickFilters: z.array(z.string().max(64)).max(20).optional() })
     .optional(),

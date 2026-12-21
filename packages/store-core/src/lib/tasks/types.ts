@@ -231,6 +231,7 @@ export interface TaskPreferences {
 export interface DashboardConfig {
   gadgets?: DashboardGadget[]
   projectId?: string | null
+  days?: 7 | 30 | 90
 }
 
 export interface BoardConfig {

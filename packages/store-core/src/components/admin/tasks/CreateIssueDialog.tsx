@@ -57,6 +57,7 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [assigneeId, setAssigneeId] = useState('')
+  const [assigneePicked, setAssigneePicked] = useState(false)
   const [priority, setPriority] = useState<Priority>('medium')
   const [dueDate, setDueDate] = useState('')
   const [record, setRecord] = useState<CreateRecord | null>(null)
@@ -70,6 +71,7 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
     setTitle(prefill?.title ?? '')
     setDescription(prefill?.description ?? '')
     setAssigneeId(prefill?.assigneeId ?? '')
+    setAssigneePicked(!!prefill?.assigneeId)
     setPriority(prefill?.priority ?? 'medium')
     setDueDate('')
     setRecord(prefill?.record && linkable(prefill.record.kind) ? prefill.record : null)
@@ -98,6 +100,17 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
     if (!open || projectId || !projects?.length) return
     setProjectId((projects.find(p => p.isDefault) ?? projects[0]).id)
   }, [open, projectId, projects])
+
+  // Until the admin picks someone, the project's default assignee.
+  useEffect(() => {
+    if (!open || assigneePicked || !projects) return
+    setAssigneeId(projects.find(p => p.id === projectId)?.defaultAssigneeId ?? '')
+  }, [open, assigneePicked, projects, projectId])
+
+  const pickAssignee = (id: string) => {
+    setAssigneeId(id)
+    setAssigneePicked(true)
+  }
 
   const submit = async () => {
     if (!title.trim()) return setError(t('create.titleRequired'))
@@ -187,9 +200,9 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
         </FormField>
         <FormGrid>
           <FormField label={t('create.assignee')} htmlFor={ids.assignee}>
-            <AdminSelect id={ids.assignee} value={assigneeId} onChange={setAssigneeId} options={peopleOptions} />
+            <AdminSelect id={ids.assignee} value={assigneeId} onChange={pickAssignee} options={peopleOptions} />
             {me && assigneeId !== me && (
-              <button type="button" onClick={() => setAssigneeId(me)} className="mt-1 text-xs font-medium text-accent-600 hover:underline">
+              <button type="button" onClick={() => pickAssignee(me)} className="mt-1 text-xs font-medium text-accent-600 hover:underline">
                 {t('create.assignToMe')}
               </button>
             )}
