@@ -250,6 +250,24 @@ async function getRelatedProducts(productId: string, categoryId: string, product
     ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp
   `
 
+  // Picks read id, name and category only; the card columns run subqueries per row, so only the picked load them.
+  const cards = async (picked: any[]) => {
+    const ids = picked.map(p => p.id)
+    if (!ids.length) return []
+    const rows = await queryMany(
+      `
+      SELECT ${cols}
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      LEFT JOIN brands b ON p.brand_id = b.id
+      WHERE p.id = ANY($1::uuid[])
+    `,
+      [ids]
+    )
+    const byId = new Map(rows.map((r: any) => [r.id, r]))
+    return ids.map(id => byId.get(id)).filter(Boolean)
+  }
+
   const currentStem = nameStem(productName)
 
   const parentRow = await queryMany(`SELECT parent_category_id FROM categories WHERE id = $1`, [categoryId])
@@ -258,24 +276,21 @@ async function getRelatedProducts(productId: string, categoryId: string, product
   if (!parentId) {
     const sameCatRaw = await queryMany(
       `
-      SELECT ${cols}
+      SELECT p.id, p.name
       FROM products p
-      LEFT JOIN categories c ON p.category_id = c.id
-      LEFT JOIN brands b ON p.brand_id = b.id
       WHERE p.category_id = $1 AND p.is_active = true AND p.id != $2
       LIMIT 20
     `,
       [categoryId, productId]
     )
-    return deduplicateByNameStem(sameCatRaw, currentStem).slice(0, 4)
+    return cards(deduplicateByNameStem(sameCatRaw, currentStem).slice(0, 4))
   }
 
   const onePer = await queryMany(
     `
-    SELECT DISTINCT ON (p.category_id) ${cols}
+    SELECT DISTINCT ON (p.category_id) p.id, p.name, p.category_id
     FROM products p
-    LEFT JOIN categories c ON p.category_id = c.id
-    LEFT JOIN brands b ON p.brand_id = b.id
+    JOIN categories c ON p.category_id = c.id
     WHERE c.parent_category_id = $1
       AND p.is_active = true
       AND p.id != $2
@@ -291,7 +306,7 @@ async function getRelatedProducts(productId: string, categoryId: string, product
 
   const deduped = deduplicateByNameStem(currentCatFirst, currentStem)
 
-  if (deduped.length >= 4) return deduped.slice(0, 4)
+  if (deduped.length >= 4) return cards(deduped.slice(0, 4))
 
   const seenIds = new Set<string>([productId, ...deduped.map((p: any) => p.id)])
   const seenStems = new Set<string>([currentStem, ...deduped.map((p: any) => nameStem(p.name))])
@@ -300,10 +315,9 @@ async function getRelatedProducts(productId: string, categoryId: string, product
 
   const fillRaw = await queryMany(
     `
-    SELECT ${cols}
+    SELECT p.id, p.name
     FROM products p
-    LEFT JOIN categories c ON p.category_id = c.id
-    LEFT JOIN brands b ON p.brand_id = b.id
+    JOIN categories c ON p.category_id = c.id
     WHERE c.parent_category_id = $1
       AND p.is_active = true
       AND p.id NOT IN (${idList})
@@ -323,7 +337,7 @@ async function getRelatedProducts(productId: string, categoryId: string, product
     }
   }
 
-  if (deduped.length + fill.length >= 4) return [...deduped, ...fill].slice(0, 4)
+  if (deduped.length + fill.length >= 4) return cards([...deduped, ...fill].slice(0, 4))
 
   const allIds = new Set<string>([productId, ...deduped.map((p: any) => p.id), ...fill.map((p: any) => p.id)])
   const allIdList = [...allIds].map((_, i) => `$${i + 2}`).join(', ')
@@ -331,10 +345,9 @@ async function getRelatedProducts(productId: string, categoryId: string, product
 
   const extraRaw = await queryMany(
     `
-    SELECT ${cols}
+    SELECT p.id, p.name
     FROM products p
-    LEFT JOIN categories c ON p.category_id = c.id
-    LEFT JOIN brands b ON p.brand_id = b.id
+    JOIN categories c ON p.category_id = c.id
     WHERE c.parent_category_id = $1
       AND p.is_active = true
       AND p.id NOT IN (${allIdList})
@@ -344,7 +357,7 @@ async function getRelatedProducts(productId: string, categoryId: string, product
     [parentId, ...[...allIds]]
   )
 
-  return [...deduped, ...fill, ...extraRaw].slice(0, 4)
+  return cards([...deduped, ...fill, ...extraRaw].slice(0, 4))
 }
 
 export default async function ProductDetailPage({

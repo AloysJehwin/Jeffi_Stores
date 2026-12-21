@@ -10,6 +10,7 @@ import AiMediaButton from '@/components/admin/ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import {
   ALL_DIMENSIONS,
   UNITS,
@@ -356,14 +357,17 @@ export default function ControlsClient({
   }
 
   // ── load products ─────────────────────────────────────────────────────────
-  const loadProducts = useCallback(async (filters: Record<string, string>, keepSuccess = false) => {
+  // Quiet: no skeleton, the selection stays (on rows still listed), an error keeps the rows shown.
+  const loadProducts = useCallback(async (filters: Record<string, string>, keepSuccess = false, quiet = false) => {
     if (Object.keys(filters).length === 0) {
       setProducts([])
       setSelectedIds(new Set())
       return
     }
-    setLoading(true)
-    setLoadError(null)
+    if (!quiet) {
+      setLoading(true)
+      setLoadError(null)
+    }
     if (!keepSuccess) setApplySuccess(null)
     try {
       const params = new URLSearchParams(filters)
@@ -372,18 +376,21 @@ export default function ControlsClient({
       if (!res.ok) throw new Error(data.error || t('controls.errors.load'))
       const list: Product[] = data.products || []
       setProducts(list)
-      setSelectedIds(new Set(list.map(p => p.id)))
+      if (quiet) setSelectedIds(prev => new Set(list.filter(p => prev.has(p.id)).map(p => p.id)))
+      else setSelectedIds(new Set(list.map(p => p.id)))
     } catch (e: any) {
+      if (quiet) return
       setLoadError(e.message)
       setProducts([])
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }, [t])
 
   useEffect(() => {
     loadProducts(activeFilters)
   }, [activeFilters, loadProducts])
+  useLiveRefresh(() => void loadProducts(activeFilters, true, true))
 
   function toggleProduct(id: string) {
     setSelectedIds(prev => {
@@ -523,7 +530,7 @@ export default function ControlsClient({
       setLastLogId(null)
       setLastLogLabel(null)
       loadLogs()
-      loadProducts(activeFilters, true)
+      loadProducts(activeFilters, true, true)
     } catch (e: any) {
       setRollbackError(e.message)
     } finally {

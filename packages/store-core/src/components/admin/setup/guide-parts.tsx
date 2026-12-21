@@ -10,6 +10,7 @@ import { StatusBadge, CopyValue, api, btnGhost, btnPrimary, inputCls, useActionT
 import { STEP_STATUS } from '@/components/admin/kit/status'
 import type { ManualState } from '@/lib/setup-guide/progress'
 import type { ResolvedPlatformItem, ResolvedRegister, StatusCounts } from '@/lib/setup-guide/status'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Pieces of the setup guide shared by the store guide (admin-service) and the platform apps (controller).
 
@@ -247,14 +248,15 @@ export function PlatformApps() {
   const toast = useActionToast()
   const t = useTranslations('admin.kit')
   const loadFailed = t('setupParts.loadFailed')
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const r = await api<{ items: ResolvedPlatformItem[]; counts: StatusCounts }>('/api/admin/setup-guide/platform')
     if (r.ok) setData(r.data)
-    else setError(r.data.error || loadFailed)
+    else if (!quiet) setError(r.data.error || loadFailed)
   }, [loadFailed])
   useEffect(() => {
     void load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}), busy === null)
   const save = useCallback(
     async (id: string, m: Manual) => {
       setBusy(id)

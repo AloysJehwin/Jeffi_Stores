@@ -9,6 +9,7 @@ import { Pencil } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useHasScope } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { renderTemplate as renderVars, sampleVariableMap } from '@/lib/templates/variables-shared'
 import { renderLayoutPreview, EMAIL_LAYOUT_OPTIONS } from '@/lib/templates/email-layouts'
@@ -104,28 +105,31 @@ export default function CampaignViewClient({
   // Server-side seed; refreshed from the API payload once it lands.
   const [hasDraft, setHasDraft] = useState(hasDraftInitial)
 
+  const load = async (quiet = false) => {
+    try {
+      const res = await fetch(`/api/admin/campaigns/${kind}`, { credentials: 'include' })
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || `HTTP ${res.status}`)
+      const data = await res.json()
+      setC(data.campaign)
+      setRecentSends(data.recentSends || [])
+      setSendsTotal(data.total || 0)
+      setWhatsappLogs(data.whatsappLogs || [])
+      // Keep the badge/Edit variant in step with the live draft state even after the user
+      // publishes-and-returns within the same mount.
+      const df = data.campaign?.draft_fields
+      setHasDraft(!!df && typeof df === 'object' && Object.keys(df).length > 0)
+    } catch (e: any) {
+      if (!quiet) setError(e?.message || t('campaigns.view.loadFailed'))
+    } finally {
+      if (!quiet) setLoading(false)
+    }
+  }
+
   useEffect(() => {
-    ;(async () => {
-      try {
-        const res = await fetch(`/api/admin/campaigns/${kind}`, { credentials: 'include' })
-        if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || `HTTP ${res.status}`)
-        const data = await res.json()
-        setC(data.campaign)
-        setRecentSends(data.recentSends || [])
-        setSendsTotal(data.total || 0)
-        setWhatsappLogs(data.whatsappLogs || [])
-        // Keep the badge/Edit variant in step with the live draft state even after the user
-        // publishes-and-returns within the same mount.
-        const df = data.campaign?.draft_fields
-        setHasDraft(!!df && typeof df === 'object' && Object.keys(df).length > 0)
-      } catch (e: any) {
-        setError(e?.message || t('campaigns.view.loadFailed'))
-      } finally {
-        setLoading(false)
-      }
-    })()
+    void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind])
+  useLiveRefresh(() => void load(true))
 
   // SMS body can come from a linked library template (slug) instead of an inline template.
   useEffect(() => {

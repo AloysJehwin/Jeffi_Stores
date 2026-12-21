@@ -3,7 +3,7 @@
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { headerActions, headerH1, headerRow, headerTitle } from '@/components/admin/kit/header-layout'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
@@ -18,6 +18,7 @@ import { presetRange } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
 import { oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { formatCid } from '@/lib/google-ads/format'
 import type { AdsConnectionStatus } from '@/lib/google-ads/connection'
 import type { AdsTab } from '@/lib/google-ads/report'
@@ -91,7 +92,12 @@ export default function GoogleAdsClient({
   const [showConnect, setShowConnect] = useState(false)
   const [gearOpen, setGearOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
-  const reload = useCallback(() => setReloadKey(k => k + 1), [])
+  // A reload after a change (an action here or a live refresh) keeps the report on screen until the new one lands.
+  const quietRef = useRef(false)
+  const reload = useCallback(() => {
+    quietRef.current = true
+    setReloadKey(k => k + 1)
+  }, [])
 
   useEffect(() => {
     if (searchParams.get('connect') === '1') setGearOpen(true)
@@ -123,13 +129,21 @@ export default function GoogleAdsClient({
     const r = await fetch('/api/admin/google-ads/connection', { credentials: 'include' })
     if (r.ok) setStatus(await r.json())
   }, [])
+  useLiveRefresh(() => {
+    refreshStatus().catch(() => {})
+    reload()
+  })
 
   const connected = status.connected
   useEffect(() => {
+    const quiet = quietRef.current
+    quietRef.current = false
     if (!connected || tab === 'drafts') return
     const ac = new AbortController()
-    setLoading(true)
-    setLoadError(null)
+    if (!quiet) {
+      setLoading(true)
+      setLoadError(null)
+    }
     const qs = new URLSearchParams({ tab, from: range.from, to: range.to })
     fetch(`/api/admin/google-ads/report?${qs}`, { credentials: 'include', signal: ac.signal })
       .then(async r => {
@@ -137,13 +151,15 @@ export default function GoogleAdsClient({
         if (ac.signal.aborted) return
         if (!r.ok) throw new Error(d.error || t('googleAds.page.loadFailed'))
         setData(d.data)
+        setLoadError(null)
       })
-      .catch(e => !ac.signal.aborted && setLoadError(e.message))
+      .catch(e => !ac.signal.aborted && !quiet && setLoadError(e.message))
       .finally(() => !ac.signal.aborted && setLoading(false))
     return () => ac.abort()
   }, [tab, range, connected, reloadKey, t])
 
   function setTab(next: PageTab) {
+    quietRef.current = false
     setData(null)
     setTabState(next)
     const params = new URLSearchParams(searchParams.toString())
@@ -183,7 +199,7 @@ export default function GoogleAdsClient({
       }
     } finally {
       setBusy(null)
-      if (kind === 'sync') setReloadKey(k => k + 1)
+      if (kind === 'sync') reload()
     }
   }
 

@@ -28,6 +28,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { ACTIVE_STATUS, Dialog, EmptyState, Field, Fields, StatusBadge, badgeCls, useActionToast } from '@/components/admin/kit'
 import { InfiniteFooter } from '@/components/admin/kit/infinite'
+import { useLiveHold } from '@/lib/client/live-refresh'
 
 interface Category {
   id: string
@@ -591,9 +592,16 @@ export default function CategoriesClient({
   backUrl?: string
 }) {
   const [categories, setCategories] = useState<Category[]>(initialCategories)
+  // A refresh (live, or after a save) brings the server's rows.
+  const [seenCategories, setSeenCategories] = useState(initialCategories)
+  if (seenCategories !== initialCategories) {
+    setSeenCategories(initialCategories)
+    setCategories(initialCategories)
+  }
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [activeId, setActiveId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  useLiveHold(activeId != null || saving)
   const [viewCategory, setViewCategory] = useState<Category | null>(null)
   const [policyOpenId, setPolicyOpenId] = useState<string | null>(null)
   const [shown, setShown] = useState(10)

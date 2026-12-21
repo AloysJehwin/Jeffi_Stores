@@ -11,6 +11,7 @@ import { formatINR as formatINRBase } from '@/lib/shared/format'
 import { Card, DataTable, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, PageBody, StatusBadge, type DataCol } from '@/components/admin/kit'
 import { paymentMethodOptions, payoutBadge, settlementStatus, type T } from '../../_components/shared'
 import { ChangeLog } from '@/components/admin/change-log'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import PayableDetailLoading from './view/loading'
 
 const formatINR = (n: number) => formatINRBase(n, 0)
@@ -65,6 +66,12 @@ export default function PayableDetailClient({ id }: { id: string }) {
       })
       .catch(() => setLoading(false))
   }, [id])
+  useLiveRefresh(() => {
+    fetch(`/api/admin/financial/payables/${id}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => j?.expense && setData(j))
+      .catch(() => {})
+  })
 
   if (!loading && !data?.expense) {
     return (

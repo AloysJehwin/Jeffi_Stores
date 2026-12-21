@@ -18,6 +18,7 @@ import SupplierDetailLoading from './view/loading'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { ChangeLog } from '@/components/admin/change-log'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 type Tab = 'pos' | 'expenses' | 'products' | 'changes'
 const VALID_TABS: Tab[] = ['pos', 'expenses', 'products', 'changes']
@@ -84,6 +85,12 @@ export default function SupplierDetailClient({
       })
       .catch(() => setLoading(false))
   }, [id])
+  useLiveRefresh(() =>
+    fetch(`/api/admin/suppliers/${id}`)
+      .then(r => r.json())
+      .then(j => j?.supplier && setData(j))
+      .catch(() => {})
+  )
 
   const listHref = ap('/admin/suppliers?tab=suppliers&active=true')
 

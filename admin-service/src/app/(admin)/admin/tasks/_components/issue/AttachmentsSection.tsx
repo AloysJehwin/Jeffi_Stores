@@ -10,6 +10,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fileSize } from './issue-logic'
 import { Muted, RemoveButton, Section } from './parts'
 import type { IssueControl } from './use-issue'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Files on the issue: upload (multipart, 25 MB), open through the signed redirect, delete.
 
@@ -25,15 +26,19 @@ export default function AttachmentsSection({ ctl }: { ctl: IssueControl }) {
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState<Attachment | null>(null)
 
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1))
   useEffect(() => {
     let live = true
+    // A live refresh that fails keeps the list shown.
+    const quiet = liveTick > 0
     api<{ attachments: Attachment[] }>(`/api/admin/tasks/issues/${issue.id}/attachments`)
-      .then(({ ok, data }) => live && setList(ok ? (data.attachments ?? []) : []))
-      .catch(() => live && setList([]))
+      .then(({ ok, data }) => live && (ok || !quiet) && setList(ok ? (data.attachments ?? []) : []))
+      .catch(() => live && !quiet && setList([]))
     return () => {
       live = false
     }
-  }, [issue.id])
+  }, [issue.id, liveTick])
 
   const upload = async (file: File | undefined) => {
     if (!file) return

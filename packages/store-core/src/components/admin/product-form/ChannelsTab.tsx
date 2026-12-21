@@ -7,6 +7,7 @@ import { RefreshCw } from 'lucide-react'
 import { Badge, FormButton, FormField, NumberInput, SegmentedControl, TextInput } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { ATTRIBUTES, type AttributeDef } from '@/lib/channel-standard/attributes'
 import { inferAxisKind } from '@/lib/channel-standard/axes'
 import { KINDS, isProductKind, kindFromCategories, requiredKeys } from '@/lib/channel-standard/kinds'
@@ -89,6 +90,17 @@ export default function ChannelsTab(p: ChannelsTabProps) {
       stale = true
     }
   }, [p.productId, p.active, p.refreshKey, reload])
+  useLiveRefresh(() => {
+    if (!p.productId || !p.active) return
+    fetch(`/api/admin/products/${p.productId}/channel-check`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then((j: Check | null) => {
+        if (!j) return
+        setCheck(j)
+        setFailed(false)
+      })
+      .catch(() => {})
+  })
 
   const kind: ProductKind = useMemo(() => {
     const k = check?.channels[0]?.kind

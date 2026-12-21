@@ -57,7 +57,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
   const router = useRouter()
   const canWrite = useCanWrite('invoices')
 
-  function loadData() {
+  // Quiet (live refresh, an agent change): a failed answer keeps the invoice shown.
+  function loadData(quiet = false) {
     return fetch(`/api/admin/invoices/${id}/detail`)
       .then(r => r.json())
       .then(j => {
@@ -65,6 +66,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
           router.replace(j.redirect)
           return
         }
+        if (quiet && !j?.order) return
         setData(j)
         setQrImageUrl(j.order?.razorpay_qr_image_url || null)
         setLoading(false)
@@ -91,7 +93,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
   useEffect(() => {
     loadData()
   }, [id, router])
-  useAgentChanges(loadData)
+  useAgentChanges(() => void loadData(true))
 
   // Poll every 4s while QR is shown and payment is unpaid
   useEffect(() => {

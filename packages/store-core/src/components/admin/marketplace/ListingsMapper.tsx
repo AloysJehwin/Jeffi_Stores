@@ -20,6 +20,7 @@ import type { ListingTaskRow, SkuReportField, SkuReportMatch } from '@/lib/marke
 import { localizedFields } from './ColumnMapper'
 import { download, postForm } from './files'
 import { ListingsLoading } from './skeletons'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 type Channel = 'myntra' | 'ajio' | 'flipkart'
 const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
@@ -55,16 +56,17 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
   const [sheet, setSheet] = useState<File | null>(null)
   const [sheetError, setSheetError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const r = await api<ListingsPayload>(base)
     if (r.ok) {
       setData(r.data)
       setError(null)
-    } else setError(r.data.error || t('marketplace.listings.loadFailed'))
+    } else if (!quiet) setError(r.data.error || t('marketplace.listings.loadFailed'))
   }, [base, t])
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}))
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase()

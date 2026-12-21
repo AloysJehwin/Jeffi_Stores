@@ -107,7 +107,7 @@ const OuterBusy = createContext(false)
  * announced politely. The filters and header sit outside it and stay usable. `dim={false}` when the
  * children are already a skeleton; `nav={false}` for a list the page's URL doesn't drive (or a tab panel
  * that dims on its own tab switch, `busy={pending}`). `innerClassName` styles the wrapper around the children
- * (a flex column that must keep its height).
+ * (a flex column that must keep its height). The children keep the parent's space-y gap (styles/globals.css).
  */
 export function ListBusy({ busy = false, dim = true, nav = true, className = '', innerClassName = '', children }: { busy?: boolean; dim?: boolean; nav?: boolean; className?: string; innerClassName?: string; children: ReactNode }) {
   const navBusy = useListBusy()
@@ -116,8 +116,8 @@ export function ListBusy({ busy = false, dim = true, nav = true, className = '',
   const on = busy || (nav && navBusy && !outer)
   const t = useTranslations('common')
   return (
-    <div className={`relative min-w-0 ${className}`}>
-      <div aria-busy={on || undefined} className={`transition-opacity duration-150 motion-reduce:transition-none ${innerClassName} ${on && dim ? 'opacity-60 delay-150' : ''}`}>
+    <div data-list-busy className={`relative min-w-0 ${className}`}>
+      <div data-list-busy-inner aria-busy={on || undefined} className={`transition-opacity duration-150 motion-reduce:transition-none ${innerClassName} ${on && dim ? 'opacity-60 delay-150' : ''}`}>
         <OuterBusy.Provider value={on || outer}>{children}</OuterBusy.Provider>
       </div>
       {on && (

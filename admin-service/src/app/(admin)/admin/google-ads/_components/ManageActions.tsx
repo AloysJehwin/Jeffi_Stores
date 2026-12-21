@@ -15,6 +15,7 @@ import { Modal, btnGhost, btnPrimary } from '@/components/admin/google-ads/field
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { DATE_TIME, changeLogColumns, statusText } from './skeletons'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Row actions for the console tables. Rendered only for admins with google_ads_campaigns:write;
 // destructive ones confirm first, and every change is validated with Google before it is made.
@@ -355,12 +356,15 @@ export function ChangeLogPanel() {
   const t = useTranslations('admin.marketing')
   const locale = useLocale()
   const [rows, setRows] = useState<ChangeRow[] | null>(null)
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1))
   useEffect(() => {
+    const quiet = liveTick > 0
     fetch('/api/admin/google-ads/manage/change-log', { credentials: 'include' })
-      .then(r => (r.ok ? r.json() : { changes: [] }))
-      .then(d => setRows(d.changes ?? []))
-      .catch(() => setRows([]))
-  }, [])
+      .then(r => (r.ok ? r.json() : quiet ? null : { changes: [] }))
+      .then(d => d && setRows(d.changes ?? []))
+      .catch(() => !quiet && setRows([]))
+  }, [liveTick])
   const { shown, pager } = usePagedRows(rows ?? [])
   return (
     <div className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">

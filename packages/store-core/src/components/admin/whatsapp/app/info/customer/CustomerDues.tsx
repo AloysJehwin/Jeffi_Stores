@@ -10,6 +10,7 @@ import { Btn, Pill, Section } from '@/components/admin/support/ops-ui'
 import type { ChatDues } from '@/lib/whatsapp/customer-money'
 import { chatPath, isWindowClosed, wa } from '../../thread/api'
 import { istDate } from './api'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 /** Unpaid orders (age, due), the total, the credit limit and used; "Send statement" posts one message with a payment link per order. */
 export default function CustomerDues({ chatId, windowOpen }: { chatId: string; windowOpen: boolean }) {
@@ -31,6 +32,7 @@ export default function CustomerDues({ chatId, windowOpen }: { chatId: string; w
   useEffect(() => {
     if (allowed) void load()
   }, [allowed, load])
+  useLiveRefresh(() => void load().catch(() => {}), allowed)
 
   if (!allowed) return null
 

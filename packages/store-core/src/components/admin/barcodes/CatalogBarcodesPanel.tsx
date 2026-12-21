@@ -11,6 +11,7 @@ import type { BrandCoverage, UndecidedPrefix } from '@/lib/gtin-sync/coverage'
 import type { BrandCounts, RunRow } from '@/lib/gtin-sync/types'
 import PrefixDecisions from './PrefixDecisions'
 import SheetImport from './SheetImport'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface Payload {
   brands: BrandCoverage[]
@@ -94,16 +95,17 @@ export default function CatalogBarcodesPanel() {
   const [q, setQ] = useState('')
   const base = '/api/admin/products/barcodes'
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const r = await api<Payload>(base)
     if (r.ok) {
       setData(r.data)
       setError(false)
-    } else setError(true)
+    } else if (!quiet) setError(true)
   }, [])
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}))
   const active = !!data?.run && ACTIVE.includes(data.run.status)
   useEffect(() => {
     if (!active) return

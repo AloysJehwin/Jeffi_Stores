@@ -102,9 +102,13 @@ export function AdminAgentProvider({
   const inlineChat = onAgentPage || onHome
 
   // Server-rendered pages pick up an approved change; client-fetched ones listen themselves (Home refreshes its cards in place).
-  useAgentChanges(() => {
-    if (!onHome) router.refresh()
-  })
+  // LiveRefresh already refreshes on live changes.
+  useAgentChanges(
+    () => {
+      if (!onHome) router.refresh()
+    },
+    { live: false }
+  )
 
   useEffect(() => {
     chat.setPageContext(pageContext)

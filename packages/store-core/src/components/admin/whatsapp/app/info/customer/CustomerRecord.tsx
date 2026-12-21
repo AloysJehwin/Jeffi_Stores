@@ -11,6 +11,7 @@ import type { CustomerNote } from '@/lib/shared/customer-notes-shared'
 import type { ConversationItem } from '@/lib/shared/customer-conversations-shared'
 import type { HealthBreakdown } from '@/lib/shared/customer-health'
 import { cust, field, istDate, istTime } from './api'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface Tag { id: string; tag: string }
 interface Task { id: string; title: string; due_date: string | null; priority: string; status: string }
@@ -58,6 +59,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
   useEffect(() => {
     if (canRead) void load()
   }, [canRead, load])
+  useLiveRefresh(() => void load().catch(() => {}), canRead)
 
   if (!canRead) return null
 

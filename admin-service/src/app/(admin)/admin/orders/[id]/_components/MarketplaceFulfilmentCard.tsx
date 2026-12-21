@@ -14,6 +14,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { Countdown, LOGISTICS_LABEL, MARKET_STATUS, RETURN_STATUS, useNow } from '@/components/admin/marketplace/queue-shared'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { CHANNEL_LABEL } from '@/lib/marketplace/types'
 import type { ActionRequest, ActionResponse, ActionSpec, DocumentKind, FulfilmentAction, MarketplaceOrderDetail } from '@/lib/marketplace/fulfilment-contract'
 import { stockStateMap } from '../../_components/status-maps'
@@ -51,15 +52,16 @@ export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteC
   const [busy, setBusy] = useState<string | null>(null)
   const [dialog, setDialog] = useState<ActionSpec | null>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const r = await api<MarketplaceOrderDetail>(`/api/admin/orders/${orderId}/marketplace`)
-    if (!r.ok) return setError(r.data.error || t('orders.market.loadFailed'))
+    if (!r.ok) return quiet ? undefined : setError(r.data.error || t('orders.market.loadFailed'))
     setError(null)
     setD(r.data)
   }, [orderId, t])
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}))
 
   const refreshed = async (message: string, ok = true) => {
     ok ? toast.success(message) : toast.error(message)

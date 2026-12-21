@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import React, { startTransition, useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Badge, Dialog, DraftLockBanner, FormFooter, LockedFieldset, Tabs, stickyAboveFooter } from '@/components/admin/kit'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -1645,10 +1645,12 @@ export default function ProductForm({
     } catch {}
   }
 
+  // The banner shows only before the snapshot is applied, so the form already holds the loaded product.
   function discardDraft() {
     localStorage.removeItem(draftKey)
+    pendingLocalRef.current = false
     setHasDraft(false)
-    window.location.reload()
+    startTransition(() => router.refresh())
   }
 
   // Discard the server draft itself (the live product is unchanged), like the other draft editors.

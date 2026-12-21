@@ -13,6 +13,7 @@ import { Badge, Empty, Section, api } from '@/components/admin/channels/ui'
 import type { RecurringPost, RecurringRun } from '@/lib/social/recurring'
 import RecurringForm, { DAY_KEY, useFmt } from './RecurringForm'
 import { APPROVAL_TONE, STATUS_TONE, label, statusLabel, type NetworkInfo, type Template } from './shared'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Recurring posts: a post (the same one, the next of a set, or a fresh AI one) on a daily / weekday / monthly schedule.
 // The social-recurring cron queues each run as an ordinary scheduled post, so approvals and the publisher are the usual ones.
@@ -40,10 +41,12 @@ export default function Recurring({
   const [history, setHistory] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const r = await api<{ rules: RecurringPost[] }>('/api/admin/social/recurring')
-    setRules(r.ok ? (r.data.rules ?? []) : [])
+    if (r.ok) setRules(r.data.rules ?? [])
+    else if (!quiet) setRules([])
   }, [])
+  useLiveRefresh(() => void load(true).catch(() => {}))
   useEffect(() => {
     load()
     api<{ templates: Template[] }>('/api/admin/social/templates').then(r => r.ok && setTemplates(r.data.templates ?? []))

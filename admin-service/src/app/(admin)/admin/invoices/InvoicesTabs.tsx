@@ -13,6 +13,7 @@ import { resolveOverviewTab, type OverviewTab } from '@/lib/overviews/sales-docu
 import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
 import InvoicesClient from './InvoicesClient'
 import InvoicesOverview from './_components/InvoicesOverview'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Params the list reads; a link carrying any of them (without ?tab) opens the list. from / to is
 // also the Overview period, so it never flips the tab.
@@ -34,11 +35,13 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
   const editing = sp.get('view') === 'create' || sp.get('view') === 'edit'
   // Draft invoices (every one awaiting finalization, claimed or not) for the Drafts tab count.
   const [draftCount, setDraftCount] = useState<number | undefined>()
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1))
   useEffect(() => {
     fetchJson('/api/admin/invoices/drafts')
       .then(d => setDraftCount((d.drafts || []).length))
       .catch(() => {})
-  }, [tab, editing])
+  }, [tab, editing, liveTick])
 
   const go = (next: OverviewTab | 'addons') => {
     const p = new URLSearchParams(sp.toString())

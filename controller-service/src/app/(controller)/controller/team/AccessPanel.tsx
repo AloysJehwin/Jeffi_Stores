@@ -17,6 +17,7 @@ import type { SystemPlan, PlanItem } from '@controller/lib/team-access/provision
 import type { AccessMode, ModeSystem } from '@controller/lib/team-access/provisioning/settings'
 import type { CertPlan } from '@controller/lib/team-access/provisioning/certificates'
 import { roleName, targetName, type Translate } from './team-text'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 type Data = AccessOverview & { canWrite: boolean; canSetMode: boolean; me?: string }
 type Member = Data['members'][number]
@@ -130,6 +131,12 @@ export default function AccessPanel() {
   useEffect(() => {
     load()
   }, [load])
+  // A live refresh replaces the data quietly; a failed answer keeps what is shown.
+  useLiveRefresh(async () => {
+    const r = await fetch('/api/controller/team/access', { credentials: 'include' }).catch(() => null)
+    const d = r?.ok ? await r.json().catch(() => null) : null
+    if (d) setData(d)
+  })
 
   // One writer for every action: busy key, API error to a toast, reload either way.
   async function run(key: string, url: string, init: RequestInit, ok: (d: any) => string) {

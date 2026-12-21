@@ -8,6 +8,7 @@ import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
 import UnitRulesPanel, { ProductUnitRule } from '@/components/admin/UnitRulesPanel'
 import BaseUnitForm, { BaseUnitRow } from '@/components/admin/BaseUnitForm'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -140,8 +141,8 @@ export default function UnitsManager({
     return taken
   }
 
-  async function load() {
-    setLoading(true)
+  async function load(quiet = false) {
+    if (!quiet) setLoading(true)
     try {
       const res = await fetch(baseUrl, { credentials: 'include' })
       if (res.ok) {
@@ -161,14 +162,20 @@ export default function UnitsManager({
           inherited: isInherited,
         })
       }
+    } catch {
+      /* keep what is shown */
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }
 
   useEffect(() => {
     load()
   }, [productId, variantId, subVariantId])
+  useLiveHold(formMode !== null)
+  useLiveRefresh(() => {
+    if (formMode === null && !saving) void load(true)
+  })
 
   function resetCustomFields(dimUnit?: string) {
     setIsCustomUnit(false)
@@ -331,7 +338,7 @@ export default function UnitsManager({
         showToast((await res.json().catch(() => ({}))).error || t('units.errors.override'), 'error')
         return
       }
-      await load()
+      await load(true)
     } finally {
       setSaving(false)
     }
@@ -362,7 +369,7 @@ export default function UnitsManager({
         showToast(data.error || t('units.errors.reset'), 'error')
         return
       }
-      await load()
+      await load(true)
     } finally {
       setSaving(false)
     }
@@ -382,7 +389,7 @@ export default function UnitsManager({
         return
       }
       showToast(t('units.nowDefault', { name: u.display_label || u.unit }), 'success')
-      await load()
+      await load(true)
     } finally {
       setDeletingId(null)
     }
@@ -398,7 +405,7 @@ export default function UnitsManager({
         showToast((await res.json().catch(() => ({}))).error || t('units.errors.delete'), 'error')
         return
       }
-      await load()
+      await load(true)
     } finally {
       setDeletingId(null)
     }
@@ -490,7 +497,7 @@ export default function UnitsManager({
         return
       }
       setFormMode(null)
-      await load()
+      await load(true)
     } finally {
       setSaving(false)
     }
@@ -556,7 +563,7 @@ export default function UnitsManager({
       }
       setFormMode(null)
       setEditingExtraId(null)
-      await load()
+      await load(true)
     } finally {
       setSaving(false)
     }

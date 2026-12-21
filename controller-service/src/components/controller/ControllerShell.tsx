@@ -14,6 +14,7 @@ import AnchorProvider from '@/components/admin/anchors/AnchorProvider'
 import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
 import { SETTINGS_LINK, type ControllerNavLink } from '@controller/lib/controller-nav'
 import ControllerSessionWatch from './ControllerSessionWatch'
+import LiveRefresh from '@/components/admin/LiveRefresh'
 import ControllerSearch from './search/ControllerSearch'
 import { localizeLinks } from '@controller/lib/nav-text'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
@@ -114,6 +115,7 @@ export default function ControllerShell({
             </main>
           </div>
           <ControllerSessionWatch />
+          <LiveRefresh app="controller" />
           <div id="dropdown-portal" style={{ position: 'fixed', top: 0, left: 0, zIndex: 9999, pointerEvents: 'none' }} />
         </div>
         </AdminAgentProvider>

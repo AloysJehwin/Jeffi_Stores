@@ -12,6 +12,7 @@ import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import HoverCard from '@/components/ui/HoverCard'
 import Popover from '@/components/ui/Popover'
@@ -340,13 +341,16 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   const loading = list.loading
   const fetchInvoices = list.reload
 
-  const fetchDrafts = useCallback(async () => {
-    setDraftsLoading(true)
+  // Quiet (after a change here or a live refresh): no skeleton, the drafts shown stay until the new list lands.
+  const fetchDrafts = useCallback(async (quiet = true) => {
+    if (!quiet) setDraftsLoading(true)
     try {
       const res = await fetch('/api/admin/invoices/drafts', { credentials: 'include' })
       if (res.ok) setDrafts((await res.json()).drafts || [])
+    } catch {
+      /* the drafts shown stay */
     } finally {
-      setDraftsLoading(false)
+      if (!quiet) setDraftsLoading(false)
     }
   }, [])
 
@@ -364,8 +368,9 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   const pagedDrafts = usePagedRows(sortedDrafts, 10, `${draftSort.sort}|${draftSort.dir}`)
 
   useEffect(() => {
-    if (section === 'drafts') fetchDrafts()
+    if (section === 'drafts') fetchDrafts(false)
   }, [fetchDrafts, section])
+  useLiveRefresh(() => void fetchDrafts(), section === 'drafts')
 
   // Autosave draft every 30s when editing an existing draft
   useEffect(() => {

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { fieldInputCls } from '@/components/admin/kit'
 import Popover from '@/components/ui/Popover'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -61,23 +62,26 @@ export default function OfferProductPicker({
   const busy = loading || saving || bulkBusy
   const productsUrl = `/api/admin/product-offers/${offerId}/products${draftId ? `?draft=${draftId}` : ''}`
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true)
     try {
       const res = await fetch(productsUrl, { credentials: 'include' })
       if (!res.ok) throw new Error('failed')
       const d = await res.json()
       setMembers(d.products || [])
     } catch {
-      showToast(t('offersPicker.loadFailed'), 'error')
+      if (!quiet) showToast(t('offersPicker.loadFailed'), 'error')
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }, [productsUrl, showToast, t])
 
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => {
+    if (!saving && !bulkBusy) void load(true)
+  })
 
   useEffect(() => {
     const q = query.trim()
@@ -116,11 +120,11 @@ export default function OfferProductPicker({
       })
       if (!res.ok) {
         showToast(t('offersPicker.saveFailed'), 'error')
-        await load()
+        await load(true)
       }
     } catch {
       showToast(t('offersPicker.saveFailed'), 'error')
-      await load()
+      await load(true)
     } finally {
       setSaving(false)
     }
@@ -175,7 +179,7 @@ export default function OfferProductPicker({
             ? t('offersPicker.removed', { count: n, name: option.name })
             : t('offersPicker.noneFrom', { name: option.name })
       showToast(message, 'success')
-      await load()
+      await load(true)
     } catch {
       showToast(t('offersPicker.updateFailed'), 'error')
     } finally {

@@ -78,6 +78,16 @@ export default function OfferDetailClient({
   const [startsAt, setStartsAt] = useState<string | null>(offer.starts_at)
   const [endsAt, setEndsAt] = useState<string | null>(offer.ends_at)
   const [isActive, setIsActive] = useState(offer.is_active)
+  // A server refresh updates each field the admin hasn't changed here.
+  const [seen, setSeen] = useState(offer)
+  if (seen !== offer) {
+    setSeen(offer)
+    if (title === seen.title) setTitle(offer.title)
+    if (savedTitle === seen.title) setSavedTitle(offer.title)
+    if (startsAt === seen.starts_at) setStartsAt(offer.starts_at)
+    if (endsAt === seen.ends_at) setEndsAt(offer.ends_at)
+    if (isActive === seen.is_active) setIsActive(offer.is_active)
+  }
   const [saving, setSaving] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [pickerKey, setPickerKey] = useState(0)

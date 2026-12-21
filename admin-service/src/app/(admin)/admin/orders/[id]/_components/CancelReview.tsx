@@ -39,7 +39,7 @@ export default function CancelReview({ orderId }: { orderId: string }) {
         action === 'approve' ? t('orders.cancelReview.approved') : t('orders.cancelReview.rejected')
       )
 
-      setTimeout(() => router.refresh(), 1500)
+      router.refresh()
     } catch (err: any) {
       toast.error(err.message)
     } finally {

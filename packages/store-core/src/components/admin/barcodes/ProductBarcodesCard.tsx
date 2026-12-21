@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { Badge, FormButton, api, useActionToast } from '@/components/admin/kit'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import type { CandidateView } from '@/lib/gtin-sync/candidates'
 import type { Stray } from '@/lib/gtin-sync/product'
 import type { Unit } from '@/lib/gtin-sync/types'
@@ -27,14 +28,18 @@ export default function ProductBarcodesCard({ productId }: { productId: string }
   const [busy, setBusy] = useState(false)
   const base = `/api/admin/products/${productId}/barcodes`
 
-  const load = useCallback(async () => {
-    const r = await api<Payload>(base)
-    if (r.ok) setData(r.data)
-    else setError(true)
+  // Quiet: a failed read keeps the rows shown.
+  const load = useCallback(async (quiet = false) => {
+    const r = await api<Payload>(base).catch(() => null)
+    if (r?.ok) {
+      setData(r.data)
+      setError(false)
+    } else if (!quiet) setError(true)
   }, [base])
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true))
 
   async function find() {
     setBusy(true)
@@ -45,14 +50,14 @@ export default function ProductBarcodesCard({ productId }: { productId: string }
       const c = r.data.counts
       toast.success(t('barcodes.find.result', { safe: formatNumber(c.safe), review: formatNumber(c.review), notFound: formatNumber(c.notFound), errors: formatNumber(c.errors) }))
     } else toast.success(t('barcodes.find.queued'))
-    await load()
+    await load(true)
   }
 
   async function decide(c: CandidateView, action: 'confirm' | 'reject') {
     const r = await api<any>(base, { method: 'PATCH', json: { candidateId: c.id, action } })
     if (!r.ok) return toast.error(r.data.error || t('barcodes.failed'))
     toast.success(t(action === 'confirm' ? 'barcodes.candidate.confirmed' : 'barcodes.candidate.rejected'))
-    await load()
+    await load(true)
   }
 
   if (error) return <p className="text-sm text-foreground-muted">{t('barcodes.failed')}</p>

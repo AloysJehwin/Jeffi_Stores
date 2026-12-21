@@ -1,6 +1,6 @@
 'use client'
 
-import { use, useState, useEffect } from 'react'
+import { use, useState, useEffect, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import Image from 'next/image'
@@ -14,6 +14,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { SubmissionCardsLoading } from './SubmissionsLoading'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface CustomField {
   id: string
@@ -62,11 +63,18 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
   const [updating, setUpdating] = useState<string | null>(null)
   const confirm = useConfirm()
 
+  // A live refresh reloads the same filter quietly (no skeleton).
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1))
+  const shownKey = useRef('')
+
   // A newer filter aborts the older request, so a late answer never replaces the newer list.
   useEffect(() => {
     const ac = new AbortController()
     const { signal } = ac
-    setLoading(true)
+    const key = `${id}|${statusFilter}`
+    if (shownKey.current !== key) setLoading(true)
+    shownKey.current = key
     const qs = statusFilter ? `?status=${statusFilter}` : ''
     Promise.all([
       fetch(`/api/admin/review-forms/${id}/submissions${qs}`, { signal }),
@@ -88,7 +96,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
       .catch(() => {})
       .finally(() => { if (!signal.aborted) setLoading(false) })
     return () => ac.abort()
-  }, [id, statusFilter])
+  }, [id, statusFilter, liveTick])
 
   const updateStatus = async (submissionId: string, status: string) => {
     if (status === 'rejected' && !(await confirm({ title: t('reviewForms.review.rejectTitle'), message: t('reviewForms.review.rejectMessage'), confirmLabel: t('reviewForms.review.reject'), variant: 'danger' }))) return

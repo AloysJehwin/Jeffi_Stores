@@ -23,6 +23,12 @@ export default function DigitalAccessCard({ orderId, initial }: { orderId: strin
   const f = createFormatters(useLocale())
   const fmt = (d: string | null) => (d ? f.date(d, { dateStyle: 'medium', timeStyle: 'short' }) : '—')
   const [lines, setLines] = useState(initial)
+  // A page refresh brings new lines.
+  const [seen, setSeen] = useState(initial)
+  if (seen !== initial) {
+    setSeen(initial)
+    setLines(initial)
+  }
   const toast = useActionToast()
   const [busy, setBusy] = useState<string | null>(null)
 

@@ -27,6 +27,7 @@ import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
 import { Ban, ChevronLeft, Copy, FilePen, FileText, PackageCheck, ScanBarcode } from 'lucide-react'
 import { Kpi, KpiGrid } from '@/components/admin/kit/core'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
@@ -447,6 +448,18 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     const json = await res.json()
     setViewPO({ po: json.purchase_order, items: json.items || [], grns: json.grns || [] })
   }
+
+  // The open purchase order, again (the list reloads by itself).
+  useLiveRefresh(() => {
+    const id = viewPO?.po.id
+    if (!id) return
+    fetch(`/api/admin/inventory/po/${id}?view=1`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(json => {
+        if (json?.purchase_order) setViewPO(cur => (cur?.po.id === id ? { po: json.purchase_order, items: json.items || [], grns: json.grns || [] } : cur))
+      })
+      .catch(() => {})
+  })
 
   async function openReceive(id: string) {
     setDraftRestored(false)

@@ -5,13 +5,14 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
+import { LIVE_EVENT } from '@/lib/client/live-refresh'
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
 
 /**
  * Top-nav shipping-wallet balance. Rendered only for platform-Delhivery tenants (the layout gates
- * on that). Server passes the initial balance so there is no load flash; it re-reads on focus and
- * after a top-up elsewhere (the `wallet:changed` window event).
+ * on that). Server passes the initial balance so there is no load flash; it re-reads on focus,
+ * after a top-up elsewhere (the `wallet:changed` window event) and on a live refresh.
  */
 export default function WalletBadge({
   initialBalance,
@@ -46,10 +47,12 @@ export default function WalletBadge({
     const onFocus = () => refresh()
     window.addEventListener('focus', onFocus)
     window.addEventListener('wallet:changed', refresh as EventListener)
+    window.addEventListener(LIVE_EVENT, onFocus)
     return () => {
       alive = false
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('wallet:changed', refresh as EventListener)
+      window.removeEventListener(LIVE_EVENT, onFocus)
     }
   }, [])
 

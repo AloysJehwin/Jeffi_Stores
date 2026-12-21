@@ -1,5 +1,7 @@
 // Which cached domains a SQL statement writes. db.ts calls this for every write, so a new writer
-// of these tables invalidates without having to know about the cache.
+// of these tables invalidates without having to know about the cache. The same tables feed live refresh.
+import { noteLiveWrites } from '@/lib/live/feed'
+import { BEGINS, ENDS, ROLLBACK, writtenTables } from '@/lib/live/tables'
 import { cacheConfigured, invalidateTags } from './index'
 import { scopeFor, writeTags, type CacheDomain } from './keys'
 
@@ -28,57 +30,53 @@ export const TABLE_DOMAINS: Record<string, CacheDomain> = {
   hero_slides: 'site',
 }
 
-const MAYBE_WRITE = /insert|update|delete|truncate|merge/i
-const WRITE =
-  /\b(?:insert\s+into|update(?:\s+only)?|delete\s+from(?:\s+only)?|truncate(?:\s+table)?(?:\s+only)?|merge\s+into)\s+(?:"?public"?\.)?"?([a-z_]+)"?/gi
-
-// Job bookkeeping kept in site_settings; no page shows it.
-const isJobRecord = (params?: unknown[]) => typeof params?.[0] === 'string' && params[0].startsWith('cron_')
 
 export function writtenDomains(sql: string, params?: unknown[]): CacheDomain[] {
-  if (!MAYBE_WRITE.test(sql)) return []
   const domains = new Set<CacheDomain>()
-  for (const match of sql.matchAll(WRITE)) {
-    const table = match[1].toLowerCase()
-    if (!Object.prototype.hasOwnProperty.call(TABLE_DOMAINS, table)) continue
-    if (table === 'site_settings' && isJobRecord(params)) continue
-    domains.add(TABLE_DOMAINS[table])
+  for (const table of writtenTables(sql, params)) {
+    if (Object.prototype.hasOwnProperty.call(TABLE_DOMAINS, table)) domains.add(TABLE_DOMAINS[table])
   }
   return [...domains]
 }
-
-const BEGINS = /^\s*(?:begin|start\s+transaction)\b/i
-const ENDS = /^\s*(?:commit|end|rollback(?!\s+to))\b/i
 
 export async function invalidateStoreWrites(tenant: Tenant, domains: CacheDomain[]): Promise<void> {
   if (domains.length) await invalidateTags(writeTags(scopeFor(tenant), domains))
 }
 
-/** Wraps a checked-out client until its release, so its writes invalidate once committed. */
+/** Wraps a checked-out client until its release, so its writes invalidate and announce once committed. */
 export function trackWrites(client: PooledClient, tenant: Tenant): void {
-  if (!cacheConfigured()) return
+  const cache = cacheConfigured()
   const owned = Object.prototype.hasOwnProperty.call(client, 'query')
   const query = client.query
   const release = client.release
   const written = new Set<CacheDomain>()
+  const tables = new Set<string>()
   let inTransaction = false
 
   const flush = async () => {
     const domains = [...written]
     written.clear()
-    await invalidateStoreWrites(tenant, domains)
+    noteLiveWrites(tenant, tables)
+    tables.clear()
+    if (cache) await invalidateStoreWrites(tenant, domains)
   }
 
   client.query = (...args: any[]) => {
     const first = args[0]
     const text: string = typeof first === 'string' ? first : (first?.text ?? '')
+    const params = Array.isArray(args[1]) ? args[1] : first?.values
     // A statement that then fails only invalidates more than needed.
-    for (const domain of writtenDomains(text, Array.isArray(args[1]) ? args[1] : first?.values)) written.add(domain)
+    if (cache) for (const domain of writtenDomains(text, params)) written.add(domain)
+    for (const table of writtenTables(text, params)) tables.add(table)
     const result = query.apply(client, args)
     if (typeof result?.then !== 'function') return result
     return result.then(async (value: unknown) => {
       if (BEGINS.test(text)) inTransaction = true
-      else if (ENDS.test(text)) inTransaction = false
+      else if (ENDS.test(text)) {
+        inTransaction = false
+        // A rolled-back transaction changed nothing anyone can see.
+        if (ROLLBACK.test(text)) tables.clear()
+      }
       if (!inTransaction) await flush()
       return value
     })

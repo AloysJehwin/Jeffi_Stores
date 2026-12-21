@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useEditSession } from '@/hooks/useEditSession'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import { Badge, FormButton, FormFooter } from '@/components/admin/kit'
 import { FilePen, Rocket } from 'lucide-react'
@@ -54,6 +55,7 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
       if (res.ok) setSummary(await res.json())
     } catch {}
   }, [draftId])
+  useLiveRefresh(() => void refresh())
 
   // Each successful section/slide write dispatches HOMEPAGE_DRAFT_CHANGED. Reflect
   // that as a brief "Saved" flash and refresh the diff summary. Autosave itself

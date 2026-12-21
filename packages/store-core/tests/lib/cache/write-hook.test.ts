@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ invalidateTags: vi.fn(async (_tags: string[]) => {}), configured: true }))
+const h = vi.hoisted(() => ({ invalidateTags: vi.fn(async (_tags: string[]) => {}), configured: true, live: vi.fn() }))
 vi.mock('@/lib/cache/index', () => ({ invalidateTags: h.invalidateTags, cacheConfigured: () => h.configured }))
+vi.mock('@/lib/live/feed', () => ({ noteLiveWrites: (t: unknown, tables: Iterable<string>) => h.live(t, [...tables]) }))
 
 import { trackWrites, writtenDomains } from '@/lib/cache/write-hook'
 
@@ -64,10 +65,16 @@ describe('trackWrites', () => {
     expect(client.release).toBe(release)
   })
 
-  it('leaves the client alone with no Redis', () => {
+  it('with no Redis still announces committed tables, and forgets rolled-back ones', async () => {
     h.configured = false
-    const { client, query } = fakeClient()
+    h.live.mockClear()
+    const { client } = fakeClient()
     trackWrites(client, null)
-    expect(client.query).toBe(query)
+    await client.query('BEGIN')
+    await client.query('UPDATE orders SET status = $1')
+    await client.query('ROLLBACK')
+    await client.query('INSERT INTO order_notes (a) VALUES (1)')
+    expect(h.invalidateTags).not.toHaveBeenCalled()
+    expect(h.live.mock.calls.map(c => c[1]).filter(t => t.length)).toEqual([['order_notes']])
   })
 })

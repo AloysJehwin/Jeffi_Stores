@@ -9,6 +9,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
 import { Sheet, TextInput, useActionToast } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface OrderInfo {
   id: string
@@ -119,18 +120,22 @@ export default function ScanClient() {
   const [doneStatus, setDoneStatus] = useState<NextStatus | ''>('')
   const canWrite = useCanWrite('quick_scan:write')
 
+  // Bumped by a live refresh: the shelf stock reloads, a failed answer keeps what is shown.
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1), !!product)
   useEffect(() => {
     if (!product) {
       setShelfLocations([])
       return
     }
+    const quiet = liveTick > 0
     const params = new URLSearchParams({ product_id: product.product_id })
     if (product.variant_id) params.set('variant_id', product.variant_id)
     fetch(`/api/admin/shelving/stock?${params}`, { credentials: 'include' })
       .then(r => (r.ok ? r.json() : null))
-      .then(d => setShelfLocations(d?.locations ?? []))
-      .catch(() => setShelfLocations([]))
-  }, [product])
+      .then(d => (d || !quiet) && setShelfLocations(d?.locations ?? []))
+      .catch(() => !quiet && setShelfLocations([]))
+  }, [product, liveTick])
 
   async function handleScanResult(text: string) {
     const trimmed = text.trim()

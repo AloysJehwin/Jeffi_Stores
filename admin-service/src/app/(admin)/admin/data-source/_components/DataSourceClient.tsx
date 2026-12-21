@@ -14,6 +14,7 @@ import OverviewTab from './OverviewTab'
 import ImportTab from './ImportTab'
 import SheetTab, { runSheetSync } from './SheetTab'
 import HistoryTab from './HistoryTab'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 type Tab = 'overview' | 'import' | 'google_sheet' | 'history'
 const TAB_KEYS: Tab[] = ['overview', 'import', 'google_sheet', 'history']
@@ -46,6 +47,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
   useEffect(() => {
     loadGsheet()
   }, [loadGsheet, refreshKey])
+  useLiveRefresh(() => void loadGsheet())
 
   // While a sheet sync is queued or running, keep its status fresh so the tab, the Sync button and
   // the removed-from-sheet list update when it finishes.

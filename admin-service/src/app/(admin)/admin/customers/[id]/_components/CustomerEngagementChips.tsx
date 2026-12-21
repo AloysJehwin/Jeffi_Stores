@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import AdminSupportChat from '@/components/admin/AdminSupportChat'
 import WhatsAppEngagement from '@/components/admin/WhatsAppEngagement'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface Props {
   customerId: string
@@ -89,6 +90,8 @@ function SupportChatChip({ customerId, autoOpen }: { customerId: string; autoOpe
   const t = useTranslations('admin.customers')
   const [open, setOpen] = useState(!!autoOpen)
   const [hasActive, setHasActive] = useState(false)
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1))
 
   useEffect(() => {
     let cancelled = false
@@ -106,7 +109,7 @@ function SupportChatChip({ customerId, autoOpen }: { customerId: string; autoOpe
     return () => {
       cancelled = true
     }
-  }, [customerId])
+  }, [customerId, liveTick])
 
   const handleClose = useCallback(() => setOpen(false), [])
 

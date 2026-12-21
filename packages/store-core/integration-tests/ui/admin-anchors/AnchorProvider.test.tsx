@@ -64,7 +64,8 @@ describe('AnchorProvider', () => {
     expect(host.style.outline).toContain('--accent-500')
     expect(host.style.outlineOffset).toBe('6px')
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
-    expect(screen.getByRole('status')).toHaveTextContent('Showing Maximum products in cart')
+    // The announcement lands 50ms after the ring.
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Showing Maximum products in cart'))
   })
 
   it('follows a link fired from the search on the page shown now', async () => {

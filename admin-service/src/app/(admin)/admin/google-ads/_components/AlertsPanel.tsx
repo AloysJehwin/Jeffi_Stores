@@ -11,6 +11,7 @@ import type { AlertConfig, AlertRow, NotifySettings } from '@/lib/google-ads/ale
 import { inputCls, btnGhost, btnPrimary } from '@/components/admin/google-ads/fields'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { DATE_TIME } from './skeletons'
+import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
 
 // Overview > Alerts: what the rules after each sync found, with the per-store thresholds.
 
@@ -50,15 +51,17 @@ export default function AlertsPanel() {
   const [editing, setEditing] = useState(false)
   const toast = useActionToast()
 
-  const load = useCallback(async () => {
-    const r = await fetch('/api/admin/google-ads/alerts', { credentials: 'include' })
-    const j = await r.json().catch(() => ({}))
-    if (r.ok && Array.isArray(j.alerts)) setD(j)
-    else setError(j.error || t('googleAds.alerts.loadFailed'))
+  const load = useCallback(async (quiet = false) => {
+    const r = await fetch('/api/admin/google-ads/alerts', { credentials: 'include' }).catch(() => null)
+    const j = r ? await r.json().catch(() => ({})) : {}
+    if (r?.ok && Array.isArray(j.alerts)) setD(j)
+    else if (!quiet) setError(j.error || t('googleAds.alerts.loadFailed'))
   }, [t])
   useEffect(() => {
     load()
   }, [load])
+  useLiveRefresh(() => void load(true))
+  useLiveHold(editing)
 
   async function send(method: 'POST' | 'PUT', body: unknown, key: string, url = '/api/admin/google-ads/alerts') {
     setBusy(key)

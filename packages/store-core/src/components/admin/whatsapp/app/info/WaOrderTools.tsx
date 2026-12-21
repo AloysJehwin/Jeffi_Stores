@@ -9,6 +9,7 @@ import type { SupportSession } from '@/lib/support/types'
 import { chatPath, wa } from '../thread/api'
 import OrderActions from './orders/OrderActions'
 import SellTools from './orders/SellTools'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 /** Info pane tools for the customer's orders: sell from the chat, and act on an existing order. Read-only viewers see none. */
 export default function WaOrderTools({ chat }: { chat: SupportSession; onChatChange: (c: SupportSession) => void }) {
@@ -25,6 +26,7 @@ export default function WaOrderTools({ chat }: { chat: SupportSession; onChatCha
     setCtx(null)
     if (canWrite) load()
   }, [canWrite, load])
+  useLiveRefresh(() => void load().catch(() => {}), canWrite)
 
   if (!canWrite) return null
   return (

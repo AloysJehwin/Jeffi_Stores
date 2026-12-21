@@ -100,9 +100,14 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
   const [pickupLocation, setPickupLocation] = useState('')
   // RVP delivery charge: reverse legs have no customer quote, so the admin enters it here; saving
   // debits the tenant wallet keyed to the RVP AWB.
-  const [rvpCharge, setRvpCharge] = useState(
-    returnRequest.rvp_delivery_charge != null ? String(returnRequest.rvp_delivery_charge) : ''
-  )
+  const chargeText = returnRequest.rvp_delivery_charge != null ? String(returnRequest.rvp_delivery_charge) : ''
+  const [rvpCharge, setRvpCharge] = useState(chargeText)
+  // A refresh brings the saved charge; a value being typed stays.
+  const [seenCharge, setSeenCharge] = useState(chargeText)
+  if (seenCharge !== chargeText) {
+    setSeenCharge(chargeText)
+    if (rvpCharge === seenCharge) setRvpCharge(chargeText)
+  }
   const [rvpChargeSaving, setRvpChargeSaving] = useState(false)
   const [rvpChargeError, setRvpChargeError] = useState<string | null>(null)
   const router = useRouter()

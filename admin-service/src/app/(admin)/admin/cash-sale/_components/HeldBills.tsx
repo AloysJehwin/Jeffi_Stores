@@ -10,6 +10,7 @@ import { timeAgo } from '@/lib/client/draft-lock-client'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { EmptyState } from '@/components/admin/kit'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -35,13 +36,14 @@ export default function HeldBills() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const paged = usePagedRows(bills ?? [])
 
-  const load = useCallback(() => {
+  const load = useCallback((quiet = false) => {
     fetch('/api/admin/invoices/cash-sale/drafts', { credentials: 'include' })
-      .then(r => (r.ok ? r.json() : { drafts: [] }))
-      .then(j => setBills(j.drafts || []))
-      .catch(() => setBills([]))
+      .then(r => (r.ok ? r.json() : quiet ? null : { drafts: [] }))
+      .then(j => j && setBills(j.drafts || []))
+      .catch(() => !quiet && setBills([]))
   }, [])
-  useEffect(load, [load])
+  useEffect(() => load(), [load])
+  useLiveRefresh(() => load(true))
 
   async function discard(b: HeldBill) {
     const ok = await confirm({
@@ -58,7 +60,7 @@ export default function HeldBills() {
       const j = await res.json().catch(() => ({}))
       if (!res.ok) return showToast(j.error || t('cashSale.discard.failed'), 'error')
       showToast(t('cashSale.discard.done'), 'success')
-      load()
+      load(true)
     } finally {
       setBusyId(null)
     }

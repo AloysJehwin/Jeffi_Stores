@@ -1,5 +1,6 @@
 import { query, queryOne } from '@/lib/shared/db'
 import { ENRICH_CONTENT_FIELDS, type EnrichContentKey } from './enrichment-fields'
+import { PRODUCT_EMBEDDING_UPSERT_SQL } from '@/lib/shared/embedding-upsert'
 
 export { ENRICH_CONTENT_FIELDS, type EnrichContentKey }
 
@@ -342,11 +343,7 @@ export async function reEmbedProduct(productId: string): Promise<{ ok: boolean; 
     const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
     const tenantId = await resolveTenantId()
     await query(
-      `INSERT INTO embeddings (tenant_id, source_table, source_id, content, content_hash, embedding, embedding_model, updated_at)
-       VALUES ($5, 'products', $1, $2, $3, $4::vector, $6, NOW())
-       ON CONFLICT (tenant_id, source_table, source_id)
-       DO UPDATE SET content = EXCLUDED.content, content_hash = EXCLUDED.content_hash,
-                     embedding = EXCLUDED.embedding, embedding_model = EXCLUDED.embedding_model, updated_at = NOW()`,
+      PRODUCT_EMBEDDING_UPSERT_SQL,
       [productId, content, hash, vecLit, tenantId, model]
     )
     return { ok: true }

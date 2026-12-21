@@ -48,8 +48,9 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
   const [draftTitle, setDraftTitle] = useState('')
   const [translating, setTranslating] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  // Quiet after a change here: the offers shown stay until the new list lands.
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true)
     try {
       const res = await fetch('/api/admin/offers', { credentials: 'include' })
       if (!res.ok) throw new Error('failed')
@@ -57,9 +58,9 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
       setOffers(d.offers || [])
       setProblem(d.problem ?? null)
     } catch {
-      showToast(t('offers.bank.loadFailed'), 'error')
+      if (!quiet) showToast(t('offers.bank.loadFailed'), 'error')
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }, [showToast, t])
 
@@ -82,7 +83,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
         return
       }
       showToast(t('offers.bank.updated'), 'success')
-      await load()
+      await load(true)
     } catch {
       showToast(t('offers.bank.updateFailed'), 'error')
     } finally {

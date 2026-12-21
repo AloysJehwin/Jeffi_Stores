@@ -4,28 +4,34 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { useActionToast } from '@/components/admin/kit'
 import type { ShelfRow } from './product-view'
 
-/** The product record; reloads when the assistant changes something. */
+/** The product record; reloads (quietly: no skeleton, a failed answer keeps it) after a change, a live refresh
+ *  or the assistant. */
 export function useProduct(id: string) {
   const [product, setProduct] = useState<any>(null)
   const [loading, setLoading] = useState(true)
 
-  const reload = useCallback(() => {
-    setLoading(true)
+  const load = useCallback((quiet: boolean) => {
+    if (!quiet) setLoading(true)
     fetch(`/api/admin/products/${id}?view=1`, { credentials: 'include' })
-      .then(r => r.json())
+      .then(r => (quiet && !r.ok ? null : r.json()))
       .then(p => {
+        if (quiet && (!p || p.error)) return
         setProduct(p)
         setLoading(false)
       })
-      .catch(() => setLoading(false))
+      .catch(() => {
+        if (!quiet) setLoading(false)
+      })
   }, [id])
+  const reload = useCallback(() => load(true), [load])
 
   useEffect(() => {
-    reload()
-  }, [reload])
+    load(false)
+  }, [load])
   useAgentChanges(reload)
 
   return { product, loading, reload }
@@ -33,13 +39,15 @@ export function useProduct(id: string) {
 
 export function useShelfStock(id: string, enabled: boolean) {
   const [shelfStock, setShelfStock] = useState<ShelfRow[]>([])
+  const [liveTick, setLiveTick] = useState(0)
+  useLiveRefresh(() => setLiveTick(n => n + 1), enabled)
   useEffect(() => {
     if (!enabled) return
     fetch(`/api/admin/shelving/stock?product_id=${id}`, { credentials: 'include' })
       .then(r => (r.ok ? r.json() : null))
-      .then(d => setShelfStock(d?.locations ?? []))
+      .then(d => (d || !liveTick) && setShelfStock(d?.locations ?? []))
       .catch(() => {})
-  }, [id, enabled])
+  }, [id, enabled, liveTick])
   return shelfStock
 }
 

@@ -38,6 +38,8 @@ export default function QuotationDetailClient({ id }: { id: string }) {
     fetch(`/api/admin/quotations/${id}`)
       .then(r => r.json())
       .then(j => {
+        // A reload (live refresh, agent change) that fails keeps the quotation shown.
+        if (nonce > 0 && !j?.quotation) return
         setData(j)
         setLoading(false)
       })

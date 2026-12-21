@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { FormButton, TextArea, TextInput, useActionToast } from '@/components/admin/kit'
+import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface FaqRow {
   id?: string
@@ -37,6 +38,17 @@ export default function CategoryFaqEditor({ categoryId, categoryName, disabled }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url])
+  // Unsaved edits hold the page's live refresh; otherwise the FAQs reload quietly.
+  const dirtyRef = useRef(dirty)
+  dirtyRef.current = dirty
+  useLiveHold(dirty)
+  useLiveRefresh(() => {
+    if (dirty || saving || loading) return
+    fetch(url)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => d && Array.isArray(d.faqs) && !dirtyRef.current && setRows(d.faqs))
+      .catch(() => {})
+  })
 
   const update = (fn: (r: FaqRow[]) => FaqRow[]) => {
     setRows(fn)

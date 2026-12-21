@@ -13,6 +13,7 @@ import type { ChatRewards } from '@/lib/whatsapp/customer-money'
 import { fillComposer } from '../../composer-bridge'
 import { chatPath, isWindowClosed, wa } from '../../thread/api'
 import { field } from './api'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 /** A personal coupon (confirm row, then create and post), plus loyalty / referral / game texts prefilled into the message box. */
 export default function CustomerRewards({ chatId, windowOpen }: { chatId: string; windowOpen: boolean }) {
@@ -39,6 +40,7 @@ export default function CustomerRewards({ chatId, windowOpen }: { chatId: string
   useEffect(() => {
     if (canRead) void load()
   }, [canRead, load])
+  useLiveRefresh(() => void load().catch(() => {}), canRead)
 
   if (!canRead) return null
 

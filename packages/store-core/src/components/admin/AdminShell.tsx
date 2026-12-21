@@ -13,6 +13,7 @@ import WalletBadge from './WalletBadge'
 import ScanActionPopup from './ScanActionPopup'
 import ThemeToggle from '@/components/ThemeToggle'
 import AdminSessionController from './AdminSessionController'
+import LiveRefresh from './LiveRefresh'
 import AdminSearch from './search/AdminSearch'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
@@ -195,6 +196,7 @@ export default function AdminShell({
         <StepUpGuard endpoint="/api/admin/account/security/step-up" />
         <AgentDock />
         <AdminSessionController />
+        <LiveRefresh app="admin" />
         <ScanActionPopup role={role} scopes={scopes} host={host} />
         <div id="dropdown-portal" style={{ position: 'fixed', top: 0, left: 0, zIndex: 9999, pointerEvents: 'none' }} />
       </div>

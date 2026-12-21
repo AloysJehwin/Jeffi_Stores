@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Card, Sk, fetchJson } from '@/components/admin/kit'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import BankProofReview, { type ProofRow } from '@admin/app/(admin)/admin/financial/upi/BankProofReview'
 import UpiConfirmationCard from './UpiConfirmationCard'
 
@@ -27,14 +28,15 @@ function OrderBankProof({ orderId, paid }: { orderId: string; paid: boolean }) {
   const [data, setData] = useState<{ proof: ProofRow | null; account: string | null } | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const load = useCallback(() => {
+  const load = useCallback((quiet = false) => {
     // Staff without financial:read are refused: the card stays hidden.
     fetchJson(`/api/admin/payments/bank-transfer?orderId=${encodeURIComponent(orderId)}&limit=1`)
       .then(d => setData({ proof: d.items?.[0] ?? null, account: d.bank?.accountNumber ?? null }))
-      .catch(() => setData(null))
+      .catch(() => !quiet && setData(null))
       .finally(() => setLoading(false))
   }, [orderId])
-  useEffect(load, [load])
+  useEffect(() => load(), [load])
+  useLiveRefresh(() => load(true))
 
   if (loading && !data) {
     return (
@@ -52,7 +54,7 @@ function OrderBankProof({ orderId, paid }: { orderId: string; paid: boolean }) {
           account={data.account}
           showOrder={false}
           onDecided={() => {
-            load()
+            load(true)
             router.refresh()
           }}
         />

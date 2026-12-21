@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -22,6 +23,9 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
   const f = createFormatters(useLocale())
   const toast = useActionToast()
   const [saving, setSaving] = useState(false)
+  const [refreshing, startTransition] = useTransition()
+  const busy = saving || refreshing
+  const router = useRouter()
   const canWrite = useCanWrite('financial:write')
 
   async function setRemitted(remitted: boolean) {
@@ -36,7 +40,10 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
         const j = await res.json().catch(() => ({}))
         throw new Error(j.error || t('orders.cod.failed'))
       }
-      window.location.reload()
+      startTransition(() => {
+        setSaving(false)
+        router.refresh()
+      })
     } catch (e: any) {
       toast.error(e.message)
       setSaving(false)
@@ -57,10 +64,10 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
         {canWrite && (
           <button
             onClick={() => setRemitted(false)}
-            disabled={saving}
+            disabled={busy}
             className="text-xs text-foreground-muted hover:text-foreground disabled:opacity-50 transition-colors"
           >
-            {saving ? '…' : t('orders.cod.undo')}
+            {busy ? '…' : t('orders.cod.undo')}
           </button>
         )}
       </div>
@@ -76,10 +83,10 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
       {canWrite && (
         <button
           onClick={() => setRemitted(true)}
-          disabled={saving}
+          disabled={busy}
           className="control-sm flex-shrink-0 bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
         >
-          {saving ? t('orders.cod.saving') : t('orders.cod.markRemitted')}
+          {busy ? t('orders.cod.saving') : t('orders.cod.markRemitted')}
         </button>
       )}
     </div>

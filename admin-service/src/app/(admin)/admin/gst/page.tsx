@@ -7,6 +7,7 @@ import { createFormatters } from '@jeffi/i18n'
 import { Loader2 } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { Card, DataTable, EmptyState, Field, Fields, FormField, Kpi, KpiGrid, PageBody, PageHeader, StatusBadge, Tabs, badgeCls, useActionToast, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { fmtQty } from '@/lib/shared/number-display'
 import { ExportButton } from '@/components/admin/export/ExportButton'
@@ -241,9 +242,9 @@ export default function GSTPage() {
 
   // Only the latest fetch lands: a quick source toggle drops the older answer.
   const fetchSeq = useRef(0)
-  const fetchAll = useCallback(async (start: string, end: string, src: string[] | null) => {
+  const fetchAll = useCallback(async (start: string, end: string, src: string[] | null, quiet = false) => {
     const n = ++fetchSeq.current
-    setLoading(true)
+    if (!quiet) setLoading(true)
     const qs = `from=${start}&to=${end}${src ? `&sources=${encodeURIComponent(src.join('|'))}` : ''}`
     try {
       const [r1, r3b, itc] = await Promise.all([
@@ -264,7 +265,7 @@ export default function GSTPage() {
       setApplied({ from: start, to: end })
       if (itc.ok) setItcData(ditc)
     } catch (e: any) {
-      if (n === fetchSeq.current) toast.error(e.message)
+      if (n === fetchSeq.current && !quiet) toast.error(e.message)
     } finally {
       if (n === fetchSeq.current) setLoading(false)
     }
@@ -273,6 +274,10 @@ export default function GSTPage() {
   useEffect(() => {
     fetchAll(from, to, null)
   }, [])
+  // The period shown, again; a fetch for a new period in flight wins.
+  useLiveRefresh(() => {
+    if (!loading) void fetchAll(applied.from, applied.to, sources, true)
+  })
 
   function toggleSource(s: string) {
     const all = bySource.map(b => b.source)

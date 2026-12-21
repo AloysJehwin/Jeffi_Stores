@@ -290,7 +290,8 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
   }
   // Only the latest channel's list lands: a fast second switch never shows the first one's templates.
   const seq = useRef(0)
-  const load = useCallback(() => { const id = ++seq.current; setItems(null); fetch(`${base}/v2/templates?channel=${channel}`).then(r => r.json()).then(d => id === seq.current && setItems(d.items ?? [])).catch(() => id === seq.current && setItems([])) }, [base, channel])
+  // Quiet after a save or archive: the list stays up while it reloads.
+  const load = useCallback((quiet = false) => { const id = ++seq.current; if (!quiet) setItems(null); fetch(`${base}/v2/templates?channel=${channel}`).then(r => r.json()).then(d => id === seq.current && setItems(d.items ?? [])).catch(() => id === seq.current && !quiet && setItems([])) }, [base, channel])
   useEffect(() => { load() }, [load])
 
   async function open(i: Item) {
@@ -305,7 +306,7 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
       const d = await r.json().catch(() => ({}))
       if (!r.ok) { showToast(tr('tenantTabs.messaging.saveFailed', { error: String(d.message || d.error || r.status) }), 'error'); return null }
       const t = toEditorTemplate(d)
-      setSelected(t); load(); onChanged(); showToast(tr('tenantTabs.messaging.savedForCustomer'), 'success')
+      setSelected(t); load(true); onChanged(); showToast(tr('tenantTabs.messaging.savedForCustomer'), 'success')
       return t
     } finally { setSaving(false) }
   }
@@ -313,7 +314,7 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
     if (!selected?.slug) return
     const r = await fetch(`${base}/v2/templates/${selected.channel}/${encodeURIComponent(selected.slug)}`, { method: 'DELETE' })
     if (!r.ok) return showToast(tr('tenantTabs.messaging.onlyCopies'), 'error')
-    setSelected(null); load(); onChanged(); showToast(tr('tenantTabs.messaging.archived'), 'success')
+    setSelected(null); load(true); onChanged(); showToast(tr('tenantTabs.messaging.archived'), 'success')
   }
 
   const shown = (items ?? []).filter(i => `${i.name} ${i.slug}`.toLowerCase().includes(q.toLowerCase()))

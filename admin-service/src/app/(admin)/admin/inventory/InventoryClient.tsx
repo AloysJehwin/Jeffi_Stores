@@ -32,6 +32,7 @@ import {
 import InventoryOverviewTab from './_components/InventoryOverviewTab'
 import { STOCK_PAGE_SIZE, VALUATION_PAGE_SIZE, SummaryCard, TYPE_BADGE } from '@/components/admin/purchasing/shared'
 import { useExportRows } from '@/components/admin/export/export-rows'
+import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
 
 type StockTransaction = {
   id: string
@@ -188,13 +189,27 @@ function StockTab({ view }: { view: StockView }) {
       return
     }
     setLoadingBatchRow(rowId)
-    const params = new URLSearchParams({ view: 'batch_valuation', product_id: productId })
-    if (variantId) params.set('variant_id', variantId)
-    if (subVariantId) params.set('sub_variant_id', subVariantId)
-    const res = await fetch(`/api/admin/inventory/stock?${params}`)
+    const res = await fetch(`/api/admin/inventory/stock?${batchParams(productId, variantId, subVariantId)}`)
     const json = await res.json()
     setExpandedValRows(prev => ({ ...prev, [rowId]: json?.batches || [] }))
     setLoadingBatchRow(null)
+  }
+
+  function batchParams(productId: string, variantId: string | null, subVariantId: string | null) {
+    const params = new URLSearchParams({ view: 'batch_valuation', product_id: productId })
+    if (variantId) params.set('variant_id', variantId)
+    if (subVariantId) params.set('sub_variant_id', subVariantId)
+    return params
+  }
+
+  // An open batch list read again in place (no spinner); a failed answer keeps it.
+  async function refetchValBatch(rowId: string, productId: string, variantId: string | null, subVariantId: string | null) {
+    try {
+      const res = await fetch(`/api/admin/inventory/stock?${batchParams(productId, variantId, subVariantId)}`)
+      if (!res.ok) return
+      const json = await res.json()
+      setExpandedValRows(prev => (prev[rowId] !== undefined ? { ...prev, [rowId]: json?.batches || [] } : prev))
+    } catch {}
   }
 
   // Both tabs sort server-side via ?sort&dir (each API ignores keys it doesn't know).
@@ -461,15 +476,32 @@ function StockTab({ view }: { view: StockView }) {
     } else {
       body.new_quantity = parseFloat(editQty)
     }
-    await fetch('/api/admin/inventory/stock', {
+    const res = await fetch('/api/admin/inventory/stock', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    })
+    }).catch(() => null)
+    // The saved quantity (base units) shows at once; the quiet reload brings the totals and the ledger.
+    const qty = parseFloat(editQty)
+    if (res?.ok && Number.isFinite(qty)) {
+      const base = isCountUnit ? qty : qty * selectedUnit!.factor
+      const same = (r: any) => r.id === p.id && (r.variant_id || null) === (p.variant_id || null) && (r.sub_variant_id || null) === (p.sub_variant_id || null)
+      valList.setRows(rows => rows.map(r => (same(r) ? { ...r, inventory_quantity: String(base) } : r)))
+    }
     setEditSaving(false)
     setEditingId(null)
     valList.reload()
   }
+
+  // No refresh lands while a stock row is being edited.
+  useLiveHold(editingId != null)
+  // Open batch lists follow stock changes too (the lists reload by themselves).
+  useLiveRefresh(() => {
+    for (const r of valList.rows) {
+      const rowId = r.sub_variant_id || r.variant_id || r.id
+      if (expandedValRows[rowId] != null) void refetchValBatch(rowId, r.id, r.variant_id || null, r.sub_variant_id || null)
+    }
+  }, view === 'valuation')
 
   function cancelEdit() {
     setEditingId(null)
@@ -815,11 +847,8 @@ function StockTab({ view }: { view: StockView }) {
                                     return
                                   }
                                   showToast(t('inventory.valuation.removed'), 'success')
-                                  toggleValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null)
-                                  setTimeout(
-                                    () => toggleValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null),
-                                    100
-                                  )
+                                  void refetchValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null)
+                                  valList.reload()
                                 }}
                               />
                             )}

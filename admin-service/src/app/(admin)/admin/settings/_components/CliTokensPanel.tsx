@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Card } from '@/components/admin/kit/layout'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -10,6 +10,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
 import { ACTION_ICONS } from '@/components/admin/action-icons'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface TokenRow {
   id: string
@@ -49,6 +50,15 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
   useEffect(() => {
     void load()
   }, [load])
+  // A live refresh swaps the rows quietly; a failed answer keeps them and the banner as they are.
+  const allRef = useRef(all)
+  allRef.current = all
+  useLiveRefresh(async () => {
+    const was = all
+    const r = await fetch(`/api/admin/cli/tokens${was ? '?all=1' : ''}`, { credentials: 'include' }).catch(() => null)
+    const data = r?.ok ? await r.json().catch(() => null) : null
+    if (data && allRef.current === was) setRows(data.tokens ?? [])
+  })
 
   async function revoke(t: TokenRow) {
     const ok = await confirm({

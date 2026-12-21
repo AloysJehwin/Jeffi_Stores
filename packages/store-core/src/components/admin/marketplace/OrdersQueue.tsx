@@ -12,6 +12,7 @@ import { DataTable, type BulkAction, type DataCol } from '@/components/admin/kit
 import { Dialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import type { QueueBucket, QueueOrderRow } from '@/lib/marketplace/console'
@@ -108,7 +109,7 @@ export default function OrdersQueue({
 
   // Only the latest load lands: a slow answer for an older bucket or search is dropped.
   const seq = useRef(0)
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const n = ++seq.current
     const params = new URLSearchParams({ view: 'orders', bucket })
     if (search) params.set('q', search)
@@ -116,7 +117,7 @@ export default function OrdersQueue({
     const r = await api<QueueConsoleData>(`${base}/console?${params}`)
     if (n !== seq.current) return
     setLoading(false)
-    if (!r.ok) return setError(r.data.error || t('marketplace.queue.loadFailed'))
+    if (!r.ok) return quiet ? undefined : setError(r.data.error || t('marketplace.queue.loadFailed'))
     setError(null)
     setRows(r.data.orders)
     setCounts(r.data.counts)
@@ -128,6 +129,7 @@ export default function OrdersQueue({
     setLoading(true)
     load()
   }, [load])
+  useLiveRefresh(() => void load(true).catch(() => {}))
 
   async function act(action: Action, list: QueueOrderRow[], reason?: string): Promise<boolean> {
     if (!list.length) return false

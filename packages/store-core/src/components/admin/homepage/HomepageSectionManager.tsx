@@ -1,6 +1,7 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { Fragment, startTransition, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   DndContext,
@@ -39,6 +40,7 @@ import OfferSliderControl from './OfferSliderControl'
 import { notifyHomepageDraftChanged } from './draft-events'
 import { useHomepageLock } from './HomepageLock'
 import { LockedFieldset } from '@/components/admin/kit'
+import { useLiveHold } from '@/lib/client/live-refresh'
 import type { SectionOptions } from './editors/fields'
 
 /** Persist a partial config merge onto a section, updating local state and the API. */
@@ -118,11 +120,22 @@ export default function HomepageSectionManager({
   const homepage = useHomepageLock()
   // Read-only while another admin holds the homepage draft.
   const canWrite = useCanWrite('settings:write') && !homepage.readOnly
+  const router = useRouter()
   const [sections, setSections] = useState(() => initial.filter(s => rowAudience(s) === audience && rowSurface(s) === surface))
   const [picking, setPicking] = useState(false)
   const [addedId, setAddedId] = useState<string | null>(null)
   const [copying, setCopying] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
+  useLiveHold(activeId !== null)
+  // After a copy: the rows `initial` held then; the refreshed props replace them and remount the hero editor.
+  const [copiedOver, setCopiedOver] = useState<HomepageSection[] | null>(null)
+  const [heroGen, setHeroGen] = useState(0)
+  if (copiedOver && initial !== copiedOver) {
+    setCopiedOver(null)
+    setSections(initial.filter(s => rowAudience(s) === audience && rowSurface(s) === surface))
+    setHeroGen(g => g + 1)
+    setCopying(false)
+  }
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
   const usedTypes = new Set(sections.map(s => s.type))
@@ -149,7 +162,7 @@ export default function HomepageSectionManager({
   }
 
   // Copies another layout's sections (and, on the homepage, its hero slides) onto this device's layout
-  // with new ids, then reloads so the managers and the hero editor pick up the rows. A 409 means this
+  // with new ids, then refreshes so the managers and the hero editor pick up the rows. A 409 means this
   // layout already has rows of its own: confirm, then replace them.
   async function copyFrom(from: HomepageSurface, fromAudience: HomepageAudience = audience, replace = false) {
     setCopying(true)
@@ -186,7 +199,8 @@ export default function HomepageSectionManager({
       // i18n-keys: admin.core.homepage.manager.copied.*
       showToast(t(`homepage.manager.copied.${fromAudience !== audience ? 'store' : 'layout'}`, { device: deviceName(from) }), 'success')
       notifyHomepageDraftChanged()
-      window.location.reload()
+      setCopiedOver(initial)
+      startTransition(() => router.refresh())
     } catch {
       showToast(t('homepage.manager.copyFailed'), 'error')
       setCopying(false)
@@ -322,7 +336,7 @@ export default function HomepageSectionManager({
     defaultOpen: section.id === addedId,
     extra:
       section.type === 'hero' ? (
-        heroEditor
+        <Fragment key={heroGen}>{heroEditor}</Fragment>
       ) : section.type === 'offer_slider' ? (
         <OfferSliderControl section={section} saveConfig={config => saveConfigFor(section, config)} />
       ) : undefined,
