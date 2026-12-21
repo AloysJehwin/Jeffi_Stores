@@ -298,7 +298,8 @@ async def test_no_greeting_from_live_fails_the_call(settings: Settings) -> None:
     rt = runtime(settings)
     b, _, _ = bridge(rt)
     await b.greet("Hello")
-    await b.tick(b.asked_at + settings.live_greeting_timeout_s)
+    # Just past the timeout: (asked_at + t) - asked_at can round under t when the sum crosses a power of two.
+    await b.tick(b.asked_at + settings.live_greeting_timeout_s + 0.01)
     assert rt.call.outcome == Outcome.ERROR and rt.call.error_reason == "live_no_greeting"
 
 
