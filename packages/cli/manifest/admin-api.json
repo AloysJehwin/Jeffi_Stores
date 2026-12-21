@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "901ba37a3c7d609695caacf2b707a00b18903a6efbd958a5a2936a9f6ceb240b",
+ "manifestHash": "d8c4e6211e5df118e233c7582536225e6a7b20ce3876fc412c07ee4eea6160ab",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -72500,6 +72500,27 @@
    "command": "platform templates delete"
   },
   {
+   "id": "platform GET /api/admin/ecom/templates/ai",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/templates/ai",
+   "gatewayPath": "/v1/platform/ecom/templates/ai",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/ai/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The editor's per-field \"enrich with AI\" for standard templates: the store admin's /admin/ai-enrich-field, run as the platform (this host has no store, so it goes through the AI gateway on the platform's own account at no wallet charge).",
+   "command": "platform templates ai"
+  },
+  {
    "id": "platform POST /api/admin/ecom/templates/ai",
    "host": "platform",
    "method": "POST",
@@ -72580,8 +72601,8 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "The editor's per-field \"enrich with AI\" for standard templates: the store admin's /admin/ai-enrich-field, run as the platform (this host has no store, so it goes through the AI gateway on the platform's own account at no wallet charge).",
-   "command": "platform templates ai"
+   "summary": "Submit AI (templates)",
+   "command": "platform templates ai-create"
   },
   {
    "id": "platform POST /api/admin/ecom/templates/assets/upload",

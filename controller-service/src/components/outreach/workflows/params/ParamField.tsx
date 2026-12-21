@@ -12,6 +12,7 @@ import { inputPaths } from '../graph-utils'
 import { useItemsCtx } from '../items/context'
 import { enumText } from '../ndv/enum-text'
 import ExpressionInput from '../ndv/ExpressionInput'
+import type { FieldAi } from '../ndv/field-ai'
 import type { Options } from '../types'
 import AgentsField from './AgentsField'
 import ArgsField from './ArgsField'
@@ -83,8 +84,15 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
       return <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} paths={pathList} model={model} placeholder={spec.placeholder} />
     case 'phone':
       return <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} placeholder={spec.placeholder ?? '{{input.phone}}'} paths={pathList} model={model} />
-    case 'textarea':
-      return <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} multiline paths={pathList} model={model} placeholder={spec.placeholder} />
+    case 'textarea': {
+      // Prose fields (messages, instructions, notes) get the AI sparkle; JSON, HTML and raw bodies opt out in the manifest.
+      const step = graph?.nodes.find(n => n.id === nodeId)
+      const ai: FieldAi | undefined = spec.aiWrite === false ? undefined : {
+        fieldLabel: label,
+        context: [`A field of the workflow step "${step?.label || step?.type || 'step'}" in the platform's outreach and automation workflows.`, spec.help].filter(Boolean).join(' '),
+      }
+      return <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} multiline paths={pathList} model={model} placeholder={spec.placeholder} ai={ai} />
+    }
     case 'number':
     case 'minutes':
       return (

@@ -394,7 +394,7 @@ export const CORE_FLOW_NODES: Record<string, NodeSpec> = {
         ],
         help: 'What the caller receives.',
       },
-      { key: 'responseBody', label: 'Response body', kind: 'textarea', rows: 4, default: '', displayOptions: { show: { respondWith: ['json', 'text'] } }, help: 'The body: JSON for "JSON", plain text for "Text".' },
+      { key: 'responseBody', label: 'Response body', kind: 'textarea', aiWrite: false, rows: 4, default: '', displayOptions: { show: { respondWith: ['json', 'text'] } }, help: 'The body: JSON for "JSON", plain text for "Text".' },
       { key: 'secret', label: 'JWT secret name', kind: 'text', secretName: true, displayOptions: { show: { respondWith: ['jwt'] } }, help: 'The name of the platform secret used to sign the token.' },
       { key: 'redirectURL', label: 'Redirect URL', kind: 'text', default: '', displayOptions: { show: { respondWith: ['redirect'] } }, help: 'Where to send the caller.' },
       { key: 'inputDataFieldName', label: 'Response data field name', kind: 'text', default: 'data', displayOptions: { show: { respondWith: ['binary'] } }, help: 'The binary field of the first item to send.' },

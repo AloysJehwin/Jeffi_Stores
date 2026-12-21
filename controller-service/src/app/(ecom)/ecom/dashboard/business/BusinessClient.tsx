@@ -7,6 +7,7 @@ import { formatDate } from '@jeffi/i18n'
 import { motion, useReducedMotion } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import { useToast } from '@/contexts/ToastContext'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 import { ENTITY_TYPES, checkGstin, checkPan, gstinParts, idChars, isEntityType } from '@controller/lib/kyb/ids'
@@ -694,27 +695,32 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
             {errs['messagingUse.volume'] && <p className={errCls}>{errs['messagingUse.volume']}</p>}
           </div>
           <Field id="kyb-optin" label={t('business.messaging.optInLabel')} error={errs['messagingUse.optIn']} hint={t('business.messaging.optInHint')}>
-            <textarea
-              id="kyb-optin"
-              rows={3}
-              maxLength={1000}
-              className={fieldInput}
-              value={usage.optIn}
-              onChange={e => setU('optIn', e.target.value)}
-              {...described('kyb-optin', errs['messagingUse.optIn'], true)}
-            />
+            {/* Improve only: how customers opt in is the owner's fact to state. */}
+            <AIEnrichButton fieldLabel={t('business.messaging.optInLabel')} value={usage.optIn} onChange={v => setU('optIn', v)} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline maxLength={1000} context="For the business's WhatsApp/SMS sender registration (Meta, DLT): how its customers agree to receive its messages. Keep every fact the owner gave; make it clear and specific.">
+              <textarea
+                id="kyb-optin"
+                rows={3}
+                maxLength={1000}
+                className={`${fieldInput} pr-8`}
+                value={usage.optIn}
+                onChange={e => setU('optIn', e.target.value)}
+                {...described('kyb-optin', errs['messagingUse.optIn'], true)}
+              />
+            </AIEnrichButton>
           </Field>
           <Field id="kyb-sample" label={t('business.messaging.sampleLabel')} error={errs['messagingUse.sample']} hint={t('business.messaging.sampleHint')}>
-            <textarea
-              id="kyb-sample"
-              rows={3}
-              maxLength={1000}
-              className={fieldInput}
-              value={usage.sample}
-              placeholder={t('business.messaging.samplePlaceholder')}
-              onChange={e => setU('sample', e.target.value)}
-              {...described('kyb-sample', errs['messagingUse.sample'], true)}
-            />
+            <AIEnrichButton fieldLabel={t('business.messaging.sampleLabel')} value={usage.sample} onChange={v => setU('sample', v)} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" multiline write maxLength={1000} context={`A sample of a message the business will send its customers, for its WhatsApp/SMS sender registration (Meta, DLT).${usage.purposes.length ? ` Purposes: ${usage.purposes.join(', ')}.` : ''}`}>
+              <textarea
+                id="kyb-sample"
+                rows={3}
+                maxLength={1000}
+                className={`${fieldInput} pr-8`}
+                value={usage.sample}
+                placeholder={t('business.messaging.samplePlaceholder')}
+                onChange={e => setU('sample', e.target.value)}
+                {...described('kyb-sample', errs['messagingUse.sample'], true)}
+              />
+            </AIEnrichButton>
           </Field>
           <div className="rounded-xl bg-surface-secondary p-4">
             <label className="flex items-start gap-3 text-sm text-foreground">

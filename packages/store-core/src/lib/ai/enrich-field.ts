@@ -116,7 +116,8 @@ Return ONLY JSON: {"result":"<text>"} — no explanation, no markdown fences.`
   return [{ role: 'system' as const, content: system }, { role: 'user' as const, content: user }]
 }
 
-const TOKEN = /\{\{?\s*(#if\s+[a-zA-Z_]\w*|\/if|[a-zA-Z_]\w*|\d+)\s*\}?\}/g
+// Dotted paths too: a workflow's {{input.name}} or {{nodes.step-1.items[0]}}.
+const TOKEN = /\{\{?\s*(#if\s+[a-zA-Z_]\w*|\/if|[a-zA-Z_]\w*(?:\.[\w-]+|\[\d+\])*|\d+)\s*\}?\}/g
 const tokens = (t: string) => [...t.matchAll(TOKEN)].map(m => ({ raw: m[0], key: m[1].replace(/\s+/g, ' ') }))
 
 /**

@@ -7,11 +7,13 @@ import { TextArea, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import IconButton from '@/components/ui/IconButton'
 import Popover from '@/components/ui/Popover'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { evaluate } from '@controller/lib/outreach/workflows/expr'
 import { renderTemplateAsync } from '@controller/lib/outreach/workflows/template'
 import { modelExpression, modelValue, type ModelValue } from '../params/model-field'
 import { useItemsCtx } from '../items/context'
 import ItemsExpressionInput from '../items/ItemsExpressionInput'
+import { WORKFLOW_AI_ENDPOINT, type FieldAi } from './field-ai'
 import { completionsFor, exprOf, NDV_MIME, NdvContext, spliceAt, tokenFor, wrapExpr } from './data'
 
 const DEBOUNCE_MS = 250
@@ -41,7 +43,7 @@ type Preview = { text: string | null } | { error: string } | null
  * tree; in expression mode the scope names, functions and fields complete as you type. Under an agent (`model` given) a third
  * switch leaves the field to the model: it then holds a $fromAI() call and shows its name and what the model is told.
  */
-function LegacyExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint, paths, model }: {
+function LegacyExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint, paths, model, ai }: {
   label: string
   value: unknown
   onChange: (v: unknown) => void
@@ -56,6 +58,7 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
   paths?: { label: string; path: string }[]
   /** Offers "Defined by the model": the parameter name and type the switch writes. */
   model?: Pick<ModelValue, 'key' | 'type'>
+  ai?: FieldAi
 }) {
   const t = useTranslations('controller.workflows')
   const ndv = useContext(NdvContext)
@@ -204,7 +207,17 @@ function LegacyExpressionInput({ label, value, onChange, disabled, multiline, pl
         <div onFocusCapture={claim}>{children}</div>
       ) : (
         <div ref={fieldBox} className="relative">
-          {multiline && !isExpr ? <TextArea rows={4} {...common} placeholder={placeholder} /> : <TextInput {...common} placeholder={isExpr ? '$nodes.step.field' : placeholder} />}
+          {multiline && !isExpr ? (
+            ai && !disabled ? (
+              <AIEnrichButton fieldLabel={ai.fieldLabel} value={str} onChange={set} scope="settings:write" endpoint={WORKFLOW_AI_ENDPOINT} context={ai.context} multiline write>
+                <TextArea rows={4} {...common} className="pr-8" placeholder={placeholder} />
+              </AIEnrichButton>
+            ) : (
+              <TextArea rows={4} {...common} placeholder={placeholder} />
+            )
+          ) : (
+            <TextInput {...common} placeholder={isExpr ? '$nodes.step.field' : placeholder} />
+          )}
           <Popover as="ul" open={suggestions.length > 0} anchor={fieldBox} placement="bottom-start" sameWidth role="listbox" aria-label={t('ndv.suggestions')} className="max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
               {suggestions.map(s => (
                 <li key={s} role="option" aria-selected={false}>

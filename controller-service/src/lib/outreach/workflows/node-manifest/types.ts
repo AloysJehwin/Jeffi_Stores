@@ -105,6 +105,8 @@ export interface FieldSpec {
   language?: 'javascript' | 'json' | 'html' | 'sql' | 'markdown'
   /** Rows shown for textarea / code / json. */
   rows?: number
+  /** On a textarea: false drops the AI writing sparkle (JSON, HTML, raw bodies). */
+  aiWrite?: false
   /** On a `fixed_collection`: false stores one row (an object) instead of a list. Default true. */
   multiple?: boolean
   /** On a `fixed_collection`: n8n's group name; the value is stored as { [wrap]: rows } (queryParameters.parameters). */
