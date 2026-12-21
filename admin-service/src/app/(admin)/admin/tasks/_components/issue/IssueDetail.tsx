@@ -29,7 +29,8 @@ export interface IssueDetailProps {
 export default function IssueDetail({ issueRef, variant, onClose, onDeleted, onOpenIssue }: IssueDetailProps) {
   const t = useTranslations('admin.tasks')
   const { ctl, error, retry } = useIssue(issueRef, onOpenIssue)
-  const pad = variant === 'panel' ? 'p-4 sm:p-6' : ''
+  // The page sits on the admin's white card; the panel is its own surface.
+  const pad = variant === 'panel' ? 'p-4 sm:p-6' : 'rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-6'
 
   if (error) {
     return (
@@ -88,7 +89,7 @@ export default function IssueDetail({ issueRef, variant, onClose, onDeleted, onO
         inputClassName="text-lg font-semibold"
       />
       <div className={`mt-5 grid gap-6 [@container_(min-width:52rem)]:grid-cols-[minmax(0,1fr)_18rem] [@container_(min-width:52rem)]:gap-8`}>
-        <aside aria-label={t('issue.details')} className={`min-w-0 rounded-xl border border-border-default p-4 [@container_(min-width:52rem)]:order-2 [@container_(min-width:52rem)]:self-start`}>
+        <aside aria-label={t('issue.details')} className={`min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 [@container_(min-width:52rem)]:order-2 [@container_(min-width:52rem)]:self-start`}>
           <IssueFields ctl={ctl} />
         </aside>
         <div className={`min-w-0 space-y-7 [@container_(min-width:52rem)]:order-1`}>

@@ -52,7 +52,7 @@ function BoardSkeleton() {
     <div className="space-y-3" aria-busy="true">
       <Sk className="h-5 w-48" />
       <Sk className="h-8 w-full max-w-md" />
-      <div className="flex gap-3 overflow-hidden">
+      <div className="flex gap-3 overflow-hidden rounded-xl border border-border-default bg-surface-elevated p-3">
         {[3, 2, 2, 1].map((n, i) => (
           <div key={i} className="w-[min(18rem,82vw)] shrink-0 space-y-2">
             <Sk className="h-9 w-full rounded-lg" />
@@ -359,18 +359,21 @@ export default function BoardClient({ projectId: fixedProject = null }: { projec
             onDragCancel={() => setDragId(null)}
             accessibility={{ announcements, screenReaderInstructions: { draggable: t('board.dnd.instructions') } }}
           >
-            <BoardLanes
-              columns={columns}
-              shown={shown}
-              lanes={lanes}
-              cardsIn={(lane, status) => cells.get(cellIdOf(lane, status))?.cards ?? []}
-              cellId={cellIdOf}
-              collapsed={collapsed}
-              onToggleLane={key => setCollapsed(s => (s.has(key) ? new Set([...s].filter(k => k !== key)) : new Set([...s, key])))}
-              onOpen={openIssue}
-              moveGroupsFor={canWrite ? moveGroupsFor : undefined}
-              footer={canWrite ? createIn : undefined}
-            />
+            {/* The board's own white card, so the grey columns and the white cards on them stand out. */}
+            <div className="rounded-xl border border-border-default bg-surface-elevated p-3 pb-0">
+              <BoardLanes
+                columns={columns}
+                shown={shown}
+                lanes={lanes}
+                cardsIn={(lane, status) => cells.get(cellIdOf(lane, status))?.cards ?? []}
+                cellId={cellIdOf}
+                collapsed={collapsed}
+                onToggleLane={key => setCollapsed(s => (s.has(key) ? new Set([...s].filter(k => k !== key)) : new Set([...s, key])))}
+                onOpen={openIssue}
+                moveGroupsFor={canWrite ? moveGroupsFor : undefined}
+                footer={canWrite ? createIn : undefined}
+              />
+            </div>
             <DragOverlay>{dragCard ? <BoardCardView card={dragCard} onOpen={() => {}} lifted /> : null}</DragOverlay>
           </DndContext>
           {(chips.length > 0 || q.trim() !== '') && !visible.some(c => c.issues.length) && <p className="text-center text-sm text-foreground-muted">{t('board.noMatches')}</p>}
