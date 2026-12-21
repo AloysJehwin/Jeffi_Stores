@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, type ReactNode } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import type { SortDir } from '@/components/admin/sortOptions'
+import { useListNav } from './list-busy'
 
 // The one list sort: ?sort=<key>&dir=asc|desc, written by clicking column titles (phone card lists: SortBar).
 // A header goes natural direction → flipped → cleared (back to the list's default order).
@@ -33,7 +34,7 @@ export interface ListSortState {
 /** `ns` namespaces the params (`<ns>.sort`) when several client-sorted tables share a page. */
 export function useListSort(ns?: string): ListSortState {
   const sp = useSearchParams()
-  const router = useRouter()
+  const router = useListNav()
   const pathname = usePathname()
   const sortP = ns ? `${ns}.sort` : 'sort'
   const dirP = ns ? `${ns}.dir` : 'dir'

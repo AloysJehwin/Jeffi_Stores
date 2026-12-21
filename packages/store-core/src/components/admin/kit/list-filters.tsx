@@ -22,6 +22,7 @@ import { autoSharePath, useHasHeaderShare, useShareLink } from '../share/page-li
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { fitLabel } from './fit-label'
 import { ListPeriodBar } from './period'
+import { useListNav } from './list-busy'
 import { isDate, type Period } from '@/lib/overview/period'
 
 // One filter bar for every registered admin list: search, quick selects, a Filters toggle over the
@@ -68,6 +69,7 @@ export function ListFilters({
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
+  const nav = useListNav()
   const t = useTranslations('admin.kit')
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
@@ -109,7 +111,7 @@ export function ListFilters({
     }
     q.delete('page')
     if (tab && !q.get('tab')) q.set('tab', tab)
-    router.push(`${pathname}?${q}`, { scroll: false })
+    nav.push(`${pathname}?${q}`, { scroll: false })
   }
   const pickBasis = (id: string) => {
     const next = dates.find(f => idOf(f) === id)
@@ -149,7 +151,7 @@ export function ListFilters({
     paramNamesOf(f).forEach(n => q.delete(n))
     q.delete('page')
     const qs = q.toString()
-    router.push(`${pathname}${qs ? `?${qs}` : ''}`)
+    nav.push(`${pathname}${qs ? `?${qs}` : ''}`)
   }
 
   return (

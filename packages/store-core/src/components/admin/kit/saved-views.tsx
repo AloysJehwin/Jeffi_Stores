@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   Bookmark,
@@ -21,6 +21,7 @@ import Anchored from '@/components/ui/Popover'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
 import { api } from './core'
 import { useActionToast } from './toast'
+import { useListNav } from './list-busy'
 
 // The saved-views menu and share link on a ListFilters toolbar (Export is the shared ExportButton). Views live in the DB
 // per admin (/api/admin/saved-views); links and views carry the list's canonical query plus sort.
@@ -105,7 +106,7 @@ function Popover({
 
 export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
   const sp = useSearchParams()
-  const router = useRouter()
+  const router = useListNav()
   const pathname = usePathname()
   const toast = useActionToast()
   const confirm = useConfirm()

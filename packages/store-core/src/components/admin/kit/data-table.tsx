@@ -1,7 +1,7 @@
 'use client'
 
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Search, X } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -16,6 +16,7 @@ import { SortArrow, SortBar, useListSort, type SortType } from './list-sort'
 import { StackedCard } from './stacked-card'
 import { fitLabel } from './fit-label'
 import { useExportRows } from '@/components/admin/export/export-rows'
+import { ListBusy, useListNav } from './list-busy'
 
 // List tables. A page's main list scrolls infinitely; a list inside a page (paged / pager) shows ‹ ›
 // arrows and a fixed page of rows. Client mode sorts in memory and reveals
@@ -114,7 +115,7 @@ const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidd
 
 function useQuery() {
   const sp = useSearchParams()
-  const router = useRouter()
+  const router = useListNav()
   const pathname = usePathname()
   const set = useCallback(
     (patch: Record<string, string | null>, opts: { keepPage?: boolean } = {}) => {
@@ -397,6 +398,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
     )
   ) : null
 
+  // Rows on screen while a list navigation or the pager's next page loads: dimmed, never replaced.
+  const busy = loading || !!pagerCtl?.loading
   let body: ReactNode
   if (loading) body = <TableSkeleton cols={Math.min(cols.length, 6)} />
   else if (error)
@@ -493,7 +496,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
           </button>
         </div>
       )}
-      {body}
+      <ListBusy busy={busy} dim={!loading}>
+        {body}
+      </ListBusy>
       {pagerCtl ? (
         !loading && !props.error && (bare ? <Pager className="px-3 pb-3" control={pagerCtl} noun={noun} /> : <Pager dock control={pagerCtl} noun={noun} />)
       ) : (

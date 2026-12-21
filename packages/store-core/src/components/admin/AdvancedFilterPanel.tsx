@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import Popover from '@/components/ui/Popover'
 import { Sheet } from './kit/dialog'
+import { useListNav } from './kit/list-busy'
 import FilterValueHelp from './FilterValueHelp'
 import AdminSelect from './AdminSelect'
 import AdminTypeahead from './AdminTypeahead'
@@ -289,7 +290,7 @@ export default function AdvancedFilterPanel({
   onQueryChange,
   compact,
 }: Props) {
-  const router = useRouter()
+  const router = useListNav()
   const urlParams = useSearchParams()
   // Keyed by the query string, so the sync effect below runs only when the filters change.
   const paramsKey = onQueryChange ? (query ?? '') : urlParams.toString()
