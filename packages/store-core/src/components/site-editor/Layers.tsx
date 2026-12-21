@@ -168,7 +168,7 @@ function SectionRow({ id, label, locked }: { id: string; label: string; locked: 
   const k = `s:${id}`
   const open = c.open.has(k)
   return (
-    <div ref={s.setNodeRef} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition, opacity: s.isDragging ? 0.5 : 1 }}>
+    <div ref={s.setNodeRef} data-layer={id} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition, opacity: s.isDragging ? 0.5 : 1 }}>
       <div className={rowCls(c.sel?.block === id && (!c.sel.id || c.sel.id === tree?.id))} style={{ paddingLeft: 4 }}>
         <Chevron open={open} hidden={!tree} onClick={() => c.toggle(k)} />
         <button type="button" onClick={() => c.onSelect(id, tree?.id ?? null)} className="min-w-0 flex-1 truncate text-left font-semibold">

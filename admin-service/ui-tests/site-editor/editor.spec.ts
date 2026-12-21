@@ -44,7 +44,9 @@ test.describe('visual editor in the Site Builder (UI)', () => {
     const frame = await open(page)
     await (await single(frame.locator(`[data-block-id="${s.blocks.classic}"]`))).click()
     await expect(page.getByText(/A classic block: it moves and goes as one piece/)).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Layers' }).getByText('Classic', { exact: true })).toBeVisible()
+    // The homepage's own Endless feed block is classic too: look at this block's row.
+    const row = page.getByRole('navigation', { name: 'Layers' }).locator(`[data-layer="${s.blocks.classic}"]`)
+    await expect(row.getByText('Classic', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Convert to editable section' }).click()
     await saved(page)
