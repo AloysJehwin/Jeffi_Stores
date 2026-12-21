@@ -3,25 +3,29 @@ import { z } from 'zod'
 import { parseBody } from '@/lib/shared/validate'
 import { supportGate } from '@controller/lib/owner-support/access'
 import { auditSupport } from '@controller/lib/owner-support/audit'
-import { getConversation, listMessages, markRead, tenantExists, updateConversation } from '@controller/lib/owner-support/store'
+import { getConversation, listMessages, listMessagesPage, markRead, tenantExists, updateConversation } from '@controller/lib/owner-support/store'
 import { SUPPORT_STATUSES } from '@controller/lib/owner-support/types'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { readHistoryQuery } from '@/lib/shared/chat-history'
 
 export const dynamic = 'force-dynamic'
 
 type Ctx = { params: Promise<{ id: string }> }
 const uuid = z.string().uuid()
 
-/** One conversation with its messages and notes; opening it clears the unread count. */
+/** One conversation with its messages and notes; opening it clears the unread count. ?limit: the newest page only. */
 export async function GET(request: NextRequest, { params }: Ctx) {
   const p = await supportGate(request, 'read')
   if (p instanceof NextResponse) return p
   const { id } = await params
   if (!uuid.safeParse(id).success) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
+  const q = readHistoryQuery(request.nextUrl.searchParams)
+  if (q === 'bad') return NextResponse.json({ error: 'Invalid query' }, { status: 400 })
   const conversation = await getConversation(id)
   if (!conversation) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
   if (conversation.unread) await markRead(id)
-  return NextResponse.json({ conversation: { ...conversation, unread: 0 }, messages: await listMessages(id) })
+  const page = q ? await listMessagesPage(id, q) : { messages: await listMessages(id) }
+  return NextResponse.json({ conversation: { ...conversation, unread: 0 }, ...page })
 }
 
 const Patch = z

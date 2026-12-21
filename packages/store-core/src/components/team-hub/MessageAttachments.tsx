@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Play } from 'lucide-react'
 import AudioPlayer from './AudioPlayer'
 import FileCard from './FileCard'
@@ -10,14 +10,16 @@ import { clockTime } from './upload'
 
 export const kindOf = (a: Pick<ThreadAttachment, 'kind' | 'type'>): string => a.kind ?? (a.type.startsWith('image/') ? 'image' : a.type.startsWith('video/') ? 'video' : a.type.startsWith('audio/') ? 'audio' : 'file')
 const isMedia = (a: ThreadAttachment) => ['image', 'video'].includes(kindOf(a))
+// One media item gets a box of its stored shape (no taller than wide), else a fixed 4:3 tile, so a lazy load shifts nothing.
+const boxOf = (a: ThreadAttachment): CSSProperties => ({ aspectRatio: a.width && a.height ? `${Math.min(Math.max(a.width / a.height, 1), 3)}` : '4 / 3' })
 
-function Tile({ a, onOpen, className = '', more = 0 }: { a: ThreadAttachment; onOpen: () => void; className?: string; more?: number }) {
+function Tile({ a, onOpen, className = '', style, more = 0 }: { a: ThreadAttachment; onOpen: () => void; className?: string; style?: CSSProperties; more?: number }) {
   const video = kindOf(a) === 'video'
   return (
-    <button type="button" onClick={onOpen} aria-label={more ? `Open ${a.name} and ${more} more` : `Open ${a.name}`} className={`relative block overflow-hidden bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${className}`}>
-      {video ? <video src={a.url ? `${a.url}#t=0.1` : undefined} preload="metadata" muted playsInline className="h-full w-full bg-black object-cover" /> : (
+    <button type="button" onClick={onOpen} aria-label={more ? `Open ${a.name} and ${more} more` : `Open ${a.name}`} style={style} className={`relative block overflow-hidden bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${className}`}>
+      {video ? <video src={a.url ? `${a.url}#t=0.1` : undefined} preload="none" muted playsInline className="h-full w-full bg-black object-cover" /> : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={a.url} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
+        <img src={a.url} alt={a.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
       )}
       {video && !more && (
         <span className="absolute inset-0 flex items-center justify-center bg-black/20">
@@ -45,9 +47,9 @@ export default function MessageAttachments({ attachments }: { attachments: Threa
     const a = media[0]
     grid =
       kindOf(a) === 'video' ? (
-        <video src={a.url} controls preload="metadata" playsInline aria-label={a.name} className="max-h-72 w-72 max-w-full rounded-xl bg-black" />
+        <video src={a.url} controls preload="none" playsInline aria-label={a.name} style={boxOf(a)} className="block w-72 max-w-full rounded-xl bg-black object-contain" />
       ) : (
-        <Tile a={a} onOpen={() => setOpen(0)} className={`${round} max-h-72 w-72 max-w-full`} />
+        <Tile a={a} onOpen={() => setOpen(0)} style={boxOf(a)} className={`${round} w-72 max-w-full`} />
       )
   } else if (media.length === 2) {
     grid = (

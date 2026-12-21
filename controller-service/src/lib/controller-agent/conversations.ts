@@ -2,6 +2,7 @@ import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import type { PageContext } from '@/lib/admin-agent/conversations'
 import type { HistoryRow, KitReply } from '@/lib/admin-agent/kit'
+import { olderThanCursor, toHistoryPage, type HistoryQuery } from '@/lib/shared/chat-history'
 
 // The controller assistant's chats (controller_agent_*): private to the member who started them.
 
@@ -108,6 +109,26 @@ export async function listMessages(id: string) {
     [id]
   )
   return r.rows
+}
+
+/** One page of a chat, newest first in the query and oldest first in the answer (lib/shared/chat-history). */
+export async function messagesPage(id: string, q: HistoryQuery) {
+  const params: unknown[] = [id]
+  let where = 'm.conversation_id = $1::uuid'
+  if (q.before) {
+    params.push(q.before)
+    where += ` AND ${olderThanCursor('controller_agent_messages', 'm', params.length, 'c.conversation_id = $1::uuid')}`
+  }
+  params.push(q.limit + 1)
+  const r = await pool().query(
+    `SELECT m.id::text, m.role, m.content, m.tool_calls, m.ui_blocks, m.proposed_actions, m.pickers, m.created_at::text
+       FROM controller_agent_messages m
+      WHERE ${where}
+      ORDER BY m.created_at DESC, m.id DESC
+      LIMIT $${params.length}`,
+    params
+  )
+  return toHistoryPage(r.rows, q.limit, (row: { id: string }) => row.id)
 }
 
 /** Owner-only rename; false when the conversation isn't the member's. */

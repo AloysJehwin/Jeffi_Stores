@@ -5,10 +5,12 @@ const gate = vi.hoisted(() => ({ supportGate: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@controller/lib/owner-support/access', () => gate)
 const svc = vi.hoisted(() => ({ postTeamMessage: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@controller/lib/owner-support/service', () => svc)
+const store = vi.hoisted(() => ({ getConversation: vi.fn<(...a: any[]) => any>(), listMessagesPage: vi.fn<(...a: any[]) => any>() }))
+vi.mock('@controller/lib/owner-support/store', () => store)
 const audit = vi.hoisted(() => ({ controllerAudit: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@/lib/controller-auth/audit', () => audit)
 
-import { POST } from '@controller/app/api/(admin)/admin/ecom/support/conversations/[id]/messages/route'
+import { GET, POST } from '@controller/app/api/(admin)/admin/ecom/support/conversations/[id]/messages/route'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const admin = { controllerUserId: 'c-1', name: 'Asha Team', email: 'asha@jeffistores.in', role: 'owner' }
@@ -23,6 +25,36 @@ beforeEach(() => {
   vi.clearAllMocks()
   gate.supportGate.mockResolvedValue(admin)
   svc.postTeamMessage.mockResolvedValue(result())
+  store.getConversation.mockResolvedValue({ id: ID })
+  store.listMessagesPage.mockResolvedValue({ messages: [{ id: 'm-1' }], hasMore: false, nextCursor: null })
+})
+
+describe('GET /conversations/[id]/messages', () => {
+  const get = (query = '', id = ID) => GET(new NextRequest(`http://localhost/x${query}`), { params: Promise.resolve({ id }) })
+  const CURSOR = '22222222-2222-4222-8222-222222222222'
+
+  it('passes the gate refusal through (read)', async () => {
+    gate.supportGate.mockResolvedValue(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
+    expect((await get()).status).toBe(401)
+    expect(gate.supportGate.mock.calls[0][1]).toBe('read')
+    expect(store.listMessagesPage).not.toHaveBeenCalled()
+  })
+
+  it('pages back from a cursor, and defaults to the newest page', async () => {
+    const res = await get(`?limit=20&before=${CURSOR}`)
+    expect(await res.json()).toEqual({ messages: [{ id: 'm-1' }], hasMore: false, nextCursor: null })
+    expect(store.listMessagesPage).toHaveBeenCalledWith(ID, { before: CURSOR, limit: 20 })
+    await get()
+    expect(store.listMessagesPage).toHaveBeenLastCalledWith(ID, { before: null, limit: 50 })
+  })
+
+  it('400s on a bad cursor; 404s for a bad or unknown id', async () => {
+    expect((await get('?before=nope')).status).toBe(400)
+    expect((await get('', 'nope')).status).toBe(404)
+    store.getConversation.mockResolvedValue(null)
+    expect((await get()).status).toBe(404)
+    expect(store.listMessagesPage).not.toHaveBeenCalled()
+  })
 })
 
 describe('POST /conversations/[id]/messages', () => {

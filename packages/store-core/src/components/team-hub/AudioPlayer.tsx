@@ -32,7 +32,8 @@ export default function AudioPlayer({ src, name, duration, voice = false }: { sr
       <audio
         ref={el}
         src={src || undefined}
-        preload="metadata"
+        // Nothing fetched until played: the stored duration stands in.
+        preload="none"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => {

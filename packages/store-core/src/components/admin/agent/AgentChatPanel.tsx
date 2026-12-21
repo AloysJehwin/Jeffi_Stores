@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import {
@@ -28,6 +28,8 @@ import {
 import AdminAgentMessage, { AdminAgentUserMessage, internalMessageLabel } from '../AdminAgentMessage'
 import AdminAgentBlocks, { type UiBlock } from '../AdminAgentBlocks'
 import Surface from './a2ui/Surface'
+import { JumpToLatest, OlderHistory } from '@/components/chat/OlderHistory'
+import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import ActionUpdateBubble from './ActionUpdateBubble'
 import { isActionUpdate } from '@/lib/admin-agent/action-update'
 import { card, surface } from '@/lib/admin-agent/a2ui/build'
@@ -82,10 +84,18 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const { turns, loading } = chat
   const readOnly = chat.info.readOnly
+  const history = useOlderHistory({ scrollRef, firstKey: turns[0]?.id ?? null, hasMore: !!chat.hasMore, loadOlder: chat.loadOlder, enabled: !!chat.conversationId, resetKey: chat.conversationId })
 
-  useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-  }, [turns, loading])
+  // A new turn (sent, or another chat opened) goes to the bottom; a streaming one is followed only while there.
+  // Older pages prepend without moving the last turn, so they leave the reader where they were.
+  const lastTurn = turns.at(-1)
+  const lastId = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const fresh = (lastTurn?.id ?? null) !== lastId.current
+    lastId.current = lastTurn?.id ?? null
+    if (fresh || history.atBottom) history.toBottom()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastTurn, loading])
 
   useEffect(() => {
     if (variant === 'home') return // no keyboard popping up on arrival
@@ -134,23 +144,24 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
         }`}
       >
         {home && before}
-        <div
-          ref={scrollRef}
-          className={
-            home
-              ? `min-h-0 ${started ? 'flex-1 overflow-y-auto px-4 py-3 space-y-3' : 'h-0 flex-none overflow-hidden'}`
-              : `overflow-y-auto p-4 space-y-3 flex-1 min-h-0 ${page ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : ''}`
-          }
-        >
-          {turns.length === 0 && !loading && empty}
-          {turns.map(turn => (
-            <TurnView
-              key={turn.id}
-              turn={turn}
-              chat={chat}
-              approveWrapper={readOnly ? () => null : approveWrapper}
-            />
-          ))}
+        <div className={`relative flex min-h-0 flex-col ${home && !started ? 'h-0 flex-none' : 'flex-1'}`}>
+          <div
+            ref={scrollRef}
+            className={
+              home
+                ? `min-h-0 ${started ? 'flex-1 overflow-y-auto px-4 py-3 space-y-3' : 'h-0 flex-none overflow-hidden'}`
+                : `overflow-y-auto p-4 space-y-3 flex-1 min-h-0 ${page ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : ''}`
+            }
+          >
+            {chat.conversationId && <OlderHistory {...history} hasMore={!!chat.hasMore} />}
+            {turns.length === 0 && !loading && empty}
+            {turns.map(turn => (
+              <div key={turn.id} data-history-key={turn.id}>
+                <TurnView turn={turn} chat={chat} approveWrapper={readOnly ? () => null : approveWrapper} />
+              </div>
+            ))}
+          </div>
+          <JumpToLatest show={started && !history.atBottom} onClick={() => history.toBottom(true)} />
         </div>
         {!readOnly && aboveComposer}
         {readOnly ? (

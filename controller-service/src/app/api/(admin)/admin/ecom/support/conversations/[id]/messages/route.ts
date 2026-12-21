@@ -4,10 +4,24 @@ import { parseBody } from '@/lib/shared/validate'
 import { supportGate } from '@controller/lib/owner-support/access'
 import { auditSupport } from '@controller/lib/owner-support/audit'
 import { postTeamMessage } from '@controller/lib/owner-support/service'
+import { getConversation, listMessagesPage } from '@controller/lib/owner-support/store'
 import { MAX_BODY } from '@controller/lib/owner-support/types'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { HISTORY_PAGE, readHistoryQuery } from '@/lib/shared/chat-history'
 
 export const dynamic = 'force-dynamic'
+
+/** A page of the thread with its notes (?limit, ?before=<oldest held id>): the inbox's older history. Reading marks nothing. */
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const p = await supportGate(request, 'read')
+  if (p instanceof NextResponse) return p
+  const { id } = await params
+  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
+  const q = readHistoryQuery(request.nextUrl.searchParams)
+  if (q === 'bad') return NextResponse.json({ error: 'Invalid query' }, { status: 400 })
+  if (!(await getConversation(id))) return NextResponse.json({ error: await controllerApi('conversationNotFound') }, { status: 404 })
+  return NextResponse.json(await listMessagesPage(id, q ?? { before: null, limit: HISTORY_PAGE }))
+}
 
 const Body = z.object({
   body: z.string().trim().min(1, 'Write a message').max(MAX_BODY),
