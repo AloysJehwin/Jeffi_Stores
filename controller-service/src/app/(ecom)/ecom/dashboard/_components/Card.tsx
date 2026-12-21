@@ -1,14 +1,20 @@
 import type { ReactNode } from 'react'
+import AnchorLink from '@/components/admin/anchors/AnchorLink'
 
 /** The console's card. `title` is its eyebrow heading; `action` sits on the heading's right (a link or button).
  *  `lift` rises under the pointer (not for cards that open dialogs); `zari` draws the gold thread along the top. */
 export function Card({ title, action, children, className = '', lift = false, zari = false }: { title?: string; action?: ReactNode; children: ReactNode; className?: string; lift?: boolean; zari?: boolean }) {
   return (
-    <section className={`rounded-2xl border border-border-default bg-surface-elevated p-6 ${zari ? 'relative' : ''} ${lift ? 'ecom-lift' : ''} ${className}`}>
+    <section data-anchor={title ? 'section' : undefined} className={`rounded-2xl border border-border-default bg-surface-elevated p-6 ${zari ? 'relative' : ''} ${lift ? 'ecom-lift' : ''} ${className}`}>
       {zari && <span aria-hidden className="ecom-zari absolute inset-x-6 -top-px block" />}
       {(title || action) && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className="min-w-0 break-words text-xs font-semibold text-foreground-muted uppercase tracking-widest">{title}</h2>}
+        <div className="group/anchor mb-4 flex flex-wrap items-center justify-between gap-2">
+          {title && (
+            <h2 className="min-w-0 break-words text-xs font-semibold text-foreground-muted uppercase tracking-widest">
+              {title}
+              <AnchorLink label={title} />
+            </h2>
+          )}
           {action}
         </div>
       )}

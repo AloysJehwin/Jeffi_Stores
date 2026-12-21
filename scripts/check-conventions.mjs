@@ -245,6 +245,7 @@ function existing() {
   const source = f => /^([a-z-]+-service|packages\/[a-z-]+)\/src\//.test(f.path) && CODE.test(f.path)
   const moved = pattern => f => 'ADRC'.includes(f.status) && pattern.test(f.path)
   run('owners', source, 'node', ['scripts/component-owners.mjs', '--check'], 'run: node scripts/component-owners.mjs')
+  run('anchors', f => source(f) || f.path.startsWith('packages/i18n/messages/en/'), 'node', ['scripts/component-anchors.mjs', '--check'], 'run: npm run anchors:index')
   run('component-test', moved(/\.tsx$/), 'node', ['scripts/check-component-tests.mjs'], 'a component needs a test (see output)')
   run('route-test', moved(/route\.tsx?$/), 'node', ['scripts/check-route-tests.mjs'], 'a route needs a test (see output)')
   run('ai-routing', source, 'node', ['scripts/check-ai-routing.mjs'], 'AI calls go through the gateway (see output)')

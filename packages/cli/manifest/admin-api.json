@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "901ba37a3c7d609695caacf2b707a00b18903a6efbd958a5a2936a9f6ceb240b",
+ "manifestHash": "16c302c4c235eada7fc6786319bea6b4b81c56503389bf4c9e11fd1fa674e5f9",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -45906,6 +45906,25 @@
    "body": null,
    "summary": "Records for the admin global search (Cmd/Ctrl+K). Each entity type is gated on its own read scope.",
    "command": "search get"
+  },
+  {
+   "id": "admin GET /api/admin/search/anchors",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/search/anchors",
+   "gatewayPath": "/v1/admin/search/anchors",
+   "file": "admin-service/src/app/api/(admin)/admin/search/anchors/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The component level of the global search (sections and fields with their #c= links), for the pages and tabs this admin can open: any admin, each entry gated by the admin's own scopes as the sidebar is.",
+   "command": "search anchors"
   },
   {
    "id": "admin GET /api/admin/service-accounts",

@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2, TrendingDown, TrendingUp } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { SortArrow, naturalDir, type SortType } from './list-sort'
@@ -24,9 +25,12 @@ export const btnGhost =
 
 export function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-      <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">{title}</h2>
+    <div data-anchor="section" className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+      <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap">
+        <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">
+          {title}
+          <AnchorLink label={title} />
+        </h2>
         {action}
       </div>
       {children}

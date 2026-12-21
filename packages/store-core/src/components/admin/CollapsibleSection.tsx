@@ -13,11 +13,12 @@ interface Props {
 export default function CollapsibleSection({ title, count, defaultOpen = false, children, className }: Props) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className={className ?? 'bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5'}>
+    <div data-anchor="section" className={className ?? 'bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5'}>
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
+        data-anchor-toggle
         className="w-full flex items-center justify-between gap-3 group"
       >
         <span className="flex min-w-0 items-center gap-2 text-left">

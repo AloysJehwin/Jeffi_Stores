@@ -1292,5 +1292,11 @@
       "minutes": "{count} মিনিটে মেয়াদ শেষ",
       "hours": "{count} ঘণ্টায় মেয়াদ শেষ"
     }
+  },
+  "anchors": {
+    "copyLink": "{label}-এর লিঙ্ক কপি করুন",
+    "copied": "লিঙ্ক কপি হয়েছে",
+    "showing": "{label} দেখানো হচ্ছে",
+    "notFound": "এই পেজে {label} পাওয়া যায়নি"
   }
 }

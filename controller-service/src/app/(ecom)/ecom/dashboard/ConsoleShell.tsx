@@ -10,6 +10,7 @@ import { navFor, type NavGroup, type NavItem } from './nav'
 import TenantSwitcher from './TenantSwitcher'
 import ConsoleFrame, { ConsoleBrand, ConsoleOwner } from './_components/ConsoleFrame'
 import { ConsolePath } from './_components/Crumbs'
+import AnchorProvider from '@/components/admin/anchors/AnchorProvider'
 
 interface TenantLite {
   slug: string
@@ -193,9 +194,11 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
 
   return (
     <ConsolePath.Provider value={pathname}>
-      <ConsoleFrame rail={rail} title={current.display_name}>
-        {children}
-      </ConsoleFrame>
+      <AnchorProvider endpoint={`/api/ecom/search/anchors?tenant=${encodeURIComponent(current.slug)}`}>
+        <ConsoleFrame rail={rail} title={current.display_name}>
+          {children}
+        </ConsoleFrame>
+      </AnchorProvider>
     </ConsolePath.Provider>
   )
 }

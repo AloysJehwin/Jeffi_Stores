@@ -10,6 +10,7 @@ import ThemeToggle from '@/components/ThemeToggle'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { ShareProvider } from '@/components/admin/share/ShareProvider'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
+import AnchorProvider from '@/components/admin/anchors/AnchorProvider'
 import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
 import { SETTINGS_LINK, type ControllerNavLink } from '@controller/lib/controller-nav'
 import ControllerSessionWatch from './ControllerSessionWatch'
@@ -68,6 +69,7 @@ export default function ControllerShell({
 
   return (
     <AdminHostProvider host={host}>
+      <AnchorProvider endpoint="/api/controller/search/anchors">
       <AdminScopesProvider role={role} scopes={scopes}>
       <ShareProvider teamBase={null}>
         <AdminAgentProvider adminId={userId ?? 'me'} enabled showButton={false} apiBase="/api/controller/agent" features={AGENT_FEATURES} homePath="/" agentPath="/agent" contextOf={noContext}>
@@ -117,6 +119,7 @@ export default function ControllerShell({
         </AdminAgentProvider>
       </ShareProvider>
       </AdminScopesProvider>
+      </AnchorProvider>
     </AdminHostProvider>
   )
 }

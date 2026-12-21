@@ -69,8 +69,9 @@ Commit these in the same change as the code that moves them:
 | --- | --- | --- |
 | `scripts/component-owners.json` (which apps reach each store-core file) | `node scripts/component-owners.mjs` | `[owners]` |
 | Admin CLI manifest (`packages/cli/manifest/`) | `npm run cli:manifest` | `[cli-manifest]` |
+| Component search index (`packages/store-core/src/lib/admin/search/anchors.json`, `controller-service/src/lib/search/anchors.json`): titled sections and labelled fields of the kit, for the top-bar search and `#c=` links. Where no kit component reaches, mark an element `data-anchor="section"` with `data-anchor-label={t('key')}` | `npm run anchors:index` | `[anchors]` |
 
-CI checks both in their own jobs.
+CI checks each in its own job.
 
 ## Tailwind
 

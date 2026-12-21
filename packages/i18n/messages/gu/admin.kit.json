@@ -1292,5 +1292,11 @@
       "minutes": "{count} મિનિટમાં સમાપ્ત",
       "hours": "{count} કલાકમાં સમાપ્ત"
     }
+  },
+  "anchors": {
+    "copyLink": "{label} ની લિંક કૉપિ કરો",
+    "copied": "લિંક કૉપિ થઈ",
+    "showing": "{label} બતાવી રહ્યા છીએ",
+    "notFound": "આ પેજ પર {label} મળ્યું નહીં"
   }
 }

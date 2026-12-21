@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
+import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { AttentionList, type AttentionItem } from './period'
 import { CopyValue } from './actions'
 import { CurrentPageIcon } from './page-icon'
@@ -104,11 +105,16 @@ export function EntityPage({ header, tabs, notices, kpis, attention, main, aside
 /** A card with an uppercase title; the server-safe twin of Section with an optional hint. */
 export function Card({ title, hint, action, children, flush }: { title?: ReactNode; hint?: ReactNode; action?: ReactNode; children: ReactNode; flush?: boolean }) {
   return (
-    <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated">
+    <section data-anchor={title ? 'section' : undefined} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated">
       {(title || action) && (
-        <div className={`flex flex-wrap items-center justify-between gap-3 ${flush ? 'px-4 pt-4 pb-3 sm:px-5' : 'px-4 pt-4 pb-3 sm:px-5 sm:pt-5'}`}>
+        <div className={`group/anchor flex flex-wrap items-center justify-between gap-3 ${flush ? 'px-4 pt-4 pb-3 sm:px-5' : 'px-4 pt-4 pb-3 sm:px-5 sm:pt-5'}`}>
           <div className="min-w-0">
-            {title && <h2 className="break-words text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>}
+            {title && (
+              <h2 className="break-words text-sm font-semibold uppercase tracking-wide text-foreground">
+                {title}
+                <AnchorLink label={typeof title === 'string' ? title : undefined} />
+              </h2>
+            )}
             {hint && <p className="mt-0.5 break-words text-xs text-foreground-muted">{hint}</p>}
           </div>
           {action}
