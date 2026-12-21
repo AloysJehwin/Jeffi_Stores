@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { HEARTBEAT_MS, withLiveWindow, type MessageStatus, type SupportEvent, type SupportMessage, type SupportPayload, type SupportSession } from '@/lib/support/types'
 import { apiProofHeaders } from '@/lib/client/session-guard'
 import { UPLOAD_MAX_BYTES } from '@/lib/shared/upload-limits'
+import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 import type { ReadyAttachment } from './Composer'
 
 // One support conversation on the client, for the customer widget and the agent's pane alike:
@@ -51,6 +52,10 @@ export interface UseSupportChat {
   notifyTyping: () => void
   setLanguage: (lang: string) => Promise<void>
   reload: () => Promise<void>
+  /** Older history above what is held (chat-history contract). */
+  hasMore: boolean
+  /** Prepends the page above; true when rows were added, throws when the request failed. */
+  loadOlder: () => Promise<boolean>
 }
 
 export function useSupportChat(opts: { sessionId: string | null; role: Role; portal?: 'business' | null; active?: boolean; /** Opt-in: every live event, incl. kinds the hook ignores (note, insight). */ onEvent?: (e: SupportEvent) => void }): UseSupportChat {
@@ -69,6 +74,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
   const [error, setError] = useState<string | null>(null)
   const [typing, setTyping] = useState<Typing>(null)
   const [visible, setVisible] = useState(true)
+  const [hasMore, setHasMore] = useState(false)
 
   const lang = role === 'admin' ? adminLang : session?.customerLang ?? null
   const langRef = useRef(lang)
@@ -103,7 +109,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
   const load = useCallback(async () => {
     if (!base) return
     try {
-      const r = await fetch(`${base}/messages${v2}`, { headers, credentials: 'include', cache: 'no-store' })
+      const r = await fetch(`${base}/messages${v2 ? `${v2}&` : '?'}${historyParams(null)}`, { headers, credentials: 'include', cache: 'no-store' })
       if (!r.ok) throw new Error(r.status === 404 ? te.current('unavailable') : te.current('loadFailed'))
       const d = await r.json()
       const vl = role === 'admin' ? d.lang ?? null : d.session?.customerLang ?? null
@@ -112,17 +118,34 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
         setMe(d.me ?? null)
       }
       if (d.session) setSessionState(d.session)
-      setItems(prev => {
-        const pending = prev.filter(p => p.id.startsWith('tmp:'))
-        return [...(d.messages as SupportMessage[]).map(m => normalize(m, vl)), ...pending]
-      })
+      const fresh = (d.messages as SupportMessage[]).map(m => normalize(m, vl))
+      // A reload that reaches what is held keeps the older pages already loaded; a gap starts over at the newest page.
+      const held = itemsRef.current.filter(p => !p.id.startsWith('tmp:'))
+      if (held.length && fresh.some(f => f.id === held[held.length - 1].id)) upsert(fresh)
+      else {
+        setItems(prev => [...fresh, ...prev.filter(p => p.id.startsWith('tmp:'))])
+        setHasMore(!!d.hasMore)
+      }
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : te.current('loadFailed'))
     } finally {
       setLoading(false)
     }
-  }, [base, v2, headers, role])
+  }, [base, v2, headers, role, upsert])
+
+  const loadOlder = useCallback(async (): Promise<boolean> => {
+    const first = itemsRef.current.find(m => !m.id.startsWith('tmp:'))
+    if (!base || !first) return false
+    const r = await fetch(`${base}/messages${v2 ? `${v2}&` : '?'}${historyParams(first.id)}`, { headers, credentials: 'include', cache: 'no-store' })
+    if (!r.ok) throw new Error(te.current('loadFailed'))
+    const d = await r.json()
+    if (!itemsRef.current.some(m => m.id === first.id)) return false
+    const older = (d.messages as SupportMessage[]).map(m => normalize(m, langRef.current))
+    setItems(prev => prependOlder(prev, older, m => m.id))
+    setHasMore(!!d.hasMore)
+    return older.length > 0
+  }, [base, v2, headers])
 
   const catchUp = useCallback(async () => {
     if (!base) return
@@ -143,6 +166,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
     setItems([])
     setSessionState(null)
     setTyping(null)
+    setHasMore(false)
     if (!id) return
     setLoading(true)
     load()
@@ -460,5 +484,5 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
   )
 
   const messages = useMemo(() => items.map(i => view(i, lang)), [items, lang])
-  return { messages, session, setSession, lang, me, loading, error, typing, send, retry, decide, upload, notifyTyping, setLanguage, reload: load }
+  return { messages, session, setSession, lang, me, loading, error, typing, send, retry, decide, upload, notifyTyping, setLanguage, reload: load, hasMore, loadOlder }
 }

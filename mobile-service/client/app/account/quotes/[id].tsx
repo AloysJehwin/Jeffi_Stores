@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Linking, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
 import { Check, CheckCircle2, ClipboardCheck, CreditCard, ExternalLink, FileText, ImageOff, MessageSquare, Pencil, Send } from 'lucide-react-native'
 import {
@@ -16,6 +16,7 @@ import {
   type RfqDetail,
   type RfqItem,
   type RfqMessage,
+  type RfqMessagePage,
   type RfqOrder,
   type RfqStatus,
 } from '../../../src/api/business'
@@ -71,6 +72,12 @@ const submittedOn = dateFormat({ day: 'numeric', month: 'short', year: 'numeric'
 const sentAt = dateFormat({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 /** counter_items as an array (a json column can arrive as text). */
+// Thread pages arrive newest first; the thread reads oldest first, without repeats.
+function threadOf(pages: RfqMessagePage[] = []): RfqMessage[] {
+  const seen = new Set<string>()
+  return [...pages].reverse().flatMap(p => p.messages).filter(m => !seen.has(m.id) && !!seen.add(m.id))
+}
+
 function counterOf(m: RfqMessage): CounterItem[] | null {
   const c = m.counter_items as unknown
   if (Array.isArray(c)) return c as CounterItem[]
@@ -493,8 +500,15 @@ export default function QuoteDetailScreen() {
   const slug = config.slug
 
   const rfqQ = useQuery({ queryKey: ['rfq', id], queryFn: () => getRfq(id), enabled: ready && !!id, retry: 0 })
-  // The web treats a failed thread load as empty.
-  const msgQ = useQuery({ queryKey: ['rfq-messages', id], queryFn: () => getRfqMessages(id).catch(() => [] as RfqMessage[]), enabled: ready && !!id })
+  // The newest page first, older ones on demand. The web treats a failed thread load as empty; a failed older page offers a retry.
+  const msgQ = useInfiniteQuery({
+    queryKey: ['rfq-messages', id],
+    queryFn: ({ pageParam }) => (pageParam ? getRfqMessages(id, pageParam) : getRfqMessages(id).catch((): RfqMessagePage => ({ messages: [], hasMore: false, nextCursor: null }))),
+    initialPageParam: null as string | null,
+    getNextPageParam: last => (last.hasMore ? last.nextCursor : null),
+    enabled: ready && !!id,
+  })
+  const hist = useTranslations('mobile.chat.history')
   const [refreshing, setRefreshing] = useState(false)
 
   const [editing, setEditing] = useState(false)
@@ -548,7 +562,7 @@ export default function QuoteDetailScreen() {
   const { rfq, order } = data
   const items = data.items as Item[]
   const discountMap = data.discountMap || {}
-  const messages = msgQ.data ?? []
+  const messages = threadOf(msgQ.data?.pages)
 
   const canEdit = EDITABLE.includes(rfq.status)
   const canMessage = !['converted', 'rejected', 'offer_accepted'].includes(rfq.status)
@@ -622,7 +636,9 @@ export default function QuoteDetailScreen() {
     setMsgError('')
     try {
       const { message } = await sendRfqMessage(id, { message: msgText.trim() })
-      qc.setQueryData<RfqMessage[]>(['rfq-messages', id], prev => [...(prev ?? []), message])
+      qc.setQueryData<InfiniteData<RfqMessagePage, string | null>>(['rfq-messages', id], d =>
+        d?.pages.length ? { ...d, pages: [{ ...d.pages[0], messages: [...d.pages[0].messages, message] }, ...d.pages.slice(1)] } : d
+      )
       setMsgText('')
       if (rfq.status === 'pending' || rfq.status === 'reviewed') {
         qc.invalidateQueries({ queryKey: ['rfq', id] })
@@ -788,6 +804,16 @@ export default function QuoteDetailScreen() {
         {!editing && !msgQ.isLoading && (messages.length > 0 || canMessage || rfq.status === 'offer_accepted') && (
           <Card className="gap-3">
             <Overline>{tr('detail.messages')}</Overline>
+            {msgQ.hasNextPage && (
+              <Button
+                label={msgQ.isFetchNextPageError ? hist('failed') : hist('loadEarlier')}
+                loadingLabel={hist('loading')}
+                loading={msgQ.isFetchingNextPage}
+                variant="ghost"
+                size="sm"
+                onPress={() => msgQ.fetchNextPage()}
+              />
+            )}
             {messages.map(m => (
               <Bubble key={m.id} msg={m} items={items} adminBadge={initials(config.identity.name || 'Jeffi Stores')} />
             ))}

@@ -1,7 +1,7 @@
 'use client'
 
 import ShareMenu from '@/components/admin/share/ShareMenu'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, FileOutput, FileText, Receipt, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -22,6 +22,9 @@ import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import DetailLoading from './view/loading'
 import TranslatableText from '@/components/shared/TranslatableText'
+import OlderHistory from '@/components/chat/OlderHistory'
+import { useOlderHistory } from '@/components/chat/useOlderHistory'
+import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 
 interface RFQMessage {
   id: string
@@ -147,6 +150,8 @@ export default function RFQDetailClient({ id }: { id: string }) {
 
   // Negotiation thread
   const [messages, setMessages] = useState<RFQMessage[]>([])
+  const [hasMore, setHasMore] = useState(false)
+  const [threadReady, setThreadReady] = useState(false)
   const [replyText, setReplyText] = useState('')
   const [counterInputs, setCounterInputs] = useState<Record<string, string>>({})
   const [showCounterForm, setShowCounterForm] = useState(false)
@@ -206,12 +211,16 @@ export default function RFQDetailClient({ id }: { id: string }) {
       })
       .catch(() => setLoading(false))
 
-    fetch(`/api/admin/business/rfqs/${id}/messages`, { credentials: 'include' })
+    fetch(`/api/admin/business/rfqs/${id}/messages?${historyParams(null)}`, { credentials: 'include' })
       .then(r => (r.ok ? r.json() : { messages: [] }))
-      .then(m => setMessages(m.messages || []))
+      .then(m => {
+        setMessages(m.messages || [])
+        setHasMore(!!m.hasMore)
+      })
       .catch(() => {
         /* messages table may not exist yet */
       })
+      .finally(() => setThreadReady(true))
 
     fetch(`/api/admin/business/rfqs/${id}/reply-draft`, { credentials: 'include' })
       .then(r => (r.ok ? r.json() : { draft: null }))
@@ -265,10 +274,23 @@ export default function RFQDetailClient({ id }: { id: string }) {
     setConverting(false)
   }
 
-  // Auto-scroll thread to bottom
+  const loadOlder = useCallback(async () => {
+    const first = messages[0]
+    if (!first) return false
+    const r = await fetch(`/api/admin/business/rfqs/${id}/messages?${historyParams(first.id)}`, { credentials: 'include' })
+    if (!r.ok) throw new Error(String(r.status))
+    const d = await r.json()
+    setMessages(prev => prependOlder(prev, d.messages || [], m => m.id))
+    setHasMore(!!d.hasMore)
+    return (d.messages || []).length > 0
+  }, [id, messages])
+  const history = useOlderHistory({ scrollRef: threadRef, firstKey: messages[0]?.id ?? null, hasMore, loadOlder, enabled: threadReady && !!rfq })
+
+  // Auto-scroll thread to bottom when the newest message changes (not when older ones are prepended).
+  const lastMessageId = messages[messages.length - 1]?.id
   useEffect(() => {
     if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight
-  }, [messages])
+  }, [lastMessageId])
 
   const handleSendReply = async () => {
     if (!replyText.trim()) return
@@ -1037,10 +1059,11 @@ export default function RFQDetailClient({ id }: { id: string }) {
 
           {/* Negotiation thread */}
           {!['converted', 'rejected', 'offer_accepted'].includes(rfq.status) || messages.length > 0 ? (
-            <Card title={t('business.rfqs.detail.thread')} hint={messages.length > 0 ? t('business.rfqs.detail.messageCount', { count: messages.length, n: formatNumber(messages.length) }) : undefined} flush>
+            <Card title={t('business.rfqs.detail.thread')} hint={messages.length > 0 && !hasMore ? t('business.rfqs.detail.messageCount', { count: messages.length, n: formatNumber(messages.length) }) : undefined} flush>
 
               {/* Message thread */}
               <div ref={threadRef} className="max-h-80 space-y-3 overflow-y-auto border-t border-border-default p-4">
+                <OlderHistory {...history} hasMore={hasMore} />
                 {messages.length === 0 ? (
                   <p className="text-xs text-foreground-muted text-center py-4">
                     {t('business.rfqs.detail.noMessages')}
@@ -1049,7 +1072,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                   messages.map(msg => {
                     const isAdmin = msg.sender === 'admin'
                     return (
-                      <div key={msg.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-end' : 'items-start'}`}>
+                      <div key={msg.id} data-history-key={msg.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-end' : 'items-start'}`}>
                         <div className={`flex items-end gap-2 ${isAdmin ? 'flex-row-reverse' : ''}`}>
                           {/* Avatar */}
                           <div

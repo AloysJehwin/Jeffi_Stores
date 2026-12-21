@@ -1,6 +1,7 @@
 import 'server-only'
 import { randomBytes } from 'node:crypto'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { olderThanCursor, toHistoryPage, type HistoryPage, type HistoryQuery } from '@/lib/shared/chat-history'
 import type {
   CannedReply,
   MessageStatus,
@@ -113,6 +114,19 @@ export async function listMessages(conversationId: string, opts: { notes?: boole
     [conversationId]
   )
   return r.rows.map(toMessage)
+}
+
+/** One page of the thread with its notes, for the inbox (lib/shared/chat-history): newest first in the query, oldest first back. */
+export async function listMessagesPage(conversationId: string, q: HistoryQuery): Promise<HistoryPage<OwnerMessage>> {
+  const params: unknown[] = [conversationId]
+  let where = 'm.conversation_id = $1'
+  if (q.before) {
+    params.push(q.before)
+    where += ` AND ${olderThanCursor('owner_support_messages', 'm', params.length, 'c.conversation_id = $1')}`
+  }
+  params.push(q.limit + 1)
+  const r = await pool().query(`SELECT m.* FROM owner_support_messages m WHERE ${where} ORDER BY m.created_at DESC, m.id DESC LIMIT $${params.length}`, params)
+  return toHistoryPage(r.rows.map(toMessage), q.limit, m => m.id)
 }
 
 export async function getMessage(id: string): Promise<OwnerMessage | null> {

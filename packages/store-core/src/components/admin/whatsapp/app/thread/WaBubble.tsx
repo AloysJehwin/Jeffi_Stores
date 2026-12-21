@@ -175,7 +175,7 @@ export default function WaBubble(p: BubbleProps) {
 
   if (m.sender === 'system') {
     return (
-      <div data-mid={m.id} className="flex justify-center my-1">
+      <div data-mid={m.id} data-history-key={m.id} className="flex justify-center my-1">
         <span className="min-w-0 max-w-[80%] rounded-full bg-surface-secondary px-3 py-1 text-[11px] text-foreground-muted text-center [overflow-wrap:anywhere]">{m.text}</span>
       </div>
     )
@@ -183,7 +183,7 @@ export default function WaBubble(p: BubbleProps) {
   const mine = isMine(m)
   if (m.deletedAt) {
     return (
-      <div data-mid={m.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${highlighted ? 'rounded-lg bg-amber-100 dark:bg-amber-900/20 transition-colors' : ''}`}>
+      <div data-mid={m.id} data-history-key={m.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${highlighted ? 'rounded-lg bg-amber-100 dark:bg-amber-900/20 transition-colors' : ''}`}>
         <div className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-2.5 py-1.5 ${mine ? 'bg-primary-100/60 dark:bg-primary-900/20 rounded-br-md' : 'bg-surface-elevated border border-border-default rounded-bl-md'}`}>
           <p className="text-sm italic text-foreground-muted">{t('waThread.bubble.deleted')}</p>
           <p className="text-right text-[10px] text-foreground-muted tabular-nums" title={fullTimeLabel(m.at)}>{timeLabel(m.at)}</p>
@@ -210,7 +210,7 @@ export default function WaBubble(p: BubbleProps) {
 
   return (
     <div
-      data-mid={m.id}
+      data-mid={m.id} data-history-key={m.id}
       className={`group flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${highlighted ? 'rounded-lg bg-amber-100 dark:bg-amber-900/20 transition-colors' : ''}`}
       onClick={selectMode ? () => p.onToggleSelect(m.id) : undefined}
     >

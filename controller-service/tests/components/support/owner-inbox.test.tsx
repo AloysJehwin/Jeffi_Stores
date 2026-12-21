@@ -88,7 +88,7 @@ describe('OwnerInbox', () => {
   it('opens a conversation on pick and records it in the URL', async () => {
     render(<OwnerInbox me="a1" meName="Me" />)
     fireEvent.click(await screen.findByText('Asha Rao'))
-    await waitFor(() => expect(fetchMock.mock.calls.some(c => String(c[0]).endsWith('/conversations/c1'))).toBe(true))
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => String(c[0]).endsWith('/conversations/c1?limit=50'))).toBe(true))
     expect(window.location.search).toContain('c=c1')
     expect(await screen.findByText('No messages yet.')).toBeTruthy()
     expect(screen.queryByLabelText('2 unread')).toBeNull()

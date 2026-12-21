@@ -5,7 +5,8 @@ import { logActivity } from '@/lib/shared/activity'
 import { parseBody } from '@/lib/shared/validate'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { getSessionDto } from '@/lib/support/sessions'
-import { listMessages, localize, markReceipts, postMessage, type AttachmentInput } from '@/lib/support/messages'
+import { listMessagePage, listMessages, localize, markReceipts, postMessage, type AttachmentInput } from '@/lib/support/messages'
+import { readHistoryQuery } from '@/lib/shared/chat-history'
 import { settleCustomerLang } from '@/lib/support/translate'
 import { onCustomerMessage } from '@/lib/support/agent'
 import { customerChat, clientChannel, isV2, legacyMessage } from '@/lib/support/http'
@@ -27,9 +28,13 @@ async function get(request: NextRequest, { params }: { params: Promise<{ session
   try {
     const ctx = await customerChat(request, sessionId)
     if (ctx instanceof NextResponse) return ctx
+    // ?limit=[&before=] pages the history (chat-history contract, v2 only); ?after= catches up.
+    const h = isV2(request) ? readHistoryQuery(request.nextUrl.searchParams) : null
+    if (h === 'bad') return NextResponse.json({ error: 'Bad cursor' }, { status: 400 })
     const brand = await currentBrandNameAsync()
-    const after = request.nextUrl.searchParams.get('after')
-    const listed = await listMessages(sessionId, { after, brand })
+    const after = h ? null : request.nextUrl.searchParams.get('after')
+    const page = h ? await listMessagePage(sessionId, { before: h.before, limit: h.limit, brand }) : null
+    const listed = page ? page.listed : await listMessages(sessionId, { after, brand })
     const lang = ctx.session.customer_lang
     const messages = listed.map(l => (l.message.sender === 'customer' ? l.message : localize(l.message, l.translations, lang)))
 
@@ -38,7 +43,7 @@ async function get(request: NextRequest, { params }: { params: Promise<{ session
       if (last) await markReceipts(sessionId, 'customer', 'read', last.message.id).catch(() => 0)
       return NextResponse.json({ messages: messages.map(legacyMessage), admin_name: ctx.session.admin_name })
     }
-    return NextResponse.json({ messages, session: after ? undefined : await getSessionDto(sessionId) })
+    return NextResponse.json({ messages, session: after || h?.before ? undefined : await getSessionDto(sessionId), ...(page ? { hasMore: page.hasMore, nextCursor: page.nextCursor } : {}) })
   } catch (err) {
     console.error('[support] messages GET', err)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })

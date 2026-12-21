@@ -6,6 +6,7 @@ import { useWaEvents } from '@/components/admin/whatsapp/app/events'
 import type { ReadyAttachment } from '@/components/chat/Composer'
 import { needsTranslation } from '@/lib/support/lang-detect'
 import { isPhoneOnlyText } from '@/lib/support/phone-only'
+import { historyParams } from '@/lib/shared/chat-history'
 import type { MessageStatus, SupportEvent, SupportMessage } from '@/lib/support/types'
 import { chatPath, wa } from './api'
 
@@ -69,7 +70,7 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
   idRef.current = chatId
 
   const load = useCallback(async () => {
-    const r = await wa.api<{ messages: SupportMessage[]; hasMore: boolean; lang?: string; autoTranslate?: boolean }>(chatPath(chatId, `messages?limit=${PAGE}`))
+    const r = await wa.api<{ messages: SupportMessage[]; hasMore: boolean; lang?: string; autoTranslate?: boolean }>(chatPath(chatId, `messages?${historyParams(null, PAGE)}`))
     if (idRef.current !== chatId) return
     if (r.ok && r.data.lang && !langChosen.current) setLangState(r.data.lang)
     if (r.ok && typeof r.data.autoTranslate === 'boolean' && !autoChosen.current) setAutoTranslateState(r.data.autoTranslate)
@@ -79,8 +80,11 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
       return
     }
     setError(null)
-    setMessages(prev => mergeMessages(prev.filter(p => p.id.startsWith('tmp:')), r.data.messages))
-    setHasMore(r.data.hasMore)
+    // A refresh that reaches what is held keeps the older pages already loaded; a gap starts over at the newest page.
+    const held = ref.current.filter(p => !p.id.startsWith('tmp:'))
+    const joins = !!held.length && r.data.messages.some(x => x.id === held[held.length - 1].id)
+    setMessages(prev => mergeMessages(joins ? prev : prev.filter(p => p.id.startsWith('tmp:')), r.data.messages))
+    if (!joins) setHasMore(r.data.hasMore)
     setLoading(false)
   }, [chatId])
 
@@ -107,11 +111,12 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
     busyOlder.current = true
     setLoadingOlder(true)
     try {
-      const r = await wa.api<{ messages: SupportMessage[]; hasMore: boolean }>(chatPath(chatId, `messages?before=${first.id}&limit=${PAGE}`))
-      if (!r.ok || idRef.current !== chatId) return false
+      const r = await wa.api<{ messages: SupportMessage[]; hasMore: boolean }>(chatPath(chatId, `messages?${historyParams(first.id, PAGE)}`))
+      if (idRef.current !== chatId) return false
+      if (!r.ok) throw new Error(r.error ?? 'load failed')
       setMessages(prev => mergeMessages(prev, r.data.messages))
       setHasMore(r.data.hasMore)
-      return true
+      return r.data.messages.length > 0
     } finally {
       busyOlder.current = false
       setLoadingOlder(false)

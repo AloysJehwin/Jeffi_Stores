@@ -59,8 +59,10 @@ export function closeSupportSession(id: string): Promise<{ success: boolean }> {
   return api(`${S}/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'closed' }) })
 }
 
-export function listSupportMessages(id: string, after?: string | null): Promise<{ messages: SupportMessage[]; session?: SupportSession }> {
-  return api(`${S}/${id}/messages?v=2${after ? `&after=${encodeURIComponent(after)}` : ''}`)
+/** `after`: what came since. Otherwise one page of the history (chat-history contract): the newest, or the one above `before`. */
+export function listSupportMessages(id: string, after?: string | null, before?: string | null): Promise<{ messages: SupportMessage[]; session?: SupportSession; hasMore?: boolean; nextCursor?: string | null }> {
+  const q = after ? `&after=${encodeURIComponent(after)}` : `&limit=50${before ? `&before=${encodeURIComponent(before)}` : ''}`
+  return api(`${S}/${id}/messages?v=2${q}`)
 }
 
 /** Idempotent on clientId: a retry with the same one never posts twice. */

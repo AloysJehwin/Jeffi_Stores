@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { queryOne, queryMany, query, withTransaction } from '@/lib/shared/db'
+import { queryOne, query, withTransaction } from '@/lib/shared/db'
 import { clearReplyDraft } from '@/lib/admin/rfq-reply-drafts'
 import { notifyRfqReply } from '@/lib/business/rfq-notify'
 import { adminApi } from '@/lib/i18n/api-text'
+import { readHistoryQuery } from '@/lib/shared/chat-history'
+import { listRfqMessages } from '@/lib/business/rfq-messages'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -13,13 +15,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const rfq = await queryOne<any>(`SELECT id FROM business_rfqs WHERE id = $1`, [id])
   if (!rfq) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
 
-  const messages = await queryMany<any>(
-    `SELECT id, sender, message, counter_items, created_at FROM rfq_messages
-     WHERE rfq_id = $1 ORDER BY created_at ASC`,
-    [id]
-  )
-
-  return NextResponse.json({ messages })
+  // ?limit=[&before=] pages it (chat-history contract); without them, the whole thread.
+  const h = readHistoryQuery(new URL(request.url).searchParams)
+  if (h === 'bad') return NextResponse.json({ error: await adminApi('failed') }, { status: 400 })
+  return NextResponse.json(await listRfqMessages(id, h))
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

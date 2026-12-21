@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { readJson } from '@/lib/channels/route'
-import { DmError, loadDmThread, loadDmThreads, sendDm } from '@/lib/social/instagram-dm'
+import { DmError, loadDmOlder, loadDmThread, loadDmThreads, sendDm } from '@/lib/social/instagram-dm'
+import { readHistoryQuery } from '@/lib/shared/chat-history'
 import { socialOwner } from '@/lib/social/owner'
 
 export const dynamic = 'force-dynamic'
@@ -28,6 +29,13 @@ export async function GET(request: NextRequest) {
         const t = await getTranslations('admin.core')
         return NextResponse.json({ error: t('api.social.unknownConversation') }, { status: 400 })
       }
+      // ?before=<Meta's cursor> is the page above (chat-history contract); without it, the conversation and its newest page.
+      const h = readHistoryQuery(request.nextUrl.searchParams, { cursor: 'opaque' })
+      if (h === 'bad') {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.social.requestFailed') }, { status: 400 })
+      }
+      if (h?.before) return NextResponse.json(await loadDmOlder(tenantId, thread, h.before, h.limit))
       return NextResponse.json({ thread: await loadDmThread(tenantId, thread) })
     }
     return NextResponse.json(await loadDmThreads(tenantId))

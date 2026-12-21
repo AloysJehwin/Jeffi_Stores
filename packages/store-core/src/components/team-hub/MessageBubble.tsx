@@ -175,7 +175,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
 
   if (m.deletedAt) {
     return (
-      <div data-message-id={m.id} className={`flex ${side} ${first ? 'mt-2' : 'mt-0.5'}`}>
+      <div data-message-id={m.id} data-history-key={m.id} className={`flex ${side} ${first ? 'mt-2' : 'mt-0.5'}`}>
         <div className={`max-w-[82%] rounded-2xl px-2.5 py-1.5 sm:max-w-[70%] ${mine ? 'bg-primary-100/60 dark:bg-primary-900/20' : 'border border-border-default bg-surface-elevated'} ${tail}`}>
           <p className="flex items-center gap-1.5 text-sm italic text-foreground-muted">
             <Ban className="h-3.5 w-3.5" aria-hidden /> This message was deleted
@@ -198,7 +198,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
   ]
 
   return (
-    <div data-message-id={m.id} className={`group flex ${side} ${first ? 'mt-2' : 'mt-0.5'}`}>
+    <div data-message-id={m.id} data-history-key={m.id} className={`group flex ${side} ${first ? 'mt-2' : 'mt-0.5'}`}>
       <div tabIndex={-1} className={`flex min-w-0 max-w-[82%] flex-col outline-none sm:max-w-[70%] ${mine ? 'items-end' : 'items-start'}`}>
       <div className={`relative min-w-0 max-w-full ${reactions.length ? 'mb-3' : ''}`}>
         <div className={`absolute -top-8 z-10 flex items-center gap-0.5 rounded-full border border-border-default bg-surface-elevated px-1 py-0.5 shadow-md transition-opacity focus-within:opacity-100 group-hover:opacity-100 ${menuOpen ? 'opacity-100' : 'opacity-0'} ${mine ? 'right-2' : 'left-2'}`}>

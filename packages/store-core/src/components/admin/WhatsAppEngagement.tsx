@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { MessageCircle, ChevronDown, LayoutTemplate } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -13,6 +13,7 @@ import ChatShell from '@/components/chat/ChatShell'
 import Composer from '@/components/chat/Composer'
 import MessageList from '@/components/chat/MessageList'
 import type { SupportMessage } from '@/lib/support/types'
+import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 
 const isMine = (m: SupportMessage) => m.sender === 'admin'
 const labelFor = (m: SupportMessage) => (m.sender === 'admin' ? m.senderName : null)
@@ -62,6 +63,9 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
   const [isOpen, setIsOpen] = useState(!!forceOpen)
   const [isLoading, setIsLoading] = useState(false)
   const [thread, setThread] = useState<ThreadMessage[]>([])
+  const [hasMore, setHasMore] = useState(false)
+  const held = useRef(thread)
+  held.current = thread
   const lastInbound = [...thread].reverse().find(m => m.direction === 'inbound')?.body ?? ''
   const [templates, setTemplates] = useState<Record<string, TemplateEntry>>({})
   const [prefill, setPrefill] = useState<Prefill | null>(null)
@@ -94,7 +98,14 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
       const res = await fetch(`/api/admin/customers/${customerId}/whatsapp`, { credentials: 'include' })
       if (res.ok) {
         const data = await res.json()
-        setThread(Array.isArray(data.thread) ? data.thread : [])
+        // The newest page; one that overlaps what is held keeps the older pages loaded above it.
+        const page: ThreadMessage[] = Array.isArray(data.thread) ? data.thread : []
+        const last = held.current[held.current.length - 1]
+        if (last && page.some(m => m.id === last.id)) setThread(prependOlder(page, held.current, m => m.id))
+        else {
+          setThread(page)
+          setHasMore(!!data.hasMore)
+        }
         if (data.templates) setTemplates(data.templates)
         if (data.prefill) setPrefill(data.prefill)
         if (data.availability) setAvailability(data.availability)
@@ -102,6 +113,18 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
     } catch {}
     if (showLoading) setIsLoading(false)
   }
+
+  const loadOlder = useCallback(async () => {
+    const first = thread[0]
+    if (!first) return false
+    const res = await fetch(`/api/admin/customers/${customerId}/whatsapp?${historyParams(first.id)}`, { credentials: 'include' })
+    if (!res.ok) throw new Error(String(res.status))
+    const data = await res.json()
+    const older: ThreadMessage[] = Array.isArray(data.thread) ? data.thread : []
+    setThread(prev => prependOlder(prev, older, m => m.id))
+    setHasMore(!!data.hasMore)
+    return older.length > 0
+  }, [customerId, thread])
 
   async function send(payload: { templateKey?: string; variables?: Record<string, string>; text?: string; attachmentIds?: string[] }) {
     if (isSending) return
@@ -313,6 +336,10 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
     >
       <MessageList
         messages={messages}
+        hasMore={hasMore}
+        loadOlder={loadOlder}
+        ready={!isLoading}
+        conversationKey={customerId}
         isMine={isMine}
         labelFor={labelFor}
         showTicks={isMine}

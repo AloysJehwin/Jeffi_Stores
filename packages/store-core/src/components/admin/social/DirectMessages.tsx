@@ -1,12 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { CardsLoading } from './loading-parts'
+import OlderHistory from '@/components/chat/OlderHistory'
+import { useOlderHistory } from '@/components/chat/useOlderHistory'
+import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 
 interface Message {
   id: string
@@ -24,6 +27,8 @@ interface Thread {
   windowOpen: boolean
   windowClosesAt: string | null
   messages?: Message[]
+  hasMore?: boolean
+  nextCursor?: string | null
 }
 interface Overview {
   state: 'ready' | 'not_connected' | 'reconnect'
@@ -47,6 +52,7 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
   const [thread, setThread] = useState<Thread | null>(null)
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const listRef = useRef<HTMLUListElement>(null)
 
   const load = useCallback(async () => {
     setError(null)
@@ -67,6 +73,22 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
     if (r.ok) setThread(r.data.thread)
     else setError(r.data.error || t('socialPosts.messages.openFailed'))
   }, [t])
+
+  // Older messages on scroll up, by Meta's cursor.
+  const loadOlder = useCallback(async () => {
+    if (!thread?.nextCursor) return false
+    const r = await api<{ messages: Message[]; hasMore: boolean; nextCursor: string | null }>(`/api/admin/social/messages?thread=${encodeURIComponent(thread.id)}&${historyParams(thread.nextCursor)}`)
+    if (!r.ok) throw new Error(r.data.error || 'failed')
+    const older = r.data.messages ?? []
+    setThread(prev => (prev && prev.id === thread.id ? { ...prev, messages: prependOlder(prev.messages ?? [], older, m => m.id), hasMore: r.data.hasMore, nextCursor: r.data.nextCursor } : prev))
+    return older.length > 0
+  }, [thread])
+  const history = useOlderHistory({ scrollRef: listRef, firstKey: thread?.messages?.[0]?.id ?? null, hasMore: !!thread?.hasMore, loadOlder, enabled: !!thread, resetKey: openId })
+  // A conversation opens on its newest message.
+  const lastId = thread?.messages?.[thread.messages.length - 1]?.id
+  useLayoutEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
+  }, [thread?.id, lastId])
 
   async function send() {
     if (!openId) return
@@ -111,9 +133,14 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
                   <CardsLoading />
                 ) : (
                   <div className="space-y-2">
-                    <ul className="space-y-1.5 max-h-80 overflow-y-auto">
+                    <ul ref={listRef} className="space-y-1.5 max-h-80 overflow-y-auto">
+                      {(thread.hasMore || history.loading) && (
+                        <li>
+                          <OlderHistory {...history} hasMore={!!thread.hasMore} />
+                        </li>
+                      )}
                       {(thread.messages ?? []).map(m => (
-                        <li key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
+                        <li key={m.id} data-history-key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
                           <div className={`max-w-[85%] rounded-lg px-3 py-1.5 text-sm ${m.mine ? 'bg-accent-500 text-white' : 'bg-surface-secondary'}`}>
                             <p className="whitespace-pre-line break-words">{m.text ?? (m.hasAttachment ? t('socialPosts.messages.attachment') : '')}</p>
                             <p className={`text-[11px] ${m.mine ? 'text-white/80' : 'text-foreground-muted'}`}>{when(m.createdAt)}</p>

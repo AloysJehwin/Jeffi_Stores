@@ -23,8 +23,8 @@ const mockAccess = vi.mocked(conversationAccess)
 const admin = { adminId: 'admin-1', username: 'admin', role: 'super_admin', scopes: ['agent'] }
 const params = Promise.resolve({ id: 'conv-uuid-123' })
 
-function makeRequest() {
-  return new NextRequest('http://localhost/api/admin/agent/conversations/conv-uuid-123/messages')
+function makeRequest(query = '') {
+  return new NextRequest(`http://localhost/api/admin/agent/conversations/conv-uuid-123/messages${query}`)
 }
 
 const sampleMessages = [
@@ -95,5 +95,29 @@ describe('GET /api/admin/agent/conversations/[id]/messages', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.messages).toEqual([])
+    expect(body).not.toHaveProperty('hasMore')
+  })
+
+  it('pages newest first with ?limit and ?before, oldest first in the answer', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockAccess.mockResolvedValue('owner')
+    mockQueryMany.mockResolvedValue([{ id: 'm3' }, { id: 'm2' }, { id: 'm1' }] as any)
+    const cursor = '11111111-1111-4111-8111-111111111111'
+
+    const res = await GET(makeRequest(`?limit=2&before=${cursor}`), { params })
+    const body = await res.json()
+    expect(body).toMatchObject({ messages: [{ id: 'm2' }, { id: 'm3' }], hasMore: true, nextCursor: 'm2', title: 'Hello' })
+    const [sql, args] = mockQueryMany.mock.calls[0]
+    expect(sql).toContain('ORDER BY m.created_at DESC, m.id DESC')
+    expect(args).toEqual(['conv-uuid-123', cursor, 3])
+  })
+
+  it('400s on a bad cursor before reading anything', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const res = await GET(makeRequest('?limit=50&before=nope'), { params })
+    expect(res.status).toBe(400)
+    expect(mockAccess).not.toHaveBeenCalled()
   })
 })

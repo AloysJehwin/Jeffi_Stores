@@ -18,6 +18,7 @@ const fetchMock = vi.fn<(...a: any[]) => any>()
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status })
 let c: Conv
 let messages: OwnerMessage[]
+let hasMore: boolean
 let onChange: ReturnType<typeof vi.fn<(...a: any[]) => any>>
 
 const callsTo = (re: RegExp, method?: string) => fetchMock.mock.calls.filter(([u, i]) => re.test(String(u)) && (!method || i?.method === method))
@@ -30,6 +31,7 @@ beforeEach(() => {
     msg({ id: 'm3', sender: 'admin', body: 'On it', authorId: 'a1', authorName: 'Me', status: 'failed', error: 'Template rejected', aiDrafted: true, attachments: [{ name: 'log.txt', mime: null, size: null }] }),
     msg({ id: 'm4', sender: 'system', body: 'Status changed to open' }),
   ]
+  hasMore = false
   onChange = vi.fn<(...a: any[]) => any>()
   fetchMock.mockReset().mockImplementation(async (url: string, init?: RequestInit) => {
     const m = init?.method ?? 'GET'
@@ -44,7 +46,8 @@ beforeEach(() => {
       c = { ...c, ...JSON.parse(String(init?.body)) }
       return json({ conversation: c })
     }
-    if (/\/conversations\/c1$/.test(url)) return json({ conversation: c, messages })
+    if (/\/messages\?limit=50&before=m1$/.test(url)) return json({ messages: [msg({ id: 'm0', body: 'An older one' })], hasMore: false, nextCursor: null })
+    if (/\/conversations\/c1\?limit=50$/.test(url)) return json({ conversation: c, messages, hasMore, nextCursor: hasMore ? 'm1' : null })
     return json({})
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -71,6 +74,17 @@ describe('OwnerConversation', () => {
     expect(screen.getByText('AI draft', { selector: 'span' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Store info' })).toBeTruthy()
     expect(screen.getByText('Replies go out by WhatsApp')).toBeTruthy()
+  })
+
+  it('opens on the newest page and loads the one above it, oldest first', async () => {
+    hasMore = true
+    await open()
+    expect(callsTo(/\/conversations\/c1\?limit=50$/)).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Load earlier messages' }))
+    expect(await screen.findByText('An older one')).toBeTruthy()
+    const shown = [...document.querySelectorAll('[data-history-key]')].map(e => e.getAttribute('data-history-key'))
+    expect(shown).toEqual(['m0', 'm1', 'm2', 'm3', 'm4'])
+    expect(screen.queryByRole('button', { name: 'Load earlier messages' })).toBeNull()
   })
 
   it('warns outside the WhatsApp window', async () => {

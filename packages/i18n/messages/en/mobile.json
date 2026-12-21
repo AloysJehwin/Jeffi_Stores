@@ -1460,6 +1460,11 @@
       "startNew": "Start a new chat…",
       "placeholder": "Type your message"
     },
+    "history": {
+      "loading": "Loading earlier messages…",
+      "failed": "Couldn't load earlier messages. Tap to try again",
+      "loadEarlier": "Load earlier messages"
+    },
     "starters": {
       "whereOrder": "Where is my order?",
       "cancel": "Cancel an order",

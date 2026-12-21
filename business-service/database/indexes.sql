@@ -37,3 +37,11 @@ CREATE INDEX idx_business_rfqs_user_id ON public.business_rfqs USING btree (user
 --
 
 CREATE INDEX idx_rfq_messages_rfq_id ON public.rfq_messages USING btree (rfq_id);
+
+
+
+--
+-- Name: idx_rfq_messages_rfq_keyset; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_rfq_messages_rfq_keyset ON public.rfq_messages USING btree (rfq_id, created_at, id);

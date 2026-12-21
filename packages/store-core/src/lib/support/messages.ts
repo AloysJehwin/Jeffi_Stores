@@ -189,6 +189,14 @@ export async function listMessages(sessionId: string, opts: { after?: string | n
   return rows.map(r => ({ message: toMessageDto(r, opts.brand), translations: r.translations ?? {} }))
 }
 
+/** One page of the chat-history contract: the newest `limit` before the cursor, oldest first. */
+export async function listMessagePage(sessionId: string, opts: { before: string | null; limit: number; brand?: string }): Promise<{ listed: ListedMessage[]; hasMore: boolean; nextCursor: string | null }> {
+  const all = await listMessages(sessionId, { before: opts.before, limit: opts.limit + 1, brand: opts.brand })
+  const hasMore = all.length > opts.limit
+  const listed = hasMore ? all.slice(all.length - opts.limit) : all
+  return { listed, hasMore, nextCursor: hasMore ? listed[0]?.message.id ?? null : null }
+}
+
 export async function getMessage(id: string, brand?: string): Promise<ListedMessage | null> {
   const r = await queryOne(`${MESSAGE_SELECT} WHERE m.id = $1 ${GROUP}`, [id])
   return r ? { message: toMessageDto(r, brand), translations: r.translations ?? {} } : null

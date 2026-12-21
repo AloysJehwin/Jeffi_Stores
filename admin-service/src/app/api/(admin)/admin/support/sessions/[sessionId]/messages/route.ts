@@ -3,11 +3,12 @@ import { z } from 'zod'
 import { parseBody } from '@/lib/shared/validate'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { getSessionDto } from '@/lib/support/sessions'
-import { listMessages, localize } from '@/lib/support/messages'
+import { listMessagePage, listMessages, localize } from '@/lib/support/messages'
 import { ensureTranslations } from '@/lib/support/translate'
 import { agentAttachments, agentReply } from '@/lib/support/admin'
 import { adminChat, adminLanguage, agentRef } from '@/lib/support/http'
 import { adminApi } from '@/lib/i18n/api-text'
+import { readHistoryQuery } from '@/lib/shared/chat-history'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,25 +21,29 @@ const postSchema = z
   .refine(b => !!b.message?.trim() || !!b.attachmentIds?.length, { message: 'Write a message or attach a file' })
 
 // The conversation in the agent's language (translations are fetched for what's missing, briefly;
-// late ones arrive on the stream).
+// late ones arrive on the stream). ?limit=[&before=] pages it (chat-history contract); ?after= catches up.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params
   try {
     const ctx = await adminChat(request, sessionId, 'customers:read', { passive: true })
     if (ctx instanceof NextResponse) return ctx
+    const h = readHistoryQuery(request.nextUrl.searchParams)
+    if (h === 'bad') return NextResponse.json({ error: await adminApi('failed') }, { status: 400 })
     const lang = await adminLanguage(ctx.admin.adminId)
-    const after = request.nextUrl.searchParams.get('after')
+    const after = h ? null : request.nextUrl.searchParams.get('after')
     const pending = ensureTranslations(sessionId, lang, 40).catch(() => 0)
     let timer: ReturnType<typeof setTimeout> | undefined
     await Promise.race([pending, new Promise(r => (timer = setTimeout(r, 6000)))])
     clearTimeout(timer)
     const brand = await currentBrandNameAsync()
-    const listed = await listMessages(sessionId, { after, brand })
+    const page = h ? await listMessagePage(sessionId, { before: h.before, limit: h.limit, brand }) : null
+    const listed = page ? page.listed : await listMessages(sessionId, { after, brand })
     return NextResponse.json({
       messages: listed.map(l => localize(l.message, l.translations, lang)),
-      session: after ? undefined : await getSessionDto(sessionId),
+      session: after || h?.before ? undefined : await getSessionDto(sessionId),
       lang,
       me: ctx.admin.adminId,
+      ...(page ? { hasMore: page.hasMore, nextCursor: page.nextCursor } : {}),
     })
   } catch (err) {
     console.error('[support] admin messages GET', err)

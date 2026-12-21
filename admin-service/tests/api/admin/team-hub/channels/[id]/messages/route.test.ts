@@ -36,13 +36,13 @@ describe('team-hub/channels/[id]/messages', () => {
   })
 
   it('pages messages with the cursors', async () => {
-    vi.mocked(listMessages).mockResolvedValue({ messages: [], hasMore: false, hasNewer: false })
+    vi.mocked(listMessages).mockResolvedValue({ messages: [], hasMore: false, hasNewer: false, nextCursor: null })
     await GET(req(`channels/c1/messages?before=${U}&limit=10`), ctx)
     expect(listMessages).toHaveBeenCalledWith('a1', 'c1', { before: U, after: undefined, around: undefined, threadRootId: undefined, limit: 10 })
   })
 
   it('centres on a message with around', async () => {
-    vi.mocked(listMessages).mockResolvedValue({ messages: [], hasMore: false, hasNewer: true })
+    vi.mocked(listMessages).mockResolvedValue({ messages: [], hasMore: false, hasNewer: true, nextCursor: null })
     await GET(req(`channels/c1/messages?around=${U}`), ctx)
     expect(listMessages).toHaveBeenCalledWith('a1', 'c1', expect.objectContaining({ around: U }))
   })

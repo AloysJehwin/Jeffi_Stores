@@ -36,7 +36,7 @@ describe('team-hub/channels/[id]/messages', () => {
   })
 
   it('pages messages with the cursors', async () => {
-    vi.mocked(listMessages).mockResolvedValue({ messages: [], hasMore: false, hasNewer: false })
+    vi.mocked(listMessages).mockResolvedValue({ messages: [], hasMore: false, hasNewer: false, nextCursor: null })
     await GET(req(`channels/c1/messages?before=${U}&limit=10`), ctx)
     expect(listMessages).toHaveBeenCalledWith('a1', 'c1', { before: U, after: undefined, threadRootId: undefined, limit: 10 })
   })

@@ -46,7 +46,7 @@ describe('RFQDetailClient', () => {
       const m = init?.method || 'GET'
       if (url === '/api/admin/business/rfqs/r1' && m === 'GET') return json(true, { rfq: state.rfq, items: state.items, discountMap: { cat1: 10 } })
       if (url === '/api/admin/business/rfqs/r1' && m === 'PATCH') return json(true, {})
-      if (url === '/api/admin/business/rfqs/r1/messages' && m === 'GET') return json(true, { messages: state.messages })
+      if (url.startsWith('/api/admin/business/rfqs/r1/messages?') && m === 'GET') return json(true, { messages: state.messages })
       if (url === '/api/admin/business/rfqs/r1/messages' && m === 'POST') return json(true, { message: { id: 'm9', sender: 'admin', message: JSON.parse(init.body).message, counter_items: JSON.parse(init.body).counter_items, created_at: '2026-03-02T10:00:00Z' } })
       if (url === '/api/admin/business/rfqs/r1/reply-draft' && m === 'GET') return json(true, { draft: state.draft })
       if (url === '/api/admin/business/rfqs/r1/convert-to-quotation') return json(true, { quotationId: 'q1', quoteNumber: 'QT-5' })

@@ -18,7 +18,7 @@ const MAX_PAGE = 100
  * One page of the conversation, oldest first: the newest `limit` messages, or the `limit` before `before`. The thread
  * spans every session of the contact. Text stays as written; `translation` carries the cached one into `lang`.
  */
-export async function listChatMessages(sessionId: string, opts: { before?: string | null; limit?: number; lang: string; brand?: string }): Promise<{ messages: SupportMessage[]; hasMore: boolean }> {
+export async function listChatMessages(sessionId: string, opts: { before?: string | null; limit?: number; lang: string; brand?: string }): Promise<{ messages: SupportMessage[]; hasMore: boolean; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? PAGE_SIZE, 1), MAX_PAGE)
   const ids = await threadSessionIds(sessionId)
   // One query either way: the newest `limit + 1` (before the cursor, if any); the extra one only says there is more.
@@ -29,7 +29,7 @@ export async function listChatMessages(sessionId: string, opts: { before?: strin
     const t = m.text ? translations[opts.lang] : undefined
     return { ...m, lang: m.lang ?? (m.text ? detectLang(m.text) : null), translation: t ? { text: t, lang: opts.lang } : null }
   })
-  return { messages, hasMore }
+  return { messages, hasMore, nextCursor: hasMore ? messages[0]?.id ?? null : null }
 }
 
 /** The message belongs to the chat's thread (a reply can only quote its own thread). */

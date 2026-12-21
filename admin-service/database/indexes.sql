@@ -73,6 +73,14 @@ CREATE INDEX idx_admin_agent_messages_conv ON public.admin_agent_messages USING 
 
 
 --
+-- Name: idx_admin_agent_messages_conv_keyset; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_admin_agent_messages_conv_keyset ON public.admin_agent_messages USING btree (conversation_id, created_at, id);
+
+
+
+--
 -- Name: idx_admin_agent_messages_provider_sid; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1537,6 +1545,9 @@ CREATE INDEX idx_support_sessions_contact_phone ON public.support_sessions USING
 CREATE INDEX idx_support_sessions_contact_email ON public.support_sessions USING btree (lower((contact_email)::text)) WHERE (contact_email IS NOT NULL);
 
 CREATE INDEX idx_support_messages_session_created ON public.support_messages USING btree (session_id, created_at);
+
+-- History pages: (created_at, id) keyset, newest first.
+CREATE INDEX idx_support_messages_session_keyset ON public.support_messages USING btree (session_id, created_at, id);
 
 CREATE UNIQUE INDEX idx_support_messages_client_id ON public.support_messages USING btree (session_id, client_id) WHERE (client_id IS NOT NULL);
 

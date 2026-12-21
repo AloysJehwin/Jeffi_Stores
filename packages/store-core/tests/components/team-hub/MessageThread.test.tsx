@@ -27,11 +27,12 @@ describe('MessageThread', () => {
     expect(screen.getByText('Online')).toBeTruthy()
   })
 
-  it('pages back with the oldest id as the before cursor', async () => {
+  it('opens on the newest page and pages back with the oldest id as the before cursor', async () => {
     const calls = base()
     mount()
     fireEvent.click(await screen.findByRole('button', { name: /Load earlier messages/ }))
-    await waitFor(() => expect(calls.some(c => c.url.includes('before=1'))).toBe(true))
+    expect(calls.some(c => c.url === '/api/t/channels/c1/messages?limit=50')).toBe(true)
+    await waitFor(() => expect(calls.some(c => c.url.endsWith('messages?limit=50&before=1'))).toBe(true))
   })
 
   it('appends a live message, and bumps the reply count for a thread reply', async () => {
@@ -147,11 +148,11 @@ describe('MessageThread', () => {
     const { ev } = mount(fakeEvents(), { focusId: '2' })
     await screen.findByText('body 2')
     ev.emit({ type: 'message', channelId: 'c1', message: msg('9', { body: 'live one' }) })
-    expect(await screen.findByRole('button', { name: /Jump to latest\s*1/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: '1 new message' })).toBeTruthy()
     expect(screen.queryByText('live one')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Jump to latest/ }))
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Jump to latest/ })).toBeNull())
-    expect(calls.filter(c => c.url.endsWith('/channels/c1/messages')).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: '1 new message' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /new message|Jump to latest/ })).toBeNull())
+    expect(calls.filter(c => c.url.endsWith('/channels/c1/messages?limit=50')).length).toBeGreaterThan(0)
   })
 
   it('moves to a message it already holds without reloading', async () => {
