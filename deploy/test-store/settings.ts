@@ -31,9 +31,11 @@ const PRESET = PRESETS.large.spec // the plan's smallest size on live
 const CA = '/run/test-store/ca.pem'
 const REPO = path.join(__dirname, '../..')
 const url = (host: string) => `${SCHEME}://${host}`
-// The platform's own controller, beside the store's admin. Its member is the store's owner (provision.ts).
+// The platform's own controller, beside the store's admin. Its owners are the store's and the team's (provision.ts).
 const CONTROLLER_HOST = `controller-${SLUG}.${ROOT}`
 const OWNER_EMAIL = process.env.OWNER_EMAIL || 'owner@example.com'
+// The team's own sign-in here, beside the made-up owner: an owner of the store, and the controller's administrator.
+const TEAM = ['admin@jeffistores.in']
 
 const cloud = {
   role: need('AWS_ROLE_ARN'), media: need('MEDIA_BUCKET'), private: need('PRIVATE_BUCKET'), cdn: need('CDN_URL'), vault: need('AZURE_KEY_VAULT_NAME'),
@@ -117,7 +119,7 @@ const testEnv = (service: string): Env => ({
   // Where it lives.
   PLATFORM_DOMAIN: ROOT, PLATFORM_ROOT_DOMAIN: ROOT, PUBLIC_BASE_URL: url(`public.${ROOT}`),
   APP_URL: url(`${SLUG}.${ROOT}`), NEXT_PUBLIC_BASE_URL: url(`${SLUG}.${ROOT}`), ADMIN_BASE_URL: url(`admin-${SLUG}.${ROOT}`),
-  CONTROLLER_PUBLIC_URL: url(CONTROLLER_HOST), CONTROLLER_OWNER_EMAILS: OWNER_EMAIL,
+  CONTROLLER_PUBLIC_URL: url(CONTROLLER_HOST), CONTROLLER_OWNER_EMAILS: [OWNER_EMAIL, ...TEAM].join(','),
   // Every store on live signs in under .jeffistores.in; this one keeps its cookies to its own names.
   ...(PUBLIC ? { COOKIE_DOMAIN: `${SLUG}.${ROOT}` } : {}),
   // Mail goes to the mailbox container, which answers as Amazon's mail server with a certificate of the box's CA.

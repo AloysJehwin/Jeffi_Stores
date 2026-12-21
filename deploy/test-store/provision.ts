@@ -7,6 +7,7 @@
 import { execFileSync } from 'node:child_process'
 import { X509Certificate } from 'node:crypto'
 import fs from 'node:fs'
+import type { Pool } from 'pg'
 import { PRESETS } from '@/lib/compute/presets'
 import type { PipelineDef, StepId } from '@controller/lib/provisioning/pipeline'
 import type { ProvisioningProvider } from '@controller/lib/provisioning/provider'
@@ -94,21 +95,44 @@ async function run(tenantId: string, until?: StepId) {
   }
 }
 
-/** The platform's controller signs its member, the owner (CONTROLLER_OWNER_EMAILS), in with the same certificate. */
+/** The team's accounts (settings.ts TEAM): every controller owner but the made-up one. After asController. */
+const team = () => (process.env.CONTROLLER_OWNER_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(e => e && e !== OWNER.email)
+
+/** The platform's controller signs one owner (CONTROLLER_OWNER_EMAILS) in with the same certificate: a serial is one
+ *  member's, so the team's account where there is one, else the store's owner. */
 async function controllerMember(serial: string, expiresAt: Date) {
   const { ensureBootstrapUser } = await import('@/lib/controller-auth/users')
   const { normaliseCertSerial } = await import('@/lib/auth/admin-principal')
   const { query } = await import('@/lib/shared/db') // the pool controller-auth/cert-gate reads
-  const u = await ensureBootstrapUser(OWNER.email)
-  if (!u) throw new Error(`${OWNER.email} is not in CONTROLLER_OWNER_EMAILS (settings.ts)`)
+  const email = team()[0] ?? OWNER.email
+  const u = await ensureBootstrapUser(email)
+  if (!u) throw new Error(`${email} is not in CONTROLLER_OWNER_EMAILS (settings.ts)`)
   const hex = normaliseCertSerial(serial)
   if (!hex) throw new Error(`owner certificate serial ${serial} is not hex`)
+  const moved = await query(`UPDATE controller_certificates SET user_id = $1 WHERE serial = $2 AND user_id <> $1`, [u.id, hex])
   const added = await query(
     `INSERT INTO controller_certificates (user_id, serial, common_name, expires_at)
-     SELECT $1, $2, $3, $4 WHERE NOT EXISTS (SELECT 1 FROM controller_certificates WHERE user_id = $1 AND serial = $2)`,
+     SELECT $1, $2, $3, $4 WHERE NOT EXISTS (SELECT 1 FROM controller_certificates WHERE serial = $2)`,
     [u.id, hex, OWNER.email, expiresAt]
   )
-  if (added.rowCount) console.log(`controller: ${OWNER.email} signs in with the owner's certificate`)
+  if (moved.rowCount || added.rowCount) console.log(`controller: ${email} signs in with the owner's certificate`)
+}
+
+/** The team's accounts own the store too, so the owner's certificate signs them in (a super_admin's signs in anyone). */
+async function teamAdmins(pool: Pool) {
+  for (const email of team()) {
+    const added = await pool.query(
+      `WITH u AS (
+         INSERT INTO users (email, first_name, last_name, is_active, user_type) VALUES ($1, 'Jeffi', 'Stores', true, 'customer')
+         ON CONFLICT (email, user_type) DO UPDATE SET email = EXCLUDED.email RETURNING id)
+       INSERT INTO admins (user_id, role, scopes, is_active)
+       SELECT u.id, 'super_admin', o.scopes, true FROM u, admins o JOIN users ou ON ou.id = o.user_id
+        WHERE lower(ou.email) = lower($2) AND o.role = 'super_admin'
+       ON CONFLICT (user_id) DO NOTHING`,
+      [email, OWNER.email]
+    )
+    if (added.rowCount) console.log(`admin: ${email} owns the store too`)
+  }
 }
 
 // A browser on an SSH tunnel has no TLS to present a certificate with, so there the box's edge, which only SSH reaches,
@@ -119,7 +143,10 @@ async function ownerCertificateRoute(tenantId: string) {
   if (!r.success) throw new Error(`owner certificate: ${r.error}`)
   const { withTenantAdminPool, nodeDbHost, tenantDbSecretRef, TENANT_DB_NAME } = await import('@controller/lib/provisioning/tenant-admin-pool')
   const target = { endpoint: nodeDbHost(slug), dbName: TENANT_DB_NAME, iamAuth: false, dbSecretRef: tenantDbSecretRef(slug) }
-  const row = await withTenantAdminPool(target, async pool => (await pool.query('SELECT serial_number, expires_at, p12_data, p12_password FROM admin_certificates WHERE upper(serial_number) = upper($1)', [r.serial])).rows[0])
+  const row = await withTenantAdminPool(target, async pool => {
+    await teamAdmins(pool)
+    return (await pool.query('SELECT serial_number, expires_at, p12_data, p12_password FROM admin_certificates WHERE upper(serial_number) = upper($1)', [r.serial])).rows[0]
+  })
   if (!row) throw new Error(`owner certificate ${r.serial} is not in the store's database`)
   await controllerMember(row.serial_number, row.expires_at)
   if (process.env.SCHEME === 'https') return

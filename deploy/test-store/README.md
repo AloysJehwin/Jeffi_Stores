@@ -36,7 +36,8 @@ sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F /dev/null $(ssh -G razer-gpu | awk '/
 ```
 
 - Storefront `http://teststore.localhost`, admin `http://admin-teststore.localhost`, business `http://teststore.business.localhost`
-- Every email the store sends is at `http://localhost:13025`. Sign in as `owner@example.com`; the code arrives there.
+- Every email the store sends is at `http://localhost:13025`. Sign in as `owner@example.com`, or as the team's
+  `admin@jeffistores.in` (`TEAM` in `settings.ts`, an owner of the store too); the code arrives there, never in a real inbox.
 - The admin checks the owner's client certificate as on live. On localhost the box's edge presents it, so the browser needs
   none; that is safe only while the edge is reached over SSH. The first admin sign-in sets up your second factor.
 - Scheduled jobs never run by themselves: `test-store job <id>`.
@@ -61,8 +62,8 @@ ssh razer-gpu sudo test-store certificate > teststore-owner.p12
 
 Then the storefront is `https://teststore.jeffistores.in`, the admin `https://admin-teststore.jeffistores.in`, the business portal
 `https://teststore.business.jeffistores.in`, and the platform's controller `https://controller-teststore.jeffistores.in`. The
-controller signs in `owner@example.com` with the same certificate (its code in the mailbox too); the first sign-in sets up the
-second factor. Its route on live's edge goes out with a release of `main`. The mailbox stays on the box:
+controller signs in `admin@jeffistores.in`, its administrator, with the same certificate (its code in the mailbox too); the
+first sign-in sets up the second factor. A certificate is one member's, so `owner@example.com` has none there. Its route on live's edge goes out with a release of `main`. The mailbox stays on the box:
 `ssh -N -L 13025:127.0.0.1:13025 razer-gpu`. Use a private window or another profile: a browser signed in to jeffistores.in
 sends those cookies here too.
 
