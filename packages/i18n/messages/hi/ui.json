@@ -101,6 +101,12 @@
       "yesterday": "कल",
       "newMessages": "{count, plural, one {{count} नया मैसेज} other {{count} नए मैसेज}}"
     },
+    "history": {
+      "loadEarlier": "पुराने संदेश लोड करें",
+      "loading": "पुराने संदेश लोड हो रहे हैं…",
+      "failed": "पुराने संदेश लोड नहीं हो सके। फिर से कोशिश करें",
+      "jumpToLatest": "नवीनतम पर जाएँ"
+    },
     "bubble": {
       "showTranslation": "अनुवाद दिखाएँ",
       "translatedFrom": "{language} से अनुवादित · मूल संदेश दिखाएँ",

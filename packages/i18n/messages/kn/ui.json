@@ -101,6 +101,12 @@
       "yesterday": "ನಿನ್ನೆ",
       "newMessages": "{count, plural, one {{count} ಹೊಸ ಸಂದೇಶ} other {{count} ಹೊಸ ಸಂದೇಶಗಳು}}"
     },
+    "history": {
+      "loadEarlier": "ಹಿಂದಿನ ಸಂದೇಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಿ",
+      "loading": "ಹಿಂದಿನ ಸಂದೇಶಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…",
+      "failed": "ಹಿಂದಿನ ಸಂದೇಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+      "jumpToLatest": "ಇತ್ತೀಚಿನದಕ್ಕೆ ಹೋಗಿ"
+    },
     "bubble": {
       "showTranslation": "ಅನುವಾದ ತೋರಿಸಿ",
       "translatedFrom": "{language} ಭಾಷೆಯಿಂದ ಅನುವಾದಿಸಲಾಗಿದೆ · ಮೂಲ ತೋರಿಸಿ",

@@ -101,6 +101,12 @@
       "yesterday": "ગઈકાલે",
       "newMessages": "{count, plural, one {{count} નવો મેસેજ} other {{count} નવા મેસેજ}}"
     },
+    "history": {
+      "loadEarlier": "અગાઉના સંદેશા લોડ કરો",
+      "loading": "અગાઉના સંદેશા લોડ થઈ રહ્યા છે…",
+      "failed": "અગાઉના સંદેશા લોડ થઈ શક્યા નહીં. ફરી પ્રયાસ કરો",
+      "jumpToLatest": "નવીનતમ પર જાઓ"
+    },
     "bubble": {
       "showTranslation": "અનુવાદ બતાવો",
       "translatedFrom": "{language}માંથી અનુવાદિત · મૂળ બતાવો",

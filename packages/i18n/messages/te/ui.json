@@ -101,6 +101,12 @@
       "yesterday": "నిన్న",
       "newMessages": "{count, plural, one {{count} కొత్త సందేశం} other {{count} కొత్త సందేశాలు}}"
     },
+    "history": {
+      "loadEarlier": "మునుపటి సందేశాలను లోడ్ చేయండి",
+      "loading": "మునుపటి సందేశాలు లోడ్ అవుతున్నాయి…",
+      "failed": "మునుపటి సందేశాలను లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి",
+      "jumpToLatest": "తాజాదానికి వెళ్లండి"
+    },
     "bubble": {
       "showTranslation": "అనువాదాన్ని చూపించు",
       "translatedFrom": "{language} నుండి అనువదించబడింది · అసలు చూపించు",

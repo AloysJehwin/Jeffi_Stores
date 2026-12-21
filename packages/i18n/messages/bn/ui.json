@@ -101,6 +101,12 @@
       "yesterday": "গতকাল",
       "newMessages": "{count, plural, one {{count}টি নতুন মেসেজ} other {{count}টি নতুন মেসেজ}}"
     },
+    "history": {
+      "loadEarlier": "আগের বার্তা লোড করুন",
+      "loading": "আগের বার্তা লোড হচ্ছে…",
+      "failed": "আগের বার্তা লোড করা যায়নি। আবার চেষ্টা করুন",
+      "jumpToLatest": "সর্বশেষে যান"
+    },
     "bubble": {
       "showTranslation": "অনুবাদ দেখান",
       "translatedFrom": "{language} থেকে অনূদিত · মূলটি দেখান",

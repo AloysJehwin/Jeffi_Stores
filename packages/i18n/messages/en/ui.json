@@ -101,6 +101,12 @@
       "yesterday": "Yesterday",
       "newMessages": "{count, plural, one {{count} new message} other {{count} new messages}}"
     },
+    "history": {
+      "loadEarlier": "Load earlier messages",
+      "loading": "Loading earlier messages…",
+      "failed": "Couldn't load earlier messages. Try again",
+      "jumpToLatest": "Jump to latest"
+    },
     "bubble": {
       "showTranslation": "Show translation",
       "translatedFrom": "Translated from {language} · Show original",
