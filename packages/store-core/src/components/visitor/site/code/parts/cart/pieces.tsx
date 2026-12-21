@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
-import CopySku from '@/components/ui/CopySku'
 import CouponNudge from '@/components/visitor/cart/CouponNudge'
 import YourCoupons from '@/components/visitor/cart/YourCoupons'
 import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
@@ -15,6 +14,7 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import CartLineAddons from '@/components/shared/CartLineAddons'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { shownPrior } from '@/lib/catalog/prior-price-shared'
+import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
 
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
 
@@ -318,7 +318,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   const info = lineInfo(item, c.updatingItems)
-  const { isCustomQty, showUnitLabel, unitLabel, sku, isInactive, itemTotal } = info
+  const { isCustomQty, showUnitLabel, unitLabel, isInactive, itemTotal } = info
   return (
     <div className="p-4 sm:p-6 border-b border-border-default last:border-b-0">
       <div className="flex gap-4 sm:gap-6">
@@ -341,12 +341,6 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
                 {item.products.brand_name}
               </span>
             )}
-            {sku && (
-              <span className="text-xs text-foreground-muted font-mono">
-                SKU: {sku}
-                <CopySku sku={sku} className="ml-1" />
-              </span>
-            )}
             {isInactive && (
               <span className="ui-badge text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
                 {t('parts.unavailable')}
@@ -360,6 +354,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
             />
           </div>
           <VariantChips item={item} />
+          <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
 
           <LinePrice item={item} info={info} />
 
@@ -427,6 +422,7 @@ export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
         </span>
       )}
       <VariantChips item={item} />
+      <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
       <LinePrice item={item} info={info} />
       <div className="mt-3 flex items-center gap-3 flex-wrap">
         <LineQuantity item={item} info={info} c={c} />
@@ -487,7 +483,6 @@ export function SavedForLater({ c }: { c: CartParts }) {
           const primaryImage = item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
           const isCustomQty = !!(item.cart_item_unit?.dimension && item.cart_item_unit.dimension !== 'count')
           const price = isCustomQty ? item.price_at_addition : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
-          const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
           const isUpdating = updatingItems.has(item.id)
           return (
             <div key={item.id} className="p-4 sm:p-6 flex gap-4">
@@ -519,12 +514,6 @@ export function SavedForLater({ c }: { c: CartParts }) {
                   {item.products.brand_name && (
                     <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                       {item.products.brand_name}
-                    </span>
-                  )}
-                  {sku && (
-                    <span className="text-[10px] text-foreground-muted font-mono">
-                      SKU: {sku}
-                      <CopySku sku={sku} className="ml-1" />
                     </span>
                   )}
                 </div>

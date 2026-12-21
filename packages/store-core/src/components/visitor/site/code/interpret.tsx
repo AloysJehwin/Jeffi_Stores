@@ -349,6 +349,8 @@ function renderEl(node: Extract<CodeNode, { t: 'el' }>, env: Env, key?: Key): Re
     if (name === 'key' || !attrAllowed(tag, name)) continue
     const val = evalValue(v, env.vars)
     if (name === 'href') {
+      // No call link on a store's pages, as the Link part.
+      if (env.page !== 'showcase' && /^\s*tel:/i.test(toText(val))) return null
       const u = safeHref(toText(val))
       if (u) props.href = liveHref(u, env)
     } else if (name === 'src') {

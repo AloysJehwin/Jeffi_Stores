@@ -1007,6 +1007,13 @@
       "checking": "તપાસી રહ્યા છીએ…",
       "invalid": "6 અંકનો માન્ય પિનકોડ લખો",
       "failed": "ડિલિવરી તપાસી શકાઈ નહીં. ફરી પ્રયાસ કરો."
+    },
+    "option": {
+      "shipsLater": "આ વિકલ્પ {days, plural, one {{days} દિવસ} other {{days} દિવસ}} મોડો મોકલાશે",
+      "extraCharge": "આ વિકલ્પ માટે {amount} વધારાનો ડિલિવરી ચાર્જ",
+      "lineShipsLater": "{days, plural, one {{days} દિવસ} other {{days} દિવસ}} મોડું મોકલાશે",
+      "lineCharge": "{amount} વધારાનો ડિલિવરી ચાર્જ",
+      "included": "કેટલાક વિકલ્પોનો {amount} વધારાનો ડિલિવરી ચાર્જ સામેલ છે"
     }
   },
   "specs": {
@@ -1453,6 +1460,11 @@
       "startNew": "નવી ચેટ શરૂ કરો…",
       "placeholder": "તમારો સંદેશ લખો"
     },
+    "history": {
+      "loading": "અગાઉના સંદેશા લોડ થઈ રહ્યા છે…",
+      "failed": "અગાઉના સંદેશા લોડ થઈ શક્યા નહીં. ફરી પ્રયાસ કરવા ટૅપ કરો",
+      "loadEarlier": "અગાઉના સંદેશા લોડ કરો"
+    },
     "starters": {
       "whereOrder": "મારો ઑર્ડર ક્યાં છે?",
       "cancel": "ઑર્ડર રદ કરો",
@@ -1871,7 +1883,6 @@
     "openChat": "સપોર્ટ ચેટ ખોલો",
     "signInToChat": "ચેટ કરવા સાઇન ઇન કરો",
     "contact": "અમારો સંપર્ક કરો",
-    "phone": "ફોન",
     "email": "ઇમેઇલ",
     "address": "સરનામું",
     "hoursTitle": "કામકાજનો સમય",
@@ -2772,7 +2783,6 @@
       "openQuotes": "ખુલ્લા ક્વોટ",
       "recentOrders": "તાજેતરના ઑર્ડર",
       "salesContact": "તમારો સેલ્સ સંપર્ક",
-      "call": "કૉલ કરો",
       "email": "ઇમેઇલ"
     },
     "offers": {

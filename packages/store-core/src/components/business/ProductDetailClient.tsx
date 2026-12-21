@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react'
 import type { ProductAddon } from '@/lib/catalog/product-addons-shared'
 import Link from 'next/link'
 import ProductImageGallery from '@/components/visitor/ProductImageGallery'
+import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
 import ProductActions from '@/components/business/ProductActions'
 import RequestQuoteButton from '@/components/business/RequestQuoteButton'
 import RazorpayOffers from '@/components/visitor/RazorpayOffers'
@@ -56,13 +57,12 @@ interface Variant {
   unit?: string
   numeric_value?: number | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   variant_images?: ProductImage[]
   sub_variants?: SubVariant[]
 }
 
 interface ProductDetailClientProps {
-  product: {
+  product: RibbonFields & {
     id: string
     name: string
     sku: string
@@ -116,7 +116,6 @@ interface ProductDetailClientProps {
       max_qty?: number | null
       qty_step?: number | null
     }>
-    sell_unit_id?: string | null
     // Identification & Compliance
     barcode?: string | null
     isbn?: string | null
@@ -448,6 +447,7 @@ export default function ProductDetailClient({
               businessDiscountPct > 0 ? null : product.discount_pct != null ? Number(product.discount_pct) : null
             }
             ribbonLabel={businessDiscountPct > 0 ? t('businessOffer') : undefined}
+            ribbon={ownerRibbon(product)}
           />
         </div>
 
@@ -515,7 +515,6 @@ export default function ProductDetailClient({
           onUnitChange={(key, label, meta) => setSelectedUnit({ key, label, ...meta })}
           categoryId={categoryId ?? null}
           productUnits={product.product_units ?? []}
-          sellUnitId={product.sell_unit_id ?? null}
           digital={isDigital}
           isSubscription={(product as { is_subscription?: boolean }).is_subscription ?? false}
           subscriptionIntervals={

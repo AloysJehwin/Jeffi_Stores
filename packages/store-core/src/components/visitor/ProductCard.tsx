@@ -18,6 +18,8 @@ import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { announcesReduction, type ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { bp } from '@/lib/shared/business-path'
+import { ribbonPillCls } from '@/components/shared/ribbon-styles'
+import type { Ribbon } from '@/lib/catalog/ribbon'
 
 interface ProductCardProps {
   id: string
@@ -41,6 +43,8 @@ interface ProductCardProps {
   hazardous?: boolean | null
   flammable?: boolean | null
   badge?: string | null
+  /** The owner's ribbon (ownerRibbon): replaces the offer pill; null hides it; undefined keeps it. */
+  ribbon?: Ribbon | null
   isDigital?: boolean
   portal?: 'storefront' | 'business'
   /** The image box's width / height, in place of 5:3. */
@@ -80,6 +84,7 @@ export default function ProductCard({
   hazardous,
   flammable,
   badge,
+  ribbon,
   isDigital = false,
   portal = 'storefront',
   imageAspect,
@@ -240,10 +245,12 @@ export default function ProductCard({
               </div>
             )}
 
-            {(bizDiscountPct > 0 || shownMrpDiscount > 0 || badge || digital || discountPct > 0) && (
+            {((ribbon === undefined ? bizDiscountPct > 0 || shownMrpDiscount > 0 || discountPct > 0 : !!ribbon) || badge || digital) && (
               <div className="absolute top-2 left-2 max-[389px]:left-1 flex flex-col items-start gap-1">
-                {/* A business offer is the only offer label; SALE only when no % pill says it already. */}
-                {bizDiscountPct > 0 ? (
+                {/* The owner's ribbon replaces the offer label. A business offer is the only automatic one; SALE only when no % pill says it already. */}
+                {ribbon !== undefined ? (
+                  ribbon && <div className={`${ribbonPillCls(ribbon)} ${BADGE}`}>{ribbon.text}</div>
+                ) : bizDiscountPct > 0 ? (
                   <div className={`ui-badge bg-gradient-to-r from-rose-600 to-orange-700 text-white ${BADGE}`}>
                     {t('card.businessOffer')}
                   </div>

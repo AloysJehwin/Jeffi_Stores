@@ -9,9 +9,11 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { generateProductSku, generateVariantSku } from '@/lib/catalog/sku'
 import { round2 } from '@/lib/catalog/gst'
+import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
 import { cycleLimitsError, normalizeCycleCount } from '@/lib/subscriptions/intervals'
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
+import { RIBBON_TEXT_MAX, parseRibbon } from '@/lib/catalog/ribbon'
 import {
   DRAFT_NAME_PLACEHOLDER,
   gstMsg,
@@ -108,6 +110,8 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   }
   const gstErr = gstMsg(gstRaw)
   if (gstErr) errors.push(msgText(t, gstErr))
+  for (const v of variants)
+    if (!optionDeliveryColumns(v)) errors.push(t('products.errors.optionDelivery', { name: String(v.variant_name || '') }))
   errors.push(
     ...priceMsgs(
       productScope.pricing(),
@@ -152,6 +156,8 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   const minCycles = normalizeCycleCount(formData.get('subscription_min_cycles'))
   const cyclesError = cycleLimitsError(totalCycles, minCycles)
   if (cyclesError) errors.push(cyclesError)
+  const ribbon = parseRibbon(k => formData.get(k))
+  if (ribbon?.error) errors.push(t(`productForm.ribbon.errors.${ribbon.error}`, { max: RIBBON_TEXT_MAX }))
   if (errors.length > 0) return { error: errors[0], details: errors }
 
   const gstPercentage = parseFloat(gstRaw)
@@ -291,6 +297,13 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
           isDigital,
         ]
       )
+      if (ribbon)
+        await db.query('UPDATE products SET ribbon_mode = $2, ribbon_text = $3, ribbon_tone = $4 WHERE id = $1', [
+          productId,
+          ribbon.value.ribbon_mode,
+          ribbon.value.ribbon_text,
+          ribbon.value.ribbon_tone,
+        ])
 
       const insertImage = async (img: Record<string, unknown>) =>
         (
@@ -362,8 +375,8 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
 
       for (const variant of variants) {
         await db.query(
-          `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, true, $24, $25::jsonb, CASE WHEN $10 IS NOT NULL THEN 'manual' END, CASE WHEN $10 IS NOT NULL THEN NOW() END)`,
+          `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, true, $24, $25::jsonb, CASE WHEN $10 IS NOT NULL THEN 'manual' END, CASE WHEN $10 IS NOT NULL THEN NOW() END, $26, $27)`,
           [
             productId,
             variantSkuFor(String(variant.variant_name)),
@@ -391,6 +404,8 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
             variant.isbn || null,
             normalizeSubscriptionPrice(variant.subscription_price),
             JSON.stringify(normalizeSubscriptionPrices(variant.subscription_prices)),
+            optionDeliveryColumns(variant)?.days ?? null,
+            optionDeliveryColumns(variant)?.charge ?? null,
           ]
         )
       }

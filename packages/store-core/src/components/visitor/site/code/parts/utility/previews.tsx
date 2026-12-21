@@ -533,11 +533,10 @@ export function SupportPreview({ store }: { store: StoreView | null }) {
   const ts = useTranslations('storefront.skeleton.support')
   const tf = useTranslations('storefront')
   const own = [
-    ['phone', store?.phone],
     ['email', store?.email],
     ['address', store?.address],
   ].filter((x): x is [string, string] => !!x[1])
-  const contact: [string, string][] = own.length ? own : [['phone', t('yourPhone')], ['email', tf('siteChrome.emailPlaceholder')]]
+  const contact: [string, string][] = own.length ? own : [['email', tf('siteChrome.emailPlaceholder')]]
   const list = (title: string, items: string[]) => (
     <div className={`${card} p-5`}>
       <h2 className="ui-heading mb-3 text-sm font-bold text-foreground">{title}</h2>

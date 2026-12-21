@@ -23,6 +23,7 @@ import SortDropdown from '@/components/visitor/SortDropdown'
 import { publicProducts } from '@/lib/catalog/public-product'
 import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
 import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 const PAGE_SIZE = 24
 
@@ -127,6 +128,7 @@ function categoryItem(product: any, gstEnabled: boolean): PagedNode {
         categoryId={product.categories?.id || null}
         extraDeliveryDays={Number(product.extra_delivery_days ?? 0)}
         handlingDays={Number(product.handling_days ?? 2)}
+        ribbon={ownerRibbon(product)}
       />
     ),
   }

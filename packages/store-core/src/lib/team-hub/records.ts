@@ -146,11 +146,11 @@ const SOURCES: Record<RecordKind, Source> = {
     map: r => ({ title: `Shipment ${r.awb_number}`, subtitle: `Order ${orderNo(r.order_number)}`, status: r.status ?? null, date: iso(r.shipped_at ?? r.created_at), href: `/admin/orders/${r.id}/view` }),
   },
   task: {
-    select: `SELECT t.id, t.title, t.status, t.priority, t.due_date, u.first_name, u.last_name, u.email FROM customer_tasks t LEFT JOIN users u ON u.id = t.user_id`,
+    select: `SELECT t.id, p.key || '-' || t.number AS key, t.title, t.status, t.priority, t.due_date, u.first_name, u.last_name, u.email FROM tasks t LEFT JOIN task_projects p ON p.id = t.project_id LEFT JOIN users u ON u.id = t.user_id`,
     idCol: 't.id',
-    match: `(t.title ILIKE $1 OR u.email ILIKE $1 OR (COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')) ILIKE $1)`,
+    match: `(t.title ILIKE $1 OR p.key || '-' || t.number ILIKE $1 OR u.email ILIKE $1 OR (COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')) ILIKE $1)`,
     order: 't.created_at DESC',
-    map: r => ({ title: r.title, subtitle: [r.first_name, r.last_name].filter(Boolean).join(' ') || r.email || null, status: r.status ?? null, date: iso(r.due_date), href: '/admin/tasks' }),
+    map: r => ({ title: r.key ? `${r.key} ${r.title}` : r.title, subtitle: [r.first_name, r.last_name].filter(Boolean).join(' ') || r.email || null, status: r.status ?? null, date: iso(r.due_date), href: r.key ? `/admin/tasks/${r.key}` : '/admin/tasks' }),
   },
   pickup: {
     select: `SELECT r.id, r.pickup_id, r.pickup_date, r.cancelled_at, r.pickup_status, r.package_count, r.awb_count, w.name AS warehouse_name FROM delhivery_pickup_requests r LEFT JOIN warehouses w ON w.id = r.warehouse_id`,

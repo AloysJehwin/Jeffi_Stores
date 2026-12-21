@@ -2,13 +2,14 @@
 
 import type React from 'react'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { listParamNames } from '@jeffi/list-filters/client'
 import { PO_ALIASES, PO_FIELDS } from '@jeffi/list-filters/fields'
 import { tabHref } from '@/lib/admin/filter-url'
 import { TabAction, TabActionsHost, Tabs } from '@/components/admin/kit/core'
+import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
@@ -24,7 +25,7 @@ const LIST_KEYS = listParamNames(PO_FIELDS, { aliases: PO_ALIASES }).filter(k =>
 export default function PurchaseOrdersClient() {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
-  const router = useRouter()
+  const { push: tabPush, pending: tabPending } = useListNav()
   const po = sp.get('po') || undefined
   // A ?po= deep link (or a filtered link) opens the list even without ?tab.
   const listy = !!po || LIST_KEYS.some(k => sp.get(k))
@@ -33,7 +34,7 @@ export default function PurchaseOrdersClient() {
 
   // Switching tabs keeps the filters (and the period).
   const go = (next: Tab) =>
-    router.push(ap(tabHref('/admin/purchase-orders', next, sp, PO_FIELDS, { aliases: PO_ALIASES })), { scroll: false })
+    tabPush(ap(tabHref('/admin/purchase-orders', next, sp, PO_FIELDS, { aliases: PO_ALIASES })), { scroll: false })
 
   const tabs: { id: Tab; label: React.ReactNode }[] = [
     { id: 'overview', label: t('purchaseOrders.tabs.overview') },
@@ -61,6 +62,7 @@ export default function PurchaseOrdersClient() {
           }
         />
         </div>
+        <ListBusy nav={false} busy={tabPending}>
         {tab === 'overview' ? (
           <div data-tour="purchaseOrders.overview">
             <PurchaseOrdersOverview />
@@ -72,6 +74,7 @@ export default function PurchaseOrdersClient() {
         ) : (
           <PurchaseOrdersTab key={po} initialPO={po} />
         )}
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

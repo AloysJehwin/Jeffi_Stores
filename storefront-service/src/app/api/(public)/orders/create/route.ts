@@ -13,6 +13,8 @@ import { recordImplicitSignalsForProducts } from '@/lib/shared/ai-feedback'
 import { quoteShipping, validateCouponForUser } from '@/lib/orders/order-commit'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
+import { lineExtraDays } from '@/lib/shipping/option-delivery'
+import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { createDraftInvoice } from '@/lib/documents/invoice'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
@@ -309,7 +311,8 @@ async function post(request: NextRequest) {
 
     const _eddPin = String(destinationPin || '')
     const _eddHandling = Math.max(0, ...cartItems.map((i: any) => Number(i.products?.handling_days ?? 0)))
-    const _eddExtra = Math.max(0, ...cartItems.map((i: any) => Number(i.products?.extra_delivery_days ?? 0)))
+    const _options = await loadOptionDelivery(cartItems.map((c: any) => ({ variantId: c.variant_id, subVariantId: c.sub_variant_id })))
+    const _eddExtra = Math.max(0, ...cartItems.map((i: any, k: number) => lineExtraDays(i.products?.extra_delivery_days, _options[k])))
     const _edd = await resolveCheckoutEdd({
       pin: _eddPin,
       store: await getBusinessValues(),

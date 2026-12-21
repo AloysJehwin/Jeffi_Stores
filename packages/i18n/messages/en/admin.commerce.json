@@ -271,7 +271,12 @@
       "dimensionsPerPiece": "Dimensions per piece (L × B × H cm)",
       "hasSubVariants": "Has sub-variants",
       "label": "Label",
-      "subTypeExample": "e.g. Colour, Finish"
+      "subTypeExample": "e.g. Colour, Finish",
+      "extraDelivery": "Extra delivery",
+      "extraDeliveryDays": "Extra delivery days",
+      "extraDeliveryCharge": "Extra delivery charge (₹)",
+      "extraDeliveryNone": "None",
+      "extraDeliveryHint": "Added to the product's delivery time and charged once per order line, even when delivery is free. Sub-variants without their own use these."
     },
     "basics": {
       "productName": "Product Name *",
@@ -336,6 +341,38 @@
       "manageInMedia": "Manage in Media",
       "variantFallback": "Variant",
       "subVariantFallback": "Sub-variant"
+    },
+    "ribbon": {
+      "title": "Ribbon",
+      "hint": "The label on this product's photos and cards.",
+      "mode": "Ribbon to show",
+      "modes": {
+        "auto": "Automatic",
+        "custom": "Custom",
+        "none": "None"
+      },
+      "autoHint": "Shows the sale or offer label automatically when this product is discounted.",
+      "noneHint": "No ribbon on this product, even when it is on sale.",
+      "text": "Ribbon text",
+      "textHint": "Up to {max} characters, shown exactly as you type it.",
+      "textPlaceholder": "e.g. Bestseller",
+      "tone": "Colour",
+      "tones": {
+        "sale": "Sale (red–orange)",
+        "accent": "Accent",
+        "primary": "Brand",
+        "dark": "Dark",
+        "success": "Green"
+      },
+      "preview": "Preview",
+      "previewPage": "Product page",
+      "previewCard": "Product card",
+      "errors": {
+        "mode": "Choose Automatic, Custom or None for the ribbon.",
+        "textRequired": "Enter the ribbon text, or choose Automatic or None.",
+        "textTooLong": "Keep the ribbon text to {max} characters.",
+        "tone": "Choose a ribbon colour from the list."
+      }
     },
     "specs": {
       "physical": "Physical Attributes",
@@ -669,7 +706,11 @@
     "inherit": "Inherit",
     "dimensions": "Dimensions (L × B × H cm)",
     "add": "+ Add Sub-Variant",
-    "saveChanges": "Save changes"
+    "saveChanges": "Save changes",
+    "extraDeliveryDays": "Extra delivery days",
+    "extraDeliveryCharge": "Extra delivery charge (₹)",
+    "inheritValue": "Variant's ({value})",
+    "none": "None"
   },
   "taxonomy": {
     "couldNotMatch": "Could not match",
@@ -1024,7 +1065,8 @@
       "publishFailed": "Draft saved, but publishing failed: {reason}",
       "subVariantPrices": "Product saved, but sub-variant subscription prices failed: {reason}",
       "unknown": "unknown error",
-      "updateFailed": "Failed to update product. Please try again."
+      "updateFailed": "Failed to update product. Please try again.",
+      "optionDelivery": "{name}: extra delivery days must be a whole number from 0 to 365, and the extra delivery charge 0 or more."
     },
     "featured": {
       "maxWarning": "Max 6 featured products. Unfeature one first.",
@@ -7241,6 +7283,7 @@
     },
     "errors": {
       "reset": "Failed to reset",
+      "override": "Failed to override the units",
       "changeDefault": "Could not change the default unit",
       "delete": "Failed to delete",
       "nameRequired": "Unit name is required",

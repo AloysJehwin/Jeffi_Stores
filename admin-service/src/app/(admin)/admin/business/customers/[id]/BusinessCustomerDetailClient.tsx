@@ -215,7 +215,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
             { label: t('business.col.joined'), value: fmtDay(customer.created_at, locale) },
           ]}
 
-          actions={<ShareMenu title={customer.company_name} />}
+          actions={<ShareMenu record={{ kind: 'customer', id: customer.id }} title={customer.company_name} />}
         />
       }
       kpis={

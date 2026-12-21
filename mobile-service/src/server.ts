@@ -139,7 +139,7 @@ async function storeLocales(): Promise<StoreLocales> {
   return localesCache.value
 }
 
-const SETTING_KEYS = ['business_name', 'business_logo_url', 'business_phone', 'business_email', 'feature_razorpay_enabled', 'feature_cod_enabled', ...LOCALE_KEYS]
+const SETTING_KEYS = ['business_name', 'business_logo_url', 'business_email', 'feature_razorpay_enabled', 'feature_cod_enabled', ...LOCALE_KEYS]
 let configCache: { at: number; value: unknown } | null = null
 app.get('/v1/app/config', async (_req, reply) => {
   if (configCache && Date.now() - configCache.at < 60_000) return reply.header('cache-control', 'public, max-age=60').send(configCache.value)
@@ -151,7 +151,7 @@ app.get('/v1/app/config', async (_req, reply) => {
   const value = {
     min_app_version: MIN_APP_VERSION,
     site_url: PUBLIC_SITE_URL,
-    store: { name: m.get('business_name') || 'Jeffi Stores', logo_url: m.get('business_logo_url') || '', phone: m.get('business_phone') || '', email: m.get('business_email') || '' },
+    store: { name: m.get('business_name') || 'Jeffi Stores', logo_url: m.get('business_logo_url') || '', phone: '', email: m.get('business_email') || '' },
     features: { razorpay: bool('feature_razorpay_enabled', true), cod: bool('feature_cod_enabled', true) },
     locales,
     image_resize: await imageResizeReady(),

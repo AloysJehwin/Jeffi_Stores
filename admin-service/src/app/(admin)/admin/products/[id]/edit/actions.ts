@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { publishProductDraft, openOrdersForProduct } from '@/lib/catalog/product-draft'
+import { RIBBON_TEXT_MAX, parseRibbon } from '@/lib/catalog/ribbon'
 import { generateProductSku, generateVariantSku } from '@/lib/catalog/sku'
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
 import {
@@ -29,6 +30,7 @@ import {
   variantSkuCollisionMsg,
 } from '@/lib/catalog/product-validation'
 import { round2 } from '@/lib/catalog/gst'
+import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
 import { cycleLimitsError, normalizeCycleCount } from '@/lib/subscriptions/intervals'
@@ -223,6 +225,9 @@ export async function updateProduct(productId: string, formData: FormData): Prom
   }
   const gstErr = gstMsg(gstRaw)
   if (gstErr) errors.push(msgText(t, gstErr))
+  for (const v of activeVariants)
+    if (!optionDeliveryColumns(v))
+      errors.push(t('products.errors.optionDelivery', { name: String(v.variant_name || v.sku || '') }))
   errors.push(
     ...priceMsgs(
       productScope.pricing(),
@@ -401,6 +406,9 @@ export async function updateProduct(productId: string, formData: FormData): Prom
 
   // Plain-field columns (Legal Metrology, usage, …): only the ones the form posted.
   const extraFields = normalizeExtraFields(k => (formData.has(k) ? formData.get(k) : undefined))
+  // The ribbon on the product's photos and cards; undefined when the form did not post it.
+  const ribbon = parseRibbon(k => formData.get(k))
+  if (ribbon?.error) return { error: t(`productForm.ribbon.errors.${ribbon.error}`, { max: RIBBON_TEXT_MAX }) }
 
   const host = await getHost()
   const back = formData.get('_back') as string | null
@@ -466,6 +474,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
               (String(v.variant_name ?? '').trim() ? generateVariantSku(productSku, String(v.variant_name)) : ''),
             subscription_price: normalizeSubscriptionPrice(v.subscription_price),
             subscription_prices: normalizeSubscriptionPrices(v.subscription_prices),
+            extra_delivery_days: optionDeliveryColumns(v)?.days ?? null,
+            extra_delivery_charge: optionDeliveryColumns(v)?.charge ?? null,
           }))
         : null
       if (draftVariants) {
@@ -571,6 +581,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         inventory_sync: inventorySync,
         low_stock_threshold: lowStockThreshold,
         ...extraFields,
+        ...ribbon?.value,
         _faqs: formData.get('_faqs') ?? undefined,
         _addons: formData.get('_addons') ?? undefined,
         _media: formData.get('_media') ?? undefined,
@@ -841,6 +852,13 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       await query(`UPDATE products SET ${setClauses.join(', ')} WHERE id = $${params.length}`, params)
       const extraSet = extraFieldsSetSql(Object.keys(extraFields), '$2::jsonb')
       if (extraSet) await query(`UPDATE products SET ${extraSet} WHERE id = $1`, [productId, JSON.stringify(extraFields)])
+      if (ribbon)
+        await query('UPDATE products SET ribbon_mode = $2, ribbon_text = $3, ribbon_tone = $4 WHERE id = $1', [
+          productId,
+          ribbon.value.ribbon_mode,
+          ribbon.value.ribbon_text,
+          ribbon.value.ribbon_tone,
+        ])
       if (formData.has('_faqs')) {
         const { applyProductFaqsTx } = await import('@/lib/catalog/product-media')
         await applyProductFaqsTx(client, productId, JSON.parse(String(formData.get('_faqs')) || 'null'))
@@ -1179,7 +1197,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
                    ELSE 'manual' END,
                  isbn = $22,
                  subscription_price = $25,
-                 subscription_prices = $26::jsonb
+                 subscription_prices = $26::jsonb,
+                 extra_delivery_days = $27, extra_delivery_charge = $28
                WHERE id = $23 AND product_id = $24`,
                 [
                   variantSku,
@@ -1209,6 +1228,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
                   productId,
                   normalizeSubscriptionPrice(variant.subscription_price),
                   JSON.stringify(normalizeSubscriptionPrices(variant.subscription_prices)),
+                  optionDeliveryColumns(variant)?.days ?? null,
+                  optionDeliveryColumns(variant)?.charge ?? null,
                 ]
               )
               const subVariants = await queryMany<{ id: string; sub_variant_name: string }>(
@@ -1228,8 +1249,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
               if (!variant.variant_name) continue
               const variantSku = generateVariantSku(productSku, variant.variant_name)
               await query(
-                `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, asin_match, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22::text, CASE WHEN $22::text IS NOT NULL THEN 'manual' ELSE NULL END, $23, true, $24, $25::jsonb, CASE WHEN $10 IS NOT NULL THEN 'manual' END, CASE WHEN $10 IS NOT NULL THEN NOW() END)`,
+                `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, asin_match, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22::text, CASE WHEN $22::text IS NOT NULL THEN 'manual' ELSE NULL END, $23, true, $24, $25::jsonb, CASE WHEN $10 IS NOT NULL THEN 'manual' END, CASE WHEN $10 IS NOT NULL THEN NOW() END, $26, $27)`,
                 [
                   productId,
                   variantSku,
@@ -1257,6 +1278,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
                   variant.isbn || null,
                   normalizeSubscriptionPrice(variant.subscription_price),
                   JSON.stringify(normalizeSubscriptionPrices(variant.subscription_prices)),
+                  optionDeliveryColumns(variant)?.days ?? null,
+                  optionDeliveryColumns(variant)?.charge ?? null,
                 ]
               )
             }

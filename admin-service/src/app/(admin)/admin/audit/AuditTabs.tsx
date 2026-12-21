@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { canonicalQuery } from '@jeffi/list-filters/client'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
+import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { isSettingsHubTabId } from '@/lib/admin/settings-hub'
 import { AUDIT_FIELDS } from '@/lib/filters/fields/audit'
 import AuditOverview from './AuditOverview'
@@ -29,6 +30,7 @@ export default function AuditTabs({ children }: { children: React.ReactNode }) {
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const view = viewFor(new URLSearchParams(sp.toString()))
   // Pins ?view= so filtering on the Overview never flips it to the list.
   useEffect(() => {
@@ -41,7 +43,7 @@ export default function AuditTabs({ children }: { children: React.ReactNode }) {
   const set = (v: View) => {
     const tab = sp.get('tab')
     const qs = canonicalQuery(sp, AUDIT_FIELDS)
-    router.replace(`${pathname}?${tab ? `tab=${encodeURIComponent(tab)}&` : ''}view=${v}${qs ? `&${qs}` : ''}`, {
+    tabReplace(`${pathname}?${tab ? `tab=${encodeURIComponent(tab)}&` : ''}view=${v}${qs ? `&${qs}` : ''}`, {
       scroll: false,
     })
   }
@@ -58,6 +60,7 @@ export default function AuditTabs({ children }: { children: React.ReactNode }) {
           onChange={set}
         />
       </div>
+      <ListBusy nav={false} busy={tabPending}>
       {view === 'overview' ? (
         <div className="p-4 sm:p-6">
           <AuditOverview />
@@ -65,6 +68,7 @@ export default function AuditTabs({ children }: { children: React.ReactNode }) {
       ) : (
         children
       )}
+      </ListBusy>
     </div>
     </TabActionsHost>
   )

@@ -8,9 +8,12 @@ import type { PageContext } from './conversations'
 
 export const MAX_PROPOSALS_PER_TURN = 25
 
-const PAGE_KINDS = new Set(['product', 'order', 'customer', 'invoice', 'quotation', 'coupon', 'supplier', 'rfq', 'category', 'brand', 'campaign'])
+const PAGE_KINDS = new Set(['product', 'order', 'customer', 'invoice', 'quotation', 'coupon', 'supplier', 'rfq', 'category', 'brand', 'campaign', 'task'])
 
 // Tools that read or change a record of each kind; the propose_ ones (and mark_order_shipped) change it.
+// Every record a task can link to also gets its tasks and Create task (records: [{ kind, id }]).
+const RECORD_TASK_TOOLS = ['get_tasks_for_record', 'propose_create_task']
+
 const TOOLS_FOR_KIND: Record<string, string[]> = {
   order: [
     'get_order',
@@ -22,8 +25,9 @@ const TOOLS_FOR_KIND: Record<string, string[]> = {
     'propose_cancel_order',
     'get_order_refund_options',
     'propose_refund_order',
+    ...RECORD_TASK_TOOLS,
   ],
-  product: ['get_product_full', 'get_change_log', 'propose_update_product', 'propose_adjust_inventory', 'propose_set_product_featured'],
+  product: ['get_product_full', 'get_change_log', 'propose_update_product', 'propose_adjust_inventory', 'propose_set_product_featured', ...RECORD_TASK_TOOLS],
   customer: [
     'get_customer',
     'get_change_log',
@@ -36,15 +40,29 @@ const TOOLS_FOR_KIND: Record<string, string[]> = {
     'propose_create_customer_task',
     'propose_close_customer_task',
     'propose_toggle_marketing_opt_out',
+    ...RECORD_TASK_TOOLS,
   ],
-  quotation: ['get_change_log', 'get_quotation', 'propose_send_quotation_email'],
-  invoice: ['get_change_log', 'get_invoice'],
-  coupon: ['get_change_log', 'get_coupon'],
-  brand: ['get_change_log', 'get_brand'],
-  category: ['get_change_log', 'get_category'],
+  quotation: ['get_change_log', 'get_quotation', 'propose_send_quotation_email', ...RECORD_TASK_TOOLS],
+  invoice: ['get_change_log', 'get_invoice', ...RECORD_TASK_TOOLS],
+  coupon: ['get_change_log', 'get_coupon', ...RECORD_TASK_TOOLS],
+  brand: ['get_change_log', 'get_brand', ...RECORD_TASK_TOOLS],
+  category: ['get_change_log', 'get_category', ...RECORD_TASK_TOOLS],
   campaign: ['get_change_log', 'get_campaign', 'propose_update_campaign_template'],
-  supplier: ['get_change_log'],
-  rfq: ['get_change_log'],
+  supplier: ['get_change_log', ...RECORD_TASK_TOOLS],
+  rfq: ['get_change_log', ...RECORD_TASK_TOOLS],
+  // An issue (OPS-42): its id is the key.
+  task: [
+    'get_task',
+    'propose_update_task',
+    'propose_move_task',
+    'propose_comment_on_task',
+    'propose_link_tasks',
+    'propose_link_task_record',
+    'propose_log_task_work',
+    'propose_task_reminder',
+    'propose_create_task',
+    'propose_delete_task',
+  ],
 }
 
 const BULK_TOOLS = ['find_products_for_bulk_update', 'propose_bulk_update_products', 'propose_rollback_bulk_update']
@@ -71,7 +89,7 @@ const LISTS: Record<string, { list: string; kind?: string }> = {
   '/admin/replacements': { list: 'replacements' },
   '/admin/subscriptions': { list: 'subscriptions' },
   '/admin/suppliers': { list: 'suppliers' },
-  '/admin/tasks': { list: 'tasks' },
+  '/admin/tasks': { list: 'tasks', kind: 'task' },
   '/admin/reviews': { list: 'reviews' },
   '/admin/packing-slips': { list: 'packing_slips' },
   '/admin/cash-sale': { list: 'cash_sale' },
@@ -131,8 +149,12 @@ export function pageContextNote(pc: PageContext | null): string {
   if (pc.entity) {
     const { kind, id } = pc.entity
     lines.push(`The admin is viewing the ${kind} ${id}${pc.path ? ` (${pc.path})` : ''}. "This" or "here" refers to it unless they say otherwise.`)
-    const changes = (TOOLS_FOR_KIND[kind] ?? []).filter(isChange)
+    const tools = TOOLS_FOR_KIND[kind] ?? []
+    const changes = tools.filter(t => isChange(t) && (kind === 'task' || t !== 'propose_create_task'))
     if (changes.length) lines.push(`To change it, use ${changes.join(', ')} with this id; each change waits for the admin's approval.`)
+    if (kind !== 'task' && tools.includes('propose_create_task')) {
+      lines.push(`For a task about it, use propose_create_task with records [{ kind: "${kind}", id: this id }]; get_tasks_for_record lists the tasks already linked.`)
+    }
     lines.push(`For who changed it and when, use get_change_log with kind="${kind}" and this id.`)
   } else if (list) {
     const filters = describeFilters(list.entity, list.q)
@@ -144,6 +166,9 @@ export function pageContextNote(pc: PageContext | null): string {
     )
     if (list.key === 'customers') {
       lines.push('For the same action on many of them (activate, deactivate, flag, add or remove a tag), use one propose_bulk_customer_action (up to 500 customers) with their ids from get_page_rows.')
+    }
+    if (list.key === 'tasks') {
+      lines.push('For the same change on many of them (assign, status, priority, sprint, labels), use one propose_bulk_update_tasks (up to 200) with their keys. The board, backlog and dashboard read through get_task_board and search_tasks.')
     }
     if (list.key === 'products') {
       lines.push(

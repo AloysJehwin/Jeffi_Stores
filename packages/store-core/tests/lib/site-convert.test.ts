@@ -118,7 +118,7 @@ describe('convert to editable section', () => {
 
   it('keeps the store’s details live, and only the rows the block showed', async () => {
     const all = await both(CASES[4][1])
-    expect(all.after.links).toEqual(['https://www.google.com/maps/search/?api=1&query=12%20MG%20Road%2C%20Chennai', 'mailto:hello@chai.example', 'tel:+919876543210'])
+    expect(all.after.links).toEqual(['https://www.google.com/maps/search/?api=1&query=12%20MG%20Road%2C%20Chennai', 'mailto:hello@chai.example'])
     expect(all.after.words).toEqual(expect.arrayContaining(['Opening hours', 'Mon–Sat', '10am–8pm', 'Sun', 'closed']))
     const some = await both(CASES[5][1])
     expect(some.after.links).toEqual(['mailto:hello@chai.example'])

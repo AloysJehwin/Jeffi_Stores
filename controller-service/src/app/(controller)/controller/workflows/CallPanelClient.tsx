@@ -7,6 +7,7 @@ import { Card } from '@/components/admin/kit/layout'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import type { OutreachCall, OutreachEvent } from '@controller/lib/outreach/types'
 import { API } from './shared'
+import { FlagBadges } from './FlagBadges'
 import { useOutreachText } from './outreach-text'
 
 // GET /api/admin/ecom/outreach/calls/{id}: the call row plus a signed recording URL, consent and events.
@@ -90,6 +91,7 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
       hint={`${text.when(call.started_at ?? call.created_at)}${call.duration_s != null ? ` · ${tx('outreach.call.seconds', { seconds: String(call.duration_s) })}` : ''}${call.language ? ` · ${call.language}` : ''}${costLine(call, tx)}`}
     >
       <div className="space-y-4">
+        <FlagBadges flags={call.flags} />
         {call.summary && <p className="text-sm text-foreground">{call.summary}</p>}
         {call.error && <p className="break-words text-sm text-red-600 dark:text-red-400">{call.error}</p>}
         {rec ? (

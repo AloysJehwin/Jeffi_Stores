@@ -145,6 +145,7 @@ CREATE INDEX IF NOT EXISTS idx_owner_support_conv_assignee ON public.owner_suppo
 CREATE INDEX IF NOT EXISTS idx_owner_support_conv_phone ON public.owner_support_conversations USING btree (contact_phone) WHERE (contact_phone IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_owner_support_conv_email ON public.owner_support_conversations USING btree (lower((contact_email)::text)) WHERE (contact_email IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_owner_support_msg_conv ON public.owner_support_messages USING btree (conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_owner_support_msg_conv_keyset ON public.owner_support_messages USING btree (conversation_id, created_at, id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_owner_support_msg_provider ON public.owner_support_messages USING btree (provider, provider_message_id) WHERE (sender = 'owner' AND provider_message_id IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_platform_costs_day ON public.platform_costs USING btree (day);
 CREATE INDEX IF NOT EXISTS idx_platform_costs_source_day ON public.platform_costs USING btree (source, day);
@@ -172,5 +173,6 @@ CREATE INDEX IF NOT EXISTS idx_partner_commissions_partner ON public.partner_com
 CREATE INDEX IF NOT EXISTS idx_partner_commissions_merchant ON public.partner_commissions USING btree (merchant_owner_id);
 CREATE INDEX IF NOT EXISTS idx_controller_agent_conversations_user ON public.controller_agent_conversations USING btree (user_id, last_message_at DESC);
 CREATE INDEX IF NOT EXISTS idx_controller_agent_messages_conv ON public.controller_agent_messages USING btree (conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_controller_agent_messages_conv_keyset ON public.controller_agent_messages USING btree (conversation_id, created_at, id);
 CREATE INDEX IF NOT EXISTS idx_provider_registry_kind ON public.provider_registry USING btree (kind, enabled, priority);
 CREATE INDEX IF NOT EXISTS idx_provider_registry_models_provider ON public.provider_registry_models USING btree (provider_id, sort);

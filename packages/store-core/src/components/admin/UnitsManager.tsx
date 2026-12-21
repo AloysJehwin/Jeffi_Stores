@@ -75,6 +75,7 @@ export default function UnitsManager({
   const canWrite = useCanWrite('inventory')
   const [allUnits, setAllUnits] = useState<ProductUnit[]>([])
   const [inherited, setInherited] = useState(false)
+  const [inheritedFrom, setInheritedFrom] = useState<'product' | 'variant' | null>(null)
   const [rules, setRules] = useState<ProductUnitRule[]>([])
   const [loading, setLoading] = useState(true)
   const [formMode, setFormMode] = useState<FormMode>(null)
@@ -133,8 +134,8 @@ export default function UnitsManager({
   // Names an additional unit can't reuse in this scope: the default unit and the other extras.
   function takenUnitNames(): Map<string, 'added' | 'default'> {
     const taken = new Map<string, 'added' | 'default'>()
-    if (!inherited) for (const u of allUnits) if (!u.is_base && u.id !== editingExtraId) taken.set(u.unit.toLowerCase(), 'added')
-    const base = allUnits.find(u => u.is_base) ?? (isVariantScope || isSubVariantScope ? null : allUnits[0] ?? null)
+    const base = allUnits.find(u => u.is_base) ?? allUnits[0] ?? null
+    if (!inherited) for (const u of allUnits) if (u.id !== base?.id && u.id !== editingExtraId) taken.set(u.unit.toLowerCase(), 'added')
     if (base) taken.set(base.unit.toLowerCase(), 'default')
     return taken
   }
@@ -149,8 +150,10 @@ export default function UnitsManager({
         const isInherited = data.inherited ?? false
         setAllUnits(units)
         setInherited(isInherited)
+        setInheritedFrom(data.inherited_from ?? null)
         setRules(data.rules || [])
-        const base = units.find(u => u.is_base) ?? (variantId ? null : units[0] ?? null)
+        // The set's default: the flagged base, else its first row (the resolver's order).
+        const base = units.find(u => u.is_base) ?? units[0] ?? null
         onUnitLoaded?.({
           unitKey: base?.unit ?? '',
           displayLabel: base?.display_label ?? null,
@@ -314,20 +317,45 @@ export default function UnitsManager({
     return null
   }
 
-  async function handleResetBase() {
-    const base = allUnits.find(u => u.is_base) ?? allUnits[0]
-    if (!base) return
-    const title = subVariantId ? t('units.reset.titleVariant') : t('units.reset.titleProduct')
-    if (!(await showConfirm({ title, message: t(`units.reset.message.${scope}`), confirmText: t('units.reset.confirm'), type: 'danger' }))) return
-    const withOverride = (url: string, override: boolean) =>
-      override ? `${url}${url.includes('?') ? '&' : '?'}override=true` : url
+  // Gives this variant / sub-variant its own set: a copy of the one it inherits, edited from there.
+  async function handleOverride() {
     setSaving(true)
     try {
-      let res = await fetch(withOverride(unitUrl(base.id), false), { method: 'DELETE', credentials: 'include' })
+      const res = await fetch(baseUrl, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'override' }),
+      })
+      if (!res.ok) {
+        showToast((await res.json().catch(() => ({}))).error || t('units.errors.override'), 'error')
+        return
+      }
+      await load()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Drops this variant's / sub-variant's own set; it inherits again.
+  async function handleResetBase() {
+    const title = subVariantId ? t('units.reset.titleVariant') : t('units.reset.titleProduct')
+    if (!(await showConfirm({ title, message: t(`units.reset.message.${scope}`), confirmText: t('units.reset.confirm'), type: 'danger' }))) return
+    const send = (override: boolean) =>
+      fetch(baseUrl, {
+        method: 'DELETE',
+        credentials: 'include',
+        ...(isDraft
+          ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reset: true, ...(override ? { override: true } : {}) }) }
+          : {}),
+      })
+    setSaving(true)
+    try {
+      let res = await send(false)
       let data = await res.json().catch(() => ({}))
       if (res.status === 409 && data.canOverride) {
         if (!(await confirmOverride(data.error))) return
-        res = await fetch(withOverride(unitUrl(base.id), true), { method: 'DELETE', credentials: 'include' })
+        res = await send(true)
         data = await res.json().catch(() => ({}))
       }
       if (!res.ok) {
@@ -567,11 +595,10 @@ export default function UnitsManager({
     )
   }
 
-  // A variant/sub-variant may carry only additional units while inheriting its default — never treat an extra as
-  // the default there (legacy product rows without the flag keep the first-unit fallback).
-  const baseUnit = allUnits.find(u => u.is_base) ?? (isVariantScope || isSubVariantScope ? null : allUnits[0] ?? null)
-  // Inherited units belong to the parent; this scope's own extras are only listed when it has rows of its own.
-  const extraCountUnits = inherited ? [] : allUnits.filter(u => !u.is_base && u.dimension === 'count')
+  // The set in force wins whole: its flagged base, else its first row, is the default.
+  const baseUnit = allUnits.find(u => u.is_base) ?? allUnits[0] ?? null
+  // Inherited units belong to the parent: listed read-only until this scope overrides them.
+  const extraCountUnits = allUnits.filter(u => u.id !== baseUnit?.id && u.dimension === 'count')
   const showExtraSection = !baseUnit || baseUnit.dimension === 'count'
   const extraDimension = DIMENSION_LABEL[(baseUnit?.dimension as Dimension) || 'count'] ?? DIMENSION_LABEL.count
   const takenNames = takenUnitNames()
@@ -599,7 +626,7 @@ export default function UnitsManager({
           {isSubVariantScope ? t('units.heading.subVariant') : isVariantScope ? t('units.heading.variant') : t('units.heading.product')}
           {(isVariantScope || isSubVariantScope) && inherited && (
             <span className={`${badgeCls('muted')} normal-case`}>
-              {isSubVariantScope ? t('units.inheritedFrom.variant') : t('units.inheritedFrom.product')}
+              {isSubVariantScope && inheritedFrom !== 'product' ? t('units.inheritedFrom.variant') : t('units.inheritedFrom.product')}
             </span>
           )}
         </h4>
@@ -669,7 +696,7 @@ export default function UnitsManager({
             isSubVariantScope={isSubVariantScope}
             inherited={inherited}
             saving={saving}
-            onEdit={() => openBaseEdit(inherited ? undefined : baseUnit)}
+            onEdit={() => (inherited ? handleOverride() : openBaseEdit(baseUnit))}
             onReset={handleResetBase}
           />
           {!inherited && (
@@ -709,7 +736,7 @@ export default function UnitsManager({
                 {t('units.additionalExample')}
               </span>
             </h5>
-            {formMode !== 'extra' && (
+            {formMode !== 'extra' && !inherited && (
               <button
                 type="button"
                 onClick={() => openExtraEdit()}
@@ -752,6 +779,7 @@ export default function UnitsManager({
                       </>
                     )}
                   </div>
+                  {!inherited && (
                   <div className="flex items-center gap-1 ml-2 shrink-0">
                     {!readOnly && (isDraft || !isSubVariantScope) && (
                       <button
@@ -782,6 +810,7 @@ export default function UnitsManager({
                       onClick={() => handleDeleteExtra(u)}
                     />
                   </div>
+                  )}
                 </div>
               ))}
             </div>

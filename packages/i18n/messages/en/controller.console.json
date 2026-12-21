@@ -60,12 +60,13 @@
     "teamDevCredentials": "Dev credentials",
     "audit": "Audit",
     "settings": "Settings",
-    "home": "Home"
+    "home": "Home",
+    "providersNumbers": "Numbers"
   },
   "navGroups": {
     "stores": "Stores",
     "billingPricing": "Billing & pricing",
-    "workflowsMessaging": "Workflows & messaging",
+    "workflows": "Workflows",
     "marketing": "Marketing",
     "providers": "Providers",
     "infrastructure": "Infrastructure",
@@ -147,12 +148,17 @@
       "security": "Security",
       "sessions": "Sessions",
       "preferences": "Preferences"
+    },
+    "providersNumbers": {
+      "map": "Where each number is used",
+      "team": "Team WhatsApp number",
+      "api": "WhatsApp API and SMS service number"
     }
   },
   "navGroupShort": {
     "stores": "Str",
     "billingPricing": "Bill",
-    "workflowsMessaging": "Flow",
+    "workflows": "Flow",
     "providers": "Prov",
     "infrastructure": "Infra",
     "teamAccess": "Team"
@@ -363,12 +369,16 @@
     "blurbs": {
       "customer": "Shoppers on the storefront: order updates, OTPs, campaigns, support and the shopping assistant. WhatsApp and SMS.",
       "admin": "Flagship staff: the admin assistant and staff sign-in codes. WhatsApp only.",
-      "ecom": "Store owners on the ecom portal; messages to it reach the support inbox. WhatsApp and SMS."
+      "ecom": "Store owners on the ecom portal; messages to it reach the support inbox. WhatsApp and SMS.",
+      "api": "Workspaces sending through the WhatsApp API and the SMS service without a number of their own. Dedicated: this number may serve nothing else.",
+      "team": "The team's WhatsApp chats in Support, opened when a Showcase workflow hands a lead to the team. WhatsApp only, never the API service number."
     },
     "audiences": {
       "customer": "Customer-facing",
       "admin": "Admin-facing",
-      "ecom": "Ecom portal"
+      "ecom": "Ecom portal",
+      "api": "WhatsApp API and SMS service",
+      "team": "Team WhatsApp"
     },
     "intro": "Store numbers, Jeffi Stores' included, are assigned per store in Stores → a store → Numbers. Point each number's incoming-message webhook at <code>{url}</code> (Twilio) or the AWS SNS topic: the number messaged decides who answers. Get a number buys one in the platform's Twilio account with the webhook already set.",
     "emptyCustomer": "Not set: {channel} goes out from the platform default number.",
@@ -377,10 +387,94 @@
       "waiting": "Waiting for WhatsApp",
       "own": "Own number",
       "platformDefault": "Platform default",
-      "usesCustomer": "Uses customer number"
+      "usesCustomer": "Uses customer number",
+      "usesEcom": "Uses ecom number",
+      "noNumber": "No number"
     },
     "keysNote": "Twilio and AWS keys come from the platform's secrets and are never entered here.",
-    "description": "The ecom portal's numbers, for store owners. Jeffi Stores' own numbers are on its page under Stores."
+    "description": "Every number the platform sends from, calls from or shows, and what each one is for. The platform's own numbers are bound below.",
+    "emptyApi": "Not set: {channel} for the API service goes out from the ecom portal number, which breaks the separation rule.",
+    "emptyTeam": "Not set: team chats can't send or receive {channel} until a number is bound.",
+    "map": {
+      "title": "Where each number is used",
+      "hint": "One row per number: every use that resolves to it, where people see it, and what breaks the separation rule. The WhatsApp API and SMS service number serves nothing else.",
+      "allClear": "No number crosses into another role.",
+      "crossings": "{count, plural, one {{count} use crosses into another role's number. Bind its own number below.} other {{count} uses cross into another role's number. Bind their own numbers below.}}",
+      "bind": "Bind a number",
+      "setInProviders": "Set in Providers",
+      "shownAs": "Shown to people as: {places}",
+      "status": {
+        "active": "Bound",
+        "pending": "Waiting for WhatsApp",
+        "env": "Platform default",
+        "setting": "Calling setting",
+        "shown": "Only shown",
+        "unbound": "No number"
+      },
+      "source": {
+        "own": "own number",
+        "borrowed": "borrows the {from} number",
+        "platform": "platform default",
+        "setting": "set in Providers → Calling",
+        "none": "no number",
+        "waiting": "bound, waiting for WhatsApp"
+      },
+      "holders": {
+        "customer": "customer-facing",
+        "admin": "admin-facing",
+        "ecom": "ecom portal",
+        "inbox": "WhatsApp inbox",
+        "api": "API service",
+        "team": "Team WhatsApp",
+        "caller": "AI caller"
+      },
+      "roles": {
+        "customer_whatsapp": "Customer-facing WhatsApp",
+        "customer_sms": "Customer-facing SMS",
+        "admin_whatsapp": "Admin-facing WhatsApp",
+        "admin_sms": "Staff sign-in codes (SMS)",
+        "ecom_whatsapp": "Ecom portal WhatsApp",
+        "ecom_sms": "Ecom portal SMS",
+        "api_whatsapp": "WhatsApp API service",
+        "api_sms": "SMS service",
+        "team_whatsapp": "Team WhatsApp",
+        "inbox_whatsapp": "WhatsApp inbox",
+        "caller_voice": "AI caller ID"
+      },
+      "uses": {
+        "customer_whatsapp": "Shoppers: order updates, sign-in codes, campaigns and support.",
+        "customer_sms": "Shoppers' sign-in codes and order updates by SMS.",
+        "admin_whatsapp": "Flagship staff: the admin assistant and staff alerts.",
+        "admin_sms": "Staff sign-in codes go out from the customer SMS number.",
+        "ecom_whatsapp": "Store owners on the ecom portal; their replies reach Support.",
+        "ecom_sms": "Ecom portal sign-in codes and owner alerts by SMS.",
+        "api_whatsapp": "Workspaces sending through the WhatsApp API without a number of their own.",
+        "api_sms": "Workspaces sending through the SMS service without a number of their own.",
+        "team_whatsapp": "The team's chats with leads a Showcase workflow hands off.",
+        "inbox_whatsapp": "The flagship's own chats in Conversations → WhatsApp.",
+        "caller_voice": "The number the AI caller rings leads from."
+      },
+      "channels": {
+        "whatsapp": "WhatsApp",
+        "sms": "SMS",
+        "voice": "Calls"
+      },
+      "shown": {
+        "sitePhone": "the site's phone",
+        "siteWhatsapp": "the site's WhatsApp link",
+        "staffOnlyReply": "the staff-only auto-reply",
+        "callerId": "caller ID on calls"
+      },
+      "warn": {
+        "crossing": "{role} shares this number with {with}.",
+        "shownUnlinked": "Shown as {place}, but nothing here sends from or answers on it."
+      },
+      "setElsewhere": {
+        "customer": "Set on Stores → Jeffi Stores → Numbers",
+        "admin": "Set on Stores → Jeffi Stores → Numbers",
+        "inbox": "Linked in the flagship admin's Conversations → WhatsApp"
+      }
+    }
   },
   "platformApps": {
     "description": "Reviews of the platform's own apps (Google, Meta, Amazon and others) that every store signs in through unless it brings its own app, and where each stands."
@@ -5200,6 +5294,46 @@
       "incomplete": "incomplete",
       "other": "other"
     },
+    "flagName": {
+      "interest": "Interest",
+      "mood": "Mood",
+      "decisionMaker": "Decision maker",
+      "objection": "Objection",
+      "followUp": "Follow-up"
+    },
+    "flagValue": {
+      "interest": {
+        "interested": "Interested",
+        "partiallyInterested": "Partially interested",
+        "notInterested": "Not interested",
+        "unclear": "Unclear"
+      },
+      "mood": {
+        "friendly": "Friendly",
+        "neutral": "Neutral",
+        "frustrated": "Frustrated",
+        "angry": "Angry"
+      },
+      "decisionMaker": {
+        "yes": "Yes",
+        "no": "No",
+        "unclear": "Unclear"
+      },
+      "objection": {
+        "none": "None",
+        "price": "Price",
+        "noTime": "No time",
+        "hasWebsite": "Has a website",
+        "noNeed": "No need",
+        "trust": "Trust"
+      },
+      "followUp": {
+        "none": "None",
+        "callAgain": "Call again",
+        "sendWhatsapp": "Send WhatsApp",
+        "talkToHuman": "Talk to a person"
+      }
+    },
     "contactState": {
       "new": "new",
       "queued": "queued",
@@ -5510,6 +5644,8 @@
       "city": "City",
       "language": "Language",
       "status": "Status",
+      "flags": "Flags",
+      "otherFlags": "Other flags",
       "attempts": "Attempts",
       "nextAttempt": "Next attempt",
       "site": "Site",
@@ -5555,6 +5691,7 @@
       "nextAttempt": "Next attempt",
       "dnd": "DND",
       "optedOut": "Opted out",
+      "flags": "Flags",
       "no": "No",
       "siteAndClaim": "Site and claim",
       "site": "Site",
@@ -6021,5 +6158,123 @@
       "overview": "See the overview"
     },
     "jump": "Shortcuts"
+  },
+  "teamWa": {
+    "views": {
+      "takenOver": "Taken over",
+      "automated": "With workflow",
+      "mine": "Mine",
+      "team": "My team",
+      "unassigned": "Unassigned",
+      "open": "Open",
+      "pending": "Pending",
+      "resolved": "Resolved",
+      "all": "All"
+    },
+    "inbox": {
+      "takenOver": "Taken over",
+      "title": "Team WhatsApp",
+      "subtitle": "{count, plural, =0 {No open chats} one {{count} open chat} other {{count} open chats}}",
+      "numberLine": "From {number}",
+      "numberPending": "{number} · waiting for WhatsApp",
+      "noNumber": "No Team WhatsApp number is bound, so these chats can't send or receive. Showcase hand-offs still open a chat here.",
+      "bindNumber": "Bind one in Providers → Numbers",
+      "search": "Search team chats",
+      "searchPlaceholder": "Search by name, business or number",
+      "clearSearch": "Clear search",
+      "filterViews": "Filter chats",
+      "empty": "No chats here",
+      "noMessages": "No messages yet",
+      "handedOff": "Handed off",
+      "noun": "chats",
+      "loadError": "Couldn't load the team chats.",
+      "loadMoreError": "Couldn't load more chats.",
+      "emptyTitle": "Team WhatsApp",
+      "emptyBody": "Chats with leads a Showcase workflow hands to your team, on the Team WhatsApp number. Pick one to reply."
+    },
+    "thread": {
+      "withWorkflow": "A workflow runs this lead. Take over to pause its WhatsApp steps and follow-ups.",
+      "takenOver": "Taken over: the workflow's WhatsApp steps and follow-ups are paused.",
+      "takenOverBy": "{name} took over: the workflow's WhatsApp steps and follow-ups are paused.",
+      "takeOver": "Take over",
+      "handBack": "Hand back to workflow",
+      "aiCall": "AI call",
+      "transcript": "Transcript",
+      "loadError": "Couldn't load this chat.",
+      "saveError": "Couldn't save the change.",
+      "sendError": "Couldn't send. Check your connection and try again.",
+      "teamName": "{team} team",
+      "contactInfo": "Contact details",
+      "showContact": "Show contact details",
+      "hideContact": "Hide contact details",
+      "handoff": "Handed off: {reason}",
+      "status": "Chat status",
+      "teams": "Teams",
+      "members": "Members",
+      "messages": "Messages",
+      "empty": "No messages yet.",
+      "image": "Image",
+      "template": "Template",
+      "attach": "Attach",
+      "attachClosed": "Files go out only inside WhatsApp's 24-hour window.",
+      "windowOpen": "Inside WhatsApp's 24-hour window: text and files go out as written.",
+      "windowClosed": "Outside WhatsApp's 24-hour window: your text goes out in the approved support reply template.",
+      "writeReply": "Write a WhatsApp reply…"
+    },
+    "sender": {
+      "workflow": "Workflow",
+      "workflowNamed": "Workflow · {name}",
+      "ai": "AI agent",
+      "aiNamed": "AI agent · {name}",
+      "system": "Platform"
+    },
+    "tabs": {
+      "label": "Inbox",
+      "owners": "Store owners",
+      "team": "Team WhatsApp"
+    },
+    "status": {
+      "open": "Open",
+      "pending": "Pending",
+      "resolved": "Resolved"
+    },
+    "msgStatus": {
+      "queued": "Sending…",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "failed": "Failed",
+      "received": "Received",
+      "captured": "Captured (not sent)"
+    },
+    "block": {
+      "no_number": "No Team WhatsApp number is bound: only notes can be added.",
+      "no_consent": "This person hasn't agreed to WhatsApp messages: only notes can be added until they write in or agree.",
+      "opted_out": "This person opted out of WhatsApp messages: only notes can be added.",
+      "suppressed": "This number is on the do-not-contact list: only notes can be added."
+    },
+    "contact": {
+      "title": "Contact",
+      "noContact": "No outreach contact is linked to this chat.",
+      "business": "Business",
+      "owner": "Owner",
+      "category": "Category",
+      "city": "City",
+      "language": "Language",
+      "stage": "Stage",
+      "consent": "WhatsApp consent",
+      "consentGiven": "Agreed on {date}",
+      "noConsent": "No consent recorded",
+      "optedOut": "Opted out on {date}",
+      "flags": "Call flags",
+      "yes": "Yes",
+      "no": "No",
+      "lastCall": "Last call",
+      "noCall": "No calls yet.",
+      "duration": "{seconds, plural, one {{seconds} second} other {{seconds} seconds}}",
+      "transcript": "{count, plural, one {Transcript ({count} turn)} other {Transcript ({count} turns)}}",
+      "openContact": "Open contact",
+      "showcase": "Showcase site"
+    }
   }
 }

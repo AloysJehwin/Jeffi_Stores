@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import ProductImageGallery, { Lightbox } from '@/components/visitor/ProductImageGallery'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 import { DeliveryInfo, PdpGallery, PdpMediaExtras, PdpPincodeChecker, PdpShareButton, PdpWishlistButton } from '@/components/visitor/ProductDetailClient'
 import {
   BuyNowButton,
@@ -42,6 +43,7 @@ export function ProductGalleryPart({ layout = 'carousel', media = true, classNam
             productName={page.product.name}
             variantImages={page.variantImages}
             discountPct={page.product.discount_pct != null ? Number(page.product.discount_pct) : null}
+            ribbon={ownerRibbon(page.product)}
           />
         )}
       </div>

@@ -30,6 +30,8 @@ const SubVariantFields = z
     length_cm: amount,
     breadth_cm: amount,
     height_cm: amount,
+    extra_delivery_days: z.number().int().min(0).max(365).nullable().optional(),
+    extra_delivery_charge: z.number().min(0).max(99999999.99).nullable().optional(),
   })
   .passthrough()
 const PostSchema = SubVariantFields.extend({

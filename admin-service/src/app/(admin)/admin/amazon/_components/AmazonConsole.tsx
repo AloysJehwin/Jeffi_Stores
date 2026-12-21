@@ -45,8 +45,12 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
 
   useEffect(() => {
     if (!connected || !DATA_TABS.has(tab)) return
+    let live = true
     setError(null)
-    api(`/api/admin/amazon/console?tab=${tab}`).then(r => (r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('amazon.console.loadFailed'))))
+    api(`/api/admin/amazon/console?tab=${tab}`).then(r => live && (r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('amazon.console.loadFailed'))))
+    return () => {
+      live = false
+    }
   }, [tab, connected, reloadKey, t])
 
   function setTab(next: Tab) {

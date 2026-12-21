@@ -12,12 +12,12 @@ import { useTranslations } from 'next-intl'
 import FeaturedForYou from '@/components/visitor/FeaturedForYou'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import RequestQuoteButton from '@/components/business/RequestQuoteButton'
-import CopySku from '@/components/ui/CopySku'
 import { mrpDiscountPct, applyDiscount } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
 import { CartSkeleton } from '@/components/visitor/skeletons/commerce'
 import CartLineAddons from '@/components/shared/CartLineAddons'
+import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
 
 interface AppliedCoupon {
   couponId: string
@@ -273,7 +273,6 @@ export default function CartPage() {
                   const isUpdating = updatingItems.has(item.id)
                   const showMrp = !isCustomQty && displayMrp !== null && displayMrp > displayUnitPrice
                   const discountPct = showMrp ? mrpDiscountPct(displayMrp!, displayUnitPrice) : 0
-                  const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
                   const unitLabel =
                     item.cart_item_unit?.display_label ?? item.cart_item_unit?.unit ?? item.buy_unit ?? null
                   const showUnitLabel = !!item.buy_unit && item.buy_unit !== 'unit'
@@ -325,12 +324,6 @@ export default function CartPage() {
                                 {item.products.brand_name}
                               </span>
                             )}
-                            {sku && (
-                              <span className="text-xs text-foreground-muted font-mono">
-                                SKU: {sku}
-                                <CopySku sku={sku} className="ml-1" />
-                              </span>
-                            )}
                             <ProductWarningBadges
                               fragile={item.products?.fragile}
                               hazardous={item.products?.hazardous}
@@ -350,6 +343,7 @@ export default function CartPage() {
                               </span>
                             )}
                           </div>
+                          <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
 
                           <div className="mt-2 flex flex-col gap-0.5">
                             {itemDiscountPct > 0 ? (
@@ -602,7 +596,6 @@ export default function CartPage() {
                     const price = isCustomQty
                       ? item.price_at_addition
                       : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
-                    const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
                     const isUpdating = updatingItems.has(item.id)
                     const savedUnitLabel =
                       item.cart_item_unit?.display_label ?? item.cart_item_unit?.unit ?? item.buy_unit ?? null
@@ -650,12 +643,6 @@ export default function CartPage() {
                                 {item.products.brand_name}
                               </span>
                             )}
-                            {sku && (
-                              <span className="text-[10px] text-foreground-muted font-mono">
-                                SKU: {sku}
-                                <CopySku sku={sku} className="ml-1" />
-                              </span>
-                            )}
                           </div>
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {item.variant && (
@@ -669,6 +656,7 @@ export default function CartPage() {
                               </span>
                             )}
                           </div>
+                          <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                           <p className="text-sm font-bold text-primary-600 dark:text-primary-400 mt-1">
                             ₹
                             {Number(price).toLocaleString('en-IN', {

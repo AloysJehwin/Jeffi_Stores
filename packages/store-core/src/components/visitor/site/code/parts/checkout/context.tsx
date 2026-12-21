@@ -15,6 +15,7 @@ import { trackBeginCheckout } from '@/lib/client/analytics'
 import { razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useFastDelivery } from '@/components/shared/DeliverySpeed'
+import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 
 // The checkout page's state and the whole payment flow, shared by the built-in checkout and the AI-placed checkout
@@ -42,6 +43,9 @@ export interface BuyNowItem {
   imageUrl: string | null
   /** Picked services / warranty, priced by the server. */
   addons?: ResolvedAddon[]
+  /** Its variant / sub-variant's extra delivery days and charge (the charge is inside the delivery charge). */
+  optionExtraDays?: number
+  optionExtraCharge?: number
 }
 
 type CartApi = ReturnType<typeof useCart>
@@ -68,6 +72,8 @@ export interface CheckoutParts {
   shippingCharge: number | null
   /** The standard rate for this address. */
   standardShippingCharge: number | null
+  /** Variants' / sub-variants' extra delivery charge, already inside the standard rate. */
+  optionCharge: number
   /** Same-day / next-day offer for this address and cart, and the customer's choice. */
   fast: ReturnType<typeof useFastDelivery>
   codFee: number
@@ -314,6 +320,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
             prior: d.prior ?? null,
             gstPercentage: d.gstPercentage != null ? Number(d.gstPercentage) : null,
             brandName: d.brandName || null,
+            optionExtraDays: Number(d.optionExtraDays ?? 0) || 0,
+            optionExtraCharge: Number(d.optionExtraCharge ?? 0) || 0,
             imageUrl: null,
             addons: Array.isArray(d.addons) ? d.addons : [],
           })
@@ -404,6 +412,14 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   })
   const deliveryCharge = fast.chosen && fast.quote ? fast.quote.charge : shippingCharge
   const deliverySpeed = fast.chosen && fast.quote ? fast.quote.speed : 'standard'
+  // For the note only: the server's rate already holds it, by the same rule (also when the rate came with the intent).
+  const optionCharge = isBuyNow
+    ? (buyNowItem?.optionExtraCharge ?? 0)
+    : orderOptionCharge(
+        cartItems
+          .filter((i: any) => !isDigitalLine(i))
+          .map(i => ({ variantId: i.variant_id, subVariantId: i.sub_variant_id, option: { extraDays: 0, extraCharge: Number(i.option_extra_charge ?? 0) } }))
+      )
 
   const fetchShipping = (postalCode: string) => {
     if (isBuyNow && !buyNowItem) return
@@ -417,10 +433,10 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       ? buyNowItem!.price * buyNowItem!.qty
       : Math.max(0, getCartTotal() - digitalLinesSubtotal(cartItems as any[], gstEnabled))
     const items = isBuyNow
-      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, quantity: buyNowItem!.qty }]
+      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty }]
       : cartItems
           .filter((i: any) => !isDigitalLine(i))
-          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, quantity: Number(i.quantity) }))
+          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity) }))
     if (items.length === 0) return
     fetch('/api/shipping/rate', {
       method: 'POST',
@@ -978,6 +994,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     discountAmount,
     shippingCharge: deliveryCharge,
     standardShippingCharge: shippingCharge,
+    optionCharge,
     fast,
     codFee,
     serviceable,

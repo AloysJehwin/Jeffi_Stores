@@ -234,12 +234,13 @@ describe('assertUnitChangeAllowed', () => {
 })
 
 describe('resolveGrainUnit', () => {
-  it('asks for the base unit most-specific-first', async () => {
+  it('asks for the default unit of the set in force', async () => {
     const r = runner([{ unit: 'm', factor: '1', dimension: 'length', qty_step: '0.5', min_qty: '0.5', max_qty: null }])
     const u = await resolveGrainUnit(r, { productId: 'p1', variantId: 'v1', subVariantId: 'sv1' })
     expect(u?.unit).toBe('m')
     expect(u?.qty_step).toBe(0.5)
-    expect(r.calls[0].sql).toMatch(/ORDER BY sub_variant_id NULLS LAST, variant_id NULLS LAST/)
+    expect(r.calls[0].sql).toContain('THEN pu.sub_variant_id = ($3)::uuid')
+    expect(r.calls[0].sql).toMatch(/ORDER BY pu.is_base DESC/)
     expect(r.calls[0].params).toEqual(['p1', 'v1', 'sv1'])
   })
   it('returns null when the grain has no base unit', async () => {

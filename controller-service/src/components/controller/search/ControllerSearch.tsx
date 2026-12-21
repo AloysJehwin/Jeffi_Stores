@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Clock, CornerDownLeft, FileText, LayoutGrid, Loader2, LifeBuoy, Moon, PanelLeft, Plus, Rocket, Search, Store, Sun, UserRound, UsersRound, X } from 'lucide-react'
+import { ArrowLeft, Clock, CornerDownLeft, FileText, Hash, LayoutGrid, Loader2, LifeBuoy, Moon, PanelLeft, Plus, Rocket, Search, Store, Sun, UserRound, UsersRound, X } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useScrollLock } from '@/components/admin/kit/dialog'
 import { Highlight, Keys, formatCombo, isEditable } from '@/components/admin/search/parts'
@@ -11,6 +11,8 @@ import { fuzzyMatch, rankEntries } from '@/lib/admin/search/match'
 import { clearRecent, loadRecent, pushRecent, visibleRecent, type RecentItem, type RecentScope } from '@/lib/admin/search/recent'
 import type { AdminEntityGroup, AdminSearchEntry } from '@/lib/admin/search/types'
 import { CONTROLLER_ENTITY_PAGES } from '@controller/lib/search/page-tabs'
+import { useAnchors } from '@/components/admin/anchors/AnchorProvider'
+import { ANCHOR_GO } from '@/lib/admin/search/anchors'
 
 /** Other UI can focus the search with `window.dispatchEvent(new Event(CONTROLLER_SEARCH_OPEN))`. */
 export const CONTROLLER_SEARCH_OPEN = 'controller-search:open'
@@ -52,10 +54,13 @@ const ENTITY_ICONS: Record<string, ReactNode> = {
 function navIcon(entry?: AdminSearchEntry): ReactNode {
   if (!entry) return <Clock className="h-4 w-4" />
   if (entry.kind === 'action') return <Plus className="h-4 w-4" />
+  if (entry.kind === 'component') return <Hash className="h-4 w-4" />
   return <LayoutGrid className="h-4 w-4" />
 }
 
-const trail = (e: AdminSearchEntry, quickAction: string) => (e.kind === 'action' ? quickAction : [e.group, e.kind === 'tab' ? e.parent : null].filter(Boolean).join(' › '))
+// A component's parent is its page › tab › section.
+const trail = (e: AdminSearchEntry, quickAction: string) =>
+  e.kind === 'action' ? quickAction : [e.group, e.kind === 'tab' || e.kind === 'component' ? e.parent : null].filter(Boolean).join(' › ')
 const labelOf = (item?: Item) => (!item ? null : item.kind === 'nav' ? item.entry.label : item.kind === 'recent' ? item.recent.label : item.kind === 'entity' ? item.label : null)
 const hrefOf = (item: Item) => (item.kind === 'nav' ? item.entry.href : item.kind === 'recent' ? item.recent.href : item.kind === 'entity' ? item.href : null)
 
@@ -90,6 +95,13 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
   const [mac, setMac] = useState<boolean | null>(null)
   const cache = useRef(new Map<string, AdminEntityGroup[]>())
   const open = surface !== null
+  const anchors = useAnchors()
+  // Sections and fields join the pages once loaded (on first open at the latest).
+  const all = useMemo(() => (anchors.entries?.length ? [...entries, ...anchors.entries] : entries), [entries, anchors.entries])
+  const loadAnchors = anchors.load
+  useEffect(() => {
+    if (open) loadAnchors()
+  }, [open, loadAnchors])
   useScrollLock(surface === 'mobile')
 
   useEffect(() => {
@@ -185,8 +197,8 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
     return out
   }, [resolvedTheme, toggleTheme, onToggleSidebar, surface, t, tc])
 
-  const byId = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries])
-  const shownRecent = useMemo(() => visibleRecent(recent, entries, RECENTS), [recent, entries])
+  const byId = useMemo(() => new Map(all.map(e => [e.id, e])), [all])
+  const shownRecent = useMemo(() => visibleRecent(recent, all, RECENTS), [recent, all])
 
   const sections = useMemo<Section[]>(() => {
     if (!q) {
@@ -212,7 +224,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
       out.push({ id: 'actions', label: t('search.sections.quickActions'), items: [...actions.map(e => ({ key: e.id, kind: 'nav' as const, entry: e, indices: [] })), ...commands] })
       return out.filter(s => s.items.length)
     }
-    const ranked = rankEntries(q, entries, recent.map(r => r.id)).slice(0, NAV_LIMIT)
+    const ranked = rankEntries(q, all, recent.map(r => r.id)).slice(0, NAV_LIMIT)
     const nav: Section = { id: 'nav', label: t('search.sections.jumpTo'), items: ranked.map(r => ({ key: r.entry.id, kind: 'nav', entry: r.entry, indices: r.indices })) }
     const groupName = (g: AdminEntityGroup) => {
       const key = `search.groups.${typeKey(g.type)}`
@@ -233,7 +245,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
     const labelScore = (sec: Section) => Math.max(0, ...sec.items.map(it => (it.kind === 'entity' ? fuzzyMatch(q, it.label)?.score ?? 0 : 0)).filter(n => n >= 100))
     const scored = records.map((sec, i) => ({ sec, i, score: labelScore(sec) })).sort((a, b) => b.score - a.score || a.i - b.i)
     return [nav, ...scored.map(x => x.sec), { id: 'commands', label: t('search.sections.commands'), items: cmd }].filter(s => s.items.length)
-  }, [q, entries, recent, shownRecent, byId, commands, groups, userId, t, tc])
+  }, [q, entries, all, recent, shownRecent, byId, commands, groups, userId, t, tc])
 
   const flat = useMemo(() => sections.flatMap(s => s.items), [sections])
 
@@ -282,6 +294,8 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
     }
     reset()
     router.push(href)
+    // A component link on the page shown now changes only the hash: tell the highlighter.
+    if (href.includes('#')) window.dispatchEvent(new CustomEvent(ANCHOR_GO, { detail: { href } }))
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

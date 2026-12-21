@@ -16,6 +16,8 @@ import type { OutreachContact } from './types'
 // an inbound message opens. Templates must be Meta utility ones (requireUtility): workflows never send marketing.
 // Nothing goes out without recorded WhatsApp consent. Every send, refusal and inbound is
 // kept in outreach_messages + outreach_events. In test mode the message is captured there instead of sent.
+// A lead's WhatsApp also lands on their Team WhatsApp timeline (lib/team-whatsapp/timeline), goes from the Team WhatsApp
+// number once one is active, and is refused (taken_over) while a team member has taken the lead over.
 
 export const WA_WINDOW_HOURS = 24
 
@@ -28,7 +30,44 @@ export type WaSender = 'ecom' | 'customer'
 const senders = new AsyncLocalStorage<WaSender | undefined>()
 /** Runs `fn` with the sender override; undefined keeps the default rule. */
 export const withWaSender = <T>(sender: WaSender | undefined, fn: () => T): T => senders.run(sender, fn)
-const senderFor = (c: Pick<OutreachContact, 'kind'>, sender?: WaSender): WaSender => sender ?? senders.getStore() ?? waAudience(c)
+
+const team = () => import('@controller/lib/team-whatsapp/timeline')
+/** A Showcase lead: not a store owner (owner inbox) or a store's shopper (the store's own numbers). */
+export const isLead = (c: Pick<OutreachContact, 'kind'>) => c.kind !== 'owner' && c.kind !== 'shopper'
+
+/** The number: the node's "Send from", else an owner's ecom number, a lead's Team WhatsApp number once active, else the customer number. */
+async function senderFor(c: Pick<OutreachContact, 'kind'>, sender?: WaSender): Promise<WaSender | 'team'> {
+  const chosen = sender ?? senders.getStore()
+  if (chosen) return chosen
+  if (!isLead(c)) return waAudience(c)
+  try {
+    return await (await team()).leadAudience()
+  } catch {
+    return 'customer'
+  }
+}
+
+/** A team member has this lead: automated sends wait (workflows hold before sending) or are refused here. Team sends never are. */
+async function heldByTeam(c: OutreachContact, actor: string): Promise<boolean> {
+  if (!isLead(c)) return false
+  try {
+    const t = await team()
+    return !t.isTeamActor(actor) && (await t.takenOver(c.phone))
+  } catch {
+    return false
+  }
+}
+
+type Mirror = Parameters<Awaited<ReturnType<typeof team>>['mirrorOutreachSend']>[1]
+/** The send on the lead's timeline; never fails the send. */
+export async function mirrorSend(c: OutreachContact, m: Mirror): Promise<void> {
+  if (!isLead(c)) return
+  try {
+    await (await team()).mirrorOutreachSend(c, m)
+  } catch (e) {
+    console.error('[outreach] timeline mirror failed', (e as Error)?.message)
+  }
+}
 
 export const OUTREACH_TEMPLATES = ['preview_ready', 'details_needed', 'site_live', 'claim', 'callback', 'trial_ending'] as const
 export type OutreachTemplate = (typeof OUTREACH_TEMPLATES)[number]
@@ -57,6 +96,8 @@ export interface TemplateSendInput {
   sender?: WaSender
   /** The call or chat's language; without one, the contact's saved language. */
   language?: string | null
+  /** The workflow run that sent it, for the timeline (else the current run's). */
+  runId?: string | null
 }
 
 // Brief keys that have a plain-words label; anything else is said as the node or agent wrote it. i18n-keys: messaging.outreach.missing.*
@@ -85,7 +126,7 @@ export function templateVariables(contact: Pick<OutreachContact, 'owner_name' | 
 const variablesIn = async (locale: string, contact: Pick<OutreachContact, 'owner_name' | 'business_name'>, input: TemplateSendInput) =>
   templateVariables(contact, input, await getTranslator(locale, 'messaging'), createFormatters(locale))
 
-export type RefusalReason = 'not_found' | 'no_consent' | 'opted_out' | 'suppressed' | 'window_closed' | 'invalid_input'
+export type RefusalReason = 'not_found' | 'no_consent' | 'opted_out' | 'suppressed' | 'window_closed' | 'invalid_input' | 'taken_over'
 export type SendOutcome =
   | { ok: true; mode: 'sent' | 'captured'; messageId: string; providerMessageId: string | null }
   | { ok: false; reason: RefusalReason | 'failed'; error?: string; messageId?: string }
@@ -138,6 +179,7 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
     return refuse(contact, contactId, 'invalid_input', { template: input.template }, actor)
   const reason = await refusal(contact, {}, now)
   if (reason) return refuse(contact, contactId, reason, { template: input.template }, actor)
+  if (await heldByTeam(contact, actor)) return refuse(contact, contactId, 'taken_over', { template: input.template }, actor)
 
   const slug = `outreach/${input.template}`
   const locale = resolveRecipientLocale({ preferred: input.language ?? contact.language })
@@ -153,6 +195,7 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
     const body = head + shown
     // Outside production the captured message keeps the real link: the E2E harness needs it for the claim step.
     const messageId = await saveOut(contact.id, slug, claim && process.env.NODE_ENV !== 'production' ? head + input.url : body, null, 'captured')
+    await mirrorSend(contact, { outreachMessageId: messageId, slug, body, status: 'captured', actor, runId: input.runId })
     await recordEvent(contact.id, 'whatsapp_out', { actor, callId: input.callId, data: { ...base, body, message_id: messageId, mode: 'captured' } })
     return { ok: true, mode: 'captured', messageId, providerMessageId: null }
   }
@@ -161,7 +204,7 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
   const res = await sendByTemplate({
     channel: 'whatsapp', slug, to: contact.phone, variables: english, buttonUrl: input.url,
     locale, localize: locale === 'en' ? undefined : () => own,
-    asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`, requireUtility: true,
+    asPlatform: true, audience: await senderFor(contact, input.sender), reference: `outreach:${contact.id}`, requireUtility: true,
   })
   const language = res.locale ?? locale
   const sent = { ...base, language, variables: language === 'en' ? english : own }
@@ -170,6 +213,7 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
   const text = res.body || sentText(slug, error)
   const body = claim ? text.split(input.url).join(CLAIM_MASK) : text
   const messageId = await saveOut(contact.id, slug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
+  await mirrorSend(contact, { outreachMessageId: messageId, slug, body, providerMessageId: res.providerSid ?? null, status: ok ? res.status || 'sent' : 'failed', error, actor, runId: input.runId })
   await recordEvent(contact.id, 'whatsapp_out', {
     actor, callId: input.callId,
     data: { ...sent, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error },
@@ -189,6 +233,7 @@ export interface LibrarySendInput {
   buttonUrl?: string
   /** WhatsApp: the image or document a media header carries. */
   mediaUrl?: string
+  runId?: string | null
 }
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_/.-]{0,99}$/i
@@ -208,6 +253,7 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
     ? contact.opted_out_at || contact.status === 'opted_out' ? 'opted_out' : contact.status === 'suppressed' || (await isSuppressed(contact.phone)) ? 'suppressed' : null
     : await refusal(contact, {}, now)
   if (reason) return refuse(contact, contactId, reason, what, actor)
+  if (!sms && (await heldByTeam(contact, actor))) return refuse(contact, contactId, 'taken_over', what, actor)
 
   const variables: Record<string, string> = {}
   const keyRe = sms ? SMS_VAR_RE : VAR_RE
@@ -220,6 +266,7 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
   if (captureMode()) {
     const body = `[${logSlug}] ${Object.entries(variables).map(([k, v]) => `{{${k}}}=${v}`).join(' · ')}`
     const messageId = await saveOut(contact.id, logSlug, body, null, 'captured')
+    if (!sms) await mirrorSend(contact, { outreachMessageId: messageId, slug, body, status: 'captured', actor, runId: input.runId })
     await recordEvent(contact.id, kind, { actor, data: { ...base, body, message_id: messageId, mode: 'captured' } })
     return { ok: true, mode: 'captured', messageId, providerMessageId: null }
   }
@@ -228,12 +275,13 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
     ...(!sms && input.buttonUrl ? { buttonUrl: input.buttonUrl } : {}),
     ...(!sms && input.mediaUrl ? { mediaUrl: input.mediaUrl } : {}),
     ...(sms ? {} : { requireUtility: true }),
-    asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
+    asPlatform: true, audience: sms ? input.sender ?? senders.getStore() ?? waAudience(contact) : await senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
   })
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const error = ok ? null : noteRefusal(slug, res.code) ?? res.error ?? res.status
   const body = res.body || sentText(logSlug, error)
   const messageId = await saveOut(contact.id, logSlug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
+  if (!sms) await mirrorSend(contact, { outreachMessageId: messageId, slug, body, providerMessageId: res.providerSid ?? null, status: ok ? res.status || 'sent' : 'failed', error, actor, runId: input.runId })
   await recordEvent(contact.id, kind, { actor, data: { ...base, ...(res.locale ? { language: res.locale } : {}), body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error } })
   return error === null ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error, messageId }
 }
@@ -242,7 +290,7 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
 export async function sendOutreachText(
   contactId: string,
   text: string,
-  opts: { actor?: string; optOutConfirmation?: boolean; sender?: WaSender } = {},
+  opts: { actor?: string; optOutConfirmation?: boolean; sender?: WaSender; runId?: string | null } = {},
   now: Date = new Date()
 ): Promise<SendOutcome> {
   const actor = opts.actor ?? 'system'
@@ -254,10 +302,13 @@ export async function sendOutreachText(
   const viaTemplate = contact.kind === 'owner' && !windowOpen(contact, now) && !opts.optOutConfirmation
   const reason = await refusal(contact, { text: !viaTemplate, optOutConfirmation: opts.optOutConfirmation }, now)
   if (reason) return refuse(contact, contactId, reason, { kind: 'text' }, actor)
+  if (!opts.optOutConfirmation && (await heldByTeam(contact, actor))) return refuse(contact, contactId, 'taken_over', { kind: 'text' }, actor)
+  const mirror = { body, actor, runId: opts.runId, system: !!opts.optOutConfirmation }
 
   const base = { kind: 'text', to: contact.phone, body, opt_out_confirmation: !!opts.optOutConfirmation, ...(contact.kind === 'owner' ? { audience: 'owner' } : {}) }
   if (captureMode()) {
     const messageId = await saveOut(contact.id, null, body, null, 'captured')
+    await mirrorSend(contact, { ...mirror, outreachMessageId: messageId, status: 'captured' })
     await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'captured' } })
     return { ok: true, mode: 'captured', messageId, providerMessageId: null }
   }
@@ -269,8 +320,9 @@ export async function sendOutreachText(
     await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'sent', via: 'template', status: sent ? 'sent' : 'failed', ...(error ? { error } : {}) } })
     return error === null ? { ok: true, mode: 'sent', messageId, providerMessageId: null } : { ok: false, reason: 'failed', error, messageId }
   }
-  const sid = await sendWhatsAppDirect({ phone: contact.phone, text: body, kind: 'outreach', audience: senderFor(contact, opts.sender) })
+  const sid = await sendWhatsAppDirect({ phone: contact.phone, text: body, kind: 'outreach', audience: await senderFor(contact, opts.sender) })
   const messageId = await saveOut(contact.id, null, body, sid, sid ? 'sent' : 'failed')
+  await mirrorSend(contact, { ...mirror, outreachMessageId: messageId, providerMessageId: sid, status: sid ? 'sent' : 'failed', error: sid ? null : 'send failed' })
   await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'sent', status: sid ? 'sent' : 'failed' } })
   return sid ? { ok: true, mode: 'sent', messageId, providerMessageId: sid } : { ok: false, reason: 'failed', error: 'send failed', messageId }
 }
@@ -283,7 +335,10 @@ export interface InboundRecord {
 }
 
 /** Stores an inbound message and opens the 24h window from it. Null when this provider message was already stored. */
-export async function recordInbound(contact: Pick<OutreachContact, 'id' | 'phone'>, m: InboundRecord): Promise<{ messageId: string; windowExpiresAt: Date } | null> {
+export async function recordInbound(
+  contact: Pick<OutreachContact, 'id' | 'phone'> & Partial<Pick<OutreachContact, 'kind' | 'owner_name' | 'business_name'>>,
+  m: InboundRecord
+): Promise<{ messageId: string; windowExpiresAt: Date } | null> {
   const pool = outreachPool()
   if (m.providerMessageId) {
     const dup = await pool.query(`SELECT id FROM outreach_messages WHERE contact_id = $1 AND direction = 'in' AND provider_message_id = $2 LIMIT 1`, [contact.id, m.providerMessageId])
@@ -301,6 +356,12 @@ export async function recordInbound(contact: Pick<OutreachContact, 'id' | 'phone
     `UPDATE outreach_contacts SET wa_window_expires_at = GREATEST(COALESCE(wa_window_expires_at, $2), $2), updated_at = now() WHERE id = $1`,
     [contact.id, windowExpiresAt]
   )
+  // A lead's message on their Team WhatsApp timeline too (the team number's handler may have stored it first: same provider id).
+  if (contact.kind && isLead({ kind: contact.kind } as Pick<OutreachContact, 'kind'>)) {
+    await team()
+      .then(t => t.mirrorOutreachInbound(contact, { outreachMessageId: r.rows[0].id, text: m.text, providerMessageId: m.providerMessageId, hasMedia: m.hasMedia, at }))
+      .catch(e => console.error('[outreach] timeline mirror failed', (e as Error)?.message))
+  }
   await recordEvent(contact.id, 'whatsapp_in', { actor: `whatsapp:${contact.phone}`, data: { message_id: r.rows[0].id, provider_message_id: m.providerMessageId, has_media: !!m.hasMedia } })
   return { messageId: r.rows[0].id, windowExpiresAt }
 }

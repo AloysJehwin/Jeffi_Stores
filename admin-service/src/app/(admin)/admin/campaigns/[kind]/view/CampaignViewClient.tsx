@@ -184,7 +184,7 @@ export default function CampaignViewClient({
                 {c.description && <p className="text-sm text-foreground-secondary mt-1">{c.description}</p>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
-              <ShareMenu title={c.name} />
+              <ShareMenu title={c.name} task />
               {heldDraft && canWrite ? (
                 <span className="hidden md:inline-flex">
                   <ViewDraftLink held={heldDraft} compact />

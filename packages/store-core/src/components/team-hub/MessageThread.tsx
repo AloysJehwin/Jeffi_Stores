@@ -1,9 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowLeft, CalendarPlus, Loader2, Mail, PanelRight, Search } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, CalendarPlus, Mail, PanelRight, Search } from 'lucide-react'
 import { api, useActionToast } from '@/components/admin/kit'
 import { dayLabel, sameDay } from '@/components/chat/format'
+import { JumpToLatest, OlderHistory } from '@/components/chat/OlderHistory'
+import { useOlderHistory } from '@/components/chat/useOlderHistory'
+import { historyParams } from '@/lib/shared/chat-history'
 import Composer from './Composer'
 import DropZone from './DropZone'
 import { useTeamFeatures, type ChannelRow } from './hooks'
@@ -55,7 +58,6 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
   const [messages, setMessages] = useState<ThreadMessage[]>([])
   const [more, setMore] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const [older, setOlder] = useState(false)
   // A window around a found message: newer ones exist that we don't hold, so live messages are only counted.
   const [hasNewer, setHasNewer] = useState(false)
   const [newerCount, setNewerCount] = useState(0)
@@ -68,6 +70,10 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
   const end = useRef<HTMLDivElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const base = `${apiBase}/channels/${channelId}`
+  const held = useRef(messages)
+  held.current = messages
+  const baseRef = useRef(base)
+  baseRef.current = base
   const name = channel?.name ?? title ?? 'Conversation'
   const isGroup = channel?.kind === 'group'
 
@@ -78,7 +84,7 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
 
   const load = useCallback(async () => {
     try {
-      const r = await api<{ messages: ThreadMessage[]; hasMore: boolean }>(`${base}/messages`)
+      const r = await api<{ messages: ThreadMessage[]; hasMore: boolean }>(`${base}/messages?${historyParams(null)}`)
       if (!r.ok) return toast.error(r.data.error ?? 'Could not load messages')
       setMessages(r.data.messages)
       setMore(r.data.hasMore)
@@ -174,11 +180,26 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
     [events, channelId, catchUp, markRead]
   )
 
-  // Follow the newest message; paging back keeps the reader where they were.
-  const newest = messages.at(-1)?.id
-  useEffect(() => {
+  // The page above the oldest held message; useOlderHistory keeps the reader's place.
+  const loadOlder = useCallback(async () => {
+    const first = held.current[0]
+    if (!first) return false
+    const r = await api<{ messages: ThreadMessage[]; hasMore: boolean }>(`${base}/messages?${historyParams(first.id)}`)
+    if (baseRef.current !== base) return false
+    if (!r.ok) throw new Error(r.data.error ?? 'Could not load messages')
+    setMessages(m => mergeById(r.data.messages, m))
+    setMore(r.data.hasMore)
+    return r.data.messages.length > 0
+  }, [base])
+  const history = useOlderHistory({ scrollRef: log, firstKey: messages[0]?.id ?? null, hasMore: more, loadOlder, enabled: loaded, resetKey: channelId })
+
+  // Follow the newest message while at the bottom (or when it is mine); reading back stays put.
+  const newestMsg = messages.at(-1)
+  const newest = newestMsg?.id
+  useLayoutEffect(() => {
     if (hasNewer || target.current) return
-    end.current?.scrollIntoView?.({ block: 'end' })
+    if (history.atBottom || newestMsg?.authorId === me) end.current?.scrollIntoView?.({ block: 'end' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newest, hasNewer])
 
   // After a jump: bring the message to the middle and ring it for two seconds.
@@ -193,15 +214,6 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
     const t = setTimeout(() => setHl(null), 2000)
     return () => clearTimeout(t)
   }, [hl])
-
-  const loadOlder = async () => {
-    setOlder(true)
-    const r = await api<{ messages: ThreadMessage[]; hasMore: boolean }>(`${base}/messages?before=${messages[0].id}`)
-    setOlder(false)
-    if (!r.ok) return toast.error(r.data.error ?? 'Could not load messages')
-    setMessages(m => mergeById(r.data.messages, m))
-    setMore(r.data.hasMore)
-  }
 
   const react = async (id: string, emoji: string) => {
     const r = await api(`${apiBase}/messages/${id}/reactions`, { method: 'POST', json: { emoji } })
@@ -266,13 +278,7 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
         </div>
       </header>
       <div ref={log} role="log" aria-live="polite" aria-label="Messages" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2 sm:px-4">
-        {more && (
-          <div className="flex justify-center py-1">
-            <button type="button" disabled={older} onClick={() => void loadOlder()} className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-[11px] text-foreground-secondary hover:bg-surface disabled:opacity-60">
-              {older && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />} Load earlier messages
-            </button>
-          </div>
-        )}
+        {loaded && <OlderHistory {...history} hasMore={more} />}
         {!loaded && <MessageRowsSkeleton />}
         {messages.map((m, i) => {
           const prev = messages[i - 1]
@@ -296,13 +302,7 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
         )}
         <div ref={end} />
       </div>
-      {hasNewer && (
-        <button type="button" onClick={jumpLatest} className="absolute bottom-20 right-4 z-10 inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-500 px-3.5 text-xs font-semibold text-white shadow-lg hover:bg-primary-600">
-          <ArrowDown className="h-4 w-4" aria-hidden />
-          Jump to latest
-          {newerCount > 0 && <span className="rounded-full bg-white/25 px-1.5 text-[10px] tabular-nums">{newerCount}</span>}
-        </button>
-      )}
+      <JumpToLatest show={hasNewer || (loaded && !history.atBottom)} count={newerCount} onClick={hasNewer ? jumpLatest : () => history.toBottom(true)} className="absolute bottom-20 right-4" />
       <Composer
         apiBase={apiBase}
         channelId={channelId}

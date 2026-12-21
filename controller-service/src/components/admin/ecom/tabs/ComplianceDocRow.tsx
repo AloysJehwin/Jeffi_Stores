@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Check, ClipboardCheck, Eye, Pencil, X } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 import IconButton from '@/components/ui/IconButton'
+import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 
 /**
  * One licence or KYB document on the KYC tab: approve or reject it with an optional note the owner sees; a lapsed one
@@ -85,6 +86,7 @@ export default function ComplianceDocRow({
             aria-label={t('tenantTabs.kyc.docRow.noteLabel', { name })}
             className="field-md min-w-0 flex-1 basis-56 border border-border-default bg-surface text-foreground"
           />
+          <AIEnrichButton placement="inline" fieldLabel={t('tenantTabs.kyc.docRow.notePlaceholder')} value={note} onChange={v => setNote(v.slice(0, 1000))} scope="settings:write" endpoint={controllerEnrichEndpoint('tenants')} format="plain" maxLength={1000} context={`Jeffi Stores is reviewing a store owner's "${name}" (a licence or KYB document) on its ecom platform in India. This optional note goes to the owner with the approval or rejection; when rejecting, it says what was wrong and what to upload instead.`} />
           <ActionButton variant="primary" action={{ label: t('tenantTabs.shared.approve'), icon: Check, disabled: lapsed, onClick: () => decide('approved') }} />
           <ActionButton action={{ label: t('tenantTabs.shared.reject'), icon: X, danger: true, onClick: () => decide('rejected') }} />
           <ActionButton

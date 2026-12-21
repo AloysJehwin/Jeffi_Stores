@@ -36,6 +36,11 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'packages/store-core/src/components/admin/kit/saved-views.tsx',
   // The standard Export: its only mutating calls stream an export and save the member's own presets.
   'packages/store-core/src/components/admin/export/ExportDialog.tsx',
+  // Self-service tasks: the member's own dashboard layout, own email notices and own reminders; those routes
+  // (tasks/preferences, tasks/issues/[ref]/reminders, tasks/reminders/[id]) touch only the caller's rows.
+  'admin-service/src/app/(admin)/admin/tasks/_components/dashboard/DashboardClient.tsx',
+  'admin-service/src/app/(admin)/admin/tasks/_components/settings/NotificationSettings.tsx',
+  'admin-service/src/app/(admin)/admin/tasks/_components/issue/WatchersReminders.tsx',
   // Platform control plane: gated by host + isPlatformAdmin, not a tenant scope.
   'controller-service/src/components/admin/ecom/tabs/KycActionButtons.tsx',
   // Approve or reject one licence in the KYC tab: its review route checks isPlatformAdmin.

@@ -146,9 +146,11 @@ export async function callAdminApi(action: AgentAction, cookieHeader: string): P
     } catch {
       parsed = await res.text().catch(() => null)
     }
+    // The route's own message tells the agent what to fix.
+    const reason = parsed && typeof parsed === 'object' ? (parsed as any).error ?? (parsed as any).message : null
     return {
       result: { method, path, status: res.status, ok: res.ok, body: parsed },
-      error: res.ok ? null : `Upstream returned ${res.status}`,
+      error: res.ok ? null : `Upstream returned ${res.status}${typeof reason === 'string' && reason ? `: ${reason.slice(0, 200)}` : ''}`,
     }
   } catch (err: any) {
     return { result: null, error: String(err?.message || 'API call failed') }

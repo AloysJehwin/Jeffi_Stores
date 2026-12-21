@@ -7,8 +7,10 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2, TrendingDown, TrendingUp } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
+import { useListLinkPending } from './list-busy'
 import { SortArrow, naturalDir, type SortType } from './list-sort'
 
 // Core admin kit: cards, KPIs, badges, tabs, the client table, fetch and number helpers.
@@ -24,9 +26,12 @@ export const btnGhost =
 
 export function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-      <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">{title}</h2>
+    <div data-anchor="section" className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+      <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap">
+        <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">
+          {title}
+          <AnchorLink label={title} />
+        </h2>
         {action}
       </div>
       {children}
@@ -273,6 +278,10 @@ export function TabLinks<T extends string>({
 }) {
   // The chosen period (?from&to) rides along to every tab that doesn't set its own.
   const sp = useSearchParams()
+  // A tab click dims the list below, and the clicked tab pulses, until the new tab commits.
+  const link = useListLinkPending()
+  const [clicked, setClicked] = useState<T | null>(null)
+  const going = link.pending ? clicked : null
   const carry = (['from', 'to'] as const).flatMap(k => (sp?.get(k) ? [[k, sp.get(k)!] as const] : []))
   const href = (h: string) => {
     if (!carry.length) return h
@@ -285,7 +294,24 @@ export function TabLinks<T extends string>({
   return (
     <TabStrip selected={value} actions={actions}>
       {tabs.map(t => (
-        <Link key={t.id} href={href(t.href)} replace={replace} scroll={scroll} role="tab" aria-selected={value === t.id} className={tabCls(value === t.id)}>
+        <Link
+          key={t.id}
+          href={href(t.href)}
+          replace={replace}
+          scroll={scroll}
+          role="tab"
+          aria-selected={value === t.id}
+          aria-busy={going === t.id || undefined}
+          onClick={
+            value === t.id
+              ? undefined
+              : e => {
+                  link.onClick(e)
+                  setClicked(t.id)
+                }
+          }
+          className={`${tabCls(value === t.id)}${going === t.id ? ' animate-pulse motion-reduce:animate-none' : ''}`}
+        >
           <TabInner t={t} />
         </Link>
       ))}

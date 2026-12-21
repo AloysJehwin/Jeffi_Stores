@@ -1,4 +1,5 @@
 import { humanize } from '@/components/admin/kit/status'
+import { ago } from '@/components/chat/format'
 import { CHANNEL_LABEL, STATUS_LABEL, type SupportChannel, type SupportStatus } from '@controller/lib/owner-support/types'
 
 // The support pages' words for stored values; anything without a message shows as stored.
@@ -33,3 +34,14 @@ const SERVER_TEXT: Record<string, string> = {
 }
 
 export const serverText = (t: Translate, text: string) => (SERVER_TEXT[text] ? pick(t, SERVER_TEXT[text], text) : text)
+
+// i18n-keys: controller.console.support.inbox.ago.*
+
+// The shared ago() answers in English ("now", "2m", "1h", "3d"): shown by key.
+const AGO_UNIT: Record<string, string> = { m: 'minutes', h: 'hours', d: 'days' }
+export function agoText(t: Translate, iso: string) {
+  const short = ago(iso)
+  if (short === 'now') return t('support.inbox.ago.now')
+  const parts = /^(\d+)([mhd])$/.exec(short)
+  return parts ? t(`support.inbox.ago.${AGO_UNIT[parts[2]]}`, { count: parts[1] }) : short
+}

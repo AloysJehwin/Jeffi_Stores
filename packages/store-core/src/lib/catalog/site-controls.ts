@@ -99,7 +99,7 @@ export interface BusinessValues {
   shippingMinCharge: number
   shippingMaxCharge: number
   orderAutoCancelMinutes: number
-  // How many different products one cart may hold; null = no limit.
+  // How many different items one cart may hold (each variant and sub-variant counts); null = no limit.
   maxCartProducts: number | null
   // The status a placed (paid or COD) online order starts in. 'confirmed' is the long-standing behaviour.
   defaultOrderStatus: DefaultOrderStatus

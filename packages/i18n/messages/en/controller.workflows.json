@@ -334,6 +334,46 @@
         }
       }
     },
+    "phoneCall": {
+      "fields": {
+        "voiceEngine": {
+          "label": "Voice engine",
+          "help": "Gemini Live hears and speaks in one model, so Speech-to-text and Text-to-speech under the call go unused. The prompt, tools and output stay the same.",
+          "options": {
+            "pipeline": "Speech pipeline (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (speech to speech)"
+          }
+        },
+        "liveModel": {
+          "label": "Live model",
+          "help": "From the AI gateway’s active providers. Empty: the default model."
+        },
+        "liveVoice": {
+          "label": "Live voice",
+          "help": "A Gemini voice name, like Kore. Empty: the model’s default voice."
+        }
+      }
+    },
+    "callFlow": {
+      "fields": {
+        "voiceEngine": {
+          "label": "Voice engine",
+          "help": "Gemini Live hears and speaks in one model, so Speech-to-text and Text-to-speech under the call go unused. The prompt, tools and output stay the same.",
+          "options": {
+            "pipeline": "Speech pipeline (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (speech to speech)"
+          }
+        },
+        "liveModel": {
+          "label": "Live model",
+          "help": "From the AI gateway’s active providers. Empty: the default model."
+        },
+        "liveVoice": {
+          "label": "Live voice",
+          "help": "A Gemini voice name, like Kore. Empty: the model’s default voice."
+        }
+      }
+    },
     "waitReply": {
       "label": "Wait for WhatsApp reply",
       "description": "Parks the run until the contact replies on WhatsApp, or the time runs out.",
@@ -2568,6 +2608,35 @@
           "label": "Time limit (seconds)"
         }
       }
+    },
+    "contacts": {
+      "fields": {
+        "teamChat": {
+          "label": "Open a Team WhatsApp chat",
+          "help": "Opens their chat in Support → Team WhatsApp for the team below. Nothing is sent to them. Needs a Team WhatsApp number bound in Providers → Numbers; without one the hand-off still happens and the output says no_team_number."
+        },
+        "teamRole": {
+          "label": "Team",
+          "help": "The team the chat is assigned to. Empty: unassigned, or the member’s team.",
+          "options": {
+            "administrator": "Administrator",
+            "manager": "Manager",
+            "developer": "Developer",
+            "finance": "Finance",
+            "support": "Support",
+            "viewer": "Viewer"
+          }
+        },
+        "teamMember": {
+          "label": "Member",
+          "help": "Optional: one person on that team."
+        }
+      },
+      "outputs": {
+        "teamChat": "With “Open a Team WhatsApp chat”: the chat opened for the team, its id and url.",
+        "teamChatError": "Why no chat was opened: no_team_number (bind one in Providers → Numbers), no_phone or team_chat_failed.",
+        "teamChatHint": "With no_team_number: where to bind the number (/providers/numbers#team)."
+      }
     }
   },
   "nodeFields": {
@@ -2863,7 +2932,8 @@
       "output": "{node}: output",
       "runValue": "Run value",
       "runId": "Run id",
-      "lead": "Lead: {field}"
+      "lead": "Lead: {field}",
+      "leadFlag": "Lead flag: {flag}"
     },
     "storeEvent": "Store: {event}",
     "platformEvent": "Platform: {event}",
@@ -3437,6 +3507,8 @@
     "templateOrExpression": "{template} or {expression}",
     "removeRow": "Remove row",
     "addRow": "Add row",
+    "readyFlags": "Ready-made flags",
+    "addFlag": "Add the flag {flag}",
     "fillFromInputs": "Fill from inputs",
     "picker": "{label} picker",
     "dateOrTemplate": "{date} or {template}",
@@ -4047,7 +4119,8 @@
       "timeout": "No result came back from the call in time.",
       "rateLimited": "The workflow's runs-per-hour limit is reached.",
       "held": "A check in front of the node held it.",
-      "other": "Reason: {reason}"
+      "other": "Reason: {reason}",
+      "takenOver": "A team member has taken this lead over in Support › Team WhatsApp. Steps that reach them wait until the lead is handed back."
     },
     "holder": {
       "agentRun": "Held by an earlier AI conversation ({what}), open since {since}.",

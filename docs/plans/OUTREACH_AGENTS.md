@@ -165,7 +165,7 @@ build. Effects: read / write / send / call. Every send and call goes through the
 | `getStoreInfo` | read | name, contact, hours, policies | v1 |
 | `getLoyalty` | read | points and tier | later |
 | `createSupportTicket` | write | a support session with the conversation summary, for the team | v1 |
-| `createStaffTask` | write | a `customer_tasks` row | v1 |
+| `createStaffTask` | write | a `tasks` row (an issue linked to the customer) | v1 |
 
 **B2B and platform (later)**: `getQuotation`, `sendQuotationLink`, `sendInvoiceReminder` (needs an overdue cron),
 `getTrialStatus`, `sendTrialReminder`.

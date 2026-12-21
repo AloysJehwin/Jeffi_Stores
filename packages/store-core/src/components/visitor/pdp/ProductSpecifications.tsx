@@ -1,6 +1,5 @@
 import { Flame, Timer, TriangleAlert, Wine, type LucideIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import CopySku from '@/components/ui/CopySku'
 import { buildSpecGroups, type HandlingFlag, type SpecRow, type SpecSource } from './spec-groups'
 
 const HANDLING: Record<HandlingFlag, { Icon: LucideIcon; tone: string }> = {
@@ -37,12 +36,7 @@ function RowValue({ row }: { row: SpecRow }) {
       </div>
     )
   }
-  return (
-    <>
-      {row.value}
-      {row.copy && <CopySku sku={row.value} className="ml-1" />}
-    </>
-  )
+  return <>{row.value}</>
 }
 
 /** The product page Specifications card; renders nothing when the product has no specs or handling flags. */

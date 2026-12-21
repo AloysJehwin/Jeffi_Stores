@@ -11,10 +11,13 @@ import type {
   ImageGenerateRequest, ImageGenerateResponse,
   VideoGenerateRequest, VideoStartResponse, VideoJobResponse,
   ProvidersResponse, TranscribeRequest, TranscribeResponse, SpeakRequest, SpeakResponse,
+  ActiveCapability, ActiveProvidersResponse, LiveStart,
 } from './types'
+import { ChatClient, LiveClient, type WsSessionOptions } from './ws'
 
 export * from './types'
 export { loadConfig, type SdkConfig } from './config'
+export { ChatClient, LiveClient, wsUrl, type WsCtor, type WsLike, type WsSessionOptions } from './ws'
 
 let cached: SdkConfig | null = null
 function cfg(): SdkConfig {
@@ -106,6 +109,30 @@ export async function videoJob(jobId: string): Promise<VideoJobResponse> {
 /** Which providers the gateway can route to, the models each offers, and its default order per capability. */
 export async function providers(): Promise<ProvidersResponse> {
   return get<ProvidersResponse>(cfg(), '/v1/providers')
+}
+
+/** Providers a UI or workflow can offer now (switched on, configured, healthy), each with its models. `providers`
+ *  limits it to a store's order; `metered` drops models without a price. */
+export async function providersActive(
+  capability?: ActiveCapability,
+  opts: { providers?: string[]; metered?: boolean } = {},
+): Promise<ActiveProvidersResponse> {
+  const q = new URLSearchParams()
+  if (capability) q.set('capability', capability)
+  if (opts.providers?.length) q.set('providers', opts.providers.join(','))
+  if (opts.metered) q.set('metered', '1')
+  const qs = q.toString()
+  return get<ActiveProvidersResponse>(cfg(), `/v1/providers/active${qs ? `?${qs}` : ''}`)
+}
+
+/** A realtime audio session (Gemini Live through the gateway); resolves once the provider is ready. */
+export function openLiveSession(start: Omit<LiveStart, 'type'>, opts: WsSessionOptions = {}): Promise<LiveClient> {
+  return LiveClient.open(cfg(), start, opts)
+}
+
+/** Chat requests over one socket (each streamed back); the handshake runs the provider/model checks. */
+export function openChatSession(opts: WsSessionOptions = {}): Promise<ChatClient> {
+  return ChatClient.open(cfg(), opts)
 }
 
 /** Headers to send when fetching a returned gateway file URL (/v1/files/<id>) yourself. */

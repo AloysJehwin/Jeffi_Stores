@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save, X } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
-import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
+import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { ap } from '@/lib/shared/admin-path'
@@ -1998,7 +1998,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
           </section>
         )}
 
-        {section === 'list' && (loading ? (
+        {section === 'list' && <ListBusy busy={loading} dim={!loading}>{loading ? (
           <LoadingTable columns={[...invoiceCols.map(c => c.label), '']} numeric={invoiceCols.filter(c => c.type === 'number').map(c => c.label)} />
         ) : invoices.length === 0 ? (
           <EmptyState title={t('invoices.list.emptyTitle')} body={t('invoices.list.emptyBody')} />
@@ -2155,7 +2155,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
             <MobileSort cols={invoiceCols} className="mb-2" />
             <InvoicesMobileList invoices={invoices} canWrite={canWrite} sendingEmailId={sendingEmailId} cancellingId={cancellingId} onSendEmail={sendInvoiceEmail} onCancel={cancelInvoice} />
           </>
-        ))}
+        )}</ListBusy>}
         {section === 'list' && <InfiniteFooter shown={invoices.length} control={list} noun={t('invoices.nounLower')} />}
         <InvoiceDetailModal inv={selectedInvoice} onClose={() => setSelectedInvoice(null)} />
       </div>

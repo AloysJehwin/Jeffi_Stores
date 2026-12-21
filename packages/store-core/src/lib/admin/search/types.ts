@@ -1,4 +1,4 @@
-export type AdminSearchKind = 'page' | 'tab' | 'action'
+export type AdminSearchKind = 'page' | 'tab' | 'action' | 'component'
 
 /** A URL-addressable tab or sub-section of an admin page. */
 export interface AdminPageTab {
@@ -21,8 +21,12 @@ export interface AdminSearchEntry {
   /** Admin path without the host prefix; the client applies ap(). */
   href: string
   group?: string
-  /** The page a tab belongs to. */
+  /** The page a tab belongs to; for a component, page › tab › section. */
   parent?: string
+  /** A component's #c= id on its page (lib/admin/search/anchors.ts). */
+  anchor?: string
+  /** The anchor of the section a component sits in. */
+  section?: string
   keywords?: string[]
   /** Keyboard combo from Site Controls (e.g. "mod+shift+p"). */
   shortcut?: string

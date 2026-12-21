@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import {
   InfiniteFooter,
+  ListBusy,
   ListFilters,
   SortTh,
   TONE_CLS,
@@ -223,6 +224,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
           </div>
         </div>
 
+        <ListBusy busy={list.loading} dim={orders.length > 0}>
         {orders.length === 0 && list.loading ? (
           <LoadingTable bare columns={[...sortCols.map(c => c.label), t('packingSlips.documents')]} numeric={[t('packingSlips.cols.total')]} />
         ) : orders.length === 0 ? (
@@ -340,6 +342,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
             </div>
           </>
         )}
+        </ListBusy>
 
         <div className="px-4 pb-4">
           <InfiniteFooter shown={orders.length} control={list} noun={t('packingSlips.footerNoun')} />

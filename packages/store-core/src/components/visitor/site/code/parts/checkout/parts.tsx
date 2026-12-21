@@ -17,7 +17,7 @@ import {
 } from './pieces'
 import { demoTotal, type DemoLine } from '../cart/demo'
 import { DemoTotals, money } from '../cart/demo-ui'
-import { DeliverySpeedPicker } from '@/components/shared/DeliverySpeed'
+import { DeliverySpeedPicker, OptionChargeNote } from '@/components/shared/DeliverySpeed'
 
 // The checkout parts an AI checkout page places. They read the page's one checkout state (CheckoutProvider); only
 // PaymentStep submits, through the checkout's own form, button and payment flow. With no checkout (the studio
@@ -101,6 +101,7 @@ export function DeliveryOptionsPart({ notes = true, className, demo = false }: {
           <span className="text-foreground-secondary">{t('parts.delivery')}</span>
           <span className="font-medium text-foreground">{charge == null ? t('parts.calculating') : charge === 0 ? t('parts.free') : money(charge)}</span>
         </div>
+        {c && !!charge && <OptionChargeNote amount={c.optionCharge} />}
         {c && c.paymentMethod === 'cod' && c.codFee > 0 && (
           <div className="flex justify-between gap-4">
             <span className="text-foreground-secondary">{t('parts.codFee')}</span>

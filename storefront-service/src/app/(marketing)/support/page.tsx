@@ -81,17 +81,6 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
             <h2 className="font-bold text-foreground text-sm">{t('contactUs')}</h2>
 
-            {storeIdentity.phone && (
-              <div>
-                <p className="text-xs text-foreground-muted mb-1">{t('phone')}</p>
-                <a
-                  href={`tel:${storeIdentity.phone}`}
-                  className="text-sm font-medium text-foreground hover:text-accent-500 block transition-colors"
-                >
-                  {storeIdentity.phone}
-                </a>
-              </div>
-            )}
 
             {storeIdentity.whatsapp && (
               <div>
@@ -102,7 +91,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                   rel="noopener noreferrer"
                   className="text-sm font-medium text-foreground hover:text-accent-500 block transition-colors"
                 >
-                  {t('whatsappChat', { number: storeIdentity.whatsapp })}
+                  {t('whatsappChat')}
                 </a>
                 {waQr && (
                   // Scan from a desktop to open the chat on the phone.

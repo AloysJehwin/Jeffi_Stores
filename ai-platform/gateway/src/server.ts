@@ -13,11 +13,17 @@ import { azureProvider } from './providers/azure'
 import { sarvamProvider } from './providers/sarvam'
 import { BackendProbe, RazerHealthMonitor, guardedMedia, httpCheck, poolSource } from './razer-health'
 import {
-  AUDIO_MAX_BASE64, handleSpeak, handleTranscribe, sttOrder, ttsOrder, type SttRouterDeps, type TtsRouterDeps,
+  AUDIO_MAX_BASE64, STT_PROVIDER_ORDER, TTS_PROVIDER_ORDER, handleSpeak, handleTranscribe, sttOrder, ttsOrder, type SttRouterDeps, type TtsRouterDeps,
 } from './audio'
 import { embedDefault, handleEmbed, type EmbedDeps } from './embed'
-import { InstalledModels, modelSource, parseModels, razerModels, withRegistry } from './models'
+import { InstalledModels, modelSource, options, parseModels, razerModels, withRegistry, type ModelList } from './models'
 import { registry } from './registry'
+import { activeProviders, pinned, resolvePin, type ChoiceDeps, type PinCap } from './choice'
+import type { RegistryCapability } from './providers/registry/types'
+import { LIVE_PROVIDER_ORDER, liveModels, liveOrder, upstreamUrl } from './live/google'
+import { DEFAULT_LIVE_LIMITS, LiveSession, type LiveLimits } from './live/session'
+import { accept, connect, refuse } from './ws/handshake'
+import { ChatSession, SessionHub } from './ws/chat'
 import { handleEnrich, rejectEnrichment, type EnrichDeps } from './enrich'
 import { CodedHttpError } from './errors'
 import { customImageProviders, customSttProviders, customTtsProviders } from './registry-wrap'
@@ -38,7 +44,7 @@ import { pexelsProvider } from './providers/pexels'
 import { pixabayProvider } from './providers/pixabay'
 import { handleStockSearch, handleStockTest, stockOrder, type StockDeps } from './stock'
 import {
-  handleImageGenerate, handleVideoStart, readVideoJob, advanceVideoJob, readImageCache,
+  handleImageGenerate, handleVideoStart, readVideoJob, advanceVideoJob, readImageCache, IMAGE_PROVIDER_ORDER, VIDEO_PROVIDER_ORDER,
   parseImageRequest, imageOrder, videoOrder, textOrder, textRoute, chatRoute, visionRoute,
   ValidationError, UpstreamError, NotConfiguredError, TRANSPARENT_NEEDS_REPLICATE,
   type ImageRouterDeps, type VideoRouterDeps,
@@ -115,6 +121,86 @@ const stockDeps: StockDeps = {
   providers: { pexels: pexelsProvider, pixabay: pixabayProvider },
   order: () => stockOrder(CONFIG.stockProviders).order,
   redis,
+}
+
+// ── Chosen provider and model (choice.ts): what each capability may be pinned to, and whether it can serve now ──
+const TEXT_CODED = ['anthropic', 'razer', 'azure']
+const TRANSLATE_MODEL = 'indictrans2'
+const CODED: Record<PinCap, readonly string[]> = {
+  text: TEXT_CODED, enrich: TEXT_CODED, vision: TEXT_CODED, embed: ['razer', 'azure'], image: IMAGE_PROVIDER_ORDER,
+  video: VIDEO_PROVIDER_ORDER, stt: STT_PROVIDER_ORDER, tts: TTS_PROVIDER_ORDER, translate: ['razer'], live: LIVE_PROVIDER_ORDER,
+}
+const REG_CAP: Partial<Record<PinCap, RegistryCapability>> = {
+  text: 'text', enrich: 'enrich', vision: 'vision', embed: 'embed', image: 'image', video: 'video', stt: 'stt', tts: 'tts',
+}
+const LABELS: Record<string, string> = {
+  anthropic: 'Anthropic', razer: 'Razer (self-hosted)', azure: 'Azure OpenAI', google: 'Google', replicate: 'Replicate', sarvam: 'Sarvam',
+}
+function baseOrder(cap: PinCap): string[] {
+  switch (cap) {
+    case 'text': case 'enrich': case 'vision': return textOrder().order
+    case 'image': return imageOrder(CONFIG.imageProviders).order
+    case 'video': return videoOrder(CONFIG.videoProviders).order
+    case 'stt': return sttOrder(CONFIG.sttProviders).order
+    case 'tts': return ttsOrder(CONFIG.ttsProviders).order
+    case 'embed': return [embedDefault(process.env.AI_EMBED_PROVIDER).provider]
+    case 'live': return liveOrder()
+    default: return ['razer']
+  }
+}
+function textReady(p: string, req?: AiChatRequest): boolean {
+  return p === 'anthropic' ? (req ? anthropicAvailable(req) : anthropicConfigured()) : p === 'azure' ? azureProvider.chatConfigured() : p === 'razer' ? razer.up('text') : false
+}
+const choiceDeps: ChoiceDeps & { ready(p: string, cap: PinCap, req?: AiChatRequest): boolean } = {
+  order(cap) {
+    const rc = REG_CAP[cap]
+    return [...new Set([...baseOrder(cap), ...CODED[cap], ...(rc ? registry.customFor(rc).map(c => c.slug) : [])])]
+  },
+  serves(p, cap) {
+    if (registry.isDisabled(p)) return false
+    const rc = REG_CAP[cap]
+    return CODED[cap].includes(p) || (!!rc && registry.customServes(p, rc))
+  },
+  ready(p: string, cap: PinCap, req?: AiChatRequest) {
+    if (registry.isDisabled(p)) return false
+    const custom = registry.custom(p)
+    switch (cap) {
+      case 'text': return custom ? registry.customServes(p, 'text') : textReady(p, req)
+      case 'enrich': return custom ? registry.customServes(p, 'enrich') : textReady(p, req)
+      case 'vision': return custom ? registry.customServes(p, 'vision') : p === 'razer' ? razer.up('vision') || razer.up('ocr') : textReady(p, req)
+      case 'embed': return custom ? !!custom.embed && custom.configured() : p === 'azure' ? azureProvider.embedConfigured() : p === 'razer' && razer.up('embed')
+      case 'image': return !!imageDeps.providers[p]?.configured() && (imageDeps.available?.(p) ?? true)
+      case 'video': return !!videoDeps.providers[p]?.configured()
+      case 'stt': return !!sttDeps.providers[p]?.transcribeConfigured()
+      case 'tts': return !!ttsDeps.providers[p]?.speakConfigured()
+      case 'translate': return p === 'razer' && razer.up('translate')
+      case 'live': return p === 'google' && googleProvider.configured()
+    }
+  },
+  models(p, cap): ModelList | null {
+    if (cap === 'live') return liveModels(p)
+    if (cap === 'translate') return p === 'razer' ? { models: options([TRANSLATE_MODEL], TRANSLATE_MODEL) } : null
+    if ((cap === 'vision' || cap === 'enrich') && registry.custom(p)) {
+      const list = registry.customModels(p, cap)
+      return list.length ? { models: list } : null
+    }
+    return models(p, cap === 'vision' || cap === 'enrich' ? 'text' : cap)
+  },
+  priced: (p, m) => registry.priced(p, m),
+  label: p => registry.entry(p)?.label || LABELS[p] || p,
+}
+
+/** The request rewritten for its chosen provider and model, or as it came when it names neither. */
+function withPin<T extends object>(cap: PinCap, body: T): T {
+  const b = (body && typeof body === 'object' ? body : {}) as T & { provider?: unknown; model?: unknown }
+  const pin = resolvePin(cap, b, { ...choiceDeps, ready: (p, c) => choiceDeps.ready(p, c, cap === 'text' || cap === 'enrich' ? b as unknown as AiChatRequest : undefined) })
+  if (!pin) return b
+  const out = pinned(b, pin) as T & { model?: unknown }
+  // `model` is the choice, carried in `models`; on embed and vision it is the request's own field.
+  if (cap !== 'embed' && cap !== 'vision') delete out.model
+  if (cap === 'embed') return { ...out, provider: pin.provider, model: pin.model }
+  if (cap === 'vision') return pin.provider === 'razer' ? { ...out, model: pin.model } : { ...out, model: undefined }
+  return out
 }
 
 // ── Model work (runs inside the queue worker) ────────────────────────────────
@@ -343,8 +429,11 @@ async function handleOcr(req: import('node:http').IncomingMessage): Promise<{ st
 async function handleTranslate(req: import('node:http').IncomingMessage): Promise<{ status: number; body: unknown }> {
   try {
     // Characters, not bytes, and JSON may escape them: leave room.
-    return { status: 200, body: await runTranslate(parseTranslateRequest(await readBody(req, TRANSLATE_MAX_CHARS * 6 + 64 * 1024))) }
+    const body = await readBody(req, TRANSLATE_MAX_CHARS * 6 + 64 * 1024)
+    resolvePin('translate', body ?? {}, choiceDeps)
+    return { status: 200, body: await runTranslate(parseTranslateRequest(body)) }
   } catch (err) {
+    if (err instanceof CodedHttpError) return { status: err.status, body: { error: err.message, code: err.code } }
     const status = err instanceof TranslateError || err instanceof HttpError ? err.status : err instanceof SyntaxError ? 400 : 500
     const error = err instanceof SyntaxError ? 'body is not JSON' : err instanceof Error ? err.message : 'internal error'
     if (status >= 500) console.warn(`[ai-gateway] translate failed: ${error.slice(0, 300)}`)
@@ -521,34 +610,38 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/v1/providers') {
       return json(res, 200, report())
     }
+    if (req.method === 'GET' && path === '/v1/providers/active') {
+      const q = url.searchParams
+      return json(res, 200, activeProviders(choiceDeps, { capability: q.get('capability'), providers: q.get('providers') ?? undefined, metered: q.get('metered') === '1' }))
+    }
     if (req.method === 'GET' && path === '/v1/registry') return json(res, 200, registryReport(registryDeps))
     if (req.method === 'POST' && path === '/v1/registry/reload') return json(res, 200, await handleRegistryReload(registryDeps))
     if (req.method === 'POST' && path === '/v1/registry/test') return json(res, 200, await handleRegistryTest(await readBody(req, 64 * 1024), registryDeps))
     if (req.method === 'POST' && path === '/v1/chat') {
       const body = await readBody(req)
       rejectEnrichment(body)
-      return json(res, 200, await handleChat(body))
+      return json(res, 200, await handleChat(withPin('text', body)))
     }
     if (req.method === 'POST' && path === '/v1/chat/stream') {
       const body = await readBody(req)
       rejectEnrichment(body)
-      return await streamChat(body, res)
+      return await streamChat(withPin('text', body), res)
     }
     if (req.method === 'POST' && path === '/v1/enrich') {
-      return json(res, 200, await handleEnrich(await readBody(req), enrichDeps))
+      return json(res, 200, await handleEnrich(withPin('enrich', await readBody(req)), enrichDeps))
     }
     if (req.method === 'POST' && path === '/v1/embed') {
-      return json(res, 200, await handleEmbed(await readBody(req), embedDeps))
+      return json(res, 200, await handleEmbed(withPin('embed', await readBody(req)), embedDeps))
     }
     // Not queued: cloud calls, nothing to serialise on the GPU.
     if (req.method === 'POST' && path === '/v1/audio/transcribe') {
-      return json(res, 200, await handleTranscribe(await readBody(req, AUDIO_MAX_BASE64 + 64 * 1024), sttDeps))
+      return json(res, 200, await handleTranscribe(withPin('stt', await readBody(req, AUDIO_MAX_BASE64 + 64 * 1024)), sttDeps))
     }
     if (req.method === 'POST' && path === '/v1/audio/speak') {
-      return json(res, 200, await handleSpeak(await readBody(req, 256 * 1024), ttsDeps))
+      return json(res, 200, await handleSpeak(withPin('tts', await readBody(req, 256 * 1024)), ttsDeps))
     }
     if (req.method === 'POST' && path === '/v1/images/generate') {
-      return json(res, 200, await handleImage(await readBody(req)))
+      return json(res, 200, await handleImage(withPin('image', await readBody(req))))
     }
     // Not queued: a search is one cached HTTP call, never model work.
     if (req.method === 'POST' && path === '/v1/images/stock') {
@@ -558,7 +651,7 @@ const server = createServer(async (req, res) => {
       return json(res, 200, await handleStockTest(await readBody(req, 4 * 1024), stockDeps))
     }
     if (req.method === 'POST' && path === '/v1/video/generate') {
-      return json(res, 200, await handleVideoStart(await readBody(req), videoDeps))
+      return json(res, 200, await handleVideoStart(withPin('video', await readBody(req)), videoDeps))
     }
     const jobMatch = /^\/v1\/jobs\/([A-Za-z0-9-]{8,64})$/.exec(path)
     if (req.method === 'GET' && jobMatch) {
@@ -576,7 +669,9 @@ const server = createServer(async (req, res) => {
       return void res.end(f.bytes)
     }
     if (req.method === 'POST' && path === '/v1/vision') {
-      const r = await handleVision(await readBody(req))
+      // `model` alone keeps its old meaning (razer's vision model); only `provider` pins.
+      const body = await readBody(req)
+      const r = await handleVision(body?.provider != null && body.provider !== '' ? withPin('vision', body) : body)
       return json(res, !r.ok && ollamaPool.knownDown() ? 503 : 200, r)
     }
     if (req.method === 'POST' && path === '/v1/ocr') {
@@ -601,6 +696,80 @@ const server = createServer(async (req, res) => {
   }
 })
 
+// ── WebSocket sessions (/v1/ws/chat, /v1/ws/live): same token, the tenant context in the query string ─────────
+const envNum = (name: string, def: number) => { const n = Number(process.env[name]); return Number.isFinite(n) && n > 0 ? n : def }
+const WS = {
+  maxSessions: envNum('AI_WS_MAX_SESSIONS', 100),
+  maxMessage: envNum('AI_WS_MAX_MESSAGE_BYTES', 1 << 20),
+  maxBuffer: envNum('AI_WS_MAX_BUFFER_BYTES', 8 << 20),
+  chatConcurrency: envNum('AI_WS_CHAT_CONCURRENCY', 4),
+  pingMs: 20_000,
+}
+const liveLimits: LiveLimits = {
+  ...DEFAULT_LIVE_LIMITS,
+  idleS: envNum('AI_WS_IDLE_S', 60), maxSeconds: envNum('AI_LIVE_MAX_SECONDS', 1200), highWater: envNum('AI_WS_HIGH_WATER_BYTES', 1 << 20),
+}
+const wsHub = new SessionHub()
+const wsLog = (entry: Record<string, unknown>) => console.log(`[ai-gateway] ${JSON.stringify(entry)}`)
+
+function handleUpgrade(req: import('node:http').IncomingMessage, socket: import('node:stream').Duplex, head: Buffer): void {
+  socket.on('error', () => socket.destroy())
+  const url = new URL(req.url || '/', 'http://gateway')
+  const path = url.pathname
+  if (!authorized(path, req.headers.authorization, CONFIG.gatewayTokens)) return refuse(socket, 401, { error: 'unauthorized', code: 'unauthorized' }, { 'WWW-Authenticate': 'Bearer' })
+  if (path !== '/v1/ws/live' && path !== '/v1/ws/chat') return refuse(socket, 404, { error: 'not found', code: 'not_found' })
+  if (lifecycle.draining) return refuse(socket, 503, { error: 'the gateway is shutting down', code: 'draining' })
+  if (wsHub.size >= WS.maxSessions) return refuse(socket, 503, { error: 'too many sessions on this replica', code: 'session_limit' })
+  const q = url.searchParams
+  const namespace = q.get('namespace') || undefined
+  const rawBudget = q.get('budgetInr')
+  const budgetInr = rawBudget == null || rawBudget === '' ? undefined : Number(rawBudget)
+  if (budgetInr !== undefined && !(Number.isFinite(budgetInr) && budgetInr > 0)) return refuse(socket, 400, { error: 'budgetInr must be a positive number', code: 'bad_request' })
+  const providers = q.get('providers')?.split(',').map(x => x.trim()).filter(Boolean)
+  const choice = { provider: q.get('provider') ?? undefined, model: q.get('model') ?? undefined, providers: providers?.length ? providers : undefined, metered: q.get('metered') === '1' }
+  const connOpts = { maxMessage: WS.maxMessage, pingMs: WS.pingMs, maxBuffer: WS.maxBuffer }
+  try {
+    if (path === '/v1/ws/live') {
+      let pin = resolvePin('live', choice, choiceDeps)
+      if (!pin) {
+        const first = liveOrder().find(p => (!choice.providers || choice.providers.includes(p)) && choiceDeps.ready(p, 'live'))
+        if (!first) return refuse(socket, 503, { error: 'no live provider is configured', code: 'not_configured' })
+        pin = resolvePin('live', { ...choice, provider: first }, choiceDeps)!
+      }
+      const list = liveModels(pin.provider)?.models ?? []
+      const model = pin.model ?? (list.find(m => m.default) ?? list[0])?.id
+      if (!model) return refuse(socket, 503, { error: `${pin.provider} offers no live model`, code: 'not_configured' })
+      const conn = accept(req, socket, head, connOpts)
+      if (!conn) return
+      const key = process.env.GOOGLE_AI_API_KEY || ''
+      wsHub.add(new LiveSession(conn, { provider: pin.provider, model, namespace, budgetInr }, {
+        dial: () => connect(upstreamUrl(key), { maxMessage: 16 << 20, timeoutMs: 10_000 }),
+        limits: liveLimits,
+        log: wsLog,
+      }))
+      return
+    }
+    // Checked at the handshake; each request is checked again (it may name its own).
+    const pin = resolvePin('text', choice, choiceDeps)
+    const conn = accept(req, socket, head, connOpts)
+    if (!conn) return
+    wsHub.add(new ChatSession(conn, {
+      provider: pin?.exact ? pin.provider : undefined, model: pin?.model, providers: choice.providers, namespace, metered: choice.metered, budgetInr,
+    }, {
+      run: (r, emit, signal) => handleChat(r, emit, signal),
+      prepare: r => { rejectEnrichment(r); return withPin('text', r) },
+      status: errorStatus,
+      limits: { concurrency: WS.chatConcurrency, idleS: liveLimits.idleS },
+      log: wsLog,
+    }))
+  } catch (err) {
+    const status = errorStatus(err)
+    const code = err instanceof CodedHttpError ? err.code : status === 400 ? 'bad_request' : status === 503 ? 'not_configured' : 'internal'
+    refuse(socket, status, { error: err instanceof Error ? err.message : 'internal error', code })
+  }
+}
+server.on('upgrade', handleUpgrade)
+
 server.listen(CONFIG.port, () => {
   // eslint-disable-next-line no-console
   console.log(`[ai-gateway] listening on :${CONFIG.port} -> ollama [${CONFIG.ollamaBaseUrls.join(', ')}], text order [${textOrder().order.join(', ')}], stt [${sttOrder(CONFIG.sttProviders).order.join(', ')}], tts [${ttsOrder(CONFIG.ttsProviders).order.join(', ')}], embed ${embedDeps.defaultProvider}, auth ${CONFIG.gatewayTokens.length ? 'on' : 'OFF (AI_GATEWAY_TOKEN unset)'}`)
@@ -616,7 +785,12 @@ shutdownOnSignals({
     translateProbe.stop()
     sdProbe.stop()
   },
-  waiting: pendingWaiters,
+  // Open sessions run on for the shutdown grace, then close with 1001.
+  waiting: () => pendingWaiters() + wsHub.size,
   closeWorker: () => worker.close(),
-  closeClients: () => Promise.allSettled([closeQueue(), redis.quit(), pgPool?.end()]),
+  closeClients: async () => {
+    wsHub.closeAll()
+    await new Promise(r => setTimeout(r, 300))
+    return Promise.allSettled([closeQueue(), redis.quit(), pgPool?.end()])
+  },
 })

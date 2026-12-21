@@ -1,6 +1,7 @@
 'use client'
 
 import type { PriorPrice } from '@/lib/catalog/prior-price-shared'
+import type { RibbonFields } from '@/lib/catalog/ribbon'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -49,13 +50,12 @@ interface Variant {
   unit?: string
   numeric_value?: number | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   variant_images?: ProductImage[]
   sub_variants?: SubVariant[]
 }
 
 /** The product as the product page loads it (products/[slug]/page.tsx). */
-export interface PdpProduct {
+export interface PdpProduct extends RibbonFields {
   id: string
   name: string
   sku: string
@@ -121,7 +121,6 @@ export interface PdpProduct {
     max_qty?: number | null
     qty_step?: number | null
   }>
-  sell_unit_id?: string | null
   // Identification & Compliance
   barcode?: string | null
   isbn?: string | null
@@ -367,7 +366,6 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     onSelectionChange: (variantId, subVariantId) =>
       setMediaSel(cur => (cur.variantId === variantId && cur.subVariantId === subVariantId ? cur : { variantId, subVariantId })),
     productUnits: product.product_units ?? [],
-    sellUnitId: product.sell_unit_id ?? null,
     launchDate: product.launch_date ?? null,
     discontinueDate: product.discontinue_date ?? null,
     stickyImage: primaryImage?.thumbnail_url || primaryImage?.image_url || null,

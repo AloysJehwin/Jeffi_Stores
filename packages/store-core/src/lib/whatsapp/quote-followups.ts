@@ -6,7 +6,7 @@ import { findUserByPhone } from '@/lib/support/inbox/context'
 import type { SessionRow } from '@/lib/support/sessions'
 import { waChatHref } from './scope'
 
-// Auto-tasks for a quotation sent from a chat. A task needs the customer's account (customer_tasks.user_id); a chat
+// Auto-tasks for a quotation sent from a chat. A task needs the customer's account (tasks.user_id); a chat
 // with no matched account gets none. createAutoTask de-duplicates per source (one open task per quotation / order).
 
 type ChatRef = Pick<SessionRow, 'id' | 'user_id' | 'contact_phone'>

@@ -124,6 +124,17 @@ describe('POST /api/admin/products/[id]/units', () => {
     expect(res.status).toBe(400)
   })
 
+  it('rejects a variant or sub-variant unit, naming the scope routes', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const res = await POST(makePostReq({ unit: 'box', factor: 10, variant_id: 'v1', sub_variant_id: 'sv1' }), { params })
+    expect(res.status).toBe(400)
+    const body = await res.json()
+    expect(body.error).toContain('/api/admin/products/prod-1/variants/v1/units')
+    expect(body.error).toContain('/api/admin/products/prod-1/variants/v1/sub-variants/sv1/units')
+    expect(mockWithTx).not.toHaveBeenCalled()
+  })
+
   it('returns 400 when unit is empty', async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)

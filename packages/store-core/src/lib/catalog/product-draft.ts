@@ -1,6 +1,7 @@
 import { queryOne, queryMany, withTransaction, query } from '@/lib/shared/db'
 import { recomputeStockStatusForProduct } from '@/lib/orders/inventory'
 import { assertUnitChangeAllowed, changedUnitFields } from '@/lib/catalog/selling-unit'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
 import { cycleLimitsError, normalizeCycleCount } from '@/lib/subscriptions/intervals'
@@ -22,8 +23,10 @@ import { isAxisKind } from '@/lib/channel-standard/axes'
 import { extraFieldsSetSql, normalizeExtraFields } from './product-extra-fields'
 import { applyProductFaqsTx, applyProductMediaTx, syncLegacyImagesToMedia } from './product-media'
 import { applyProductAddonsTx } from './product-addons'
+import { parseRibbon } from './ribbon'
 import { liveProductSnapshot, mergeProductDraft, type ProductSnapshot } from './product-draft-merge'
 import { applyDraftFileOpsTx, releaseFileObjects } from '@/lib/vault/files'
+import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 
 const axisOrNull = (v: unknown) => (isAxisKind(v) ? v : null)
 const trimOrNull = (v: unknown) => String(v ?? '').trim() || null
@@ -105,18 +108,19 @@ async function assertStagedUnitChangesAllowed(productId: string, units: any[]): 
     // An admin-confirmed override wipes this grain's stock on publish, so the change
     // is allowed — the wipe (which runs first, inside the tx) leaves nothing to block.
     if (staged._reset_stock_on_publish) return
+    // The live default at this grain (own or inherited set); a sub-variant's variant comes from its row.
     const live = await queryOne<{
       unit: string
       factor: string
       dimension: string
       qty_step: string
       display_label: string | null
+      variant_id: string | null
     }>(
-      `SELECT unit, factor::text, dimension, qty_step::text, display_label
-         FROM product_units
-        WHERE product_id = $1 AND is_base = true
-          AND variant_id IS NOT DISTINCT FROM $2::uuid
-          AND sub_variant_id IS NOT DISTINCT FROM $3::uuid
+      `SELECT pu.unit, pu.factor::text, pu.dimension, pu.qty_step::text, pu.display_label, g.variant_id
+         FROM (SELECT COALESCE($2::uuid, (SELECT sv_.variant_id FROM product_sub_variants sv_ WHERE sv_.id = $3::uuid)) AS variant_id) g
+         JOIN product_units pu ON ${unitScopeSql('pu', '$1', 'g.variant_id', '$3')}
+        ORDER BY ${unitDefaultOrderSql('pu')}
         LIMIT 1`,
       [productId, scope.variantId, scope.subVariantId]
     )
@@ -125,7 +129,7 @@ async function assertStagedUnitChangesAllowed(productId: string, units: any[]): 
       { query },
       {
         productId,
-        variantId: scope.variantId,
+        variantId: live.variant_id ?? scope.variantId,
         subVariantId: scope.subVariantId,
         label: live.display_label || live.unit,
       },
@@ -193,29 +197,29 @@ async function wipeStockForScope(
   }
 
   if (variantId) {
-    // Variant grain + its sub-variants that inherit (no own base unit).
+    // Variant grain + its sub-variants that inherit (no units of their own).
     await client.query(
       `DELETE FROM product_serials s WHERE s.product_id = $1 AND s.variant_id = $2 AND s.status = 'in_stock'
          AND (s.sub_variant_id IS NULL OR NOT EXISTS (
-           SELECT 1 FROM product_units pu WHERE pu.sub_variant_id = s.sub_variant_id AND pu.is_base = true))`,
+           SELECT 1 FROM product_units pu WHERE pu.sub_variant_id = s.sub_variant_id))`,
       [productId, variantId]
     )
     await client.query(
       `DELETE FROM product_batches b WHERE b.product_id = $1 AND b.variant_id = $2
          AND (b.sub_variant_id IS NULL OR NOT EXISTS (
-           SELECT 1 FROM product_units pu WHERE pu.sub_variant_id = b.sub_variant_id AND pu.is_base = true))`,
+           SELECT 1 FROM product_units pu WHERE pu.sub_variant_id = b.sub_variant_id))`,
       [productId, variantId]
     )
     await client.query(
       `DELETE FROM shelf_stock sh WHERE sh.product_id = $1 AND sh.variant_id = $2
          AND (sh.sub_variant_id IS NULL OR NOT EXISTS (
-           SELECT 1 FROM product_units pu WHERE pu.sub_variant_id = sh.sub_variant_id AND pu.is_base = true))`,
+           SELECT 1 FROM product_units pu WHERE pu.sub_variant_id = sh.sub_variant_id))`,
       [productId, variantId]
     )
     await client.query(
       `UPDATE product_sub_variants sv SET inventory_quantity = 0, stock_status = 'Out of Stock', updated_at = NOW()
         WHERE sv.variant_id = $1
-          AND NOT EXISTS (SELECT 1 FROM product_units pu WHERE pu.sub_variant_id = sv.id AND pu.is_base = true)`,
+          AND NOT EXISTS (SELECT 1 FROM product_units pu WHERE pu.sub_variant_id = sv.id)`,
       [variantId]
     )
     await client.query(
@@ -225,39 +229,37 @@ async function wipeStockForScope(
     return
   }
 
-  // Product grain + all variants/sub-variants that inherit (no own base unit).
+  // Product grain + every variant/sub-variant that inherits it (neither it nor its variant has units of its own).
   await client.query(
     `DELETE FROM product_serials s WHERE s.product_id = $1 AND s.status = 'in_stock'
-       AND NOT EXISTS (SELECT 1 FROM product_units pu WHERE pu.is_base = true
-         AND (pu.variant_id IS NOT DISTINCT FROM s.variant_id) AND (pu.sub_variant_id IS NOT DISTINCT FROM s.sub_variant_id)
-         AND (pu.variant_id IS NOT NULL OR pu.sub_variant_id IS NOT NULL))`,
+       AND NOT EXISTS (SELECT 1 FROM product_units pu
+         WHERE pu.sub_variant_id = s.sub_variant_id OR (pu.variant_id = s.variant_id AND pu.sub_variant_id IS NULL))`,
     [productId]
   )
   await client.query(
     `DELETE FROM product_batches b WHERE b.product_id = $1
-       AND NOT EXISTS (SELECT 1 FROM product_units pu WHERE pu.is_base = true
-         AND (pu.variant_id IS NOT DISTINCT FROM b.variant_id) AND (pu.sub_variant_id IS NOT DISTINCT FROM b.sub_variant_id)
-         AND (pu.variant_id IS NOT NULL OR pu.sub_variant_id IS NOT NULL))`,
+       AND NOT EXISTS (SELECT 1 FROM product_units pu
+         WHERE pu.sub_variant_id = b.sub_variant_id OR (pu.variant_id = b.variant_id AND pu.sub_variant_id IS NULL))`,
     [productId]
   )
   await client.query(
     `DELETE FROM shelf_stock sh WHERE sh.product_id = $1
-       AND NOT EXISTS (SELECT 1 FROM product_units pu WHERE pu.is_base = true
-         AND (pu.variant_id IS NOT DISTINCT FROM sh.variant_id) AND (pu.sub_variant_id IS NOT DISTINCT FROM sh.sub_variant_id)
-         AND (pu.variant_id IS NOT NULL OR pu.sub_variant_id IS NOT NULL))`,
+       AND NOT EXISTS (SELECT 1 FROM product_units pu
+         WHERE pu.sub_variant_id = sh.sub_variant_id OR (pu.variant_id = sh.variant_id AND pu.sub_variant_id IS NULL))`,
     [productId]
   )
   await client.query(
     `UPDATE product_sub_variants sv SET inventory_quantity = 0, stock_status = 'Out of Stock', updated_at = NOW()
        FROM product_variants v
       WHERE sv.variant_id = v.id AND v.product_id = $1
-        AND NOT EXISTS (SELECT 1 FROM product_units pu WHERE pu.is_base = true AND (pu.variant_id = sv.variant_id OR pu.sub_variant_id = sv.id))`,
+        AND NOT EXISTS (SELECT 1 FROM product_units pu
+          WHERE pu.sub_variant_id = sv.id OR (pu.variant_id = sv.variant_id AND pu.sub_variant_id IS NULL))`,
     [productId]
   )
   await client.query(
     `UPDATE product_variants v SET inventory_quantity = 0, stock_status = 'Out of Stock', updated_at = NOW()
       WHERE v.product_id = $1
-        AND NOT EXISTS (SELECT 1 FROM product_units pu WHERE pu.is_base = true AND pu.variant_id = v.id)`,
+        AND NOT EXISTS (SELECT 1 FROM product_units pu WHERE pu.variant_id = v.id AND pu.sub_variant_id IS NULL)`,
     [productId]
   )
   await client.query(
@@ -621,6 +623,16 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     const extraSet = extraFieldsSetSql(Object.keys(extra), '$2::jsonb')
     if (extraSet) await client.query(`UPDATE products SET ${extraSet} WHERE id = $1`, [productId, JSON.stringify(extra)])
 
+    // The ribbon, when the draft has one (an invalid custom one publishes as automatic).
+    const ribbon = parseRibbon(k => fields[k])?.value
+    if (ribbon)
+      await client.query('UPDATE products SET ribbon_mode = $2, ribbon_text = $3, ribbon_tone = $4 WHERE id = $1', [
+        productId,
+        ribbon.ribbon_mode,
+        ribbon.ribbon_text,
+        ribbon.ribbon_tone,
+      ])
+
     // Channel standard: axis kinds (null = read from the label) and the attributes with no column of their own.
     await client.query(
       `UPDATE products SET
@@ -651,6 +663,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
         ...v,
         subscription_price: normalizeSubscriptionPrice(v.subscription_price),
         subscription_prices: normalizeSubscriptionPrices(v.subscription_prices),
+        extra_delivery_days: optionDeliveryColumns(v)?.days ?? null,
+        extra_delivery_charge: optionDeliveryColumns(v)?.charge ?? null,
       }))
     const draftSkus = validVariants.map((v: any) => v.sku)
     const subsOffVariantIds = new Set<string>()
@@ -670,7 +684,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          package_type, cost_price, inventory_quantity, mrp_ex_gst,
          variant_type, sub_variant_type, sub_variant_type_on, use_own_images,
          discount_pct, stock_decimal_precision, sell_unit_id, stock_status, subscription_price,
-         subscription_prices, created_at, updated_at
+         subscription_prices, extra_delivery_days, extra_delivery_charge, created_at, updated_at
        )
        SELECT $1, v->>'sku', v->>'variant_name', NULLIF(v->>'price','')::numeric, v->'attributes',
          COALESCE((v->>'is_active')::boolean, true), NULLIF(v->>'mrp','')::numeric,
@@ -689,7 +703,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          COALESCE((v->>'use_own_images')::boolean, false), COALESCE(NULLIF(v->>'discount_pct','')::numeric, 0),
          COALESCE(NULLIF(v->>'stock_decimal_precision','')::integer, 0), NULLIF(v->>'sell_unit_id','')::uuid,
          COALESCE(NULLIF(v->>'stock_status',''), 'In Stock'), NULLIF(v->>'subscription_price','')::numeric,
-         COALESCE(v->'subscription_prices', '{}'::jsonb), NOW(), NOW()
+         COALESCE(v->'subscription_prices', '{}'::jsonb),
+         NULLIF(v->>'extra_delivery_days','')::integer, NULLIF(v->>'extra_delivery_charge','')::numeric, NOW(), NOW()
        FROM jsonb_array_elements($2::jsonb) AS v
        ON CONFLICT (sku) DO UPDATE SET
          variant_name = EXCLUDED.variant_name, price = EXCLUDED.price,
@@ -719,6 +734,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          sell_unit_id = EXCLUDED.sell_unit_id, stock_status = EXCLUDED.stock_status,
          subscription_price = EXCLUDED.subscription_price,
          subscription_prices = EXCLUDED.subscription_prices,
+         extra_delivery_days = EXCLUDED.extra_delivery_days, extra_delivery_charge = EXCLUDED.extra_delivery_charge,
          updated_at = NOW()`,
         [productId, JSON.stringify(validVariants)]
       )
@@ -981,8 +997,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
               `INSERT INTO product_sub_variants (variant_id, product_id, sku, sub_variant_name, price, mrp,
                  price_ex_gst, mrp_ex_gst, attributes, is_active, inventory_quantity, discount_pct, stock_status,
                  weight_grams, length_cm, breadth_cm, height_cm, package_type, subscription_price,
-                 subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23 IS NOT NULL THEN NOW() END, NOW(), NOW())`,
+                 subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge, created_at, updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23 IS NOT NULL THEN NOW() END, $24, $25, NOW(), NOW())`,
               [
                 vid,
                 productId,
@@ -1007,6 +1023,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 trimOrNull(sv.gtin),
                 trimOrNull(sv.mpn),
                 trimOrNull(sv.gtin) ? 'manual' : null,
+                optionDeliveryColumns(sv)?.days ?? null,
+                optionDeliveryColumns(sv)?.charge ?? null,
               ]
             )
           } else {
@@ -1025,6 +1043,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                  gtin_confidence = CASE WHEN $21::boolean AND gtin IS DISTINCT FROM $20 THEN NULL ELSE gtin_confidence END,
                  gtin_updated_at = CASE WHEN $21::boolean AND gtin IS DISTINCT FROM $20 THEN NOW() ELSE gtin_updated_at END,
                  mpn = CASE WHEN $23::boolean THEN $22 ELSE mpn END,
+                 extra_delivery_days = CASE WHEN $26::boolean THEN $24 ELSE extra_delivery_days END,
+                 extra_delivery_charge = CASE WHEN $26::boolean THEN $25 ELSE extra_delivery_charge END,
                  updated_at = NOW()
                WHERE id = $1 AND product_id = $2`,
               [
@@ -1053,6 +1073,9 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 'gtin' in sv,
                 trimOrNull(sv.mpn),
                 'mpn' in sv,
+                optionDeliveryColumns(sv)?.days ?? null,
+                optionDeliveryColumns(sv)?.charge ?? null,
+                'extra_delivery_days' in sv || 'extra_delivery_charge' in sv,
               ]
             )
           }
@@ -1505,12 +1528,17 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     )
 
     // UPSERT variant-level units from draft (preserve IDs via ON CONFLICT on product_id+variant_id+unit)
-    // First delete variant units that were explicitly cleared (Reset to product default)
+    // First delete variant sets that were explicitly cleared (back to the product's units). A sub-variant's
+    // sentinel also carries its variant_id; it is handled below.
+    const noId = (x: any) => !x || x === 'null'
     const clearedVariantUnitIds = (units as any[])
-      .filter((u: any) => u._cleared && u.variant_id && u.variant_id !== 'null')
+      .filter((u: any) => u._cleared && !noId(u.variant_id) && noId(u.sub_variant_id))
       .map((u: any) => u.variant_id)
     for (const vid of clearedVariantUnitIds) {
-      await client.query(`DELETE FROM product_units WHERE product_id = $1 AND variant_id = $2`, [productId, vid])
+      await client.query(
+        `DELETE FROM product_units WHERE product_id = $1 AND variant_id = $2 AND sub_variant_id IS NULL`,
+        [productId, vid]
+      )
       // Clear sell_unit_id on the variant so it inherits from product
       await client.query(`UPDATE product_variants SET sell_unit_id = NULL, updated_at = NOW() WHERE id = $1`, [vid])
     }
@@ -1519,7 +1547,11 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     const purgedSubIds = new Set(purged.flatMap(p => p.deletedSubVariantIds))
     const variantUnits = (units as any[]).filter(
       (u: any) =>
-        !u._cleared && u.variant_id && u.variant_id !== 'null' && !variantsOff && !purgedVariantIds.has(u.variant_id)
+        !u._cleared &&
+        !noId(u.variant_id) &&
+        noId(u.sub_variant_id) &&
+        !variantsOff &&
+        !purgedVariantIds.has(u.variant_id)
     )
     // Clear each variant scope's flags once before its upserts, so a base/purchase-default
     // switch to a different unit name doesn't collide on the one_base/one_purchase_variant indexes.
@@ -1537,7 +1569,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
            price_override, display_label, notes, dimension, conversion_meta,
            sub_variant_id, min_qty, max_qty, qty_step, created_at, updated_at
          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW(), NOW())
-         ON CONFLICT (variant_id, unit) WHERE variant_id IS NOT NULL DO UPDATE SET
+         ON CONFLICT (variant_id, unit) WHERE variant_id IS NOT NULL AND sub_variant_id IS NULL DO UPDATE SET
            factor = EXCLUDED.factor, is_base = EXCLUDED.is_base,
            is_purchase_default = EXCLUDED.is_purchase_default,
            price_override = EXCLUDED.price_override, display_label = EXCLUDED.display_label,
@@ -1564,6 +1596,15 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
       )
     }
 
+    // A variant the draft lists units for sells in exactly that set: drop the ones it no longer lists.
+    for (const vid of new Set(variantUnits.map((u: any) => u.variant_id))) {
+      await client.query(
+        `DELETE FROM product_units
+          WHERE product_id = $1 AND variant_id = $2 AND sub_variant_id IS NULL AND NOT (unit = ANY($3::text[]))`,
+        [productId, vid, variantUnits.filter((u: any) => u.variant_id === vid).map((u: any) => u.unit)]
+      )
+    }
+
     // Variants follow their default unit too (the storefront reads sell_unit_id before is_base).
     await client.query(
       `UPDATE product_variants pv SET sell_unit_id = pu.id, updated_at = NOW()
@@ -1573,9 +1614,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
       [productId]
     )
 
-    // UPSERT sub-variant-level units from draft (scope: sub_variant_id set). These
-    // are stored with variant_id null + sub_variant_id in the draft; without this
-    // branch they were silently dropped on publish. Cleared ones are deleted first.
+    // UPSERT sub-variant-level units from draft (scope: sub_variant_id set). The draft may
+    // carry variant_id null; the row gets its sub-variant's variant. Cleared ones are deleted first.
     const clearedSubVariantUnitIds = (units as any[])
       .filter((u: any) => u._cleared && u.sub_variant_id && u.sub_variant_id !== 'null')
       .map((u: any) => u.sub_variant_id)
@@ -1596,74 +1636,47 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
       )
     }
     for (const u of subVariantUnits) {
-      // Carry variant_id so a sub-variant unit row keeps its full grain (the live
-      // route writes it too). A same-`unit` row at another grain can still raise a
-      // unique_violation that ON CONFLICT (sub_variant_id, unit) can't catch, so
-      // guard with a savepoint and fall back to an in-place update.
-      await client.query('SAVEPOINT sv_unit')
-      try {
-        await client.query(
-          `INSERT INTO product_units (
-             product_id, variant_id, unit, factor, is_base, is_purchase_default,
-             price_override, display_label, notes, dimension, conversion_meta,
-             sub_variant_id, min_qty, max_qty, qty_step, created_at, updated_at
-           ) VALUES ($1, $15, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW(), NOW())
-           ON CONFLICT (sub_variant_id, unit) WHERE sub_variant_id IS NOT NULL DO UPDATE SET
-             factor = EXCLUDED.factor, is_base = EXCLUDED.is_base,
-             is_purchase_default = EXCLUDED.is_purchase_default,
-             price_override = EXCLUDED.price_override, display_label = EXCLUDED.display_label,
-             notes = EXCLUDED.notes, dimension = EXCLUDED.dimension,
-             conversion_meta = EXCLUDED.conversion_meta, min_qty = EXCLUDED.min_qty,
-             max_qty = EXCLUDED.max_qty, qty_step = EXCLUDED.qty_step, updated_at = NOW()`,
-          [
-            productId,
-            u.unit,
-            u.factor ?? 1,
-            u.is_base ?? false,
-            u.is_purchase_default ?? false,
-            u.price_override ?? null,
-            u.display_label ?? null,
-            u.notes ?? null,
-            u.dimension ?? 'count',
-            u.conversion_meta ?? null,
-            u.sub_variant_id,
-            u.min_qty ?? 1,
-            u.max_qty ?? null,
-            u.qty_step ?? 1,
-            u.variant_id && u.variant_id !== 'null' ? u.variant_id : null,
-          ]
-        )
-        await client.query('RELEASE SAVEPOINT sv_unit')
-      } catch (e: any) {
-        await client.query('ROLLBACK TO SAVEPOINT sv_unit')
-        if (e?.code !== '23505') throw e // only swallow unique-violation cross-scope collisions
-        // Collided with a product-level (or other) row on (product_id, unit). Update
-        // the existing sub-variant unit in place if one exists; else leave it — a
-        // product-level unit of the same name already covers this grain.
-        await client.query(
-          `UPDATE product_units SET
-             factor = $3, is_base = $4, is_purchase_default = $5, price_override = $6,
-             display_label = $7, notes = $8, dimension = $9, conversion_meta = $10,
-             min_qty = $11, max_qty = $12, qty_step = $13, updated_at = NOW()
-           WHERE product_id = $1 AND sub_variant_id = $2 AND unit = $14`,
-          [
-            productId,
-            u.sub_variant_id,
-            u.factor ?? 1,
-            u.is_base ?? false,
-            u.is_purchase_default ?? false,
-            u.price_override ?? null,
-            u.display_label ?? null,
-            u.notes ?? null,
-            u.dimension ?? 'count',
-            u.conversion_meta ?? null,
-            u.min_qty ?? 1,
-            u.max_qty ?? null,
-            u.qty_step ?? 1,
-            u.unit,
-          ]
-        )
-      }
+      // Sub-variant rows carry their variant's id (from the sub-variant row, the draft's as a fallback). Their
+      // unit names may repeat the variant's or product's: only (sub_variant_id, unit) is unique for them.
+      await client.query(
+        `INSERT INTO product_units (
+           product_id, variant_id, unit, factor, is_base, is_purchase_default,
+           price_override, display_label, notes, dimension, conversion_meta,
+           sub_variant_id, min_qty, max_qty, qty_step, created_at, updated_at
+         ) VALUES ($1, COALESCE((SELECT sv_.variant_id FROM product_sub_variants sv_ WHERE sv_.id = $11), $15),
+           $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW(), NOW())
+         ON CONFLICT (sub_variant_id, unit) WHERE sub_variant_id IS NOT NULL DO UPDATE SET
+           factor = EXCLUDED.factor, is_base = EXCLUDED.is_base,
+           is_purchase_default = EXCLUDED.is_purchase_default,
+           price_override = EXCLUDED.price_override, display_label = EXCLUDED.display_label,
+           notes = EXCLUDED.notes, dimension = EXCLUDED.dimension,
+           conversion_meta = EXCLUDED.conversion_meta, min_qty = EXCLUDED.min_qty,
+           max_qty = EXCLUDED.max_qty, qty_step = EXCLUDED.qty_step, updated_at = NOW()`,
+        [
+          productId,
+          u.unit,
+          u.factor ?? 1,
+          u.is_base ?? false,
+          u.is_purchase_default ?? false,
+          u.price_override ?? null,
+          u.display_label ?? null,
+          u.notes ?? null,
+          u.dimension ?? 'count',
+          u.conversion_meta ?? null,
+          u.sub_variant_id,
+          u.min_qty ?? 1,
+          u.max_qty ?? null,
+          u.qty_step ?? 1,
+          noId(u.variant_id) ? null : u.variant_id,
+        ]
+      )
+    }
+    // A sub-variant the draft lists units for sells in exactly that set.
+    for (const svid of new Set(subVariantUnits.map((u: any) => u.sub_variant_id))) {
+      await client.query(
+        `DELETE FROM product_units WHERE product_id = $1 AND sub_variant_id = $2 AND NOT (unit = ANY($3::text[]))`,
+        [productId, svid, subVariantUnits.filter((u: any) => u.sub_variant_id === svid).map((u: any) => u.unit)]
+      )
     }
 
     // ── Selling-unit override: wipe stock at flagged grains ───────────────────

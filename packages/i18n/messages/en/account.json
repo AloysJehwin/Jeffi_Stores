@@ -248,8 +248,6 @@
       "processing": "Processing...",
       "pay": "Pay {amount}",
       "teamContact": "Our team will contact you to confirm your order and provide payment details.",
-      "queriesBoth": "For queries, call {phone} or email {email}.",
-      "queriesPhone": "For queries, call {phone}.",
       "queriesEmail": "For queries, email {email}.",
       "failed": "Payment failed for this order. Please retry to complete your purchase.",
       "retry": "Retry Payment"

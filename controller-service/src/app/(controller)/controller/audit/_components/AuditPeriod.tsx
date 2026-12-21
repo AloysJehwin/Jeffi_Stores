@@ -1,7 +1,8 @@
 'use client'
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useListNav } from '@/components/admin/kit/list-busy'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import DatePicker from '@/components/ui/DatePicker'
 import { PERIOD_PRESETS, matchPreset, parsePeriod, presetRange, type Period } from '@/lib/overview/period'
@@ -12,7 +13,7 @@ import { presetLabel } from '../../_components/console-text'
 export default function AuditPeriod() {
   const t = useTranslations('controller.console')
   const sp = useSearchParams()
-  const router = useRouter()
+  const router = useListNav()
   const pathname = usePathname()
   const value = parsePeriod(sp.get('from'), sp.get('to'), undefined, '7d')
   const set = (p: Period) => {

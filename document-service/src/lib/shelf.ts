@@ -1,5 +1,6 @@
 import { query, queryMany, queryOne, getClient } from '@jeffi/tenancy'
 import { recomputeStockStatusForProduct } from './inventory'
+import { lineUnitJoinSql } from './selling-unit'
 
 export interface Warehouse {
   id: string
@@ -283,7 +284,7 @@ export async function getStockAtLocation(locationId: string): Promise<ShelfStock
      JOIN products p ON p.id = ss.product_id
      LEFT JOIN product_variants pv ON pv.id = ss.variant_id
      LEFT JOIN product_sub_variants ps ON ps.id = ss.sub_variant_id
-     LEFT JOIN product_units pu ON pu.id = COALESCE(pv.sell_unit_id, p.sell_unit_id)
+     ${lineUnitJoinSql('pu', 'ss', [])}
      WHERE ss.location_id = $1
      ORDER BY p.name, variant_name NULLS FIRST`,
     [locationId]

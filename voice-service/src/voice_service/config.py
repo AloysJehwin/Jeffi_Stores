@@ -29,6 +29,11 @@ def speech_engine(raw: object, default: str = "sarvam") -> str:
     return v if v in SPEECH_ENGINES else default
 
 
+def _sensitivity(raw: object) -> str:
+    v = raw.strip().lower() if isinstance(raw, str) else ""
+    return v if v in ("high", "low") else ""
+
+
 def parse_numbers(raw: str) -> frozenset[str]:
     """Comma/space separated E.164 numbers, normalised (spaces and dashes dropped)."""
     out = set()
@@ -94,6 +99,16 @@ class Settings:
     # Provider watch (conversation.ProviderWatch).
     llm_first_token_s: float = 8.0
     stt_miss_speech_s: float = 1.5
+    # Gemini Live through the AI gateway (live_engine.py), for sessions whose voiceEngine asks for it.
+    ai_gateway_url: str = ""
+    ai_gateway_token: str = ""
+    live_model: str = "gemini-live-1"
+    live_voice: str = ""
+    live_silence_ms: int = 500
+    live_prefix_ms: int = 100
+    live_start_sensitivity: str = ""  # high | low; empty = the provider's default
+    live_end_sensitivity: str = ""
+    live_greeting_timeout_s: float = 8.0
     # Exotel.
     exotel_sid: str = ""
     exotel_api_key: str = ""
@@ -187,6 +202,15 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         tool_timeout_s=_num(e, "VOICE_TOOL_TIMEOUT_S", 20.0),
         llm_first_token_s=_num(e, "VOICE_LLM_FIRST_TOKEN_S", 8.0),
         stt_miss_speech_s=_num(e, "VOICE_STT_MISS_SPEECH_S", 1.5),
+        ai_gateway_url=e.get("AI_GATEWAY_URL", "").strip().rstrip("/"),
+        ai_gateway_token=e.get("AI_GATEWAY_TOKEN", "").strip(),
+        live_model=e.get("VOICE_LIVE_MODEL", "").strip() or "gemini-live-1",
+        live_voice=e.get("VOICE_LIVE_VOICE", "").strip(),
+        live_silence_ms=max(0, _int(e, "VOICE_LIVE_SILENCE_MS", 500)),
+        live_prefix_ms=max(0, _int(e, "VOICE_LIVE_PREFIX_MS", 100)),
+        live_start_sensitivity=_sensitivity(e.get("VOICE_LIVE_START_SENSITIVITY")),
+        live_end_sensitivity=_sensitivity(e.get("VOICE_LIVE_END_SENSITIVITY")),
+        live_greeting_timeout_s=max(2.0, _num(e, "VOICE_LIVE_GREETING_TIMEOUT_S", 8.0)),
         exotel_sid=e.get("EXOTEL_SID", ""),
         exotel_api_key=e.get("EXOTEL_API_KEY", ""),
         exotel_api_token=e.get("EXOTEL_API_TOKEN", ""),

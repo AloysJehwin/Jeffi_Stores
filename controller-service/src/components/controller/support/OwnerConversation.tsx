@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { ArrowLeft, ChevronDown, Paperclip, PanelRight, Sparkles } from 'lucide-react'
@@ -9,6 +9,9 @@ import { Badge } from '@/components/admin/kit/core'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
+import { JumpToLatest, OlderHistory } from '@/components/chat/OlderHistory'
+import { useOlderHistory } from '@/components/chat/useOlderHistory'
+import { historyParams, prependOlder, type HistoryPage } from '@/lib/shared/chat-history'
 import {
   MAX_BODY,
   SUPPORT_STATUSES,
@@ -38,6 +41,16 @@ async function errorOf(t: Translate, r: Response) {
 
 type Mode = 'message' | 'note'
 
+const isTmp = (m: OwnerMessage) => m.id.startsWith('tmp-')
+const byTime = (a: OwnerMessage, b: OwnerMessage) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+/** A poll's newest page into what is held: replaced by id (status changes), new ones added, a send in flight kept last. */
+function mergeThread(held: OwnerMessage[], page: OwnerMessage[]): OwnerMessage[] {
+  const ids = new Set(page.map(m => m.id))
+  const kept = held.filter(m => !ids.has(m.id))
+  return [...[...kept.filter(m => !isTmp(m)), ...page].sort(byTime), ...kept.filter(isTmp)]
+}
+
 export default function OwnerConversation({
   conversationId,
   me,
@@ -60,6 +73,7 @@ export default function OwnerConversation({
   const f = createFormatters(useLocale())
   const [conv, setConv] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<OwnerMessage[]>([])
+  const [hasMore, setHasMore] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [text, setText] = useState('')
   const [mode, setMode] = useState<Mode>('message')
@@ -76,6 +90,8 @@ export default function OwnerConversation({
   const [canned, setCanned] = useState<CannedReply[] | null>(null)
   const [cannedQ, setCannedQ] = useState('')
   const threadRef = useRef<HTMLDivElement>(null)
+  const held = useRef(messages)
+  held.current = messages
   const busy = useRef(false)
   const tmp = useRef(0)
   const onChangeRef = useRef(onChange)
@@ -83,17 +99,31 @@ export default function OwnerConversation({
 
   const load = useCallback(async () => {
     if (busy.current) return
-    const r = await fetch(`${BASE}/conversations/${conversationId}`).catch(() => null)
+    const r = await fetch(`${BASE}/conversations/${conversationId}?${historyParams(null)}`).catch(() => null)
     if (busy.current) return
     if (!r?.ok) {
       setLoadError(r ? await errorOf(t, r) : t('support.conversation.loadError'))
       return
     }
-    const d = (await r.json()) as ConversationDetailResponse
+    const d = (await r.json()) as ConversationDetailResponse & Partial<HistoryPage<OwnerMessage>>
     setLoadError(null)
     setConv(d.conversation)
-    setMessages(d.messages)
+    // The newest page: a poll that reaches what is held keeps the older pages already loaded; a gap starts over.
+    const joins = d.messages.some(m => held.current.some(x => x.id === m.id))
+    setMessages(prev => (joins ? mergeThread(prev, d.messages) : d.messages))
+    if (!joins) setHasMore(!!d.hasMore)
     onChangeRef.current(d.conversation)
+  }, [conversationId, t])
+
+  const loadOlder = useCallback(async () => {
+    const first = held.current.find(m => !isTmp(m))
+    if (!first) return false
+    const r = await fetch(`${BASE}/conversations/${conversationId}/messages?${historyParams(first.id)}`)
+    if (!r.ok) throw new Error(await errorOf(t, r))
+    const d = (await r.json()) as HistoryPage<OwnerMessage>
+    setMessages(prev => prependOlder(prev, d.messages, m => m.id))
+    setHasMore(d.hasMore)
+    return d.messages.length > 0
   }, [conversationId, t])
 
   useEffect(() => {
@@ -104,10 +134,13 @@ export default function OwnerConversation({
     return () => clearInterval(timer)
   }, [load])
 
-  useEffect(() => {
-    const el = threadRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [messages.length])
+  const history = useOlderHistory({ scrollRef: threadRef, firstKey: messages[0]?.id ?? null, hasMore, loadOlder, enabled: !!conv, resetKey: conversationId })
+  // New messages follow you only at the bottom (your own send always); older pages keep your place.
+  const newest = messages.at(-1)
+  useLayoutEffect(() => {
+    if (threadRef.current && (history.atBottom || (newest && isTmp(newest)))) history.toBottom()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newest?.id, !!conv])
 
   const patch = async (body: Record<string, unknown>) => {
     setMetaError(null)
@@ -331,12 +364,14 @@ export default function OwnerConversation({
         )}
       </header>
 
+      <div className="relative flex min-h-0 flex-1 flex-col">
       <div ref={threadRef} aria-label={t('support.conversation.messages')} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 py-3 sm:px-4">
+        <OlderHistory {...history} hasMore={hasMore} />
         {messages.length === 0 && <p className="py-8 text-center text-xs text-foreground-muted">{t('support.conversation.empty')}</p>}
         {messages.map(m => {
           if (m.sender === 'system') {
             return (
-              <p key={m.id} className="break-words text-center text-[11px] text-foreground-muted">
+              <p key={m.id} data-history-key={m.id} className="break-words text-center text-[11px] text-foreground-muted">
                 {m.body}
               </p>
             )
@@ -349,7 +384,7 @@ export default function OwnerConversation({
               ? 'bg-primary-100 dark:bg-primary-900/40 text-foreground rounded-br-md'
               : 'bg-surface-elevated border border-border-default text-foreground rounded-bl-md'
           return (
-            <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+            <div key={m.id} data-history-key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[85%] min-w-0 rounded-2xl px-3 py-1.5 text-sm ${bubble}`}>
                 {note && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('support.conversation.internalNote')}</p>}
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
@@ -383,6 +418,8 @@ export default function OwnerConversation({
             </div>
           )
         })}
+      </div>
+      <JumpToLatest show={!history.atBottom} onClick={() => history.toBottom(true)} />
       </div>
 
       <footer className="shrink-0 space-y-2 border-t border-border-default bg-surface-elevated p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3">

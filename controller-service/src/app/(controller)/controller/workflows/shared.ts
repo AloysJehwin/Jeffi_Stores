@@ -27,6 +27,13 @@ export const STATUS_TONE: Record<ContactStatus, Tone> = {
   opted_out: 'red', interested: 'green', building: 'blue', preview_sent: 'green', published: 'green', claimed: 'green', dnd: 'red', failed: 'red', suppressed: 'red',
 }
 
+/** Colour only where a flag's value is clearly good, bad or in between; every other one stays muted. */
+export const FLAG_TONE: Record<string, Record<string, Tone>> = {
+  interest: { interested: 'green', partially_interested: 'amber', not_interested: 'red' },
+  mood: { friendly: 'green', frustrated: 'amber', angry: 'red' },
+  decision_maker: { yes: 'green' },
+}
+
 export const LANGUAGE_LABEL: Record<string, string> = {
   en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati',
 }

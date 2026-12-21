@@ -3,6 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { queryOne, queryMany, presignStoredUrl } from '@jeffi/tenancy'
+import { lineUnitJoinSql } from '../../lib/selling-unit'
 
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -46,16 +47,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
               oi.quantity, oi.unit_price, oi.total_price, oi.discount_amount,
               oi.taxable_amount, oi.cgst_amount, oi.sgst_amount, oi.igst_amount, oi.tax_amount,
               oi.buy_unit, oi.buy_mode,
-              COALESCE(puv.factor, pup.factor, pu_sv.factor, pu_sp.factor) AS sell_unit_factor,
-              COALESCE(puv.dimension, pup.dimension, pu_sv.dimension, pu_sp.dimension) AS sell_unit_dimension
+              su.factor AS sell_unit_factor, su.dimension AS sell_unit_dimension
        FROM order_items oi
-       LEFT JOIN product_units puv ON puv.unit = oi.buy_unit AND puv.product_id = oi.product_id AND puv.variant_id = oi.variant_id AND oi.buy_unit IS NOT NULL
-       LEFT JOIN product_units pup ON pup.unit = oi.buy_unit AND pup.product_id = oi.product_id AND pup.variant_id IS NULL AND oi.buy_unit IS NOT NULL
-         AND (oi.variant_id IS NULL OR puv.id IS NULL)
-       LEFT JOIN product_variants pvar ON pvar.id = oi.variant_id
-       LEFT JOIN product_units pu_sv ON pu_sv.id = pvar.sell_unit_id AND puv.id IS NULL AND pup.id IS NULL
-       LEFT JOIN products prod ON prod.id = oi.product_id AND oi.variant_id IS NULL
-       LEFT JOIN product_units pu_sp ON pu_sp.id = prod.sell_unit_id AND puv.id IS NULL AND pup.id IS NULL
+       ${lineUnitJoinSql('su', 'oi', ['oi.buy_unit'])}
        WHERE oi.order_id = $1 ORDER BY oi.created_at`,
       [id]
     )

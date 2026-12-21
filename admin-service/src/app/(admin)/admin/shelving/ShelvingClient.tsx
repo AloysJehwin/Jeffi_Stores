@@ -111,12 +111,17 @@ export default function ShelvingClient() {
     }
   }, [])
 
+  // Only the latest locations / stock load lands (a quick second pick wins).
+  const locSeq = useRef(0)
+  const stockSeq = useRef(0)
   const loadLocations = useCallback(async (warehouseId: string, restoreLocId?: string | null) => {
+    const n = ++locSeq.current
     setLocationsLoading(true)
     try {
       const res = await fetch(`/api/admin/shelving/locations?warehouse_id=${warehouseId}`)
       if (!res.ok) throw new Error('Failed to load')
       const data = await res.json()
+      if (n !== locSeq.current) return
       const locs: ShelfLocation[] = data.locations || []
       setLocations(locs)
       // On initial mount restore: derive aisle/rack from the restored location
@@ -128,23 +133,24 @@ export default function ShelvingClient() {
         }
       }
     } catch {
-      setError('loadLocations')
+      if (n === locSeq.current) setError('loadLocations')
     } finally {
-      setLocationsLoading(false)
+      if (n === locSeq.current) setLocationsLoading(false)
     }
   }, [])
 
   const loadStock = useCallback(async (locationId: string) => {
+    const n = ++stockSeq.current
     setStockLoading(true)
     try {
       const res = await fetch(`/api/admin/shelving/stock?location_id=${locationId}`, { credentials: 'include' })
       if (!res.ok) throw new Error('Failed to load')
       const data = await res.json()
-      setStock(data.stock || [])
+      if (n === stockSeq.current) setStock(data.stock || [])
     } catch {
-      setError('loadStock')
+      if (n === stockSeq.current) setError('loadStock')
     } finally {
-      setStockLoading(false)
+      if (n === stockSeq.current) setStockLoading(false)
     }
   }, [])
 
@@ -166,11 +172,19 @@ export default function ShelvingClient() {
         setSelectedShelf(null)
         loadLocations(selectedWarehouse)
       }
-    } else setLocations([])
+    } else {
+      locSeq.current++
+      setLocationsLoading(false)
+      setLocations([])
+    }
   }, [selectedWarehouse, loadLocations])
   useEffect(() => {
     if (selectedLocation) loadStock(selectedLocation)
-    else setStock([])
+    else {
+      stockSeq.current++
+      setStockLoading(false)
+      setStock([])
+    }
   }, [selectedLocation, loadStock])
 
   const activeWarehouse = warehouses.find(w => w.id === selectedWarehouse)

@@ -261,7 +261,7 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
     ports: [],
     subNode: 'output',
     fields: [
-      { key: 'fields', label: 'Fields', kind: 'output_fields', required: true, help: 'Names use letters, numbers and _, starting with a letter. Allowed values: the answer must be one of them.' },
+      { key: 'fields', label: 'Fields', kind: 'output_fields', required: true, help: 'Names use letters, numbers and _, starting with a letter. Allowed values: the answer must be one of them. On a call, a text field with allowed values (other than outcome) is kept as a flag on the call and the contact, and later runs read it as {{lead.flags.<name>}}.' },
       { key: 'instruction', label: 'How to fill it in', kind: 'textarea', help: 'Optional rules for reading the conversation, like "callbackAt is the time they asked to be called, in their time zone".' },
     ],
   },
@@ -287,7 +287,7 @@ export const ATTACH_NODES: Record<string, NodeSpec> = {
       },
       { key: 'url', label: 'URL', kind: 'text', required: true, help: 'https only. With a connection, a path is added to its base URL.' },
       { key: 'headers', label: 'Headers', kind: 'args' },
-      { key: 'body', label: 'Body', kind: 'textarea', help: 'JSON sent with POST, PUT and PATCH; the agent-filled values are added to it.' },
+      { key: 'body', label: 'Body', kind: 'textarea', aiWrite: false, help: 'JSON sent with POST, PUT and PATCH; the agent-filled values are added to it.' },
       { key: 'params', label: 'What the agent fills in', kind: 'args', help: 'Name → what the agent should put there. These go in the query (GET, DELETE) or the body.' },
       FILLER,
       { ...TIMEOUT, default: 5 },

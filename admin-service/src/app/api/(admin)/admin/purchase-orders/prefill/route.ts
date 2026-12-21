@@ -2,10 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { duplicateLine, parsePrefillLines, reorderLine } from '@/lib/purchasing/prefill'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 export const dynamic = 'force-dynamic'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// The default unit of the line's set in force (the most specific level with units).
+const sellUnitJoin = (product: string, variant: string, subVariant: string) => `LEFT JOIN LATERAL (
+    SELECT pu.unit, pu.display_label, pu.dimension FROM product_units pu
+     WHERE ${unitScopeSql('pu', product, variant, subVariant)}
+     ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) su ON TRUE`
 
 // Leaf details shared by both modes: names, tax, HSN, MRP and the base (sell) unit.
 const LEAF = `
@@ -14,13 +21,12 @@ const LEAF = `
          COALESCE(sv.sku, pv.sku, p.sku) AS sku,
          COALESCE(p.gst_percentage, 0) AS gst, p.hsn_code,
          COALESCE(sv.mrp, pv.mrp, p.mrp, 0) AS mrp,
-         COALESCE(vsu.display_label, vsu.unit, psu.display_label, psu.unit) AS sell_unit_label,
-         COALESCE(vsu.dimension, psu.dimension) AS sell_unit_dimension
+         COALESCE(su.display_label, su.unit) AS sell_unit_label,
+         su.dimension AS sell_unit_dimension
   FROM products p
   LEFT JOIN product_variants pv ON pv.id = $2::uuid AND pv.product_id = p.id
   LEFT JOIN product_sub_variants sv ON sv.id = $3::uuid AND sv.variant_id = pv.id
-  LEFT JOIN product_units vsu ON vsu.id = pv.sell_unit_id
-  LEFT JOIN product_units psu ON psu.id = p.sell_unit_id
+  ${sellUnitJoin('p.id', 'pv.id', 'sv.id')}
   WHERE p.id = $1::uuid`
 
 /** Seed lines for a new PO: ?duplicate=<poId>, or ?supplier=<id>&lines=pid:vid:svid:qty,... */
@@ -39,14 +45,13 @@ export async function GET(request: NextRequest) {
       if (!po) return NextResponse.json({ error: 'Purchase order not found' }, { status: 404 })
       const items = await queryMany<Record<string, unknown>>(
         `SELECT poi.*, p.hsn_code, COALESCE(sv.mrp, pv.mrp, p.mrp, 0) AS mrp,
-                COALESCE(vsu.display_label, vsu.unit, psu.display_label, psu.unit) AS sell_unit_label,
-                COALESCE(vsu.dimension, psu.dimension) AS sell_unit_dimension
+                COALESCE(su.display_label, su.unit) AS sell_unit_label,
+                su.dimension AS sell_unit_dimension
          FROM purchase_order_items poi
          LEFT JOIN products p ON p.id = poi.product_id
          LEFT JOIN product_variants pv ON pv.id = poi.variant_id
          LEFT JOIN product_sub_variants sv ON sv.id = poi.sub_variant_id
-         LEFT JOIN product_units vsu ON vsu.id = pv.sell_unit_id
-         LEFT JOIN product_units psu ON psu.id = p.sell_unit_id
+         ${sellUnitJoin('poi.product_id', 'poi.variant_id', 'poi.sub_variant_id')}
          WHERE poi.po_id = $1 AND poi.product_id IS NOT NULL
          ORDER BY poi.id`,
         [dup]

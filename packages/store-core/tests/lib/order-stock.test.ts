@@ -108,7 +108,7 @@ describe('restoreOrderStock', () => {
   it('applies unit factor when dimension is count', async () => {
     const client = makeClient(sql => {
       if (sql.includes('FROM order_items')) return { rows: [item({ quantity: '2', buy_unit: 'box' })] }
-      if (sql.includes('COALESCE(puv.factor, pup.factor)')) return { rows: [{ factor: '10', dimension: 'count' }] }
+      if (sql.includes('LEFT JOIN product_units pu ON')) return { rows: [{ factor: '10', dimension: 'count' }] }
       if (sql.includes('SELECT perishable, serialized')) return PLAIN
       if (sql.includes('FROM products WHERE id = $1 FOR UPDATE')) return { rows: [{ inventory_quantity: '0' }] }
     })

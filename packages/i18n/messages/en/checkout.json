@@ -372,9 +372,9 @@
       "digitalOnePiece": "Digital products sell as 1 pc",
       "noPrice": "Could not resolve price for this product",
       "stockLeft": "{count, plural, one {Only {quantity} of {item} is left. Lower the quantity to continue.} other {Only {quantity} of {item} are left. Lower the quantity to continue.}}",
-      "productLimit": "{max, plural, one {Your cart can hold only {max} product. Remove it to add another.} other {Your cart can hold {max} different products. Remove one to add another.}}",
-      "overProductLimit": "{max, plural, one {Your cart can hold only {max} product. Remove the others to continue.} other {Your cart can hold up to {max} different products. Remove some to continue.}}",
-      "fitLimit": "Your cart can hold {max} different products. Added {fit} of {total}. Left out: {left}."
+      "productLimit": "{max, plural, one {Your cart can hold only {max} item. Remove it to add another.} other {Your cart can hold {max} different items. Remove one to add another.}}",
+      "overProductLimit": "{max, plural, one {Your cart can hold only {max} item. Remove the others to continue.} other {Your cart can hold up to {max} different items. Remove some to continue.}}",
+      "fitLimit": "Your cart can hold {max} different items. Added {fit} of {total}. Left out: {left}."
     },
     "checkout": {
       "unauthorized": "Unauthorized",
@@ -818,5 +818,12 @@
     "countdownHm": "{h} h {m} min",
     "countdownM": "{m} min",
     "promised": "{speed}: promised by {when}"
+  },
+  "optionDelivery": {
+    "shipsLater": "This option ships {days, plural, one {{days} day} other {{days} days}} later",
+    "extraCharge": "{amount} extra delivery for this option",
+    "lineShipsLater": "Ships {days, plural, one {{days} day} other {{days} days}} later",
+    "lineCharge": "{amount} extra delivery",
+    "included": "Includes {amount} extra delivery for some options"
   }
 }

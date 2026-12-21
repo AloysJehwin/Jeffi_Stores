@@ -42,10 +42,21 @@ export interface ModelOption {
   default?: boolean
 }
 
+/** Run on exactly this provider and model (docs/plans/AI_GATEWAY_REALTIME.md). Without either, the order applies. */
+export interface ProviderChoice {
+  /** This provider alone, no fallthrough. 409 `provider_inactive` when it is switched off, unconfigured, down, or not
+   *  in the request's `providers`. */
+  provider?: string
+  /** On `provider`, else on the first provider in the order that offers it. 400 `model_unknown` when not listed. */
+  model?: string
+  /** Billed to a store wallet: the chosen model needs an ai_price_list row, else 409 `model_unpriced`. */
+  metered?: boolean
+}
+
 /** 'deep' = hardest reasoning (Opus on Anthropic; the agent model on Ollama). */
 export type ModelHint = 'sql' | 'copy' | 'agent' | 'fast' | 'enrich' | 'email' | 'deep'
 
-export interface AiChatRequest {
+export interface AiChatRequest extends ProviderChoice {
   messages: AiChatMessage[]
   temperature?: number
   maxTokens?: number
@@ -124,7 +135,7 @@ export type AiChatStreamEvent =
 /** One selected provider, never an order: vectors from two models can't be mixed. */
 export type EmbedProviderName = 'razer' | 'azure' | (string & {})
 
-export interface EmbedRequest {
+export interface EmbedRequest extends Pick<ProviderChoice, 'metered'> {
   input: string | string[]
   /** The provider's model: an Ollama embeddings model (razer) or an embeddings deployment (azure, always 768
    *  dimensions); must be on the provider's embed list in GET /v1/providers. Default: the provider's default. */
@@ -156,8 +167,11 @@ export interface ImageGenerateRequest {
   /** 1..4, default 1. */
   n?: number
   quality?: ImageQuality
+  /** This provider alone, no fallthrough (ProviderChoice). */
   provider?: ImageProviderName
-  /** Allowed providers in order; overrides the gateway's AI_IMAGE_PROVIDERS. `provider` still wins. */
+  model?: string
+  metered?: boolean
+  /** Allowed providers in order; overrides the gateway's AI_IMAGE_PROVIDERS. */
   providers?: ImageProviderName[]
   /** Model per image provider (replaces the quality's model on that provider). */
   models?: ModelChoice
@@ -253,8 +267,11 @@ export interface VideoGenerateRequest {
   /** 2..8, default 5. */
   durationSec?: number
   aspect?: VideoAspect
+  /** This provider alone, no fallthrough (ProviderChoice). */
   provider?: VideoProviderName
-  /** Allowed providers in order; overrides the gateway's AI_VIDEO_PROVIDERS. `provider` still wins. */
+  model?: string
+  metered?: boolean
+  /** Allowed providers in order; overrides the gateway's AI_VIDEO_PROVIDERS. */
   providers?: VideoProviderName[]
   models?: ModelChoice
   namespace?: string
@@ -304,7 +321,7 @@ export interface AudioUsage {
   costInr: number
 }
 
-export interface TranscribeRequest {
+export interface TranscribeRequest extends ProviderChoice {
   /** Bare base64 (no data: prefix), at most 25 MB of audio. */
   audioBase64: string
   mimeType: string
@@ -325,7 +342,7 @@ export interface TranscribeResponse {
   usage?: AudioUsage
 }
 
-export interface SpeakRequest {
+export interface SpeakRequest extends ProviderChoice {
   /** At most 5,000 characters. */
   text: string
   /** BCP-47, e.g. hi-IN; picks the default neural voice. */
@@ -401,10 +418,11 @@ export interface ProvidersResponse {
   orderSource?: Partial<Record<'text' | 'image' | 'video' | 'stt' | 'tts' | 'embed' | 'stock', 'env' | 'registry' | 'default'>>
 }
 
-export interface VisionRequest {
+export interface VisionRequest extends Pick<ProviderChoice, 'provider' | 'metered'> {
   /** Base64-encoded image (no data: prefix), or an array for multi-page. */
   images: string[]
   prompt: string
+  /** With `provider`, that provider's model; alone, razer's (Ollama) vision model as before. */
   model?: string
   cacheNamespace?: string
   anthropicIdentity?: AnthropicIdentity
@@ -426,7 +444,7 @@ export interface VisionResponse {
 }
 
 // ── Machine translation (POST /v1/translate): the platform's own model, free to the store ──
-export interface TranslateRequest {
+export interface TranslateRequest extends ProviderChoice {
   /** ISO 639 codes. */
   source: string
   target: string
@@ -498,3 +516,89 @@ export class AiClientError extends Error {
     this.name = 'AiClientError'
   }
 }
+
+/** The gateway refused the call: its HTTP status and, when it sent one, the `code` (provider_inactive, model_unknown,
+ *  model_unpriced, bad_request…). */
+export class AiGatewayError extends AiClientError {
+  constructor(message: string, public readonly status: number, public readonly code?: string) {
+    super(message, 'gateway')
+    this.name = 'AiGatewayError'
+  }
+}
+
+// ── Active providers (GET /v1/providers/active): what a UI or a workflow can offer ──
+export type ActiveCapability = 'text' | 'vision' | 'embed' | 'image' | 'video' | 'stt' | 'tts' | 'translate' | 'live'
+export interface ActiveModel extends ModelOption {
+  /** An ai_price_list row exists for it; absent when the gateway has no price list loaded. */
+  priced?: boolean
+}
+export interface ActiveProvider { provider: string; label: string; models: ActiveModel[] }
+export interface ActiveProvidersResponse { capabilities: Partial<Record<ActiveCapability, ActiveProvider[]>> }
+
+// ── WebSocket sessions (GET /v1/ws/live, /v1/ws/chat) ──
+export interface LiveTool { name: string; description?: string; parameters?: Record<string, unknown> }
+export type LiveSensitivity = 'high' | 'low'
+export interface LiveStart {
+  type: 'start'
+  /** The system prompt. */
+  instructions?: string
+  tools?: LiveTool[]
+  voice?: string
+  /** hi, ta, te, kn, ml, mr, gu, bn or en-IN; hi-IN is sent as hi. */
+  language?: string
+  /** Input PCM rate, default 16000. */
+  inputRate?: number
+  /** Input and output transcripts, default true. */
+  transcribe?: boolean
+  /** Hard session limit, at most AI_LIVE_MAX_SECONDS. */
+  maxSeconds?: number
+  vad?: { silenceMs?: number; prefixMs?: number; startSensitivity?: LiveSensitivity; endSensitivity?: LiveSensitivity; disabled?: boolean }
+  thinking?: 'minimal' | 'low' | 'medium' | 'high'
+}
+export type LiveClientMessage =
+  | LiveStart
+  | { type: 'text'; text: string }
+  | { type: 'tool_result'; id: string; name: string; result: unknown; scheduling?: 'INTERRUPT' | 'WHEN_IDLE' | 'SILENT' }
+  | { type: 'audio_end' }
+  | { type: 'close' }
+
+export interface LiveUsageUnit { capability: 'text' | 'audio'; type: 'token_1k_in' | 'token_1k_out' | 'audio_minute'; qty: number; model?: string }
+export interface LiveUsage {
+  provider: string
+  model: string
+  tokens: { textIn: number; audioIn: number; cachedIn: number; textOut: number; audioOut: number; thoughts: number }
+  audioSeconds: { in: number; out: number }
+  units: LiveUsageUnit[]
+  /** The platform's cost (INR) from the gateway's price table. */
+  costInr: number
+}
+export type LiveServerEvent =
+  | { type: 'ready'; sessionId: string; provider: string; model: string; inputRate: number; outputRate: number; maxSeconds: number; idleSeconds: number }
+  | { type: 'transcript'; role: 'user' | 'assistant'; text: string }
+  | { type: 'tool_call'; calls: { id: string; name: string; args: Record<string, unknown> }[] }
+  | { type: 'tool_cancel'; ids: string[] }
+  | { type: 'interrupted' }
+  | { type: 'turn_complete' }
+  | { type: 'usage'; usage: LiveUsage }
+  | { type: 'resumed' }
+  | { type: 'error'; code: string; message: string }
+  | { type: 'closed'; code: number; reason: string; usage: LiveUsage }
+
+export type ChatWsClientMessage =
+  | { type: 'chat'; id: string; request: AiChatRequest }
+  | { type: 'cancel'; id: string }
+  | { type: 'close' }
+export interface ChatWsUsage { promptTokens: number; completionTokens: number; costInr: number; requests: number }
+export type ChatWsServerEvent =
+  | { type: 'text'; id: string; text: string }
+  | { type: 'tool_call'; id: string; name: string }
+  | { type: 'done'; id: string; response: AiChatResponse }
+  | { type: 'error'; id?: string; error: string; status: number; code?: string }
+  | { type: 'closed'; code: number; reason: string; usage: ChatWsUsage }
+
+/** WebSocket close codes the gateway uses (1000/1001/1009/1011 are the standard ones). */
+export const WS_CLOSE = {
+  normal: 1000, goingAway: 1001, tooBig: 1009, internal: 1011,
+  badRequest: 4400, budgetExhausted: 4402, timeout: 4408, providerInactive: 4409, rateLimited: 4429,
+  upstreamError: 4502, slowConsumer: 4503, sessionTimeLimit: 4504,
+} as const

@@ -12,6 +12,7 @@ import { bp } from '@/lib/shared/business-path'
 import { humanizeLabel } from '@/lib/shared/format'
 import { documentHostForHost, type DocumentApp } from '@/lib/tenancy/forms-host'
 import { QuotesListSkeleton, QuoteCardsSkeleton } from './QuotesSkeletons'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -80,19 +81,26 @@ export default function BusinessQuotesClient() {
 
   useEffect(() => {
     if (!user?.isBusiness) return
+    // A fast page change never shows an older page's answer.
+    let live = true
     setLoading(true)
     fetch(`/api/business/rfqs?page=${page}`, { credentials: 'include' })
       .then(r => r.json())
       .then(d => {
+        if (!live) return
         setRfqs(d.rfqs || [])
         setTotal(d.total || 0)
         setLoading(false)
         setInitialLoading(false)
       })
       .catch(() => {
+        if (!live) return
         setLoading(false)
         setInitialLoading(false)
       })
+    return () => {
+      live = false
+    }
   }, [user, page])
 
   if (isLoading || initialLoading) return <QuotesListSkeleton />
@@ -122,7 +130,7 @@ export default function BusinessQuotesClient() {
           </div>
         )}
 
-        <div>
+        <ListBusy nav={false} busy={loading} dim={false}>
           {rfqs.length === 0 && !loading ? (
             <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
               <svg
@@ -380,7 +388,7 @@ export default function BusinessQuotesClient() {
               </div>
             </div>
           )}
-        </div>
+        </ListBusy>
       </div>
     </div>
   )

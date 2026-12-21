@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { getWorkflowTemplate, listWorkflowTemplates, WORKFLOW_TEMPLATES } from '@controller/lib/outreach/workflows/templates'
+import { READY_FLAGS } from '@controller/lib/outreach/flags'
 import { LANGUAGES } from '@controller/lib/outreach/types'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { graphAgentIds, triggerNode } from '@controller/lib/outreach/workflows/graph'
@@ -325,6 +326,14 @@ describe('templates on the generic input model', () => {
     expect(t.file.workflow.settings).toMatchObject({ alertOnFailure: true })
     // After the call, steps read what is known about the lead (what they said beats the run's inputs).
     expect(g.nodes.find(n => n.id === 'site_facts')!.config).toMatchObject({ businessName: '{{lead.business_name}}', whatTheyDo: '{{lead.category}}', city: '{{lead.city}}' })
+  })
+
+  it('every Showcase call asks for the ready-made flags after the outcome and the call-back time', () => {
+    for (const [key, n] of [['showcase-call', 3], ['showcase-callback', 1], ['showcase-short-calls', 2]] as const) {
+      const outs = getWorkflowTemplate(key)!.build(ids).nodes.filter(x => x.type === 'structured_output')
+      expect(outs, key).toHaveLength(n)
+      for (const o of outs) expect((o.config.fields as unknown[]).slice(2), `${key}/${o.id}`).toEqual(READY_FLAGS.map(f => ({ ...f, type: 'string' })))
+    }
   })
 
   it('Showcase on WhatsApp: the same schema without the call-only fields, plus the email its intro goes to', () => {

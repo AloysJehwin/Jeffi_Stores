@@ -17,9 +17,12 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import SubscribeOption, { type PurchaseMode } from '@/components/subscriptions/SubscribeOption'
 import { round2 } from '@/lib/catalog/gst'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
+import { optionDelivery } from '@/lib/shipping/option-delivery'
+import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import UnitLabel from '@/components/shared/UnitLabel'
 import AddonChoices from '@/components/shared/AddonChoices'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
+import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 
 interface VariantImage {
   id: string
@@ -37,6 +40,8 @@ interface SubVariant {
   price_ex_gst: number | null
   stock_status: string
   is_active: boolean
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 interface Variant {
@@ -53,9 +58,10 @@ interface Variant {
   numeric_value?: number | null
   variant_type?: string | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   variant_images?: VariantImage[]
   sub_variants?: SubVariant[]
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 interface ProductUnit {
@@ -95,7 +101,6 @@ interface ProductActionsProps {
   ) => void
   categoryId?: string | null
   productUnits?: ProductUnit[]
-  sellUnitId?: string | null
   extraDeliveryDays?: number
   handlingDays?: number
   /** Minimum order quantity in base pieces (products.moq). */
@@ -144,7 +149,6 @@ export default function ProductActions({
   onUnitChange,
   categoryId,
   productUnits: productUnitsProp,
-  sellUnitId,
   extraDeliveryDays = 0,
   handlingDays = 2,
   moq = null,
@@ -164,6 +168,8 @@ export default function ProductActions({
   const { user } = useAuth()
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const [edd, setEdd] = useState<string | null>(null)
+  // Product days plus the picked option's, set once the selection is known below (effects run after render).
+  const eddDaysRef = useRef(extraDeliveryDays)
   const [addresses, setAddresses] = useState<any[]>([])
   const [selectedPin, setSelectedPin] = useState<string | null>(null)
   const [showAddressPicker, setShowAddressPicker] = useState(false)
@@ -172,7 +178,7 @@ export default function ProductActions({
   const addrBtnB = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!user) {
-      resolveEdd(false, handlingDays, extraDeliveryDays, 'business').then(v => {
+      resolveEdd(false, handlingDays, eddDaysRef.current, 'business').then(v => {
         if (v) setEdd(v)
       })
       return
@@ -184,7 +190,7 @@ export default function ProductActions({
         setAddresses(list)
         const pin = list.find((a: any) => a.is_default)?.postal_code ?? list[0]?.postal_code ?? null
         setSelectedPin(pin)
-        return resolveEdd(true, handlingDays, extraDeliveryDays, 'business')
+        return resolveEdd(true, handlingDays, eddDaysRef.current, 'business')
       })
       .then(v => {
         if (v) setEdd(v)
@@ -195,7 +201,7 @@ export default function ProductActions({
     setSelectedPin(pin)
     setShowAddressPicker(false)
     fetch(
-      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${extraDeliveryDays > 0 ? '&extraDays=' + extraDeliveryDays : ''}`
+      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
     )
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -315,6 +321,18 @@ export default function ProductActions({
   }, [selectedVariantId, selectedSubVariantId])
 
   const selectedSubVariant = selectedVariant?.sub_variants?.find(sv => sv.id === selectedSubVariantId) ?? null
+  const optionExtra = optionDelivery(selectedVariant, selectedSubVariant)
+  eddDaysRef.current = extraDeliveryDays + optionExtra.extraDays
+  const optionDaysInit = useRef(true)
+  useEffect(() => {
+    if (optionDaysInit.current) {
+      optionDaysInit.current = false
+      return
+    }
+    if (selectedPin) pickAddress(selectedPin)
+    else resolveEdd(!!user, handlingDays, eddDaysRef.current, 'business').then(v => v && setEdd(v)).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optionExtra.extraDays])
 
   const businessDiscountPct =
     user?.isBusiness && user.approvalStatus === 'approved' && categoryId
@@ -370,35 +388,9 @@ export default function ProductActions({
       : null
 
   const units = digital ? [] : (productUnitsProp ?? [])
-  const variantSellUnitId = variants.find(v => v.id === selectedVariantId)?.sell_unit_id ?? null
-  const sellUnit = (() => {
-    // 1. Variant's explicit sell_unit_id pointer
-    if (variantSellUnitId) {
-      const u = units.find(u => u.id === variantSellUnitId)
-      if (u) return u
-    }
-    // 2. Sub-variant-specific unit row
-    if (selectedSubVariantId) {
-      const u =
-        units.find(u => u.sub_variant_id === selectedSubVariantId && u.is_base) ??
-        units.find(u => u.sub_variant_id === selectedSubVariantId)
-      if (u) return u
-    }
-    // 3. Variant-specific unit row
-    if (selectedVariantId) {
-      const u =
-        units.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null && u.is_base) ??
-        units.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null)
-      if (u) return u
-    }
-    // 4. Product-level sell_unit_id pointer (only when no variant-specific unit exists)
-    if (sellUnitId) {
-      const u = units.find(u => u.id === sellUnitId)
-      if (u) return u
-    }
-    // 5. Product-level unit row fallback
-    return units.find(u => u.variant_id === null && u.sub_variant_id === null && u.is_base) ?? units[0] ?? null
-  })()
+  // The selection's units: the most specific level with units of its own, as a whole set (the server's rule).
+  const unitSet = unitsInForce(units, selectedVariantId, selectedSubVariantId)
+  const sellUnit = unitInForce(units, selectedVariantId, selectedSubVariantId)
   const effectiveUnitKey = sellUnit?.unit ?? 'unit'
   const effectiveUnitLabel = sellUnit?.display_label ?? sellUnit?.unit ?? null
 
@@ -425,12 +417,7 @@ export default function ProductActions({
     })
   }, [addonOffers])
   // baseUnit = the factor-1 unit distinct from the sell unit (e.g. "pc" when selling by "pair")
-  const baseUnit = (() => {
-    const variantUnits = selectedVariantId ? units.filter(u => u.variant_id === selectedVariantId) : []
-    const productLevelUnits = units.filter(u => u.variant_id === null)
-    const pool = variantUnits.length > 0 ? variantUnits : productLevelUnits
-    return pool.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  })()
+  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
   const baseUnitLabel =
     baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
   const showPerBasePrice = unitFactor !== 1
@@ -919,6 +906,7 @@ export default function ProductActions({
                     </Popover>
                   </div>
                 )}
+                {effectiveStock > 0 && <OptionDeliveryNote days={optionExtra.extraDays} charge={optionExtra.extraCharge} className="mt-0.5 space-y-0.5 text-xs text-foreground-secondary" />}
                 {effectiveStock <= 0 && (
                   <div className="flex items-center justify-end gap-2">
                     <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20">
@@ -1175,6 +1163,7 @@ export default function ProductActions({
                     </Popover>
                   </div>
                 )}
+                {effectiveStock > 0 && <OptionDeliveryNote days={optionExtra.extraDays} charge={optionExtra.extraCharge} className="mt-0.5 space-y-0.5 text-xs text-foreground-secondary" />}
                 {effectiveStock <= 0 && (
                   <div className="flex items-center justify-end gap-2">
                     <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20">

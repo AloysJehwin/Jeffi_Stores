@@ -17,7 +17,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
-| admin-service | 216 | 0 |
+| admin-service | 230 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 9 | 52 |
 | document-service | 27 | 0 |
@@ -135,7 +135,6 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `customer_profiles` | `tables/crm.sql` | writes: admin 2 |
 | `customer_tag_definitions` | `tables/crm.sql` | writes: admin 2, controller 1 |
 | `customer_tags` | `tables/crm.sql` | writes: admin 2, controller 2 |
-| `customer_tasks` | `tables/crm.sql` | close call (admin 3, controller 2, storefront 2); crm.sql is mostly admin-service |
 | `delhivery_pickup_requests` | `tables/orders.sql` | writes: admin 6 |
 | `document_addons` | `tables/document-addons.sql` | new 2026-12-13: standalone add-on charges for quotations, invoices and cash sales |
 | `draft_locks` | `tables/editor-sessions.sql` | writes: admin 16 |
@@ -252,6 +251,21 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `support_messages` | `tables/support.sql` | writes: admin 7, controller 2 |
 | `support_sessions` | `tables/support.sql` | writes: admin 6 |
 | `template_variables` | `tables/marketing.sql` | writes: admin 3 |
+| `task_activity` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_attachments` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_comments` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_components` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_links` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_preferences` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_projects` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_records` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_reminders` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_sprints` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_statuses` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_transitions` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_watchers` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `task_worklogs` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
+| `tasks` | `tables/tasks.sql` | new (task tracker; `tasks` replaced `customer_tasks` and `team_tasks` on 2026-12-21) |
 | `upi_bank_observations` | `tables/payments.sql` | writes: admin 3 |
 | `upi_payment_intents` | `tables/payments.sql` | writes: admin 12 |
 | `upload_sessions` | `tables/logs.sql` | writes: admin 3 |

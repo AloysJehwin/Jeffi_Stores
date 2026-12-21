@@ -334,6 +334,46 @@
         }
       }
     },
+    "phoneCall": {
+      "fields": {
+        "voiceEngine": {
+          "label": "वॉइस इंजन",
+          "help": "Gemini Live एक ही मॉडल में सुनता और बोलता है, इसलिए कॉल के नीचे जुड़े स्पीच-टू-टेक्स्ट और टेक्स्ट-टू-स्पीच इस्तेमाल नहीं होते। प्रॉम्प्ट, टूल और आउटपुट वही रहते हैं।",
+          "options": {
+            "pipeline": "स्पीच पाइपलाइन (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (स्पीच से स्पीच)"
+          }
+        },
+        "liveModel": {
+          "label": "Live मॉडल",
+          "help": "AI गेटवे के सक्रिय प्रोवाइडरों से। खाली: डिफ़ॉल्ट मॉडल।"
+        },
+        "liveVoice": {
+          "label": "Live आवाज़",
+          "help": "Gemini की किसी आवाज़ का नाम, जैसे Kore। खाली: मॉडल की डिफ़ॉल्ट आवाज़।"
+        }
+      }
+    },
+    "callFlow": {
+      "fields": {
+        "voiceEngine": {
+          "label": "वॉइस इंजन",
+          "help": "Gemini Live एक ही मॉडल में सुनता और बोलता है, इसलिए कॉल के नीचे जुड़े स्पीच-टू-टेक्स्ट और टेक्स्ट-टू-स्पीच इस्तेमाल नहीं होते। प्रॉम्प्ट, टूल और आउटपुट वही रहते हैं।",
+          "options": {
+            "pipeline": "स्पीच पाइपलाइन (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (स्पीच से स्पीच)"
+          }
+        },
+        "liveModel": {
+          "label": "Live मॉडल",
+          "help": "AI गेटवे के सक्रिय प्रोवाइडरों से। खाली: डिफ़ॉल्ट मॉडल।"
+        },
+        "liveVoice": {
+          "label": "Live आवाज़",
+          "help": "Gemini की किसी आवाज़ का नाम, जैसे Kore। खाली: मॉडल की डिफ़ॉल्ट आवाज़।"
+        }
+      }
+    },
     "waitReply": {
       "label": "WhatsApp जवाब का इंतज़ार",
       "description": "संपर्क के WhatsApp पर जवाब देने या समय खत्म होने तक रन को रोके रखता है।",
@@ -2568,6 +2608,35 @@
           "label": "समय सीमा (सेकंड)"
         }
       }
+    },
+    "contacts": {
+      "fields": {
+        "teamChat": {
+          "label": "टीम WhatsApp चैट खोलें",
+          "help": "नीचे चुनी गई टीम के लिए Support → टीम WhatsApp में उनकी चैट खोलता है। उन्हें कुछ नहीं भेजा जाता। इसके लिए प्रोवाइडर → नंबर में टीम WhatsApp नंबर जुड़ा होना चाहिए; नंबर न होने पर भी लीड सौंप दी जाती है और आउटपुट में no_team_number आता है।"
+        },
+        "teamRole": {
+          "label": "टीम",
+          "help": "जिस टीम को चैट सौंपी जाती है। खाली: किसी को नहीं, या सदस्य की अपनी टीम।",
+          "options": {
+            "administrator": "एडमिनिस्ट्रेटर",
+            "manager": "मैनेजर",
+            "developer": "डेवलपर",
+            "finance": "फ़ाइनेंस",
+            "support": "सपोर्ट",
+            "viewer": "व्यूअर"
+          }
+        },
+        "teamMember": {
+          "label": "सदस्य",
+          "help": "वैकल्पिक: उस टीम का कोई एक व्यक्ति।"
+        }
+      },
+      "outputs": {
+        "teamChat": "“टीम WhatsApp चैट खोलें” के साथ: टीम के लिए खुली चैट, उसका id और url।",
+        "teamChatError": "चैट क्यों नहीं खुली: no_team_number (प्रोवाइडर → नंबर में एक नंबर जोड़ें), no_phone या team_chat_failed।",
+        "teamChatHint": "no_team_number होने पर: नंबर कहाँ जोड़ना है (/providers/numbers#team)।"
+      }
     }
   },
   "nodeFields": {
@@ -2857,7 +2926,8 @@
       "output": "{node}: आउटपुट",
       "runValue": "रन वैल्यू",
       "runId": "रन ID",
-      "lead": "लीड: {field}"
+      "lead": "लीड: {field}",
+      "leadFlag": "लीड फ़्लैग: {flag}"
     },
     "storeEvent": "स्टोर: {event}",
     "platformEvent": "प्लेटफ़ॉर्म: {event}",
@@ -3437,6 +3507,8 @@
     "templateOrExpression": "{template} या {expression}",
     "removeRow": "पंक्ति हटाएँ",
     "addRow": "पंक्ति जोड़ें",
+    "readyFlags": "तैयार फ़्लैग",
+    "addFlag": "फ़्लैग {flag} जोड़ें",
     "fillFromInputs": "इनपुट से भरें",
     "picker": "{label} पिकर",
     "dateOrTemplate": "{date} या {template}",
@@ -4047,7 +4119,8 @@
       "timeout": "कॉल से समय पर कोई नतीजा नहीं आया।",
       "rateLimited": "वर्कफ़्लो की प्रति घंटा रन की सीमा पूरी हो गई है।",
       "held": "नोड से पहले की एक जाँच ने उसे रोक रखा है।",
-      "other": "कारण: {reason}"
+      "other": "कारण: {reason}",
+      "takenOver": "टीम के एक सदस्य ने Support › Team WhatsApp में यह लीड संभाल लिया है। उन तक पहुँचने वाले चरण लीड वापस सौंपे जाने तक रुके रहेंगे।"
     },
     "holder": {
       "agentRun": "पहले की एक AI बातचीत ({what}) ने रोका है, {since} से खुली है।",

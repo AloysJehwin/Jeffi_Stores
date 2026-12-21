@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useListNav } from '@/components/admin/kit/list-busy'
 import { SPEND_CATEGORIES } from '@controller/lib/overviews/tenant-spend-types'
 import { categoryText } from './palette'
 
@@ -13,7 +14,7 @@ const STATUSES = ['active', 'provisioning', 'suspended', 'terminated'] as const
 // i18n-keys: controller.console.tenants.status.*
 export default function SpendFilters() {
   const t = useTranslations('controller.console')
-  const router = useRouter()
+  const router = useListNav()
   const pathname = usePathname()
   const params = useSearchParams()
   const [q, setQ] = useState(params.get('q') || '')

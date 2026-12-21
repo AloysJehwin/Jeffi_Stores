@@ -161,7 +161,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
             <p className="text-sm text-foreground-secondary mt-1 max-md:hidden">{scenario.description}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-          <ShareMenu title={scenario.name} />
+          <ShareMenu title={scenario.name} task />
           <RequireWrite scope="campaigns:write">
             <Link
               href={ap(`/admin/campaigns/new?scenario=${scenario.kind}`)}

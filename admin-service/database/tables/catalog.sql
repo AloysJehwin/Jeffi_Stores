@@ -390,6 +390,9 @@ CREATE TABLE public.product_sub_variants (
     gtin_source character varying(16),
     gtin_confidence character varying(16),
     gtin_updated_at timestamp with time zone,
+    -- Added to the product's delivery time and charged once per order line; NULL falls back to the variant.
+    extra_delivery_days integer,
+    extra_delivery_charge numeric(10,2),
     CONSTRAINT product_sub_variants_stock_status_check CHECK (((stock_status)::text = ANY ((ARRAY['In Stock'::character varying, 'Low Stock'::character varying, 'Out of Stock'::character varying])::text[])))
 );
 
@@ -484,6 +487,9 @@ CREATE TABLE public.product_variants (
     stock_status character varying(20) DEFAULT 'In Stock'::character varying NOT NULL,
     subscription_price numeric(12,2),
     subscription_prices jsonb DEFAULT '{}'::jsonb NOT NULL,
+    -- Added to the product's delivery time and charged once per order line; NULL = none.
+    extra_delivery_days integer,
+    extra_delivery_charge numeric(10,2),
     CONSTRAINT product_variants_stock_status_check CHECK (((stock_status)::text = ANY ((ARRAY['In Stock'::character varying, 'Low Stock'::character varying, 'Out of Stock'::character varying])::text[])))
 );
 
@@ -614,6 +620,10 @@ CREATE TABLE public.products (
     meta_description character varying(320),
     meta_keywords text[],
     is_searchable boolean DEFAULT true NOT NULL,
+    -- Ribbon on the product's photos and cards: auto (the sale/offer label), custom (ribbon_text in ribbon_tone) or none.
+    ribbon_mode character varying(8) DEFAULT 'auto'::character varying NOT NULL,
+    ribbon_text character varying(24),
+    ribbon_tone character varying(12),
     -- Tax & Finance
     tax_class character varying(30) DEFAULT 'standard'::character varying NOT NULL,
     inclusive_tax boolean DEFAULT false NOT NULL,
@@ -823,7 +833,7 @@ CREATE TABLE public.bulk_image_jobs (
 
 
 -- Drop stale non-partial unique constraint superseded by partial indexes
--- uniq_product_units_product_unit + uniq_product_units_variant_unit
+-- uniq_product_units_product_unit + uniq_product_units_variant_own_unit
 ALTER TABLE product_units DROP CONSTRAINT IF EXISTS product_units_product_id_unit_key;
 
 

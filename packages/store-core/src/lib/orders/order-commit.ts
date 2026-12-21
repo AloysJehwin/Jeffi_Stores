@@ -7,6 +7,8 @@ import { createDraftInvoice } from '@/lib/documents/invoice'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import type { DraftBuyNowItem, DraftCartItem, DraftDelivery } from '@/lib/orders/order-draft'
 import { recordDeliverySpeed } from '@/lib/shipping/delivery-speed'
+import { lineExtraDays } from '@/lib/shipping/option-delivery'
+import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { newOrderNumber } from '@/lib/orders/order-number'
@@ -17,6 +19,7 @@ import { attachMetaClickIds, attachOrderAttribution } from '@/lib/orders/attribu
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import type { Attribution } from '@/lib/shared/attribution'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons, type ResolvedAddon } from '@/lib/catalog/product-addons'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 export interface CartLine {
   product_id: string
@@ -276,21 +279,10 @@ export async function resolveBuyNowItem(input: {
   if (buyMode && buyMode !== 'unit') {
     const effectiveVariantId = input.variantId || null
     const effectiveSubVariantId = input.subVariantId || null
-    // Prefer sub-variant-level unit, then variant-level, then product-level
+    // The unit within the set in force for this line (the most specific level with units of its own).
     const unitRow = await queryOne<{ factor: string | number }>(
-      `SELECT factor FROM product_units
-       WHERE product_id = $1 AND unit = $2
-         AND (
-           ($4::uuid IS NOT NULL AND sub_variant_id = $4::uuid)
-           OR (sub_variant_id IS NULL AND variant_id = $3 AND NOT EXISTS (
-             SELECT 1 FROM product_units pu2 WHERE pu2.product_id = $1 AND pu2.unit = $2 AND pu2.sub_variant_id = $4::uuid
-           ))
-           OR (sub_variant_id IS NULL AND variant_id IS NULL AND NOT EXISTS (
-             SELECT 1 FROM product_units pu2 WHERE pu2.product_id = $1 AND pu2.unit = $2
-               AND (pu2.sub_variant_id = $4::uuid OR pu2.variant_id = $3)
-           ))
-         )
-       ORDER BY sub_variant_id NULLS LAST, variant_id NULLS LAST
+      `SELECT pu.factor FROM product_units pu
+       WHERE ${unitScopeSql('pu', '$1', '$3', '$4')} AND pu.unit = $2
        LIMIT 1`,
       [input.productId, buyMode, effectiveVariantId, effectiveSubVariantId]
     )
@@ -593,10 +585,15 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
 
     const pin = String(address.postal_code ?? '')
     const physicalLines = input.mode === 'cart' ? input.cartItems.filter(i => !digitalIds.has(i.product_id)) : []
+    const options = await loadOptionDelivery(
+      input.mode === 'cart'
+        ? physicalLines.map(i => ({ variantId: i.variant_id, subVariantId: i.sub_variant_id }))
+        : [{ variantId: input.item.variantId, subVariantId: input.item.subVariantId }]
+    )
     const maxExtraDays =
       input.mode === 'cart'
-        ? Math.max(0, ...physicalLines.map(i => Number(i.products.extra_delivery_days ?? 0)))
-        : Number(input.product.extra_delivery_days ?? 0)
+        ? Math.max(0, ...physicalLines.map((i, k) => lineExtraDays(i.products.extra_delivery_days, options[k])))
+        : lineExtraDays(input.product.extra_delivery_days, options[0])
     const maxHandlingDays =
       input.mode === 'cart'
         ? Math.max(0, ...physicalLines.map(i => Number(i.products.handling_days ?? 0)))

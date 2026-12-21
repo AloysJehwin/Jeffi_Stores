@@ -537,7 +537,6 @@
     },
     "contact": {
       "email": "Email",
-      "phone": "Phone",
       "address": "Address",
       "openingHours": "Opening hours"
     },
@@ -1601,7 +1600,6 @@
     "returnsPlaceholder": "Your own return and refund policy shows here, written from your store settings when your store is set up. You can change any of it later.",
     "lastUpdated": "Last updated {date}",
     "downloadPdf": "Download PDF",
-    "yourPhone": "Your phone number",
     "chatGreeting": "Hi! How can we help you today?",
     "typeMessage": "Type your message…"
   },

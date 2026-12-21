@@ -32,8 +32,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       cuser.first_name AS created_by_first_name, cuser.last_name AS created_by_last_name,
       COALESCE(NULLIF(TRIM(auser.first_name || ' ' || auser.last_name), ''), auser.email) AS assigned_to_username,
       auser.first_name AS assigned_to_first_name, auser.last_name AS assigned_to_last_name,
-      ct.assigned_to
-    FROM customer_tasks ct
+      ct.assigned_to, ct.type, p.key || '-' || ct.number AS key
+    FROM tasks ct
+    LEFT JOIN task_projects p ON p.id = ct.project_id
     LEFT JOIN admins ca ON ct.created_by = ca.id
     LEFT JOIN users cuser ON ca.user_id = cuser.id
     LEFT JOIN admins aa ON ct.assigned_to = aa.id
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const finalPriority = validPriorities.includes(priority) ? priority : 'medium'
 
   const result = await query<{ id: string }>(
-    `INSERT INTO customer_tasks (user_id, created_by, assigned_to, title, description, due_date, priority)
+    `INSERT INTO tasks (user_id, created_by, assigned_to, title, description, due_date, priority)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id`,
     [

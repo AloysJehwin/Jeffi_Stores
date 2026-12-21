@@ -1,5 +1,7 @@
+import { flagFields, flagValues, READY_FLAGS, type Flags } from '../flags'
 import { normalizePhone } from '../phone'
 import { nodeSpec } from './node-manifest'
+import { outputFields } from './node-manifest/attach'
 import { specNeedsContact } from './node-manifest/types'
 import { eventInputs } from './trigger-inputs'
 import type { WorkflowGraph, WorkflowNode } from './types'
@@ -142,10 +144,15 @@ export const LEAD_KEYS = ['business_name', 'owner_name', 'what_they_do', 'catego
 export const isLeadWorkflow = (graph: WorkflowGraph): boolean =>
   !!subjectInput(graph) || workflowInputs(graph).some(i => (LEAD_KEYS as readonly string[]).includes(i.name))
 
+/** {{lead.flags.*}} names the editor offers: the ready-made flags, then the ones this graph's Structured Outputs declare. */
+export const leadFlagNames = (graph: WorkflowGraph): string[] => [
+  ...new Set([...READY_FLAGS, ...graph.nodes.filter(n => n.type === 'structured_output').flatMap(n => flagFields(outputFields(n.config?.fields)))].map(f => f.name)),
+]
+
 /** The editor's stand-in for {{lead.*}}: the row's own values (a correction on the call is only known at run time). */
-export function leadSample(row: Record<string, unknown>): Record<string, string> {
+export function leadSample(row: Record<string, unknown>): Record<string, string | Flags> {
   const val = (k: string) => (typeof row[k] === 'string' || typeof row[k] === 'number' ? String(row[k]).trim() : '')
-  return Object.fromEntries(LEAD_KEYS.map(k => [k, val(k) || (k === 'what_they_do' ? val('category') : '')]))
+  return { ...Object.fromEntries(LEAD_KEYS.map(k => [k, val(k) || (k === 'what_they_do' ? val('category') : '')])), flags: flagValues(row.flags) }
 }
 
 export const humanize = (name: string): string => {

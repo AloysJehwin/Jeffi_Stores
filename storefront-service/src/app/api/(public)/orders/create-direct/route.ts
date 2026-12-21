@@ -10,6 +10,8 @@ import { recordImplicitSignal } from '@/lib/shared/ai-feedback'
 import { resolveBuyNowItem, quoteShipping, validateCouponForUser, loadAddress } from '@/lib/orders/order-commit'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
+import { lineExtraDays } from '@/lib/shipping/option-delivery'
+import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
@@ -296,11 +298,12 @@ async function post(request: NextRequest) {
     const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
 
     const _eddPin = String(destinationPin || '')
+    const [_option] = await loadOptionDelivery([{ variantId: resolved.item.variantId, subVariantId: resolved.item.subVariantId }])
     const _edd = await resolveCheckoutEdd({
       pin: _eddPin,
       store: await getBusinessValues(),
       handlingDays: Number(product.handling_days ?? 0),
-      extraDays: Number(product.extra_delivery_days ?? 0),
+      extraDays: lineExtraDays(product.extra_delivery_days, _option),
     })
 
     const attribution = attributionFromRequest(request)

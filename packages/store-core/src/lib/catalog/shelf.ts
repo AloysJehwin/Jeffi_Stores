@@ -1,6 +1,7 @@
 import { query, queryMany, queryOne, getClient } from '@/lib/shared/db'
 import { recomputeStockStatusForProduct } from '@/lib/orders/inventory'
 import { codeLockedSql } from '@/lib/warehouses/open-shelf'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 // Warehouses are written only through lib/warehouses/warehouses, which keeps each one's open shelf in step.
 export interface Warehouse {
@@ -233,7 +234,10 @@ export async function getStockAtLocation(locationId: string): Promise<ShelfStock
      JOIN products p ON p.id = ss.product_id
      LEFT JOIN product_variants pv ON pv.id = ss.variant_id
      LEFT JOIN product_sub_variants ps ON ps.id = ss.sub_variant_id
-     LEFT JOIN product_units pu ON pu.id = COALESCE(pv.sell_unit_id, p.sell_unit_id)
+     LEFT JOIN LATERAL (
+       SELECT u.* FROM product_units u
+        WHERE ${unitScopeSql('u', 'ss.product_id', 'ss.variant_id', 'ss.sub_variant_id')}
+        ORDER BY ${unitDefaultOrderSql('u')} LIMIT 1) pu ON TRUE
      WHERE ss.location_id = $1
      ORDER BY p.name, variant_name NULLS FIRST`,
     [locationId]

@@ -4,6 +4,8 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Maximize2 } from 'lucide-react'
 import { TextArea, TextInput } from '@/components/admin/kit/form'
 import IconButton from '@/components/ui/IconButton'
+import AIEnrichButton from '@/components/admin/AIEnrichButton'
+import { WORKFLOW_AI_ENDPOINT, type FieldAi } from '../ndv/field-ai'
 import { useItemsCtx } from './context'
 import { exprText, hasField, insertToken, isExpression, readDrop, tokenFor } from './drag'
 import ExprEditor from './ExprEditor'
@@ -18,7 +20,7 @@ const TAB = 'h-5 px-1.5 text-[10px] font-medium'
  * JavaScript). The Fixed | Expression switch shows on hover; an expression has a live Result under it and can open a bigger editor.
  * A field dragged from the input panel turns the parameter into an expression.
  */
-export default function ItemsExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint }: {
+export default function ItemsExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint, ai }: {
   label: string
   value: unknown
   onChange: (v: unknown) => void
@@ -31,6 +33,8 @@ export default function ItemsExpressionInput({ label, value, onChange, disabled,
   /** Accepted for ExpressionInput's callers; the items mode has its own picker (drag, click, editor). */
   paths?: { label: string; path: string }[]
   model?: unknown
+  /** Fixed text only: an expression is code. */
+  ai?: FieldAi
 }) {
   const ctx = useItemsCtx()
   const isExpr = isExpression(value)
@@ -86,6 +90,10 @@ export default function ItemsExpressionInput({ label, value, onChange, disabled,
         </div>
       ) : children ? (
         <div onFocusCapture={claim}>{children}</div>
+      ) : multiline && ai && !disabled ? (
+        <AIEnrichButton fieldLabel={ai.fieldLabel} value={text} onChange={onChange} scope="settings:write" endpoint={WORKFLOW_AI_ENDPOINT} context={ai.context} multiline write>
+          <TextArea rows={4} aria-label={label} className="pr-8" value={text} placeholder={placeholder} onFocus={claim} onChange={e => onChange(e.target.value)} />
+        </AIEnrichButton>
       ) : multiline ? (
         <TextArea rows={4} aria-label={label} disabled={disabled} value={text} placeholder={placeholder} onFocus={claim} onChange={e => onChange(e.target.value)} />
       ) : (

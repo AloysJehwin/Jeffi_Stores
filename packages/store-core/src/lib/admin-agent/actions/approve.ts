@@ -8,7 +8,7 @@ export type DecidedVia = 'web' | 'whatsapp'
 
 export type ApproveOutcome =
   | { ok: true; status: 'executed'; result: any }
-  | { ok: false; status: 'failed' | 'refused'; error: string; code: number }
+  | { ok: false; status: 'failed' | 'refused'; error: string; code: number; result?: any }
 
 // The conditional UPDATE is the claim: a retried request or a second YES can't run an action twice.
 async function claim(id: string, actor: AgentActor, to: 'approved' | 'rejected', via: DecidedVia) {
@@ -52,7 +52,7 @@ export async function approveAgentAction(
     `UPDATE admin_agent_actions SET status = $1, executed_at = NOW(), result = $2::jsonb, error = $3 WHERE id = $4::uuid`,
     [error ? 'failed' : 'executed', JSON.stringify(result || {}), error, id]
   )
-  return error ? { ok: false, status: 'failed', error, code: 500 } : { ok: true, status: 'executed', result }
+  return error ? { ok: false, status: 'failed', error, code: 500, result } : { ok: true, status: 'executed', result }
 }
 
 export async function rejectAgentAction(id: string, actor: AgentActor, via: DecidedVia) {

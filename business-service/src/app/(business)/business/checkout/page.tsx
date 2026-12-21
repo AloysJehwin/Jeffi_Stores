@@ -12,7 +12,6 @@ import { useEffect, useState, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
-import CopySku from '@/components/ui/CopySku'
 import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
@@ -20,6 +19,8 @@ import { CheckoutSkeleton } from '@/components/visitor/skeletons/commerce'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
+import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/DeliverySpeed'
+import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }
 
@@ -123,6 +124,8 @@ function CheckoutPage() {
     brandName: string | null
     imageUrl: string | null
     addons?: ResolvedAddon[]
+    optionExtraDays?: number
+    optionExtraCharge?: number
   } | null>(null)
 
   const [buyNowBusinessDiscount, setBuyNowBusinessDiscount] = useState(0)
@@ -277,6 +280,8 @@ function CheckoutPage() {
             brandName: d.brandName || null,
             imageUrl: null,
             addons: Array.isArray(d.addons) ? d.addons : [],
+            optionExtraDays: Number(d.optionExtraDays ?? 0) || 0,
+            optionExtraCharge: Number(d.optionExtraCharge ?? 0) || 0,
           })
           const imageUrl = `/api/products/${d.productId}/primary-image${d.variantId ? `?variantId=${d.variantId}` : ''}`
           fetch(imageUrl)
@@ -386,10 +391,10 @@ function CheckoutPage() {
       ? buyNowItem!.price * buyNowItem!.qty
       : Math.max(0, getCartTotal() - digitalLinesSubtotal(cartItems as any[], gstEnabled))
     const items = isBuyNow
-      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, quantity: buyNowItem!.qty }]
+      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty }]
       : cartItems
           .filter((i: any) => !isDigitalLine(i))
-          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, quantity: Number(i.quantity) }))
+          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity) }))
     if (items.length === 0) return
     fetch('/api/shipping/rate', {
       method: 'POST',
@@ -908,12 +913,6 @@ function CheckoutPage() {
                               {buyNowItem.brandName}
                             </span>
                           )}
-                          {buyNowItem.sku && (
-                            <span className="text-[10px] text-foreground-muted font-mono">
-                              SKU: {buyNowItem.sku}
-                              <CopySku sku={buyNowItem.sku} className="ml-1" />
-                            </span>
-                          )}
                         </div>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {buyNowItem.variantName && (
@@ -927,6 +926,7 @@ function CheckoutPage() {
                             </span>
                           )}
                         </div>
+                        <LineDeliveryNote days={buyNowItem.optionExtraDays} charge={buyNowItem.optionExtraCharge} />
                         <AddonLineList addons={buyNowItem.addons} />
                         {(() => {
                           const isBuyNowFractional =
@@ -1036,7 +1036,6 @@ function CheckoutPage() {
                       const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
                       const showMrp = mrp !== null && Number(mrp) > Number(price)
                       const discountPct = showMrp ? mrpDiscountPct(Number(mrp), Number(price)) : 0
-                      const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
                       const unitLabel =
                         item.cart_item_unit?.display_label ?? item.cart_item_unit?.unit ?? item.buy_unit ?? null
                       const showUnitLabel = !!item.buy_unit && item.buy_unit !== 'unit'
@@ -1076,12 +1075,6 @@ function CheckoutPage() {
                                   {item.products.brand_name}
                                 </span>
                               )}
-                              {sku && (
-                                <span className="text-[10px] text-foreground-muted font-mono">
-                                  SKU: {sku}
-                                  <CopySku sku={sku} className="ml-1" />
-                                </span>
-                              )}
                             </div>
                             <div className="flex flex-wrap gap-1 mt-1">
                               {item.variant && (
@@ -1095,6 +1088,7 @@ function CheckoutPage() {
                                 </span>
                               )}
                             </div>
+                            <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                             <AddonLineList addons={item.addons} />
                             <p className="text-sm text-foreground-secondary mt-1">
                               ₹{price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1401,6 +1395,20 @@ function CheckoutPage() {
                       </span>
                     </div>
                   )}
+                  {!!shippingCharge && (
+                    <OptionChargeNote
+                      className="-mt-2 text-xs text-foreground-muted"
+                      amount={
+                        isBuyNow
+                          ? buyNowItem?.optionExtraCharge
+                          : orderOptionCharge(
+                              cartItems
+                                .filter((i: any) => !isDigitalLine(i))
+                                .map(i => ({ variantId: i.variant_id, subVariantId: i.sub_variant_id, option: { extraDays: 0, extraCharge: Number(i.option_extra_charge ?? 0) } }))
+                            )
+                      }
+                    />
+                  )}
                   <div className="border-t border-border-default pt-3">
                     <div className="flex justify-between text-lg font-bold text-foreground">
                       <span>{t('summary.total')}</span>
@@ -1416,20 +1424,6 @@ function CheckoutPage() {
                 <div className="border-t border-border-default pt-6 mb-6">
                   <h3 className="font-semibold text-foreground mb-4">{t('summary.contact')}</h3>
                   <div className="space-y-3 text-sm">
-                    <a
-                      href={`tel:${storeIdentity.phone}`}
-                      className="flex items-center gap-3 text-foreground-secondary hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
-                    >
-                      <svg className="w-5 h-5 text-accent-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                        />
-                      </svg>
-                      {storeIdentity.phone}
-                    </a>
                     <a
                       href={`mailto:${storeIdentity.email}`}
                       className="flex items-center gap-3 text-foreground-secondary hover:text-accent-600 dark:hover:text-accent-400 transition-colors"

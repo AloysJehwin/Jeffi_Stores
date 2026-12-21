@@ -56,16 +56,6 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
             <h2 className="font-bold text-foreground text-sm">{t('contactUs')}</h2>
 
             <div>
-              <p className="text-xs text-foreground-muted mb-1">{t('phone')}</p>
-              <a
-                href={`tel:${storeIdentity.phone}`}
-                className="text-sm font-medium text-foreground hover:text-accent-500 block transition-colors"
-              >
-                {storeIdentity.phone}
-              </a>
-            </div>
-
-            <div>
               <p className="text-xs text-foreground-muted mb-1">{t('email')}</p>
               <a
                 href={`mailto:${storeIdentity.email}`}

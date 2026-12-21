@@ -167,12 +167,30 @@ describe('UnitsManager', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Nope', 'error'))
   })
 
-  it('resets the base unit with DELETE', async () => {
+  it('resets a variant to its inherited set with a DELETE on the scope', async () => {
     showConfirm.mockResolvedValue(true)
-    render(<UnitsManager productId="p1" />)
+    render(<UnitsManager productId="p1" variantId="v1" />)
     fireEvent.click(await screen.findByText('Reset base'))
     await waitFor(() => expect(calls('DELETE')).toHaveLength(1))
-    expect(calls('DELETE')[0][0]).toBe('/api/admin/products/p1/units/u1')
+    expect(calls('DELETE')[0][0]).toBe('/api/admin/products/p1/variants/v1/units')
+  })
+
+  it('resets a draft sub-variant with { reset: true }', async () => {
+    showConfirm.mockResolvedValue(true)
+    render(<UnitsManager productId="p1" variantId="v1" subVariantId="s1" isDraft draftId="d1" />)
+    fireEvent.click(await screen.findByText('Reset base'))
+    await waitFor(() => expect(calls('DELETE')).toHaveLength(1))
+    expect(calls('DELETE')[0][0]).toBe('/api/admin/products/p1/draft/units?sub_variant_id=s1&variant_id=v1&draft=d1')
+    expect(JSON.parse(calls('DELETE')[0][1].body)).toEqual({ reset: true })
+  })
+
+  it('overrides an inherited set by copying it into the variant', async () => {
+    serve([base, extra], { inherited: true })
+    render(<UnitsManager productId="p1" variantId="v1" />)
+    fireEvent.click(await screen.findByText('Edit base'))
+    await waitFor(() => expect(calls('POST')).toHaveLength(1))
+    expect(calls('POST')[0][0]).toBe('/api/admin/products/p1/variants/v1/units')
+    expect(JSON.parse(calls('POST')[0][1].body)).toEqual({ action: 'override' })
   })
 
   it('makes an extra unit the default', async () => {
@@ -235,12 +253,21 @@ describe('UnitsManager', () => {
     expect(JSON.parse(calls('PATCH')[0][1].body)).toMatchObject({ unit: 'box', display_label: 'Big box' })
   })
 
-  it('hides extras and rules and shows an inherited hint for an inheriting variant', async () => {
-    serve([base], { inherited: true })
+  it('lists an inherited set read-only, without rules, for an inheriting variant', async () => {
+    serve([base, extra], { inherited: true, inherited_from: 'product' })
     render(<UnitsManager productId="p1" variantId="v1" />)
     expect(await screen.findByText('inherited from product')).toBeInTheDocument()
     expect(screen.getByText('Click Override to set a variant-specific unit.')).toBeInTheDocument()
     expect(screen.queryByText('rules-for-u1')).not.toBeInTheDocument()
+    expect(screen.getByText('box')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Make default' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add unit/ })).not.toBeInTheDocument()
+  })
+
+  it('names the product when a sub-variant inherits past its variant', async () => {
+    serve([base], { inherited: true, inherited_from: 'product' })
+    render(<UnitsManager productId="p1" variantId="v1" subVariantId="s1" />)
+    expect(await screen.findByText('inherited from product')).toBeInTheDocument()
   })
 
   it('shows the custom role note', async () => {

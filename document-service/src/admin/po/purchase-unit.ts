@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne } from '@jeffi/tenancy'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
 
 // Returns PO-line defaults for a (product/leaf, supplier):
 //   - conversion: the remembered purchase-unit conversion (product_suppliers)
-//   - baseUnit: the product's stored base/stock unit (product_units where is_base)
+//   - baseUnit: the default unit of the line's set in force (most specific level with units)
 // so the PO builder can default the Base Unit + Purchase Unit + factor on pick.
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -24,15 +25,14 @@ export async function GET(request: NextRequest) {
   if (!productId) return NextResponse.json({ conversion: null, baseUnit: null })
 
   try {
-    // Stored base/stock unit (variant base wins when the line is a variant).
+    // Default unit of the line's set in force.
     const baseRow = await queryOne<{ unit: string; display_label: string | null; dimension: string }>(
       `SELECT unit, display_label, dimension
-       FROM product_units
-       WHERE product_id = $1 AND is_base = true
-         AND variant_id IS NOT DISTINCT FROM $2::uuid
-       ORDER BY (variant_id IS NOT NULL) DESC
+       FROM product_units pu
+       WHERE ${unitScopeSql('pu', '$1', '$2', '$3')}
+       ORDER BY ${unitDefaultOrderSql('pu')}
        LIMIT 1`,
-      [productId, variantId]
+      [productId, variantId, subVariantId]
     )
     const baseUnit = baseRow
       ? { unit: baseRow.unit, label: baseRow.display_label || baseRow.unit, dimension: baseRow.dimension || 'count' }

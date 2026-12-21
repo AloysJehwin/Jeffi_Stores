@@ -3,6 +3,7 @@ import { queryOne, withTransaction } from '@/lib/shared/db'
 import { calculateGST, isInterState, round2 } from '@/lib/catalog/gst'
 import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
+import { lineExtraDays, optionDelivery } from '@/lib/shipping/option-delivery'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
 import { afterOrderCommitted } from '@/lib/orders/after-commit'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
@@ -140,7 +141,9 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
     const prodRes = await client.query(
       `SELECT p.name, p.sku, p.mrp, p.handling_days, p.extra_delivery_days,
               pv.variant_name, pv.sku AS variant_sku, pv.mrp AS variant_mrp,
-              psv.sub_variant_name, psv.sku AS sub_variant_sku, psv.mrp AS sub_variant_mrp
+              psv.sub_variant_name, psv.sku AS sub_variant_sku, psv.mrp AS sub_variant_mrp,
+              pv.extra_delivery_days AS variant_extra_days, pv.extra_delivery_charge AS variant_extra_charge,
+              psv.extra_delivery_days AS sub_variant_extra_days, psv.extra_delivery_charge AS sub_variant_extra_charge
          FROM products p
          LEFT JOIN product_variants pv ON pv.id = $2
          LEFT JOIN product_sub_variants psv ON psv.id = $3
@@ -177,7 +180,13 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
           pin: String(address.postal_code ?? ''),
           store: bv,
           handlingDays: Number(p.handling_days ?? 0),
-          extraDays: Number(p.extra_delivery_days ?? 0),
+          extraDays: lineExtraDays(
+            p.extra_delivery_days,
+            optionDelivery(
+              { extra_delivery_days: p.variant_extra_days, extra_delivery_charge: p.variant_extra_charge },
+              { extra_delivery_days: p.sub_variant_extra_days, extra_delivery_charge: p.sub_variant_extra_charge }
+            )
+          ),
         })
 
     const isGranted = isDigital

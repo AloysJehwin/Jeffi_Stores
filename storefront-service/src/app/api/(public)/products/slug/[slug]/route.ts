@@ -9,6 +9,7 @@ import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
 import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
 import { getProductPriorPrices } from '@/lib/catalog/prior-price'
+import { unitDefaultOrderSql } from '@jeffi/api-contracts/src/selling-units'
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   // Listings link a translated slug in the reader's language.
@@ -43,6 +44,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
                'stock_status', pv.stock_status, 'pricing_type', pv.pricing_type,
                'unit', pv.unit, 'numeric_value', pv.numeric_value,
                'attributes', pv.attributes, 'is_active', pv.is_active,
+               'extra_delivery_days', pv.extra_delivery_days, 'extra_delivery_charge', pv.extra_delivery_charge,
                'variant_images', COALESCE(
                  (SELECT json_agg(vi ORDER BY vi.display_order ASC)
                   FROM variant_images vi WHERE vi.variant_id = pv.id),
@@ -75,7 +77,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
                'min_qty', pu.min_qty,
                'max_qty', pu.max_qty,
                'qty_step', pu.qty_step
-             ) ORDER BY pu.is_base DESC
+             ) ORDER BY ${unitDefaultOrderSql('pu')}
            )
            FROM product_units pu WHERE pu.product_id = p.id
           ),

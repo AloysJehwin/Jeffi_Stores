@@ -159,7 +159,15 @@ export const createRfq = (body: { notes?: string; items: NewRfqItem[] }) =>
 export const updateRfq = (id: string, body: { notes?: string; items?: { id: string; quantity?: number; requested_price?: number | null; notes?: string | null }[] }) =>
   api(`/api/business/rfqs/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
 
-export const getRfqMessages = (id: string) => api<{ messages: RfqMessage[] }>(`/api/business/rfqs/${id}/messages`).then(d => d.messages)
+export interface RfqMessagePage {
+  messages: RfqMessage[]
+  hasMore: boolean
+  nextCursor: string | null
+}
+
+// One page of the thread (chat-history contract): the newest 50 before `before`, oldest first.
+export const getRfqMessages = (id: string, before: string | null = null) =>
+  api<RfqMessagePage>(`/api/business/rfqs/${id}/messages?limit=50${before ? `&before=${encodeURIComponent(before)}` : ''}`)
 
 export const sendRfqMessage = (id: string, body: { message: string; counter_items?: CounterItem[] }) =>
   api<{ message: RfqMessage }>(`/api/business/rfqs/${id}/messages`, { method: 'POST', body: JSON.stringify(body) })

@@ -1,3 +1,5 @@
+import type { ContactFlags, Flags } from './flags'
+
 export const CONTACT_STATUSES = [
   'new', 'queued', 'calling', 'no_answer', 'callback', 'not_interested', 'wrong_number', 'opted_out',
   'interested', 'building', 'preview_sent', 'published', 'claimed', 'dnd', 'failed', 'suppressed',
@@ -94,6 +96,8 @@ export interface OutreachContact {
   /** source google_places: the Google place id, and when its details were fetched (null once dropped). */
   place_id?: string | null
   place_fetched_at?: string | null
+  /** The latest of each flag its calls settled (flags.ts). */
+  flags?: ContactFlags
   created_at: string
   updated_at: string
 }
@@ -122,6 +126,8 @@ export interface OutreachCall {
   error: string | null
   /** The workflow run that placed the call, if any. */
   workflow_run_id?: string | null
+  /** The fixed choices the call settled, like interest or mood (flags.ts). */
+  flags?: Flags | null
   created_at: string
 }
 

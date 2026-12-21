@@ -464,7 +464,7 @@ export const HOME_ATTENTION_KINDS: Record<string, AttentionKind> = {
     severity: 'warning',
     areas: [],
     title: n => `${plural(n, 'SMS sender')} waiting for DLT verification`,
-    href: one => (!one ? '/tenants?tab=list' : one.id === PLATFORM_TENANT_ID ? '/numbers' : `/tenants/${one.id}?tab=numbers`),
+    href: one => (!one ? '/tenants?tab=list' : one.id === PLATFORM_TENANT_ID ? '/providers/numbers' : `/tenants/${one.id}?tab=numbers`),
   },
 }
 

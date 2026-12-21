@@ -14,7 +14,7 @@ import { priorText } from './prior-text'
 import { categoryPhotos, loadBrandIndex, loadBrandPage, loadCategoryIndex, loadCategoryPage } from './taxonomy'
 import { safeSrc } from '../code/allow'
 import type { ProductDetailView, ProductQuery, ProductView, SiteData } from './types'
-import { mapsUrl, parseHours, phoneUrl } from '@/lib/site/hours'
+import { mapsUrl, parseHours } from '@/lib/site/hours'
 import { CATEGORY, contentLocaleForRequest, localizeOne, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
 import { OFFER } from '@/lib/i18n/content/entities/commerce'
 import { termLabel, termTranslations } from '@/lib/i18n/content/entities/catalog-terms'
@@ -61,14 +61,17 @@ function toView(row: any, gst: boolean, ratings: Map<string, { rating: number; c
     mrp: c.mrp && c.mrp > c.displayPrice ? money(c.mrp) : null,
     discountPct: c.mrpDiscount,
     prior: announcesReduction(c.displayPrice, c.mrp, c.mrpDiscount) ? priorView(c.priorPrice, pt) : null,
+    // The owner's ribbon text, or none, when they set one; else the automatic badge.
     badge:
-      c.mrpDiscount >= 5
-        ? t ? t('card.percentOff', { percent: c.mrpDiscount }) : `${c.mrpDiscount}% off`
-        : isNew
-          ? t ? t('badge.new') : 'New'
-          : row.is_featured
-            ? t ? t('badge.featured') : 'Featured'
-            : null,
+      c.ribbon !== undefined
+        ? (c.ribbon?.text ?? null)
+        : c.mrpDiscount >= 5
+          ? t ? t('card.percentOff', { percent: c.mrpDiscount }) : `${c.mrpDiscount}% off`
+          : isNew
+            ? t ? t('badge.new') : 'New'
+            : row.is_featured
+              ? t ? t('badge.featured') : 'Featured'
+              : null,
     brand: c.brandName,
     category: c.categoryName,
     inStock: c.effectiveStock > 0 || c.isDigital,
@@ -79,6 +82,7 @@ function toView(row: any, gst: boolean, ratings: Map<string, { rating: number; c
     categorySlug: row.categories?.slug ?? null,
     categoryId: c.categoryId,
     isDigital: c.isDigital,
+    ...(c.ribbon !== undefined ? { ribbon: c.ribbon } : {}),
   }
 }
 
@@ -169,14 +173,15 @@ export function dbSiteData(): SiteData {
         tagline: content.metaTagline,
         logo: identity.logoUrl || null,
         email: identity.email,
-        phone: identity.phone,
+        // Shoppers are never shown a phone number: the store is reached by email, WhatsApp or /support.
+        phone: '',
         address,
         about: content.aboutCopy,
         year: new Date().getFullYear(),
         ...(identity.whatsapp ? { whatsapp: identity.whatsapp } : {}),
         ...(Object.keys(identity.socials).length ? { socials: identity.socials } : {}),
         hours: parseHours(content.businessHours || ''),
-        phoneUrl: phoneUrl(identity.phone || ''),
+        phoneUrl: '',
         mapsUrl: mapsUrl(address),
       }
     },

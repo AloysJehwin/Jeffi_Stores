@@ -16,12 +16,13 @@ vi.mock('@controller/lib/controller-agent/conversations', () => ({
   conversationExists: vi.fn(async (id: string) => id === 'theirs'),
   conversationTitle: vi.fn(async () => 'Stores'),
   listMessages: vi.fn(async () => [{ id: 'm1', role: 'user', content: 'hi' }]),
+  messagesPage: vi.fn(async () => ({ messages: [{ id: 'm2', role: 'assistant', content: 'yo' }], hasMore: true, nextCursor: 'm2' })),
 }))
 
 import { GET } from '@controller/app/api/(controller)/controller/agent/conversations/route'
 import { PATCH, DELETE } from '@controller/app/api/(controller)/controller/agent/conversations/[id]/route'
 import { GET as GET_MESSAGES } from '@controller/app/api/(controller)/controller/agent/conversations/[id]/messages/route'
-import { listConversations } from '@controller/lib/controller-agent/conversations'
+import { listConversations, messagesPage } from '@controller/lib/controller-agent/conversations'
 
 const url = 'http://controller.localhost/api/controller/agent/conversations'
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) })
@@ -58,6 +59,14 @@ describe('GET /api/controller/agent/conversations/[id]/messages', () => {
   it('returns the messages of an owned chat, private and writable', async () => {
     const res = await GET_MESSAGES(new NextRequest(`${url}/mine/messages`), ctx('mine'))
     expect(await res.json()).toEqual({ messages: [{ id: 'm1', role: 'user', content: 'hi' }], title: 'Stores', shared: false, readOnly: false, ownerName: null })
+  })
+
+  it('answers one page with ?limit and ?before, and 400s on a bad cursor', async () => {
+    const cursor = '11111111-1111-4111-8111-111111111111'
+    const res = await GET_MESSAGES(new NextRequest(`${url}/mine/messages?limit=20&before=${cursor}`), ctx('mine'))
+    expect(await res.json()).toEqual({ messages: [{ id: 'm2', role: 'assistant', content: 'yo' }], hasMore: true, nextCursor: 'm2', title: 'Stores', shared: false, readOnly: false, ownerName: null })
+    expect(messagesPage).toHaveBeenCalledWith('mine', { before: cursor, limit: 20 })
+    expect((await GET_MESSAGES(new NextRequest(`${url}/mine/messages?limit=20&before=nope`), ctx('mine'))).status).toBe(400)
   })
 
   it('403 for someone else’s chat, 404 for none', async () => {

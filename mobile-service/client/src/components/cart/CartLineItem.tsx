@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl'
 import type { CartLine } from '../../api/cart'
 import LineThumb from './LineThumb'
 import WarningBadges from './WarningBadges'
-import { BrandChip, SkuText, VariantChips } from './Chips'
+import { BrandChip, LineDeliveryNote, SkuText, VariantChips } from './Chips'
 import { inr } from '../../lib/format'
 import { parsePriorPrice, shownPrior } from '../../lib/prior-price'
 import PriorPriceText from '../product/PriorPriceText'
@@ -98,6 +98,7 @@ export default function CartLineItem({
             />
           </View>
           <VariantChips variant={item.variant?.variant_name} subVariant={item.sub_variant?.sub_variant_name} />
+          <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
 
           <View className="mt-2 flex-row flex-wrap items-center gap-3">
             <Text className="text-lg font-bold text-primary-600 dark:text-primary-400">

@@ -332,42 +332,6 @@ ALTER TABLE ONLY public.customer_tags
 
 
 --
--- Name: customer_tasks customer_tasks_assigned_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.customer_tasks
-    ADD CONSTRAINT customer_tasks_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.admins(id) ON DELETE SET NULL;
-
-
-
---
--- Name: customer_tasks customer_tasks_completed_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.customer_tasks
-    ADD CONSTRAINT customer_tasks_completed_by_fkey FOREIGN KEY (completed_by) REFERENCES public.admins(id) ON DELETE SET NULL;
-
-
-
---
--- Name: customer_tasks customer_tasks_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.customer_tasks
-    ADD CONSTRAINT customer_tasks_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE RESTRICT;
-
-
-
---
--- Name: customer_tasks customer_tasks_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.customer_tasks
-    ADD CONSTRAINT customer_tasks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
-
-
-
---
 -- Name: email_campaign_logs email_campaign_logs_campaign_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1045,11 +1009,6 @@ ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_author_id_fke
 ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_thread_root_id_fkey FOREIGN KEY (thread_root_id) REFERENCES public.team_messages(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_forwarded_from_fkey FOREIGN KEY (forwarded_from) REFERENCES public.team_messages(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_messages ADD CONSTRAINT team_messages_pinned_by_fkey FOREIGN KEY (pinned_by) REFERENCES public.admins(id) ON DELETE SET NULL;
-ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES public.team_channels(id) ON DELETE CASCADE;
-ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.team_messages(id) ON DELETE SET NULL;
-ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_assignee_id_fkey FOREIGN KEY (assignee_id) REFERENCES public.admins(id) ON DELETE CASCADE;
-ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
-ALTER TABLE ONLY public.team_tasks ADD CONSTRAINT team_tasks_completed_by_fkey FOREIGN KEY (completed_by) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES public.team_channels(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_meetings ADD CONSTRAINT team_meetings_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.team_meeting_attendees ADD CONSTRAINT team_meeting_attendees_meeting_id_fkey FOREIGN KEY (meeting_id) REFERENCES public.team_meetings(id) ON DELETE CASCADE;
@@ -1108,3 +1067,49 @@ ALTER TABLE ONLY public.product_price_history
 
 ALTER TABLE ONLY public.product_price_history
     ADD CONSTRAINT product_price_history_sub_variant_id_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tasks and task_*; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.task_projects ADD CONSTRAINT task_projects_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_projects ADD CONSTRAINT task_projects_default_assignee_id_fkey FOREIGN KEY (default_assignee_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_projects ADD CONSTRAINT task_projects_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_statuses ADD CONSTRAINT task_statuses_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.task_projects(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_transitions ADD CONSTRAINT task_transitions_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.task_projects(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_transitions ADD CONSTRAINT task_transitions_from_status_id_fkey FOREIGN KEY (from_status_id) REFERENCES public.task_statuses(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_transitions ADD CONSTRAINT task_transitions_to_status_id_fkey FOREIGN KEY (to_status_id) REFERENCES public.task_statuses(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_components ADD CONSTRAINT task_components_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.task_projects(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_components ADD CONSTRAINT task_components_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_sprints ADD CONSTRAINT task_sprints_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.task_projects(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_sprints ADD CONSTRAINT task_sprints_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.task_projects(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_status_id_fkey FOREIGN KEY (status_id) REFERENCES public.task_statuses(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_completed_by_fkey FOREIGN KEY (completed_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.tasks(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_sprint_id_fkey FOREIGN KEY (sprint_id) REFERENCES public.task_sprints(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES public.team_channels(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.tasks ADD CONSTRAINT tasks_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.team_messages(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_records ADD CONSTRAINT task_records_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_records ADD CONSTRAINT task_records_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_links ADD CONSTRAINT task_links_from_task_id_fkey FOREIGN KEY (from_task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_links ADD CONSTRAINT task_links_to_task_id_fkey FOREIGN KEY (to_task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_links ADD CONSTRAINT task_links_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_comments ADD CONSTRAINT task_comments_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_comments ADD CONSTRAINT task_comments_author_id_fkey FOREIGN KEY (author_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_attachments ADD CONSTRAINT task_attachments_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_attachments ADD CONSTRAINT task_attachments_comment_id_fkey FOREIGN KEY (comment_id) REFERENCES public.task_comments(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_attachments ADD CONSTRAINT task_attachments_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_worklogs ADD CONSTRAINT task_worklogs_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_worklogs ADD CONSTRAINT task_worklogs_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_watchers ADD CONSTRAINT task_watchers_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_watchers ADD CONSTRAINT task_watchers_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_activity ADD CONSTRAINT task_activity_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_activity ADD CONSTRAINT task_activity_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.task_reminders ADD CONSTRAINT task_reminders_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_reminders ADD CONSTRAINT task_reminders_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.task_preferences ADD CONSTRAINT task_preferences_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;

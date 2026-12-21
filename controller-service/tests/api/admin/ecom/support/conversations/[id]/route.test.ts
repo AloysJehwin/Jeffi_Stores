@@ -6,6 +6,7 @@ vi.mock('@controller/lib/owner-support/access', () => gate)
 const store = vi.hoisted(() => ({
   getConversation: vi.fn<(...a: any[]) => any>(),
   listMessages: vi.fn<(...a: any[]) => any>(),
+  listMessagesPage: vi.fn<(...a: any[]) => any>(),
   markRead: vi.fn<(...a: any[]) => any>(),
   tenantExists: vi.fn<(...a: any[]) => any>(),
   updateConversation: vi.fn<(...a: any[]) => any>(),
@@ -53,6 +54,15 @@ describe('GET conversation', () => {
     expect(await res.json()).toEqual({ conversation: { ...before, unread: 0 }, messages: [{ id: 'm-1' }] })
     expect(store.markRead).toHaveBeenCalledWith(ID)
     expect(store.listMessages).toHaveBeenCalledWith(ID)
+  })
+
+  it('answers the newest page with ?limit, and 400s on a bad cursor', async () => {
+    store.listMessagesPage.mockResolvedValue({ messages: [{ id: 'm-2' }], hasMore: true, nextCursor: 'm-2' })
+    const res = await GET(new NextRequest(`${url}?limit=50`), ctx())
+    expect(await res.json()).toEqual({ conversation: { ...before, unread: 0 }, messages: [{ id: 'm-2' }], hasMore: true, nextCursor: 'm-2' })
+    expect(store.listMessagesPage).toHaveBeenCalledWith(ID, { before: null, limit: 50 })
+    expect(store.listMessages).not.toHaveBeenCalled()
+    expect((await GET(new NextRequest(`${url}?limit=50&before=nope`), ctx())).status).toBe(400)
   })
 
   it('does not mark read when nothing is unread', async () => {

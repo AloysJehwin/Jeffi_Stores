@@ -21,6 +21,8 @@ import {
   type SameDaySettings,
 } from '@/lib/shipping/same-day-settings'
 import { isFastSpeed } from '@/lib/shipping/delivery-speed'
+import { orderOptionCharge } from '@/lib/shipping/option-delivery'
+import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 
 export { recordDeliverySpeed, isDeliverySpeed, isFastSpeed, type DeliverySpeed } from '@/lib/shipping/delivery-speed'
 
@@ -42,6 +44,7 @@ export type SameDayReason =
   | 'too_heavy'
   | 'no_rate'
   | 'nothing_to_ship'
+  | 'ships_later'
 
 export type SameDayQuote =
   | {
@@ -163,6 +166,10 @@ export async function quoteSameDay(input: { destinationPin: string; cartItems: R
 
     const physical = await physicalLines(input.cartItems)
     if (!physical.length) return no('nothing_to_ship')
+    // An option that ships later can't arrive fast; an option's extra charge is added as on standard delivery.
+    const options = await loadOptionDelivery(physical)
+    if (options.some(o => o.extraDays > 0)) return no('ships_later')
+    const optionCharge = orderOptionCharge(physical.map((l, k) => ({ variantId: l.variantId, subVariantId: l.subVariantId, option: options[k] })))
 
     const pin = String(input.destinationPin ?? '')
     if (!/^\d{6}$/.test(pin)) return no('not_serviceable')
@@ -208,7 +215,7 @@ export async function quoteSameDay(input: { destinationPin: string; cartItems: R
     return {
       available: true,
       speed: settings.speed,
-      charge: sameDayPrice(rate, settings),
+      charge: Math.round((sameDayPrice(rate, settings) + optionCharge) * 100) / 100,
       carrierRate: Math.round(rate * 100) / 100,
       promiseAt: promiseAt.toISOString(),
       cutoffAt: window.cutoffAt.toISOString(),

@@ -91,7 +91,7 @@ describe('PATCH /api/admin/customers/[id]/tasks/[taskId]', () => {
     expect(res.status).toBe(200)
     expect((await res.json()).success).toBe(true)
     expect(mockQuery).toHaveBeenCalledWith(
-      expect.stringContaining('UPDATE customer_tasks'),
+      expect.stringContaining('UPDATE tasks'),
       expect.arrayContaining(['Updated title'])
     )
   })
@@ -247,6 +247,6 @@ describe('DELETE /api/admin/customers/[id]/tasks/[taskId]', () => {
     const res = await DELETE(makeDelete('c1', 't1'), { params: Promise.resolve({ id: 'c1', taskId: 't1' }) })
     expect(res.status).toBe(200)
     expect((await res.json()).success).toBe(true)
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM customer_tasks'), ['t1', 'c1'])
+    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM tasks'), ['t1', 'c1'])
   })
 })

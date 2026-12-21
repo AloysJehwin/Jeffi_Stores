@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { numStr, rsCompact } from './format'
+import AnchorLink from '@/components/admin/anchors/AnchorLink'
 
 export type OutflowSegment = { label: string; value: number; color: string }
 export type RankedItem = { name: string; value: number; sub?: string }
@@ -36,9 +37,12 @@ function bucketLabel(iso: string, g: Granularity, full = false, { locale = 'en',
 
 export function ChartCard({ title, hint, children, action }: { title: string; hint?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+    <div data-anchor="section" className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
+      <div className="group/anchor flex flex-wrap items-baseline justify-between gap-2 mb-3">
+        <h3 className="text-sm font-semibold text-foreground">
+          {title}
+          <AnchorLink label={title} />
+        </h3>
         <span className="flex items-center gap-2">
           {hint && <span className="text-xs text-foreground-muted">{hint}</span>}
           {action}

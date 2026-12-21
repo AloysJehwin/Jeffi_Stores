@@ -46,6 +46,8 @@ import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-def
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { linkSlugs, localizeProductCards, localizeProductPage } from '@/lib/i18n/content/entities/catalog-read'
 import { decodeSlugParam, localizedSlugs, slugPath, slugPaths, sourceSlugFor, withSearch } from '@/lib/i18n/content/entities/catalog-slugs'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
+import { unitDefaultOrderSql } from '@jeffi/api-contracts/src/selling-units'
 
 const gstFlag = async () => (await getFeatureFlags()).gstEnabled
 
@@ -112,8 +114,9 @@ async function getProductRowBySlug(slug: string, gst?: boolean) {
              'price', pv.price, 'mrp', pv.mrp, 'price_ex_gst', pv.price_ex_gst,
              'stock_status', pv.stock_status,
              'pricing_type', pv.pricing_type, 'unit', pv.unit, 'numeric_value', pv.numeric_value,
-             'sub_variant_type', pv.sub_variant_type, 'sell_unit_id', pv.sell_unit_id,
+             'sub_variant_type', pv.sub_variant_type,
              'variant_type', pv.variant_type,
+             'extra_delivery_days', pv.extra_delivery_days, 'extra_delivery_charge', pv.extra_delivery_charge,
              'variant_images', COALESCE(
                (SELECT json_agg(vi ORDER BY vi.display_order)
                 FROM variant_images vi WHERE vi.variant_id = pv.id),
@@ -139,7 +142,7 @@ async function getProductRowBySlug(slug: string, gst?: boolean) {
              'factor', pu.factor, 'is_base', pu.is_base,
              'is_purchase_default', pu.is_purchase_default, 'display_label', pu.display_label,
              'dimension', pu.dimension, 'min_qty', pu.min_qty, 'max_qty', pu.max_qty, 'qty_step', pu.qty_step
-           ) ORDER BY pu.is_base DESC
+           ) ORDER BY ${unitDefaultOrderSql('pu')}
          )
          FROM product_units pu WHERE pu.product_id = p.id
         ),
@@ -642,6 +645,7 @@ export default async function ProductDetailPage({
                       discountPct={Number(relatedProduct.discount_pct ?? 0)}
                       extraDeliveryDays={Number(relatedProduct.extra_delivery_days ?? 0)}
                       handlingDays={Number(relatedProduct.handling_days ?? 2)}
+                      ribbon={ownerRibbon(relatedProduct)}
                     />
                   )
                 })}
@@ -673,6 +677,7 @@ export default async function ProductDetailPage({
           product.has_variants ? Number(product.variant_stock_total ?? 0) > 0 : product.stock_status !== 'Out of Stock'
         }
         image={primaryImage?.thumbnail_url || primaryImage?.image_url || null}
+        ribbon={ownerRibbon(product)}
       />
       {/* Breadcrumb */}
       <div className="bg-surface-elevated border-b border-border-default">

@@ -17,6 +17,7 @@ import AdminSearch from './search/AdminSearch'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
+import AnchorProvider from './anchors/AnchorProvider'
 import { ProductPreviewProvider } from '@/components/admin/product-preview/ProductPreview'
 import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
 import { ShareProvider } from '@/components/admin/share/ShareProvider'
@@ -119,8 +120,9 @@ export default function AdminShell({
 
   return (
     <AdminHostProvider host={host}>
+      <AnchorProvider endpoint="/api/admin/search/anchors">
       <AdminScopesProvider role={role} scopes={scopes}>
-      <ShareProvider teamBase="/api/admin/team-hub">
+      <ShareProvider teamBase="/api/admin/team-hub" tasks>
       <AdminAgentProvider adminId={adminId} enabled={canUseAgent} showButton={agentDockButton}>
       <ProductPreviewProvider>
       <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">
@@ -200,6 +202,7 @@ export default function AdminShell({
       </AdminAgentProvider>
       </ShareProvider>
       </AdminScopesProvider>
+      </AnchorProvider>
     </AdminHostProvider>
   )
 }

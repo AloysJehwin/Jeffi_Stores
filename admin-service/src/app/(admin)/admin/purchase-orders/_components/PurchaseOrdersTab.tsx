@@ -28,6 +28,7 @@ import { Ban, ChevronLeft, Copy, FilePen, FileText, PackageCheck, ScanBarcode } 
 import { Kpi, KpiGrid } from '@/components/admin/kit/core'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
@@ -1503,6 +1504,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       />
       </div>
 
+      <ListBusy busy={loading} dim={!loading}>
       {loading ? (
         <LoadingTable columns={[...sortCols.map(c => c.label), t('purchaseOrders.mobile.actions')]} numeric={sortCols.filter(c => c.type === 'number').map(c => c.label)} />
       ) : (
@@ -1603,6 +1605,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           </div>
         </div>
       )}
+      </ListBusy>
     </div>
   )
 }

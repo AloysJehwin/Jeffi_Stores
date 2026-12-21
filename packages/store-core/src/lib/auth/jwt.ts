@@ -74,6 +74,8 @@ export interface AdminJWTPayload {
   email?: string
   role: string
   scopes: string[]
+  /** Store admin sessions: scopes the role grants but the plan doesn't sell. */
+  lockedScopes?: string[]
   /** A review sign-in (admin-review.ts). */
   review?: boolean
   sid?: string

@@ -181,16 +181,25 @@ do_release() {
   do_finish "$1"; echo "$(((SECONDS - t0) / 60)) minutes"
 }
 
+# One column of the owner's current client certificate.
+owner_cert() { dc exec -T store-db psql -U jeffi jeffi_stores -qAtX -c "SELECT $1 FROM admin_certificates WHERE is_revoked IS NOT TRUE AND expires_at > now() AND p12_data IS NOT NULL ORDER BY created_at DESC LIMIT 1" </dev/null; }
+
 # A service's pages as a visitor gets them, through the edge, and the commit the app says it runs.
 smoke() {
-  local bad=0 host path want code
-  while read -r host path want; do
+  local bad=0 host path want as code cert='' login="admin-$SLUG /login 200"$'\n'"admin-$SLUG /admin 200|30[2378]"
+  # On the public address the admin opens only to a certificate, which live's edge passes on in this header. A new store
+  # has none until it goes live.
+  if [ "$1" = admin ] && [ "$SCHEME" = https ]; then
+    cert=$(owner_cert "encode(p12_data, 'base64')" | base64 -d | openssl pkcs12 -nokeys -clcerts -passin file:<(owner_cert p12_password) 2>/dev/null | openssl x509 -outform der 2>/dev/null | base64 -w0 | sed 's/+/%2B/g') || cert=''
+    login="admin-$SLUG /login 403"; [ -z "$cert" ] || login+=$'\n'"admin-$SLUG /login 200 owner"$'\n'"admin-$SLUG /admin 30[2378] owner"
+  fi
+  while read -r host path want as; do
     [ -n "$host" ] || continue
-    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 6 --retry-delay 5 --retry-all-errors -H "Host: $host.$ROOT_DOMAIN" -H "X-Forwarded-Proto: $SCHEME" "http://127.0.0.1:13000$path" || true)
-    [[ $code =~ ^($want)$ ]] && echo "ok   $code $host$path" || { echo "FAIL $code $host$path (want $want)"; bad=1; }
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 6 --retry-delay 5 --retry-all-errors -H "Host: $host.$ROOT_DOMAIN" -H "X-Forwarded-Proto: $SCHEME" ${as:+-H "X-Forwarded-Tls-Client-Cert: $cert"} "http://127.0.0.1:13000$path" || true)
+    [[ $code =~ ^($want)$ ]] && echo "ok   $code $host$path${as:+ as the $as}" || { echo "FAIL $code $host$path${as:+ as the $as} (want $want)"; bad=1; }
   done <<<"$(case $1 in
     storefront) printf '%s\n' "$SLUG / 200" "$SLUG /products 200" "vault-$SLUG / 200|30[2378]" "forms-$SLUG / 200|30[2378]|404" ;;
-    admin) printf '%s\n' "admin-$SLUG /login 200" "admin-$SLUG /admin 200|30[2378]" ;;
+    admin) echo "$login" ;;
     business) echo "$SLUG.business / 200|30[2378]" ;;
   esac)"
   # Asked of the service itself: the edge sends every host's /api/health to the storefront.
@@ -211,8 +220,7 @@ case "${1:-status}" in
       -e CRON_TARGET=http://127.0.0.1:3000 -e CRON_VERBOSE=1 -e CRON_TIMEOUT_MS=1500000 controller node deploy/load-secrets.mjs ;;
   certificate)
     [ ! -t 1 ] || { echo "send it to a file: test-store certificate > teststore-owner.p12" >&2; exit 2; }
-    cert() { dc exec -T store-db psql -U jeffi jeffi_stores -qAtX -c "SELECT $1 FROM admin_certificates WHERE is_revoked IS NOT TRUE AND expires_at > now() AND p12_data IS NOT NULL ORDER BY created_at DESC LIMIT 1"; }
-    cert "encode(p12_data, 'base64')" | base64 -d; echo "password: $(cert p12_password)" >&2 ;;
+    owner_cert "encode(p12_data, 'base64')" | base64 -d; echo "password: $(owner_cert p12_password)" >&2 ;;
   stop) mine -q | xargs -r docker stop >/dev/null ;;
   start) fence; dc up -d --wait ;;
   documents)

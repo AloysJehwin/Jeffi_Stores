@@ -144,7 +144,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const updated = await withTransaction(async client => {
       if (setBase) {
-        await client.query(`UPDATE product_units SET is_base = FALSE WHERE product_id = $1 AND variant_id IS NULL`, [
+        await client.query(`UPDATE product_units SET is_base = FALSE WHERE product_id = $1 AND variant_id IS NULL AND sub_variant_id IS NULL`, [
           id,
         ])
         updates.push(`is_base = TRUE`)

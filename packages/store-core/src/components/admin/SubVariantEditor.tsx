@@ -20,6 +20,9 @@ export interface SubVariantDraft {
   /** EAN/UPC barcode and manufacturer part number: marketplaces match listings by them. */
   gtin: string
   mpn: string
+  /** Extra delivery days / charge; '' uses the variant's. */
+  extra_delivery_days: string
+  extra_delivery_charge: string
 }
 
 export interface InheritedShipping {
@@ -28,6 +31,8 @@ export interface InheritedShipping {
   length_cm?: string
   breadth_cm?: string
   height_cm?: string
+  extra_delivery_days?: string
+  extra_delivery_charge?: string
 }
 
 export const DIMS_REQUIRED_TYPES = ['drill_bit_tube', 'drill_bit_set_case', 'corrugated_box', 'long_tube']
@@ -49,6 +54,8 @@ export function emptySubVariantDraft(): SubVariantDraft {
     package_type: '',
     gtin: '',
     mpn: '',
+    extra_delivery_days: '',
+    extra_delivery_charge: '',
   }
 }
 
@@ -304,6 +311,35 @@ export default function SubVariantEditor({
             </div>
           </div>
         )}
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelCls}>{t('subVariants.extraDeliveryDays')}</label>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              max="365"
+              value={d.extra_delivery_days}
+              onChange={e => set({ extra_delivery_days: e.target.value })}
+              placeholder={inherited.extra_delivery_days ? t('subVariants.inheritValue', { value: inherited.extra_delivery_days }) : t('subVariants.none')}
+              className={inputCls}
+              disabled={disabled}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>{t('subVariants.extraDeliveryCharge')}</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={d.extra_delivery_charge}
+              onChange={e => set({ extra_delivery_charge: e.target.value })}
+              placeholder={inherited.extra_delivery_charge ? t('subVariants.inheritValue', { value: inherited.extra_delivery_charge }) : t('subVariants.none')}
+              className={inputCls}
+              disabled={disabled}
+            />
+          </div>
+        </div>
       </div>
 
       <div className="flex justify-end gap-2">

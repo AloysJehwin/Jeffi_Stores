@@ -8,6 +8,10 @@ import { isDigitalProduct } from '@/lib/catalog/digital-guard'
 import { parseBody, zNonEmpty, zCurrency, zUuid } from '@/lib/shared/validate'
 import { adminApi } from '@/lib/i18n/api-text'
 
+// Extra delivery days / charge of this option (null = none, falls back to the variant).
+const extraDays = z.number().int().min(0).max(365).nullish()
+const extraCharge = z.number().min(0).max(99999999.99).nullish()
+
 const PostSchema = z.object({
   sub_variant_name: zNonEmpty,
   sku: z.string().nullish(),
@@ -25,6 +29,8 @@ const PostSchema = z.object({
   package_type: z.string().nullish(),
   gtin: z.string().trim().max(14).nullish(),
   mpn: z.string().trim().max(100).nullish(),
+  extra_delivery_days: extraDays,
+  extra_delivery_charge: extraCharge,
 })
 
 const PutSchema = z.object({
@@ -46,6 +52,8 @@ const PutSchema = z.object({
   package_type: z.string().nullish(),
   gtin: z.string().trim().max(14).nullish(),
   mpn: z.string().trim().max(100).nullish(),
+  extra_delivery_days: extraDays,
+  extra_delivery_charge: extraCharge,
 })
 
 const DeleteSchema = z.object({ id: zUuid })
@@ -102,6 +110,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     package_type,
     gtin,
     mpn,
+    extra_delivery_days,
+    extra_delivery_charge,
   } = parsed.data
 
   const productRow = await queryOne<{ sku: string }>(`SELECT sku FROM products WHERE id = $1`, [id])
@@ -110,8 +120,8 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   const row = await queryOne(
     `INSERT INTO product_sub_variants
-       (variant_id, product_id, sku, sub_variant_name, price, mrp, price_ex_gst, mrp_ex_gst, discount_pct, stock_status, attributes, weight_grams, length_cm, breadth_cm, height_cm, package_type, gtin, mpn, gtin_source, gtin_updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, CASE WHEN $17 IS NOT NULL THEN 'manual' END, CASE WHEN $17 IS NOT NULL THEN NOW() END)
+       (variant_id, product_id, sku, sub_variant_name, price, mrp, price_ex_gst, mrp_ex_gst, discount_pct, stock_status, attributes, weight_grams, length_cm, breadth_cm, height_cm, package_type, gtin, mpn, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, CASE WHEN $17 IS NOT NULL THEN 'manual' END, CASE WHEN $17 IS NOT NULL THEN NOW() END, $19, $20)
      RETURNING *`,
     [
       variantId,
@@ -132,6 +142,8 @@ export async function POST(request: NextRequest, { params }: Params) {
       package_type ?? null,
       gtin || null,
       mpn || null,
+      extra_delivery_days ?? null,
+      extra_delivery_charge ?? null,
     ]
   )
   return NextResponse.json({ sub_variant: row }, { status: 201 })
@@ -167,6 +179,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
     package_type,
     gtin,
     mpn,
+    extra_delivery_days,
+    extra_delivery_charge,
   } = parsedPut.data
 
   let newSku: string | null = null
@@ -198,6 +212,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
        gtin_confidence = CASE WHEN $19::boolean AND gtin IS DISTINCT FROM $18 THEN NULL ELSE gtin_confidence END,
        gtin_updated_at = CASE WHEN $19::boolean AND gtin IS DISTINCT FROM $18 THEN NOW() ELSE gtin_updated_at END,
        mpn = CASE WHEN $21::boolean THEN $20 ELSE mpn END,
+       extra_delivery_days = CASE WHEN $23::boolean THEN $22 ELSE extra_delivery_days END,
+       extra_delivery_charge = CASE WHEN $25::boolean THEN $24 ELSE extra_delivery_charge END,
        updated_at = NOW()
      WHERE id = $11 AND variant_id = $12
      RETURNING *`,
@@ -223,6 +239,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
       gtin !== undefined,
       mpn || null,
       mpn !== undefined,
+      extra_delivery_days ?? null,
+      extra_delivery_days !== undefined,
+      extra_delivery_charge ?? null,
+      extra_delivery_charge !== undefined,
     ]
   )
   if (!row) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })

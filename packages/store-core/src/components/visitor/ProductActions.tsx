@@ -19,6 +19,8 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { round2 } from '@/lib/catalog/gst'
 import { trackAddToCart, trackViewItem } from '@/lib/client/analytics'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
+import { optionDelivery } from '@/lib/shipping/option-delivery'
+import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import StickyAddToCartBar from './pdp/StickyAddToCartBar'
 import { PDP_BUY_BUTTONS_ID, PDP_OPTIONS_ID, stickyBarAction } from './pdp/pdp'
 import SubscribeOption, { type PurchaseMode } from '@/components/subscriptions/SubscribeOption'
@@ -26,6 +28,7 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
 import AddonChoices from '@/components/shared/AddonChoices'
 import type { AddonLayout, AddonShow } from '@/components/shared/addon-choice-styles'
+import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 
 interface VariantImage {
   id: string
@@ -43,6 +46,8 @@ interface SubVariant {
   price_ex_gst: number | null
   stock_status: string
   is_active: boolean
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 interface Variant {
@@ -59,9 +64,10 @@ interface Variant {
   numeric_value?: number | null
   variant_type?: string | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   variant_images?: VariantImage[]
   sub_variants?: SubVariant[]
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 interface ProductUnit {
@@ -102,7 +108,6 @@ interface ProductActionsProps {
     unitMeta: { min: number; max: number | null; step: number; factor: number; dimension: string }
   ) => void
   productUnits?: ProductUnit[]
-  sellUnitId?: string | null
   extraDeliveryDays?: number
   handlingDays?: number
   is_active?: boolean
@@ -161,7 +166,6 @@ export function useProductPurchase({
   onSelectionChange,
   onUnitChange,
   productUnits: productUnitsProp,
-  sellUnitId,
   extraDeliveryDays = 0,
   handlingDays = 2,
   is_active = true,
@@ -191,6 +195,8 @@ export function useProductPurchase({
   const capMessage = useUnitCapMessage()
   const { user } = useAuth()
   const [edd, setEdd] = useState<string | null>(null)
+  // Product days plus the picked option's, set once the selection is known below (effects run after render).
+  const eddDaysRef = useRef(extraDeliveryDays)
   const [addresses, setAddresses] = useState<any[]>([])
   const [selectedPin, setSelectedPin] = useState<string | null>(null)
   const [showAddressPicker, setShowAddressPicker] = useState(false)
@@ -198,7 +204,7 @@ export function useProductPurchase({
   const addressPickerRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!user) {
-      resolveEdd(false, handlingDays, extraDeliveryDays).then(v => {
+      resolveEdd(false, handlingDays, eddDaysRef.current).then(v => {
         if (v) setEdd(v)
       })
       return
@@ -210,7 +216,7 @@ export function useProductPurchase({
         setAddresses(list)
         const pin = list.find((a: any) => a.is_default)?.postal_code ?? list[0]?.postal_code ?? null
         setSelectedPin(pin)
-        return resolveEdd(true, handlingDays, extraDeliveryDays)
+        return resolveEdd(true, handlingDays, eddDaysRef.current)
       })
       .then(v => {
         if (v) setEdd(v)
@@ -221,7 +227,7 @@ export function useProductPurchase({
     setSelectedPin(pin)
     setShowAddressPicker(false)
     fetch(
-      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${extraDeliveryDays > 0 ? '&extraDays=' + extraDeliveryDays : ''}`
+      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
     )
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -340,6 +346,18 @@ export function useProductPurchase({
   }, [selectedVariantId, selectedSubVariantId, hasVariants])
 
   const selectedSubVariant = selectedVariant?.sub_variants?.find(sv => sv.id === selectedSubVariantId) ?? null
+  const optionExtra = optionDelivery(selectedVariant, selectedSubVariant)
+  eddDaysRef.current = extraDeliveryDays + optionExtra.extraDays
+  const optionDaysInit = useRef(true)
+  useEffect(() => {
+    if (optionDaysInit.current) {
+      optionDaysInit.current = false
+      return
+    }
+    if (selectedPin) pickAddress(selectedPin)
+    else resolveEdd(!!user, handlingDays, eddDaysRef.current).then(v => v && setEdd(v)).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optionExtra.extraDays])
 
   // Show View cart when this product is in the cart. Prefer an exact variant +
   // sub-variant match, but fall back to a product-level match so it still shows
@@ -413,40 +431,9 @@ export function useProductPurchase({
       : null
 
   const productUnits = digital ? [] : (productUnitsProp ?? [])
-  // Resolve MOST SPECIFIC GRAIN FIRST. A sell_unit_id pointer only speaks for the
-  // grain that owns it: the variant's own pointer, never the product's standing in
-  // for it. Collapsing the two (variant?.sell_unit_id ?? sellUnitId) made a
-  // sub-variant with its own unit show the PRODUCT's unit, because the variant has
-  // no pointer of its own and the product's matched before the sub-variant was read.
-  const variantSellUnitId = selectedVariant?.sell_unit_id ?? null
-  const sellUnit = (() => {
-    // 1. Sub-variant's own unit row — the most specific grain.
-    if (selectedSubVariantId) {
-      const u =
-        productUnits.find(u => u.sub_variant_id === selectedSubVariantId && u.is_base) ??
-        productUnits.find(u => u.sub_variant_id === selectedSubVariantId)
-      if (u) return u
-    }
-    // 2. Variant's explicit pointer, then its own unit row.
-    if (variantSellUnitId) {
-      const u = productUnits.find(u => u.id === variantSellUnitId)
-      if (u) return u
-    }
-    if (selectedVariantId) {
-      const u =
-        productUnits.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null && u.is_base) ??
-        productUnits.find(u => u.variant_id === selectedVariantId && u.sub_variant_id === null)
-      if (u) return u
-    }
-    // 3. Product-level pointer, then its own unit row.
-    if (sellUnitId) {
-      const u = productUnits.find(u => u.id === sellUnitId)
-      if (u) return u
-    }
-    return (
-      productUnits.find(u => u.variant_id === null && u.sub_variant_id === null && u.is_base) ?? productUnits[0] ?? null
-    )
-  })()
+  // The selection's units: the most specific level with units of its own, as a whole set (the server's rule).
+  const unitSet = unitsInForce(productUnits, selectedVariantId, selectedSubVariantId)
+  const sellUnit = unitInForce(productUnits, selectedVariantId, selectedSubVariantId)
   const effectiveUnitKey = sellUnit?.unit ?? 'unit'
   const effectiveUnitLabel = sellUnit?.display_label ?? sellUnit?.unit ?? null
 
@@ -476,12 +463,7 @@ export function useProductPurchase({
   const toggleAddon = (id: string) => setSelectedAddonIds(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))
   const addonMeasured = isContinuous
   // baseUnit = the factor-1 unit that is distinct from the sell unit (e.g. "pc" when selling by "pair")
-  const baseUnit = (() => {
-    const variantUnits = selectedVariantId ? productUnits.filter(u => u.variant_id === selectedVariantId) : []
-    const productLevelUnits = productUnits.filter(u => u.variant_id === null)
-    const pool = variantUnits.length > 0 ? variantUnits : productLevelUnits
-    return pool.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  })()
+  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
   const baseUnitLabel =
     baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
   const showPerBasePrice = unitFactor !== 1
@@ -661,6 +643,7 @@ export function useProductPurchase({
     cartCap,
     addBlocked,
     edd,
+    optionExtra,
     user,
     selectedPin,
     addresses,
@@ -967,7 +950,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
   return (
     <div>
       <div className="flex items-center justify-between gap-4 mb-2">
-        <label className="text-sm font-medium text-foreground-secondary">
+        <label className="text-sm font-medium text-foreground-secondary shrink-0">
           {t('quantity.label')}
           {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
             <>
@@ -1060,6 +1043,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           </div>
         )}
       </div>
+      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="-mt-1 mb-2 space-y-0.5 text-right text-xs text-foreground-secondary" />}
       {!s.subscribing && !s.digital && (
         <QuantityInput
           dimension={s.sellUnit?.dimension ?? 'count'}

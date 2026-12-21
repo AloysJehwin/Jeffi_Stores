@@ -598,6 +598,8 @@ jobs:
       - run: npm run check:route-tests
       - run: npm run check:theme-classes
       - run: node scripts/component-owners.mjs --check
+      - name: The component search index is current
+        run: node scripts/component-anchors.mjs --check
       - name: Every AI call goes through the AI gateway
         run: npm run check:ai-routing
       - run: npm run test:ai-routing

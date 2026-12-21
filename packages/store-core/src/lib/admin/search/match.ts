@@ -49,12 +49,17 @@ export interface RankedEntry {
   indices: number[]
 }
 
-const KIND_BONUS: Record<AdminSearchEntry['kind'], number> = { page: 6, tab: 2, action: 3 }
+const KIND_BONUS: Record<AdminSearchEntry['kind'], number> = { page: 6, tab: 2, action: 3, component: 0 }
+
+// The whole query as the label, or inside it, beats words found across label, page and keywords.
+const EXACT_BONUS = 60
+const PHRASE_BONUS = 25
 
 /** Each query word must match the label, the parent page, a keyword or the group. */
 export function rankEntries(query: string, entries: AdminSearchEntry[], recentIds: string[] = []): RankedEntry[] {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return []
+  const phrase = words.join(' ')
   const out: RankedEntry[] = []
   for (const entry of entries) {
     let total = 0
@@ -82,6 +87,8 @@ export function rankEntries(query: string, entries: AdminSearchEntry[], recentId
     }
     if (!ok) continue
     const recent = recentIds.indexOf(entry.id)
+    const label = entry.label.toLowerCase().replace(/\s+/g, ' ').trim()
+    total += label === phrase ? EXACT_BONUS : words.length > 1 && label.includes(phrase) ? PHRASE_BONUS : 0
     total += KIND_BONUS[entry.kind] + (recent >= 0 ? 20 - recent : 0)
     out.push({ entry, score: total, indices: [...indices].sort((a, b) => a - b) })
   }

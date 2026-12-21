@@ -180,3 +180,37 @@ export function DeliveryPromise({ speed, promiseAt, className }: { speed?: strin
     </p>
   )
 }
+
+const extraOf = (v: number | string | null | undefined) => Math.max(0, Number(v ?? 0) || 0)
+
+/** Product page: what the picked variant / sub-variant adds to delivery. Nothing for an option without extras. */
+export function OptionDeliveryNote({ days, charge, className }: { days?: number | null; charge?: number | string | null; className?: string }) {
+  const t = useTranslations('checkout')
+  const d = extraOf(days)
+  const c = extraOf(charge)
+  if (!d && !c) return null
+  return (
+    <div className={className ?? 'mt-1 space-y-0.5 text-xs text-foreground-secondary'}>
+      {d > 0 && <p>{t('optionDelivery.shipsLater', { days: d })}</p>}
+      {c > 0 && <p>{t('optionDelivery.extraCharge', { amount: money(c) })}</p>}
+    </div>
+  )
+}
+
+/** A cart or checkout line: "Ships 12 days later · ₹150 extra delivery". */
+export function LineDeliveryNote({ days, charge, className }: { days?: number | null; charge?: number | string | null; className?: string }) {
+  const t = useTranslations('checkout')
+  const d = extraOf(days)
+  const c = extraOf(charge)
+  if (!d && !c) return null
+  const parts = [d > 0 ? t('optionDelivery.lineShipsLater', { days: d }) : null, c > 0 ? t('optionDelivery.lineCharge', { amount: money(c) }) : null]
+  return <p className={className ?? 'mt-0.5 text-xs text-foreground-secondary'}>{parts.filter(Boolean).join(' · ')}</p>
+}
+
+/** Under the delivery charge when it holds options' extra charges. */
+export function OptionChargeNote({ amount, className }: { amount?: number | null; className?: string }) {
+  const t = useTranslations('checkout')
+  const a = extraOf(amount)
+  if (!a) return null
+  return <p className={className ?? 'text-xs text-foreground-muted'}>{t('optionDelivery.included', { amount: money(a) })}</p>
+}

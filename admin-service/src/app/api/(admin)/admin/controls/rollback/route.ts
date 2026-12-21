@@ -195,13 +195,17 @@ export async function POST(request: NextRequest) {
           ])
           if (!b || (b as any).unit == null) {
             // There was no base unit row before — remove any the operation created
-            await client.query(`DELETE FROM product_units WHERE variant_id = $1 AND is_base = true`, [vu.variant_id])
+            // sub-variant rows carry their variant_id; leave them alone
+            await client.query(
+              `DELETE FROM product_units WHERE variant_id = $1 AND sub_variant_id IS NULL AND is_base = true`,
+              [vu.variant_id]
+            )
           } else {
             const ub = b as any
             await client.query(
               `INSERT INTO product_units (product_id, variant_id, unit, factor, dimension, display_label, min_qty, max_qty, qty_step, is_base, is_purchase_default)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, false)
-               ON CONFLICT (variant_id, unit) WHERE variant_id IS NOT NULL
+               ON CONFLICT (variant_id, unit) WHERE variant_id IS NOT NULL AND sub_variant_id IS NULL
                DO UPDATE SET factor=$4, dimension=$5, display_label=$6, min_qty=$7, max_qty=$8, qty_step=$9, is_base=true, updated_at=NOW()`,
               [
                 vu.product_id,

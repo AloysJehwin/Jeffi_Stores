@@ -9,6 +9,7 @@ const TEXT: Record<string, string | ((detail: string) => string)> = {
   contact_in_agent_run: 'this contact is already in another AI conversation',
   voice_not_configured: 'the voice service is not set up on the controller (VOICE_SERVICE_URL)',
   dial_failed: 'the phone provider refused the call',
+  taken_over: 'a team member has taken this lead over in Support › Team WhatsApp; steps that reach them wait until it is handed back',
   provider_not_configured: d => `the voice service is missing settings${d ? ` (${d})` : ''}; set them in Settings › Providers`,
 }
 

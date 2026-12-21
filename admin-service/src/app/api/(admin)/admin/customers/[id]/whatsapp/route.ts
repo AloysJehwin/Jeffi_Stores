@@ -10,6 +10,7 @@ import { formsHostForHost } from '@/lib/tenancy/forms-host'
 import { agentAttachments } from '@/lib/support/admin'
 import { sendDriveFileWhatsApp } from '@/lib/support/whatsapp'
 import { adminApi } from '@/lib/i18n/api-text'
+import { readHistoryQuery, toHistoryPage } from '@/lib/shared/chat-history'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,19 +35,30 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const email = user?.email ?? null
   const digits = last10(phone)
 
+  // The newest page of the thread (chat-history contract; ?before= is the page above, and answers the thread alone).
+  const h = readHistoryQuery(req.nextUrl.searchParams)
+  if (h === 'bad') return NextResponse.json({ error: await adminApi('failed') }, { status: 400 })
+  const page = { before: h?.before ?? null, limit: h?.limit ?? 200 }
   let thread: any[] = []
+  let more = { hasMore: false, nextCursor: null as string | null }
   if (digits) {
-    thread = await queryMany(
-      `SELECT id, direction, to_number, from_number, body, kind, status, delivery_status, error, provider_sid, sent_at
-       FROM message_logs
-       WHERE channel = 'whatsapp'
-         AND (regexp_replace(to_number, '\\D', '', 'g') LIKE '%' || $1
-              OR regexp_replace(from_number, '\\D', '', 'g') LIKE '%' || $1)
-       ORDER BY sent_at ASC
-       LIMIT 200`,
-      [digits]
+    const at = `COALESCE(m.sent_at, 'epoch'::timestamptz)`
+    const rows = await queryMany(
+      `SELECT m.id, m.direction, m.to_number, m.from_number, m.body, m.kind, m.status, m.delivery_status, m.error, m.provider_sid, m.sent_at
+       FROM message_logs m
+       WHERE m.channel = 'whatsapp'
+         AND (regexp_replace(m.to_number, '\\D', '', 'g') LIKE '%' || $1
+              OR regexp_replace(m.from_number, '\\D', '', 'g') LIKE '%' || $1)
+         ${page.before ? `AND (${at}, m.id) < (SELECT COALESCE(c.sent_at, 'epoch'::timestamptz), c.id FROM message_logs c WHERE c.id = $2)` : ''}
+       ORDER BY ${at} DESC, m.id DESC
+       LIMIT ${page.limit + 1}`,
+      page.before ? [digits, page.before] : [digits]
     )
+    const p = toHistoryPage(rows, page.limit, r => r.id)
+    thread = p.messages
+    more = { hasMore: p.hasMore, nextCursor: p.nextCursor }
   }
+  if (page.before) return NextResponse.json({ thread, ...more })
 
   // --- Best-effort prefill data (each query isolated so one failure doesn't break the response) ---
 
@@ -154,7 +166,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     support_resolved: true,
   }
 
-  return NextResponse.json({ phone, thread, templates: WA_TEMPLATE_REGISTRY, prefill, availability })
+  return NextResponse.json({ phone, thread, ...more, templates: WA_TEMPLATE_REGISTRY, prefill, availability })
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

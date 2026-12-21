@@ -1,6 +1,6 @@
 'use client'
 
-import { use, useState, useEffect, useRef } from 'react'
+import { use, useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
@@ -10,11 +10,13 @@ import { bp } from '@/lib/shared/business-path'
 import { applyDiscount } from '@/lib/catalog/pricing'
 import { BusinessAccountNavBar } from '@/components/business/AccountSidebar'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
-import CopySku from '@/components/ui/CopySku'
 import { documentHostForHost, type DocumentApp } from '@/lib/tenancy/forms-host'
 import { fmtQty } from '@/lib/shared/number-display'
 import { QuoteDetailSkeleton } from '../QuotesSkeletons'
 import TranslatableText from '@/components/shared/TranslatableText'
+import { OlderHistory } from '@/components/chat/OlderHistory'
+import { useOlderHistory } from '@/components/chat/useOlderHistory'
+import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -124,6 +126,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
   const [items, setItems] = useState<RFQItem[]>([])
   const [linkedOrder, setLinkedOrder] = useState<LinkedOrder | null>(null)
   const [messages, setMessages] = useState<RFQMessage[]>([])
+  const [hasMore, setHasMore] = useState(false)
   const [discountMap, setDiscountMap] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
 
@@ -162,9 +165,19 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
       })
       .catch(() => setLoading(false))
 
-    fetch(`/api/business/rfqs/${id}/messages`, { credentials: 'include' })
+    // The newest page; a reload that overlaps what is held keeps the older pages above it.
+    const held = messages
+    fetch(`/api/business/rfqs/${id}/messages?${historyParams(null)}`, { credentials: 'include' })
       .then(r => (r.ok ? r.json() : { messages: [] }))
-      .then(m => setMessages(m.messages || []))
+      .then(m => {
+        const page: RFQMessage[] = m.messages || []
+        const last = held[held.length - 1]
+        if (last && page.some(x => x.id === last.id)) setMessages(prependOlder(page, held, x => x.id))
+        else {
+          setMessages(page)
+          setHasMore(!!m.hasMore)
+        }
+      })
       .catch(() => {
         /* messages table may not exist yet */
       })
@@ -174,11 +187,25 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
     load()
   }, [id])
 
+  const loadOlder = useCallback(async () => {
+    const first = messages[0]
+    if (!first) return false
+    const r = await fetch(`/api/business/rfqs/${id}/messages?${historyParams(first.id)}`, { credentials: 'include' })
+    if (!r.ok) throw new Error(String(r.status))
+    const d = await r.json()
+    setMessages(prev => prependOlder(prev, d.messages || [], x => x.id))
+    setHasMore(!!d.hasMore)
+    return (d.messages || []).length > 0
+  }, [id, messages])
+  const history = useOlderHistory({ scrollRef: threadRef, firstKey: messages[0]?.id ?? null, hasMore, loadOlder, enabled: !loading })
+
+  // Stay on the newest message when one arrives (not when older ones are prepended).
+  const lastMessageId = messages[messages.length - 1]?.id
   useEffect(() => {
     if (threadRef.current) {
       threadRef.current.scrollTop = threadRef.current.scrollHeight
     }
-  }, [messages])
+  }, [lastMessageId])
 
   const startEdit = () => {
     setEditItems(
@@ -591,12 +618,6 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               </span>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 mt-1">
-                              {item.variant_sku && (
-                                <span className="text-[11px] text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded font-mono">
-                                  {item.variant_sku}
-                                  <CopySku sku={item.variant_sku} className="ml-1" />
-                                </span>
-                              )}
                               {/* Qty badge */}
                               <span className="text-[11px] font-semibold text-foreground-secondary bg-surface-secondary px-2 py-0.5 rounded-full">
                                 {fmtQty(item.quantity)} {unitWord(item.unit)}
@@ -821,10 +842,11 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
 
                 {messages.length > 0 && (
                   <div ref={threadRef} className="p-4 space-y-3 max-h-96 overflow-y-auto">
+                    <OlderHistory {...history} hasMore={hasMore} />
                     {messages.map(msg => {
                       const isAdmin = msg.sender === 'admin'
                       return (
-                        <div key={msg.id} className={`flex gap-2 ${isAdmin ? '' : 'flex-row-reverse'}`}>
+                        <div key={msg.id} data-history-key={msg.id} className={`flex gap-2 ${isAdmin ? '' : 'flex-row-reverse'}`}>
                           <div
                             className={`w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-[10px] font-bold ${isAdmin ? 'bg-accent-500 text-white' : 'bg-zinc-600 text-white'}`}
                           >

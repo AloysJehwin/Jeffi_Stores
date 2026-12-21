@@ -32,20 +32,24 @@ Forward port 80, because the apps leave the port out of their redirects. `sudo` 
 SSH key and known hosts:
 
 ```bash
-sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F ~/.ssh/config -i ~/.ssh/id_ed25519 -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -N -L 80:127.0.0.1:13000 -L 13025:127.0.0.1:13025 razer-gpu
+sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F /dev/null $(ssh -G razer-gpu | awk '/^(user|hostname|port) /{print "-o" $1 "=" $2}') -i ~/.ssh/id_ed25519 -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ExitOnForwardFailure=yes -N -L 80:127.0.0.1:13000 -L 13025:127.0.0.1:13025 razer-gpu
 ```
 
 - Storefront `http://teststore.localhost`, admin `http://admin-teststore.localhost`, business `http://teststore.business.localhost`
-- Every email the store sends is at `http://localhost:13025`. Sign in as `owner@example.com`; the code arrives there.
+- Every email the store sends is at `http://localhost:13025`. Sign in as `owner@example.com`, or as the team's
+  `admin@jeffistores.in` (`TEAM` in `settings.ts`, an owner of the store too); the code arrives there, never in a real inbox.
 - The admin checks the owner's client certificate as on live. On localhost the box's edge presents it, so the browser needs
   none; that is safe only while the edge is reached over SSH. The first admin sign-in sets up your second factor.
 - Scheduled jobs never run by themselves: `test-store job <id>`.
 - Back to the version before: `test-store release <that commit>`. The database changes stay, as on live.
+- Every push to `feat/feature-release` is released here. Another branch: Actions → Test store → Run workflow on it, or
+  `gh workflow run test-store.yml --ref <branch>`.
 - `compose.yml`, `test-store.sh` and `identity.mjs` never change through a release: run `setup.sh` again to take new ones.
 
 ## Address
 Live's edge passes `teststore.jeffistores.in` and its sister hosts to the box over Tailscale
-(`deploy/k8s/platform/49-test-store.yaml`). Once that is released and the tailnet lets `tag:server-prod` reach the box on 13000:
+(`deploy/k8s/platform/49-test-store.yaml`), and the tailnet lets `tag:server-prod` reach it on 13000. The box is on this address since
+2026-12-20, so the `*.localhost` addresses above no longer open; the mailbox does. What moves a box there:
 
 1. On the box, from a copy of this folder: `sudo bash setup.sh --public jeffistores.in`, then `sudo test-store release <commit>`.
    The apps are built for one address, so this builds them again.
@@ -57,8 +61,11 @@ ssh razer-gpu sudo test-store certificate > teststore-owner.p12
 ```
 
 Then the storefront is `https://teststore.jeffistores.in`, the admin `https://admin-teststore.jeffistores.in`, the business portal
-`https://teststore.business.jeffistores.in`. The mailbox stays on the box: `ssh -N -L 13025:127.0.0.1:13025 razer-gpu`. Use a
-private window or another profile: a browser signed in to jeffistores.in sends those cookies here too.
+`https://teststore.business.jeffistores.in`, and the platform's controller `https://controller-teststore.jeffistores.in`. The
+controller signs in `admin@jeffistores.in`, its administrator, with the same certificate (its code in the mailbox too); the
+first sign-in sets up the second factor. A certificate is one member's, so `owner@example.com` has none there. Its route on live's edge goes out with a release of `main`. The mailbox stays on the box:
+`ssh -N -L 13025:127.0.0.1:13025 razer-gpu`. Use a private window or another profile: a browser signed in to jeffistores.in
+sends those cookies here too.
 
 ## Rules
 - Made-up data only. Never copy live's or the local database here.

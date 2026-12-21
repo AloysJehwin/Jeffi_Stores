@@ -3,6 +3,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
+import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import { ChoiceChips } from '../_ui'
 import { PhoneInput } from '../_ui/phone'
 import { Card } from '../dashboard/_components/Card'
@@ -76,6 +77,8 @@ export default function StoreStep({
 }) {
   const t = useTranslations('controller.ecom')
   const tc = useTranslations('common')
+  // What the store sells, for the AI writing its tagline and about text.
+  const storeAbout = categories.length ? ` It sells: ${categories.map(x => categoryLabel(x, t)).join(', ')}.` : ''
   const optional = <span className="text-foreground-muted font-normal">{t('onboard.field.optional')}</span>
   const [logoBusy, setLogoBusy] = useState(false)
   const [logoErr, setLogoErr] = useState<string | null>(null)
@@ -165,27 +168,31 @@ export default function StoreStep({
                   <label htmlFor="store-tagline" className={lbl}>
                     {t('onboard.store.tagline')} {optional}
                   </label>
-                  <input
-                    id="store-tagline"
-                    className={inp}
-                    maxLength={TAGLINE_MAX}
-                    placeholder={t('onboard.store.taglinePlaceholder')}
-                    value={details.tagline}
-                    onChange={e => onDetails(d => ({ ...d, tagline: e.target.value }))}
-                  />
+                  <AIEnrichButton fieldLabel={t('onboard.store.tagline')} value={details.tagline} onChange={v => onDetails(d => ({ ...d, tagline: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="label" literal write maxLength={TAGLINE_MAX} context={`Tagline of the online store "${displayName}" in India, shown under its name.${storeAbout}`}>
+                    <input
+                      id="store-tagline"
+                      className={`${inp} pr-8`}
+                      maxLength={TAGLINE_MAX}
+                      placeholder={t('onboard.store.taglinePlaceholder')}
+                      value={details.tagline}
+                      onChange={e => onDetails(d => ({ ...d, tagline: e.target.value }))}
+                    />
+                  </AIEnrichButton>
                 </div>
                 <div>
                   <label htmlFor="store-about" className={lbl}>
                     {t('onboard.store.about')} {optional}
                   </label>
-                  <textarea
-                    id="store-about"
-                    className={`${inp} h-24 resize-none`}
-                    maxLength={ABOUT_MAX}
-                    placeholder={t('onboard.store.aboutPlaceholder')}
-                    value={details.about}
-                    onChange={e => onDetails(d => ({ ...d, about: e.target.value }))}
-                  />
+                  <AIEnrichButton fieldLabel={t('onboard.store.about')} value={details.about} onChange={v => onDetails(d => ({ ...d, about: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write maxLength={ABOUT_MAX} context={`The "About us" text of the online store "${displayName}" in India.${storeAbout}${details.tagline ? ` Tagline: ${details.tagline}.` : ''}`}>
+                    <textarea
+                      id="store-about"
+                      className={`${inp} h-24 resize-none pr-8`}
+                      maxLength={ABOUT_MAX}
+                      placeholder={t('onboard.store.aboutPlaceholder')}
+                      value={details.about}
+                      onChange={e => onDetails(d => ({ ...d, about: e.target.value }))}
+                    />
+                  </AIEnrichButton>
                 </div>
               </div>
             </div>

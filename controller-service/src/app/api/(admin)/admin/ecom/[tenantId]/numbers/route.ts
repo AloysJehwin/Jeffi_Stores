@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic'
 
 type Params = { params: Promise<{ tenantId: string }> }
 
-const Audience = z.enum(['customer', 'admin', 'ecom'])
+const Audience = z.enum(['customer', 'admin', 'ecom', 'api', 'team'])
 const PostSchema = z.object({
   audience: Audience,
   number: z.string().trim().regex(/^\+\d{8,15}$/, 'Pick a number from the search'),

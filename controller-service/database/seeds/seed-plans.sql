@@ -789,7 +789,20 @@ INSERT INTO public.ai_price_list (capability, provider, model, unit_type, cost_i
   ('audio', 'azure',     '*',                              'tts_1k_chars',  1.2800,  3.0000),
   -- Sarvam, pay-as-you-go list price (sarvam.ai/api-pricing, checked 2026-11-26): STT Rs 0.49/min, TTS Bulbul V3 Rs 30 per 10k chars (Rs 3.00/1k).
   ('audio', 'sarvam',    '*',                              'audio_minute',  0.4900,  1.2000),
-  ('audio', 'sarvam',    '*',                              'tts_1k_chars',  3.0000,  7.0000)
+  ('audio', 'sarvam',    '*',                              'tts_1k_chars',  3.0000,  7.0000),
+  -- Gemini Live, Google's Live pricing (checked 2026-12-21), price 3x cost; output audio is priced from the <model>:output row.
+  ('text',  'google',    'gemini-live-1',                  'token_1k_in',   0.0638,  0.1913),
+  ('text',  'google',    'gemini-live-1',                  'token_1k_out',  0.3825,  1.1475),
+  ('audio', 'google',    'gemini-live-1',                  'audio_minute',  0.4250,  1.2750),
+  ('audio', 'google',    'gemini-live-1:output',           'audio_minute',  1.5300,  4.5900),
+  ('text',  'google',    'gemini-4-live',                  'token_1k_in',   0.0638,  0.1913),
+  ('text',  'google',    'gemini-4-live',                  'token_1k_out',  0.3825,  1.1475),
+  ('audio', 'google',    'gemini-4-live',                  'audio_minute',  0.4250,  1.2750),
+  ('audio', 'google',    'gemini-4-live:output',           'audio_minute',  1.5300,  4.5900),
+  ('text',  'google',    'gemini-2.5-flash-native-audio-preview-12-2025',        'token_1k_in',   0.0425,  0.1275),
+  ('text',  'google',    'gemini-2.5-flash-native-audio-preview-12-2025',        'token_1k_out',  0.1700,  0.5100),
+  ('audio', 'google',    'gemini-2.5-flash-native-audio-preview-12-2025',        'audio_minute',  0.3825,  1.1475),
+  ('audio', 'google',    'gemini-2.5-flash-native-audio-preview-12-2025:output', 'audio_minute',  1.5300,  4.5900)
 ON CONFLICT (capability, provider, model, unit_type) DO NOTHING;
 
 -- Compute prices: AWS us-east-1 on-demand, Linux / PostgreSQL, USD (checked 2026-10-30; the 16-32 GB sizes

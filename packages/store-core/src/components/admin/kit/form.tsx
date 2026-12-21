@@ -8,6 +8,7 @@ import { btnGhost } from './core'
 import { phoneIcon } from './phone-icon'
 import { fitLabel } from './fit-label'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
+import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { lockSummary, type UseDraftLockResult } from '@/hooks/useDraftLock'
 
@@ -73,17 +74,21 @@ export interface FormSectionProps {
 /** One card of fields: title, short description, then the fields (two columns from md via FormGrid). */
 export function FormSection({ title, description, children, aside, id, collapsible }: FormSectionProps) {
   const t = useTranslations('admin.kit')
-  const head = (
+  // No copy link inside a <summary>: it is a button already.
+  const head = (link: boolean) => (
     <div className="min-w-0">
-      <h2 className="break-words text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>
+      <h2 className="break-words text-sm font-semibold uppercase tracking-wide text-foreground">
+        {title}
+        {link && <AnchorLink label={typeof title === 'string' ? title : undefined} />}
+      </h2>
       {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
     </div>
   )
   if (collapsible) {
     return (
-      <details id={id} open className="group scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated">
+      <details id={id} open data-anchor="section" className="group scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated">
         <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 sm:p-5">
-          {head}
+          {head(false)}
           <span className="shrink-0 text-xs text-foreground-muted group-open:hidden">{t('form.show')}</span>
         </summary>
         <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
@@ -91,9 +96,9 @@ export function FormSection({ title, description, children, aside, id, collapsib
     )
   }
   return (
-    <section id={id} className="scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        {head}
+    <section id={id} data-anchor="section" className="scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <div className="group/anchor mb-4 flex flex-wrap items-start justify-between gap-3">
+        {head(true)}
         {aside}
       </div>
       <div className="space-y-4">{children}</div>
@@ -121,7 +126,7 @@ export interface FormFieldProps {
 export function FormField({ label, htmlFor, hint, error, required, span, children }: FormFieldProps) {
   const spanCls = span === 3 ? 'md:col-span-3' : span === 2 ? 'md:col-span-2' : ''
   return (
-    <div className={`min-w-0 ${spanCls}`}>
+    <div data-anchor="field" className={`min-w-0 ${spanCls}`}>
       <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-medium text-foreground-secondary">
         {label}
         {required && <span className="ml-0.5 text-red-500">*</span>}

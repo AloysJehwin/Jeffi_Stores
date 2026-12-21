@@ -105,6 +105,8 @@ export interface RecordBrowsePage {
 
 export interface TeamTask {
   id: string
+  /** Issue key in the task tracker (OPS-42). */
+  key?: string | null
   channelId: string
   messageId: string | null
   title: string

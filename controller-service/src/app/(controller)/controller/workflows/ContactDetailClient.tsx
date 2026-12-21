@@ -11,8 +11,10 @@ import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AgentRunRow, AgentTaskRow } from '@controller/lib/outreach/agent/types'
+import { flagList } from '@controller/lib/outreach/flags'
 import type { OutreachCall, OutreachContact, OutreachEvent, OutreachMessage } from '@controller/lib/outreach/types'
 import CallPanelClient from './CallPanelClient'
+import { FlagBadges } from './FlagBadges'
 import { StatusChip } from './OutreachContactsClient'
 import type { Tone } from '@/components/admin/kit/tones'
 import { API, BASE, inr, LANGUAGE_LABEL, maskPhone } from './shared'
@@ -185,6 +187,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
             <Field label={tx('outreach.contact.nextAttempt')} value={text.when(c.next_attempt_at)} />
             <Field label={tx('outreach.contact.dnd')} value={text.dndState(c.dnd_status)} />
             <Field label={tx('outreach.contact.optedOut')} value={c.opted_out_at ? text.when(c.opted_out_at) : tx('outreach.contact.no')} />
+            <Field label={tx('outreach.contact.flags')} span={3} value={flagList(c.flags).length ? <FlagBadges flags={c.flags} /> : '-'} />
           </Fields>
         </Card>
         <div id="site">
@@ -233,6 +236,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
               <Badge tone={call.status === 'completed' ? 'green' : call.status === 'failed' ? 'red' : 'muted'}>{text.callStatus(call.status)}</Badge>
               <span className="text-foreground-muted">{text.when(call.started_at ?? call.created_at)}</span>
               {call.outcome && <span className="text-foreground-muted">{text.callOutcome(call.outcome)}</span>}
+              <FlagBadges flags={call.flags} />
             </div>
             <CallPanelClient callId={call.id} />
           </div>

@@ -943,7 +943,8 @@
       "notSet": "Not set",
       "managed": "Managed by the platform",
       "notSetKeep": "Not set: stores keep their earlier choice",
-      "resetAria": "Reset {channel} to the platform default"
+      "resetAria": "Reset {channel} to the platform default",
+      "numbers": "Numbers"
     },
     "page": {
       "unreachable": "Could not reach the server",
@@ -1292,5 +1293,11 @@
       "minutes": "expires in {count}m",
       "hours": "expires in {count}h"
     }
+  },
+  "anchors": {
+    "copyLink": "Copy link to {label}",
+    "copied": "Link copied",
+    "showing": "Showing {label}",
+    "notFound": "Couldn't find {label} on this page"
   }
 }

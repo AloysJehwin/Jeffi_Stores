@@ -822,7 +822,11 @@
       "allProducts": "All products",
       "categoryPages": "Category pages",
       "brandPages": "Brand pages",
-      "businessHomepage": "Business homepage"
+      "businessHomepage": "Business homepage",
+      "myDashboard": "My dashboard",
+      "board": "Board",
+      "backlog": "Backlog",
+      "taskSettings": "Task settings"
     },
     "actions": {
       "newProduct": "New product",
@@ -838,7 +842,8 @@
       "newScenario": "New campaign scenario",
       "newMessage": "New message",
       "newReviewForm": "New review form",
-      "newServiceAccount": "New service account"
+      "newServiceAccount": "New service account",
+      "newTask": "New task"
     },
     "placeholder": "Search pages, orders, products…",
     "label": "Search the admin",
@@ -1085,7 +1090,8 @@
     "kinds": {
       "order": "order",
       "product": "product",
-      "customer": "customer"
+      "customer": "customer",
+      "task": "task"
     },
     "onEntity": "On {kind} {id}",
     "onSection": "On {section}",
@@ -1126,6 +1132,13 @@
       "waiting": "{count, plural, one {{count} change waiting} other {{count} changes waiting}}",
       "rejectAll": "Reject all",
       "approveAll": "Approve all ({count})"
+    },
+    "update": {
+      "title": "Action update",
+      "hint": "Sent to the assistant for you, so it can carry on.",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "failed": "Failed"
     },
     "meta": {
       "tokens": "{input} in · {output} out",
@@ -1239,6 +1252,22 @@
       "newThisWeek": {
         "label": "New this week",
         "prompt": "Show me customers who signed up in the last 7 days, ordered by recency"
+      },
+      "summariseTask": {
+        "label": "Summarise this task",
+        "prompt": "Summarise this task: status, who has it, what blocks it and the latest comments"
+      },
+      "moveTask": {
+        "label": "Move it on",
+        "prompt": "Move this task to its next status"
+      },
+      "commentTask": {
+        "label": "Add a comment",
+        "prompt": "Comment on this task: "
+      },
+      "createTaskHere": {
+        "label": "Create a task",
+        "prompt": "Create a task linked to this: "
       }
     },
     "quotation": {
@@ -2954,11 +2983,11 @@
     },
     "tasksRead": {
       "label": "Tasks (Read)",
-      "description": "View team tasks and follow-ups"
+      "description": "View issues, boards, sprints and task dashboards; watch issues and set own reminders"
     },
     "tasksWrite": {
       "label": "Tasks (Write)",
-      "description": "Create, assign and complete team tasks"
+      "description": "Create, edit, move and assign issues, run sprints and set up task workflows"
     },
     "packingSlipsRead": {
       "label": "Packing Slips (Read)",
@@ -3256,14 +3285,52 @@
     "numbers": {
       "flagshipIntro": "The numbers this store sends from. The platform team manages them in the controller.",
       "storeIntro": "The numbers your store sends from. They are assigned to your store by the platform; contact platform support to change one.",
+      "sendTitle": "Numbers your messages go out from",
+      "sendHint": "Who gets the message, the number they see and what it is used for.",
+      "groups": {
+        "customer": "Customers",
+        "admin": "Your staff",
+        "inbox": "WhatsApp inbox",
+        "ecom": "Store owners"
+      },
+      "groupHints": {
+        "customer": "People who shop with you",
+        "admin": "People who work in this admin",
+        "inbox": "Your own WhatsApp Business number",
+        "ecom": "Owners of stores on the ecom portal"
+      },
       "use": {
-        "customer": "Shoppers: order updates, OTPs, campaigns, support and the shopping assistant. WhatsApp and SMS.",
-        "admin": "Store staff: the admin assistant and staff sign-in codes. WhatsApp only.",
-        "ecom": "Store owners on the ecom portal. WhatsApp and SMS."
+        "customer_whatsapp": "Order updates, sign-in codes, campaigns, support replies and the shopping assistant",
+        "customer_sms": "Order updates, sign-in codes and campaigns sent by SMS",
+        "admin_whatsapp": "The admin assistant and staff sign-in codes",
+        "admin_sms": "Staff sign-in codes sent by SMS",
+        "inbox_whatsapp": "Chats you answer under Conversations, WhatsApp. Nothing automatic goes out from it",
+        "ecom_whatsapp": "Sign-in codes, support replies, campaigns and outreach messages",
+        "ecom_sms": "Sign-in codes and campaigns sent by SMS"
+      },
+      "source": {
+        "own": "Own number",
+        "platform": "Platform number",
+        "customer": "Same as customers",
+        "none": "Not set up"
       },
       "platformDefault": "Platform default",
-      "notAssigned": "Not assigned yet",
-      "sameAsCustomer": "Same as customer-facing"
+      "notSending": "Nothing is sent from here yet",
+      "pending": "{number} is waiting for WhatsApp. It takes over here once it is online.",
+      "openInbox": "Open",
+      "shownTitle": "Numbers people see",
+      "shownHint": "Printed on your website and papers. No message goes out from these.",
+      "shown": {
+        "title": "Website and papers",
+        "hint": "How people reach you",
+        "phone": "Contact phone",
+        "phoneUse": "Invoices, quotations and packing slips only. Shoppers never see it on your website, app or emails.",
+        "whatsapp": "WhatsApp chat link",
+        "whatsappUse": "The WhatsApp link on your website, invoices and quotations",
+        "unlinked": "This number is not linked here, so chats to it do not show in this admin."
+      },
+      "change": "Change",
+      "notSet": "Not set"
     },
     "cli": {
       "kinds": {
@@ -4529,8 +4596,8 @@
       "returnCharge": "Return standard charge",
       "returnChargeHint": "Flat fee deducted from a return refund (covers reverse pickup). Net refund = returned value − this, floored at 0.",
       "validationLock": "Requires Growth plan — stock validation is disabled for Basic plan.",
-      "maxCartProducts": "Products per cart",
-      "maxCartProductsHint": "Most different products a cart can hold. Blank = no limit."
+      "maxCartProducts": "Maximum products in cart",
+      "maxCartProductsHint": "How many different items one cart can hold. Each variant or sub-variant counts as one, whatever the quantity. Blank = no limit."
     },
     "delivery": {
       "title": "Delivery & Shipping",
@@ -5400,10 +5467,9 @@
         "show": "Show",
         "companyAlways": "The company name is always shown.",
         "salesContact": "Sales contact",
-        "salesContactHint": "Who businesses can call or email. Leave empty to hide it.",
+        "salesContactHint": "Who businesses can email. Leave empty to hide it.",
         "name": "Name",
         "namePlaceholder": "Your account manager",
-        "phone": "Phone",
         "email": "Email"
       },
       "businessCta": {
@@ -6174,7 +6240,6 @@
       "privateName": "Name (only you see it)",
       "noteOptional": "Note (optional)",
       "showEmail": "Show email",
-      "showPhone": "Show phone",
       "showAddress": "Show address",
       "showHours": "Show opening hours",
       "sidePicture": "Side picture (optional)",
@@ -6266,7 +6331,7 @@
       },
       "contact_details": {
         "name": "Contact details",
-        "description": "Your email, phone, address and opening hours from Site Controls, so they stay in one place."
+        "description": "Your email, address and opening hours from Site Controls, so they stay in one place."
       },
       "product_main": {
         "name": "Product details",

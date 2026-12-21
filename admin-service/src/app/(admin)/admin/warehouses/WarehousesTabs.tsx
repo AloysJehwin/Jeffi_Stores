@@ -1,10 +1,10 @@
 'use client'
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { FilterField } from '@jeffi/list-filters/client'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
-import { PageHeader } from '@/components/admin/kit'
+import { ListBusy, PageHeader, useListNav } from '@/components/admin/kit'
 import WarehousesOverview from './WarehousesOverview'
 import WarehousesClient from './WarehousesClient'
 import ProductsClient from './ProductsClient'
@@ -21,13 +21,13 @@ export function viewFor(sp: URLSearchParams): View {
 export default function WarehousesTabs({ productFields = [] }: { productFields?: FilterField[] }) {
   const t = useTranslations('admin.warehouses')
   const sp = useSearchParams()
-  const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const pathname = usePathname()
   const view = viewFor(new URLSearchParams(sp.toString()))
   const set = (v: View) => {
     const q = new URLSearchParams({ view: v })
     for (const k of ['from', 'to']) if (sp.get(k)) q.set(k, sp.get(k)!)
-    router.replace(`${pathname}?${q}`, { scroll: false })
+    tabReplace(`${pathname}?${q}`, { scroll: false })
   }
   return (
     <TabActionsHost>
@@ -39,10 +39,12 @@ export default function WarehousesTabs({ productFields = [] }: { productFields?:
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-4 sm:p-6" data-tour="warehouses.content">
+          <ListBusy nav={false} busy={tabPending}>
           {view === 'overview' && <WarehousesOverview />}
           {view === 'warehouses' && <WarehousesClient />}
           {view === 'products' && <ProductsClient fields={productFields} />}
           {view === 'routing' && <RoutingClient />}
+          </ListBusy>
         </div>
       </div>
     </TabActionsHost>

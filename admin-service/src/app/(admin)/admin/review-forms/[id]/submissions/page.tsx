@@ -9,7 +9,7 @@ import IconButton from '@/components/ui/IconButton'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { ap } from '@/lib/shared/admin-path'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { PageBody, PageHeader } from '@/components/admin/kit'
+import { ListBusy, PageBody, PageHeader } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { ExportButton } from '@/components/admin/export/ExportButton'
@@ -62,31 +62,33 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
   const [updating, setUpdating] = useState<string | null>(null)
   const confirm = useConfirm()
 
-  const fetchData = async () => {
-    setLoading(true)
-    try {
-      const qs = statusFilter ? `?status=${statusFilter}` : ''
-      const [subsRes, formRes] = await Promise.all([
-        fetch(`/api/admin/review-forms/${id}/submissions${qs}`),
-        fetch(`/api/admin/review-forms/${id}`),
-      ])
-      if (subsRes.ok) {
-        const data = await subsRes.json()
-        setSubmissions(data.submissions)
-        setTotal(data.total)
-      }
-      if (formRes.ok) {
-        const data = await formRes.json()
-        setFormMeta({ title: data.form.title, custom_fields: data.form.custom_fields || [] })
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
-
+  // A newer filter aborts the older request, so a late answer never replaces the newer list.
   useEffect(() => {
-    fetchData()
-  }, [statusFilter])
+    const ac = new AbortController()
+    const { signal } = ac
+    setLoading(true)
+    const qs = statusFilter ? `?status=${statusFilter}` : ''
+    Promise.all([
+      fetch(`/api/admin/review-forms/${id}/submissions${qs}`, { signal }),
+      fetch(`/api/admin/review-forms/${id}`, { signal }),
+    ])
+      .then(async ([subsRes, formRes]) => {
+        if (subsRes.ok) {
+          const data = await subsRes.json()
+          if (signal.aborted) return
+          setSubmissions(data.submissions)
+          setTotal(data.total)
+        }
+        if (formRes.ok) {
+          const data = await formRes.json()
+          if (signal.aborted) return
+          setFormMeta({ title: data.form.title, custom_fields: data.form.custom_fields || [] })
+        }
+      })
+      .catch(() => {})
+      .finally(() => { if (!signal.aborted) setLoading(false) })
+    return () => ac.abort()
+  }, [id, statusFilter])
 
   const updateStatus = async (submissionId: string, status: string) => {
     if (status === 'rejected' && !(await confirm({ title: t('reviewForms.review.rejectTitle'), message: t('reviewForms.review.rejectMessage'), confirmLabel: t('reviewForms.review.reject'), variant: 'danger' }))) return
@@ -128,7 +130,8 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
         ))}
       </div>
 
-      {loading ? (
+      <ListBusy busy={loading} dim={submissions.length > 0}>
+      {loading && submissions.length === 0 ? (
         <SubmissionCardsLoading />
       ) : submissions.length === 0 ? (
         <div className="bg-surface-elevated rounded-xl border border-border-default p-8 text-center text-foreground-muted">
@@ -213,6 +216,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
           ))}
         </div>
       )}
+      </ListBusy>
     </PageBody>
   )
 }

@@ -14,6 +14,7 @@ import { findDigitalProductIds } from '../../lib/digital-guard'
 import { lineItemFromMrpIncl, lineItemExGst } from '../../lib/pricing'
 import { deductStockForLines, InsufficientStockError, type LineItem } from '../../lib/inventory-deduct'
 import { invoiceLineSchema } from '../../lib/invoice-line-items'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 import { announceLock, assertHolder, closeLock, draftLockResponse } from '../../lib/draft-locks'
 import { amountMismatch, DryRun, isDryRun, qrPaymentOf, upiQrRefused } from '../../lib/qr-payment'
 import { z } from 'zod'
@@ -74,27 +75,24 @@ export async function POST(request: NextRequest) {
 
     const orderIsIgst = false
 
-    // Fetch unit factors for all items that have a product_id + buy_unit
-    const itemsWithUnits = items.filter((i: any) => i.product_id && i.buy_unit)
+    // Unit factor per product line: buy_unit in the line's set in force ('unit' or blank → its default).
+    const productLines = items.map((it: any, idx: number) => ({ it, idx })).filter(({ it }: any) => it.product_id)
     type UnitInfo = { factor: number; dimension: string }
-    const unitFactorMap = new Map<string, UnitInfo>()
-    if (itemsWithUnits.length) {
+    const unitInfoAt = new Map<number, UnitInfo>()
+    if (productLines.length) {
       const unitRows = await queryMany<any>(
-        `SELECT
-           inp.product_id, inp.variant_id, inp.buy_unit,
-           COALESCE(puv.factor, pup.factor, 1)::numeric AS factor,
-           COALESCE(puv.dimension, pup.dimension, 'count') AS dimension
-         FROM (VALUES ${itemsWithUnits.map((_: any, i: number) => `($${i * 3 + 1}::uuid, $${i * 3 + 2}::uuid, $${i * 3 + 3})`).join(',')}) AS inp(product_id, variant_id, buy_unit)
-         LEFT JOIN product_units puv ON puv.unit = inp.buy_unit AND puv.product_id = inp.product_id AND puv.variant_id = inp.variant_id
-         LEFT JOIN product_units pup ON pup.unit = inp.buy_unit AND pup.product_id = inp.product_id AND pup.variant_id IS NULL
-           AND (inp.variant_id IS NULL OR puv.id IS NULL)`,
-        itemsWithUnits.flatMap((i: any) => [i.product_id, i.variant_id || null, i.buy_unit])
+        `SELECT inp.idx, su.factor::numeric AS factor, su.dimension
+         FROM (VALUES ${productLines.map((_: any, i: number) => `($${i * 5 + 1}::int, $${i * 5 + 2}::uuid, $${i * 5 + 3}::uuid, $${i * 5 + 4}::uuid, $${i * 5 + 5}::text)`).join(',')})
+           AS inp(idx, product_id, variant_id, sub_variant_id, buy_unit)
+         JOIN LATERAL (
+           SELECT pu.factor, pu.dimension FROM product_units pu
+            WHERE ${unitScopeSql('pu', 'inp.product_id', 'inp.variant_id', 'inp.sub_variant_id')}
+              AND (lower(pu.unit) = lower(inp.buy_unit) OR lower(COALESCE(inp.buy_unit, '')) IN ('', 'unit'))
+            ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) su ON TRUE`,
+        productLines.flatMap(({ it, idx }: any) => [idx, it.product_id, it.variant_id || null, it.sub_variant_id || null, it.buy_unit || null])
       )
       for (const r of unitRows || []) {
-        unitFactorMap.set(`${r.product_id}:${r.variant_id ?? ''}:${r.buy_unit}`, {
-          factor: parseFloat(r.factor) || 1,
-          dimension: r.dimension,
-        })
+        unitInfoAt.set(Number(r.idx), { factor: parseFloat(r.factor) || 1, dimension: r.dimension || 'count' })
       }
     }
 
@@ -108,14 +106,12 @@ export async function POST(request: NextRequest) {
     // write zero tax columns. GST on ⇒ existing MRP-incl behaviour.
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
 
-    const processedItems = items.map((item: any) => {
+    const processedItems = items.map((item: any, idx: number) => {
       const unitPrice = parseFloat(item.unit_price) || 0
       const rawQty = parseFloat(item.quantity) || 0
       const discPct = parseFloat(item.discount_pct || '0') || 0
       const gstRate = parseFloat(item.gst_rate || '18')
-      const unitInfo = item.product_id
-        ? unitFactorMap.get(`${item.product_id}:${item.variant_id ?? ''}:${item.buy_unit}`)
-        : undefined
+      const unitInfo = item.product_id ? unitInfoAt.get(idx) : undefined
       const unitCode = item.product_id ? item.buy_unit || null : (item.buy_unit || item.unit || 'PCS').toUpperCase()
       const effectiveQty = unitInfo?.dimension === 'count' && unitInfo.factor > 1 ? rawQty * unitInfo.factor : rawQty
 

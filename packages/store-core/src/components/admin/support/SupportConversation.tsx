@@ -424,6 +424,10 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
       {banner}
       <MessageList
         messages={chat.messages}
+        hasMore={chat.hasMore}
+        loadOlder={chat.loadOlder}
+        ready={!chat.loading}
+        conversationKey={sessionId}
         isMine={isMine}
         labelFor={labelFor}
         showTicks={showTicks}

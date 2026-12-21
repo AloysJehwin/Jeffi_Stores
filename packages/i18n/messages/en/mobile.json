@@ -1007,6 +1007,13 @@
       "checking": "Checking…",
       "invalid": "Enter a valid 6-digit pincode",
       "failed": "Could not check delivery. Try again."
+    },
+    "option": {
+      "shipsLater": "This option ships {days, plural, one {{days} day} other {{days} days}} later",
+      "extraCharge": "{amount} extra delivery for this option",
+      "lineShipsLater": "Ships {days, plural, one {{days} day} other {{days} days}} later",
+      "lineCharge": "{amount} extra delivery",
+      "included": "Includes {amount} extra delivery for some options"
     }
   },
   "specs": {
@@ -1453,6 +1460,11 @@
       "startNew": "Start a new chat…",
       "placeholder": "Type your message"
     },
+    "history": {
+      "loading": "Loading earlier messages…",
+      "failed": "Couldn't load earlier messages. Tap to try again",
+      "loadEarlier": "Load earlier messages"
+    },
     "starters": {
       "whereOrder": "Where is my order?",
       "cancel": "Cancel an order",
@@ -1871,7 +1883,6 @@
     "openChat": "Open support chat",
     "signInToChat": "Sign in to chat",
     "contact": "Contact Us",
-    "phone": "Phone",
     "email": "Email",
     "address": "Address",
     "hoursTitle": "Business Hours",
@@ -2772,7 +2783,6 @@
       "openQuotes": "Open quotes",
       "recentOrders": "Recent orders",
       "salesContact": "Your sales contact",
-      "call": "Call",
       "email": "Email"
     },
     "offers": {

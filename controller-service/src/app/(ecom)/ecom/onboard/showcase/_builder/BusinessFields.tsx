@@ -2,6 +2,7 @@
 
 import { Check, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import { PhoneInput } from '../../../_ui/phone'
 import { Card } from '../../../dashboard/_components/Card'
 import { errorCls, fieldInput, fieldLabel, fieldRow, Rise } from '../../ui'
@@ -140,20 +141,24 @@ export default function BusinessFields({
                   <label htmlFor="sc-tagline" className={lbl}>
                     {t('showcase.business.tagline')} {optional}
                   </label>
-                  <input id="sc-tagline" className={inp} maxLength={160} placeholder={t('showcase.business.taglinePlaceholder')} value={b.tagline} onChange={e => set({ tagline: e.target.value })} />
+                  <AIEnrichButton fieldLabel={t('showcase.business.tagline')} value={b.tagline} onChange={v => set({ tagline: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="label" literal write maxLength={160} context={`Tagline on the one-page website of "${b.name}"${b.profession ? `, ${b.profession}` : ''}, in India.`}>
+                    <input id="sc-tagline" className={`${inp} pr-8`} maxLength={160} placeholder={t('showcase.business.taglinePlaceholder')} value={b.tagline} onChange={e => set({ tagline: e.target.value })} />
+                  </AIEnrichButton>
                 </div>
                 <div>
                   <label htmlFor="sc-about" className={lbl}>
                     {t('showcase.business.about')} {optional}
                   </label>
-                  <textarea
-                    id="sc-about"
-                    className={`${inp} h-28 resize-y`}
-                    maxLength={2000}
-                    placeholder={t('showcase.business.aboutPlaceholder')}
-                    value={b.about}
-                    onChange={e => set({ about: e.target.value })}
-                  />
+                  <AIEnrichButton fieldLabel={t('showcase.business.about')} value={b.about} onChange={v => set({ about: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write maxLength={2000} context={`The "About" text on the one-page website of "${b.name}"${b.profession ? `, ${b.profession}` : ''}, in India.${b.tagline ? ` Tagline: ${b.tagline}.` : ''} Written as the business, to its customers.`}>
+                    <textarea
+                      id="sc-about"
+                      className={`${inp} h-28 resize-y pr-8`}
+                      maxLength={2000}
+                      placeholder={t('showcase.business.aboutPlaceholder')}
+                      value={b.about}
+                      onChange={e => set({ about: e.target.value })}
+                    />
+                  </AIEnrichButton>
                 </div>
               </div>
             </div>

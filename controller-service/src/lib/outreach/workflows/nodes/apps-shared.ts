@@ -74,10 +74,21 @@ export async function viaExecutor(
 }
 
 const PROGRAM_RETRY_MIN = 30
+const TAKEOVER_RETRY_MIN = 15
+
+/**
+ * A team member has the lead (Team WhatsApp): every step that reaches them waits, a hand-off's included, until it is
+ * handed back, which wakes the run. Never for store owners or shoppers.
+ */
+export async function takeoverHold(c: { kind?: string | null; phone?: string | null }, now: Date = new Date()): Promise<NodeResult | null> {
+  if (c.kind === 'owner' || c.kind === 'shopper' || !c.phone) return null
+  const held = await import('@controller/lib/team-whatsapp/timeline').then(t => t.takenOver(c.phone), () => false)
+  return held ? { kind: 'delay', until: new Date(now.getTime() + TAKEOVER_RETRY_MIN * 60_000).toISOString(), blocked: true, reason: 'taken_over' } : null
+}
 
 /**
  * What the engine's channel gate does for a node flagged `channel`, for the send operations of a node that is not (its reads and
- * writes must not be held back): an opted-out or handed-off contact ends the run, a program that is off holds it. Not applied
+ * writes must not be held back): an opted-out or handed-off contact ends the run, a program that is off or a lead taken over holds it. Not applied
  * when the node is an agent's tool, which runs inside the conversation that holds the number.
  */
 export async function sendGate(ctx: NodeContext): Promise<NodeResult | null> {
@@ -85,6 +96,8 @@ export async function sendGate(ctx: NodeContext): Promise<NodeResult | null> {
   const c = ctx.contact
   if (!c.phone) return failWith('no_recipient')
   if (c.opted_out_at || c.status === 'opted_out' || c.status === 'suppressed' || (await recipientRefusal(c.phone))) return { kind: 'end', outcome: 'opted_out' }
+  const held = await takeoverHold(c, ctx.now)
+  if (held) return held
   if (c.handoff_at) return { kind: 'end', outcome: 'handed_off' }
   const state = await getProgramState(settingsProgram(c)).catch(() => null)
   if (!mayReach(state, c.phone)) return { kind: 'delay', until: new Date(ctx.now.getTime() + PROGRAM_RETRY_MIN * 60_000).toISOString(), blocked: true, reason: 'program_disabled' }

@@ -8,7 +8,7 @@ import path from 'node:path'
 import { parseAllDocuments } from 'yaml'
 import { PRESETS } from '@/lib/compute/presets'
 import type { K8sObject } from '@/lib/k8s/client'
-import { EDGE_NS } from '@/lib/k8s/traefik-routes'
+import { EDGE_NS, hostMatch, PRIORITY_BAND, trafficRoutes } from '@/lib/k8s/traefik-routes'
 import { renderTenantWorkload } from '@/lib/k8s/tenant-workload'
 import { isSecretError, secrets } from '@/lib/secrets/index.mjs'
 import { tenantHostnames } from '@controller/lib/provisioning/steps'
@@ -31,6 +31,11 @@ const PRESET = PRESETS.large.spec // the plan's smallest size on live
 const CA = '/run/test-store/ca.pem'
 const REPO = path.join(__dirname, '../..')
 const url = (host: string) => `${SCHEME}://${host}`
+// The platform's own controller, beside the store's admin. Its owners are the store's and the team's (provision.ts).
+const CONTROLLER_HOST = `controller-${SLUG}.${ROOT}`
+const OWNER_EMAIL = process.env.OWNER_EMAIL || 'owner@example.com'
+// The team's own sign-in here, beside the made-up owner: an owner of the store, and the controller's administrator.
+const TEAM = ['admin@jeffistores.in']
 
 const cloud = {
   role: need('AWS_ROLE_ARN'), media: need('MEDIA_BUCKET'), private: need('PRIVATE_BUCKET'), cdn: need('CDN_URL'), vault: need('AZURE_KEY_VAULT_NAME'),
@@ -114,6 +119,7 @@ const testEnv = (service: string): Env => ({
   // Where it lives.
   PLATFORM_DOMAIN: ROOT, PLATFORM_ROOT_DOMAIN: ROOT, PUBLIC_BASE_URL: url(`public.${ROOT}`),
   APP_URL: url(`${SLUG}.${ROOT}`), NEXT_PUBLIC_BASE_URL: url(`${SLUG}.${ROOT}`), ADMIN_BASE_URL: url(`admin-${SLUG}.${ROOT}`),
+  CONTROLLER_PUBLIC_URL: url(CONTROLLER_HOST), CONTROLLER_OWNER_EMAILS: [OWNER_EMAIL, ...TEAM].join(','),
   // Every store on live signs in under .jeffistores.in; this one keeps its cookies to its own names.
   ...(PUBLIC ? { COOKIE_DOMAIN: `${SLUG}.${ROOT}` } : {}),
   // Mail goes to the mailbox container, which answers as Amazon's mail server with a certificate of the box's CA.
@@ -153,6 +159,18 @@ function edgeConfig(objs: K8sObject[]) {
   if (!transport) throw new Error('30-edge.yaml has no ServersTransport')
   delete middlewares['pass-client-cert'] // provision.ts writes this one, with the owner's certificate in it
   return { http: { routers, services, middlewares, serversTransports: { backend: transport.spec } } }
+}
+
+/** The routes live gives controller.<root> (deploy/k8s/gen-routes.ts), on the box's controller host. */
+function controllerRoutes(): K8sObject {
+  const app = (name: string) => ({ name, port: 3000 })
+  const routes = trafficRoutes({
+    groups: [{ classes: ['platform-controller'], match: hostMatch([CONTROLLER_HOST]) }],
+    backends: { controller: app('controller'), storefront: app(`${SLUG}-storefront-service`), admin: app(`${SLUG}-admin-service`), business: app(`${SLUG}-business-service`) },
+    middlewares: [{ name: 'strip-client-cert', namespace: EDGE_NS }, { name: 'pass-client-cert', namespace: EDGE_NS }],
+    band: PRIORITY_BAND.named,
+  })
+  return { apiVersion: 'traefik.io/v1alpha1', kind: 'IngressRoute', metadata: { name: 'test-controller' }, spec: { routes } } as K8sObject
 }
 
 function write(file: string, text: string) {
@@ -204,7 +222,7 @@ async function main() {
   writeEnv('redis', { REDIS_PASSWORD: redis })
   writeEnv('store-db', { POSTGRES_USER: 'jeffi', POSTGRES_PASSWORD: dbPassword, POSTGRES_DB: 'jeffi_stores' })
   write('app-db.pw', app)
-  write('routes/store.yml', JSON.stringify(edgeConfig(objs), null, 1))
+  write('routes/store.yml', JSON.stringify(edgeConfig([...objs, controllerRoutes()]), null, 1))
   console.log(`settings for ${SLUG}.${ROOT}: ${Object.values(services).join(', ')}, controller, ${objs.filter(o => o.kind === 'IngressRoute').length} route sets`)
 }
 

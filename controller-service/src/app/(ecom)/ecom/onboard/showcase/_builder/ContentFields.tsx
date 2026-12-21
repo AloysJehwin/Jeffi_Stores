@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Sparkles, Star, Trash2 } from 'lucide-react'
 import { Card } from '../../../dashboard/_components/Card'
 import { errorCls, fieldInput, fieldLabel, Rise, secondaryBtn } from '../../ui'
@@ -207,7 +208,9 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
                 <label htmlFor={`sv-desc-${i}`} className={lbl}>
                   {t('showcase.content.description')}
                 </label>
-                <textarea id={`sv-desc-${i}`} className={`${inp} h-20 resize-y`} maxLength={600} value={s.description ?? ''} onChange={e => set({ description: e.target.value })} />
+                <AIEnrichButton fieldLabel={t('showcase.content.description')} value={s.description ?? ''} onChange={v => set({ description: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write={!!s.title.trim()} maxLength={600} context={`Description of the service "${s.title}"${s.price ? ` (${s.price})` : ''} on the website of ${subject}. A few sentences for customers.`}>
+                  <textarea id={`sv-desc-${i}`} className={`${inp} h-20 resize-y pr-8`} maxLength={600} value={s.description ?? ''} onChange={e => set({ description: e.target.value })} />
+                </AIEnrichButton>
               </div>
             </div>
           </div>
@@ -252,7 +255,9 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
                 <label htmlFor={`wk-desc-${i}`} className={lbl}>
                   {t('showcase.content.description')}
                 </label>
-                <input id={`wk-desc-${i}`} className={inp} maxLength={600} value={w.description ?? ''} onChange={e => set({ description: e.target.value })} />
+                <AIEnrichButton fieldLabel={t('showcase.content.description')} value={w.description ?? ''} onChange={v => set({ description: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal maxLength={600} context={`Caption of the past-work item "${w.title}" in the portfolio on the website of ${subject}. One or two short sentences.`}>
+                  <input id={`wk-desc-${i}`} className={`${inp} pr-8`} maxLength={600} value={w.description ?? ''} onChange={e => set({ description: e.target.value })} />
+                </AIEnrichButton>
               </div>
               {!w.image && <p className={`text-xs sm:col-span-2 ${errorCls}`}>{t('showcase.content.work.needPicture')}</p>}
             </div>
@@ -373,7 +378,10 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
               <label htmlFor={`fq-a-${i}`} className={lbl}>
                 {t('showcase.content.faqs.answer')}
               </label>
-              <textarea id={`fq-a-${i}`} className={`${inp} h-20 resize-y`} maxLength={1500} value={f.a} onChange={e => set({ a: e.target.value })} />
+              {/* Improve only: the answer's facts are the owner's. */}
+              <AIEnrichButton fieldLabel={t('showcase.content.faqs.answer')} value={f.a} onChange={v => set({ a: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline maxLength={1500} context={`Answer to the FAQ "${f.q}" on the website of ${subject}.`}>
+                <textarea id={`fq-a-${i}`} className={`${inp} h-20 resize-y pr-8`} maxLength={1500} value={f.a} onChange={e => set({ a: e.target.value })} />
+              </AIEnrichButton>
             </div>
           </div>
         )}

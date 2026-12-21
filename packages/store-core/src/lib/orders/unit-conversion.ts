@@ -1,13 +1,14 @@
 // Selling-unit → piece conversion for order lines (stock is always tracked in pieces).
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
-/** SQL: pieces per selling unit for an order_items row (NULL when it is not a count unit). */
+/** SQL: pieces per selling unit for an order_items row (NULL when it is not a count unit of the set in force). */
 export function orderItemFactorSql(oi = 'oi'): string {
   return `COALESCE(${oi}.sold_unit_factor, (
     SELECT pu.factor FROM product_units pu
-    WHERE pu.product_id = ${oi}.product_id AND pu.dimension = 'count'
+    WHERE ${unitScopeSql('pu', `${oi}.product_id`, `${oi}.variant_id`, `${oi}.sub_variant_id`)}
+      AND pu.dimension = 'count'
       AND lower(pu.unit) = lower(COALESCE(NULLIF(${oi}.buy_unit, 'unit'), ${oi}.sold_unit))
-      AND (pu.variant_id = ${oi}.variant_id OR pu.variant_id IS NULL)
-    ORDER BY pu.variant_id NULLS LAST LIMIT 1))`
+    LIMIT 1))`
 }
 
 /** SQL: the selling-unit name for an order_items row. */

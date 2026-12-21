@@ -19,8 +19,9 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 // Deep import: the package index pulls zod into the client bundle.
 import { nextTableSort, tableSortState, type ProductTableColumn } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
+import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
 
-interface ProductItem {
+interface ProductItem extends RibbonFields {
   is_digital?: boolean
   id: string
   name: string
@@ -593,6 +594,7 @@ export default function ProductGrid({
                           hazardous={product.hazardous}
                           flammable={product.flammable}
                           portal={portal}
+                          ribbon={ownerRibbon(product)}
                         />
                         {specs.length > 0 && (
                           <div className="absolute bottom-0 left-0 right-0 pointer-events-none overflow-hidden rounded-b-lg">

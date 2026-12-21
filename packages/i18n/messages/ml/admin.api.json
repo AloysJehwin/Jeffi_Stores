@@ -132,6 +132,7 @@
   "dimensionMustBeOneOf": "dimension ഇവയിലൊന്നായിരിക്കണം: {value}",
   "aUnitWithThisNameAlreadyExists2": "ഈ സബ്-വേരിയന്റിന് ഈ പേരിൽ യൂണിറ്റ് ഇതിനകം ഉണ്ട്",
   "failedToCreateUnit": "യൂണിറ്റ് സൃഷ്ടിക്കാനായില്ല",
+  "unitsUseScopeRoute": "ഈ റൂട്ട് ഉൽപ്പന്നത്തിന്റെ സ്വന്തം യൂണിറ്റുകൾ മാത്രമേ സജ്ജമാക്കൂ. വേരിയന്റിന് {variantRoute}, സബ്-വേരിയന്റിന് {subVariantRoute} ഉപയോഗിക്കുക.",
   "codeRequired": "code ആവശ്യമാണ്",
   "translateFailed": "ഈ വാചകം വിവർത്തനം ചെയ്യാനായില്ല",
   "loyaltyDisabled": "ലോയൽറ്റി ഓഫ് ആണ്",

@@ -5,7 +5,7 @@ import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { getTenant } from '@/lib/tenant-registry'
-import { audiencesFor, deleteTenantSender, invalidateTenantSenders, isSenderAudience, listTenantSenders, saveTenantSender, type SenderAudience } from '@/lib/messaging/tenant-senders'
+import { NumberCrossingError, audiencesFor, deleteTenantSender, invalidateTenantSenders, isSenderAudience, listTenantSenders, saveTenantSender, type SenderAudience } from '@/lib/messaging/tenant-senders'
 import { getMessagingAddon, invalidateMessagingEntitlement, messagingEntitlement } from '@/lib/billing/messaging-addon'
 import { SenderPutSchema as PutSchema } from '@/lib/messaging/sender-schema'
 import { controllerApi } from '@/lib/i18n/api-text'
@@ -58,6 +58,7 @@ export async function PUT(request: NextRequest, ctx: Params) {
   try {
     await saveTenantSender({ tenantId: g.tenantId, channel: g.channel, audience: g.audience, provider, sender, config, createdBy: g.admin.adminId })
   } catch (e: any) {
+    if (e instanceof NumberCrossingError) return NextResponse.json({ error: e.message, code: e.code }, { status: 409 })
     return NextResponse.json({ error: e?.message || 'Could not save the sender' }, { status: 400 })
   }
   return NextResponse.json(await state(g.tenantId, g.channel, g.audience))

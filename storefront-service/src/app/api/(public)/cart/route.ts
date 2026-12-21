@@ -20,6 +20,8 @@ import { withApiErrors } from '@storefront/lib/api-messages'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { offeredAddonIds, withCartAddons } from '@/lib/catalog/product-addons'
 import { getPriorPrices } from '@/lib/catalog/prior-price'
+import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 const AddCartSchema = z
   .object({
@@ -83,13 +85,9 @@ async function lineUnitConstraint(
     min_qty: string
     max_qty: string | null
   }>(
-    `SELECT unit, factor::text, dimension, qty_step::text, min_qty::text, max_qty::text
-       FROM product_units
-      WHERE product_id = $1 AND unit = $2
-        AND ( ($4::uuid IS NOT NULL AND sub_variant_id = $4::uuid)
-              OR (sub_variant_id IS NULL AND variant_id = $3)
-              OR (sub_variant_id IS NULL AND variant_id IS NULL) )
-      ORDER BY sub_variant_id NULLS LAST, variant_id NULLS LAST
+    `SELECT pu.unit, pu.factor::text, pu.dimension, pu.qty_step::text, pu.min_qty::text, pu.max_qty::text
+       FROM product_units pu
+      WHERE ${unitScopeSql('pu', '$1', '$3', '$4')} AND pu.unit = $2
       LIMIT 1`,
     [productId, buyUnit, variantId, subVariantId]
   )
@@ -163,24 +161,8 @@ async function handleGet(request: NextRequest) {
              'qty_step', pu.qty_step
            )
            FROM product_units pu
-           WHERE pu.product_id = ci.product_id
+           WHERE ${unitScopeSql('pu', 'ci.product_id', 'ci.variant_id', 'ci.sub_variant_id')}
              AND pu.unit = ci.buy_unit
-             AND (
-               (ci.sub_variant_id IS NOT NULL AND pu.sub_variant_id = ci.sub_variant_id)
-               OR (pu.sub_variant_id IS NULL AND pu.variant_id = ci.variant_id AND NOT EXISTS (
-                 SELECT 1 FROM product_units pu2
-                 WHERE pu2.product_id = ci.product_id
-                   AND pu2.unit = ci.buy_unit
-                   AND pu2.sub_variant_id = ci.sub_variant_id
-               ))
-               OR (pu.sub_variant_id IS NULL AND pu.variant_id IS NULL AND NOT EXISTS (
-                 SELECT 1 FROM product_units pu2
-                 WHERE pu2.product_id = ci.product_id
-                   AND pu2.unit = ci.buy_unit
-                   AND (pu2.sub_variant_id = ci.sub_variant_id OR pu2.variant_id = ci.variant_id)
-               ))
-             )
-           ORDER BY pu.sub_variant_id NULLS LAST, pu.variant_id NULLS LAST
            LIMIT 1
           ),
           NULL
@@ -202,7 +184,10 @@ async function handleGet(request: NextRequest) {
     // Rule 4(13): each line's prior price, per base unit on both GST bases; the line works out what it shows. Trade buyers see none.
     const priors = who.isBusiness ? [] : await getPriorPrices(lines.map(l => ({ productId: l.product_id, variantId: l.variant_id, subVariantId: l.sub_variant_id })))
     const priced = who.isBusiness ? lines : lines.map((l, i) => ({ ...l, prior_price: priors[i] ?? null }))
-    return NextResponse.json({ items: await localizeLineItems(priced, new URL(request.url).searchParams.get('locale')) })
+    // The variant / sub-variant's extra delivery days and once-per-line charge, for the cart and checkout notes.
+    const options = await loadOptionDelivery(priced.map((l: any) => ({ variantId: l.variant_id, subVariantId: l.sub_variant_id })))
+    const withOptions = priced.map((l, i) => ({ ...l, option_extra_days: options[i].extraDays, option_extra_charge: options[i].extraCharge }))
+    return NextResponse.json({ items: await localizeLineItems(withOptions, new URL(request.url).searchParams.get('locale')) })
   } catch (err) {
     console.error('[cart] GET failed:', err)
     const t = await getTranslations('checkout')
@@ -286,21 +271,10 @@ async function post(request: NextRequest) {
     if (buyMode && buyMode !== 'unit') {
       const effectiveVariantId = variantId || null
       const effectiveSubVariantId = subVariantId || null
-      // Prefer sub-variant-level unit, then variant-level, then product-level
+      // The unit within the set in force for this line (the most specific level with units of its own).
       const unitRow = await queryOne<{ factor: string | number; is_base: boolean }>(
-        `SELECT factor, is_base FROM product_units
-         WHERE product_id = $1 AND unit = $2
-           AND (
-             ($4::uuid IS NOT NULL AND sub_variant_id = $4::uuid)
-             OR (sub_variant_id IS NULL AND variant_id = $3 AND NOT EXISTS (
-               SELECT 1 FROM product_units pu2 WHERE pu2.product_id = $1 AND pu2.unit = $2 AND pu2.sub_variant_id = $4::uuid
-             ))
-             OR (sub_variant_id IS NULL AND variant_id IS NULL AND NOT EXISTS (
-               SELECT 1 FROM product_units pu2 WHERE pu2.product_id = $1 AND pu2.unit = $2
-                 AND (pu2.sub_variant_id = $4::uuid OR pu2.variant_id = $3)
-             ))
-           )
-         ORDER BY sub_variant_id NULLS LAST, variant_id NULLS LAST
+        `SELECT pu.factor, pu.is_base FROM product_units pu
+         WHERE ${unitScopeSql('pu', '$1', '$3', '$4')} AND pu.unit = $2
          LIMIT 1`,
         [productId, buyMode, effectiveVariantId, effectiveSubVariantId]
       )
@@ -333,7 +307,7 @@ async function post(request: NextRequest) {
       if (err) return NextResponse.json({ error: shopperMessage(err, t), code: 'BELOW_MOQ' }, { status: 400 })
     }
 
-    const full = await cartFullFor(userId, productId)
+    const full = await cartFullFor(userId, { product_id: productId, variant_id: variantId, sub_variant_id: subVariantId })
     if (full) return cartFull(t('errors.cart.productLimit', { max: full }))
     const addonIds = await offeredAddonIds(productId, variantId || null, subVariantId || null, parsedCart.data.addonIds ?? [])
 
@@ -427,7 +401,7 @@ async function patch(request: NextRequest) {
     }
 
     if (typeof savedForLater === 'boolean') {
-      const full = savedForLater ? null : await cartFullFor(userId, cartItem.product_id)
+      const full = savedForLater ? null : await cartFullFor(userId, cartItem)
       if (full) return cartFull(t('errors.cart.productLimit', { max: full }))
       await query(
         'UPDATE cart_items SET saved_for_later = $1, saved_at = CASE WHEN $1 THEN NOW() ELSE NULL END, updated_at = NOW() WHERE id = $2',

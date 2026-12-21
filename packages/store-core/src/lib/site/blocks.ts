@@ -159,7 +159,6 @@ export const ContactDetailsProps = z.object({
   heading: optText(200).default('Get in touch'),
   note: optText(1000),
   showEmail: z.boolean().default(true),
-  showPhone: z.boolean().default(true),
   showAddress: z.boolean().default(true),
   showHours: z.boolean().default(true),
 })
@@ -233,13 +232,12 @@ export const CONTENT_BLOCKS = [
   }),
   defineBlock<z.infer<typeof ContactDetailsProps>>({
     type: 'contact_details', v: 1, label: 'Contact details', category: 'content', pages: CONTENT_PAGES,
-    description: 'Your email, phone, address and opening hours from Site Controls, so they stay in one place.',
+    description: 'Your email, address and opening hours from Site Controls, so they stay in one place.',
     props: cast(ContactDetailsProps),
     fields: {
       heading: { kind: 'text', label: 'Heading' },
       note: { kind: 'richtext', label: 'Note (optional)' },
       showEmail: { kind: 'boolean', label: 'Show email' },
-      showPhone: { kind: 'boolean', label: 'Show phone' },
       showAddress: { kind: 'boolean', label: 'Show address' },
       showHours: { kind: 'boolean', label: 'Show opening hours' },
     },

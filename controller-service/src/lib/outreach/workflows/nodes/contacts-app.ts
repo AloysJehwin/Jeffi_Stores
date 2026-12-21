@@ -115,8 +115,9 @@ export const contacts: NodeExecutor = {
         return viaExecutor(ctx, contactCheck, { channel: c.channel, to: c.to }, (port, o) => ({ reachable: port === 'ok', ...o }))
       case 'hand_off': {
         const reason = text(c.reason, 300) || 'Workflow hand-off'
-        if (isDry(ctx)) return dryOut('hand_off', { reason })
-        return viaExecutor(ctx, contactHandoff, { reason })
+        const team = c.teamChat === true || c.teamChat === 'true' ? { teamChat: true, teamRole: text(c.teamRole, 40) || null, teamMember: text(c.teamMember, 40) || null } : {}
+        if (isDry(ctx)) return dryOut('hand_off', { reason, ...team })
+        return viaExecutor(ctx, contactHandoff, { reason, ...team })
       }
       case 'add_to_list': {
         const listId = text(c.listId, 80)

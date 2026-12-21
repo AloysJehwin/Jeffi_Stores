@@ -1,10 +1,11 @@
 'use client'
 
-import { useId, useMemo, useRef, useState, useTransition } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useId, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, Search, Store } from 'lucide-react'
 import Popover from '@/components/ui/Popover'
+import { useListNav } from '@/components/admin/kit/list-busy'
 import type { StoreOption } from '@controller/lib/overviews/profitability'
 import { profitHref } from './palette'
 
@@ -13,9 +14,8 @@ import { profitHref } from './palette'
 // i18n-keys: controller.console.profitability.storeStatus.*
 export default function StorePicker({ stores, selected }: { stores: StoreOption[]; selected: StoreOption | null }) {
   const t = useTranslations('controller.console')
-  const router = useRouter()
+  const { push, pending } = useListNav()
   const sp = useSearchParams()
-  const [pending, start] = useTransition()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -33,7 +33,7 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
     setOpen(false)
     setQ('')
     const href = profitHref({ from: sp.get('from') ?? undefined, to: sp.get('to') ?? undefined }, s.id || null)
-    start(() => router.push(href, { scroll: false }))
+    push(href, { scroll: false })
   }
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { TabAction, TabLinks } from '@/components/admin/kit'
+import { ListBusy, TabAction, TabLinks } from '@/components/admin/kit'
 import CampaignList from './_components/CampaignList'
 import DatasetList from './_components/DatasetList'
 import SegmentList from './_components/SegmentList'
@@ -23,10 +23,13 @@ export default function CampaignsHomeClient({ tab }: { tab: HomeTab }) {
     <div className="space-y-4">
       <TabLinks tabs={tabs} value={tab} replace />
       {canWrite && target && <TabAction href={target} icon={<Plus className="h-4 w-4" />} label={t(`campaigns.tabs.new.${tab}`)} />}
-      {tab === 'campaigns' && <CampaignList canWrite={canWrite} />}
-      {tab === 'data' && <DatasetList canWrite={canWrite} />}
-      {tab === 'segments' && <SegmentList canWrite={canWrite} />}
-      {tab === 'unsubscribes' && <UnsubscribeList canWrite={canWrite} />}
+      {/* No list here is URL-driven, so a page navigation is only ever the tab switch. */}
+      <ListBusy>
+        {tab === 'campaigns' && <CampaignList canWrite={canWrite} />}
+        {tab === 'data' && <DatasetList canWrite={canWrite} />}
+        {tab === 'segments' && <SegmentList canWrite={canWrite} />}
+        {tab === 'unsubscribes' && <UnsubscribeList canWrite={canWrite} />}
+      </ListBusy>
     </div>
   )
 }

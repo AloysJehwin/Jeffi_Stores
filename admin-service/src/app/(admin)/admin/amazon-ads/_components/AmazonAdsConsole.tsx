@@ -116,10 +116,14 @@ export default function AmazonAdsConsole() {
 
   useEffect(() => {
     if (!status?.connected || !DATA_TABS.has(tab)) return
+    let live = true
     setError(null)
     api(`/api/admin/amazon-ads/console?${new URLSearchParams({ tab, ...range })}`).then(r =>
-      r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('amazonAds.page.failedToLoad'))
+      live && (r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('amazonAds.page.failedToLoad')))
     )
+    return () => {
+      live = false
+    }
   }, [tab, range, status?.connected, reloadKey, t])
 
   function setTab(next: AadsTab) {

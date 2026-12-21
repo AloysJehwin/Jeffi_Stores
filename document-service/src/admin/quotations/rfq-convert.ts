@@ -5,6 +5,7 @@ import { queryOne, queryMany, query } from '@jeffi/tenancy'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { sendRfqConvertedToQuotationEmail } from '../../lib/mail-business'
 import { lockNewDraft } from '../../lib/draft-locks'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
 function buildQuoteNumber(now: Date, seq: number): string {
   const month = now.getMonth()
@@ -82,7 +83,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
      LEFT JOIN products p ON p.id = ri.product_id
      LEFT JOIN product_variants pv ON pv.id = ri.variant_id
      LEFT JOIN product_sub_variants psv ON psv.id = ri.sub_variant_id
-     LEFT JOIN LATERAL (SELECT factor, display_label FROM product_units WHERE product_id = ri.product_id AND unit = ri.unit LIMIT 1) pu ON true
+     -- ri.unit within the line's set in force; blank or 'unit' is that set's default
+     LEFT JOIN LATERAL (
+       SELECT pu.factor, pu.display_label FROM product_units pu
+        WHERE ${unitScopeSql('pu', 'ri.product_id', 'ri.variant_id', 'ri.sub_variant_id')}
+          AND (lower(pu.unit) = lower(ri.unit) OR lower(COALESCE(ri.unit, '')) IN ('', 'unit'))
+        ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) pu ON true
      WHERE ri.rfq_id = $1
      ORDER BY ri.position, ri.created_at`,
     [id]

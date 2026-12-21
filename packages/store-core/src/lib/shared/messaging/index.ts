@@ -24,8 +24,8 @@ async function ownSender(channel: MessagingChannel, audience: SenderAudience): P
     return 'broken'
   }
   try {
-    // The inbox number is the store's own; with none linked its chats have nothing to send from.
-    return (await getTenantSender(tid, channel, audience)) ?? (tid === PLATFORM_TENANT_ID && audience !== 'inbox' ? 'platform' : 'none')
+    // The inbox and Team WhatsApp numbers are their own; with none bound their chats have nothing to send from.
+    return (await getTenantSender(tid, channel, audience)) ?? (tid === PLATFORM_TENANT_ID && audience !== 'inbox' && audience !== 'team' ? 'platform' : 'none')
   } catch (e) {
     console.warn(`[messaging] ${channel} sender unavailable: ${(e as Error)?.message}`)
     return 'broken'

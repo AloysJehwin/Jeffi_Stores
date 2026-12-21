@@ -10,6 +10,8 @@ import {
   validateUnitQuantityBounds,
 } from '@/lib/catalog/selling-unit'
 import { adminApi } from '@/lib/i18n/api-text'
+import { inheritedUnits, overrideUnits, resetUnits } from '@/lib/catalog/unit-scope'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,17 +40,20 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: await adminApi('subVariantNotFound') }, { status: 404 })
   }
 
-  const units = await queryMany(
+  const own = await queryMany(
     `SELECT id, product_id, variant_id, sub_variant_id, unit, factor, dimension, conversion_meta,
             is_base, display_label, notes, min_qty, max_qty, qty_step,
             created_at, updated_at
      FROM product_units
      WHERE sub_variant_id = $1
-     ORDER BY is_base DESC, unit ASC`,
+     ORDER BY is_base DESC, factor ASC, unit ASC`,
     [subVariantId]
   )
+  if (own.length) return NextResponse.json({ units: own, inherited: false, inherited_from: null })
 
-  return NextResponse.json({ units })
+  // No rows of its own: it sells in its variant's set, or the product's when the variant has none.
+  const { units, from } = await inheritedUnits({ query }, { productId: id, variantId, subVariantId })
+  return NextResponse.json({ units, inherited: true, inherited_from: from })
 }
 
 export async function POST(request: NextRequest, { params }: Params) {
@@ -68,6 +73,13 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   const body = await request.json().catch(() => null)
   if (!body) return NextResponse.json({ error: await adminApi('invalidJson') }, { status: 400 })
+
+  const scope = { productId: id, variantId, subVariantId }
+  // { action: 'override' }: the sub-variant gets its own set, a copy of the one it inherits.
+  if (body.action === 'override') {
+    const units = await withTransaction(client => overrideUnits(client, scope))
+    return NextResponse.json({ units, inherited: false })
+  }
 
   const unit = String(body.unit || '').trim()
   const factor = Number(body.factor)
@@ -107,9 +119,11 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   // An upsert on an existing unit overwrites factor/dimension/qty_step, so it is a
   // change like any other — refuse it when stock was recorded under the old values.
+  // Checked against the set in force: an inherited unit of that name is copied in below.
   const existingUnit = await queryOne<{ unit: string; factor: string; dimension: string; qty_step: string }>(
-    `SELECT unit, factor::text, dimension, qty_step::text FROM product_units WHERE sub_variant_id = $1 AND unit = $2`,
-    [subVariantId, unit]
+    `SELECT unit, factor::text, dimension, qty_step::text FROM product_units pu
+      WHERE ${unitScopeSql('pu', '$1', '$2', '$3')} AND pu.unit = $4`,
+    [id, variantId, subVariantId, unit]
   )
   if (existingUnit) {
     const guardErr = await assertUnitChangeAllowed(
@@ -122,6 +136,8 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   try {
     const upserted = await withTransaction(async client => {
+      // A first own unit starts from a copy of the inherited set, so the rest of it stays on sale.
+      await overrideUnits(client, scope)
       if (isBase) {
         await client.query(`UPDATE product_units SET is_base = FALSE WHERE sub_variant_id = $1`, [subVariantId])
       }
@@ -169,4 +185,22 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
     return NextResponse.json({ error: await adminApi('failedToCreateUnit') }, { status: 500 })
   }
+}
+
+// Drops the sub-variant's own set: it inherits its variant's (or the product's) again.
+export async function DELETE(request: NextRequest, { params }: Params) {
+  const { id, variantId, subVariantId } = await params
+  const admin = await authenticateAdmin(request)
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasScope(admin.role, admin.scopes, 'products:write')) {
+    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  }
+  if (!(await ensureSubVariant(id, variantId, subVariantId))) {
+    return NextResponse.json({ error: await adminApi('subVariantNotFound') }, { status: 404 })
+  }
+  const scope = { productId: id, variantId, subVariantId }
+  const err = await withTransaction(client => resetUnits(client, scope))
+  if (err) return NextResponse.json({ error: err }, { status: 409 })
+  const { units, from } = await inheritedUnits({ query }, scope)
+  return NextResponse.json({ units, inherited: true, inherited_from: from })
 }

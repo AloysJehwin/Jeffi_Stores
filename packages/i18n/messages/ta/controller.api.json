@@ -83,5 +83,20 @@
   "yourStoreIsNotLiveYet": "உங்கள் கடை இன்னும் செயல்பாட்டில் இல்லை.",
   "tenantidRequired": "tenantId தேவை",
   "isNotEnabledForThisWorkspace": "{service} இந்தப் பணியிடத்திற்கு இயக்கப்படவில்லை",
-  "noActiveAdminAccountForThisCertificate": "இந்தச் சான்றிதழுக்கு செயலில் உள்ள நிர்வாகக் கணக்கு இல்லை. உங்கள் கடை உரிமையாளரிடம் கேளுங்கள்."
+  "noActiveAdminAccountForThisCertificate": "இந்தச் சான்றிதழுக்கு செயலில் உள்ள நிர்வாகக் கணக்கு இல்லை. உங்கள் கடை உரிமையாளரிடம் கேளுங்கள்.",
+  "memberNotFound": "அந்தக் குழு உறுப்பினர் கிடைக்கவில்லை.",
+  "teamWaNoNumber": "குழு WhatsApp எண் எதுவும் இணைக்கப்படவில்லை. வழங்குநர்கள் → எண்கள் பகுதியில் ஒன்றை இணைக்கவும்.",
+  "teamWaNoConsent": "WhatsApp செய்திகளுக்கு அவர்கள் இன்னும் ஒப்புதல் தரவில்லை. அவர்கள் எழுதும் வரை காத்திருக்கவும்.",
+  "teamWaOptedOut": "அவர்கள் WhatsApp செய்திகளிலிருந்து விலகிவிட்டனர்.",
+  "teamWaSuppressed": "இந்த எண் தொடர்பு கொள்ளக்கூடாத பட்டியலில் உள்ளது.",
+  "teamWaWindowClosed": "அவர்களின் கடைசி செய்தியிலிருந்து 24 மணி நேரத்திற்குள் மட்டுமே கோப்புகளை அனுப்ப முடியும்.",
+  "teamWaFileTooLarge": "கோப்பு மிகப் பெரியது. 9 MB வரை அனுப்பவும்.",
+  "teamWaUnsupportedFile": "இந்த வகை கோப்பை WhatsApp ஏற்காது.",
+  "teamWaMediaNotFound": "இந்தச் செய்தியில் கோப்பு எதுவும் இல்லை.",
+  "teamWaMediaUnavailable": "கோப்பைப் பெற முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயலவும்.",
+  "teamWaSystemOptedOut": "செய்திகளை நிறுத்தச் சொன்னதால் அவர்கள் விலக்கப்பட்டனர்.",
+  "teamWaSystemHandoff": "ஒரு பணிப்பாய்வு குழுவிடம் ஒப்படைத்தது: {reason}",
+  "teamWaSystemHandoffTo": "ஒரு பணிப்பாய்வு {to} இடம் ஒப்படைத்தது: {reason}",
+  "teamWaSystemTakeover": "{name} பணிப்பாய்விடமிருந்து எடுத்துக்கொண்டார்",
+  "teamWaSystemHandback": "{name} பணிப்பாய்வுக்குத் திருப்பிக் கொடுத்தார்"
 }

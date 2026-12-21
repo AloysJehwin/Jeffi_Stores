@@ -83,6 +83,7 @@ export async function getProduct(id: string) {
             'sub_variant_type', pv.sub_variant_type, 'variant_type', pv.variant_type,
             'is_active', pv.is_active, 'subscription_price', pv.subscription_price,
             'subscription_prices', pv.subscription_prices, 'sub_variant_type_on', pv.sub_variant_type_on,
+            'extra_delivery_days', pv.extra_delivery_days, 'extra_delivery_charge', pv.extra_delivery_charge,
             'variant_images', COALESCE(
               (SELECT json_agg(vi ORDER BY vi.display_order)
                FROM variant_images vi WHERE vi.variant_id = pv.id),
@@ -96,7 +97,8 @@ export async function getProduct(id: string) {
                   'price_ex_gst', sv.price_ex_gst,
                   'stock_status', sv.stock_status, 'inventory_quantity', sv.inventory_quantity,
                   'is_active', sv.is_active, 'subscription_price', sv.subscription_price,
-                  'subscription_prices', sv.subscription_prices
+                  'subscription_prices', sv.subscription_prices,
+                  'extra_delivery_days', sv.extra_delivery_days, 'extra_delivery_charge', sv.extra_delivery_charge
                 )
                 ORDER BY sv.is_active DESC, sv.sub_variant_name
               )

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CalendarPlus, Video, X } from 'lucide-react'
 import { api, useActionToast } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
+import AIEnrichButton, { controllerEnrichEndpoint } from '@/components/admin/AIEnrichButton'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import Popover from '@/components/ui/Popover'
 import { MemberAvatar } from './TeamAvatar'
@@ -157,7 +158,9 @@ export default function MeetingForm({ apiBase, channelId, googleConnected, invit
         </div>
       </Field>
       <Field label="Agenda">
-        <textarea aria-label="Description" className={`${softField} h-auto py-2`} rows={3} placeholder="Optional" value={description} onChange={e => setDescription(e.target.value)} />
+        <AIEnrichButton fieldLabel="Meeting agenda" value={description} onChange={setDescription} scope="settings:write" endpoint={apiBase.startsWith('/api/controller/') ? controllerEnrichEndpoint('collab') : undefined} literal format="plain" multiline write context={`Agenda of a team meeting${title.trim() ? ` titled "${title.trim()}"` : ''}, sent with the calendar invite: a few short points.`}>
+          <textarea aria-label="Description" className={`${softField} h-auto py-2 pr-9`} rows={3} placeholder="Optional" value={description} onChange={e => setDescription(e.target.value)} />
+        </AIEnrichButton>
       </Field>
       <div className="flex gap-2">
         <button type="submit" disabled={busy || !title.trim() || !startsAt} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-500 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50">

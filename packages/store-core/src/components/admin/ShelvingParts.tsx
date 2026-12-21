@@ -930,7 +930,12 @@ export function AssignStockForm({
           { credentials: 'include' }
         ),
         resolvedProductId
-          ? fetch(`/api/admin/products/${resolvedProductId}/units${variantId ? `?variant_id=${variantId}` : ''}`)
+          ? fetch(
+              `/api/admin/products/${resolvedProductId}/units?${new URLSearchParams({
+                ...(variantId ? { variant_id: variantId } : {}),
+                ...(subVariantId ? { sub_variant_id: subVariantId } : {}),
+              })}`
+            )
           : null,
       ])
 
@@ -955,7 +960,8 @@ export function AssignStockForm({
           id: string
         }[] = udata.units || []
         const sellUnitId = parts[13]
-        const sellUnit = sellUnitId ? units.find(u => u.id === sellUnitId) : units.find(u => u.is_base)
+        // the set in force, default first
+        const sellUnit = (sellUnitId && units.find(u => u.id === sellUnitId)) || units[0]
         if (sellUnit) {
           unitLabel = sellUnit.display_label || sellUnit.unit
           unitFactor = Number(sellUnit.factor) || 1

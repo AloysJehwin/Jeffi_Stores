@@ -201,6 +201,10 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
       >
         <MessageList
           messages={sessionId ? chat.messages : []}
+          hasMore={!!sessionId && chat.hasMore}
+          loadOlder={chat.loadOlder}
+          ready={!chat.loading}
+          conversationKey={sessionId}
           isMine={isMine}
           labelFor={labelFor}
           showTicks={showTicks}

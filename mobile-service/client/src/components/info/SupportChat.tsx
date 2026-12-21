@@ -209,6 +209,8 @@ export default function SupportChat() {
         ) : (
           <MessageList
             messages={chat.messages}
+            hasMore={chat.hasMore}
+            loadOlder={chat.loadOlder}
             isMine={isMine}
             labelFor={labelFor}
             showTicks={showTicks}

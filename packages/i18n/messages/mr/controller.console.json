@@ -53,12 +53,13 @@
     "teamDevCredentials": "डेव्ह क्रेडेन्शियल्स",
     "audit": "ऑडिट",
     "settings": "सेटिंग्ज",
-    "home": "होम"
+    "home": "होम",
+    "providersNumbers": "नंबर"
   },
   "navGroups": {
     "stores": "स्टोअर्स",
     "billingPricing": "बिलिंग आणि किंमती",
-    "workflowsMessaging": "वर्कफ्लो आणि मेसेजिंग",
+    "workflows": "वर्कफ्लो",
     "providers": "प्रोव्हायडर्स",
     "infrastructure": "पायाभूत सुविधा",
     "teamAccess": "टीम व अ‍ॅक्सेस",
@@ -139,12 +140,17 @@
       "security": "सुरक्षा",
       "sessions": "सेशन",
       "preferences": "प्राधान्ये"
+    },
+    "providersNumbers": {
+      "map": "प्रत्येक नंबर कुठे वापरला जातो",
+      "team": "टीम WhatsApp नंबर",
+      "api": "WhatsApp API आणि SMS सेवेचा नंबर"
     }
   },
   "navGroupShort": {
     "stores": "स्टोअर",
     "billingPricing": "बिल",
-    "workflowsMessaging": "फ्लो",
+    "workflows": "फ्लो",
     "providers": "प्रोव्ह",
     "infrastructure": "इन्फ्रा",
     "teamAccess": "टीम"
@@ -223,12 +229,16 @@
     "blurbs": {
       "customer": "स्टोअरफ्रंटवरील खरेदीदार: ऑर्डर अपडेट, OTP, कॅम्पेन, सपोर्ट आणि शॉपिंग असिस्टंट. WhatsApp आणि SMS.",
       "admin": "फ्लॅगशिप कर्मचारी: अ‍ॅडमिन असिस्टंट आणि कर्मचारी साइन-इन कोड. फक्त WhatsApp.",
-      "ecom": "ecom पोर्टलवरील स्टोअर मालक; यावर येणारे संदेश सपोर्ट इनबॉक्समध्ये पोहोचतात. WhatsApp आणि SMS."
+      "ecom": "ecom पोर्टलवरील स्टोअर मालक; यावर येणारे संदेश सपोर्ट इनबॉक्समध्ये पोहोचतात. WhatsApp आणि SMS.",
+      "api": "स्वतःच्या नंबरशिवाय WhatsApp API आणि SMS सेवेतून पाठवणारे वर्कस्पेस. राखीव: हा नंबर दुसऱ्या कशासाठीही वापरला जात नाही.",
+      "team": "Support मधील टीमचे WhatsApp चॅट; Showcase वर्कफ्लो लीड टीमकडे सोपवतो तेव्हा उघडतात. फक्त WhatsApp, कधीही API सेवेचा नंबर नाही."
     },
     "audiences": {
       "customer": "ग्राहकांसाठी",
       "admin": "अ‍ॅडमिनसाठी",
-      "ecom": "Ecom पोर्टल"
+      "ecom": "Ecom पोर्टल",
+      "api": "WhatsApp API आणि SMS सेवा",
+      "team": "टीम WhatsApp"
     },
     "intro": "स्टोअरचे नंबर, Jeffi Stores सह, स्टोअर → एखादे स्टोअर → नंबर येथे दिले जातात. प्रत्येक नंबरचा इनकमिंग-मेसेज वेबहुक <code>{url}</code> (Twilio) किंवा AWS SNS टॉपिकवर सेट करा: ज्या नंबरवर मेसेज येतो तोच ठरवतो की उत्तर कोण देईल. “नंबर मिळवा” प्लॅटफॉर्मच्या Twilio खात्यात वेबहुक आधीच सेट करून नंबर विकत घेतो.",
     "emptyCustomer": "सेट नाही: {channel} प्लॅटफॉर्मच्या डीफॉल्ट नंबरवरून पाठवले जाते.",
@@ -237,10 +247,94 @@
       "waiting": "WhatsApp च्या प्रतीक्षेत",
       "own": "स्वतःचा नंबर",
       "platformDefault": "प्लॅटफॉर्म डीफॉल्ट",
-      "usesCustomer": "ग्राहक नंबर वापरते"
+      "usesCustomer": "ग्राहक नंबर वापरते",
+      "usesEcom": "ई-कॉमर्स नंबर वापरतो",
+      "noNumber": "नंबर नाही"
     },
     "keysNote": "Twilio आणि AWS की प्लॅटफॉर्मच्या सीक्रेट्समधून येतात आणि त्या येथे कधीही टाकल्या जात नाहीत.",
-    "description": "ecom पोर्टलचे नंबर, स्टोअर मालकांसाठी. Jeffi Stores चे स्वतःचे नंबर ‘स्टोअर’ अंतर्गत त्याच्या पेजवर आहेत."
+    "description": "प्लॅटफॉर्म ज्या नंबरवरून पाठवतो, कॉल करतो किंवा जो दाखवतो तो प्रत्येक नंबर, आणि तो कशासाठी आहे. प्लॅटफॉर्मचे स्वतःचे नंबर खाली जोडले जातात.",
+    "emptyApi": "सेट नाही: API सेवेचे {channel} ई-कॉमर्स पोर्टलच्या नंबरवरून जाते, ज्यामुळे वेगळेपणाचा नियम मोडतो.",
+    "emptyTeam": "सेट नाही: नंबर जोडेपर्यंत टीम चॅट {channel} पाठवू किंवा मिळवू शकत नाहीत.",
+    "map": {
+      "title": "प्रत्येक नंबर कुठे वापरला जातो",
+      "hint": "प्रत्येक नंबरसाठी एक ओळ: त्याच्यापर्यंत पोहोचणारा प्रत्येक वापर, लोक तो कुठे पाहतात, आणि वेगळेपणाचा नियम काय मोडते. WhatsApp API आणि SMS सेवेचा नंबर दुसऱ्या कशासाठीही वापरला जात नाही.",
+      "allClear": "कोणताही नंबर दुसऱ्या भूमिकेत जात नाही.",
+      "crossings": "{count, plural, one {{count} वापर दुसऱ्या भूमिकेच्या नंबरमध्ये जातो. खाली त्याचा स्वतःचा नंबर जोडा.} other {{count} वापर दुसऱ्या भूमिकांच्या नंबरमध्ये जातात. खाली त्यांचे स्वतःचे नंबर जोडा.}}",
+      "bind": "नंबर जोडा",
+      "setInProviders": "Providers मध्ये सेट करा",
+      "shownAs": "लोकांना इथे दिसतो: {places}",
+      "status": {
+        "active": "जोडलेला",
+        "pending": "WhatsApp ची वाट",
+        "env": "प्लॅटफॉर्म डीफॉल्ट",
+        "setting": "कॉलिंग सेटिंग",
+        "shown": "फक्त दाखवला जातो",
+        "unbound": "नंबर नाही"
+      },
+      "source": {
+        "own": "स्वतःचा नंबर",
+        "borrowed": "{from} नंबर उसना घेतो",
+        "platform": "प्लॅटफॉर्म डीफॉल्ट",
+        "setting": "Providers → Calling मध्ये सेट",
+        "none": "नंबर नाही",
+        "waiting": "जोडलेला, WhatsApp ची वाट"
+      },
+      "holders": {
+        "customer": "ग्राहकांसाठीचा",
+        "admin": "ॲडमिनसाठीचा",
+        "ecom": "ई-कॉमर्स पोर्टल",
+        "inbox": "WhatsApp इनबॉक्स",
+        "api": "API सेवा",
+        "team": "टीम WhatsApp",
+        "caller": "AI कॉलर"
+      },
+      "roles": {
+        "customer_whatsapp": "ग्राहक WhatsApp",
+        "customer_sms": "ग्राहक SMS",
+        "admin_whatsapp": "ॲडमिन WhatsApp",
+        "admin_sms": "स्टाफ साइन-इन कोड (SMS)",
+        "ecom_whatsapp": "ई-कॉमर्स पोर्टल WhatsApp",
+        "ecom_sms": "ई-कॉमर्स पोर्टल SMS",
+        "api_whatsapp": "WhatsApp API सेवा",
+        "api_sms": "SMS सेवा",
+        "team_whatsapp": "टीम WhatsApp",
+        "inbox_whatsapp": "WhatsApp इनबॉक्स",
+        "caller_voice": "AI कॉलर ID"
+      },
+      "uses": {
+        "customer_whatsapp": "खरेदीदार: ऑर्डर अपडेट, साइन-इन कोड, मोहिमा आणि सपोर्ट.",
+        "customer_sms": "खरेदीदारांचे साइन-इन कोड आणि ऑर्डर अपडेट SMS ने.",
+        "admin_whatsapp": "फ्लॅगशिप स्टाफ: ॲडमिन असिस्टंट आणि स्टाफ अलर्ट.",
+        "admin_sms": "स्टाफ साइन-इन कोड ग्राहक SMS नंबरवरून जातात.",
+        "ecom_whatsapp": "ई-कॉमर्स पोर्टलवरील स्टोअर मालक; त्यांची उत्तरे Support पर्यंत पोहोचतात.",
+        "ecom_sms": "ई-कॉमर्स पोर्टलचे साइन-इन कोड आणि मालकांचे अलर्ट SMS ने.",
+        "api_whatsapp": "स्वतःच्या नंबरशिवाय WhatsApp API मधून पाठवणारे वर्कस्पेस.",
+        "api_sms": "स्वतःच्या नंबरशिवाय SMS सेवेतून पाठवणारे वर्कस्पेस.",
+        "team_whatsapp": "Showcase वर्कफ्लोने सोपवलेल्या लीडसोबत टीमचे चॅट.",
+        "inbox_whatsapp": "Conversations → WhatsApp मधील फ्लॅगशिपचे स्वतःचे चॅट.",
+        "caller_voice": "AI कॉलर ज्या नंबरवरून लीडना कॉल करतो तो नंबर."
+      },
+      "channels": {
+        "whatsapp": "WhatsApp",
+        "sms": "SMS",
+        "voice": "कॉल"
+      },
+      "shown": {
+        "sitePhone": "साइटचा फोन",
+        "siteWhatsapp": "साइटची WhatsApp लिंक",
+        "staffOnlyReply": "फक्त-स्टाफ ऑटो-उत्तर",
+        "callerId": "कॉलवरील कॉलर ID"
+      },
+      "warn": {
+        "crossing": "{role} हा नंबर {with} सोबत वाटून घेतो.",
+        "shownUnlinked": "{place} म्हणून दिसतो, पण इथून काहीही या नंबरवरून पाठवत नाही किंवा त्यावर उत्तर देत नाही."
+      },
+      "setElsewhere": {
+        "customer": "Stores → Jeffi Stores → Numbers मध्ये सेट करा",
+        "admin": "Stores → Jeffi Stores → Numbers मध्ये सेट करा",
+        "inbox": "फ्लॅगशिप ॲडमिनच्या Conversations → WhatsApp मध्ये जोडलेला"
+      }
+    }
   },
   "platformApps": {
     "description": "प्लॅटफॉर्मच्या स्वतःच्या अ‍ॅप्सचे (Google, Meta, Amazon आणि इतर) रिव्ह्यू आणि प्रत्येकाची सद्यस्थिती. स्वतःचे अ‍ॅप न आणणारे प्रत्येक स्टोअर याच अ‍ॅप्सद्वारे साइन इन करते."
@@ -4909,6 +5003,46 @@
       "incomplete": "अपूर्ण",
       "other": "इतर"
     },
+    "flagName": {
+      "interest": "स्वारस्य",
+      "mood": "मूड",
+      "decisionMaker": "निर्णय घेणारे",
+      "objection": "आक्षेप",
+      "followUp": "पुढील पाऊल"
+    },
+    "flagValue": {
+      "interest": {
+        "interested": "इच्छुक",
+        "partiallyInterested": "काही प्रमाणात इच्छुक",
+        "notInterested": "स्वारस्य नाही",
+        "unclear": "स्पष्ट नाही"
+      },
+      "mood": {
+        "friendly": "मैत्रीपूर्ण",
+        "neutral": "सामान्य",
+        "frustrated": "वैतागलेले",
+        "angry": "रागावलेले"
+      },
+      "decisionMaker": {
+        "yes": "होय",
+        "no": "नाही",
+        "unclear": "स्पष्ट नाही"
+      },
+      "objection": {
+        "none": "काही नाही",
+        "price": "किंमत",
+        "noTime": "वेळ नाही",
+        "hasWebsite": "वेबसाइट आहे",
+        "noNeed": "गरज नाही",
+        "trust": "विश्वास"
+      },
+      "followUp": {
+        "none": "काही नाही",
+        "callAgain": "पुन्हा कॉल करा",
+        "sendWhatsapp": "WhatsApp पाठवा",
+        "talkToHuman": "व्यक्तीशी बोलायचे आहे"
+      }
+    },
     "contactState": {
       "new": "नवीन",
       "queued": "रांगेत",
@@ -5219,6 +5353,8 @@
       "city": "शहर",
       "language": "भाषा",
       "status": "स्थिती",
+      "flags": "फ्लॅग",
+      "otherFlags": "इतर फ्लॅग",
       "attempts": "प्रयत्न",
       "nextAttempt": "पुढील प्रयत्न",
       "site": "साइट",
@@ -5264,6 +5400,7 @@
       "nextAttempt": "पुढील प्रयत्न",
       "dnd": "DND",
       "optedOut": "ऑप्ट-आउट केले",
+      "flags": "फ्लॅग",
       "no": "नाही",
       "siteAndClaim": "साइट आणि क्लेम",
       "site": "साइट",
@@ -5682,5 +5819,123 @@
       "overview": "ओव्हरव्ह्यू पाहा"
     },
     "jump": "शॉर्टकट"
+  },
+  "teamWa": {
+    "views": {
+      "takenOver": "टीमने हाती घेतले",
+      "automated": "वर्कफ्लोसह",
+      "mine": "माझे",
+      "team": "माझी टीम",
+      "unassigned": "न सोपवलेले",
+      "open": "उघडे",
+      "pending": "प्रलंबित",
+      "resolved": "सोडवलेले",
+      "all": "सर्व"
+    },
+    "inbox": {
+      "takenOver": "टीमने हाती घेतले",
+      "title": "टीम WhatsApp",
+      "subtitle": "{count, plural, =0 {उघडे चॅट नाहीत} one {{count} उघडा चॅट} other {{count} उघडे चॅट}}",
+      "numberLine": "{number} वरून",
+      "numberPending": "{number} · WhatsApp ची वाट",
+      "noNumber": "टीम WhatsApp नंबर जोडलेला नाही, त्यामुळे हे चॅट पाठवू किंवा मिळवू शकत नाहीत. Showcase सोपवणी तरीही इथे चॅट उघडतात.",
+      "bindNumber": "Providers → Numbers मध्ये जोडा",
+      "search": "टीम चॅट शोधा",
+      "searchPlaceholder": "नाव, व्यवसाय किंवा नंबरने शोधा",
+      "clearSearch": "शोध साफ करा",
+      "filterViews": "चॅट फिल्टर करा",
+      "empty": "इथे चॅट नाहीत",
+      "noMessages": "अजून मेसेज नाहीत",
+      "handedOff": "सोपवलेला",
+      "noun": "चॅट",
+      "loadError": "टीम चॅट लोड झाले नाहीत.",
+      "loadMoreError": "आणखी चॅट लोड झाले नाहीत.",
+      "emptyTitle": "टीम WhatsApp",
+      "emptyBody": "Showcase वर्कफ्लो तुमच्या टीमकडे सोपवतो त्या लीडसोबत टीम WhatsApp नंबरवर चॅट. उत्तर देण्यासाठी एक निवडा."
+    },
+    "thread": {
+      "withWorkflow": "हा लीड सध्या वर्कफ्लो चालवत आहे. त्याच्या WhatsApp पायऱ्या आणि फॉलो-अप थांबवण्यासाठी हाती घ्या.",
+      "takenOver": "हाती घेतले: वर्कफ्लोच्या WhatsApp पायऱ्या आणि फॉलो-अप थांबले आहेत.",
+      "takenOverBy": "{name} यांनी हाती घेतले: वर्कफ्लोच्या WhatsApp पायऱ्या आणि फॉलो-अप थांबले आहेत.",
+      "takeOver": "हाती घ्या",
+      "handBack": "वर्कफ्लोकडे परत द्या",
+      "aiCall": "AI कॉल",
+      "transcript": "उतारा",
+      "loadError": "हा चॅट लोड झाला नाही.",
+      "saveError": "बदल सेव्ह झाला नाही.",
+      "sendError": "पाठवता आले नाही. कनेक्शन तपासून पुन्हा प्रयत्न करा.",
+      "teamName": "{team} टीम",
+      "contactInfo": "संपर्क तपशील",
+      "showContact": "संपर्क तपशील दाखवा",
+      "hideContact": "संपर्क तपशील लपवा",
+      "handoff": "सोपवले: {reason}",
+      "status": "चॅटची स्थिती",
+      "teams": "टीम",
+      "members": "सदस्य",
+      "messages": "मेसेज",
+      "empty": "अजून मेसेज नाहीत.",
+      "image": "चित्र",
+      "template": "टेम्पलेट",
+      "attach": "जोडा",
+      "attachClosed": "फाइल फक्त WhatsApp च्या 24 तासांच्या विंडोत जातात.",
+      "windowOpen": "WhatsApp च्या 24 तासांच्या विंडोत: मजकूर आणि फाइल लिहिल्याप्रमाणे जातात.",
+      "windowClosed": "WhatsApp च्या 24 तासांच्या विंडोबाहेर: तुमचा मजकूर मंजूर सपोर्ट-उत्तर टेम्पलेटमध्ये जातो.",
+      "writeReply": "WhatsApp उत्तर लिहा…"
+    },
+    "sender": {
+      "workflow": "वर्कफ्लो",
+      "workflowNamed": "वर्कफ्लो · {name}",
+      "ai": "AI एजंट",
+      "aiNamed": "AI एजंट · {name}",
+      "system": "प्लॅटफॉर्म"
+    },
+    "tabs": {
+      "label": "इनबॉक्स",
+      "owners": "स्टोअर मालक",
+      "team": "टीम WhatsApp"
+    },
+    "status": {
+      "open": "उघडे",
+      "pending": "प्रलंबित",
+      "resolved": "सोडवले"
+    },
+    "msgStatus": {
+      "queued": "पाठवत आहे…",
+      "sent": "पाठवला",
+      "delivered": "पोहोचला",
+      "read": "वाचला",
+      "failed": "अयशस्वी",
+      "received": "मिळाला",
+      "captured": "नोंदवला (पाठवला नाही)"
+    },
+    "block": {
+      "no_number": "टीम WhatsApp नंबर जोडलेला नाही: फक्त नोट्स जोडता येतात.",
+      "no_consent": "या व्यक्तीने WhatsApp मेसेजसाठी संमती दिलेली नाही: ते स्वतः लिहीपर्यंत किंवा संमती देईपर्यंत फक्त नोट्स जोडता येतात.",
+      "opted_out": "या व्यक्तीने WhatsApp मेसेज बंद केले आहेत: फक्त नोट्स जोडता येतात.",
+      "suppressed": "हा नंबर संपर्क-करू-नका यादीत आहे: फक्त नोट्स जोडता येतात."
+    },
+    "contact": {
+      "title": "संपर्क",
+      "noContact": "या चॅटशी कोणताही आउटरीच संपर्क जोडलेला नाही.",
+      "business": "व्यवसाय",
+      "owner": "मालक",
+      "category": "श्रेणी",
+      "city": "शहर",
+      "language": "भाषा",
+      "stage": "टप्पा",
+      "consent": "WhatsApp संमती",
+      "consentGiven": "{date} रोजी संमती दिली",
+      "noConsent": "संमती नोंदलेली नाही",
+      "optedOut": "{date} रोजी बंद केले",
+      "flags": "कॉल फ्लॅग",
+      "yes": "होय",
+      "no": "नाही",
+      "lastCall": "शेवटचा कॉल",
+      "noCall": "अजून कॉल नाहीत.",
+      "duration": "{seconds, plural, one {{seconds} सेकंद} other {{seconds} सेकंद}}",
+      "transcript": "{count, plural, one {उतारा ({count} फेरी)} other {उतारा ({count} फेऱ्या)}}",
+      "openContact": "संपर्क उघडा",
+      "showcase": "Showcase साइट"
+    }
   }
 }

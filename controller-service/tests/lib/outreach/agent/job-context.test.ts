@@ -139,6 +139,18 @@ describe('buildVoiceSession with a job context', () => {
     expect(s.systemPrompt).not.toContain('Sweet shop')
   })
 
+  it('puts the call node’s Gemini Live engine on the session, leaving the prompt, greeting and tools as for the pipeline', async () => {
+    const engine = { kind: 'gemini_live', provider: 'google', model: 'gemini-live-1', voice: 'Kore' }
+    const live = (await session({ facts: FACTS, voiceEngine: engine }))!
+    const pipeline = (await session({ facts: FACTS }))!
+    expect(live.voiceEngine).toEqual(engine)
+    expect(pipeline).not.toHaveProperty('voiceEngine')
+    expect(live.systemPrompt).toBe(pipeline.systemPrompt)
+    expect(live.greeting).toBe(pipeline.greeting)
+    expect(live.tools).toEqual(pipeline.tools)
+    expect((await session({ facts: {}, voiceEngine: { kind: 'other' } }))!).not.toHaveProperty('voiceEngine')
+  })
+
   it('a job without a context keeps the contact columns', async () => {
     const s = (await session({}))!
     expect(s.systemPrompt).not.toContain('What we know about them')

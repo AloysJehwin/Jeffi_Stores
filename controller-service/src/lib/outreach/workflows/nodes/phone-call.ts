@@ -1,6 +1,9 @@
+import { saveCallFlags } from '../../call-flags'
+import { pickFlags } from '../../flags'
 import { attachedAgent } from '../attach'
 import { isKeepWaiting, isReWait, type NodeContext, type NodeExecutor, type ResumeResult } from './types'
 import { callAnswer } from './inbound'
+import { actorOf } from './shared'
 import { callOutput, outcomeValues, structuredOf } from './structured'
 import { callPlace } from './voice'
 
@@ -25,17 +28,19 @@ const statusOf = (o: Record<string, unknown>): string => {
   return o.answered === true ? 'answered' : 'no_answer'
 }
 
-/** The item a finished call puts out: the old output, plus status, durationSec and the Structured Output's fields. */
+/** The item a finished call puts out: the old output, plus status, durationSec and the Structured Output's fields. Its flags are kept on the call and its contact. */
 async function item(ctx: NodeContext, o: Record<string, unknown>): Promise<Record<string, unknown>> {
   const agent = attachedAgent(ctx.graph, ctx.node.id)
+  const spec = agent ? structuredOf(ctx.graph, agent.id) : null
   const status = statusOf(o)
   const summary = typeof o.summary === 'string' && o.summary ? o.summary : null
   const output = await callOutput(
-    agent ? structuredOf(ctx.graph, agent.id) : null,
+    spec,
     { outcome: typeof o.outcome === 'string' && o.outcome ? o.outcome : null, callbackAt: typeof o.callbackAt === 'string' && o.callbackAt ? o.callbackAt : null },
     status === 'answered' ? String(o.transcriptText ?? '') : '',
     summary
   )
+  if (spec && status === 'answered' && typeof o.callId === 'string' && !(ctx.dry ?? ctx.run.is_dry)) await saveCallFlags(o.callId, pickFlags(spec.fields, output), actorOf(ctx))
   return { ...o, status, durationSec: typeof o.duration === 'number' ? o.duration : 0, transcript: Array.isArray(o.transcript) ? o.transcript : [], summary, output }
 }
 

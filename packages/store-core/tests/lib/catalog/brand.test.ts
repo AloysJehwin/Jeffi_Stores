@@ -232,9 +232,9 @@ describe('async URL / sender helpers', () => {
 })
 
 describe('site-controls backed helpers', () => {
-  it('storeContactLine joins phone and email, empty on error', async () => {
+  it('storeContactLine gives the email only, never the phone, empty on error', async () => {
     vi.mocked(getStoreIdentity).mockResolvedValue({ phone: ' 123 ', email: 'a@b.com ' } as any)
-    expect(await storeContactLine()).toBe('123 | a@b.com')
+    expect(await storeContactLine()).toBe('a@b.com')
     vi.mocked(getStoreIdentity).mockResolvedValue({ phone: '', email: '' } as any)
     expect(await storeContactLine()).toBe('')
     vi.mocked(getStoreIdentity).mockRejectedValue(new Error('x'))

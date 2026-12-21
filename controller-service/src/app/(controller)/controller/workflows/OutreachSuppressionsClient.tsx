@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
@@ -10,6 +10,7 @@ import { fieldInputCls } from '@/components/admin/kit/form'
 import Toggle from '@/components/ui/Toggle'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { OutreachSuppression } from '@controller/lib/outreach/types'
 import { API } from './shared'
@@ -31,9 +32,16 @@ export default function OutreachSuppressionsClient() {
   // The number being lifted, and whether its suppressed contacts are queued again too.
   const [lifting, setLifting] = useState<OutreachSuppression | null>(null)
   const [restoreToo, setRestoreToo] = useState(true)
+  const [loading, setLoading] = useState(true)
+  // Only the latest search lands: a slow answer for older text never replaces a newer one.
+  const seq = useRef(0)
 
   const load = useCallback(async (search: string) => {
+    const id = ++seq.current
+    setLoading(true)
     const { ok, data } = await api<{ rows: OutreachSuppression[]; total: number }>(`${API}/suppressions${search ? `?q=${encodeURIComponent(search)}` : ''}`)
+    if (id !== seq.current) return
+    setLoading(false)
     if (!ok) return setError(data.error || tx('outreach.suppressions.loadFailed'))
     setError(null)
     setRows(data.rows)
@@ -86,27 +94,29 @@ export default function OutreachSuppressionsClient() {
 
       <input aria-label={tx('outreach.suppressions.search')} className={`${fieldInputCls} sm:max-w-sm`} placeholder={tx('outreach.suppressions.searchPlaceholder')} value={q} onChange={e => setQ(e.target.value)} />
       {error && <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>}
-      {!rows && !error && <div className="h-32 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}
-      {rows && !rows.length && <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">{tx('outreach.suppressions.empty')}</div>}
-      {rows && !!rows.length && (
-        <div className="rounded-xl border border-border-default bg-surface-elevated">
-          <div className="px-4 py-2 text-xs text-foreground-muted border-b border-border-default">{tx('outreach.suppressions.total', { count: total.toLocaleString('en-IN') })}</div>
-          <ul className="divide-y divide-border-default/60">
-            {rows.map(r => (
-              <li key={r.phone} className="px-4 py-2.5 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-medium text-foreground tabular-nums">{r.phone}</div>
-                  <div className="text-xs text-foreground-muted truncate" title={r.reason || undefined}>
-                    {r.reason || tx('outreach.suppressions.noReason')} · {r.source || tx('outreach.suppressions.unknownSource')} · {text.when(r.created_at)}
-                    {!!r.contacts && ` · ${tx('outreach.suppressions.contactCount', { count: r.contacts })}`}
+      <ListBusy nav={false} busy={loading} dim={!!rows}>
+        {!rows && !error && <div className="h-32 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}
+        {rows && !rows.length && <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">{tx('outreach.suppressions.empty')}</div>}
+        {rows && !!rows.length && (
+          <div className="rounded-xl border border-border-default bg-surface-elevated">
+            <div className="px-4 py-2 text-xs text-foreground-muted border-b border-border-default">{tx('outreach.suppressions.total', { count: total.toLocaleString('en-IN') })}</div>
+            <ul className="divide-y divide-border-default/60">
+              {rows.map(r => (
+                <li key={r.phone} className="px-4 py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-medium text-foreground tabular-nums">{r.phone}</div>
+                    <div className="text-xs text-foreground-muted truncate" title={r.reason || undefined}>
+                      {r.reason || tx('outreach.suppressions.noReason')} · {r.source || tx('outreach.suppressions.unknownSource')} · {text.when(r.created_at)}
+                      {!!r.contacts && ` · ${tx('outreach.suppressions.contactCount', { count: r.contacts })}`}
+                    </div>
                   </div>
-                </div>
-                {canWrite && <IconButton icon={Trash2} label={tx('outreach.suppressions.remove')} variant="danger" onClick={() => askRemove(r)} />}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+                  {canWrite && <IconButton icon={Trash2} label={tx('outreach.suppressions.remove')} variant="danger" onClick={() => askRemove(r)} />}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </ListBusy>
 
       <Dialog
         open={!!lifting}

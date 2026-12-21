@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { MessageSquare, MessagesSquare, PhoneCall, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -10,7 +11,8 @@ import { asText, clearSettings, isOverridden, keyStatus, providerLabel, putSetti
 import { SaveButton, StatusLine, btnSmall, useKeyStatusText, useProviderName, useSaveError, useSectionSave } from './parts'
 
 // Row 1 of Settings → Providers: who sends SMS and WhatsApp, and who places Outreach calls.
-// The controller edits them; a store sees its messaging providers read-only and no calling.
+// The controller edits them; a store sees its messaging providers read-only and no calling. numbersHref (the controller's
+// platform view) links each card to the numbers that provider sends from or calls with.
 
 type Key = 'sms_provider' | 'whatsapp_provider' | 'voice_provider'
 const CHANNELS: { key: Key; label: string; icon: typeof MessageSquare; options: string[] }[] = [
@@ -19,7 +21,7 @@ const CHANNELS: { key: Key; label: string; icon: typeof MessageSquare; options: 
   { key: 'voice_provider', label: 'Calling', icon: PhoneCall, options: ['exotel', 'twilio_test'] },
 ]
 
-export default function ChannelProviders({ data, flagship, canWrite, onSaved }: { data: ProvidersData; flagship: boolean; canWrite: boolean; onSaved: () => Promise<void> }) {
+export default function ChannelProviders({ data, flagship, canWrite, onSaved, numbersHref }: { data: ProvidersData; flagship: boolean; canWrite: boolean; onSaved: () => Promise<void>; numbersHref?: string }) {
   const t = useTranslations('admin.kit')
   const nameOf = useProviderName()
   const keyText = useKeyStatusText()
@@ -134,6 +136,11 @@ export default function ChannelProviders({ data, flagship, canWrite, onSaved }: 
                   <span className="text-xs text-foreground-muted">{t('providers.channels.notSetKeep')}</span>
                 ) : (
                   <span />
+                )}
+                {numbersHref && !store && (
+                  <Link href={numbersHref} className="shrink-0 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400">
+                    {t('providers.channels.numbers')}
+                  </Link>
                 )}
                 {store && override && canEdit && (
                   <button type="button" className={btnSmall} onClick={() => reset(c.key)} aria-label={t('providers.channels.resetAria', { channel: channelLabel(c) })}>

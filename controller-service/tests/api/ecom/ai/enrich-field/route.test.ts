@@ -91,6 +91,12 @@ describe('AI enrichment switch on /api/ecom/ai/enrich-field', () => {
     expect(gate.status).toHaveBeenCalledWith('t-1')
   })
 
+  it('GET hides the buttons while no Messaging or Documents access is approved', async () => {
+    mockApprovals.mockResolvedValue([{ service: 'messaging', status: 'pending' }])
+    expect(await (await GET(new NextRequest('https://ecom.jeffistores.in/api/ecom/ai/enrich-field'))).json()).toEqual({ enabled: false })
+    expect(gate.status).not.toHaveBeenCalled()
+  })
+
   it('GET returns the guard response when not signed in', async () => {
     mockOwnerApi.mockResolvedValue(NextResponse.json({ error: 'Not signed in' }, { status: 401 }))
     expect((await GET(new NextRequest('https://ecom.jeffistores.in/api/ecom/ai/enrich-field'))).status).toBe(401)

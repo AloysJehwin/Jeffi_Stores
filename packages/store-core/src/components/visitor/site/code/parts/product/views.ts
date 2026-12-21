@@ -41,14 +41,18 @@ export function rowView(row: any, gst: boolean, rating?: { rating: number; count
     mrp: c.mrp && c.mrp > Number(c.displayPrice) ? money(c.mrp) : null,
     discountPct: c.mrpDiscount,
     prior: announcesReduction(Number(c.displayPrice), c.mrp, c.mrpDiscount) ? priorView(c.priorPrice, pt) : null,
+    // The owner's ribbon text, or none, when they set one; else the automatic badge.
     badge:
-      c.mrpDiscount >= 5
-        ? t ? t('card.percentOff', { percent: c.mrpDiscount }) : `${c.mrpDiscount}% off`
-        : isNew
-          ? t ? t('badge.new') : 'New'
-          : row.is_featured
-            ? t ? t('badge.featured') : 'Featured'
-            : null,
+      c.ribbon !== undefined
+        ? (c.ribbon?.text ?? null)
+        : c.mrpDiscount >= 5
+          ? t ? t('card.percentOff', { percent: c.mrpDiscount }) : `${c.mrpDiscount}% off`
+          : isNew
+            ? t ? t('badge.new') : 'New'
+            : row.is_featured
+              ? t ? t('badge.featured') : 'Featured'
+              : null,
+    ...(c.ribbon !== undefined ? { ribbon: c.ribbon } : {}),
     brand: c.brandName,
     category: c.categoryName,
     inStock: c.effectiveStock > 0 || c.isDigital,

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { queryMany } from '@/lib/shared/db'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { ALIASED_SPEC_KEYS, COLUMN_SPEC_ALIASES, SPEC_JUNK_SQL, specKeySql, specLabel, specObjectSql } from '@/lib/catalog/product-specs'
 import {
@@ -49,7 +50,10 @@ const VALUE_SOURCES: Record<string, ValueSource> = {
   variant_type: { expr: 'p.variant_type' },
   data_source: { expr: 'p.data_source' },
   supplier: { expr: '(SELECT s.name FROM suppliers s WHERE s.id = p.supplier_id)' },
-  sell_unit: { expr: '(SELECT u.unit FROM product_units u WHERE u.id = p.sell_unit_id)' },
+  // The default unit of the product's own set.
+  sell_unit: {
+    expr: `(SELECT u.unit FROM product_units u WHERE ${unitScopeSql('u', 'p.id', 'NULL', 'NULL')} ORDER BY ${unitDefaultOrderSql('u')} LIMIT 1)`,
+  },
 }
 
 const TOGGLES: Record<string, string> = {

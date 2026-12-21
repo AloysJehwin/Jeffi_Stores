@@ -112,6 +112,12 @@ async function handle(raw: string, hintCtx: TenantContext | null, hint: string |
           await routeAdminWhatsApp({ providerSid: m.id, from, to: ours, text: inbound.text, hasMedia: !!media, repliedToSid, receivedOn: 'admin' })
           return
         }
+        // The platform team's own number: the Team WhatsApp inbox, nothing else.
+        if (target.audience === 'team') {
+          const { handleTeamWhatsApp } = await import('@controller/lib/team-whatsapp/inbound')
+          await handleTeamWhatsApp(inbound)
+          return
+        }
         if (target.audience === 'ecom') {
           // An owner an outreach workflow or agent is waiting on is handled there first; the inbox still gets its copy.
           await routeOwnerOutreachReply({ from, text: inbound.text, providerMessageId: m.id, hasMedia: !!media, buttonId: m.interactive?.button_reply?.id ?? m.button?.payload ?? null })

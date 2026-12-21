@@ -9,7 +9,7 @@ import type { AgentAttachment, CallSpeech, JobContext } from '../../agent/types'
 import { attachedAgent, compileCallAgent, compileCallSpeech, subNodes, type RenderSubNode } from '../attach'
 import { callableWorkflow } from '../attach-workflow'
 import { maskCallText } from '../call-log'
-import { callOutcomes } from '../node-manifest/voice'
+import { callOutcomes, voiceEngineOf } from '../node-manifest/voice'
 import { renderTemplateAsync } from '../template'
 import { appendTurns, keepOf, loadMemory, memorySubject, memoryText } from './memory'
 import { at, actorOf, agentInputs, callContext, errText, minutesOf } from './shared'
@@ -167,9 +167,10 @@ export async function bindCall(ctx: NodeContext): Promise<{ skillId: string; att
   return { skillId: attach?.skillId ?? String(ctx.config.skillId ?? ''), attach, speech, memory, call: Object.keys(over).length ? { ...ctx, config: { ...ctx.config, ...over } } : ctx }
 }
 
-/** The call's job context: the agent's language and instruction win over the call node's; the attachment and speech travel in it. */
+/** The call's job context: the agent's language and instruction win over the call node's; the attachment, speech and voice engine travel in it. */
 export function attachedContext(ctx: NodeContext, attach: AgentAttachment | null, extra: { speech?: CallSpeech | null; memory?: string } = {}): JobContext {
-  const out: JobContext = { ...callContext(ctx), ...(extra.speech ? { speech: extra.speech } : {}) }
+  const engine = voiceEngineOf(ctx.config)
+  const out: JobContext = { ...callContext(ctx), ...(extra.speech ? { speech: extra.speech } : {}), ...(engine ? { voiceEngine: engine } : {}) }
   if (attach) {
     // Context and inputs became the job's facts and inputs; the voice session never needs them twice.
     const { context: _c, inputs: _i, ...agent } = attach

@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   if (!q.ok) return NextResponse.json({ error: q.error }, { status: 400 })
   try {
     const all = q.filter === 'all'
-    const base = { table: 'customer_tasks', alias: 'ct', params: all ? [] : [q.filter], weeks: q.weeks, filter: q.filter }
+    const base = { table: 'tasks', alias: 'ct', params: all ? [] : [q.filter], weeks: q.weeks, filter: q.filter }
     const priority = all ? '' : ' AND ct.priority = $1'
     const [created, completed] = await Promise.all([
       getInsightsSeries({ ...base, dateColumn: 'created_at', where: all ? undefined : 'ct.priority = $1', series: [{ key: 'created', label: 'Created' }] }),

@@ -5,7 +5,6 @@ vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: any) => <a href={typeof href === 'string' ? href : '#'} {...rest}>{children}</a>,
 }))
 vi.mock('@/components/ui/ImgWithSkeleton', () => ({ default: ({ src, alt }: any) => <img src={src} alt={alt} /> }))
-vi.mock('@/components/ui/CopySku', () => ({ default: () => <span data-testid="copy-sku" /> }))
 vi.mock('@/components/visitor/cart/MobileCheckoutBar', () => ({
   default: ({ label, amount, children }: any) => (
     <div data-testid="mobile-bar">
@@ -120,7 +119,7 @@ describe('OrderItemsList', () => {
     render(<OrderItemsList c={parts({ cartItems: [cartLine({ variant: { variant_name: 'Red' }, sub_variant: { sub_variant_name: 'XL' } })] })} />)
     expect(screen.getByRole('heading', { name: 'Drill' })).toBeInTheDocument()
     expect(screen.getByText('Bosch')).toBeInTheDocument()
-    expect(screen.getByText(/SKU: DR-1/)).toBeInTheDocument()
+    expect(screen.queryByText(/DR-1/)).not.toBeInTheDocument()
     expect(screen.getByText('Red')).toBeInTheDocument()
     expect(screen.getByText('XL')).toBeInTheDocument()
     expect(screen.getByText('₹2,000.00')).toBeInTheDocument()
@@ -230,9 +229,9 @@ describe('SummaryLines', () => {
 })
 
 describe('StoreContact', () => {
-  it('links the phone and email', () => {
+  it('links the email and never shows a phone number', () => {
     render(<StoreContact c={parts()} />)
-    expect(screen.getByRole('link', { name: /98765 43210/ })).toHaveAttribute('href', 'tel:+919876543210')
+    expect(screen.queryByText(/98765 43210/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /help@store.test/ })).toHaveAttribute('href', 'mailto:help@store.test')
   })
 

@@ -28,11 +28,11 @@ describe('tenant-senders', () => {
   })
 
   it('encrypts on save and round-trips through getTenantSender', async () => {
-    query.mockResolvedValueOnce({ rows: [] }) // the number isn't another store's or audience's
     query.mockResolvedValueOnce({ rows: [{ created_by: 'admin@x', created_at: new Date(), updated_at: new Date() }] })
     const saved = await saveTenantSender({ tenantId: T, channel: 'sms', provider: 'twilio', sender: ' JEFFIS ', config: { messaging_service_sid: 'MG1234567890', waba_id: '' }, createdBy: 'admin@x' })
     expect(saved).toMatchObject({ channel: 'sms', audience: 'customer', provider: 'twilio', sender: 'JEFFIS', status: 'active', meta: { messaging_service_sid_last4: '…7890' } })
-    const params = query.mock.calls[1][1]
+    // An alphanumeric sender ID has no number to check against other holders, so the INSERT is the first query.
+    const params = query.mock.calls[0][1]
     const enc = params[6] as string
     expect(enc.startsWith('v1:')).toBe(true)
     expect(enc).not.toContain('MG1234567890')
@@ -43,8 +43,8 @@ describe('tenant-senders', () => {
   })
 
   it('refuses a number already serving another store or audience', async () => {
-    query.mockResolvedValueOnce({ rows: [{ tenant_id: 'other', audience: 'customer' }] })
-    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', audience: 'admin', provider: 'twilio', sender: '+911234567890', config: {} })).rejects.toThrow(/already assigned/)
+    query.mockResolvedValueOnce({ rows: [{ tenant_id: 'other', audience: 'customer', channel: 'whatsapp' }] })
+    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', audience: 'admin', provider: 'twilio', sender: '+911234567890', config: {} })).rejects.toThrow(/one number serves one audience/)
   })
 
   it('keeps the ecom audience to the flagship', async () => {

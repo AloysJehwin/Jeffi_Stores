@@ -5,6 +5,7 @@ import UnitsManager from '@/components/admin/UnitsManager'
 import { CollapsibleCard, FieldGrid, Row } from './CollapsibleCard'
 import { SubscriptionDetails } from './SubscriptionDetails'
 import { GREEN, ORANGE, RED, listOrNull } from './product-view'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 const money = (f: Formatters, v: unknown) => (v != null ? f.money(Number(v)) : null)
 const day = (f: Formatters, v: unknown) => (v ? f.date(v as string, { day: 'numeric', month: 'numeric', year: 'numeric' }) : null)
@@ -80,6 +81,14 @@ function StockShipping({ p }: { p: any }) {
   )
 }
 
+// The owner's ribbon as a line: Automatic, None, or the text and its colour.
+function ribbonText(t: ReturnType<typeof useTranslations<'admin.commerce'>>, p: any) {
+  const own = ownerRibbon(p)
+  if (own === undefined) return t('productForm.ribbon.modes.auto')
+  if (own === null) return t('productForm.ribbon.modes.none')
+  return `${own.text} · ${t(`productForm.ribbon.tones.${own.tone}`)}`
+}
+
 function PricingFinance({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
   const f = createFormatters(useLocale())
@@ -92,6 +101,7 @@ function PricingFinance({ p }: { p: any }) {
         <Row label={t('products.view.fields.priceExGst')} value={money(f, p.price_ex_gst)} />
         <Row label={t('products.view.fields.costPrice')} value={money(f, p.cost_price)} />
         <Row label={t('products.view.fields.discountPct')} value={p.discount_pct != null ? `${p.discount_pct}%` : null} />
+        <Row label={t('productForm.ribbon.title')} value={ribbonText(t, p)} />
         <Row label={t('products.view.fields.taxClass')} value={p.tax_class} />
         <Row label={t('products.view.fields.inclusiveTax')} value={p.inclusive_tax ? t('products.view.yes') : t('products.view.no')} />
         <Row label={t('products.view.fields.codAllowed')} value={p.is_cod_allowed ? t('products.view.yes') : t('products.view.no')} />

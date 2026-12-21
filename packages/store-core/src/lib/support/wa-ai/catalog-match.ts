@@ -4,6 +4,7 @@ import { findSimilarProductIds } from '@/lib/shared/rag'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { customerBaseUrl } from '@/lib/shared/customer-links'
 import type { CatalogMatch, ExtractedItem } from '../inbox-types'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 // Catalog match for what a customer asked for: semantic search first (keyword + trigram when the vector store is
 // down), then each candidate (a product, or one of its variants) is scored on how it reads AND on its numbers
@@ -141,6 +142,9 @@ async function resolveProducts(q: string, limit: number): Promise<{ ids: string[
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
+// The default unit of the set in force for a product or variant.
+const defaultUnitSql = (product: string, variant: string) =>
+  `(SELECT pu.unit FROM product_units pu WHERE ${unitScopeSql('pu', product, variant, 'NULL')} ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1)`
 const numOrNull = (v: unknown) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
 
 /** Match one extracted item: its top candidates, best first. */
@@ -155,14 +159,15 @@ export async function matchOne(item: Pick<ExtractedItem, 'text' | 'name' | 'spec
   const products = await queryMany<any>(
     `SELECT p.id::text, p.name, p.slug, p.sku, p.base_price::text AS price, p.mrp::text AS mrp, p.stock_status,
             p.inventory_quantity::text AS qty, p.net_quantity_unit,
-            (SELECT unit FROM product_units pu WHERE pu.id = p.sell_unit_id) AS sell_unit,
+            ${defaultUnitSql('p.id', 'NULL')} AS sell_unit,
             (SELECT COALESCE(pi.thumbnail_url, pi.image_url) FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC NULLS LAST, pi.display_order ASC NULLS LAST LIMIT 1) AS image_url
        FROM products p WHERE p.id = ANY($1::uuid[]) AND p.is_active = TRUE`,
     [ids]
   )
   const variants = await queryMany<any>(
     `SELECT pv.id::text, pv.product_id::text, pv.variant_name, pv.sku, pv.price::text, pv.mrp::text, pv.attributes::text AS attributes,
-            pv.unit, pv.numeric_value::text AS numeric_value, pv.inventory_quantity::text AS qty, pv.stock_status
+            pv.unit, pv.numeric_value::text AS numeric_value, pv.inventory_quantity::text AS qty, pv.stock_status,
+            ${defaultUnitSql('pv.product_id', 'pv.id')} AS sell_unit
        FROM product_variants pv WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active = TRUE`,
     [ids]
   )
@@ -188,7 +193,7 @@ export async function matchOne(item: Pick<ExtractedItem, 'text' | 'name' | 'spec
       scored.push({
         productId: p.id, variantId: v.id, name: label, sku: v.sku ?? p.sku ?? null,
         price: round2(Number(v.price ?? p.price)), mrp: numOrNull(v.mrp ?? p.mrp), stockStatus: v.stock_status ?? 'In Stock', stockQty: numOrNull(v.qty),
-        unit: v.unit || baseUnit, imageUrl: p.image_url ?? null, url: `${base}/products/${encodeURIComponent(p.slug)}`,
+        unit: v.sell_unit || v.unit || p.net_quantity_unit || null, imageUrl: p.image_url ?? null, url: `${base}/products/${encodeURIComponent(p.slug)}`,
         score: scoreCandidate({
           rank,
           overlap: nameOverlap(wantedText, label),

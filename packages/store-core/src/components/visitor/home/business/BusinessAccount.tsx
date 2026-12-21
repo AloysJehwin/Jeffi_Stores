@@ -146,11 +146,6 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
                 </h3>
                 {contact.name && <p className="font-bold text-foreground">{contact.name}</p>}
                 <div className="flex flex-wrap gap-x-6 gap-y-1 mt-1 text-sm">
-                  {contact.phone && (
-                    <a href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`} className="text-accent-500 hover:text-accent-400">
-                      {contact.phone}
-                    </a>
-                  )}
                   {contact.email && (
                     <a href={`mailto:${contact.email}`} className="text-accent-500 hover:text-accent-400">
                       {contact.email}

@@ -76,12 +76,12 @@ export async function createAutoTask(params: CreateAutoTaskParams): Promise<stri
       params.dueInDays != null ? new Date(Date.now() + params.dueInDays * 86400000).toISOString().slice(0, 10) : null
 
     const result = await query<{ id: string }>(
-      `INSERT INTO customer_tasks
+      `INSERT INTO tasks
          (user_id, created_by, assigned_to, title, description, due_date, priority,
           source_kind, source_ref_id, auto_created)
        SELECT $1, $2, $3, $4, $5, $6, $7, $8::text, $9::text, TRUE
        WHERE NOT EXISTS (
-         SELECT 1 FROM customer_tasks
+         SELECT 1 FROM tasks
          WHERE source_kind = $8::text AND source_ref_id = $9::text
            AND status IN ('pending', 'in_progress')
        )
@@ -101,6 +101,16 @@ export async function createAutoTask(params: CreateAutoTaskParams): Promise<stri
 
     const taskId = result.rows[0]?.id
     if (taskId) {
+      // An order rule's ref is the order id: link it so the issue shows the order.
+      try {
+        await query(
+          `INSERT INTO task_records (task_id, kind, record_id)
+           SELECT $1, 'order', o.id FROM orders o WHERE o.id::text = $2 ON CONFLICT DO NOTHING`,
+          [taskId, params.sourceRefId]
+        )
+      } catch {
+        /* the task stands without the link */
+      }
       logActivity({
         userId: params.userId,
         kind: 'task_created',
@@ -124,11 +134,10 @@ export async function completeAutoTask(
 ): Promise<void> {
   try {
     const result = await query<{ id: string; user_id: string; title: string }>(
-      `UPDATE customer_tasks
+      `UPDATE tasks
        SET status = 'completed',
            completed_at = NOW(),
-           completed_by = $1,
-           updated_at = NOW()
+           completed_by = $1
        WHERE source_kind = $2 AND source_ref_id = $3
          AND status IN ('pending', 'in_progress')
        RETURNING id, user_id, title`,

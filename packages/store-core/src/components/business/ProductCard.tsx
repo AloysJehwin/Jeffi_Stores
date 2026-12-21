@@ -15,6 +15,8 @@ import { digitalActive } from '@/lib/catalog/digital'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import QuickAddButton from '@/components/visitor/QuickAddButton'
 import { QuickAddHeaderActions } from '@/components/visitor/QuickAddPicker'
+import { ribbonPillCls } from '@/components/shared/ribbon-styles'
+import type { Ribbon } from '@/lib/catalog/ribbon'
 
 interface ProductCardProps {
   id: string
@@ -35,6 +37,8 @@ interface ProductCardProps {
   hazardous?: boolean | null
   flammable?: boolean | null
   isDigital?: boolean
+  /** The owner's ribbon (ownerRibbon): replaces the offer pill; null hides it; undefined keeps it. */
+  ribbon?: Ribbon | null
 }
 
 export default function ProductCard({
@@ -56,6 +60,7 @@ export default function ProductCard({
   hazardous,
   flammable,
   isDigital = false,
+  ribbon,
 }: ProductCardProps) {
   const t = useTranslations('ui.productCard')
   const locale = useLocale()
@@ -183,9 +188,11 @@ export default function ProductCard({
                 </div>
               )}
               {/* The corners on the right are the buttons'; offer and digital labels stack on the left. */}
-              {(discountPct > 0 || shownDiscount > 0 || digital) && (
+              {((ribbon === undefined ? discountPct > 0 || shownDiscount > 0 : !!ribbon) || digital) && (
                 <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
-                  {discountPct > 0 ? (
+                  {ribbon !== undefined ? (
+                    ribbon && <div className={`${ribbonPillCls(ribbon)} px-2 py-0.5 rounded-full text-xs font-semibold`}>{ribbon.text}</div>
+                  ) : discountPct > 0 ? (
                     <div className="ui-badge bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
                       {t('businessOffer')}
                     </div>

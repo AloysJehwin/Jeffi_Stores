@@ -17,7 +17,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { title, description, due_date, priority, status, assigned_to } = body
 
   const current = await queryOne<{ status: string; title: string }>(
-    `SELECT status, title FROM customer_tasks WHERE id = $1 AND user_id = $2`,
+    `SELECT status, title FROM tasks WHERE id = $1 AND user_id = $2`,
     [taskId, id]
   )
   if (!current) return NextResponse.json({ error: 'Task not found' }, { status: 404 })
@@ -58,7 +58,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   vals.push(taskId, id)
-  await query(`UPDATE customer_tasks SET ${updates.join(', ')} WHERE id = $${i++} AND user_id = $${i++}`, vals)
+  await query(`UPDATE tasks SET ${updates.join(', ')} WHERE id = $${i++} AND user_id = $${i++}`, vals)
 
   if (status === 'completed' && current.status !== 'completed') {
     logActivity({
@@ -81,6 +81,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!hasScope(admin.role, admin.scopes, 'customers:write'))
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-  await query(`DELETE FROM customer_tasks WHERE id = $1 AND user_id = $2`, [taskId, id])
+  await query(`DELETE FROM tasks WHERE id = $1 AND user_id = $2`, [taskId, id])
   return NextResponse.json({ success: true })
 }

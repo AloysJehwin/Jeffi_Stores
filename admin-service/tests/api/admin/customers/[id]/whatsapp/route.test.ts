@@ -43,6 +43,7 @@ const params = Promise.resolve({ id: 'cust-1' })
 function req(body?: object) {
   return {
     json: async () => body ?? {},
+    nextUrl: new URL('http://localhost/api/admin/customers/cust-1/whatsapp'),
   } as any
 }
 

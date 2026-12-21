@@ -107,9 +107,11 @@ function ownBriefText(b: StudioBrief): string {
   if (b.kind === 'showcase') return showcaseBriefText(b)
   const st = uiStyle(b.uiStyle)
   const refs = b.references ?? []
+  // A store shows shoppers no phone number, so the model is not told it has one.
+  const reach = [...Object.keys(b.contact ?? {}).filter(k => k !== 'phone'), ...Object.keys(b.socials ?? {})]
   return `Store: ${b.storeName}. ${b.summary}
 Sells: ${b.category}. Shoppers: ${b.audience}. Price tier: ${b.priceTier}.
-Voice: ${b.voice}. Words shoppers use: ${b.vocabulary.join(', ') || 'none given'}.${b.contact || b.socials ? `\nWays to reach the store (show them only from <Store>): ${[...Object.keys(b.contact ?? {}), ...Object.keys(b.socials ?? {})].join(', ')}.` : ''}
+Voice: ${b.voice}. Words shoppers use: ${b.vocabulary.join(', ') || 'none given'}.${reach.length ? `\nWays to reach the store (show them only from <Store>): ${reach.join(', ')}.` : ''}
 Mood: ${b.mood}. Photography: ${b.artDirection}${st ? `\nDesign style the owner picked (follow it in every section): ${st.rules}` : ''}${
     refs.length
       ? `\nSites the owner likes (take their layout feel and rhythm, never their words or pictures): ${refs.map(r => `${r.url}: ${r.feel} ${r.density} spacing, ${r.imageLed ? 'picture-led' : 'type-led'}${r.uppercaseLabels ? ', uppercase labels' : ''}; sections ${r.patterns.slice(0, 6).join(', ')}`).join(' | ')}`

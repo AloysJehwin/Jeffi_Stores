@@ -73,6 +73,30 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'team_hub:read',
   },
   {
+    // Task tracker: "remind me" rows and due-today / due-tomorrow notices (lib/tasks/reminders.ts).
+    id: 'task_reminders',
+    name: 'Task reminders',
+    path: '/api/cron/task-reminders',
+    method: 'GET',
+    intervalMs: 5 * MIN,
+    intervalLabel: 'every 5 min',
+    startDelayMs: 115 * SEC,
+    lockTtlMs: 5 * MIN - 30 * SEC,
+    tenantScope: 'tasks:read',
+  },
+  {
+    // Task tracker: each admin's daily digest email, at the hour they picked (lib/tasks/digest.ts).
+    id: 'task_digest',
+    name: 'Task digest',
+    path: '/api/cron/task-digest',
+    method: 'GET',
+    intervalMs: HOUR,
+    intervalLabel: 'hourly (each admin at the hour they picked)',
+    startDelayMs: 4 * MIN,
+    lockTtlMs: HOUR - MIN,
+    tenantScope: 'tasks:read',
+  },
+  {
     id: 'dispatch_mailer',
     name: 'Dispatch mailer',
     path: '/api/cron/dispatch-mailer',

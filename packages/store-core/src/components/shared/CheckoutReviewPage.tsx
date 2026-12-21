@@ -13,7 +13,6 @@ import { useEffect, useState, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
-import CopySku from '@/components/ui/CopySku'
 import CouponHintBanner from '@/components/visitor/CouponHintBanner'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
@@ -21,13 +20,14 @@ import { round2 } from '@/lib/catalog/gst'
 import { bp } from '@/lib/shared/business-path'
 import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummary'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
+import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { couponLookup, urlCoupon, urlCouponCode, withCoupon } from '@/components/visitor/coupons/terms'
 import { CheckoutReviewSkeleton } from '@/components/visitor/skeletons/commerce'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
-import { DeliverySpeedPicker, useFastDelivery, type FastQuoteItem } from '@/components/shared/DeliverySpeed'
+import { DeliverySpeedPicker, LineDeliveryNote, OptionChargeNote, useFastDelivery, type FastQuoteItem } from '@/components/shared/DeliverySpeed'
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
@@ -155,6 +155,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     imageUrl: string | null
     extraDeliveryDays: number
     handlingDays: number | null
+    optionExtraDays: number
+    optionExtraCharge: number
   } | null>(null)
 
   const storageKey = isBusiness ? 'rzp_pending_biz' : 'rzp_pending'
@@ -301,6 +303,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             imageUrl: null,
             extraDeliveryDays: Number(d.extraDeliveryDays ?? 0),
             handlingDays: d.handlingDays != null ? Number(d.handlingDays) : null,
+            optionExtraDays: Number(d.optionExtraDays ?? 0),
+            optionExtraCharge: Number(d.optionExtraCharge ?? 0),
           })
           setBuyNowAddons(Array.isArray(d.addons) ? d.addons : [])
           if (d.businessDiscount != null && Number(d.businessDiscount) > 0) {
@@ -505,6 +509,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   // What the order is charged for delivery: the fast price once the customer picks it.
   const deliveryCharge = fast.chosen && fast.quote ? fast.quote.charge : shippingCharge
   const deliverySpeed = fast.chosen && fast.quote ? fast.quote.speed : 'standard'
+  // For the note only: the server's rate already holds it, by the same rule (also when the rate came with the intent).
+  const optionCharge = isBuyNow
+    ? (buyNowItem?.optionExtraCharge ?? 0)
+    : orderOptionCharge(
+        cartItems
+          .filter((i: any) => !isDigitalLine(i))
+          .map(i => ({ variantId: i.variant_id, subVariantId: i.sub_variant_id, option: { extraDays: 0, extraCharge: Number(i.option_extra_charge ?? 0) } }))
+      )
 
   const [edd, setEdd] = useState<string | null>(null)
   const [isLoadingEdd, setIsLoadingEdd] = useState(false)
@@ -519,7 +531,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     const physical = cartItems.filter((i: any) => !isDigitalLine(i))
     const extraDays = isBuyNow
       ? (buyNowItem?.extraDeliveryDays ?? 0)
-      : Math.max(0, ...physical.map((i: any) => Number(i.products?.extra_delivery_days ?? 0)))
+      : Math.max(0, ...physical.map((i: any) => Number(i.products?.extra_delivery_days ?? 0) + Number(i.option_extra_days ?? 0)))
     const handlingDays = isBuyNow
       ? (buyNowItem?.handlingDays ?? 0)
       : Math.max(0, ...physical.map((i: any) => Number(i.products?.handling_days ?? 0)))
@@ -1232,12 +1244,6 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             {buyNowItem.brandName}
                           </span>
                         )}
-                        {buyNowItem.sku && (
-                          <span className="text-[10px] text-foreground-muted font-mono">
-                            SKU: {buyNowItem.sku}
-                            <CopySku sku={buyNowItem.sku} className="ml-1" />
-                          </span>
-                        )}
                       </div>
                       <div className="flex flex-wrap gap-1 mt-1">
                         {buyNowItem.variantName && (
@@ -1251,6 +1257,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           </span>
                         )}
                       </div>
+                      <LineDeliveryNote days={buyNowItem.optionExtraDays} charge={buyNowItem.optionExtraCharge} />
                       <AddonLineList addons={buyNowAddons} />
                       {(() => {
                         const isFractional =
@@ -1362,7 +1369,6 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     const showMrp = mrp !== null && Number(mrp) > Number(price)
                     const discountPct = showMrp ? mrpDiscountPct(Number(mrp), Number(price)) : 0
                     const prior = showMrp && !isBusiness && item.prior_price !== undefined ? shownPrior(item.prior_price, gstEnabled, Number(price)) : undefined
-                    const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
                     const gstRate = Number(item.products.gst_percentage || 0)
                     const itemGst = gstRate > 0 ? itemTotal - itemTotal / (1 + gstRate / 100) : 0
                     const unitLabel =
@@ -1405,12 +1411,6 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                                 {item.products.brand_name}
                               </span>
                             )}
-                            {sku && (
-                              <span className="text-[10px] text-foreground-muted font-mono">
-                                SKU: {sku}
-                                <CopySku sku={sku} className="ml-1" />
-                              </span>
-                            )}
                             <ProductWarningBadges
                               fragile={item.products?.fragile}
                               hazardous={item.products?.hazardous}
@@ -1430,6 +1430,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                               </span>
                             )}
                           </div>
+                          <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                           <AddonLineList addons={item.addons} />
                           <div className="mt-2">
                             <p className="text-sm text-foreground-secondary">
@@ -1709,6 +1710,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     <span className="text-foreground-muted text-sm">{t('selectAddress')}</span>
                   )}
                 </div>
+                {!allDigital && !isLoadingShipping && !shippingError && !!deliveryCharge && (
+                  <OptionChargeNote amount={optionCharge} className="text-xs text-foreground-muted -mt-1" />
+                )}
                 {deliveryCharge === 0 && shippingMeta && (
                   <>
                     {shippingMeta.source === 'free_threshold' && shippingMeta.freeShippingThreshold && (

@@ -508,8 +508,8 @@ export const CORE_DATA_NODES: Record<string, NodeSpec> = {
     description: 'Converts between Markdown and HTML.',
     fields: [
       { key: 'mode', label: 'Mode', kind: 'select', default: 'markdownToHtml', options: opts(['htmlToMarkdown', 'HTML to Markdown'], ['markdownToHtml', 'Markdown to HTML']) },
-      { key: 'html', label: 'HTML', kind: 'textarea', rows: 4, displayOptions: on('mode', 'htmlToMarkdown'), help: 'The HTML to convert.' },
-      { key: 'markdown', label: 'Markdown', kind: 'textarea', rows: 4, displayOptions: on('mode', 'markdownToHtml'), help: 'The Markdown to convert.' },
+      { key: 'html', label: 'HTML', kind: 'textarea', aiWrite: false, rows: 4, displayOptions: on('mode', 'htmlToMarkdown'), help: 'The HTML to convert.' },
+      { key: 'markdown', label: 'Markdown', kind: 'textarea', aiWrite: false, rows: 4, displayOptions: on('mode', 'markdownToHtml'), help: 'The Markdown to convert.' },
       { key: 'destinationKey', label: 'Destination Key', kind: 'text', default: 'data', required: true, help: 'The field that gets the result.' },
       {
         key: 'options',

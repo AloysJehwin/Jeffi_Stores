@@ -8,9 +8,9 @@ import { useToast } from '@/contexts/ToastContext'
 import { useRouter } from 'next/navigation'
 import CustomSelect from '@/components/visitor/CustomSelect'
 import QuantityInput from '@/components/shared/QuantityInput'
-import CopySku from '@/components/ui/CopySku'
 import { applyDiscount } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
+import { unitInForce } from '@jeffi/api-contracts/src/selling-units'
 
 interface SubVariantOption {
   id: string
@@ -83,7 +83,6 @@ interface Props {
     dimension: string
   }
   productUnits?: ProductUnit[]
-  sellUnitId?: string | null
 }
 
 const MAX_DISCOUNT_PCT = 30
@@ -232,7 +231,6 @@ export default function RequestQuoteButton({
   label,
   unitMeta,
   productUnits = [],
-  sellUnitId,
 }: Props) {
   const t = useTranslations('business.quoteButton')
   const tc = useTranslations('common')
@@ -304,30 +302,8 @@ export default function RequestQuoteButton({
   }
 
   function updateVariantSelection(i: number, variantId: string, subVariantId: string) {
-    const resolvedUnit = (() => {
-      if (!productUnits.length) return null
-      // Determine sell_unit_id: check the variant in items (passed via sellUnitId at product level)
-      // For sub-variant products, the variant's sell_unit_id drives the default sell unit.
-      // We look up the unit by sell_unit_id first, then fall back to is_base.
-      const effectiveSellUnitId = sellUnitId ?? null
-      if (effectiveSellUnitId) {
-        const u = productUnits.find(u => u.id === effectiveSellUnitId)
-        if (u) return u
-      }
-      if (subVariantId) {
-        const u =
-          productUnits.find(u => u.sub_variant_id === subVariantId && u.is_base) ??
-          productUnits.find(u => u.sub_variant_id === subVariantId)
-        if (u) return u
-      }
-      if (variantId) {
-        const u =
-          productUnits.find(u => u.variant_id === variantId && u.sub_variant_id === null && u.is_base) ??
-          productUnits.find(u => u.variant_id === variantId && u.sub_variant_id === null)
-        if (u) return u
-      }
-      return productUnits.find(u => u.variant_id === null && u.sub_variant_id === null && u.is_base) ?? null
-    })()
+    // The default unit of the set in force for the picked option.
+    const resolvedUnit = unitInForce(productUnits, variantId || null, subVariantId || null)
     setFields(prev =>
       prev.map((f, idx) => {
         if (idx !== i) return f
@@ -624,12 +600,6 @@ export default function RequestQuoteButton({
                               <span className="text-xs text-foreground-muted">{activeItem.categoryName}</span>
                             )}
                           </div>
-                          {activeResolved.sku && (
-                            <p className="text-xs font-mono text-foreground-muted mt-1">
-                              SKU: {activeResolved.sku}
-                              {activeResolved.sku && <CopySku sku={activeResolved.sku} className="ml-1" />}
-                            </p>
-                          )}
                           {activeResolved.stockStatus != null && (
                             <span
                               className={`inline-flex items-center gap-1 mt-2 text-xs font-medium ${activeResolved.stockStatus === 'in' ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}
@@ -736,12 +706,6 @@ export default function RequestQuoteButton({
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
                               {activeItem.brandName && (
                                 <span className="text-xs text-foreground-muted">{activeItem.brandName}</span>
-                              )}
-                              {activeResolved.sku && (
-                                <span className="text-xs font-mono text-foreground-muted">
-                                  SKU: {activeResolved.sku}
-                                  <CopySku sku={activeResolved.sku} className="ml-1" />
-                                </span>
                               )}
                             </div>
                             <div className="flex items-center gap-3 mt-1">

@@ -39,6 +39,8 @@ export interface PdpSubVariant {
   price_ex_gst: number | null
   stock_status: string
   is_active: boolean
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 export interface PdpVariant {
@@ -55,10 +57,11 @@ export interface PdpVariant {
   numeric_value?: number | null
   variant_type?: string | null
   sub_variant_type?: string | null
-  sell_unit_id?: string | null
   is_active?: boolean
   variant_images?: PdpImage[]
   sub_variants?: PdpSubVariant[]
+  extra_delivery_days?: number | null
+  extra_delivery_charge?: number | string | null
 }
 
 export interface PdpUnit {
@@ -88,6 +91,10 @@ interface PolicyRef {
 
 /** The /api/products/slug/:slug row (p.* plus the joined arrays); numeric columns may arrive as strings. */
 export interface PdpProduct {
+  /** The owner's ribbon (lib/ribbon.ts): auto, custom or none. */
+  ribbon_mode?: string | null
+  ribbon_text?: string | null
+  ribbon_tone?: string | null
   /** Rule 4(13) prior prices of the product and each variant / sub-variant, keyed `${variantId}:${subVariantId}`. */
   prior_prices?: Record<string, unknown> | null
   id: string
@@ -111,7 +118,6 @@ export interface PdpProduct {
   extra_delivery_days?: number | string | null
   handling_days?: number | string | null
   category_id?: string | null
-  sell_unit_id?: string | null
   variant_min_price?: number | string | null
   variant_min_mrp?: number | string | null
   variant_stock_total?: number | string | null

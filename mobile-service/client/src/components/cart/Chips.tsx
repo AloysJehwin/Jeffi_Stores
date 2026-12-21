@@ -1,5 +1,7 @@
 import { View } from 'react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Text } from '../../ui'
+import { inr } from '../../lib/format'
 
 // The brand / SKU / variant chips the web shows under a cart or checkout line name.
 export function BrandChip({ name, small }: { name: string; small?: boolean }) {
@@ -22,4 +24,14 @@ export function VariantChips({ variant, subVariant }: { variant?: string | null;
       {subVariant ? <Badge label={subVariant} /> : null}
     </View>
   )
+}
+
+/** "Ships 12 days later · ₹150 extra delivery" for a line whose variant / sub-variant has extras. */
+export function LineDeliveryNote({ days, charge }: { days?: number | null; charge?: number | null }) {
+  const tr = useTranslations('mobile.delivery')
+  const d = Math.max(0, Number(days ?? 0) || 0)
+  const c = Math.max(0, Number(charge ?? 0) || 0)
+  if (!d && !c) return null
+  const parts = [d > 0 ? tr('option.lineShipsLater', { days: d }) : null, c > 0 ? tr('option.lineCharge', { amount: inr(c) }) : null]
+  return <Text className="mt-0.5 text-xs text-foreground-secondary">{parts.filter(Boolean).join(' · ')}</Text>
 }

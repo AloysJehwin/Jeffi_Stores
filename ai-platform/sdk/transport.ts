@@ -1,9 +1,19 @@
-import { AiClientError } from './types'
+import { AiClientError, AiGatewayError } from './types'
 import type { SdkConfig } from './config'
 
 // The gateway holds the HTTP connection open until the queued job completes and
 // returns the final JSON, so the SDK stays synchronous (await) while durability
 // (queue + retries) lives entirely server-side. The caller never manages jobIds.
+
+/** A non-2xx answer as an error carrying its status and the body's `code`. */
+export function gatewayError(status: number, detail: string): AiGatewayError {
+  let code: string | undefined
+  try {
+    const body = JSON.parse(detail) as { code?: unknown }
+    if (typeof body?.code === 'string') code = body.code
+  } catch { /* not JSON */ }
+  return new AiGatewayError(`AI gateway HTTP ${status}: ${detail}`, status, code)
+}
 
 /** Bearer auth for /v1 calls; empty when no token is configured. */
 export function authHeaders(config: SdkConfig): Record<string, string> {
@@ -22,7 +32,7 @@ export async function post<T>(config: SdkConfig, path: string, body: unknown): P
     })
     if (!res.ok) {
       const detail = await res.text().catch(() => '')
-      throw new AiClientError(`AI gateway HTTP ${res.status}: ${detail}`, 'gateway')
+      throw gatewayError(res.status, detail)
     }
     return (await res.json()) as T
   } catch (err) {
@@ -40,7 +50,7 @@ export async function get<T>(config: SdkConfig, path: string): Promise<T> {
     const res = await fetch(`${config.gatewayUrl}${path}`, { headers: authHeaders(config), signal: ctrl.signal })
     if (!res.ok) {
       const detail = await res.text().catch(() => '')
-      throw new AiClientError(`AI gateway HTTP ${res.status}: ${detail}`, 'gateway')
+      throw gatewayError(res.status, detail)
     }
     return (await res.json()) as T
   } catch (err) {
@@ -79,7 +89,7 @@ export async function* postNdjson<T>(config: SdkConfig, path: string, body: unkn
     })
     if (!res.ok || !res.body) {
       const detail = await res.text().catch(() => '')
-      throw new AiClientError(`AI gateway HTTP ${res.status}: ${detail}`, 'gateway')
+      throw gatewayError(res.status, detail)
     }
     const reader = res.body.getReader()
     const decoder = new TextDecoder()

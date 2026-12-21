@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { Card, ErrorState, FormButton, FormField, Table, TableSkeleton, TextArea, TextInput, api, count, when, type Col } from '@/components/admin/kit'
+import { Card, ErrorState, FormButton, FormField, ListBusy, Table, TableSkeleton, TextArea, TextInput, api, count, when, type Col } from '@/components/admin/kit'
 import type { Suppression } from '@controller/lib/ecom-campaigns/suppression'
 import { API, useLoad, useT } from './shared'
 
@@ -78,18 +78,20 @@ export default function UnsubscribeList({ canWrite }: { canWrite: boolean }) {
       <div className="max-w-sm">
         <TextInput placeholder={t('campaigns.unsub.search')} aria-label={t('campaigns.unsub.search')} value={q} onChange={e => (setQ(e.target.value), setOffset(0))} />
       </div>
-      {loading && !data ? <TableSkeleton rows={6} cols={5} /> : error ? <ErrorState body={error} /> : (
-        <>
-          <Table rows={data?.rows ?? []} cols={cols} rowKey={r => r.id} empty={t('campaigns.unsub.empty')} pageSize={50} noun={t('campaigns.unsub.noun')} />
-          {(data?.total ?? 0) > 50 && (
-            <div className="flex items-center justify-end gap-2 text-xs text-foreground-muted">
-              <span>{t('campaigns.common.range', { from: offset + 1, to: Math.min(offset + 50, data!.total), total: count(data!.total) })}</span>
-              <FormButton type="button" variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>{t('campaigns.common.prev')}</FormButton>
-              <FormButton type="button" variant="secondary" disabled={offset + 50 >= data!.total} onClick={() => setOffset(offset + 50)}>{t('campaigns.common.next')}</FormButton>
-            </div>
-          )}
-        </>
-      )}
+      <ListBusy busy={loading} dim={!!data}>
+        {loading && !data ? <TableSkeleton rows={6} cols={5} /> : error ? <ErrorState body={error} /> : (
+          <div className="space-y-4">
+            <Table rows={data?.rows ?? []} cols={cols} rowKey={r => r.id} empty={t('campaigns.unsub.empty')} pageSize={50} noun={t('campaigns.unsub.noun')} />
+            {(data?.total ?? 0) > 50 && (
+              <div className="flex items-center justify-end gap-2 text-xs text-foreground-muted">
+                <span>{t('campaigns.common.range', { from: offset + 1, to: Math.min(offset + 50, data!.total), total: count(data!.total) })}</span>
+                <FormButton type="button" variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>{t('campaigns.common.prev')}</FormButton>
+                <FormButton type="button" variant="secondary" disabled={offset + 50 >= data!.total} onClick={() => setOffset(offset + 50)}>{t('campaigns.common.next')}</FormButton>
+              </div>
+            )}
+          </div>
+        )}
+      </ListBusy>
     </div>
   )
 }

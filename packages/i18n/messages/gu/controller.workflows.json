@@ -334,6 +334,46 @@
         }
       }
     },
+    "phoneCall": {
+      "fields": {
+        "voiceEngine": {
+          "label": "વૉઇસ એન્જિન",
+          "help": "Gemini Live એક જ મૉડલમાં સાંભળે અને બોલે છે, તેથી કૉલ નીચેના સ્પીચ-ટુ-ટેક્સ્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ વપરાતા નથી. પ્રૉમ્પ્ટ, ટૂલ્સ અને આઉટપુટ એ જ રહે છે.",
+          "options": {
+            "pipeline": "સ્પીચ પાઇપલાઇન (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (સ્પીચથી સ્પીચ)"
+          }
+        },
+        "liveModel": {
+          "label": "Live મૉડલ",
+          "help": "AI ગેટવેના સક્રિય પ્રોવાઇડરમાંથી. ખાલી: ડિફૉલ્ટ મૉડલ."
+        },
+        "liveVoice": {
+          "label": "Live અવાજ",
+          "help": "Gemini અવાજનું નામ, જેમ કે Kore. ખાલી: મૉડલનો ડિફૉલ્ટ અવાજ."
+        }
+      }
+    },
+    "callFlow": {
+      "fields": {
+        "voiceEngine": {
+          "label": "વૉઇસ એન્જિન",
+          "help": "Gemini Live એક જ મૉડલમાં સાંભળે અને બોલે છે, તેથી કૉલ નીચેના સ્પીચ-ટુ-ટેક્સ્ટ અને ટેક્સ્ટ-ટુ-સ્પીચ વપરાતા નથી. પ્રૉમ્પ્ટ, ટૂલ્સ અને આઉટપુટ એ જ રહે છે.",
+          "options": {
+            "pipeline": "સ્પીચ પાઇપલાઇન (Sarvam / Azure + Claude)",
+            "geminiLive": "Gemini Live (સ્પીચથી સ્પીચ)"
+          }
+        },
+        "liveModel": {
+          "label": "Live મૉડલ",
+          "help": "AI ગેટવેના સક્રિય પ્રોવાઇડરમાંથી. ખાલી: ડિફૉલ્ટ મૉડલ."
+        },
+        "liveVoice": {
+          "label": "Live અવાજ",
+          "help": "Gemini અવાજનું નામ, જેમ કે Kore. ખાલી: મૉડલનો ડિફૉલ્ટ અવાજ."
+        }
+      }
+    },
     "waitReply": {
       "label": "WhatsApp જવાબની રાહ જુઓ",
       "description": "સંપર્ક WhatsApp પર જવાબ આપે અથવા સમય પૂરો થાય ત્યાં સુધી રનને રોકી રાખે છે.",
@@ -2568,6 +2608,35 @@
           "label": "સમય મર્યાદા (સેકન્ડ)"
         }
       }
+    },
+    "contacts": {
+      "fields": {
+        "teamChat": {
+          "label": "ટીમ WhatsApp ચેટ ખોલો",
+          "help": "નીચે પસંદ કરેલી ટીમ માટે Support → ટીમ WhatsApp માં તેમની ચેટ ખોલે છે. તેમને કશું મોકલાતું નથી. પ્રોવાઇડર → નંબર માં ટીમ WhatsApp નંબર જોડાયેલ હોવો જોઈએ; તે ન હોય તો પણ લીડ સોંપાય છે અને આઉટપુટમાં no_team_number આવે છે."
+        },
+        "teamRole": {
+          "label": "ટીમ",
+          "help": "જે ટીમને ચેટ સોંપાય છે તે. ખાલી: કોઈને નહીં, અથવા સભ્યની ટીમ.",
+          "options": {
+            "administrator": "ઍડમિનિસ્ટ્રેટર",
+            "manager": "મેનેજર",
+            "developer": "ડેવલપર",
+            "finance": "ફાઇનાન્સ",
+            "support": "સપોર્ટ",
+            "viewer": "દર્શક"
+          }
+        },
+        "teamMember": {
+          "label": "સભ્ય",
+          "help": "વૈકલ્પિક: તે ટીમની એક વ્યક્તિ."
+        }
+      },
+      "outputs": {
+        "teamChat": "“ટીમ WhatsApp ચેટ ખોલો” ચાલુ હોય ત્યારે: ટીમ માટે ખુલેલી ચેટ, તેનો id અને url.",
+        "teamChatError": "ચેટ કેમ ન ખુલી: no_team_number (પ્રોવાઇડર → નંબર માં એક જોડો), no_phone અથવા team_chat_failed.",
+        "teamChatHint": "no_team_number હોય ત્યારે: નંબર ક્યાં જોડવો (/providers/numbers#team)."
+      }
     }
   },
   "nodeFields": {
@@ -2857,7 +2926,8 @@
       "output": "{node}: આઉટપુટ",
       "runValue": "રન વેલ્યૂ",
       "runId": "રન ID",
-      "lead": "લીડ: {field}"
+      "lead": "લીડ: {field}",
+      "leadFlag": "લીડ ફ્લૅગ: {flag}"
     },
     "storeEvent": "સ્ટોર: {event}",
     "platformEvent": "પ્લેટફૉર્મ: {event}",
@@ -3437,6 +3507,8 @@
     "templateOrExpression": "{template} અથવા {expression}",
     "removeRow": "પંક્તિ દૂર કરો",
     "addRow": "પંક્તિ ઉમેરો",
+    "readyFlags": "તૈયાર ફ્લૅગ",
+    "addFlag": "{flag} ફ્લૅગ ઉમેરો",
     "fillFromInputs": "ઇનપુટમાંથી ભરો",
     "picker": "{label} પિકર",
     "dateOrTemplate": "{date} અથવા {template}",
@@ -4047,7 +4119,8 @@
       "timeout": "કૉલમાંથી સમયસર કોઈ પરિણામ આવ્યું નહીં.",
       "rateLimited": "વર્કફ્લોની પ્રતિ કલાક રનની મર્યાદા પૂરી થઈ ગઈ છે.",
       "held": "નોડ પહેલાંની એક તપાસે તેને રોક્યું.",
-      "other": "કારણ: {reason}"
+      "other": "કારણ: {reason}",
+      "takenOver": "ટીમના એક સભ્યએ Support › Team WhatsApp માં આ લીડ સંભાળ્યો છે. લીડ પાછો સોંપાય ત્યાં સુધી તેમના સુધી પહોંચતાં પગલાં રાહ જોશે."
     },
     "holder": {
       "agentRun": "અગાઉની AI વાતચીત ({what}) એ રોક્યું છે, {since} થી ખુલ્લી.",

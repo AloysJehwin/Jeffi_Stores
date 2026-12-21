@@ -12,6 +12,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { FileButton, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { Card } from '@/components/admin/kit/layout'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -76,6 +77,9 @@ export default function WorkflowsClient() {
   const [busy, setBusy] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const [imported, setImported] = useState<ImportNotice | null>(null)
+  const [loading, setLoading] = useState(false)
+  // Only the latest list lands: a fast second filter change never shows the first one's rows.
+  const seq = useRef(0)
   const fileRef = useRef<HTMLInputElement>(null)
   const word = (key: string, fallback: string) => (tx.has(key) ? tx(key) : fallback)
   const triggerLabel = (w: WorkflowItem) => {
@@ -90,7 +94,11 @@ export default function WorkflowsClient() {
     if (folderFilter) sp.set('folder', folderFilter === NO_FOLDER ? '' : folderFilter)
     if (q.trim()) sp.set('q', q.trim())
     const qs = sp.toString()
+    const id = ++seq.current
+    setLoading(true)
     const { ok, data } = await api<{ workflows: ListItem[]; facets?: Facets }>(qs ? `${WF_API}?${qs}` : WF_API)
+    if (id !== seq.current) return
+    setLoading(false)
     if (!ok) return setError(data.error || tx('toast.loadFailed'))
     setError(null)
     if (data.facets) setFacets(data.facets)
@@ -328,95 +336,97 @@ export default function WorkflowsClient() {
       </div>
       {!rows.length && (view === 'archived' || q || tagFilter.length > 0 || folderFilter) && <p className="text-sm text-foreground-muted">{view === 'archived' ? tx('archiveEmpty') : tx('noMatch')}</p>}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {rows.map(w => {
-          const c = countsOf(w)
-          // The list API sends `published` (it does not send the version id).
-          const published = w.published ?? !!w.current_version_id
-          return (
-            <section key={w.id} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5" data-testid={`workflow-${w.id}`}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 basis-40">
-                  <Link href={`${BASE}/${w.id}`} title={w.name} className="block truncate text-sm font-semibold text-foreground hover:underline">
-                    {w.name}
-                  </Link>
-                  <p className="mt-0.5 break-words text-xs text-foreground-muted">
-                    {triggerLabel(w)}
-                    {w.folder ? ` · ${w.folder}` : ''}
-                  </p>
-                  {!!w.tags?.length && (
-                    <div className="mt-1.5 flex flex-wrap gap-1" data-testid={`tags-${w.id}`}>
-                      {w.tags.map(t => (
-                        <span key={t} className={`${badgeCls()} max-w-full truncate`} title={t}>{t}</span>
+      <ListBusy nav={false} busy={loading}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {rows.map(w => {
+            const c = countsOf(w)
+            // The list API sends `published` (it does not send the version id).
+            const published = w.published ?? !!w.current_version_id
+            return (
+              <section key={w.id} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5" data-testid={`workflow-${w.id}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 basis-40">
+                    <Link href={`${BASE}/${w.id}`} title={w.name} className="block truncate text-sm font-semibold text-foreground hover:underline">
+                      {w.name}
+                    </Link>
+                    <p className="mt-0.5 break-words text-xs text-foreground-muted">
+                      {triggerLabel(w)}
+                      {w.folder ? ` · ${w.folder}` : ''}
+                    </p>
+                    {!!w.tags?.length && (
+                      <div className="mt-1.5 flex flex-wrap gap-1" data-testid={`tags-${w.id}`}>
+                        {w.tags.map(t => (
+                          <span key={t} className={`${badgeCls()} max-w-full truncate`} title={t}>{t}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+                    {(() => {
+                      const st = workflowState(w.status, published)
+                      return <Badge tone={st.tone}>{word(`state.${STATE_KEY[st.label]}`, st.label)}</Badge>
+                    })()}
+                    <IconButton icon={Download} label={tx('export')} onClick={() => window.location.assign(`${WF_API}/${w.id}/export`)} />
+                    {canWrite && view === 'live' && <IconButton icon={Pencil} label={tx('tagsAndFolder')} onClick={() => (editing === w.id ? setEditing(null) : startEdit(w))} />}
+                    {canWrite && view === 'live' && <IconButton icon={Copy} label={tx('duplicate')} disabled={busy === w.id} onClick={() => void duplicate(w)} />}
+                    {canWrite && view === 'archived' && <IconButton icon={RotateCcw} label={tx('restore')} disabled={busy === w.id} onClick={() => void restore(w)} />}
+                    {canWrite &&
+                      view === 'live' &&
+                      (confirming === w.id ? (
+                        <button type="button" className={btnGhost} onClick={() => archive(w)}>
+                          {tx('confirmArchive')}
+                        </button>
+                      ) : (
+                        <IconButton icon={Archive} label={tx('archive')} onClick={() => setConfirming(w.id)} />
                       ))}
-                    </div>
-                  )}
+                  </div>
                 </div>
-                <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-                  {(() => {
-                    const st = workflowState(w.status, published)
-                    return <Badge tone={st.tone}>{word(`state.${STATE_KEY[st.label]}`, st.label)}</Badge>
-                  })()}
-                  <IconButton icon={Download} label={tx('export')} onClick={() => window.location.assign(`${WF_API}/${w.id}/export`)} />
-                  {canWrite && view === 'live' && <IconButton icon={Pencil} label={tx('tagsAndFolder')} onClick={() => (editing === w.id ? setEditing(null) : startEdit(w))} />}
-                  {canWrite && view === 'live' && <IconButton icon={Copy} label={tx('duplicate')} disabled={busy === w.id} onClick={() => void duplicate(w)} />}
-                  {canWrite && view === 'archived' && <IconButton icon={RotateCcw} label={tx('restore')} disabled={busy === w.id} onClick={() => void restore(w)} />}
-                  {canWrite &&
-                    view === 'live' &&
-                    (confirming === w.id ? (
-                      <button type="button" className={btnGhost} onClick={() => archive(w)}>
-                        {tx('confirmArchive')}
+                {editing === w.id && (
+                  <div className="mt-3 space-y-2" data-testid={`labels-${w.id}`}>
+                    <label className="block space-y-1 text-xs text-foreground-muted">
+                      <span className="block">{tx('tagsLabel')}</span>
+                      <TextInput aria-label={tx('tagsAria')} value={draftTags} onChange={e => setDraftTags(e.target.value)} placeholder={tx('tagsPlaceholder')} />
+                    </label>
+                    <label className="block space-y-1 text-xs text-foreground-muted">
+                      <span className="block">{tx('folder')}</span>
+                      <TextInput aria-label={tx('folderAria')} value={draftFolder} onChange={e => setDraftFolder(e.target.value)} placeholder={tx('folderPlaceholder')} />
+                    </label>
+                    <div className="flex gap-2">
+                      <button type="button" className={btnPrimary} disabled={busy === w.id} onClick={() => void saveLabels(w)}>
+                        {tx('save')}
                       </button>
-                    ) : (
-                      <IconButton icon={Archive} label={tx('archive')} onClick={() => setConfirming(w.id)} />
-                    ))}
-                </div>
-              </div>
-              {editing === w.id && (
-                <div className="mt-3 space-y-2" data-testid={`labels-${w.id}`}>
-                  <label className="block space-y-1 text-xs text-foreground-muted">
-                    <span className="block">{tx('tagsLabel')}</span>
-                    <TextInput aria-label={tx('tagsAria')} value={draftTags} onChange={e => setDraftTags(e.target.value)} placeholder={tx('tagsPlaceholder')} />
-                  </label>
-                  <label className="block space-y-1 text-xs text-foreground-muted">
-                    <span className="block">{tx('folder')}</span>
-                    <TextInput aria-label={tx('folderAria')} value={draftFolder} onChange={e => setDraftFolder(e.target.value)} placeholder={tx('folderPlaceholder')} />
-                  </label>
-                  <div className="flex gap-2">
-                    <button type="button" className={btnPrimary} disabled={busy === w.id} onClick={() => void saveLabels(w)}>
-                      {tx('save')}
-                    </button>
-                    <button type="button" className={btnGhost} onClick={() => setEditing(null)}>
-                      {tx('cancel')}
-                    </button>
+                      <button type="button" className={btnGhost} onClick={() => setEditing(null)}>
+                        {tx('cancel')}
+                      </button>
+                    </div>
                   </div>
+                )}
+                <dl className="mt-4 grid grid-cols-4 gap-2 text-center">
+                  {([[tx('columns.open'), c.running], [tx('columns.waiting'), c.waiting], [tx('columns.done'), c.completed], [tx('columns.failed'), c.failed]] as const).map(([k, v]) => (
+                    <div key={k} className="min-w-0 break-words rounded-lg bg-surface-secondary px-2 py-1.5">
+                      <dd className="text-sm font-semibold text-foreground">{v ?? 0}</dd>
+                      <dt className="text-[11px] text-foreground-muted">{k}</dt>
+                    </div>
+                  ))}
+                </dl>
+                {view === 'archived' ? (
+                  <p className="mt-4 text-xs text-foreground-muted">{tx('archivedOn', { date: w.archived_at ? fmt.date(w.archived_at, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '' })}</p>
+                ) : (
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <Toggle
+                    label={tx('active')}
+                    checked={w.status === 'active'}
+                    disabled={!canWrite || busy === w.id || (!published && w.status !== 'active')}
+                    onChange={on => toggle(w, on)}
+                  />
+                  {!published && <span className="text-xs text-foreground-muted">{tx('publishToActivate')}</span>}
                 </div>
-              )}
-              <dl className="mt-4 grid grid-cols-4 gap-2 text-center">
-                {([[tx('columns.open'), c.running], [tx('columns.waiting'), c.waiting], [tx('columns.done'), c.completed], [tx('columns.failed'), c.failed]] as const).map(([k, v]) => (
-                  <div key={k} className="min-w-0 break-words rounded-lg bg-surface-secondary px-2 py-1.5">
-                    <dd className="text-sm font-semibold text-foreground">{v ?? 0}</dd>
-                    <dt className="text-[11px] text-foreground-muted">{k}</dt>
-                  </div>
-                ))}
-              </dl>
-              {view === 'archived' ? (
-                <p className="mt-4 text-xs text-foreground-muted">{tx('archivedOn', { date: w.archived_at ? fmt.date(w.archived_at, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '' })}</p>
-              ) : (
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <Toggle
-                  label={tx('active')}
-                  checked={w.status === 'active'}
-                  disabled={!canWrite || busy === w.id || (!published && w.status !== 'active')}
-                  onChange={on => toggle(w, on)}
-                />
-                {!published && <span className="text-xs text-foreground-muted">{tx('publishToActivate')}</span>}
-              </div>
-              )}
-            </section>
-          )
-        })}
-      </div>
+                )}
+              </section>
+            )
+          })}
+        </div>
+      </ListBusy>
     </div>
   )
 }

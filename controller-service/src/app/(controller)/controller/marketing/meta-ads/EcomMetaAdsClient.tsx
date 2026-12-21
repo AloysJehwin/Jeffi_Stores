@@ -1,9 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus, RefreshCw, Unplug } from 'lucide-react'
 import { Badge, RangePresets, TabActionsHost, TabActionsPortal, Tabs, api, lastDays } from '@/components/admin/kit/core'
+import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ListSkeleton } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
@@ -43,6 +44,8 @@ export default function EcomMetaAdsClient({ initialStatus, canWrite }: { initial
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
+  // Only the latest report lands: a fast tab or range change never shows an older answer.
+  const seq = useRef(0)
   const [bootstrap, setBootstrap] = useState<BuilderBootstrap | null>(null)
   const [building, setBuilding] = useState(false)
   const connected = status.connected
@@ -61,10 +64,12 @@ export default function EcomMetaAdsClient({ initialStatus, canWrite }: { initial
   const load = useCallback(
     (fresh = false) => {
       if (!connected) return
+      const id = ++seq.current
       setLoading(true)
       setLoadError(null)
       const q = new URLSearchParams({ tab, from: range.from, to: range.to, ...(fresh ? { fresh: '1' } : {}) })
       api<{ data: unknown }>(`${API}/report?${q}`).then(r => {
+        if (id !== seq.current) return
         setLoading(false)
         if (r.ok) setData({ tab, value: r.data.data })
         else setLoadError(r.data.error ?? null)
@@ -155,17 +160,19 @@ export default function EcomMetaAdsClient({ initialStatus, canWrite }: { initial
                 {loadError}
               </p>
             )}
-            {!current ? (
-              loading && <ListSkeleton kpis={tab === 'overview' ? 4 : 0} />
-            ) : tab === 'overview' ? (
-              <OverviewView data={current} currency={currency} />
-            ) : tab === 'campaigns' ? (
-              <CampaignsView rows={current} currency={currency} canWrite={canWrite} onChanged={changed} />
-            ) : tab === 'ads' ? (
-              <AdsView rows={current} currency={currency} />
-            ) : (
-              <ChangesView rows={current} />
-            )}
+            <ListBusy nav={false} busy={loading} dim={!!current}>
+              {!current ? (
+                loading && <ListSkeleton kpis={tab === 'overview' ? 4 : 0} />
+              ) : tab === 'overview' ? (
+                <OverviewView data={current} currency={currency} />
+              ) : tab === 'campaigns' ? (
+                <CampaignsView rows={current} currency={currency} canWrite={canWrite} onChanged={changed} />
+              ) : tab === 'ads' ? (
+                <AdsView rows={current} currency={currency} />
+              ) : (
+                <ChangesView rows={current} />
+              )}
+            </ListBusy>
           </div>
         </TabActionsHost>
       )}

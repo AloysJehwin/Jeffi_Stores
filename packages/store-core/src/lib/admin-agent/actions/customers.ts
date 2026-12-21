@@ -76,7 +76,7 @@ export async function createCustomerTask(action: AgentAction): Promise<ActionRes
   const pr = validPriorities.includes(priority) ? priority : 'medium'
   const assignee = assignedToAdminId || action.admin_id
   const inserted = await queryOne<{ id: string }>(
-    `INSERT INTO customer_tasks (user_id, created_by, assigned_to, title, due_date, priority)
+    `INSERT INTO tasks (user_id, created_by, assigned_to, title, due_date, priority)
      VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6) RETURNING id::text`,
     [customerId, action.admin_id, assignee, t, dueAt || null, pr]
   )
@@ -102,7 +102,7 @@ export async function closeCustomerTask(action: AgentAction): Promise<ActionResu
     title: string
     status: string
     description: string | null
-  }>(`SELECT id::text, user_id::text, title, status, description FROM customer_tasks WHERE id = $1::uuid LIMIT 1`, [
+  }>(`SELECT id::text, user_id::text, title, status, description FROM tasks WHERE id = $1::uuid LIMIT 1`, [
     taskId,
   ])
   if (!task) return { result: null, error: 'Task not found' }
@@ -117,8 +117,8 @@ export async function closeCustomerTask(action: AgentAction): Promise<ActionResu
       : `Resolution: ${r}`
     : task.description
   await query(
-    `UPDATE customer_tasks SET status = 'completed', completed_at = NOW(), completed_by = $1::uuid,
-        description = $2, updated_at = NOW() WHERE id = $3::uuid`,
+    `UPDATE tasks SET status = 'completed', completed_at = NOW(), completed_by = $1::uuid,
+        description = $2 WHERE id = $3::uuid`,
     [action.admin_id, newDesc, taskId]
   )
   await logActivity({

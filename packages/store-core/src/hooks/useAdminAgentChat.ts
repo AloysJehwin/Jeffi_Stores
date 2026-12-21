@@ -7,10 +7,13 @@ import { appendMessage } from '@/lib/admin-agent/a2ui/protocol'
 import type { PageContext } from '@/lib/admin-agent/conversations'
 import { announceAgentChange } from '@/lib/client/agent-events'
 import { ATTACHMENT_PROMPT, MAX_ATTACHMENT_BYTES, resolveMime, unsupportedMessage } from '@/lib/admin-agent/file-types'
+import { encodeActionUpdate, summarizeActionResult, type ActionUpdateItem } from '@/lib/admin-agent/action-update'
+import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 
 // Admin agent chat state, one instance for the whole admin panel (AdminAgentContext). Talks to
 // <apiBase>/chat (default /api/admin/agent) over SSE: text deltas, tool steps, ui blocks and actions stream in,
-// then a 'done' event carries the persisted turn.
+// then a 'done' event carries the persisted turn. Approving or rejecting action cards sends the agent an
+// action update (lib/admin-agent/action-update.ts) through the same path, after any turn still streaming.
 
 export type ActionStatus = 'proposed' | 'approving' | 'approved' | 'rejected' | 'failed'
 
@@ -126,6 +129,21 @@ function toAction(a: any, fallback: ActionStatus): ProposedAction {
   return { ...a, blocks: Array.isArray(blocks) && blocks.length ? blocks : undefined, status }
 }
 
+/** A stored message as a transcript turn (actions settled, pickers answered). */
+function restoreTurn(m: any): ChatTurn {
+  return {
+    id: m.id || uid(),
+    role: m.role,
+    content: m.content,
+    toolCalls: m.tool_calls?.length ? m.tool_calls : undefined,
+    timeline: m.tool_calls?.length ? timelineFrom(m.tool_calls) : undefined,
+    uiBlocks: m.ui_blocks?.length ? m.ui_blocks : undefined,
+    proposedActions: m.proposed_actions?.length ? m.proposed_actions.map((a: any) => toAction(a, 'approved')) : undefined,
+    pickers: m.pickers?.length ? m.pickers : undefined,
+    pickerResolved: m.pickers?.length ? true : undefined,
+  }
+}
+
 function timelineFrom(calls: ToolCall[] | undefined): TimelineItem[] {
   return (calls || []).map((c, i) => ({
     kind: 'tool' as const,
@@ -193,6 +211,8 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [info, setInfo] = useState<ConversationInfo>(NEW_CHAT)
   const [turns, setTurns] = useState<ChatTurn[]>([])
+  // The restored chat's pages: whether older turns exist above the held ones, and the cursor to them.
+  const [older, setOlder] = useState<{ hasMore: boolean; cursor: string | null }>({ hasMore: false, cursor: null })
   const [conversations, setConversations] = useState<ConversationListItem[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [pendingFile, setPendingFile] = useState<Pick<File, 'name' | 'size' | 'type'> | null>(null)
@@ -202,7 +222,13 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
   const abortRef = useRef<AbortController | null>(null)
   const convRef = useRef<string | null>(null)
   const pageRef = useRef<PageContext | null>(null)
+  // A turn is streaming; action updates wait for it (state lags a render behind).
+  const busyRef = useRef(false)
+  const updatesRef = useRef<{ conv: string; items: ActionUpdateItem[] } | null>(null)
+  const flushRef = useRef<() => void>(() => {})
+  const readOnlyRef = useRef(false)
   convRef.current = conversationId
+  readOnlyRef.current = info.readOnly
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
@@ -295,10 +321,12 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
   }, [apiBase])
 
   async function loadConversation(id: string, opts: { quiet?: boolean } = {}): Promise<boolean> {
+    // Before the abort: the stopped turn's finally would send another chat's update.
+    if (updatesRef.current?.conv !== id) updatesRef.current = null
     abortRef.current?.abort()
     setLoading(true)
     try {
-      const res = await fetch(`${apiBase}/conversations/${encodeURIComponent(id)}/messages`, {
+      const res = await fetch(`${apiBase}/conversations/${encodeURIComponent(id)}/messages?${historyParams(null)}`, {
         credentials: 'include',
       })
       if (!res.ok) {
@@ -309,20 +337,9 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
         return false
       }
       const data = await res.json()
-      const restored: ChatTurn[] = (data.messages || []).map((m: any) => ({
-        id: m.id || uid(),
-        role: m.role,
-        content: m.content,
-        toolCalls: m.tool_calls?.length ? m.tool_calls : undefined,
-        timeline: m.tool_calls?.length ? timelineFrom(m.tool_calls) : undefined,
-        uiBlocks: m.ui_blocks?.length ? m.ui_blocks : undefined,
-        proposedActions: m.proposed_actions?.length
-          ? m.proposed_actions.map((a: any) => toAction(a, 'approved'))
-          : undefined,
-        pickers: m.pickers?.length ? m.pickers : undefined,
-        pickerResolved: m.pickers?.length ? true : undefined,
-      }))
+      const restored: ChatTurn[] = (data.messages || []).map(restoreTurn)
       setTurns(restored)
+      setOlder({ hasMore: !!data.hasMore, cursor: data.nextCursor ?? null })
       setConversationId(id)
       setInfo({ title: data.title ?? null, shared: !!data.shared, readOnly: !!data.readOnly, ownerName: data.ownerName ?? null })
       return true
@@ -331,9 +348,25 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
     }
   }
 
+  // The page above the oldest restored turn; throws on a failed request (useOlderHistory offers a retry).
+  async function loadOlder(): Promise<boolean> {
+    const conv = convRef.current
+    if (!conv || !older.cursor) return false
+    const res = await fetch(`${apiBase}/conversations/${encodeURIComponent(conv)}/messages?${historyParams(older.cursor)}`, { credentials: 'include' })
+    if (convRef.current !== conv) return false
+    if (!res.ok) throw new Error(`Failed to load older messages (${res.status})`)
+    const data = await res.json()
+    const page: ChatTurn[] = (data.messages || []).map(restoreTurn)
+    setTurns(prev => prependOlder(prev, page, t => t.id))
+    setOlder({ hasMore: !!data.hasMore, cursor: data.nextCursor ?? null })
+    return page.length > 0
+  }
+
   function reset() {
     abortRef.current?.abort()
+    updatesRef.current = null
     setTurns([])
+    setOlder({ hasMore: false, cursor: null })
     setConversationId(null)
     setInfo(NEW_CHAT)
     setInput('')
@@ -377,6 +410,7 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
   async function run(userText: string, assistantId: string, retry: boolean) {
     const ac = new AbortController()
     abortRef.current = ac
+    busyRef.current = true
     setLoading(true)
     const flushNote = (t: ChatTurn): ChatTurn => {
       const note = t.content.replace(/<ui_blocks>[\s\S]*?(<\/ui_blocks>|$)/g, '').trim()
@@ -510,8 +544,10 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
       }
     } finally {
       if (abortRef.current === ac) abortRef.current = null
+      busyRef.current = false
       setLoading(false)
       if (isNew && convRef.current) loadConversations()
+      flushRef.current()
     }
   }
 
@@ -564,15 +600,44 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
     sendMessage(`Use ${kind} id ${option.id} (${option.label}) for the previous request.`)
   }
 
-  /** One decision; `batch` leaves the toast and the page refresh to decideAll. True when it went through. */
-  async function decideAction(
-    turnId: string,
-    actionId: string,
-    decision: 'approve' | 'reject',
-    batch = false
-  ): Promise<boolean> {
-    if (info.readOnly) return false
-    const kind = turns.find(t => t.id === turnId)?.proposedActions?.find(a => a.id === actionId)?.kind ?? ''
+  /** Sends the queued action update as the next turn, unless one is streaming (that turn's end flushes it). */
+  function flushUpdates() {
+    const q = updatesRef.current
+    if (!q || busyRef.current) return
+    updatesRef.current = null
+    if (q.conv !== convRef.current || readOnlyRef.current) return
+    const text = encodeActionUpdate(q.items)
+    const assistantId = uid()
+    setTurns(t => [
+      ...t,
+      { id: uid(), role: 'user', content: text },
+      { id: assistantId, role: 'assistant', content: '', streaming: true, timeline: [] },
+    ])
+    void run(text, assistantId, false)
+  }
+  flushRef.current = flushUpdates
+
+  // Only the admin's own clicks get here, never a load or replay. `conv` is the chat the click was in.
+  function queueUpdate(conv: string | null, items: ActionUpdateItem[]) {
+    if (!items.length || !conv || conv !== convRef.current) return
+    const q = updatesRef.current
+    updatesRef.current = q?.conv === conv ? { conv, items: [...q.items, ...items] } : { conv, items }
+    flushRef.current()
+  }
+
+  /** One decision and what came of it, for the action update; null when nothing was sent. */
+  async function decide(turnId: string, actionId: string, decision: 'approve' | 'reject', batch: boolean): Promise<ActionUpdateItem | null> {
+    if (info.readOnly) return null
+    const action = turns.find(t => t.id === turnId)?.proposedActions?.find(a => a.id === actionId)
+    const kind = action?.kind ?? ''
+    const outcome = (ok: boolean, result: string): ActionUpdateItem => ({
+      id: actionId,
+      kind,
+      summary: action?.confirmation || kind,
+      decision,
+      ok,
+      ...(result ? { result } : {}),
+    })
     const setStatus = (patch: Partial<ProposedAction>) =>
       patchTurn(turnId, t => ({
         ...t,
@@ -595,24 +660,45 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
         showToast(decision === 'approve' ? 'Action executed' : 'Action rejected', 'success')
         if (decision === 'approve') announceAgentChange([kind])
       }
-      return res.ok
+      const result = res.ok
+        ? data.summary || summarizeActionResult(data.result)
+        : [data.error || `HTTP ${res.status}`, data.summary].filter((x, i, a) => x && a.indexOf(x) === i).join(' — ')
+      return outcome(res.ok, result)
     } catch (err: any) {
       setStatus({ status: 'failed', error: err?.message })
       showToast(err?.message || 'Network error', 'error')
-      return false
+      return outcome(false, err?.message || 'Network error')
     }
   }
 
-  /** Every still-proposed change in a turn, one at a time; stops at the first failure. */
+  /** One decision; `batch` leaves the toast, the page refresh and the action update to decideAll. True when it went through. */
+  async function decideAction(
+    turnId: string,
+    actionId: string,
+    decision: 'approve' | 'reject',
+    batch = false
+  ): Promise<boolean> {
+    const conv = convRef.current
+    const item = await decide(turnId, actionId, decision, batch)
+    if (item && !batch) queueUpdate(conv, [item])
+    return !!item?.ok
+  }
+
+  /** Every still-proposed change in a turn, one at a time; stops at the first failure. One action update for all. */
   async function decideAll(turnId: string, decision: 'approve' | 'reject') {
     const pending = turns.find(t => t.id === turnId)?.proposedActions?.filter(a => a.status === 'proposed') ?? []
+    const conv = convRef.current
+    const items: ActionUpdateItem[] = []
     let done = 0
     for (const a of pending) {
-      if (!(await decideAction(turnId, a.id, decision, true))) break
+      const item = await decide(turnId, a.id, decision, true)
+      if (item) items.push(item)
+      if (!item?.ok) break
       done++
     }
     if (decision === 'approve' && done) announceAgentChange([...new Set(pending.slice(0, done).map(a => a.kind))])
     if (done) showToast(`${decision === 'approve' ? 'Approved' : 'Rejected'} ${done} of ${pending.length}`, done === pending.length ? 'success' : 'warning')
+    queueUpdate(conv, items)
   }
 
   return {
@@ -625,6 +711,8 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
     info,
     turns,
     setTurns,
+    hasMore: older.hasMore,
+    loadOlder,
     conversations,
     loadingHistory,
     pendingFile,

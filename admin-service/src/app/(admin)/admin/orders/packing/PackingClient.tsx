@@ -1,11 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { ChevronDown, Warehouse } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
-import { PageHeader } from '@/components/admin/kit'
+import { ListBusy, PageHeader, useListNav } from '@/components/admin/kit'
 import Popover from '@/components/ui/Popover'
 import type { PackWarehouse } from '@/lib/packing/queue'
 import BenchView, { type ScanHandler } from './BenchView'
@@ -29,7 +29,7 @@ const EDIT = /\/[^/]+\/edit\/?$/
 
 export default function PackingClient({ orderId = null }: { orderId?: string | null } = {}) {
   const t = useTranslations('admin.packing')
-  const router = useRouter()
+  const { replace: tabReplace, pending: tabPending } = useListNav()
   const pathname = usePathname()
   const sp = useSearchParams()
   const raw = sp.get('view') as View | null
@@ -55,7 +55,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
     }).finally(() => setWhLoaded(true))
   }, [])
 
-  const go = useCallback((v: View) => router.replace(v === 'bench' ? base : `${base}?view=${v}`, { scroll: false }), [router, base])
+  const go = useCallback((v: View) => tabReplace(v === 'bench' ? base : `${base}?view=${v}`, { scroll: false }), [tabReplace, base])
   const linkFor = useCallback((id: string) => `${base}/${id}/edit`, [base])
   // The address follows the open order without remounting the page, so a reload or a shared link resumes it.
   const onOrderChange = useCallback(
@@ -119,6 +119,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
             <Tabs tabs={VIEWS.map(id => ({ id, label: t(`tabs.${id}`) }))} value={view} onChange={go} />
           </div>
         </div>
+        <ListBusy nav={false} busy={tabPending} className="flex-1 min-h-0 flex flex-col" innerClassName="flex-1 min-h-0 flex flex-col">
         <div className="flex-1 overflow-y-auto p-4 sm:p-6" data-tour="packing.work">
           {view === 'settings' ? (
             <SettingsView />
@@ -138,6 +139,7 @@ export default function PackingClient({ orderId = null }: { orderId?: string | n
             <HoldsView warehouseId={whId} warehouses={warehouses} />
           )}
         </div>
+        </ListBusy>
       </div>
     </TabActionsHost>
   )

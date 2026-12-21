@@ -14,7 +14,7 @@ describe('ProductSpecifications', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('renders grouped rows, chips, a copyable SKU and icon handling pills', () => {
+  it('renders grouped rows, chips and icon handling pills, without the SKU', () => {
     const { container } = render(
       <ProductSpecifications
         product={{
@@ -37,7 +37,7 @@ describe('ProductSpecifications', () => {
     expect(screen.getByText('Metric')).toBeTruthy()
     expect(screen.getByText('IS 2269')).toBeTruthy()
     expect(screen.getByText('DIN 912')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Copy SKU GMF-912-M8' })).toBeTruthy()
+    expect(screen.queryByText('GMF-912-M8')).toBeNull()
     const pills = within(screen.getByRole('list', { name: 'Handling' })).getAllByRole('listitem')
     expect(pills.map(li => li.textContent)).toEqual(['Fragile', 'Flammable', 'Perishable'])
     expect(pills.every(li => li.querySelector('svg'))).toBe(true)

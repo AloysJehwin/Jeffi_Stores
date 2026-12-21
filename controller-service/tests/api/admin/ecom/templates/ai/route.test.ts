@@ -5,8 +5,9 @@ vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/catalog/brand', () => ({ storeDescriptorForPrompt: vi.fn() }))
 vi.mock('@/lib/templates/variables', () => ({ listTemplateVariables: vi.fn() }))
 vi.mock('@/lib/ai/enrich-field', () => ({ enrichField: vi.fn(), parseEnrichBody: (b: object) => b }))
+vi.mock('@/lib/ai/enrichment-gate', () => ({ enrichmentStatus: vi.fn(async () => Response.json({ enabled: true })) }))
 
-import { POST } from '@controller/app/api/(admin)/admin/ecom/templates/ai/route'
+import { GET, POST } from '@controller/app/api/(admin)/admin/ecom/templates/ai/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import { listTemplateVariables } from '@/lib/templates/variables'
@@ -60,5 +61,16 @@ describe('POST /api/admin/ecom/templates/ai', () => {
     expect([short.status, await short.json()]).toEqual([400, { error: 'Value too short' }])
     vi.mocked(enrichField).mockRejectedValueOnce(new Error('gateway down'))
     expect((await POST(req(body))).status).toBe(503)
+  })
+})
+
+describe('GET /api/admin/ecom/templates/ai', () => {
+  it('reports the switch to a templates reader, else relays the refusal', async () => {
+    const get = () => GET(new NextRequest('http://localhost/api/admin/ecom/templates/ai'))
+    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'administrator', scopes: [] } as any)
+    expect(await (await get()).json()).toEqual({ enabled: true })
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'templates:read')
+    vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'no' }, { status: 403 }))
+    expect((await get()).status).toBe(403)
   })
 })

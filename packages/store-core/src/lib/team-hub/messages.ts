@@ -56,7 +56,7 @@ export async function listMessages(
   channelId: string,
   opts: { before?: string; after?: string; around?: string; limit?: number; threadRootId?: string } = {},
   s: TeamScope = ADMIN_TEAM_SCOPE
-): Promise<{ messages: TeamMessage[]; hasMore: boolean; hasNewer: boolean }> {
+): Promise<{ messages: TeamMessage[]; hasMore: boolean; hasNewer: boolean; nextCursor: string | null }> {
   await requireMember(channelId, adminId, s)
   const limit = Math.min(Math.max(opts.limit ?? PAGE, 1), 100)
   const params: unknown[] = [channelId]
@@ -78,7 +78,8 @@ export async function listMessages(
       s.db.queryMany(`${selectSql(s)} WHERE ${where} AND (x.created_at, x.id) > ${ref} ORDER BY x.created_at ASC, x.id ASC LIMIT ${AROUND + 1}`, params),
     ])
     const list = [...older.slice(0, AROUND).reverse(), ...(self ? [self] : []), ...newer.slice(0, AROUND)].map(toMessage)
-    return { messages: await presignAttachments(list), hasMore: older.length > AROUND, hasNewer: newer.length > AROUND }
+    const hasMore = older.length > AROUND
+    return { messages: await presignAttachments(list), hasMore, hasNewer: newer.length > AROUND, nextCursor: hasMore && list.length ? list[0].id : null }
   }
   const cursor = (op: '<' | '>', id: string) => {
     params.push(id)
@@ -91,7 +92,9 @@ export async function listMessages(
   const rows = await s.db.queryMany(`${selectSql(s)} WHERE ${where} ORDER BY x.created_at ${forward ? 'ASC' : 'DESC'}, x.id ${forward ? 'ASC' : 'DESC'} LIMIT $${params.length}`, params)
   const hasMore = rows.length > limit
   const page = rows.slice(0, limit).map(toMessage)
-  return { messages: await presignAttachments(forward ? page : page.reverse()), hasMore, hasNewer: false }
+  if (!forward) page.reverse()
+  // The history contract's cursor (lib/shared/chat-history): the oldest held; a catch-up pages forward, so none.
+  return { messages: await presignAttachments(page), hasMore, hasNewer: false, nextCursor: hasMore && !forward && page.length ? page[0].id : null }
 }
 
 export interface NewMessage {

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import Toggle from '@/components/ui/Toggle'
 import AdminSelect from '@/components/admin/AdminSelect'
+import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 
@@ -47,9 +48,12 @@ export function SectionCard({
   columns?: boolean
 }) {
   return (
-    <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-      <div className="mb-4">
-        <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">{title}</h2>
+    <section data-anchor="section" className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+      <div className="group/anchor mb-4">
+        <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">
+          {title}
+          <AnchorLink label={title} />
+        </h2>
         {description && <p className="text-xs text-foreground-muted mt-1">{description}</p>}
       </div>
       <div className={columns ? 'grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5' : 'space-y-5'}>{children}</div>
@@ -122,7 +126,7 @@ export function TextControl({
   )
 
   return (
-    <div>
+    <div data-anchor="field">
       <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
         {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{hint}</span>}
@@ -200,7 +204,7 @@ export function TextAreaControl({
   )
 
   return (
-    <div>
+    <div data-anchor="field">
       <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
         {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{hint}</span>}
@@ -291,7 +295,7 @@ export function NumberControl({
   }
 
   return (
-    <div>
+    <div data-anchor="field">
       <label className={`flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 ${allowEmpty ? 'flex-wrap gap-y-0' : ''} mb-1 min-w-0`}>
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
         {hint && <span title={hint} className={`text-xs text-foreground-muted max-md:whitespace-normal ${allowEmpty ? '' : 'truncate'}`}>{hint}</span>}
@@ -385,6 +389,7 @@ export function ToggleControl({
     )
   return (
     <div
+      data-anchor="field"
       className={`flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default ${locked || !canWrite ? 'opacity-60' : ''}`}
     >
       <div className="min-w-0">
@@ -434,6 +439,7 @@ export function SelectControl({
 
   return (
     <div
+      data-anchor="field"
       className={`flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default ${!canWrite ? 'opacity-60' : ''}`}
     >
       <div className="min-w-0">
@@ -623,7 +629,7 @@ export function KeyboardShortcutControl({
   }))
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 px-3 rounded-lg border border-border-default bg-surface-secondary sm:flex">
+    <div data-anchor="field" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 px-3 rounded-lg border border-border-default bg-surface-secondary sm:flex">
       <span title={label} className="min-w-0 sm:w-24 sm:shrink-0 text-sm font-medium text-foreground truncate">{label}</span>
       <kbd className="w-20 h-control-sm shrink-0 inline-flex items-center justify-center px-2 rounded-lg border border-border-secondary bg-surface text-xs font-mono text-foreground-secondary select-none">
         {comboPreview || '—'}

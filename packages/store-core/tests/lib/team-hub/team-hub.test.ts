@@ -110,6 +110,7 @@ describe('messages', () => {
     expect(r.hasMore).toBe(true)
     expect(r.messages.map(m => m.id)).toEqual(['1', '2'])
     expect(r.hasNewer).toBe(false)
+    expect(r.nextCursor).toBe('1')
     expect(qm.mock.calls[0][0]).toContain('(x.created_at, x.id) <')
   })
 

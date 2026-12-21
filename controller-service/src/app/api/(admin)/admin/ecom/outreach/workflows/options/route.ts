@@ -11,7 +11,10 @@ import { listWorkflows } from '@controller/lib/outreach/workflows/store'
 import { slotsOf, templateSlots } from '@controller/lib/outreach/workflows/template-slots'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
 import { getLibraryTemplate, messagingTenant, serviceToken } from '@/lib/messaging/library'
+import { aiActiveProviders } from '@/lib/shared/ai-client'
 import { outreachPool } from '@controller/lib/outreach/db'
+import { listMembers } from '@controller/lib/team-whatsapp/store'
+import { isControllerRole, ROLE_LABELS } from '@/lib/controller-auth/roles'
 import { failure } from '../_shared'
 import { resilientFetch } from '@jeffi/resilience'
 import { NON_UTILITY_WA_SLUGS } from '@jeffi/api-contracts/src/wa-utility'
@@ -116,6 +119,13 @@ async function templateParams(slug: string) {
   return { status: 200, body: { params, preview: withBrandToken(src.body) } }
 }
 
+/** The AI gateway's active live models as `<provider>:<model>`, defaults first; none while the gateway does not answer. Outreach is the platform's own. */
+async function liveModels(): Promise<{ value: string; label: string }[]> {
+  const r = await aiActiveProviders('live', { cacheNamespace: 'platform' }).catch(() => null)
+  const rows = (r?.capabilities?.live ?? []).flatMap(p => (p.models ?? []).map(m => ({ value: `${p.provider}:${m.id}`, label: `${p.label} · ${m.label}`, first: !!m.default })))
+  return rows.sort((a, b) => Number(b.first) - Number(a.first)).map(({ value, label }) => ({ value, label }))
+}
+
 // GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates, DLT SMS templates and usable tools.
 export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
@@ -127,6 +137,13 @@ export async function GET(req: NextRequest) {
       const [rows, active] = await Promise.all([libraryTemplates('whatsapp'), activeWhatsAppProvider()])
       const picks = pickTemplates(rows.filter(utility), t => approvedOnProvider(t, active))
       return NextResponse.json({ options: picks.map(t => ({ value: t.slug, label: t.name, ...(t.approved ? {} : { description: 'Not approved yet' }) })) })
+    }
+    if (load === 'live_models') return NextResponse.json({ options: await liveModels() })
+    // The hand-off's "Member": active controller members, of the chosen team when one is.
+    if (load === 'team_members') {
+      const role = req.nextUrl.searchParams.get('teamRole')
+      const members = await listMembers(isControllerRole(role) ? role : null)
+      return NextResponse.json({ options: members.map(m => ({ value: m.id, label: m.name, hint: ROLE_LABELS[m.role] })) })
     }
     if (load === 'wa_template_params' || load === 'sms_template_params') {
       const slug = String(req.nextUrl.searchParams.get('template') ?? '').trim()

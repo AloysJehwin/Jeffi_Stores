@@ -134,7 +134,8 @@ export async function generatePolicyPDF(
   const logo = branding?.logo ?? (await tenantLogoBuffer()) ?? undefined
   const store: StoreHeading = {
     name: identity.name,
-    phone: identity.phone,
+    // Shoppers are never shown the store's phone number.
+    phone: '',
     email: identity.email,
     web: identity.web,
     address: await storeAddressLine(),

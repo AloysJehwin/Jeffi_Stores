@@ -21,7 +21,6 @@ export default function BusinessAccountEditor(props: EditorProps) {
       label: t('homepage.editors.businessAccount.name'),
       placeholder: t('homepage.editors.businessAccount.namePlaceholder'),
     },
-    { key: 'phone', label: t('homepage.editors.businessAccount.phone'), placeholder: '+91 98765 43210' },
     { key: 'email', label: t('homepage.editors.businessAccount.email'), placeholder: 'sales@example.com' },
   ] as const
 
@@ -68,7 +67,7 @@ export default function BusinessAccountEditor(props: EditorProps) {
           disabled={!canWrite}
           placeholder={f.placeholder}
           ai={false}
-          maxLength={f.key === 'phone' ? 30 : 120}
+          maxLength={120}
           onCommit={v => b.saveConfig({ contact: { ...contact, [f.key]: v.trim() || null } })}
         />
       ))}

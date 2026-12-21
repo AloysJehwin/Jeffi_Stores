@@ -75,7 +75,7 @@ SELECT rr.id, rr.order_id, rr.type, rr.created_at, o.order_number, o.customer_na
 
 const overdueTasksSql = `
 SELECT ct.id, ct.title, ct.due_date, ct.user_id, u.first_name, u.last_name, u.email
-  FROM customer_tasks ct JOIN users u ON u.id = ct.user_id
+  FROM tasks ct JOIN users u ON u.id = ct.user_id
  WHERE ${OPEN_TASK} AND ct.due_date < CURRENT_DATE
  ORDER BY ct.due_date ASC LIMIT 10
 `

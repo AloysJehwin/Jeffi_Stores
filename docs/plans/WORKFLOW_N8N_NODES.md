@@ -109,6 +109,23 @@ tool).
   the frame and keeps the nodes. Blocks change nothing at run time. **Showcase call agent** is a saved block in the
   palette: Phone Call + AI Agent + Chat Model + Memory + Structured Output + STT + TTS + its tools.
 
+### Flags
+
+A flag is a fixed choice about the person: any Structured Output field of type text with allowed values, other than
+`outcome`. Five are ready-made (`lib/outreach/flags.ts`) and one click in the node: `interest`, `mood`,
+`decision_maker`, `objection`, `follow_up`. The Showcase call templates ask for all five.
+
+- **Filled** after an answered call, in the same single gateway request that reads the other fields. A value outside the
+  list is dropped.
+- **Kept** by `saveCallFlags` on the call (`outreach_calls.flags`) and, as the latest of each, on its contact
+  (`outreach_contacts.flags`: value, when, which call), with a `call_flagged` event. A later call replaces only the flags
+  it settled. Nothing is kept for a dry run or an unanswered call, and a flag never changes a contact's status, opt-out,
+  DND, consent or suppression.
+- **Used** in the same run as `{{nodes.<call>.output.interest}}`, and in this or any later run about the contact as
+  `{{lead.flags.interest}}` (empty when no call settled it), for example in a Switch.
+- **Shown** on the call, the contact and the contacts list, which filters by them.
+- **Erased** with the contact ("Delete data").
+
 ## 4. The node catalog (about 45 types)
 
 Names follow n8n where n8n has the node.
