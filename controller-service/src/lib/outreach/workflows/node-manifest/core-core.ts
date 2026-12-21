@@ -111,7 +111,7 @@ export const CORE_CORE_NODES: Record<string, NodeSpec> = {
         ],
       },
       { key: 'jsonBody', label: 'JSON', kind: 'json', default: '', displayOptions: { show: { sendBody: [true], contentType: ['json'], specifyBody: ['json'] } }, help: 'The JSON body.' },
-      { key: 'body', label: 'Body', kind: 'textarea', rows: 4, default: '', displayOptions: { show: { sendBody: [true], contentType: ['raw'] } }, help: 'The raw body text.' },
+      { key: 'body', label: 'Body', kind: 'textarea', aiWrite: false, rows: 4, default: '', displayOptions: { show: { sendBody: [true], contentType: ['raw'] } }, help: 'The raw body text.' },
       { key: 'rawContentType', label: 'Content Type', kind: 'text', default: '', placeholder: 'text/plain', displayOptions: { show: { sendBody: [true], contentType: ['raw'] } }, help: 'The Content-Type header for the raw body.' },
       { key: 'inputDataFieldName', label: 'Input Data Field Name', kind: 'text', default: '', displayOptions: { show: { sendBody: [true], contentType: ['binaryData'] } }, help: 'The binary field of the item to send as the body.' },
       {
@@ -191,7 +191,7 @@ export const CORE_CORE_NODES: Record<string, NodeSpec> = {
       { key: 'subject', label: 'Subject', kind: 'text', default: '', help: 'The subject line.' },
       { key: 'emailFormat', label: 'Email Format', kind: 'select', default: 'html', options: [{ value: 'text', label: 'Text' }, { value: 'html', label: 'HTML' }, { value: 'both', label: 'HTML and Text' }], help: 'Plain text, HTML, or both.' },
       { key: 'text', label: 'Text', kind: 'textarea', rows: 5, default: '', displayOptions: { show: { emailFormat: ['text', 'both'] } }, help: 'The plain text body.' },
-      { key: 'html', label: 'HTML', kind: 'textarea', rows: 6, default: '', displayOptions: { show: { emailFormat: ['html', 'both'] } }, help: 'The HTML body.' },
+      { key: 'html', label: 'HTML', kind: 'textarea', aiWrite: false, rows: 6, default: '', displayOptions: { show: { emailFormat: ['html', 'both'] } }, help: 'The HTML body.' },
       {
         key: 'options',
         label: 'Options',

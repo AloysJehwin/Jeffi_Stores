@@ -62,7 +62,7 @@ const HTTP_REQUEST: NodeSpec = {
     },
     { key: 'body', label: 'Extra body fields', kind: 'args', help: 'Added to the run’s JSON, or sent as the form fields.', displayOptions: { show: { bodyMode: ['envelope', 'form'] } } },
     { key: 'json', label: 'JSON body', kind: 'json', help: 'An object or list, like {"order": "{{trigger.data.order}}"}.', displayOptions: { show: { bodyMode: ['json'] } } },
-    { key: 'raw', label: 'Raw body', kind: 'textarea', displayOptions: { show: { bodyMode: ['raw'] } } },
+    { key: 'raw', label: 'Raw body', kind: 'textarea', aiWrite: false, displayOptions: { show: { bodyMode: ['raw'] } } },
     { key: 'contentType', label: 'Content type', kind: 'text', default: 'text/plain', displayOptions: { show: { bodyMode: ['raw'] } } },
     { key: 'sendInDryRun', label: 'Send in dry runs', kind: 'boolean', default: false, help: 'A dry run sends GET requests only; turn this on for a request that changes nothing.' },
     ...TOOL_FIELDS,

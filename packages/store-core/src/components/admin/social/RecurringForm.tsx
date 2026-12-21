@@ -378,6 +378,15 @@ export default function RecurringForm({
                   <label className={lbl}>{t('socialPosts.recurring.addPost')}</label>
                   <div className="flex gap-2">
                     <input className={inputCls} value={draftItem} onChange={e => setDraftItem(e.target.value)} placeholder={t('socialPosts.recurring.addPostPlaceholder')} />
+                    <AIEnrichButton
+                      placement="inline"
+                      fieldLabel="Social media caption"
+                      value={draftItem}
+                      onChange={setDraftItem}
+                      scope="social:write"
+                      write
+                      context={`One post in the rotation of the recurring post "${name}". Networks: ${platforms.map(p => PLATFORM_LABEL[p]).join(', ') || 'social media'}.`}
+                    />
                     <button
                       type="button"
                       className={btnGhost}
@@ -445,7 +454,18 @@ export default function RecurringForm({
               </div>
               <div>
                 <label className={lbl}>{t('socialPosts.recurring.brief')}</label>
-                <textarea rows={3} className={`${inputCls} resize-y`} value={brief} maxLength={1000} onChange={e => setBrief(e.target.value)} placeholder={t('socialPosts.recurring.briefPlaceholder')} />
+                <AIEnrichButton
+                  fieldLabel="Brief for the AI post writer"
+                  value={brief}
+                  onChange={setBrief}
+                  scope="social:write"
+                  maxLength={1000}
+                  multiline
+                  write
+                  context={`Instructions for an AI that writes a fresh post on each run of the recurring post "${name}": what to talk about, tone, what to avoid.${subject.label ? ` Subject: ${subject.label}.` : ''} Networks: ${platforms.map(p => PLATFORM_LABEL[p]).join(', ') || 'social media'}. Posts are written in ${LOCALE_INFO[language].label}.`}
+                >
+                  <textarea rows={3} className={`${inputCls} resize-y pr-8`} value={brief} maxLength={1000} onChange={e => setBrief(e.target.value)} placeholder={t('socialPosts.recurring.briefPlaceholder')} />
+                </AIEnrichButton>
               </div>
             </div>
           )}

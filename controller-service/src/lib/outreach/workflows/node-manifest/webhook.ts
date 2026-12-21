@@ -26,7 +26,7 @@ export const WEBHOOK_NODES: Record<string, NodeSpec> = {
     fields: [
       { key: 'status', label: 'Status code', kind: 'number', default: 200 },
       { key: 'headers', label: 'Headers', kind: 'args', help: 'Name and value pairs; cookies and length headers are ignored.' },
-      { key: 'body', label: 'Body', kind: 'textarea', help: 'JSON or text; {{templates}} allowed.' },
+      { key: 'body', label: 'Body', kind: 'textarea', aiWrite: false, help: 'JSON or text; {{templates}} allowed.' },
     ],
     outputs: [
       { key: 'status', help: 'The status sent.' },
