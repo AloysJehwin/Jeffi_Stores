@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { approveAgentAction } from '@/lib/admin-agent/actions/approve'
 import { storeTarget, withApproveTarget } from '@/lib/admin-agent/actions/shared'
+import { summarizeActionResult } from '@/lib/admin-agent/action-update'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const out = await withApproveTarget(storeTarget(tenant?.slug), () =>
     approveAgentAction(id, { adminId: admin.adminId, role: admin.role, scopes: admin.scopes || [] }, { via: 'web', cookieHeader })
   )
-  if (out.ok) return NextResponse.json({ ok: true, result: out.result, status: 'executed' })
+  // summary: the short outcome the panel hands back to the assistant.
+  if (out.ok) return NextResponse.json({ ok: true, result: out.result, status: 'executed', summary: summarizeActionResult(out.result) })
   if (out.status === 'refused') return NextResponse.json({ error: out.error }, { status: out.code })
-  return NextResponse.json({ ok: false, error: out.error, status: 'failed' }, { status: out.code })
+  return NextResponse.json({ ok: false, error: out.error, status: 'failed', summary: summarizeActionResult(out.result) }, { status: out.code })
 }

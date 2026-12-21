@@ -3349,6 +3349,10 @@
         "label": "admin API রুটের তালিকা",
         "description": "উপলব্ধ /api/admin/* এন্ডপয়েন্ট দেখান"
       },
+      "describe_admin_api_route": {
+        "label": "admin API রুটের বিবরণ",
+        "description": "কোনো রুটের query প্যারামিটার আর body ফিল্ড দেখান"
+      },
       "call_admin_api": {
         "label": "admin API কল করুন",
         "description": "যেকোনো /api/admin/* এন্ডপয়েন্ট কল করুন — পরিবর্তনে অনুমোদন লাগবে"

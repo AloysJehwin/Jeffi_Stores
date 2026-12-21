@@ -3349,6 +3349,10 @@
         "label": "admin API రూట్ల జాబితా",
         "description": "అందుబాటులో ఉన్న /api/admin/* ఎండ్‌పాయింట్లు చూపండి"
       },
+      "describe_admin_api_route": {
+        "label": "admin API రూట్ వివరాలు",
+        "description": "ఒక రూట్ యొక్క query పారామీటర్లు, body ఫీల్డ్‌లు చూపండి"
+      },
       "call_admin_api": {
         "label": "admin API కాల్ చేయండి",
         "description": "ఏ /api/admin/* ఎండ్‌పాయింట్‌నైనా కాల్ చేయండి — మార్పులకు ఆమోదం అవసరం"

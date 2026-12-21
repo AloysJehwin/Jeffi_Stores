@@ -3349,6 +3349,10 @@
         "label": "admin API રૂટની યાદી",
         "description": "ઉપલબ્ધ /api/admin/* એન્ડપોઇન્ટ બતાવો"
       },
+      "describe_admin_api_route": {
+        "label": "admin API રૂટનું વર્ણન",
+        "description": "કોઈ રૂટના query પેરામીટર અને body ફીલ્ડ બતાવો"
+      },
       "call_admin_api": {
         "label": "admin API કૉલ કરો",
         "description": "કોઈ પણ /api/admin/* એન્ડપોઇન્ટ કૉલ કરો — ફેરફાર માટે મંજૂરી જરૂરી"

@@ -28,6 +28,8 @@ import {
 import AdminAgentMessage, { AdminAgentUserMessage, internalMessageLabel } from '../AdminAgentMessage'
 import AdminAgentBlocks, { type UiBlock } from '../AdminAgentBlocks'
 import Surface from './a2ui/Surface'
+import ActionUpdateBubble from './ActionUpdateBubble'
+import { isActionUpdate } from '@/lib/admin-agent/action-update'
 import { card, surface } from '@/lib/admin-agent/a2ui/build'
 import { confirmationSurface, splitProposalBlocks } from '@/lib/admin-agent/a2ui/confirmation'
 import { pickerNode, type Data } from '@/lib/admin-agent/a2ui/from-blocks'
@@ -292,6 +294,7 @@ function TurnView({
   )
 
   if (turn.role === 'user') {
+    if (isActionUpdate(turn.content)) return <ActionUpdateBubble text={turn.content} />
     return (
       <div className="flex justify-end">
         <div className="max-w-[85%] rounded-lg px-3 py-2 text-sm bg-accent-500 text-white">

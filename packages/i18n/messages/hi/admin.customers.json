@@ -3349,6 +3349,10 @@
         "label": "admin API रूट सूची",
         "description": "उपलब्ध /api/admin/* एंडपॉइंट दिखाएं"
       },
+      "describe_admin_api_route": {
+        "label": "admin API रूट का विवरण",
+        "description": "किसी रूट के क्वेरी पैरामीटर और बॉडी फ़ील्ड दिखाएं"
+      },
       "call_admin_api": {
         "label": "admin API कॉल करें",
         "description": "कोई भी /api/admin/* एंडपॉइंट कॉल करें — बदलाव के लिए स्वीकृति ज़रूरी"

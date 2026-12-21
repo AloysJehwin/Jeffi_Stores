@@ -8,6 +8,7 @@ import { cleanPageContext } from '@/lib/admin-agent/page-context'
 import { runTurn, type Emit, type TurnContext } from '@/lib/admin-agent/turn'
 import { storeTarget, withApproveTarget } from '@/lib/admin-agent/actions/shared'
 import { adminApi } from '@/lib/i18n/api-text'
+import { ACTION_UPDATE_MAX_CHARS, parseActionUpdate } from '@/lib/admin-agent/action-update'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -31,7 +32,9 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as IncomingMessage
   const userMessage = String(body.message || '').trim()
   if (!userMessage) return NextResponse.json({ error: 'message is required' }, { status: 400 })
-  if (userMessage.length > 2000) return NextResponse.json({ error: 'message too long (max 2000)' }, { status: 400 })
+  // The panel's action update lists a whole batch; typed messages keep the 2000 cap.
+  const max = parseActionUpdate(userMessage)?.length ? ACTION_UPDATE_MAX_CHARS : 2000
+  if (userMessage.length > max) return NextResponse.json({ error: `message too long (max ${max})` }, { status: 400 })
 
   const pageContext = cleanPageContext(body.pageContext)
   const conversationId = await startTurn(admin.adminId, body.conversationId, userMessage, pageContext)

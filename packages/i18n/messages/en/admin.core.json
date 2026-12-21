@@ -1127,6 +1127,13 @@
       "rejectAll": "Reject all",
       "approveAll": "Approve all ({count})"
     },
+    "update": {
+      "title": "Action update",
+      "hint": "Sent to the assistant for you, so it can carry on.",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "failed": "Failed"
+    },
     "meta": {
       "tokens": "{input} in · {output} out",
       "copyMessage": "Copy message",

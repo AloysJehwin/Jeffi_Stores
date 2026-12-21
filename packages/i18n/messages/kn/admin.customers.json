@@ -3349,6 +3349,10 @@
         "label": "admin API ರೂಟ್‌ಗಳ ಪಟ್ಟಿ",
         "description": "ಲಭ್ಯವಿರುವ /api/admin/* ಎಂಡ್‌ಪಾಯಿಂಟ್‌ಗಳನ್ನು ತೋರಿಸಿ"
       },
+      "describe_admin_api_route": {
+        "label": "admin API ರೂಟ್ ವಿವರ",
+        "description": "ಒಂದು ರೂಟ್‌ನ query ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು ಮತ್ತು body ಫೀಲ್ಡ್‌ಗಳನ್ನು ತೋರಿಸಿ"
+      },
       "call_admin_api": {
         "label": "admin API ಕರೆ ಮಾಡಿ",
         "description": "ಯಾವುದೇ /api/admin/* ಎಂಡ್‌ಪಾಯಿಂಟ್ ಕರೆ ಮಾಡಿ — ಬದಲಾವಣೆಗಳಿಗೆ ಅನುಮೋದನೆ ಅಗತ್ಯ"

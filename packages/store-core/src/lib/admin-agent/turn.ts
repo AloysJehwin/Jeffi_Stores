@@ -24,6 +24,7 @@ import type { DisplayBlock } from '@/lib/admin-agent/a2ui/from-blocks'
 import { isA2uiBlock, type A2uiBlock } from '@/lib/admin-agent/a2ui/protocol'
 import { RENDER_UI_TOOL, renderContext, renderUi } from '@/lib/admin-agent/a2ui/render-ui'
 import { checkedBlocks, previewBlocks } from '@/lib/admin-agent/a2ui/server'
+import { actionUpdateForModel } from '@/lib/admin-agent/action-update'
 
 // One assistant turn: the model, its tools and the proposals it makes, for the admin panel's chat and
 // for WhatsApp. The caller has stored the admin's message.
@@ -55,6 +56,7 @@ const WHATSAPP_HIDDEN_TOOLS = new Set([
   'list_repo_files',
   'read_repo_file',
   'list_admin_api_routes',
+  'describe_admin_api_route',
   'call_admin_api',
   'read_attachment',
   'extract_quotation_lines_from_attachment',
@@ -103,7 +105,7 @@ const TOOL_GROUPS: { test: RegExp; tools: string[] }[] = [
   { test: /\b(schema|table|column|sql|query|database|db)\b/i, tools: ['describe_schema'] },
   {
     test: /\b(file|repo|code|route|api|endpoint|source)\b/i,
-    tools: ['list_repo_files', 'read_repo_file', 'list_admin_api_routes', 'call_admin_api'],
+    tools: ['list_repo_files', 'read_repo_file', 'list_admin_api_routes', 'describe_admin_api_route', 'call_admin_api'],
   },
   { test: /\[attachment_id=|\b(attach(ed|ment)?|pdf|document|image|photo|screenshot|spreadsheet|excel|csv|sheet)\b/i, tools: ['read_attachment', 'extract_quotation_lines_from_attachment'] },
   {
@@ -206,6 +208,8 @@ RULES (non-negotiable):
 - For any data request, call a tool first — do not answer from memory and do not say "I'll fetch" without calling a tool.
 - Use ONLY values the tools returned. If a tool returns no results, say so — do not fill in from training.
 - Mutating tools (those that change data) return {proposed:true} — when they do, tell the user "I've proposed this — review the action card."
+- A message starting with "[Action update]" is sent by the panel when the admin approves or rejects action cards. Carry on with the plan: check a test call's result by reading the data back, then continue.
+- Raw admin API: list_admin_api_routes (pathContains) → describe_admin_api_route → call_admin_api. Never guess a path or body field.
 - If a tool returns {needs_choice:true}: write "Multiple matches — pick one above." and stop.
 - If the user says "Use address id <uuid> ..." (from the address picker): call propose_create_quotation again with the same customerEmail and items, and pass addressId=<uuid>. Do NOT ask for confirmation — just call the tool.
 - Be concise. Numbers and bullet points beat paragraphs. No filler. Never use emojis.
@@ -379,6 +383,15 @@ Today is ${today} (Asia/Kolkata). Currency is INR.
 - If a tool returns {needs_choice:true}, write "Multiple matches — pick one above." and stop.
 - If the admin says "Use address id <uuid> ..." (from the address picker), call propose_create_quotation again with the same customerEmail and items plus addressId=<uuid>, without asking for confirmation.
 
+## Action updates
+When the admin approves or rejects your action cards, the panel sends a message for them that starts with "[Action update]": each action with its outcome and a short result or error. The admin didn't type it, so don't thank them or ask what to do next; carry on with the plan on your own. After a test call, read the data back to check it did what you meant, then go on with the next step. If it failed, read the error, fix the request and propose it again. If they rejected a change, drop it and ask what to do instead only when the plan can't go on without it.
+
+## Raw admin API
+Only when no dedicated tool covers the ask:
+1. list_admin_api_routes with pathContains finds the route. Never guess a path: variant and sub-variant records have their own nested routes (.../variants/{variantId}/..., .../sub-variants/{subVariantId}/...), not a field on the product's route.
+2. describe_admin_api_route for that method and path gives the query parameters and body schema. Build the body from it, field for field.
+3. call_admin_api. An unknown route or method, or a body missing a required field, is refused with what to fix. A proposal with "warnings" has fields outside the route's schema: fix the body unless you know the route reads them.
+
 ## Data notes
 - search_products: natural-language product search. For filters like featured, low stock or top sellers use run_sql_readonly (or list_featured_products).
 - run_sql_readonly: ad-hoc SELECTs; call describe_schema first if unsure of columns. Main tables: products, product_variants, orders, order_items, users, categories, brands, campaigns, email_campaigns_sent.
@@ -428,7 +441,7 @@ function claudeHistory(rows: Array<{ role: string; content: string; tool_calls?:
   const out: AiChatMessage[] = []
   rows.forEach((h, ri) => {
     if (h.role === 'user') {
-      out.push({ role: 'user', content: h.content })
+      out.push({ role: 'user', content: actionUpdateForModel(h.content) ?? h.content })
       return
     }
     if (h.role !== 'assistant') return
@@ -507,7 +520,10 @@ function proposal(id: string, change: { kind: string; payload: any; confirmation
 }
 
 export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: AbortSignal | undefined): Promise<TurnResult> {
-  const { admin, conversationId, userMessage, pageContext, cookieHeader } = ctx
+  const { admin, conversationId, pageContext, cookieHeader } = ctx
+  // The panel's action update reaches the model, tool gating and RAG as plain text.
+  const update = actionUpdateForModel(ctx.userMessage)
+  const userMessage = update ?? ctx.userMessage
   const kit = ctx.kit ?? STORE_KIT
   const wa = ctx.channel === 'whatsapp'
   const actor: AgentActor = { adminId: admin.adminId, role: admin.role, scopes: admin.scopes }
@@ -645,7 +661,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
   }
 
   // Short-circuit: parse numbered-list quotation requests server-side, batch through match_quotation_items
-  const parsedQuotation = kit.storeFlows ? parseQuotationRequest(userMessage) : null
+  const parsedQuotation = kit.storeFlows && !update ? parseQuotationRequest(userMessage) : null
   if (parsedQuotation && parsedQuotation.lines.length > 0) {
     const { customerEmail, lines } = parsedQuotation
     const matchTool = allowedTool('match_quotation_items', actor)
@@ -772,16 +788,17 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
       content: `${await kit.claudePrompt()}\n\n## Who you are working for\n${kit.describeCapabilities(actor)}`,
     })
     messages.push(...claudeHistory(history))
-    const rag = kit.storeFlows ? await ragContext(userMessage, tenantId) : ''
+    const rag = kit.storeFlows && !update ? await ragContext(userMessage, tenantId) : ''
     const lastUser = [...messages].reverse().find(m => m.role === 'user')
     if (rag && lastUser) lastUser.content += `\n\n<store_context>\n${rag}\n</store_context>`
   } else {
     messages.push({
       role: 'system',
-      content: `${await kit.plainPrompt(userMessage)}\n\n## WHO YOU ARE WORKING FOR\n${kit.describeCapabilities(actor)}`,
+      content: `${await kit.plainPrompt(update ? '' : userMessage)}\n\n## WHO YOU ARE WORKING FOR\n${kit.describeCapabilities(actor)}`,
     })
     for (const h of history) {
-      if (h.role === 'user' || h.role === 'assistant') messages.push({ role: h.role, content: h.content })
+      if (h.role === 'user') messages.push({ role: 'user', content: actionUpdateForModel(h.content) ?? h.content })
+      else if (h.role === 'assistant') messages.push({ role: 'assistant', content: h.content })
     }
   }
   if (wa) messages[0].content += `\n\n${WHATSAPP_RULES}`

@@ -3349,6 +3349,10 @@
         "label": "admin API வழிகள் பட்டியல்",
         "description": "கிடைக்கும் /api/admin/* எண்ட்பாயின்ட்களைக் காட்டு"
       },
+      "describe_admin_api_route": {
+        "label": "admin API வழி விவரம்",
+        "description": "ஒரு வழியின் query அளவுருக்களையும் body புலங்களையும் காட்டு"
+      },
       "call_admin_api": {
         "label": "admin API அழை",
         "description": "எந்த /api/admin/* எண்ட்பாயின்டையும் அழை — மாற்றங்களுக்கு ஒப்புதல் தேவை"

@@ -3349,6 +3349,10 @@
         "label": "List admin API routes",
         "description": "Show available /api/admin/* endpoints"
       },
+      "describe_admin_api_route": {
+        "label": "Describe admin API route",
+        "description": "Show a route's query parameters and body fields"
+      },
       "call_admin_api": {
         "label": "Call admin API",
         "description": "Call any /api/admin/* endpoint — writes require approval"

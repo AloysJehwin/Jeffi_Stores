@@ -3349,6 +3349,10 @@
         "label": "admin API റൂട്ടുകളുടെ പട്ടിക",
         "description": "ലഭ്യമായ /api/admin/* എൻഡ്‌പോയിന്റുകൾ കാണിക്കുക"
       },
+      "describe_admin_api_route": {
+        "label": "admin API റൂട്ട് വിവരണം",
+        "description": "ഒരു റൂട്ടിന്റെ query പാരാമീറ്ററുകളും body ഫീൽഡുകളും കാണിക്കുക"
+      },
       "call_admin_api": {
         "label": "admin API വിളിക്കുക",
         "description": "ഏത് /api/admin/* എൻഡ്‌പോയിന്റും വിളിക്കാം — മാറ്റങ്ങൾക്ക് അംഗീകാരം വേണം"

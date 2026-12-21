@@ -508,6 +508,11 @@ const TOOL_GROUPS: ToolGroup[] = [
         prompt: 'List admin API routes',
       },
       {
+        name: 'describe_admin_api_route',
+        mutating: false,
+        prompt: 'Describe the admin API route:',
+      },
+      {
         name: 'call_admin_api',
         mutating: true,
         prompt: 'Call the admin API:',

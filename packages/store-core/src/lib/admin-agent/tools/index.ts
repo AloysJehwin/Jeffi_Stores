@@ -13,7 +13,7 @@ import { ORDER_TOOLS } from './orders'
 import { dedicatedOrderTool, type AgentActor } from '../permissions'
 import { ok, err } from '../tool-envelope'
 import { readStoredAttachment } from '../files'
-import { appPath, repoRoot } from '@/lib/shared/paths'
+import { repoRoot } from '@/lib/shared/paths'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
@@ -1174,63 +1174,38 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'list_admin_api_routes',
     description:
-      'List the real /api/admin/* routes that exist in the codebase. Returns paths and the HTTP methods exported by each route file. Use BEFORE call_admin_api so you do not guess endpoints. Filter results with the optional pathContains substring.',
+      'The real /api/admin/* routes of this store, from the API manifest bundled with the app. Without a filter: route groups with counts. With pathContains (a substring of the route path, e.g. "products/{id}/variants", "coupons", or a concrete path): each route\'s method, path, required scope, query parameter names and a compact body summary (field:type, * = required). Use it before call_admin_api and never guess a path; then describe_admin_api_route for the exact body.',
     inputSchema: {
       type: 'object',
       properties: {
-        pathContains: { type: 'string', description: 'Substring filter (e.g. "brands", "orders/", "campaigns").' },
+        pathContains: { type: 'string', description: 'Substring of the route path (e.g. "brands", "orders/{id}", "variants/{variantId}/units").' },
+        method: { type: 'string', description: 'Only routes with this HTTP method: GET, POST, PUT, PATCH or DELETE.' },
       },
     },
     mutating: false,
-    handler: async ({ pathContains }) => {
-      const fs = await import('node:fs/promises')
-      const path = await import('node:path')
-      const root = appPath('src/app/api/(admin)/admin')
-      const filter = String(pathContains || '').toLowerCase()
-      const FORBIDDEN_PATH_RE = /^\/api\/admin\/(agent\/|team\b|admins\b|auth\b|settings\/admins)/
-
-      async function walk(dir: string, acc: string[]) {
-        let entries
-        try {
-          entries = await fs.readdir(dir, { withFileTypes: true })
-        } catch {
-          return
-        }
-        for (const ent of entries) {
-          const full = path.join(dir, ent.name)
-          if (ent.isDirectory()) await walk(full, acc)
-          else if (ent.name === 'route.ts' || ent.name === 'route.tsx') acc.push(full)
-        }
-      }
-
-      const files: string[] = []
-      await walk(root, files)
-
-      const results: { path: string; methods: string[] }[] = []
-      for (const f of files) {
-        const rel = '/api/admin' + f.slice(root.length).replace(/\/route\.tsx?$/, '')
-        if (FORBIDDEN_PATH_RE.test(rel)) continue
-        if (filter && !rel.toLowerCase().includes(filter)) continue
-        let src: string
-        try {
-          src = await fs.readFile(f, 'utf8')
-        } catch {
-          continue
-        }
-        const methods: string[] = []
-        for (const m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD']) {
-          if (new RegExp(`export\\s+(async\\s+)?function\\s+${m}\\b`).test(src)) methods.push(m)
-        }
-        if (methods.length) results.push({ path: rel, methods })
-      }
-      results.sort((a, b) => a.path.localeCompare(b.path))
-      return { routes: results, count: results.length }
+    handler: async ({ pathContains, method }) =>
+      (await import('../api-routes')).listRoutes({ pathContains: String(pathContains || ''), method: String(method || '') }),
+  },
+  {
+    name: 'describe_admin_api_route',
+    description:
+      'Full contract of an /api/admin/* route: path parameters, every query parameter and the JSON schema of its body (fields, types, enums, which are required). Pass the path as a template from list_admin_api_routes (/api/admin/products/{id}/variants/{variantId}/units) or a concrete path, and the method you mean to call. Build call_admin_api bodies from it, field for field.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        method: { type: 'string', description: 'GET, POST, PUT, PATCH or DELETE. Omit for every method of the path.' },
+        path: { type: 'string', description: 'Route path starting with /api/admin/, a {param} template or a concrete path.' },
+      },
+      required: ['path'],
     },
+    mutating: false,
+    handler: async ({ method, path: routePath }) =>
+      (await import('../api-routes')).describeRoutes(String(method || ''), String(routePath || '')),
   },
   {
     name: 'call_admin_api',
     description:
-      "Call any /api/admin/* endpoint as the current admin. GET/HEAD requests run immediately and return the response. POST/PUT/PATCH/DELETE requests are PROPOSED — they queue an admin_agent_action that the admin must approve before the call fires. Use this when an existing dedicated tool does not cover the user's ask. Path must start with /api/admin/. Forbidden subpaths: /api/admin/agent/*, /api/admin/team*, /api/admin/admins*, /api/admin/auth*. Order status, payment, refund and cancel writes are refused: use propose_update_order_status, propose_set_payment_status, propose_mark_invoice_paid, propose_refund_order or propose_cancel_order. Body cap 16KB.",
+      "Call an /api/admin/* route as the current admin. GET/HEAD requests run immediately and return the response. POST/PUT/PATCH/DELETE requests are PROPOSED — they queue an admin_agent_action that the admin must approve before the call fires. Use this when an existing dedicated tool does not cover the user's ask. The method and path must be a real route (list_admin_api_routes, then describe_admin_api_route for its body): an unknown route or method is refused with the closest routes. A body missing a required field of a validated schema is refused; fields outside the schema are proposed with a warning (in `warnings` and on the card) — fix them unless you know the route reads them. Forbidden subpaths: /api/admin/agent/*, /api/admin/team*, /api/admin/admins*, /api/admin/auth*. Order status, payment, refund and cancel writes are refused: use propose_update_order_status, propose_set_payment_status, propose_mark_invoice_paid, propose_refund_order or propose_cancel_order. Body cap 16KB.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -1246,6 +1221,10 @@ export const TOOLS: ToolDef[] = [
         queryString: {
           type: 'string',
           description: 'Query string fragment (e.g. "status=pending&limit=10"). Omit if not needed.',
+        },
+        skipBodyCheck: {
+          type: 'boolean',
+          description: "Propose even though the body was refused for the route's schema. Only when you know the route reads it this way (the schema can lag the code).",
         },
       },
       required: ['method', 'path'],
@@ -1265,8 +1244,8 @@ export const TOOLS: ToolDef[] = [
       if (!rawPath.startsWith('/api/admin/')) {
         throw new Error('Path must start with /api/admin/')
       }
-      const FORBIDDEN_PATH_RE = /^\/api\/admin\/(agent\/|team\b|admins\b|auth\b|settings\/admins)/
-      if (FORBIDDEN_PATH_RE.test(rawPath)) {
+      const api = await import('../api-routes')
+      if (api.FORBIDDEN_PATH_RE.test(rawPath)) {
         throw new Error('Path is not accessible to the agent (forbidden subpath)')
       }
       if (rawPath.includes('..') || rawPath.includes('://')) {
@@ -1276,10 +1255,18 @@ export const TOOLS: ToolDef[] = [
       if (dedicated) {
         throw new Error(`Order status, payment, refund and cancel changes go through ${dedicated}, which applies the order rules. Use that tool instead.`)
       }
+      // A guessed route never reaches an approval card.
+      const match = api.resolveRoute(method, rawPath)
+      if (!match.ok) {
+        throw new Error(
+          `${match.error} Nothing was proposed. Closest routes: ${match.closest.join('; ')}. Pick one with list_admin_api_routes / describe_admin_api_route and call again.`
+        )
+      }
       if (bodyStr.length > 16 * 1024) throw new Error('Body too large (max 16KB)')
+      let body: unknown = null
       if (bodyStr) {
         try {
-          JSON.parse(bodyStr)
+          body = JSON.parse(bodyStr)
         } catch {
           throw new Error('body must be valid JSON')
         }
@@ -1287,6 +1274,12 @@ export const TOOLS: ToolDef[] = [
 
       const fullPath = queryString ? `${rawPath}?${queryString}` : rawPath
       const isRead = method === 'GET' || method === 'HEAD'
+      const route = `${match.route.method} ${match.route.path}`
+      const check = isRead ? null : api.checkBody(match.route, body)
+      if (check?.error && !input.skipBodyCheck) {
+        throw new Error(`${check.error} Nothing was proposed. Check describe_admin_api_route and call again with a matching body.`)
+      }
+      const warnings = [check?.error, check?.warning].filter((w): w is string => !!w)
 
       if (isRead) {
         return {
@@ -1302,7 +1295,11 @@ export const TOOLS: ToolDef[] = [
         proposed: true,
         kind: 'call_admin_api',
         payload: { method, path: fullPath, body: bodyStr || null },
-        confirmation: `${method} ${fullPath}${bodyStr ? ` with body (${bodyStr.length} bytes)` : ''} — admin must approve before the call fires.`,
+        route,
+        ...(warnings.length ? { warnings } : {}),
+        confirmation: `${method} ${fullPath}${bodyStr ? ` with body (${bodyStr.length} bytes)` : ''} — admin must approve before the call fires.${
+          warnings.length ? ` Check: ${warnings.join(' ').slice(0, 300)}` : ''
+        }`,
       }
     },
   },

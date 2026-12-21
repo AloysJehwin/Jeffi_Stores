@@ -135,6 +135,7 @@ export const TOOL_SCOPES: Record<string, string | 'owner'> = {
   list_repo_files: 'owner',
   read_repo_file: 'owner',
   list_admin_api_routes: 'owner',
+  describe_admin_api_route: 'owner',
   call_admin_api: 'owner',
 }
 

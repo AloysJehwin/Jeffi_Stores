@@ -10,8 +10,7 @@ const mockPgPool = vi.hoisted(() => ({
   on: vi.fn(),
 }))
 
-// Mock node:fs/promises so list_repo_files, read_repo_file, list_admin_api_routes
-// do not touch the real filesystem
+// Mock node:fs/promises so list_repo_files and read_repo_file do not touch the real filesystem
 const mockFs = vi.hoisted(() => ({
   readdir: vi.fn(),
   stat: vi.fn(),
@@ -1012,24 +1011,24 @@ describe('admin-agent/tools', () => {
     })
 
     it('executes allowed GET request and returns immediate marker', async () => {
-      const result = await tool().handler({ path: '/api/admin/orders', method: 'GET' })
+      const result = await tool().handler({ path: '/api/admin/orders/o1', method: 'GET' })
       expect((result as any).proposed).toBe(false)
       expect((result as any).executeImmediate).toBe(true)
     })
 
     it('executes HEAD request as read (immediate)', async () => {
-      const result = await tool().handler({ path: '/api/admin/orders', method: 'HEAD' })
+      const result = await tool().handler({ path: '/api/admin/orders/o1', method: 'HEAD' })
       expect((result as any).proposed).toBe(false)
       expect((result as any).executeImmediate).toBe(true)
     })
 
     it('includes queryString in path when provided', async () => {
       const result = await tool().handler({
-        path: '/api/admin/orders',
+        path: '/api/admin/orders/o1',
         method: 'GET',
         queryString: 'status=pending&limit=5',
       })
-      expect((result as any).path).toBe('/api/admin/orders?status=pending&limit=5')
+      expect((result as any).path).toBe('/api/admin/orders/o1?status=pending&limit=5')
     })
 
     it('proposes mutation for POST request', async () => {
@@ -1066,6 +1065,56 @@ describe('admin-agent/tools', () => {
     it('proposes mutation for DELETE request', async () => {
       const result = await tool().handler({ path: '/api/admin/products/p1', method: 'DELETE' })
       expect((result as any).proposed).toBe(true)
+    })
+
+    it('refuses a route that does not exist, with the closest ones', async () => {
+      await expect(
+        tool().handler({ path: '/api/admin/products/p1/variant-units', method: 'POST', body: '{"unit":"pack"}' })
+      ).rejects.toThrow(/No admin API route matches.*Closest routes:/s)
+    })
+
+    it('refuses a method the route does not have', async () => {
+      await expect(tool().handler({ path: '/api/admin/products/draft', method: 'DELETE' })).rejects.toThrow(/has no DELETE/)
+    })
+
+    it('refuses a body missing a required field of a validated schema', async () => {
+      await expect(
+        tool().handler({ path: '/api/admin/products/draft', method: 'POST', body: JSON.stringify({ title: 'x' }) })
+      ).rejects.toThrow(/missing required name/)
+    })
+
+    it('proposes with a warning when the body has fields outside the schema', async () => {
+      const result = (await tool().handler({
+        path: '/api/admin/orders/o1',
+        method: 'PATCH',
+        body: JSON.stringify({ notes: 'x', colour: 'red' }),
+      })) as any
+      expect(result.proposed).toBe(true)
+      expect(result.warnings.join(' ')).toMatch(/colour/)
+      expect(result.confirmation).toMatch(/Check:/)
+    })
+  })
+
+  describe('describe_admin_api_route', () => {
+    const tool = () => getTool('describe_admin_api_route')!
+
+    it('returns the body schema of a route template', async () => {
+      const result = (await tool().handler({ method: 'POST', path: '/api/admin/products/draft' })) as any
+      expect(result.found).toBe(true)
+      expect(result.routes[0].method).toBe('POST')
+      expect(result.routes[0].body.required).toContain('name')
+    })
+
+    it('resolves a concrete path to its route', async () => {
+      const result = (await tool().handler({ method: 'POST', path: '/api/admin/products/p1/variants/v1/units' })) as any
+      expect(result.found).toBe(true)
+      expect(result.routes[0].path).toBe('/api/admin/products/{id}/variants/{variantId}/units')
+    })
+
+    it('says when nothing matches', async () => {
+      const result = (await tool().handler({ method: 'GET', path: '/api/admin/no-such-thing' })) as any
+      expect(result.found).toBe(false)
+      expect(result.closest.length).toBeGreaterThan(0)
     })
   })
 
@@ -1628,79 +1677,41 @@ describe('admin-agent/tools', () => {
 
   describe('list_admin_api_routes', () => {
     const tool = () => getTool('list_admin_api_routes')!
+    const FORBIDDEN_PATH_RE = /^\/api\/admin\/(agent\/|team\b|admins\b|auth\b|settings\/admins)/
 
-    it('returns routes found in the api/admin directory', async () => {
-      const fakeDir = (name: string) => ({ name, isDirectory: () => true, isFile: () => false })
-      const fakeFile = (name: string) => ({ name, isDirectory: () => false, isFile: () => true })
-
-      // Walk: root dir has 'orders' subdir
-      mockFs.readdir
-        .mockResolvedValueOnce([fakeDir('orders')]) // root
-        .mockResolvedValueOnce([fakeFile('route.ts')]) // orders/
-
-      // Source contains a GET export
-      mockFs.readFile.mockResolvedValueOnce('export async function GET(req: Request) {}')
-
-      const result = await tool().handler({})
-      const routes = (result as any).routes as { path: string; methods: string[] }[]
-      expect(routes.length).toBeGreaterThan(0)
-      expect(routes[0].methods).toContain('GET')
-    })
-
-    it('filters routes by pathContains substring', async () => {
-      const fakeDir = (name: string) => ({ name, isDirectory: () => true, isFile: () => false })
-      const fakeFile = (name: string) => ({ name, isDirectory: () => false, isFile: () => true })
-
-      mockFs.readdir
-        .mockResolvedValueOnce([fakeDir('orders'), fakeDir('brands')])
-        .mockResolvedValueOnce([fakeFile('route.ts')]) // orders
-        .mockResolvedValueOnce([fakeFile('route.ts')]) // brands
-
-      mockFs.readFile
-        .mockResolvedValueOnce('export async function GET(req: Request) {}') // orders
-        .mockResolvedValueOnce('export async function GET(req: Request) {}') // brands
-
-      const result = await tool().handler({ pathContains: 'orders' })
-      const routes = (result as any).routes as { path: string }[]
-      expect(routes.every(r => r.path.includes('orders'))).toBe(true)
-    })
-
-    it('excludes forbidden subpaths (agent/, admins, auth, team)', async () => {
-      const fakeDir = (name: string) => ({ name, isDirectory: () => true, isFile: () => false })
-      const fakeFile = (name: string) => ({ name, isDirectory: () => false, isFile: () => true })
-
-      // Forbidden paths require a sub-route (e.g. agent/actions, not just agent)
-      // The source regex: /^\/api\/admin\/(agent\/|team\b|admins\b|auth\b|settings\/admins)/
-      mockFs.readdir
-        .mockResolvedValueOnce([fakeDir('agent'), fakeDir('admins'), fakeDir('auth'), fakeDir('team')])
-        .mockResolvedValueOnce([fakeDir('actions')]) // agent -> agent/actions
-        .mockResolvedValueOnce([fakeFile('route.ts')]) // agent/actions/route.ts
-        .mockResolvedValueOnce([fakeFile('route.ts')]) // admins/route.ts
-        .mockResolvedValueOnce([fakeFile('route.ts')]) // auth/route.ts
-        .mockResolvedValueOnce([fakeFile('route.ts')]) // team/route.ts
-
-      mockFs.readFile.mockResolvedValue('export async function GET(req: Request) {}')
-
-      const result = await tool().handler({})
-      const routes = (result as any).routes as { path: string }[]
-      // The source regex filters agent/ (with slash), admins, auth, team — none should appear
-      const FORBIDDEN_PATH_RE = /^\/api\/admin\/(agent\/|team\b|admins\b|auth\b|settings\/admins)/
-      for (const { path } of routes) {
-        expect(FORBIDDEN_PATH_RE.test(path)).toBe(false)
+    it('lists route groups without a filter, leaving out forbidden ones', async () => {
+      const result = (await tool().handler({})) as any
+      expect(result.total).toBeGreaterThan(0)
+      expect(result.groups['/api/admin/products']).toBeGreaterThan(0)
+      for (const g of ['/api/admin/agent', '/api/admin/team', '/api/admin/admins', '/api/admin/auth']) {
+        expect(result.groups[g]).toBeUndefined()
       }
     })
 
-    it('returns empty routes when no route files exist', async () => {
-      mockFs.readdir.mockResolvedValueOnce([])
-      const result = await tool().handler({})
-      expect((result as any).routes).toHaveLength(0)
-      expect((result as any).count).toBe(0)
+    it('filters routes by pathContains substring', async () => {
+      const result = (await tool().handler({ pathContains: 'variants/{variantId}/units' })) as any
+      const routes = result.routes as { method: string; path: string }[]
+      expect(routes.length).toBeGreaterThan(0)
+      expect(routes.every(r => r.path.includes('variants/{variantId}/units'))).toBe(true)
+      expect(routes).toContainEqual(expect.objectContaining({ method: 'POST', path: '/api/admin/products/{id}/variants/{variantId}/units' }))
     })
 
-    it('handles readdir throwing gracefully', async () => {
-      mockFs.readdir.mockRejectedValueOnce(new Error('ENOENT'))
-      const result = await tool().handler({})
-      expect((result as any).routes).toHaveLength(0)
+    it('narrows by method', async () => {
+      const result = (await tool().handler({ pathContains: 'products/{id}/units', method: 'delete' })) as any
+      expect(result.routes.length).toBeGreaterThan(0)
+      expect(result.routes.every((r: { method: string }) => r.method === 'DELETE')).toBe(true)
+    })
+
+    it('matches a concrete path to its route template', async () => {
+      const result = (await tool().handler({ pathContains: '/api/admin/products/p1/variants/v1/units' })) as any
+      expect(result.routes.map((r: { path: string }) => r.path)).toContain('/api/admin/products/{id}/variants/{variantId}/units')
+    })
+
+    it('never lists forbidden subpaths', async () => {
+      const result = (await tool().handler({ pathContains: '/api/admin/agent/actions' })) as any
+      expect(result.total).toBe(0)
+      expect(result.closest.length).toBeGreaterThan(0)
+      for (const p of result.closest as string[]) expect(FORBIDDEN_PATH_RE.test(p.split(' ')[1] ?? p)).toBe(false)
     })
   })
 })
