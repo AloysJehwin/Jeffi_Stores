@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateBusiness } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { readHistoryQuery } from '@/lib/shared/chat-history'
+import { listRfqMessages } from '@/lib/business/rfq-messages'
 
 async function get(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -11,13 +13,10 @@ async function get(request: NextRequest, { params }: { params: Promise<{ id: str
   const rfq = await queryOne<any>(`SELECT id FROM business_rfqs WHERE id = $1 AND user_id = $2`, [id, user.userId])
   if (!rfq) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
 
-  const messages = await queryMany<any>(
-    `SELECT id, sender, message, counter_items, created_at FROM rfq_messages
-     WHERE rfq_id = $1 ORDER BY created_at ASC`,
-    [id]
-  )
-
-  return NextResponse.json({ messages })
+  // ?limit=[&before=] pages it (chat-history contract); without them, the whole thread.
+  const h = readHistoryQuery(new URL(request.url).searchParams)
+  if (h === 'bad') return NextResponse.json({ error: 'Bad cursor' }, { status: 400 })
+  return NextResponse.json(await listRfqMessages(id, h))
 }
 
 async function post(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

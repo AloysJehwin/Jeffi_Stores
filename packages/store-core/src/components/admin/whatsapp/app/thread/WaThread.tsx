@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isPhoneOnlyText } from '@/lib/support/phone-only'
-import { ArrowDown, ArrowLeft, Copy, Loader2, PanelRight, Search, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, Copy, Loader2, PanelRight, Search, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -10,6 +10,8 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { WaActiveDot, WaActivity } from '@/components/admin/support/WaStatus'
 import { windowInfo } from '@/components/admin/support/window'
 import { dayLabel, sameDay } from '@/components/chat/format'
+import { JumpToLatest, OlderHistory } from '@/components/chat/OlderHistory'
+import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { useWaApp } from '@/components/admin/whatsapp/app/context'
 import { useWaEvents } from '@/components/admin/whatsapp/app/events'
 import { clearFocus, useFocusMessage } from '@/components/admin/whatsapp/app/focus-store'
@@ -63,7 +65,6 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
   const stick = useRef(true)
   const lastCount = useRef(0)
   const lastKey = useRef<string | null>(null)
-  const prevHeight = useRef<number | null>(null)
   const chatRef = useRef(chat)
   chatRef.current = chat
   useEffect(() => registerComposer(chat.id, text => composer.current?.fill(text)), [chat.id])
@@ -101,7 +102,8 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
   const windowOpen = windowInfo(chat.waWindowExpiresAt, now).open
   const closed = chat.status === 'closed'
 
-  // Scroll: stay at the bottom while new messages arrive and you are there; keep your place when older pages load.
+  // Older pages load on the way up and keep your place (useOlderHistory); new ones follow you only at the bottom.
+  const history = useOlderHistory({ scrollRef: scroller, firstKey: m.messages[0]?.id ?? null, hasMore: m.hasMore, loadOlder: m.loadOlder, enabled: !m.loading, resetKey: chat.id })
   const bottom = () => {
     const el = scroller.current
     if (el) el.scrollTop = el.scrollHeight
@@ -109,12 +111,6 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
   useLayoutEffect(() => {
     const el = scroller.current
     if (!el) return
-    if (prevHeight.current != null) {
-      el.scrollTop += el.scrollHeight - prevHeight.current
-      prevHeight.current = null
-      lastCount.current = m.messages.length
-      return
-    }
     const key = m.messages[m.messages.length - 1]?.id ?? null
     const grew = key !== lastKey.current && m.messages.length >= lastCount.current
     if (grew && lastKey.current !== null && !stick.current) {
@@ -128,18 +124,11 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
     if (!m.loading) bottom()
   }, [m.loading, chat.id])
 
-  const loadOlder = useCallback(async () => {
-    const el = scroller.current
-    if (el) prevHeight.current = el.scrollHeight
-    const ok = await m.loadOlder()
-    if (!ok) prevHeight.current = null
-  }, [m])
   const onScroll = () => {
     const el = scroller.current
     if (!el) return
     stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM
     if (stick.current && unseen) setUnseen(0)
-    if (el.scrollTop < 80 && m.hasMore && !m.loadingOlder) void loadOlder()
   }
 
   // Mark the customer's messages read while the thread is on screen.
@@ -165,7 +154,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
     async (id: string) => {
       const find = () => scroller.current?.querySelector<HTMLElement>(`[data-mid="${id.replace(/"/g, '')}"]`)
       let el = find()
-      for (let i = 0; !el && i < 30 && (await m.loadOlder()); i++) {
+      for (let i = 0; !el && i < 30 && (await m.loadOlder().catch(() => false)); i++) {
         await new Promise(r => requestAnimationFrame(() => r(null)))
         el = find()
       }
@@ -265,13 +254,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
 
       <div className="relative flex-1 min-h-0">
         <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto px-2 sm:px-4 py-3 space-y-1.5" aria-label={t('waThread.thread.messages')}>
-          {m.hasMore && (
-            <div className="flex justify-center">
-              <button type="button" onClick={() => void loadOlder()} disabled={m.loadingOlder} className="rounded-full bg-surface-elevated border border-border-default px-3 py-1 text-[11px] text-foreground-secondary inline-flex items-center gap-1.5">
-                {m.loadingOlder && <Loader2 className="w-3 h-3 animate-spin" />} {t('waThread.thread.loadEarlier')}
-              </button>
-            </div>
-          )}
+          {!m.loading && <OlderHistory {...history} hasMore={m.hasMore} />}
           {m.loading && (
             <p className="text-center text-xs text-foreground-muted py-6 flex items-center justify-center gap-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('waThread.thread.loading')}
@@ -312,11 +295,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
             )
           )}
         </div>
-        {unseen > 0 && (
-          <button type="button" onClick={() => { bottom(); setUnseen(0) }} className="absolute bottom-3 right-4 h-9 px-3 rounded-full bg-primary-500 text-white text-xs font-semibold shadow-lg inline-flex items-center gap-1.5 whitespace-nowrap">
-            <ArrowDown className="w-3.5 h-3.5" /> {t('waThread.thread.newCount', { count: unseen, n: formatNumber(unseen) })}
-          </button>
-        )}
+        <JumpToLatest show={unseen > 0 || !history.atBottom} count={unseen} onClick={() => { history.toBottom(); stick.current = true; setUnseen(0) }} className="absolute bottom-3 right-4" />
         {view && <MediaViewer view={view} onClose={() => setView(null)} onChange={setView} />}
       </div>
 

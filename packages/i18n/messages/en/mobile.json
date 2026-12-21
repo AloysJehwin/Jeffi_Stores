@@ -1462,7 +1462,8 @@
     },
     "history": {
       "loading": "Loading earlier messages…",
-      "failed": "Couldn't load earlier messages. Tap to try again"
+      "failed": "Couldn't load earlier messages. Tap to try again",
+      "loadEarlier": "Load earlier messages"
     },
     "starters": {
       "whereOrder": "Where is my order?",

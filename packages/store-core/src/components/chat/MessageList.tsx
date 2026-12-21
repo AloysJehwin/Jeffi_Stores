@@ -1,11 +1,12 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { SupportMessage } from '@/lib/support/types'
 import MessageBubble from './MessageBubble'
+import { JumpToLatest, OlderHistory } from './OlderHistory'
 import { dayLabel, sameDay } from './format'
+import { useOlderHistory } from './useOlderHistory'
 
 interface Props {
   messages: SupportMessage[]
@@ -22,22 +23,32 @@ interface Props {
   /** Shown when there are no messages yet. */
   empty?: ReactNode
   className?: string
+  /** Older history above the first message (chat-history contract); loads on the way up. */
+  hasMore?: boolean
+  loadOlder?: () => Promise<boolean>
+  /** False while the newest page is loading. */
+  ready?: boolean
+  /** The conversation; a new one starts clean. */
+  conversationKey?: string | null
 }
 
 const NEAR_BOTTOM = 96
+const keyOf = (m: SupportMessage) => (m.clientId ? `c:${m.clientId}` : m.id)
+const noOlder = async () => false
 
 /**
- * The scrolling conversation: day separators, bubbles, and a "new messages" pill. Only the list
- * scrolls (never the page), and it follows new messages only when you are already at the bottom.
+ * The scrolling conversation: older pages on the way up, day separators, bubbles, and a jump-to-latest pill. Only the
+ * list scrolls (never the page), and it follows new messages only when you are already at the bottom.
  */
-export default function MessageList({ messages, isMine, labelFor, showTicks, onRetry, onDecide, onChip, orderHref, footer, empty, className = '' }: Props) {
+export default function MessageList({ messages, isMine, labelFor, showTicks, onRetry, onDecide, onChip, orderHref, footer, empty, className = '', hasMore = false, loadOlder = noOlder, ready = true, conversationKey = null }: Props) {
   const t = useTranslations('ui.chat.list')
   const locale = useLocale()
   const box = useRef<HTMLDivElement>(null)
   const atBottom = useRef(true)
-  const seen = useRef(0)
+  const lastKey = useRef<string | null>(null)
   const first = useRef(true)
   const [unseen, setUnseen] = useState(0)
+  const history = useOlderHistory({ scrollRef: box, firstKey: messages[0]?.id ?? null, hasMore, loadOlder, enabled: ready, resetKey: conversationKey })
 
   const toBottom = useCallback((smooth: boolean) => {
     const el = box.current
@@ -47,18 +58,27 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
     setUnseen(0)
   }, [])
 
+  useEffect(() => {
+    first.current = true
+    lastKey.current = null
+    setUnseen(0)
+  }, [conversationKey])
+
+  // New messages are the ones after the previous last; an older page lands above it and changes nothing here.
   useLayoutEffect(() => {
-    const n = messages.length
+    const last = messages[messages.length - 1]
+    const key = last ? keyOf(last) : null
     if (first.current) {
-      if (n) {
+      if (last) {
         first.current = false
         toBottom(false)
       }
-      seen.current = n
+      lastKey.current = key
       return
     }
-    const added = messages.slice(seen.current)
-    seen.current = n
+    const at = lastKey.current ? messages.findIndex(m => keyOf(m) === lastKey.current) : -1
+    const added = at >= 0 ? messages.slice(at + 1) : []
+    lastKey.current = key
     if (!added.length) {
       if (atBottom.current) toBottom(false)
       return
@@ -83,6 +103,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
   return (
     <div className={`relative min-h-0 flex-1 ${className}`}>
       <div ref={box} onScroll={onScroll} className="absolute inset-0 overflow-y-auto overscroll-contain px-3 sm:px-4 py-3 space-y-1.5">
+        {ready && <OlderHistory {...history} hasMore={hasMore} />}
         {messages.length === 0 && empty}
         {messages.map((m, i) => {
           const prev = messages[i - 1]
@@ -98,7 +119,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
                   </span>
                 </div>
               )}
-              <div className={sameRun ? '' : 'pt-1.5'}>
+              <div data-history-key={m.id} className={sameRun ? '' : 'pt-1.5'}>
                 <MessageBubble
                   m={m}
                   mine={isMine(m)}
@@ -115,16 +136,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
         })}
         {footer}
       </div>
-      {unseen > 0 && (
-        <button
-          type="button"
-          onClick={() => toBottom(true)}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-primary-500 text-white text-xs font-semibold px-3 py-1.5 shadow-lg"
-        >
-          <ArrowDown className="w-3.5 h-3.5" />
-          {t('newMessages', { count: unseen })}
-        </button>
-      )}
+      <JumpToLatest show={unseen > 0 || (!history.atBottom && messages.length > 0)} count={unseen} onClick={() => toBottom(true)} />
     </div>
   )
 }

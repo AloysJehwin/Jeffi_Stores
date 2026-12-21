@@ -80,7 +80,7 @@ export default function AttachmentView({ items, mine }: { items: SupportAttachme
     <div className="space-y-1.5">
       {stickers.map(a => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || t('sticker')} loading="lazy" className="h-28 w-28 object-contain" />
+        <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || t('sticker')} loading="lazy" decoding="async" width={112} height={112} className="h-28 w-28 object-contain" />
       ))}
       {images.length > 0 && (
         <div className={`grid gap-1 ${images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
@@ -91,6 +91,9 @@ export default function AttachmentView({ items, mine }: { items: SupportAttachme
                 src={a.thumbUrl ?? a.url}
                 alt={a.name}
                 loading="lazy"
+                decoding="async"
+                width={a.width ?? undefined}
+                height={a.height ?? undefined}
                 className={`w-full object-cover ${images.length === 1 ? 'max-h-64' : 'h-28'}`}
                 style={images.length === 1 && a.width && a.height ? { aspectRatio: `${a.width} / ${a.height}` } : undefined}
               />
@@ -100,10 +103,11 @@ export default function AttachmentView({ items, mine }: { items: SupportAttachme
       )}
       {rest.map(a =>
         a.kind === 'video' ? (
-          <video key={a.id} src={a.url} controls preload="metadata" className="w-full max-w-[320px] max-h-64 rounded-lg bg-black" />
+          // Nothing of a video or voice note loads until it is played; the box keeps its size meanwhile.
+          <video key={a.id} src={a.url} poster={a.thumbUrl ?? undefined} controls preload="none" className="w-full max-w-[320px] max-h-64 rounded-lg bg-black" style={a.width && a.height ? { aspectRatio: `${a.width} / ${a.height}` } : { aspectRatio: '16 / 9' }} />
         ) : a.kind === 'audio' ? (
           <div key={a.id} className="space-y-1">
-            <audio src={a.url} controls preload="metadata" className="w-full max-w-[280px]" />
+            <audio src={a.url} controls preload="none" className="w-full max-w-[280px]" />
             {a.transcript && <Transcript text={a.transcript} mine={mine} />}
           </div>
         ) : (

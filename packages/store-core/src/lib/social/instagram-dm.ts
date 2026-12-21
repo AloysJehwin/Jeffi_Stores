@@ -43,6 +43,9 @@ export interface DmThread {
   windowOpen: boolean
   windowClosesAt: string | null
   messages?: DmMessage[]
+  /** Older messages exist above `messages`; `nextCursor` is Meta's cursor for them (chat-history contract). */
+  hasMore?: boolean
+  nextCursor?: string | null
 }
 export interface DmOverview {
   state: 'ready' | 'not_connected' | 'reconnect'
@@ -125,8 +128,14 @@ function asThread(c: any, igId: string, withMessages: boolean): DmThread {
     lastText: messages[0]?.text ?? (messages[0]?.hasAttachment ? 'Attachment' : null),
     windowOpen: win.open,
     windowClosesAt: win.closesAt,
-    ...(withMessages ? { messages: [...messages].reverse() } : {}),
+    ...(withMessages ? { messages: [...messages].reverse(), ...olderOf(c.messages) } : {}),
   }
+}
+
+// Meta pages a conversation's messages newest first; `after` is the page of older ones.
+const olderOf = (page: any): { hasMore: boolean; nextCursor: string | null } => {
+  const after = page?.paging?.next ? page?.paging?.cursors?.after ?? null : null
+  return { hasMore: !!after, nextCursor: after }
 }
 
 const MESSAGE_FIELDS = 'id,message,from,created_time,attachments,shares,sticker'
@@ -169,6 +178,16 @@ export async function loadDmThread(tenantId: string | null, threadId: string): P
   if (!conn) throw new DmError('Instagram is not connected', 409)
   if ((await missingScopes(tenantId)).length) throw new DmError(RECONNECT_MESSAGE, 409)
   return readThread(conn, threadId)
+}
+
+/** The page of messages above `after` (Meta's cursor), oldest first. Read with the store's own token, so only its own conversations. */
+export async function loadDmOlder(tenantId: string | null, threadId: string, after: string, limit = 50): Promise<{ messages: DmMessage[]; hasMore: boolean; nextCursor: string | null }> {
+  const conn = await connect(tenantId)
+  if (!conn) throw new DmError('Instagram is not connected', 409)
+  if ((await missingScopes(tenantId)).length) throw new DmError(RECONNECT_MESSAGE, 409)
+  const j = await graph(`${threadId}/messages`, conn.token, { params: { fields: MESSAGE_FIELDS, limit: String(limit), after } })
+  const messages = ((j.data ?? []) as any[]).map(m => asMessage(m, conn.igId)).reverse()
+  return { messages, ...olderOf(j) }
 }
 
 /** Replies in a conversation. The recipient comes from the conversation itself, never from the caller. */

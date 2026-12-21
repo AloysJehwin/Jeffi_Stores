@@ -1,5 +1,6 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
+import { readHistoryQuery } from '@/lib/shared/chat-history'
 import { z } from 'zod'
 import { hasScope } from '@/lib/auth/scopes'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
@@ -194,11 +195,11 @@ export async function chatPatch(request: NextRequest, { session }: ChatCtx) {
 // GET chats/[id]/messages?before=<messageId>&limit=50
 export async function messagesGet(request: NextRequest, { admin, session }: ChatCtx) {
   try {
-    const sp = request.nextUrl.searchParams
-    const before = sp.get('before')
-    if (before && !z.string().uuid().safeParse(before).success) return NextResponse.json({ error: 'Bad cursor' }, { status: 400 })
+    // Always paged (the newest 50 without ?limit): the chat-history contract.
+    const h = readHistoryQuery(request.nextUrl.searchParams)
+    if (h === 'bad') return NextResponse.json({ error: 'Bad cursor' }, { status: 400 })
     const lang = await adminLanguage(admin.adminId)
-    const page = await listChatMessages(session.id, { before, limit: Number(sp.get('limit')) || undefined, lang, brand: await currentBrandNameAsync() })
+    const page = await listChatMessages(session.id, { before: h?.before ?? null, limit: h?.limit, lang, brand: await currentBrandNameAsync() })
     return NextResponse.json({ ...page, lang, autoTranslate: await adminAutoTranslate(admin.adminId) })
   } catch (err) {
     console.error('[whatsapp] messages GET', err)

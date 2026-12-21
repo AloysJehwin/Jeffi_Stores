@@ -9,6 +9,7 @@ import OpsApiScope from './OpsApiScope'
 import TemplatePicker from '@/components/admin/support/TemplatePicker'
 import { fileSize } from '@/components/chat/format'
 import { isSticker } from '@/components/chat/AttachmentView'
+import { useNearView } from '@/components/chat/useNearView'
 import type { ContactsPayload, LocationPayload, SupportAttachment } from '@/lib/support/types'
 import { clockLabel, downloadHref, wa } from './api'
 
@@ -89,11 +90,14 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
   const [rate, setRate] = useState(1)
   const [peaks, setPeaks] = useState<number[] | null>(null)
   const [open, setOpen] = useState(false)
+  // The waveform needs the whole file: fetch it only for a note near the screen, not for all of the history.
+  const box = useRef<HTMLDivElement>(null)
+  const near = useNearView(box)
 
   useEffect(() => {
     let dead = false
     const Ctx = typeof window !== 'undefined' ? window.AudioContext || (window as any).webkitAudioContext : undefined
-    if (!Ctx || a.url === '#' || (a.size && a.size > 6 * 1024 * 1024)) return
+    if (!near || !Ctx || a.url === '#' || (a.size && a.size > 6 * 1024 * 1024)) return
     let ctx: AudioContext | null = null
     try {
       ctx = new Ctx()
@@ -119,7 +123,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
     return () => {
       dead = true
     }
-  }, [a.url, a.size, a.duration])
+  }, [near, a.url, a.size, a.duration])
 
   const toggle = () => {
     const el = audio.current
@@ -140,7 +144,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
   const shown = progress > 0 && dur ? dur * progress : dur
 
   return (
-    <div className="w-full">
+    <div ref={box} className="w-full">
       <div className="flex items-center gap-2">
         <button type="button" onClick={toggle} aria-label={playing ? t('waThread.media.pauseVoice') : t('waThread.media.playVoice')} className="shrink-0 h-9 w-9 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
           {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
@@ -190,7 +194,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
       <audio
         ref={audio}
         src={a.url === '#' ? undefined : a.url}
-        preload="metadata"
+        preload="none"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => {
@@ -323,7 +327,7 @@ export default function MessageMedia({ items, onView }: { items: SupportAttachme
     <div className="space-y-1.5">
       {stickers.map(a => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || t('waThread.media.sticker')} loading="lazy" className="h-28 w-28 object-contain" />
+        <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || t('waThread.media.sticker')} loading="lazy" decoding="async" width={112} height={112} className="h-28 w-28 object-contain" />
       ))}
       {shown.length > 0 && (
         <div data-testid="image-grid" className={`grid gap-1 w-full ${shown.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
@@ -334,6 +338,9 @@ export default function MessageMedia({ items, onView }: { items: SupportAttachme
                 src={a.thumbUrl ?? a.url}
                 alt={a.name}
                 loading="lazy"
+                decoding="async"
+                width={a.width ?? undefined}
+                height={a.height ?? undefined}
                 className={`w-full object-cover ${shown.length === 1 ? 'max-h-72' : 'h-28'}`}
                 style={shown.length === 1 && a.width && a.height ? { aspectRatio: `${a.width} / ${a.height}` } : undefined}
               />
@@ -344,7 +351,7 @@ export default function MessageMedia({ items, onView }: { items: SupportAttachme
       )}
       {rest.map(a =>
         a.kind === 'video' ? (
-          <video key={a.id} src={a.url} poster={a.thumbUrl ?? undefined} controls preload="metadata" className="w-full max-h-72 rounded-lg bg-black" />
+          <video key={a.id} src={a.url} poster={a.thumbUrl ?? undefined} controls preload="none" className="w-full max-h-72 rounded-lg bg-black" style={a.width && a.height ? { aspectRatio: `${a.width} / ${a.height}` } : { aspectRatio: '16 / 9' }} />
         ) : a.kind === 'audio' ? (
           <VoiceNote key={a.id} a={a} />
         ) : (

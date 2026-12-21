@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { FlatList, Platform, Pressable, View, useWindowDimensions, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
+import { ActivityIndicator, FlatList, Platform, Pressable, View, useWindowDimensions, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { ArrowDown } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Text } from '../../ui'
@@ -19,6 +19,9 @@ interface Props {
   onOrder?: (id: string) => void
   /** Under the last message (typing dots, "chat ended"). */
   footer?: ReactElement | null
+  /** Older messages exist above the first; `loadOlder` prepends them (on reaching the top). */
+  hasMore?: boolean
+  loadOlder?: () => Promise<boolean>
 }
 
 const NEAR_BOTTOM = 96
@@ -28,7 +31,7 @@ const keyOf = (m: SupportMessage) => (m.clientId ? `c:${m.clientId}` : m.id)
  * The conversation, newest at the bottom (an inverted list, so it opens there): day separators,
  * bubbles, and a "new messages" pill. It follows new messages only when you're already at the bottom.
  */
-export default function MessageList({ messages, isMine, labelFor, showTicks, onRetry, onDecide, onChip, onOrder, footer }: Props) {
+export default function MessageList({ messages, isMine, labelFor, showTicks, onRetry, onDecide, onChip, onOrder, footer, hasMore = false, loadOlder }: Props) {
   const tr = useTranslations('mobile.chat')
   const list = useRef<FlatList<SupportMessage>>(null)
   const { width } = useWindowDimensions()
@@ -37,6 +40,22 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
   const atBottom = useRef(true)
   const seen = useRef<{ n: number; last: string | null }>({ n: 0, last: null })
   const [unseen, setUnseen] = useState(0)
+  // The page above loads as the top comes near (the end of the inverted list); the list keeps its place.
+  const [older, setOlder] = useState<'idle' | 'loading' | 'failed'>('idle')
+  const busy = useRef(false)
+  const more = useCallback(async () => {
+    if (!hasMore || !loadOlder || busy.current) return
+    busy.current = true
+    setOlder('loading')
+    try {
+      await loadOlder()
+      setOlder('idle')
+    } catch {
+      setOlder('failed')
+    } finally {
+      busy.current = false
+    }
+  }, [hasMore, loadOlder])
 
   const toBottom = useCallback((animated: boolean) => {
     list.current?.scrollToOffset({ offset: 0, animated })
@@ -103,6 +122,16 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
         keyExtractor={keyOf}
         renderItem={renderItem}
         ListHeaderComponent={footer ?? undefined}
+        ListFooterComponent={
+          hasMore && older !== 'idle' ? (
+            <Pressable accessibilityRole="button" disabled={older === 'loading'} onPress={more} className="flex-row items-center justify-center gap-2 py-3">
+              {older === 'loading' ? <ActivityIndicator size="small" /> : null}
+              <Text className="text-xs text-foreground-muted">{older === 'loading' ? tr('history.loading') : tr('history.failed')}</Text>
+            </Pressable>
+          ) : undefined
+        }
+        onEndReached={older === 'failed' ? undefined : more}
+        onEndReachedThreshold={0.5}
         contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10 }}
         onScroll={onScroll}
         scrollEventThrottle={64}

@@ -66,6 +66,10 @@ export interface UseSupportChat {
   notifyTyping: () => void
   setLanguage: (lang: string) => Promise<void>
   reload: () => Promise<void>
+  /** Older messages exist above the first one held. */
+  hasMore: boolean
+  /** Prepends the page above; resolves true when rows were added. */
+  loadOlder: () => Promise<boolean>
 }
 
 /** `focused`: the chat screen is the one on top (receipts read, presence beats). */
@@ -73,6 +77,7 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
   const [items, setItems] = useState<Item[]>([])
   const [session, setSessionState] = useState<SupportSession | null>(null)
   const [loadedId, setLoadedId] = useState<string | null>(null)
+  const [hasMore, setHasMore] = useState(false)
   const tr = useTranslations('mobile.chat')
   const [error, setError] = useState<'gone' | 'load' | null>(null)
   const [typing, setTyping] = useState<Typing>(null)
@@ -114,11 +119,18 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
       if (idRef.current !== id) return
       const vl = d.session?.customerLang ?? null
       if (d.session) setSessionState(d.session)
-      setItems(prev => {
-        const got = new Set(d.messages.map(m => m.clientId).filter(Boolean))
-        const pending = prev.filter(p => p.id.startsWith('tmp:') && !got.has(p.clientId))
-        return [...d.messages.map(m => normalize(m, vl)), ...pending]
-      })
+      // The newest page. One that overlaps what is held (a reload) keeps the older pages above it.
+      const fresh = d.messages.map(m => normalize(m, vl))
+      const last = [...itemsRef.current].reverse().find(m => !m.id.startsWith('tmp:'))
+      if (last && fresh.some(m => m.id === last.id)) upsert(fresh)
+      else {
+        setItems(prev => {
+          const got = new Set(d.messages.map(m => m.clientId).filter(Boolean))
+          const pending = prev.filter(p => p.id.startsWith('tmp:') && !got.has(p.clientId))
+          return [...fresh, ...pending]
+        })
+        setHasMore(!!d.hasMore)
+      }
       setError(null)
     } catch (e) {
       // The server's words come in the app's language, so tell a missing chat by its status.
@@ -126,6 +138,21 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
     } finally {
       setLoadedId(id)
     }
+  }, [id, upsert])
+
+  const loadOlder = useCallback(async () => {
+    const first = itemsRef.current.find(m => !m.id.startsWith('tmp:'))
+    if (!id || !first) return false
+    const d = await listSupportMessages(id, null, first.id)
+    if (idRef.current !== id) return false
+    const older = d.messages.map(m => normalize(m, langRef.current))
+    setItems(prev => {
+      const have = new Set(prev.map(x => x.id))
+      const add = older.filter(m => !have.has(m.id))
+      return add.length ? [...add, ...prev] : prev
+    })
+    setHasMore(!!d.hasMore)
+    return older.length > 0
   }, [id])
 
   const catchUp = useCallback(async () => {
@@ -146,6 +173,7 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
     setItems([])
     setSessionState(null)
     setTyping(null)
+    setHasMore(false)
     if (!id) return
     load()
   }, [id, load])
@@ -430,5 +458,5 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
   const messages = useMemo(() => items.map(i => view(i, lang)), [items, lang])
   const loading = !!id && loadedId !== id
   const errorText = error === 'gone' ? tr('errors.gone') : error ? tr('errors.load') : null
-  return { messages, session, setSession, lang, loading, error: errorText, typing, send, retry, decide, upload, notifyTyping, setLanguage, reload: load }
+  return { messages, session, setSession, lang, loading, error: errorText, typing, send, retry, decide, upload, notifyTyping, setLanguage, reload: load, hasMore, loadOlder }
 }
