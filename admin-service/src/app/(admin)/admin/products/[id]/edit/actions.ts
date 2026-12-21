@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { publishProductDraft, openOrdersForProduct } from '@/lib/catalog/product-draft'
+import { RIBBON_TEXT_MAX, parseRibbon } from '@/lib/catalog/ribbon'
 import { generateProductSku, generateVariantSku } from '@/lib/catalog/sku'
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
 import {
@@ -405,6 +406,9 @@ export async function updateProduct(productId: string, formData: FormData): Prom
 
   // Plain-field columns (Legal Metrology, usage, …): only the ones the form posted.
   const extraFields = normalizeExtraFields(k => (formData.has(k) ? formData.get(k) : undefined))
+  // The ribbon on the product's photos and cards; undefined when the form did not post it.
+  const ribbon = parseRibbon(k => formData.get(k))
+  if (ribbon?.error) return { error: t(`productForm.ribbon.errors.${ribbon.error}`, { max: RIBBON_TEXT_MAX }) }
 
   const host = await getHost()
   const back = formData.get('_back') as string | null
@@ -577,6 +581,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         inventory_sync: inventorySync,
         low_stock_threshold: lowStockThreshold,
         ...extraFields,
+        ...ribbon?.value,
         _faqs: formData.get('_faqs') ?? undefined,
         _addons: formData.get('_addons') ?? undefined,
         _media: formData.get('_media') ?? undefined,
@@ -847,6 +852,13 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       await query(`UPDATE products SET ${setClauses.join(', ')} WHERE id = $${params.length}`, params)
       const extraSet = extraFieldsSetSql(Object.keys(extraFields), '$2::jsonb')
       if (extraSet) await query(`UPDATE products SET ${extraSet} WHERE id = $1`, [productId, JSON.stringify(extraFields)])
+      if (ribbon)
+        await query('UPDATE products SET ribbon_mode = $2, ribbon_text = $3, ribbon_tone = $4 WHERE id = $1', [
+          productId,
+          ribbon.value.ribbon_mode,
+          ribbon.value.ribbon_text,
+          ribbon.value.ribbon_tone,
+        ])
       if (formData.has('_faqs')) {
         const { applyProductFaqsTx } = await import('@/lib/catalog/product-media')
         await applyProductFaqsTx(client, productId, JSON.parse(String(formData.get('_faqs')) || 'null'))

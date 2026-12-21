@@ -6,6 +6,7 @@ import Link from '@/components/i18n/LocaleLink'
 import ProductCard from '@/components/visitor/ProductCard'
 import BusinessProductCard from '@/components/business/ProductCard'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
+import type { Ribbon } from '@/lib/catalog/ribbon'
 
 interface CardProps {
   id: string
@@ -24,6 +25,7 @@ interface CardProps {
   extraDeliveryDays: number
   handlingDays: number
   isDigital?: boolean
+  ribbon?: Ribbon | null
 }
 
 interface ApiResponse {

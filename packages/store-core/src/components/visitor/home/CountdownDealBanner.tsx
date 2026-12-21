@@ -6,6 +6,7 @@ import StoreImage from '@/components/visitor/StoreImage'
 import DealCountdown from './DealCountdown'
 import type { CardProps } from '@/lib/catalog/product-card-props'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 
 const IMAGE_BOX = 'relative block w-full mx-auto rounded-xl bg-surface-elevated overflow-hidden'
 const SQUARE_BOX = 'relative block w-full max-w-sm mx-auto aspect-square rounded-xl bg-surface-elevated overflow-hidden'
@@ -59,10 +60,18 @@ export default function CountdownDealBanner({
                   <Package className="w-16 h-16 text-foreground-muted" aria-hidden="true" />
                 </div>
               )}
-              {product.mrpDiscount > 0 && (
-                <span className="ui-badge absolute top-3 left-3 bg-accent-500 dark:bg-accent-600 text-white px-2.5 py-1 rounded-full text-sm font-bold">
-                  {t('product.price.off', { percent: product.mrpDiscount })}
-                </span>
+              {product.ribbon !== undefined ? (
+                product.ribbon && (
+                  <span className={`${ribbonPillCls(product.ribbon)} absolute top-3 left-3 px-2.5 py-1 rounded-full text-sm font-bold`}>
+                    {product.ribbon.text}
+                  </span>
+                )
+              ) : (
+                product.mrpDiscount > 0 && (
+                  <span className="ui-badge absolute top-3 left-3 bg-accent-500 dark:bg-accent-600 text-white px-2.5 py-1 rounded-full text-sm font-bold">
+                    {t('product.price.off', { percent: product.mrpDiscount })}
+                  </span>
+                )
               )}
             </Link>
 

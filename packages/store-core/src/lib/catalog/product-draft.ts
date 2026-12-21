@@ -22,6 +22,7 @@ import { isAxisKind } from '@/lib/channel-standard/axes'
 import { extraFieldsSetSql, normalizeExtraFields } from './product-extra-fields'
 import { applyProductFaqsTx, applyProductMediaTx, syncLegacyImagesToMedia } from './product-media'
 import { applyProductAddonsTx } from './product-addons'
+import { parseRibbon } from './ribbon'
 import { liveProductSnapshot, mergeProductDraft, type ProductSnapshot } from './product-draft-merge'
 import { applyDraftFileOpsTx, releaseFileObjects } from '@/lib/vault/files'
 import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
@@ -621,6 +622,16 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     const extra = normalizeExtraFields(fields)
     const extraSet = extraFieldsSetSql(Object.keys(extra), '$2::jsonb')
     if (extraSet) await client.query(`UPDATE products SET ${extraSet} WHERE id = $1`, [productId, JSON.stringify(extra)])
+
+    // The ribbon, when the draft has one (an invalid custom one publishes as automatic).
+    const ribbon = parseRibbon(k => fields[k])?.value
+    if (ribbon)
+      await client.query('UPDATE products SET ribbon_mode = $2, ribbon_text = $3, ribbon_tone = $4 WHERE id = $1', [
+        productId,
+        ribbon.ribbon_mode,
+        ribbon.ribbon_text,
+        ribbon.ribbon_tone,
+      ])
 
     // Channel standard: axis kinds (null = read from the label) and the attributes with no column of their own.
     await client.query(

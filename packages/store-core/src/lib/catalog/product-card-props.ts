@@ -1,6 +1,7 @@
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
 import { rowPrior } from '@/lib/catalog/prior-price-shared'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 export function productCardProps(product: any, gstEnabled: boolean) {
   const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
@@ -28,6 +29,7 @@ export function productCardProps(product: any, gstEnabled: boolean) {
   const mrpDiscount = mrp && mrp > displayPrice ? Math.round(((mrp - displayPrice) / mrp) * 100) : 0
   // Rule 4(13) prior price of the shown price; undefined when the row's query did not select prior_price.
   const priorPrice = rowPrior(product, gstEnabled, displayPrice)
+  const ribbon = ownerRibbon(product)
   return {
     id: product.id,
     name: product.name,
@@ -37,6 +39,8 @@ export function productCardProps(product: any, gstEnabled: boolean) {
     mrp,
     mrpDiscount,
     priorPrice,
+    // The owner's ribbon, set only when they chose one or none; absent keeps the automatic offer label.
+    ...(ribbon !== undefined ? { ribbon } : {}),
     effectiveStock,
     primaryImage: primaryImage || null,
     brandName: product.brands?.name || null,

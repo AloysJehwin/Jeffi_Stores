@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native'
 import { announcesReduction } from '../../lib/prior-price'
 import PriorPriceText from '../product/PriorPriceText'
+import RibbonPill from '../product/RibbonPill'
 import { Button, Card, Gradient, Overline, Pill, Text } from '../../ui'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
@@ -54,7 +55,11 @@ export default function CountdownDealBanner({ section, data }: SectionProps) {
                 <Package size={64} color={t.foregroundMuted} />
               </View>
             )}
-            {product.mrpDiscount > 0 && <Pill label={tr('percentOff', { percent: product.mrpDiscount })} tone="accent" className="absolute left-3 top-3" />}
+            {product.ribbon !== undefined ? (
+              product.ribbon ? <RibbonPill ribbon={product.ribbon} className="absolute left-3 top-3" /> : null
+            ) : (
+              product.mrpDiscount > 0 && <Pill label={tr('percentOff', { percent: product.mrpDiscount })} tone="accent" className="absolute left-3 top-3" />
+            )}
           </Pressable>
 
           <View className="w-full items-center gap-3">

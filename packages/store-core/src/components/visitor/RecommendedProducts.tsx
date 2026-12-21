@@ -4,8 +4,9 @@ import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import ProductCard from '@/components/visitor/ProductCard'
+import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
 
-interface Product {
+interface Product extends RibbonFields {
   is_digital?: boolean
   id: string
   name: string
@@ -85,6 +86,7 @@ export default function RecommendedProducts({ title, limit = 4 }: RecommendedPro
               discountPct={Number(product.discount_pct ?? 0)}
               extraDeliveryDays={Number(product.extra_delivery_days ?? 0)}
               handlingDays={Number((product as any).handling_days ?? 2)}
+              ribbon={ownerRibbon(product)}
             />
           )
         })}

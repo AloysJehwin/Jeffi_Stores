@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react'
 import type { ProductAddon } from '@/lib/catalog/product-addons-shared'
 import Link from 'next/link'
 import ProductImageGallery from '@/components/visitor/ProductImageGallery'
+import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
 import ProductActions from '@/components/business/ProductActions'
 import RequestQuoteButton from '@/components/business/RequestQuoteButton'
 import RazorpayOffers from '@/components/visitor/RazorpayOffers'
@@ -62,7 +63,7 @@ interface Variant {
 }
 
 interface ProductDetailClientProps {
-  product: {
+  product: RibbonFields & {
     id: string
     name: string
     sku: string
@@ -448,6 +449,7 @@ export default function ProductDetailClient({
               businessDiscountPct > 0 ? null : product.discount_pct != null ? Number(product.discount_pct) : null
             }
             ribbonLabel={businessDiscountPct > 0 ? t('businessOffer') : undefined}
+            ribbon={ownerRibbon(product)}
           />
         </div>
 

@@ -34,6 +34,7 @@ import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
 import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
 import { PRODUCT_CARD, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 // The catalog links a product by its slug in the buyer's language.
 const getProductBySlug = cache(async (slug: string) => {
@@ -414,6 +415,7 @@ export default async function ProductDetailPage({
         }
         image={primaryImage?.thumbnail_url || primaryImage?.image_url || null}
         categoryId={product.category_id || null}
+        ribbon={ownerRibbon(product)}
       />
       {/* Breadcrumb */}
       <div className="bg-surface-elevated border-b border-border-default">
@@ -717,6 +719,7 @@ export default async function ProductDetailPage({
                     categoryId={relatedProduct.categories?.id || null}
                     extraDeliveryDays={Number(relatedProduct.extra_delivery_days ?? 0)}
                     handlingDays={Number(relatedProduct.handling_days ?? 2)}
+                    ribbon={ownerRibbon(relatedProduct)}
                   />
                 )
               })}

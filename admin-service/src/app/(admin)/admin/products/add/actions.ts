@@ -13,6 +13,7 @@ import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
 import { cycleLimitsError, normalizeCycleCount } from '@/lib/subscriptions/intervals'
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
+import { RIBBON_TEXT_MAX, parseRibbon } from '@/lib/catalog/ribbon'
 import {
   DRAFT_NAME_PLACEHOLDER,
   gstMsg,
@@ -155,6 +156,8 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   const minCycles = normalizeCycleCount(formData.get('subscription_min_cycles'))
   const cyclesError = cycleLimitsError(totalCycles, minCycles)
   if (cyclesError) errors.push(cyclesError)
+  const ribbon = parseRibbon(k => formData.get(k))
+  if (ribbon?.error) errors.push(t(`productForm.ribbon.errors.${ribbon.error}`, { max: RIBBON_TEXT_MAX }))
   if (errors.length > 0) return { error: errors[0], details: errors }
 
   const gstPercentage = parseFloat(gstRaw)
@@ -294,6 +297,13 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
           isDigital,
         ]
       )
+      if (ribbon)
+        await db.query('UPDATE products SET ribbon_mode = $2, ribbon_text = $3, ribbon_tone = $4 WHERE id = $1', [
+          productId,
+          ribbon.value.ribbon_mode,
+          ribbon.value.ribbon_text,
+          ribbon.value.ribbon_tone,
+        ])
 
       const insertImage = async (img: Record<string, unknown>) =>
         (

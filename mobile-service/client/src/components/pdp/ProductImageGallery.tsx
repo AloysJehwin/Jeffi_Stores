@@ -8,6 +8,8 @@ import { IconButton, Lightbox, Pill } from '../../ui'
 import { useTokens } from '../../theme'
 import type { PdpImage } from '../../api/pdp'
 import { useImageSource } from '../../hooks/useImageSource'
+import RibbonPill from '../product/RibbonPill'
+import type { Ribbon } from '../../lib/ribbon'
 
 // Mirror of controller-service components/visitor/ProductImageGallery.tsx at the mobile breakpoint, plus swipe paging.
 
@@ -40,11 +42,14 @@ export default function ProductImageGallery({
   productName,
   variantImages,
   discountPct,
+  ribbon,
 }: {
   images: PdpImage[]
   productName: string
   variantImages?: PdpImage[]
   discountPct?: number | null
+  /** The owner's ribbon (ownerRibbon): undefined keeps SALE, null shows none. */
+  ribbon?: Ribbon | null
 }) {
   const t = useTokens()
   const tr = useTranslations('mobile.product')
@@ -108,7 +113,11 @@ export default function ProductImageGallery({
             ))}
           </ScrollView>
         ) : null}
-        {discountPct != null && discountPct > 0 ? <Pill label={tr('gallery.sale')} className="absolute right-3 top-3" /> : null}
+        {ribbon !== undefined ? (
+          ribbon ? <RibbonPill ribbon={ribbon} className="absolute right-3 top-3 max-w-[70%]" /> : null
+        ) : discountPct != null && discountPct > 0 ? (
+          <Pill label={tr('gallery.sale')} className="absolute right-3 top-3" />
+        ) : null}
       </View>
 
       {displayImages.length > 1 && thumbW > 0 ? (

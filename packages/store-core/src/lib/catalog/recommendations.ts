@@ -12,6 +12,7 @@ import {
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { publicProducts } from '@/lib/catalog/public-product'
+import type { RibbonFields } from '@/lib/catalog/ribbon'
 
 // ── "Featured For You" recommender ─────────────────────────────────────────
 // Turns a logged-in user's captured browsing/purchase signals into a curated
@@ -20,7 +21,7 @@ import { publicProducts } from '@/lib/catalog/public-product'
 // gracefully so the homepage never breaks (vector → heuristic → best sellers;
 // LLM optional).
 
-export interface RecCard {
+export interface RecCard extends RibbonFields {
   id: string
   is_digital?: boolean | null
   name: string

@@ -5,6 +5,7 @@ import { getFeaturedForUser, getBestSellerCards, type RecCard } from '@/lib/cata
 import { localizedCards } from '@/lib/i18n/content/entities/catalog-read'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { rowPrior } from '@/lib/catalog/prior-price-shared'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,6 +29,7 @@ function toCardProps(p: RecCard, gstEnabled: boolean) {
     mrpDiscount,
     // variant_min_price follows the GST flag; base_price is GST-inclusive
     priorPrice: rowPrior(p, hasVariants && p.variant_min_price != null ? gstEnabled : true, displayPrice),
+    ribbon: ownerRibbon(p),
     effectiveStock,
     primaryImage: primaryImage
       ? { image_url: primaryImage.image_url, thumbnail_url: primaryImage.thumbnail_url }

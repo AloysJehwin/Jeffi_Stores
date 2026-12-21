@@ -342,6 +342,38 @@
       "variantFallback": "Variant",
       "subVariantFallback": "Sub-variant"
     },
+    "ribbon": {
+      "title": "Ribbon",
+      "hint": "The label on this product's photos and cards.",
+      "mode": "Ribbon to show",
+      "modes": {
+        "auto": "Automatic",
+        "custom": "Custom",
+        "none": "None"
+      },
+      "autoHint": "Shows the sale or offer label automatically when this product is discounted.",
+      "noneHint": "No ribbon on this product, even when it is on sale.",
+      "text": "Ribbon text",
+      "textHint": "Up to {max} characters, shown exactly as you type it.",
+      "textPlaceholder": "e.g. Bestseller",
+      "tone": "Colour",
+      "tones": {
+        "sale": "Sale (red–orange)",
+        "accent": "Accent",
+        "primary": "Brand",
+        "dark": "Dark",
+        "success": "Green"
+      },
+      "preview": "Preview",
+      "previewPage": "Product page",
+      "previewCard": "Product card",
+      "errors": {
+        "mode": "Choose Automatic, Custom or None for the ribbon.",
+        "textRequired": "Enter the ribbon text, or choose Automatic or None.",
+        "textTooLong": "Keep the ribbon text to {max} characters.",
+        "tone": "Choose a ribbon colour from the list."
+      }
+    },
     "specs": {
       "physical": "Physical Attributes",
       "grade": "Grade",

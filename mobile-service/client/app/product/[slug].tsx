@@ -49,6 +49,7 @@ import FeaturedForYou from '../../src/components/pdp/FeaturedForYou'
 import { RequestQuoteSheet } from '../../src/components/business/RequestQuoteSheet'
 import { useBusiness } from '../../src/components/account/hooks'
 import { resolveReturnPolicy } from '../../src/lib/return-policy'
+import { ownerRibbon } from '../../src/lib/ribbon'
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 
 // Mirror of controller-service app/(storefront)/products/[slug]/page.tsx + ProductDetailClient at the mobile breakpoint.
@@ -308,6 +309,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
                   productName={product.name}
                   variantImages={variantImages}
                   discountPct={discountPct}
+                  ribbon={ownerRibbon(product)}
                 />
 
                 <View>
