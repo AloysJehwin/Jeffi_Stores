@@ -4529,8 +4529,8 @@
       "returnCharge": "Return standard charge",
       "returnChargeHint": "Flat fee deducted from a return refund (covers reverse pickup). Net refund = returned value − this, floored at 0.",
       "validationLock": "Requires Growth plan — stock validation is disabled for Basic plan.",
-      "maxCartProducts": "Products per cart",
-      "maxCartProductsHint": "Most different products a cart can hold. Blank = no limit."
+      "maxCartProducts": "Maximum products in cart",
+      "maxCartProductsHint": "How many different items one cart can hold. Each variant or sub-variant counts as one, whatever the quantity. Blank = no limit."
     },
     "delivery": {
       "title": "Delivery & Shipping",

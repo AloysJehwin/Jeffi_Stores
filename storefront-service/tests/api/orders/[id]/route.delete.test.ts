@@ -6,7 +6,8 @@ vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn(),
   withTransaction: vi.fn(),
 }))
-vi.mock('@/lib/orders/cart-limit', () => ({
+vi.mock('@/lib/orders/cart-limit', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/orders/cart-limit')>()),
   fitToCart: vi.fn(async (_u: string, l: { product_id: string }[]) => ({ max: null, total: l.length, fit: l.length, skip: new Set<string>(), names: [] as string[] })),
 }))
 vi.mock('@storefront/lib/cart-fit-notice', () => ({ cartFitNotice: vi.fn(async (f: any) => (f?.skip?.size ? `left out: ${f.names.join(', ')}` : null)) }))
@@ -344,7 +345,7 @@ describe('DELETE /api/orders/[id] cart restore', () => {
       .mockResolvedValueOnce(null)
     const line = (product_id: string) => ({ product_id, variant_id: null, sub_variant_id: null, quantity: '1', unit_price: '10', buy_mode: 'unit', buy_unit: null })
     vi.mocked(db.queryMany).mockResolvedValueOnce([line('p1'), line('p2')] as any)
-    vi.mocked(cartLimit.fitToCart).mockResolvedValueOnce({ max: 1, total: 2, fit: 1, skip: new Set(['p2']), names: ['Two'] })
+    vi.mocked(cartLimit.fitToCart).mockResolvedValueOnce({ max: 1, total: 2, fit: 1, skip: new Set(['p2::']), names: ['Two'] })
     vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 1 } as any)
 
     const res = await DELETE(makeDeleteRequest() as any, PARAMS)

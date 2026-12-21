@@ -357,7 +357,7 @@ describe('the products-per-cart limit', () => {
     const res = await POST(makeRequest('POST', 'http://localhost/api/cart', { productId: PRODUCT_ID, quantity: 1 }) as any)
     expect(res.status).toBe(409)
     expect(await res.json()).toEqual({
-      error: 'Your cart can hold 3 different products. Remove one to add another.',
+      error: 'Your cart can hold 3 different items. Remove one to add another.',
       code: 'CART_PRODUCT_LIMIT',
     })
     expect(query).not.toHaveBeenCalled()

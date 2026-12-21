@@ -40,7 +40,7 @@ import {
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { getTranslations } from 'next-intl/server'
 import { withApiErrors } from '@storefront/lib/api-messages'
-import { fitToCart } from '@/lib/orders/cart-limit'
+import { cartItemKey, fitToCart } from '@/lib/orders/cart-limit'
 import { cartFitNotice } from '@storefront/lib/cart-fit-notice'
 
 const OrderPatchSchema = z.object({
@@ -811,7 +811,7 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
     )
     const cartFit = await fitToCart(authUser.userId, orderItems)
     for (const item of orderItems) {
-      if (cartFit.skip.has(item.product_id)) continue
+      if (cartFit.skip.has(cartItemKey(item))) continue
       const existing = await queryOne<{ id: string }>(
         `SELECT id FROM cart_items WHERE user_id = $1 AND product_id = $2 AND variant_id IS NOT DISTINCT FROM $3 AND sub_variant_id IS NOT DISTINCT FROM $4 AND buy_mode = $5`,
         [

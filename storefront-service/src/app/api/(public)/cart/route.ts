@@ -333,7 +333,7 @@ async function post(request: NextRequest) {
       if (err) return NextResponse.json({ error: shopperMessage(err, t), code: 'BELOW_MOQ' }, { status: 400 })
     }
 
-    const full = await cartFullFor(userId, productId)
+    const full = await cartFullFor(userId, { product_id: productId, variant_id: variantId, sub_variant_id: subVariantId })
     if (full) return cartFull(t('errors.cart.productLimit', { max: full }))
     const addonIds = await offeredAddonIds(productId, variantId || null, subVariantId || null, parsedCart.data.addonIds ?? [])
 
@@ -427,7 +427,7 @@ async function patch(request: NextRequest) {
     }
 
     if (typeof savedForLater === 'boolean') {
-      const full = savedForLater ? null : await cartFullFor(userId, cartItem.product_id)
+      const full = savedForLater ? null : await cartFullFor(userId, cartItem)
       if (full) return cartFull(t('errors.cart.productLimit', { max: full }))
       await query(
         'UPDATE cart_items SET saved_for_later = $1, saved_at = CASE WHEN $1 THEN NOW() ELSE NULL END, updated_at = NOW() WHERE id = $2',

@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // ── Module mocks (must be hoisted before imports) ─────────────────────────────
 
-vi.mock('@/lib/orders/cart-limit', () => ({
+vi.mock('@/lib/orders/cart-limit', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/orders/cart-limit')>()),
   fitToCart: vi.fn(async (_u: string, l: { product_id: string }[]) => ({ max: null, total: l.length, fit: l.length, skip: new Set(), names: [] })),
 }))
 vi.mock('@/lib/shared/db', () => ({

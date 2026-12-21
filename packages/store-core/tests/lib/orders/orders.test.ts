@@ -13,7 +13,7 @@ vi.mock('@/lib/shared/auto-tasks', () => tasks)
 const act = vi.hoisted(() => ({ logActivity: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/activity', () => act)
 const fit = vi.hoisted(() => ({ fitToCart: vi.fn(async (_u: string, l: { product_id: string }[]) => ({ max: null as number | null, total: l.length, fit: l.length, skip: new Set<string>(), names: [] as string[] })) }))
-vi.mock('@/lib/orders/cart-limit', () => fit)
+vi.mock('@/lib/orders/cart-limit', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/orders/cart-limit')>()), ...fit }))
 const upi = vi.hoisted(() => ({ upiPaymentOpen: vi.fn(async () => false) }))
 vi.mock('@/lib/payments/upi/intents', () => upi)
 
@@ -91,13 +91,13 @@ describe('cancelOrder direct cancel (unpaid pending)', () => {
       { product_id: 'p1', variant_id: null, quantity: 1, unit_price: '100' },
       { product_id: 'p2', variant_id: null, quantity: 1, unit_price: '50' },
     ])
-    const cartFit = { max: 1, total: 2, fit: 1, skip: new Set(['p2']), names: ['Two'] }
+    const cartFit = { max: 1, total: 2, fit: 1, skip: new Set(['p2::']), names: ['Two'] }
     fit.fitToCart.mockResolvedValueOnce(cartFit)
     const r = await cancelOrder('o1', { reason: 'user_request', restoreToCart: true })
     expect(r).toEqual({ success: true, directCancel: true, restoredToCart: true, cartFit })
     const inserts = vi.mocked(query).mock.calls.filter(c => String(c[0]).includes('INSERT INTO cart_items'))
     expect(inserts).toHaveLength(1)
-    expect(inserts[0][1]).toEqual(['u1', 'p1', null, 1, '100'])
+    expect(inserts[0][1]).toEqual(['u1', 'p1', null, null, 1, '100', 'unit', null])
   })
 
   it('restores items to the cart (merge + insert)', async () => {
@@ -107,14 +107,14 @@ describe('cancelOrder direct cancel (unpaid pending)', () => {
       .mockResolvedValueOnce(null) // no existing for second line
     vi.mocked(queryMany).mockResolvedValueOnce([
       { product_id: 'p1', variant_id: 'v1', quantity: 2, unit_price: '100' },
-      { product_id: 'p2', variant_id: null, quantity: 1, unit_price: '50' },
+      { product_id: 'p2', variant_id: 'v2', sub_variant_id: 's2', quantity: 1, unit_price: '50', buy_mode: 'pack', buy_unit: 'box' },
     ])
     const r = await cancelOrder('o1', { reason: 'user_request', restoreToCart: true })
     expect(r).toEqual({ success: true, directCancel: true, restoredToCart: true })
     const merge = vi.mocked(query).mock.calls.find(c => String(c[0]).includes('UPDATE cart_items SET quantity'))
     expect(merge![1]).toEqual([2, 'cart-1'])
     const ins = vi.mocked(query).mock.calls.find(c => String(c[0]).includes('INSERT INTO cart_items'))
-    expect(ins![1]).toEqual(['u1', 'p2', null, 1, '50'])
+    expect(ins![1]).toEqual(['u1', 'p2', 'v2', 's2', 1, '50', 'pack', 'box'])
   })
 
   it('does not restore for a direct order even when asked', async () => {

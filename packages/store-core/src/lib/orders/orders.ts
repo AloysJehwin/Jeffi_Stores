@@ -4,7 +4,7 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
 import { upiPaymentOpen } from '@/lib/payments/upi/intents'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
-import { fitToCart, type CartFit } from '@/lib/orders/cart-limit'
+import { cartItemKey, fitToCart, type CartFit } from '@/lib/orders/cart-limit'
 
 export const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 
@@ -69,7 +69,7 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
     const restoreToCart = opts.restoreToCart === true && order.order_type !== 'direct'
 
     const orderItems = await queryMany<any>(
-      `SELECT oi.product_id, oi.variant_id, oi.quantity, oi.unit_price FROM order_items oi
+      `SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.quantity, oi.unit_price, oi.buy_mode, oi.buy_unit FROM order_items oi
          JOIN products p ON p.id = oi.product_id
         WHERE oi.order_id = $1 AND COALESCE(p.is_digital, FALSE) = FALSE`,
       [orderId]
@@ -79,10 +79,11 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
     if (restoreToCart) {
       cartFit = await fitToCart(order.user_id, orderItems)
       for (const item of orderItems) {
-        if (cartFit.skip.has(item.product_id)) continue
+        if (cartFit.skip.has(cartItemKey(item))) continue
         const existingCartItem = await queryOne<any>(
-          'SELECT * FROM cart_items WHERE user_id = $1 AND product_id = $2 AND variant_id IS NOT DISTINCT FROM $3',
-          [order.user_id, item.product_id, item.variant_id || null]
+          `SELECT * FROM cart_items WHERE user_id = $1 AND product_id = $2 AND variant_id IS NOT DISTINCT FROM $3
+              AND sub_variant_id IS NOT DISTINCT FROM $4 AND buy_mode = $5`,
+          [order.user_id, item.product_id, item.variant_id || null, item.sub_variant_id || null, item.buy_mode || 'unit']
         )
         if (existingCartItem) {
           await query('UPDATE cart_items SET quantity = cart_items.quantity + $1, updated_at = NOW() WHERE id = $2', [
@@ -91,8 +92,18 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
           ])
         } else {
           await query(
-            'INSERT INTO cart_items (user_id, product_id, variant_id, quantity, price_at_addition) VALUES ($1, $2, $3, $4, $5)',
-            [order.user_id, item.product_id, item.variant_id || null, item.quantity, item.unit_price]
+            `INSERT INTO cart_items (user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, buy_unit)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+            [
+              order.user_id,
+              item.product_id,
+              item.variant_id || null,
+              item.sub_variant_id || null,
+              item.quantity,
+              item.unit_price,
+              item.buy_mode || 'unit',
+              item.buy_unit || null,
+            ]
           )
         }
       }

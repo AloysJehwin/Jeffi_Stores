@@ -155,7 +155,7 @@ const EDITABLE_SET = new Set(EDITABLE_KEYS)
 /** Keys whose change can start "orders go straight to processing with stock checks" (lib/orders/placement.ts). */
 const STOCK_SYNC_KEYS = new Set(['order_default_status', 'feature_inventory_validation_enabled'])
 
-// Different products per cart: a whole number of 1 or more, or blank for no limit.
+// Different items per cart: a whole number of 1 or more, or blank for no limit.
 function badCartLimit(updates: Array<{ key: string; value: unknown }>): boolean {
   return updates.some(u => u.key === 'max_cart_products' && !/^([1-9]\d{0,3})?$/.test(String(u.value ?? '')))
 }
