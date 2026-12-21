@@ -3,7 +3,9 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
 import { IN_DLT_REGION, indiaDltError, isIndiaDltConfig } from '@/lib/messaging/dlt-sender'
 import { getSmsDltConfig } from '@/lib/providers/sms-dlt'
-import { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, type MessagingChannel, type SenderAudience } from '@/lib/messaging/audiences'
+import { AUDIENCE_CHANNELS, AUDIENCE_LABEL, CHANNEL_LABEL, FALLBACK_AUDIENCE, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, type MessagingChannel, type SenderAudience } from '@/lib/messaging/audiences'
+import { crossingWith, isDedicated, numberDigits, type NumberHolder, type RoleHolder } from '@/lib/messaging/number-roles'
+import { mergeVoiceSettings } from '@/lib/providers/voice-settings'
 
 export { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, type MessagingChannel, type SenderAudience }
 
@@ -11,8 +13,9 @@ export { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, 
 // one row per (tenant, channel, audience). Twilio and AWS senders use the platform's accounts; only a Meta number
 // the store connected itself holds a token. Audiences:
 // customer (shoppers), admin (store staff: the admin agent, staff OTP), ecom (flagship only: store owners on the
-// ecom portal), inbox (the store's own Conversations > WhatsApp number, its chats only). A missing audience falls back
-// to the customer row (inbox never does); the platform tenant with no row sends from
+// ecom portal), inbox (the store's own Conversations > WhatsApp number, its chats only), api (flagship only: the
+// WhatsApp API service and SMS service) and team (flagship only: Team WhatsApp). A missing audience falls back to
+// FALLBACK_AUDIENCE's row (inbox and team never borrow); the platform tenant with no row sends from
 // the platform env. The config blob is AES-GCM encrypted (token-cipher, SOCIAL_TOKEN_ENC_KEY); `meta` keeps
 // masked hints for the UI. messaging-service reads the same rows (src/providers/senders.ts).
 
@@ -57,8 +60,6 @@ const isChannel = (v: unknown): v is MessagingChannel => v === 'sms' || v === 'w
 const isProvider = (v: unknown): v is SenderProvider => v === 'twilio' || v === 'aws' || v === 'meta'
 const last4 = (v: string) => (v.length > 4 ? `…${v.slice(-4)}` : '…')
 const digits = (v: string) => v.replace(/\D/g, '')
-
-
 
 /** Non-secret hints for the UI: secrets become `has_<key>`, ids keep their last 4, the rest passes through. */
 export function maskSenderConfig(config: Record<string, string>): Record<string, unknown> {
@@ -126,7 +127,7 @@ function decrypt(channel: MessagingChannel, row: Row): TenantSender | null {
   }
 }
 
-/** The tenant's active sender for a channel and audience, decrypted: the audience's own row, else the customer row (not for inbox).
+/** The tenant's active sender for a channel and audience, decrypted: the audience's own row, else FALLBACK_AUDIENCE's.
  *  null when neither exists (the platform then sends from its env) or the table is missing. Throws when a row
  *  exists but can't be decrypted (SOCIAL_TOKEN_ENC_KEY): never silently send a store's messages from another number. */
 export async function getTenantSender(
@@ -145,7 +146,7 @@ export async function getTenantSender(
       `SELECT audience, provider, sender, config_enc, meta FROM tenant_messaging_senders
         WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3, $4) AND status='active'
         ORDER BY (audience=$3) DESC LIMIT 1`,
-      [tenantId, channel, audience, audience === 'inbox' ? 'inbox' : 'customer']
+      [tenantId, channel, audience, FALLBACK_AUDIENCE[audience]]
     )).rows[0]
   } catch (e) {
     console.error('[tenant-senders] sender lookup failed', (e as Error)?.message ?? e)
@@ -277,12 +278,10 @@ export async function saveTenantSender(i: {
   }
   validate(i.channel, i.provider, sender, config)
   const dltHeader = i.provider === 'aws' && isIndiaDltConfig(config) // a header is shared across stores, not a number
-  const taken = dltHeader ? { rows: [] as { tenant_id: string; audience: string }[] } : await controlPlanePool().query<{ tenant_id: string; audience: string }>(
-    `SELECT tenant_id::text, audience FROM tenant_messaging_senders
-      WHERE regexp_replace(sender, '\\D', '', 'g') = $1 AND channel=$2 AND NOT (tenant_id=$3::uuid AND audience=$4) LIMIT 1`,
-    [digits(sender), i.channel, i.tenantId, audience]
-  ).catch(() => ({ rows: [] as { tenant_id: string; audience: string }[] }))
-  if (taken.rows[0]) throw new Error('this number is already assigned to another store or audience: one number serves one audience')
+  if (!dltHeader) {
+    const clash = crossingWith({ tenantId: i.tenantId, holder: audience, channel: i.channel }, await numberHolders(sender, i.tenantId, audience))
+    if (clash) throw new NumberCrossingError(audience, i.channel, clash)
+  }
   const meta = { ...maskSenderConfig(config), ...(i.platformAccount ? { platform_account: true } : {}), ...(i.extraMeta ?? {}) }
   const r = await controlPlanePool().query<{ created_by: string | null; created_at: string; updated_at: string }>(
     `INSERT INTO tenant_messaging_senders (id, tenant_id, channel, audience, provider, sender, config_enc, meta, status, created_by)
@@ -301,6 +300,55 @@ export async function saveTenantSender(i: {
     createdAt: new Date(row?.created_at ?? Date.now()).toISOString(),
     updatedAt: new Date(row?.updated_at ?? Date.now()).toISOString(),
   }
+}
+
+const HOLDER_LABEL: Record<RoleHolder, string> = { ...AUDIENCE_LABEL, caller: 'AI caller ID' }
+
+/** A binding the separation rule forbids (number-roles.ts): the route answers 409 with this message. */
+export class NumberCrossingError extends Error {
+  readonly code = 'number_crossing'
+  constructor(readonly audience: SenderAudience, readonly channel: MessagingChannel, readonly clash: NumberHolder) {
+    const where = clash.source === 'env' ? 'the platform default' : clash.source === 'setting' ? 'Providers → Integrations' : clash.tenantId && clash.tenantId !== PLATFORM_TENANT_ID ? 'another store' : 'Providers → Numbers'
+    const other = `${HOLDER_LABEL[clash.holder]}${clash.channel === 'voice' ? '' : ` ${CHANNEL_LABEL[clash.channel]}`}`
+    super(
+      isDedicated(audience) || isDedicated(clash.holder)
+        ? `This number is already the ${other} number (${where}). The WhatsApp API service and SMS service number serves nothing else: pick another number.`
+        : `This number is already the ${other} number (${where}): one number serves one audience.`
+    )
+    this.name = 'NumberCrossingError'
+  }
+}
+
+/** Everyone who already has this number: sender rows of any store and channel, the platform env default while the
+ *  flagship has no customer row for it, and (for a dedicated role) the AI caller's ID. */
+async function numberHolders(sender: string, tenantId: string, audience: SenderAudience): Promise<NumberHolder[]> {
+  const d = numberDigits(sender)
+  if (d.length < 6) return []
+  const pool = controlPlanePool()
+  const rows = await pool.query<{ tenant_id: string; audience: string; channel: string }>(
+    `SELECT tenant_id::text, audience, channel FROM tenant_messaging_senders
+      WHERE regexp_replace(sender, '\\D', '', 'g') = $1 AND NOT (tenant_id=$2::uuid AND audience=$3)`,
+    [d, tenantId, audience]
+  ).catch(() => ({ rows: [] as { tenant_id: string; audience: string; channel: string }[] }))
+  const out: NumberHolder[] = rows.rows.flatMap(r => (isSenderAudience(r.audience) && isChannel(r.channel) ? [{ tenantId: r.tenant_id, holder: r.audience, channel: r.channel, source: 'row' as const }] : []))
+  // The env numbers are Twilio's (twilio-provider.ts); they serve the flagship's shoppers while it has no customer row.
+  const env: [MessagingChannel, string][] = [['whatsapp', process.env.TWILIO_WHATSAPP_FROM || '+18722179910'], ['sms', process.env.TWILIO_FROM_NUMBER || '+18722179910']]
+  const envHits = env.filter(([, n]) => numberDigits(n) === d).map(([ch]) => ch)
+  if (envHits.length) {
+    const own = await pool.query<{ channel: string }>(
+      `SELECT channel FROM tenant_messaging_senders WHERE tenant_id=$1::uuid AND audience='customer' AND status='active'`,
+      [PLATFORM_TENANT_ID]
+    ).catch(() => ({ rows: [] as { channel: string }[] }))
+    for (const ch of envHits) if (!own.rows.some(r => r.channel === ch)) out.push({ tenantId: PLATFORM_TENANT_ID, holder: 'customer', channel: ch, source: 'env' })
+  }
+  if (isDedicated(audience)) {
+    const v = await pool.query<{ value: unknown }>(
+      `SELECT value FROM platform_provider_settings WHERE tenant_id IS NULL AND key = 'voice_config' LIMIT 1`
+    ).catch(() => ({ rows: [] as { value: unknown }[] }))
+    const s = mergeVoiceSettings(v.rows[0]?.value)
+    if ([s.exotel.callerId, s.twilioTest.from].some(n => n && numberDigits(n) === d)) out.push({ tenantId: null, holder: 'caller', channel: 'voice', source: 'setting' })
+  }
+  return out
 }
 
 /** Merge fields into a sender's `meta` (non-secret: WhatsApp registration state and the like). */

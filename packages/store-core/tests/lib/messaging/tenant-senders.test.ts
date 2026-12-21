@@ -43,8 +43,8 @@ describe('tenant-senders', () => {
   })
 
   it('refuses a number already serving another store or audience', async () => {
-    query.mockResolvedValueOnce({ rows: [{ tenant_id: 'other', audience: 'customer' }] })
-    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', audience: 'admin', provider: 'twilio', sender: '+911234567890', config: {} })).rejects.toThrow(/already assigned/)
+    query.mockResolvedValueOnce({ rows: [{ tenant_id: 'other', audience: 'customer', channel: 'whatsapp' }] })
+    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', audience: 'admin', provider: 'twilio', sender: '+911234567890', config: {} })).rejects.toThrow(/one number serves one audience/)
   })
 
   it('keeps the ecom audience to the flagship', async () => {

@@ -182,13 +182,14 @@ ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_channel_check
     CHECK (channel IN ('sms','whatsapp'));
 -- inbox: the store's own WhatsApp linked in Conversations > WhatsApp (Meta), used only by its chats.
+-- api: the platform's WhatsApp API / SMS service number; team: Team WhatsApp (platform only, never shared).
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_audience_check
-    CHECK (audience IN ('customer','admin','ecom','inbox'));
+    CHECK (audience IN ('customer','admin','ecom','inbox','api','team'));
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_inbox_check
     CHECK (audience <> 'inbox' OR (channel = 'whatsapp' AND provider = 'meta'));
--- Staff are reached on WhatsApp only: no admin-facing SMS sender.
+-- Staff and Team WhatsApp are WhatsApp only: no SMS sender for them.
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_audience_channel_check
-    CHECK (audience <> 'admin' OR channel = 'whatsapp');
+    CHECK (audience NOT IN ('admin','team') OR channel = 'whatsapp');
 -- meta: a WhatsApp number the store connected itself (Settings > WhatsApp, Meta Cloud API direct).
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_provider_check
     CHECK (provider IN ('twilio','aws','meta'));

@@ -446,8 +446,8 @@ export async function assertChannelOn(tenantId: string, channel: string, space: 
 // The tenant's own number for the audience, else its customer number. A platform send for a store (its staff's
 // verification code) tries that store's numbers first; a store row that can't be read falls through to the
 // platform's, so staff still get their code. A workspace sending through the API (ecom dashboard Play, Bulk
-// messages, /v1) with no number of its own goes out from the ecom portal's number, not from the flagship store's
-// shopper number in the env.
+// messages, /v1) with no number of its own goes out from the API service's number; until one is bound, from the ecom
+// portal's (Providers > Numbers flags that crossing), never from the flagship store's shopper number in the env.
 async function outboundSender(ctx: Ctx, channel: 'sms' | 'whatsapp', audience: SenderAudience) {
   // A chat on the store's own WhatsApp answers from that number or not at all, never from the platform's.
   if (audience === 'inbox') {
@@ -464,7 +464,7 @@ async function outboundSender(ctx: Ctx, channel: 'sms' | 'whatsapp', audience: S
   }
   const own = await tenantSender(ctx.tenantId, channel, audience)
   if (own || ctx.space !== 'api' || ctx.tenantId === tpl.PLATFORM_TENANT_ID) return own
-  return tenantSender(tpl.PLATFORM_TENANT_ID, channel, 'ecom')
+  return (await tenantSender(tpl.PLATFORM_TENANT_ID, channel, 'api')) ?? tenantSender(tpl.PLATFORM_TENANT_ID, channel, 'ecom')
 }
 
 // A retry checks the switches again and looks the sender up afresh: credentials are never stored with the job.

@@ -216,7 +216,7 @@ Grouped like the admin panel (`AdminSidebarNav` draws the groups; collapsed capt
 | (top) | Overview |
 | Stores | Stores, Approvals, Store status, Support, Google Ads accounts |
 | Billing & pricing | Billing, Pricing, Domains |
-| Workflows & messaging | Outreach (becomes Workflows at `/workflows` when that branch merges), Templates, Numbers |
+| Workflows | Outreach (becomes Workflows at `/workflows` when that branch merges), Templates (Numbers moved to Providers → Numbers on 2026-12-21) |
 | Providers | Providers, Central providers, Platform apps |
 | Infrastructure | Instances, Clouds & nodes |
 | Team & access | Team & access, Audit |

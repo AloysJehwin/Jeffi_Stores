@@ -189,6 +189,7 @@ const PAGE_AREAS: Array<[string, ControllerArea]> = [
   ['/domains', 'pricing'],
   ['/numbers', 'numbers'],
   ['/templates', 'templates'],
+  ['/providers/numbers', 'numbers'],
   ['/providers', 'providers'],
   ['/platform-apps', 'providers'],
   ['/workflows', 'outreach'],

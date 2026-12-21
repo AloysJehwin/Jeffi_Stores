@@ -7,14 +7,25 @@ import { Card } from '@/components/admin/kit/layout'
 import { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, type SenderAudience } from '@/lib/messaging/audiences'
 import type { TenantSenderMeta } from '@/lib/messaging/tenant-senders'
 
-// The ecom portal's numbers (store owners on the portal). Jeffi Stores' own customer- and admin-facing numbers are on
-// its store page (Stores > Jeffi Stores > Numbers), like any store's. Empty ecom = the customer-facing number.
+// The platform's own numbers: the ecom portal's (store owners), the WhatsApp API and SMS service's (dedicated: nothing
+// else may use it) and Team WhatsApp (hand-off chats). Jeffi Stores' customer- and admin-facing numbers are on its store
+// page (Stores > Jeffi Stores > Numbers), like any store's. Empty ecom = the customer number; empty API service = the
+// ecom number (flagged as a crossing above); empty Team WhatsApp = no team chats. A save that crosses roles is refused.
 
 type Channel = 'sms' | 'whatsapp'
 
 // i18n-keys: controller.console.numbers.blurbs.*
 // i18n-keys: controller.console.numbers.audiences.*
-const GROUPS: { audience: SenderAudience; blurb: string }[] = [{ audience: 'ecom', blurb: 'numbers.blurbs.ecom' }]
+// i18n-keys: controller.console.numbers.badge.*
+// i18n-keys: controller.console.numbers.emptyApi
+// i18n-keys: controller.console.numbers.emptyTeam
+const GROUPS: { audience: SenderAudience; blurb: string }[] = [
+  { audience: 'ecom', blurb: 'numbers.blurbs.ecom' },
+  { audience: 'api', blurb: 'numbers.blurbs.api' },
+  { audience: 'team', blurb: 'numbers.blurbs.team' },
+]
+const EMPTY_KEY: Partial<Record<SenderAudience, string>> = { customer: 'numbers.emptyCustomer', api: 'numbers.emptyApi', team: 'numbers.emptyTeam' }
+const FALLBACK_BADGE: Partial<Record<SenderAudience, string>> = { customer: 'numbers.badge.platformDefault', api: 'numbers.badge.usesEcom', team: 'numbers.badge.noNumber' }
 
 export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }: { senders: TenantSenderMeta[]; storeName: string; dltHeaders?: string[] }) {
   const t = useTranslations('controller.console')
@@ -29,8 +40,8 @@ export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }:
         })}
       </p>
       {GROUPS.map(g => (
+        <div key={g.audience} id={g.audience} className="scroll-mt-20">
         <Card
-          key={g.audience}
           title={audienceName(g.audience)}
           hint={t(g.blurb)}
           action={
@@ -49,22 +60,19 @@ export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }:
                 channel={ch}
                 audience={g.audience}
                 initial={find(ch, g.audience)}
-                empty={
-                  g.audience === 'customer'
-                    ? t('numbers.emptyCustomer', { channel: CHANNEL_LABEL[ch] })
-                    : t('numbers.emptyOther', { channel: CHANNEL_LABEL[ch] })
-                }
+                empty={t(EMPTY_KEY[g.audience] ?? 'numbers.emptyOther', { channel: CHANNEL_LABEL[ch] })}
                 badge={sender =>
                   sender?.status === 'pending'
                     ? { tone: 'amber', label: t('numbers.badge.waiting') }
                     : sender
                       ? { tone: 'green', label: t('numbers.badge.own') }
-                      : { tone: 'muted', label: g.audience === 'customer' ? t('numbers.badge.platformDefault') : t('numbers.badge.usesCustomer') }
+                      : { tone: g.audience === 'team' ? 'amber' : 'muted', label: t(FALLBACK_BADGE[g.audience] ?? 'numbers.badge.usesCustomer') }
                 }
               />
             ))}
           </div>
         </Card>
+        </div>
       ))}
       <p className="text-xs text-foreground-muted">{t('numbers.keysNote')}</p>
     </div>

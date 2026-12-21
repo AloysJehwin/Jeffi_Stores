@@ -40,7 +40,7 @@ const GROUP_SHORT: Record<string, string> = {
   // The controller's groups (controller-service/src/lib/controller-nav.ts).
   Stores: 'Str',
   'Billing & pricing': 'Bill',
-  'Workflows & messaging': 'Flow',
+  Workflows: 'Flow',
   Providers: 'Prov',
   Infrastructure: 'Infra',
   'Team & access': 'Team',

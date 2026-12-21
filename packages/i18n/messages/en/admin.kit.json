@@ -943,7 +943,8 @@
       "notSet": "Not set",
       "managed": "Managed by the platform",
       "notSetKeep": "Not set: stores keep their earlier choice",
-      "resetAria": "Reset {channel} to the platform default"
+      "resetAria": "Reset {channel} to the platform default",
+      "numbers": "Numbers"
     },
     "page": {
       "unreachable": "Could not reach the server",

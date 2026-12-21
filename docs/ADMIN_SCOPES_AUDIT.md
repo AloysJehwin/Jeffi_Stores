@@ -285,7 +285,7 @@ otherwise. Headings are the scope groups in `ADMIN_SCOPES`, not the sidebar sect
 ## Moved to the controller, and doubtful items decided by the founder (2026-12-01)
 
 - Moved: the setup guide's Platform apps → `/controller/platform-apps` (area `providers`).
-- Already in the controller, admin side read-only or dead: messaging numbers (`/controller/numbers`), standard templates (`/controller/templates`), provider and stock-key changes (`/controller/providers`), the ecom pages.
+- Already in the controller, admin side read-only or dead: messaging numbers (`/controller/providers/numbers`), standard templates (`/controller/templates`), provider and stock-key changes (`/controller/providers`), the ecom pages.
 - Now controller-only: provider credential checks and tests, stock image keys (the flagship's Providers tab shows the secrets list read-only); `/v1/platform/*` on the public API answers 410 and is out of the API docs.
 - Kept for the flagship owner as before: Drive manages every folder, CLI/API tokens last at most 24h.
 - Kept with the flagship owner for now: the per-family platform OAuth app (`integrations/oauth-app/[family]`); a controller page for it is a follow-up.

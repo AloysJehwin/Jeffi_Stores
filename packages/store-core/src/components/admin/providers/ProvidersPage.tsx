@@ -125,7 +125,7 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
             </p>
           )}
           {readOnly && <AiEnrichmentCard />}
-          <ChannelProviders data={data} flagship={flagship} canWrite={canWrite} onSaved={reload} />
+          <ChannelProviders data={data} flagship={flagship} canWrite={canWrite} onSaved={reload} numbersHref={variant === 'platform' ? '/providers/numbers' : undefined} />
           <AiRouting data={data} canWrite={canWrite} onSaved={reload} />
           {/* Secret status and tests: the controller only. */}
           {flagship && !store && !readOnly && (data.voice || data.secrets) && (

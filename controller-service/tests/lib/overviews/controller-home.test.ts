@@ -90,7 +90,7 @@ describe('needs attention', () => {
   it('links DLT senders to the store numbers tab, or the flagship numbers page', () => {
     const k = HOME_ATTENTION_KINDS.dlt_unverified
     expect(k.href({ id: 't1' })).toBe('/tenants/t1?tab=numbers')
-    expect(k.href({ id: PLATFORM_TENANT_ID })).toBe('/numbers')
+    expect(k.href({ id: PLATFORM_TENANT_ID })).toBe('/providers/numbers')
     expect(k.href(null)).toBe('/tenants?tab=list')
     expect(k.title(2)).toBe('2 SMS senders waiting for DLT verification')
     expect(HOME_ATTENTION_KINDS.billing_halted.href({ id: 't2' })).toBe('/billing/t2')
@@ -118,7 +118,7 @@ describe('needs attention', () => {
     expect(calls).toHaveLength(2)
     expect(items).toEqual([
       { key: 'failed_payment', severity: 'critical', title: '2 stores with a failed subscription payment (halted)', sub: 'Halo, Mint', href: '/billing?tab=list', count: 2, names: 'Halo, Mint' },
-      { key: 'dlt_unverified', severity: 'warning', title: '1 SMS sender waiting for DLT verification', sub: 'The flagship', href: '/numbers', count: 1, names: 'The flagship' },
+      { key: 'dlt_unverified', severity: 'warning', title: '1 SMS sender waiting for DLT verification', sub: 'The flagship', href: '/providers/numbers', count: 1, names: 'The flagship' },
     ])
   })
 })

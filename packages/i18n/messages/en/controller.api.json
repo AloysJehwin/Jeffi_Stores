@@ -83,5 +83,20 @@
   "yourStoreIsNotLiveYet": "Your store is not live yet.",
   "tenantidRequired": "tenantId required",
   "isNotEnabledForThisWorkspace": "{service} is not enabled for this workspace",
-  "noActiveAdminAccountForThisCertificate": "No active admin account for this certificate. Ask your store owner."
+  "noActiveAdminAccountForThisCertificate": "No active admin account for this certificate. Ask your store owner.",
+  "memberNotFound": "That team member was not found.",
+  "teamWaNoNumber": "No Team WhatsApp number is bound. Bind one in Providers → Numbers.",
+  "teamWaNoConsent": "They have not agreed to WhatsApp messages yet. Wait until they write to you.",
+  "teamWaOptedOut": "They opted out of WhatsApp messages.",
+  "teamWaSuppressed": "This number is on the do-not-contact list.",
+  "teamWaWindowClosed": "Files can be sent only within 24 hours of their last message.",
+  "teamWaFileTooLarge": "The file is too large. Send up to 9 MB.",
+  "teamWaUnsupportedFile": "WhatsApp does not accept this type of file.",
+  "teamWaMediaNotFound": "This message has no file.",
+  "teamWaMediaUnavailable": "The file could not be fetched. Try again later.",
+  "teamWaSystemOptedOut": "They asked to stop messages and were opted out.",
+  "teamWaSystemHandoff": "Handed to the team by a workflow: {reason}",
+  "teamWaSystemHandoffTo": "Handed to {to} by a workflow: {reason}",
+  "teamWaSystemTakeover": "{name} took over from the workflow",
+  "teamWaSystemHandback": "{name} handed back to the workflow"
 }

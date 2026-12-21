@@ -90,7 +90,7 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
   const extra = await brandFields(i.channel)
   const locale = i.channel === 'email'
     ? i.locale
-    : await recipientLocale({ override: i.locale, userId: i.recipientId, phone: i.to, audience: i.audience === 'inbox' ? 'customer' : i.audience, platform: i.asPlatform && i.audience !== 'admin' })
+    : await recipientLocale({ override: i.locale, userId: i.recipientId, phone: i.to, audience: i.audience === 'admin' || i.audience === 'ecom' ? i.audience : 'customer', platform: i.asPlatform && i.audience !== 'admin' })
   const localized = i.channel !== 'email' && i.localize && locale && locale !== 'en'
     ? i.localize(await getTranslator(locale, 'messaging'), createFormatters(locale))
     : undefined
