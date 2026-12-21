@@ -7,7 +7,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { CardsLoading } from './loading-parts'
-import OlderHistory from '@/components/chat/OlderHistory'
+import { OlderHistory } from '@/components/chat/OlderHistory'
 import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 

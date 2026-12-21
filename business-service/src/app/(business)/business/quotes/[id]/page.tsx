@@ -14,7 +14,7 @@ import { documentHostForHost, type DocumentApp } from '@/lib/tenancy/forms-host'
 import { fmtQty } from '@/lib/shared/number-display'
 import { QuoteDetailSkeleton } from '../QuotesSkeletons'
 import TranslatableText from '@/components/shared/TranslatableText'
-import OlderHistory from '@/components/chat/OlderHistory'
+import { OlderHistory } from '@/components/chat/OlderHistory'
 import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 

@@ -340,9 +340,9 @@ describe('chats', () => {
 describe('messages', () => {
   it('GET pages in the agent language', async () => {
     vi.mocked(currentBrandNameAsync).mockResolvedValue('Jeffi')
-    vi.mocked(listChatMessages).mockResolvedValue({ messages: [], hasMore: true })
+    vi.mocked(listChatMessages).mockResolvedValue({ messages: [], hasMore: true, nextCursor: MID })
     const res = await messages.GET(req('GET', `/chats/${SID}/messages?before=${MID}&limit=20`), PARAMS)
-    expect(await res.json()).toEqual({ messages: [], hasMore: true, lang: 'en', autoTranslate: true })
+    expect(await res.json()).toEqual({ messages: [], hasMore: true, nextCursor: MID, lang: 'en', autoTranslate: true })
     expect(listChatMessages).toHaveBeenCalledWith(SID, { before: MID, limit: 20, lang: 'en', brand: 'Jeffi' })
   })
 
