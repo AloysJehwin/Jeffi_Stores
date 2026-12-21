@@ -58,8 +58,7 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
   const [type, setType] = useState<IssueType>('task')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [assigneeId, setAssigneeId] = useState('')
-  const [assigneePicked, setAssigneePicked] = useState(false)
+  const [assigneePick, setAssigneePick] = useState<string | null>(null)
   const [priority, setPriority] = useState<Priority>('medium')
   const [dueDate, setDueDate] = useState('')
   const [record, setRecord] = useState<CreateRecord | null>(null)
@@ -72,8 +71,7 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
     setType(prefill?.type ?? 'task')
     setTitle(prefill?.title ?? '')
     setDescription(prefill?.description ?? '')
-    setAssigneeId(prefill?.assigneeId ?? '')
-    setAssigneePicked(!!prefill?.assigneeId)
+    setAssigneePick(prefill?.assigneeId || null)
     setPriority(prefill?.priority ?? 'medium')
     setDueDate('')
     setRecord(prefill?.record && linkable(prefill.record.kind) ? prefill.record : null)
@@ -103,16 +101,10 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
     setProjectId((projects.find(p => p.isDefault) ?? projects[0]).id)
   }, [open, projectId, projects])
 
-  // Until the admin picks someone, the project's default assignee.
-  useEffect(() => {
-    if (!open || assigneePicked || !projects) return
-    setAssigneeId(projects.find(p => p.id === projectId)?.defaultAssigneeId ?? '')
-  }, [open, assigneePicked, projects, projectId])
-
-  const pickAssignee = (id: string) => {
-    setAssigneeId(id)
-    setAssigneePicked(true)
-  }
+  // The admin's pick ('' is Unassigned), else the project's default assignee. Derived, so a pick made while the
+  // project list arrives is never overwritten.
+  const assigneeId = assigneePick ?? projects?.find(p => p.id === projectId)?.defaultAssigneeId ?? ''
+  const pickAssignee = (id: string) => setAssigneePick(id)
 
   const submit = async () => {
     if (!title.trim()) return setError(t('create.titleRequired'))
