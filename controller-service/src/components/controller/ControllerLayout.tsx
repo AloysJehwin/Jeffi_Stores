@@ -13,7 +13,7 @@ import { githubNotice } from '@controller/lib/team-access/github-notice'
 import { CONTROLLER_NAV, managedAdsReady } from '@controller/lib/controller-nav'
 import { buildControllerSearchIndex } from '@controller/lib/search/registry'
 import { controllerLogoutAction } from './logout-action'
-import { localizeSearchEntries } from './nav-text'
+import { localizeSearchEntries } from '@controller/lib/nav-text'
 
 export const metadata = { title: 'Jeffi Controller', robots: 'noindex, nofollow' }
 

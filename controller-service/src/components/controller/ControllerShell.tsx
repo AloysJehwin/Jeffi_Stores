@@ -15,7 +15,7 @@ import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
 import { SETTINGS_LINK, type ControllerNavLink } from '@controller/lib/controller-nav'
 import ControllerSessionWatch from './ControllerSessionWatch'
 import ControllerSearch from './search/ControllerSearch'
-import { localizeLinks } from './nav-text'
+import { localizeLinks } from '@controller/lib/nav-text'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
 
 const COOKIE_NAME = 'controller_sidebar_collapsed'
