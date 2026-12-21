@@ -25,6 +25,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: async () => 't
 vi.mock('@/lib/messaging/tenant-senders', () => ({ getTenantSender: (...a: unknown[]) => h.sender(...a), PLATFORM_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@/lib/whatsapp/interactive', () => ({ cloudInteractive: (...a: unknown[]) => h.interactive(...a) }))
 vi.mock('@/lib/messaging/meta-graph', () => ({ sendCloudMessage: (...a: unknown[]) => h.cloud(...a) }))
+vi.mock('@controller/lib/team-whatsapp/timeline', () => import('../team-timeline-stub'))
 
 import { mimeFor, numbered, sendWaButtons, sendWaMedia } from '@controller/lib/outreach/workflows/nodes/wa-send'
 

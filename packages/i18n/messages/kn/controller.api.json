@@ -83,5 +83,20 @@
   "yourStoreIsNotLiveYet": "ನಿಮ್ಮ ಅಂಗಡಿ ಇನ್ನೂ ಲೈವ್ ಆಗಿಲ್ಲ.",
   "tenantidRequired": "tenantId ಅಗತ್ಯವಿದೆ",
   "isNotEnabledForThisWorkspace": "{service} ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗೆ ಸಕ್ರಿಯಗೊಳಿಸಿಲ್ಲ",
-  "noActiveAdminAccountForThisCertificate": "ಈ ಪ್ರಮಾಣಪತ್ರಕ್ಕೆ ಸಕ್ರಿಯ ಅಡ್ಮಿನ್ ಖಾತೆ ಇಲ್ಲ. ನಿಮ್ಮ ಅಂಗಡಿ ಮಾಲೀಕರನ್ನು ಕೇಳಿ."
+  "noActiveAdminAccountForThisCertificate": "ಈ ಪ್ರಮಾಣಪತ್ರಕ್ಕೆ ಸಕ್ರಿಯ ಅಡ್ಮಿನ್ ಖಾತೆ ಇಲ್ಲ. ನಿಮ್ಮ ಅಂಗಡಿ ಮಾಲೀಕರನ್ನು ಕೇಳಿ.",
+  "memberNotFound": "ಆ ತಂಡದ ಸದಸ್ಯರು ಸಿಗಲಿಲ್ಲ.",
+  "teamWaNoNumber": "ಯಾವುದೇ ತಂಡದ WhatsApp ಸಂಖ್ಯೆ ಜೋಡಿಸಿಲ್ಲ. ಪೂರೈಕೆದಾರರು → ಸಂಖ್ಯೆಗಳು ಇಲ್ಲಿ ಒಂದನ್ನು ಜೋಡಿಸಿ.",
+  "teamWaNoConsent": "ಅವರು ಇನ್ನೂ WhatsApp ಸಂದೇಶಗಳಿಗೆ ಒಪ್ಪಿಗೆ ನೀಡಿಲ್ಲ. ಅವರು ನಿಮಗೆ ಬರೆಯುವವರೆಗೆ ಕಾಯಿರಿ.",
+  "teamWaOptedOut": "ಅವರು WhatsApp ಸಂದೇಶಗಳಿಂದ ಹೊರಗುಳಿದಿದ್ದಾರೆ.",
+  "teamWaSuppressed": "ಈ ಸಂಖ್ಯೆ ಸಂಪರ್ಕಿಸಬಾರದ ಪಟ್ಟಿಯಲ್ಲಿದೆ.",
+  "teamWaWindowClosed": "ಅವರ ಕೊನೆಯ ಸಂದೇಶದ 24 ಗಂಟೆಗಳ ಒಳಗೆ ಮಾತ್ರ ಫೈಲ್‌ಗಳನ್ನು ಕಳುಹಿಸಬಹುದು.",
+  "teamWaFileTooLarge": "ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ. 9 MB ವರೆಗೆ ಕಳುಹಿಸಿ.",
+  "teamWaUnsupportedFile": "WhatsApp ಈ ರೀತಿಯ ಫೈಲ್ ಅನ್ನು ಸ್ವೀಕರಿಸುವುದಿಲ್ಲ.",
+  "teamWaMediaNotFound": "ಈ ಸಂದೇಶದಲ್ಲಿ ಯಾವುದೇ ಫೈಲ್ ಇಲ್ಲ.",
+  "teamWaMediaUnavailable": "ಫೈಲ್ ಪಡೆಯಲು ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "teamWaSystemOptedOut": "ಸಂದೇಶಗಳನ್ನು ನಿಲ್ಲಿಸಲು ಕೇಳಿದ್ದರಿಂದ ಅವರನ್ನು ಹೊರಗಿಡಲಾಗಿದೆ.",
+  "teamWaSystemHandoff": "ಒಂದು ವರ್ಕ್‌ಫ್ಲೋ ತಂಡಕ್ಕೆ ಹಸ್ತಾಂತರಿಸಿದೆ: {reason}",
+  "teamWaSystemHandoffTo": "ಒಂದು ವರ್ಕ್‌ಫ್ಲೋ {to} ಅವರಿಗೆ ಹಸ್ತಾಂತರಿಸಿದೆ: {reason}",
+  "teamWaSystemTakeover": "{name} ವರ್ಕ್‌ಫ್ಲೋದಿಂದ ವಹಿಸಿಕೊಂಡರು",
+  "teamWaSystemHandback": "{name} ವರ್ಕ್‌ಫ್ಲೋಗೆ ಹಿಂತಿರುಗಿಸಿದರು"
 }

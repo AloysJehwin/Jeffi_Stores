@@ -9,7 +9,9 @@ import { decryptToken } from '../cipher.js'
 export type SenderChannel = 'sms' | 'whatsapp'
 export type SenderProvider = 'twilio' | 'aws' | 'meta'
 // inbox: the store's own Conversations > WhatsApp number, for its chats only; it never stands in for another audience.
-export type SenderAudience = 'customer' | 'admin' | 'ecom' | 'inbox'
+// api: the platform's WhatsApp API / SMS service number; team: the platform team's WhatsApp. Neither borrows another row.
+export type SenderAudience = 'customer' | 'admin' | 'ecom' | 'inbox' | 'api' | 'team'
+const OWN_ONLY = new Set<SenderAudience>(['inbox', 'api', 'team'])
 
 export interface SenderOverride {
   /** The number / DLT header to send from. */
@@ -39,7 +41,7 @@ export function invalidateTenantSenders(tenantId?: string) {
 
 export class SenderError extends Error {}
 
-/** The audience's own row, else the customer row (not for inbox); null when neither exists or the table is missing. Throws
+/** The audience's own row, else the customer row (not for inbox, api, team); null when neither exists or the table is missing. Throws
  *  SenderError when a row exists but can't be decrypted — the send must fail rather than use another number. */
 export async function tenantSender(tenantId: string, channel: SenderChannel, audience: SenderAudience = 'customer'): Promise<TenantSender | null> {
   if (!tenantId) return null
@@ -53,7 +55,7 @@ export async function tenantSender(tenantId: string, channel: SenderChannel, aud
       `SELECT audience, provider, sender, config_enc FROM tenant_messaging_senders
         WHERE tenant_id=$1::uuid AND channel=$2 AND audience IN ($3, $4) AND status='active'
         ORDER BY (audience=$3) DESC LIMIT 1`,
-      [tenantId, channel, audience, audience === 'inbox' ? 'inbox' : 'customer']
+      [tenantId, channel, audience, OWN_ONLY.has(audience) ? audience : 'customer']
     )).rows[0]
   } catch (e) {
     console.error('[senders] sender lookup failed', (e as Error)?.message ?? e)
@@ -68,7 +70,7 @@ export async function tenantSender(tenantId: string, channel: SenderChannel, aud
       throw new SenderError(`This store's ${channel} sender credentials cannot be read (${e?.message ?? e})`)
     }
     if (row.provider !== 'meta') for (const k of ACCOUNT_KEYS) delete config[k]
-    const a = row.audience === 'admin' || row.audience === 'ecom' || row.audience === 'inbox' ? row.audience : 'customer'
+    const a: SenderAudience = row.audience === 'admin' || row.audience === 'ecom' || OWN_ONLY.has(row.audience as SenderAudience) ? row.audience as SenderAudience : 'customer'
     sender = { tenantId, channel, provider: row.provider, sender: row.sender, config, audience: a }
   }
   cache.set(key, { at: Date.now(), sender })

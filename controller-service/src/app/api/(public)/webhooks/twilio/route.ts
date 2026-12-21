@@ -77,6 +77,12 @@ async function handle(params: Record<string, string>, target: InboundTarget): Pr
       await routeAdminWhatsApp({ providerSid: sid, from, to, text: body, hasMedia: media.length > 0, repliedToSid, receivedOn: 'admin' })
       return
     }
+    // The platform team's own number: the controller's Team WhatsApp inbox, nothing else.
+    if (target.audience === 'team') {
+      const { handleTeamWhatsApp } = await import('@controller/lib/team-whatsapp/inbound')
+      await handleTeamWhatsApp({ provider: 'twilio', providerSid: sid, from, text: body, profileName: params.ProfileName || null, media })
+      return
+    }
     // Store owners on the flagship's ecom number: the platform team answers from the controller's owner inbox. An owner an
     // outreach workflow or agent is waiting on is handled there first; the inbox still gets its copy.
     if (target.audience === 'ecom') {

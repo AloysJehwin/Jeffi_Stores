@@ -423,8 +423,8 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
     if (result.kind === 'fail' && node.settings?.onError === 'errorOutput' && nodePorts(node).includes('error')) result = { kind: 'next', port: 'error', output: { ok: false, error: result.error } }
     const took = Date.now() - now.getTime()
 
-    // Held back by the dialler for longer than the node allows: its error path, not another delay.
-    if (result.kind === 'delay' && result.blocked && !pinned) {
+    // Held back by the dialler for longer than the node allows: its error path, not another delay. A takeover waits for hand-back.
+    if (result.kind === 'delay' && result.blocked && !pinned && result.reason !== 'taken_over') {
       const prior = run.context.nodes[node.id] as { blocked?: string; blockedSince?: string } | undefined
       const since = prior?.blocked && prior.blockedSince ? Date.parse(prior.blockedSince) : now.getTime()
       const limitMin = node.settings?.maxBlockedMinutes ?? DEFAULT_MAX_BLOCKED_MINUTES

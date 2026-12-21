@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({ db: null as any, sendByTemplate: vi.fn(), sendWhat
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => h.db.pool }))
 vi.mock('@/lib/shared/send-by-template', () => ({ sendByTemplate: h.sendByTemplate }))
 vi.mock('@/lib/shared/whatsapp', () => ({ sendWhatsAppDirect: h.sendWhatsAppDirect }))
+vi.mock('@controller/lib/team-whatsapp/timeline', () => import('./team-timeline-stub'))
 
 import {
   captureMode, missingText, readCapturedWhatsApp, recordInbound, sendLibraryTemplate, sendOutreachTemplate, sendOutreachText, templateVariables, windowOpen,

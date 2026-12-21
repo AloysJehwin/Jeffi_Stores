@@ -6,19 +6,37 @@ import type { OutreachContact } from '../../types'
 // Free-form WhatsApp the workflow nodes send (media, reply buttons): same gates as outreach/whatsapp.ts sendOutreachText
 // (opt-out, suppression, recorded consent, the 24-hour window), recorded in outreach_messages and outreach_events, and
 // captured instead of sent in test mode. The send helpers in whatsapp.ts have no media or button variants, so they are here.
+// A lead's sends land on their Team WhatsApp timeline and go from the Team WhatsApp number once one is active.
 
 export type WaSend = { ok: true; mode: 'sent' | 'captured'; messageId: string; via?: string } | { ok: false; error: string }
 
 export type Sender = 'ecom' | 'customer'
 
-/** A store owner is reached on the platform's ecom number (the same rule as whatsapp.ts waAudience); a node's "Send from" overrides it. */
-const audienceOf = (c: Pick<OutreachContact, 'kind'>, sender?: Sender): Sender => sender ?? (c.kind === 'owner' ? 'ecom' : 'customer')
+const team = () => import('@controller/lib/team-whatsapp/timeline')
+const isLead = (c: Pick<OutreachContact, 'kind'>) => c.kind !== 'owner' && c.kind !== 'shopper'
 
-async function refusal(c: OutreachContact, now: Date): Promise<string | null> {
+/** A node's "Send from" wins; a store owner gets the platform's ecom number, a lead the Team WhatsApp number once active, else the customer number. */
+async function audienceOf(c: Pick<OutreachContact, 'kind'>, sender?: Sender): Promise<Sender | 'team'> {
+  if (sender) return sender
+  if (c.kind === 'owner') return 'ecom'
+  if (!isLead(c)) return 'customer'
+  try {
+    return await (await team()).leadAudience()
+  } catch {
+    return 'customer'
+  }
+}
+
+async function refusal(c: OutreachContact, now: Date, actor: string): Promise<string | null> {
   if (c.opted_out_at || c.status === 'opted_out') return 'opted_out'
   if (c.status === 'suppressed' || (await isSuppressed(c.phone))) return 'suppressed'
   if (!c.consent_whatsapp_at) return 'no_consent'
   if (!(await import('../../whatsapp')).windowOpen(c, now)) return 'window_closed'
+  // The engine holds a workflow's WhatsApp step first; this catches a send from anywhere else.
+  if (isLead(c)) {
+    const t = await team().catch(() => null)
+    if (t && !t.isTeamActor(actor) && (await t.takenOver(c.phone))) return 'taken_over'
+  }
   return null
 }
 
@@ -27,10 +45,24 @@ async function saveOut(contactId: string, body: string, providerId: string | nul
   return r.rows[0].id
 }
 
-async function record(c: OutreachContact, actor: string, data: Record<string, unknown>, body: string, sid: string | null, mode: 'sent' | 'captured'): Promise<WaSend> {
+type Media = { kind: WaMediaKind; mime: string; name: string | null; size: null; ref: string }
+
+/** On the lead's timeline; the media's link is its ref (url:…), fetched when a member opens it. Never fails the send. */
+async function mirror(c: OutreachContact, m: Parameters<Awaited<ReturnType<typeof team>>['mirrorOutreachSend']>[1]): Promise<void> {
+  if (!isLead(c)) return
+  try {
+    await (await team()).mirrorOutreachSend(c, m)
+  } catch (e) {
+    console.error('[wa-send] timeline mirror failed', (e as Error)?.message)
+  }
+}
+
+async function record(c: OutreachContact, actor: string, data: Record<string, unknown>, body: string, sid: string | null, mode: 'sent' | 'captured', media?: Media): Promise<WaSend> {
   let messageId = ''
   try {
-    messageId = await saveOut(c.id, body, sid, mode === 'captured' ? 'captured' : sid ? 'sent' : 'failed')
+    const status = mode === 'captured' ? 'captured' : sid ? 'sent' : 'failed'
+    messageId = await saveOut(c.id, body, sid, status)
+    await mirror(c, { outreachMessageId: messageId, body, providerMessageId: sid, status, actor, media, meta: data.kind === 'buttons' ? { buttons: data.buttons } : null })
     await recordEvent(c.id, 'whatsapp_out', { actor, data: { ...data, to: c.phone, body, message_id: messageId, mode, status: mode === 'captured' ? 'captured' : sid ? 'sent' : 'failed' } })
   } catch (e) {
     // The message is already out: a failed log write must not fail the step, or a retry would send it again.
@@ -52,14 +84,16 @@ export const mimeFor = (kind: WaMediaKind, url: string, filename?: string): stri
 }
 
 export async function sendWaMedia(c: OutreachContact, m: { kind: WaMediaKind; url: string; caption?: string; filename?: string }, actor: string, now: Date, sender?: Sender): Promise<WaSend> {
-  const why = await refusal(c, now)
+  const why = await refusal(c, now, actor)
   if (why) return { ok: false, error: why }
   const body = m.caption || `[${m.filename || m.kind}]`
   const base = { kind: m.kind, url: m.url }
-  if ((await import('../../whatsapp')).captureMode()) return record(c, actor, base, body, null, 'captured')
+  const mime = mimeFor(m.kind, m.url, m.filename)
+  const media: Media = { kind: m.kind, mime, name: m.filename || null, size: null, ref: `url:${m.url}` }
+  if ((await import('../../whatsapp')).captureMode()) return record(c, actor, base, body, null, 'captured', media)
   const { sendWhatsAppDirect } = await import('@/lib/shared/whatsapp')
-  const sid = await sendWhatsAppDirect({ phone: c.phone, media: { kind: m.kind, mime: mimeFor(m.kind, m.url, m.filename), url: m.url, ...(m.caption ? { caption: m.caption } : {}), ...(m.filename ? { filename: m.filename } : {}) }, kind: 'outreach', audience: audienceOf(c, sender) })
-  return record(c, actor, base, body, sid, 'sent')
+  const sid = await sendWhatsAppDirect({ phone: c.phone, media: { kind: m.kind, mime, url: m.url, ...(m.caption ? { caption: m.caption } : {}), ...(m.filename ? { filename: m.filename } : {}) }, kind: 'outreach', audience: await audienceOf(c, sender) })
+  return record(c, actor, base, body, sid, 'sent', media)
 }
 
 /** The body with its options as numbered lines: the fallback where the number has no interactive messages. */
@@ -70,7 +104,7 @@ export const numbered = (body: string, buttons: string[]): string => `${body}\n\
  * buttons; any other provider gets the same question as numbered lines, and the tap handler accepts the number or the label.
  */
 export async function sendWaButtons(c: OutreachContact, body: string, buttons: string[], actor: string, now: Date, sender?: Sender): Promise<WaSend> {
-  const why = await refusal(c, now)
+  const why = await refusal(c, now, actor)
   if (why) return { ok: false, error: why }
   const base = { kind: 'buttons', buttons }
   const shown = `${body}\n${buttons.map(b => `▫ ${b}`).join('\n')}`
@@ -84,13 +118,14 @@ export async function sendWaButtons(c: OutreachContact, body: string, buttons: s
   if (!(await getFeatureFlags().then(f => f.whatsappEnabled, () => process.env.WHATSAPP_DISABLED !== 'true'))) return { ok: false, error: 'whatsapp_off' }
   if (!(await messagingGateAllows('whatsapp', false))) return { ok: false, error: 'wallet_blocked' }
   const tid = await billingTenantId()
-  // The platform's ecom number has no interactive path here: numbered text.
-  const ecom = audienceOf(c, sender) === 'ecom'
-  const own = ecom ? null : await getTenantSender(tid, 'whatsapp', 'customer')
-  const meta = ecom ? null : own ? (own.provider === 'meta' ? { token: own.config.access_token, phoneId: own.config.phone_number_id } : null) : tid === PLATFORM_TENANT_ID ? { token: process.env.META_WHATSAPP_TOKEN, phoneId: process.env.META_WHATSAPP_PHONE_NUMBER_ID } : null
+  const audience = await audienceOf(c, sender)
+  // The platform's ecom number has no interactive path here: numbered text. The Team WhatsApp number is the platform's.
+  const ecom = audience === 'ecom'
+  const own = ecom ? null : audience === 'team' ? await getTenantSender(PLATFORM_TENANT_ID, 'whatsapp', 'team') : await getTenantSender(tid, 'whatsapp', 'customer')
+  const meta = ecom ? null : own ? (own.provider === 'meta' ? { token: own.config.access_token, phoneId: own.config.phone_number_id } : null) : audience !== 'team' && tid === PLATFORM_TENANT_ID ? { token: process.env.META_WHATSAPP_TOKEN, phoneId: process.env.META_WHATSAPP_PHONE_NUMBER_ID } : null
   if (!meta?.token || !meta.phoneId) {
     const { sendWhatsAppDirect } = await import('@/lib/shared/whatsapp')
-    const sid = await sendWhatsAppDirect({ phone: c.phone, text: numbered(body, buttons), kind: 'outreach', audience: audienceOf(c, sender) })
+    const sid = await sendWhatsAppDirect({ phone: c.phone, text: numbered(body, buttons), kind: 'outreach', audience })
     return { ...(await record(c, actor, { ...base, fallback: 'numbered' }, numbered(body, buttons), sid, 'sent')), via: 'text' } as WaSend
   }
   let sid: string

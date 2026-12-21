@@ -7,6 +7,7 @@ import { mayReach } from '../../reach'
 import { recipientRefusal, upsertRecipient } from '../recipient'
 import { nodeTestRecipient } from '../test-numbers'
 import type { NodeResult } from '../types'
+import { takeoverHold } from './apps-shared'
 import { sendTemplate } from './library-send'
 import { sendOnce } from './send-once'
 import { attributeMessage, callTool, errText } from './shared'
@@ -134,6 +135,8 @@ export const messageSend: NodeExecutor = {
     let blockPhone: string | null = null
     if (phoneChannels.length && contact.phone && !testNumber) {
       if (await recipientRefusal(contact.phone)) return { kind: 'end', outcome: 'opted_out' }
+      const held = await takeoverHold(contact, c.now)
+      if (held) return held
       if (contact.handoff_at) return { kind: 'end', outcome: 'handed_off' }
       const state = await getProgramState(settingsProgram(contact)).catch(() => null)
       if (!mayReach(state, contact.phone)) {

@@ -83,5 +83,20 @@
   "yourStoreIsNotLiveYet": "तुमचे स्टोअर अजून लाइव्ह नाही.",
   "tenantidRequired": "tenantId आवश्यक आहे",
   "isNotEnabledForThisWorkspace": "{service} या वर्कस्पेससाठी सुरू केलेले नाही",
-  "noActiveAdminAccountForThisCertificate": "या प्रमाणपत्रासाठी सक्रिय अ‍ॅडमिन खाते नाही. तुमच्या स्टोअर मालकाला विचारा."
+  "noActiveAdminAccountForThisCertificate": "या प्रमाणपत्रासाठी सक्रिय अ‍ॅडमिन खाते नाही. तुमच्या स्टोअर मालकाला विचारा.",
+  "memberNotFound": "तो टीम सदस्य सापडला नाही.",
+  "teamWaNoNumber": "कोणताही टीम WhatsApp नंबर जोडलेला नाही. प्रोव्हायडर्स → नंबर मध्ये एक नंबर जोडा.",
+  "teamWaNoConsent": "त्यांनी अजून WhatsApp मेसेजसाठी संमती दिलेली नाही. ते तुम्हाला लिहीपर्यंत थांबा.",
+  "teamWaOptedOut": "त्यांनी WhatsApp मेसेज बंद करून घेतले आहेत.",
+  "teamWaSuppressed": "हा नंबर संपर्क करू नये अशा यादीत आहे.",
+  "teamWaWindowClosed": "त्यांच्या शेवटच्या मेसेजनंतर 24 तासांच्या आतच फाइल्स पाठवता येतात.",
+  "teamWaFileTooLarge": "फाइल खूप मोठी आहे. 9 MB पर्यंत पाठवा.",
+  "teamWaUnsupportedFile": "WhatsApp या प्रकारची फाइल स्वीकारत नाही.",
+  "teamWaMediaNotFound": "या मेसेजमध्ये कोणतीही फाइल नाही.",
+  "teamWaMediaUnavailable": "फाइल मिळवता आली नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.",
+  "teamWaSystemOptedOut": "त्यांनी मेसेज थांबवायला सांगितले, म्हणून त्यांना ऑप्ट-आउट केले.",
+  "teamWaSystemHandoff": "एका वर्कफ्लोने टीमकडे सोपवले: {reason}",
+  "teamWaSystemHandoffTo": "एका वर्कफ्लोने {to} यांच्याकडे सोपवले: {reason}",
+  "teamWaSystemTakeover": "{name} यांनी वर्कफ्लोकडून हाती घेतले",
+  "teamWaSystemHandback": "{name} यांनी वर्कफ्लोकडे परत दिले"
 }

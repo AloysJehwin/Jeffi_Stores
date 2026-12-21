@@ -2,8 +2,9 @@ import 'server-only'
 import { query } from '@/lib/shared/db'
 import { setStatusByProviderSid } from '@/lib/support/messages'
 import type { MessageStatus } from '@/lib/support/types'
+import { applyTeamWaStatus } from '@controller/lib/team-whatsapp/status'
 
-// Provider delivery callbacks (Twilio, AWS) → message_logs and support chat ticks. Statuses only move
+// Provider delivery callbacks (Twilio, AWS, Meta) → message_logs, support chat ticks and Team WhatsApp sends. Statuses only move
 // forward: a late "delivered" never overwrites "read".
 
 const RANK_SQL = (col: string) =>
@@ -34,4 +35,5 @@ export async function applyDeliveryStatus(p: { providerSid: string; status: stri
   )).catch(() => {})
   const tick = TO_TICK[status]
   if (tick) await setStatusByProviderSid(p.providerSid, tick, tick === 'failed' ? p.error ?? 'Not delivered' : null).catch(() => false)
+  await applyTeamWaStatus(p.providerSid, status, p.error)
 }

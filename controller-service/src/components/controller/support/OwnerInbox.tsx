@@ -8,7 +8,6 @@ import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import { InfiniteFooter, type InfiniteControl } from '@/components/admin/kit/infinite'
 import type { Tone } from '@/components/admin/kit/tones'
-import { ago } from '@/components/chat/format'
 import {
   SUPPORT_VIEWS,
   type ConversationListResponse,
@@ -20,7 +19,7 @@ import {
 } from '@controller/lib/owner-support/types'
 import OwnerConversation from './OwnerConversation'
 import TenantInfoPane from './TenantInfoPane'
-import { channelText, statusText, type Translate } from './text'
+import { agoText, channelText, statusText, type Translate } from './text'
 
 export const CHANNEL_ICON = { whatsapp: MessageCircle, email: Mail, chat: MessagesSquare } as const
 const STATUS_TONE: Record<SupportStatus, Tone> = { open: 'green', pending: 'amber', resolved: 'muted' }
@@ -32,7 +31,6 @@ const chip = (on: boolean) =>
   `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors inline-flex items-center gap-1 ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
 // i18n-keys: controller.console.support.views.*
-// i18n-keys: controller.console.support.inbox.ago.*
 
 function preview(t: Translate, c: Conversation, me: string | null) {
   const m = c.lastMessage
@@ -40,15 +38,6 @@ function preview(t: Translate, c: Conversation, me: string | null) {
   if (m.kind === 'note') return t('support.inbox.previewNote', { text: m.text })
   if (m.sender !== 'admin') return m.text
   return c.assigneeId && c.assigneeId === me ? t('support.inbox.previewYou', { text: m.text }) : t('support.inbox.previewTeam', { text: m.text })
-}
-
-// The shared ago() answers in English ("now", "2m", "1h", "3d"): shown by key.
-const AGO_UNIT: Record<string, string> = { m: 'minutes', h: 'hours', d: 'days' }
-function agoText(t: Translate, iso: string) {
-  const short = ago(iso)
-  if (short === 'now') return t('support.inbox.ago.now')
-  const parts = /^(\d+)([mhd])$/.exec(short)
-  return parts ? t(`support.inbox.ago.${AGO_UNIT[parts[2]]}`, { count: parts[1] }) : short
 }
 
 /** The owner inbox, full page like WhatsApp: conversations | the open thread | the store's context. */

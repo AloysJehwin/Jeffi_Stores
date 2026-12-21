@@ -13,10 +13,21 @@ Every store sends and receives SMS and WhatsApp on numbers split by **audience**
 | `admin` | Store staff: the admin assistant, staff sign-in codes | WhatsApp only | yes | yes |
 | `ecom` | Store owners on the ecom portal (messages reach the support inbox) | WhatsApp + SMS | yes | no |
 | `inbox` | The store's own WhatsApp Business number, connected through Meta: chats staff answer under Conversations, WhatsApp. Nothing automatic goes out from it ([WHATSAPP_INBOX.md](WHATSAPP_INBOX.md)) | WhatsApp only | yes | yes |
+| `api` | The WhatsApp API and SMS service: API workspaces (Play, Bulk messages, `/v1`) without a number of their own. **Dedicated** | WhatsApp + SMS | yes | no |
+| `team` | Team WhatsApp: the platform team's chats in Support, opened when a Showcase workflow hands a lead off. Never borrows another number | WhatsApp only | yes | no |
 
 `AUDIENCE_CHANNELS` (lib/messaging/audiences.ts) and the `tenant_messaging_senders_audience_channel_check` constraint enforce the channels. An SMS to staff (a sign-in code sent by SMS) goes out from the customer SMS sender: in India SMS goes out under the DLT header, which names the store rather than an audience.
 
-Numbers live in control-plane `tenant_messaging_senders`, one row per (tenant, channel, audience), with the number's settings encrypted (`SOCIAL_TOKEN_ENC_KEY`). Twilio and AWS keys are never typed in or stored (2026-12-03): both are platform services, so every Twilio and AWS sender sends on the platform's secrets. Only a store's own Meta Cloud API number keeps its own token. One number serves one audience: saving a number already used by another store or audience is refused.
+Numbers live in control-plane `tenant_messaging_senders`, one row per (tenant, channel, audience), with the number's settings encrypted (`SOCIAL_TOKEN_ENC_KEY`). Twilio and AWS keys are never typed in or stored (2026-12-03): both are platform services, so every Twilio and AWS sender sends on the platform's secrets. Only a store's own Meta Cloud API number keeps its own token.
+
+### The separation rule
+
+_Added 2026-12-21._ `lib/messaging/number-roles.ts` (`crossingWith`) decides, and `saveTenantSender` refuses a crossing with a 409 (`code: number_crossing`) on both number APIs:
+
+- One number serves one audience per channel, across every store, the platform env defaults included.
+- The `api` number is dedicated: no other audience, channel or the AI caller's ID may share it, on any channel. Team WhatsApp can therefore never be it.
+- The same audience may use one number for both its channels, and Team WhatsApp may reuse the AI caller's number (if WhatsApp accepts it; a 140-series ExoPhone usually can't be registered).
+- Borrowing by fallback (staff SMS codes from the customer number, ecom from customer while it has no row) is by design, not a crossing. The API service borrowing the ecom number until its own is bound **is** a crossing: Providers → Numbers flags it.
 
 ## The flagship's numbers (Twilio, US, $1.15/month each)
 
@@ -37,7 +48,8 @@ All three numbers are in the platform's own Twilio account, which has no sub-acc
 
 ## Where they are set
 
-- **Flagship**: the controller's Numbers page (a controller session; the admin panel's Settings → Numbers is read-only). Five cards: customer WhatsApp + SMS, admin WhatsApp, ecom WhatsApp + SMS. No keys are asked for: the number must be in the platform's Twilio or AWS account. API: `PUT|DELETE /api/admin/settings/messaging-numbers/{channel}?audience=`.
+- **Providers → Numbers** (`/providers/numbers`; the old `/numbers` redirects there; area `numbers`) starts with **Where each number is used**: one row per number with every use that resolves to it (own row, borrowed, platform default, or the Calling setting for the AI caller's ID), where people see it (the site's phone and chat link, the staff-only reply, caller ID), and the crossings above. Uses with no number at all (Team WhatsApp before one is bound) are listed last with a link to bind one. Built by `platformNumberMap()` (controller `lib/messaging/number-roles-map.ts`). The SMS, WhatsApp and Calling cards on Providers link to it.
+- **Flagship**: the cards below the map on Providers → Numbers (a controller session; the admin panel's Settings → Numbers is read-only): ecom WhatsApp + SMS, API service WhatsApp + SMS, Team WhatsApp. Its customer- and admin-facing numbers are on Stores → Jeffi Stores → Numbers. No keys are asked for: the number must be in the platform's Twilio or AWS account. API: `PUT|DELETE /api/admin/settings/messaging-numbers/{channel}?audience=`.
   - The admin-facing and ecom cards also have **Get a number**, the same one-step buy as a store's (below), through `/api/admin/ecom/00000000-0000-0000-0000-000000000000/numbers`.
   - The customer-facing number can't be bought there (the API refuses it too). A bought number would take live shopper messages before WhatsApp approves it.
 - **A store**: the platform administrator, Ecom → Stores → the store → Numbers (customer-facing and admin-facing). API: `PUT|DELETE /api/admin/ecom/{tenantId}/messaging-senders/{channel}?audience=`.
@@ -82,7 +94,8 @@ Local dev and tests use a fake number provider (`number-provider.ts`): nothing i
 `getTenantSender(tenant, channel, audience)` (store-core) and `tenantSender(...)` (messaging-service) take the audience's own row, else the customer row, else (flagship only) the platform env (`TWILIO_WHATSAPP_FROM`, `TWILIO_FROM_NUMBER`, the AWS keys). So nothing changes until a number is entered. The flagship has no tenant, so its rows are looked up under `00000000-0000-0000-0000-000000000000` both by store-core's direct sends (`ownSender`) and by messaging-service (`messagingTenant()`).
 
 - **A store without a number** can't send SMS or WhatsApp. messaging-service locks the channel (`channel_locked`), and store-core's direct sends (support replies, the admin assistant, CRM free text, campaign SMS) report the channel unconfigured. They never fall back to the platform env, whose numbers are the flagship's.
-- **API workspaces** (the ecom dashboard's Play and Bulk messages, `/v1`): a workspace without a number of its own sends from the flagship's ecom number, else the platform env. `metadata.sender.tenant` records the row's owner, so status callbacks and polling use that row's account. Replies to the ecom number land in the support inbox.
+- **API workspaces** (the ecom dashboard's Play and Bulk messages, `/v1`): a workspace without a number of its own sends from the platform's `api` number; until one is bound, from the flagship's ecom number (a flagged crossing), else the platform env. `metadata.sender.tenant` records the row's owner, so status callbacks and polling use that row's account. Replies to the ecom number land in the support inbox.
+- **Showcase leads** (outreach contacts that are not store owners or shoppers): their WhatsApp goes from the platform's `team` number once one is active, so the whole conversation stays on one number and one Support thread; until then from the customer number. A node's "Send from" still wins. The `team` audience never falls back to another number: Team WhatsApp sends fail cleanly instead.
 - **Staff verification codes** (an admin's mobile, `admin-mobile.ts`: Account settings and the certificate portal) are sent and billed as the platform, outside the store's Site Controls switches and the add-on lock, so a store with an empty wallet or no add-on still gets them. They go out from the store's admin number, else its customer number (a code by SMS always uses the customer SMS number), else the flagship's numbers as before. A store's row that can't be decrypted falls through to the flagship's numbers instead of failing.
   - The store travels in the service token, not the request: `sendByTemplate({ asPlatform, senderTenant })` → `serviceToken(…, senderTenant)`. messaging-service honours `senderTenant` only on the platform tenant's internal tokens, so it never appears in the public `SendMessageRequest`.
   - The store's admin pod sends to the store's own messaging pod, which takes this one call (`POST /messages`, a platform internal token naming its own store) besides its own tenant's. It used to refuse it.
@@ -103,10 +116,21 @@ All numbers point at one webhook: Twilio `https://jeffistores.in/api/webhooks/tw
 - **ecom number** (flagship): the support inbox (`handleInboundWhatsApp` with `audience: 'ecom'`), with no shopper assistant.
   - The session remembers the number last messaged (`support_sessions.wa_audience`: customer or ecom).
   - Replies go out from that number: text, attachments, and the template sent outside the 24-hour window. A store owner who wrote to the ecom number gets the answer in the same chat.
+- **team number** (flagship): only Team WhatsApp in Support (`handleTeamWhatsApp`, controller `lib/team-whatsapp`), on Twilio, AWS and Meta alike. STOP opts the person out and is confirmed from the same number.
 - **customer number**: the customer chat and the shopping assistant.
   - On a store **without** a separate admin number, an admin's verified mobile still reaches the assistant (the old shared-number behaviour).
   - Once the store has an admin number, the customer number never reaches the assistant.
 - **Twilio signatures**: checked against the platform's `TWILIO_AUTH_TOKEN`.
+
+## Team WhatsApp: one support timeline per lead
+
+Controller → Support → Team WhatsApp keeps one thread per lead (one per phone, `team_wa_conversations` / `team_wa_messages`, code in `controller-service/src/lib/team-whatsapp`). Every WhatsApp message to or from the lead lands there, not only the chats a hand-off starts.
+
+- **Outbound.** A lead's WhatsApp goes out from the Team number once one is bound (a node's "Send from" still wins; never the API service number). Each send is recorded in the thread when its `outreach_messages` row is saved: the workflow's sends (Showcase preview link, questions, follow-ups, templates), the AI agent's replies and the team's own messages. Delivery and read receipts update the thread by provider message id.
+- **Inbound.** A lead's reply to any platform number is mirrored into the thread (sender `customer`), deduplicated by provider id. On the Team number the outreach inbound path still runs, so a workflow waiting for a reply sees it. STOP opts the person out.
+- **Sender tag.** Each message says who sent it: the lead, a team member, a workflow (with the workflow's name and a link to the run) or the AI. The AI call shows as an entry with its summary, flags and a transcript link.
+- **Take over / hand back.** A team member can take the lead over at any time. While taken over, every workflow step that reaches the lead waits (the run shows "held: taken over", with no time limit), the AI does not answer their messages and automated sends are refused with `taken_over`; the team's own sends are never held. The team's messages are also stored as the lead's outreach messages, so the AI knows what was said. "Hand back to workflow" clears the takeover and any hand-off (the AI resumes) and wakes the held runs at once. A hand-off node with "Open a Team WhatsApp chat" assigns the thread to its team and marks it taken over, so the rest of that run waits for the hand-back instead of ending.
+- **Rules.** Free text only inside WhatsApp's 24-hour window; outside it the approved support reply template carries the text. No consent, opted out or suppressed: only notes. With no Team number bound the inbox says so and links to Providers → Numbers; nothing borrows another number.
 
 ## Admin assistant sign-in (WhatsApp)
 
@@ -132,12 +156,18 @@ Customer tools (`customer-agent/tools.ts`, through `getCustomerTool`) add `url`,
 
 WhatsApp shows a preview of the first link.
 
+## Going live (API service and Team WhatsApp numbers, 2026-12-21)
+
+1. Release: the migration `controller-service/database/platform-only/migrations/2026-12-21_messaging_sender_api_team_audiences.sql` widens the audience checks; the schema diff adds `team_wa_conversations` and `team_wa_messages`.
+2. Choose and bind an API service number (WhatsApp + SMS) and a Team WhatsApp number on Providers → Numbers. Neither is chosen yet; until then API sends stay on the ecom number (flagged) and Team WhatsApp says no number is bound.
+3. Point the Team number's incoming webhook at `https://jeffistores.in/api/webhooks/twilio` (Twilio), the AWS SNS topic, or the Meta app's webhook (a Meta number), and register it on WhatsApp.
+
 ## Going live
 
 1. Release this change. The schema diff adds the `audience` column; the flagship migration `controller-service/database/platform-only/migrations/2026-11-14_messaging_sender_audience_key.sql` drops the old (tenant, channel) key.
 2. Buy or assign the extra numbers. Point each number's incoming webhook at the URL above; no `?t=` is needed.
 3. Enter them:
-   - flagship: the controller's Numbers page
+   - flagship: the controller's Providers → Numbers
    - each store: Ecom → store → Numbers
 4. WhatsApp templates belong to the WhatsApp Business account. A number on the same account (the flagship's three) shares its approved templates. A store's own Meta account (Cloud API number) needs its templates approved there.
 

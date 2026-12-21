@@ -83,5 +83,20 @@
   "yourStoreIsNotLiveYet": "మీ స్టోర్ ఇంకా లైవ్‌లో లేదు.",
   "tenantidRequired": "tenantId అవసరం",
   "isNotEnabledForThisWorkspace": "{service} ఈ వర్క్‌స్పేస్‌కు ప్రారంభించబడలేదు",
-  "noActiveAdminAccountForThisCertificate": "ఈ సర్టిఫికెట్‌కు యాక్టివ్ అడ్మిన్ ఖాతా లేదు. మీ స్టోర్ యజమానిని అడగండి."
+  "noActiveAdminAccountForThisCertificate": "ఈ సర్టిఫికెట్‌కు యాక్టివ్ అడ్మిన్ ఖాతా లేదు. మీ స్టోర్ యజమానిని అడగండి.",
+  "memberNotFound": "ఆ టీమ్ సభ్యుడు కనబడలేదు.",
+  "teamWaNoNumber": "టీమ్ WhatsApp నంబర్ ఏదీ జోడించలేదు. ప్రొవైడర్‌లు → నంబర్లు లో ఒకటి జోడించండి.",
+  "teamWaNoConsent": "వారు ఇంకా WhatsApp మెసేజ్‌లకు అంగీకరించలేదు. వారు మీకు రాసే వరకు వేచి ఉండండి.",
+  "teamWaOptedOut": "వారు WhatsApp మెసేజ్‌ల నుండి వైదొలిగారు.",
+  "teamWaSuppressed": "ఈ నంబర్ సంప్రదించకూడని జాబితాలో ఉంది.",
+  "teamWaWindowClosed": "వారి చివరి మెసేజ్ వచ్చిన 24 గంటలలోపే ఫైళ్లు పంపగలరు.",
+  "teamWaFileTooLarge": "ఫైల్ చాలా పెద్దది. 9 MB వరకు పంపండి.",
+  "teamWaUnsupportedFile": "WhatsApp ఈ రకం ఫైల్‌ను అంగీకరించదు.",
+  "teamWaMediaNotFound": "ఈ మెసేజ్‌లో ఫైల్ ఏదీ లేదు.",
+  "teamWaMediaUnavailable": "ఫైల్‌ను తీసుకురాలేకపోయాం. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "teamWaSystemOptedOut": "మెసేజ్‌లు ఆపమని అడిగినందున వారిని వైదొలగించాం.",
+  "teamWaSystemHandoff": "ఒక వర్క్‌ఫ్లో టీమ్‌కు అప్పగించింది: {reason}",
+  "teamWaSystemHandoffTo": "ఒక వర్క్‌ఫ్లో {to}కు అప్పగించింది: {reason}",
+  "teamWaSystemTakeover": "{name} వర్క్‌ఫ్లో నుంచి తీసుకున్నారు",
+  "teamWaSystemHandback": "{name} వర్క్‌ఫ్లోకు తిరిగి ఇచ్చారు"
 }

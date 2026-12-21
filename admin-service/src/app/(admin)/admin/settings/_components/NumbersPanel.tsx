@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { getTranslations } from 'next-intl/server'
-import { Globe, Headset, MessageCircle, MessageSquareText, MessagesSquare, Phone, ShoppingBag, Store } from 'lucide-react'
+import { Globe, Headset, MessageCircle, MessageSquareText, MessagesSquare, Phone, ShoppingBag, Store, Users, Webhook } from 'lucide-react'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getHost } from '@/lib/tenancy/get-host'
 import { ap } from '@/lib/shared/admin-path'
@@ -17,7 +17,7 @@ import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 // Settings → Numbers, read-only: who gets a message, the number it goes out from and what it is used for, then the
 // numbers printed on the site and papers. A store's senders and their credentials are set in the controller.
 
-const GROUP_ICON: Record<SenderAudience, typeof Store> = { customer: ShoppingBag, admin: Headset, inbox: MessagesSquare, ecom: Store }
+const GROUP_ICON: Record<SenderAudience, typeof Store> = { customer: ShoppingBag, admin: Headset, inbox: MessagesSquare, ecom: Store, api: Webhook, team: Users }
 const CHANNEL_ICON: Record<MessagingChannel, typeof Store> = { whatsapp: MessageCircle, sms: MessageSquareText }
 const SOURCE_TONE: Record<NumberSource, Tone> = { own: 'green', platform: 'green', customer: 'blue', none: 'muted' }
 const linkCls = 'text-xs font-medium text-primary-600 hover:underline dark:text-primary-400'

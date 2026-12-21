@@ -6,14 +6,14 @@ import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import {
-  PLATFORM_TENANT_ID, audiencesFor, deleteTenantSender, invalidateTenantSenders, isSenderAudience, listTenantSenders, saveTenantSender,
+  NumberCrossingError, PLATFORM_TENANT_ID, audiencesFor, deleteTenantSender, invalidateTenantSenders, isSenderAudience, listTenantSenders, saveTenantSender,
 } from '@/lib/messaging/tenant-senders'
 import { FlagshipSenderPutSchema } from '@/lib/messaging/sender-schema'
 
 export const dynamic = 'force-dynamic'
 
-// The flagship's own numbers (Settings → Numbers): customer-facing (shoppers), admin-facing (staff) and the ecom
-// portal's (store owners), per channel. Only the controller (a controller session), for the flagship. A store's numbers are
+// The flagship's own numbers (controller Providers → Numbers): customer-facing (shoppers), admin-facing (staff), the ecom
+// portal's (store owners), the API service's and Team WhatsApp, per channel. A number that would cross roles is refused (409). Only the controller (a controller session), for the flagship. A store's numbers are
 // set by the platform in the controller's ecom pages; the store sees them read-only. No account keys are accepted.
 
 const Channel = z.enum(['sms', 'whatsapp'])
@@ -77,6 +77,7 @@ export async function PUT(request: NextRequest, ctx: Params) {
   try {
     await saveTenantSender({ tenantId: PLATFORM_TENANT_ID, channel: g.channel, audience: g.audience, provider, sender, config, createdBy: g.admin.adminId })
   } catch (e: any) {
+    if (e instanceof NumberCrossingError) return NextResponse.json({ error: e.message, code: e.code }, { status: 409 })
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: e?.message || t('api.settings.numbers.saveFailed') }, { status: 400 })
   }

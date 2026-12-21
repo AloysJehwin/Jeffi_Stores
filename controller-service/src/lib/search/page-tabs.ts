@@ -23,6 +23,11 @@ export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'platform', label: 'Platform default', href: '' },
     { id: 'overrides', label: 'Store overrides', keywords: ['tenant', 'per store'] },
   ],
+  '/providers/numbers': [
+    { id: 'map', label: 'Where each number is used', href: '', keywords: ['sms', 'whatsapp', 'sender', 'caller id', 'roles', 'separation'] },
+    { id: 'team', label: 'Team WhatsApp number', href: '/providers/numbers#team', keywords: ['hand-off', 'handoff', 'support', 'leads'] },
+    { id: 'api', label: 'WhatsApp API and SMS service number', href: '/providers/numbers#api', keywords: ['api', 'bulk', 'v1', 'dedicated'] },
+  ],
   '/workflows': [
     { id: 'workflows', label: 'Workflows', href: '', keywords: ['automation', 'n8n', 'flows', 'canvas', 'triggers', 'outreach'] },
     { id: 'executions', label: 'Executions', keywords: ['runs', 'calls', 'campaign', 'test', 'schedule', 'program', 'settings', 'calling window'] },

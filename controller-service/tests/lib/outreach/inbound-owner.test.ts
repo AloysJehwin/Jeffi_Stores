@@ -16,6 +16,7 @@ vi.mock('@controller/lib/outreach/agent/runtime', () => ({ runAgentTurn: h.runAg
 vi.mock('@/lib/shared/whatsapp', () => ({ markWhatsAppRead: h.markRead, sendWhatsAppDirect: vi.fn(async () => 'SM1'), sendSupportReplyWhatsApp: vi.fn(async () => true) }))
 vi.mock('@/lib/shared/send-by-template', () => ({ sendByTemplate: vi.fn() }))
 vi.mock('@/lib/support/translate', () => ({ detectLang: (_t: string, fallback?: string | null) => fallback ?? 'en' }))
+vi.mock('@controller/lib/team-whatsapp/timeline', () => import('./team-timeline-stub'))
 
 import { routeOwnerOutreachReply } from '@controller/lib/outreach/inbound'
 
