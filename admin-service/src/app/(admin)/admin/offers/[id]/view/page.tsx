@@ -94,7 +94,7 @@ export default async function OfferDetailPage({ params }: { params: Promise<{ id
       draftCount={drafts.length}
       actions={
         <>
-        <ShareMenu title={offer.title} />
+        <ShareMenu title={offer.title} task />
         <RequireWrite scope="coupons">
           <form action={start}>
             <input type="hidden" name="_back" value={back} />

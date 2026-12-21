@@ -92,7 +92,7 @@ export default function PayableDetailClient({ id }: { id: string }) {
           title={<span className="font-mono">{e.expense_number}</span>}
           status={<StatusBadge status={e.status} map={settlementStatus(t)} />}
           subtitle={e.supplier_name}
-          actions={<ShareMenu title={e.expense_number} />}
+          actions={<ShareMenu title={e.expense_number} task />}
         />
       }
       kpis={

@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 
-import { Avatar, IssueKey, PriorityIcon, StatusPill, TypeIcon, minutesLabel, parseDuration } from '@admin/app/(admin)/admin/tasks/_components/ui'
+import { Avatar, IssueKey, PriorityIcon, StatusPill, TypeIcon, minutesLabel, parseDuration } from '@/components/admin/tasks/ui'
 
 describe('task ui pieces', () => {
   it('names type and priority icons for screen readers', () => {

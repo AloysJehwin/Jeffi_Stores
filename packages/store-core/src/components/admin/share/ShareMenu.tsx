@@ -12,6 +12,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { RecordRef } from '@/lib/team-hub/types'
 import { useShareConfig } from './ShareProvider'
 import { sharedLink, useHeaderShare } from './page-link'
+import CreateTaskButton, { canLinkTask } from '../tasks/CreateTaskButton'
 
 export interface ShareMenuProps {
   /** What is shared; defaults to document.title when the menu opens. */
@@ -21,6 +22,8 @@ export interface ShareMenuProps {
   /** Defaults to window.location.href when the menu opens (keeps a list's filters). */
   url?: string
   className?: string
+  /** Offer Create task even without a linkable record (detail pages of things tasks can't link to). */
+  task?: boolean
 }
 
 interface Chat {
@@ -37,11 +40,19 @@ interface Person {
 const baseBtn = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
 const round = 'inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-default bg-surface-secondary text-foreground-muted transition-colors hover:bg-surface-elevated hover:text-foreground'
 
-/** Share icon button for a page header: Team hub, copy link, and WhatsApp/Email/Telegram/SMS/QR/device sheet. Renders only inside a ShareProvider. */
+/** Share icon button for a page header: Team hub, copy link, and WhatsApp/Email/Telegram/SMS/QR/device sheet. Renders only inside a ShareProvider.
+ *  On a record page (or with `task`) a Create task button sits before it. */
 export default function ShareMenu(props: ShareMenuProps) {
   const cfg = useShareConfig()
   // Checked before any other hook, so pages rendered outside the admin shell never touch them.
-  return cfg ? <Menu {...props} teamBase={cfg.teamBase} /> : null
+  if (!cfg) return null
+  const withTask = cfg.tasks && (props.task || (props.record && canLinkTask(props.record.kind)))
+  return (
+    <>
+      {withTask && <CreateTaskButton record={props.record} title={props.title} className={props.className} />}
+      <Menu {...props} teamBase={cfg.teamBase} />
+    </>
+  )
 }
 
 function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase }: ShareMenuProps & { teamBase: string | null }) {

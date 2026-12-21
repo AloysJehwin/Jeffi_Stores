@@ -70,7 +70,7 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'board', label: 'Board', keywords: ['kanban', 'sprint', 'drag'] },
     { id: 'backlog', label: 'Backlog', keywords: ['sprints', 'planning'] },
     { id: 'list', label: 'Issues', keywords: ['tasks', 'bugs', 'filters', 'export'] },
-    { id: 'settings', label: 'Task settings', scope: 'tasks:write', keywords: ['workflow', 'statuses', 'components', 'projects', 'wip'] },
+    { id: 'settings', label: 'Task settings', keywords: ['workflow', 'statuses', 'components', 'projects', 'wip', 'notifications', 'email', 'digest'] },
   ],
 
   '/admin/team-hub': [
