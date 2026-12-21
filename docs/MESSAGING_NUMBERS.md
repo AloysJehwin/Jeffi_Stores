@@ -12,28 +12,28 @@ Every store sends and receives SMS and WhatsApp on numbers split by **audience**
 | `customer` | Shoppers: order updates, OTPs, campaigns, support, the shopping assistant | WhatsApp + SMS | yes | yes |
 | `admin` | Store staff: the admin assistant, staff sign-in codes | WhatsApp only | yes | yes |
 | `ecom` | Store owners on the ecom portal (messages reach the support inbox) | WhatsApp + SMS | yes | no |
+| `inbox` | The store's own WhatsApp Business number, connected through Meta: chats staff answer under Conversations, WhatsApp. Nothing automatic goes out from it ([WHATSAPP_INBOX.md](WHATSAPP_INBOX.md)) | WhatsApp only | yes | yes |
 
-`AUDIENCE_CHANNELS` (lib/messaging/tenant-senders.ts) and the `tenant_messaging_senders_audience_channel_check` constraint enforce the channels. An SMS to staff (a sign-in code sent by SMS) goes out from the customer SMS sender: in India SMS goes out under the DLT header, which names the store rather than an audience.
+`AUDIENCE_CHANNELS` (lib/messaging/audiences.ts) and the `tenant_messaging_senders_audience_channel_check` constraint enforce the channels. An SMS to staff (a sign-in code sent by SMS) goes out from the customer SMS sender: in India SMS goes out under the DLT header, which names the store rather than an audience.
 
 Numbers live in control-plane `tenant_messaging_senders`, one row per (tenant, channel, audience), with the number's settings encrypted (`SOCIAL_TOKEN_ENC_KEY`). Twilio and AWS keys are never typed in or stored (2026-12-03): both are platform services, so every Twilio and AWS sender sends on the platform's secrets. Only a store's own Meta Cloud API number keeps its own token. One number serves one audience: saving a number already used by another store or audience is refused.
 
 ## The flagship's numbers (Twilio, US, $1.15/month each)
 
-| Audience | Number | WhatsApp display name | WhatsApp sender, checked 2026-11-18 |
+| Audience | Number | WhatsApp display name | WhatsApp sender, checked 2026-12-20 |
 | --- | --- | --- | --- |
 | customer | +1 (872) 217-9910 (the platform env `TWILIO_WHATSAPP_FROM`) | Jeffi Stores | Online |
 | admin | +1 (872) 217-1682 (bound in the controller's Numbers page on 2026-12-03; WhatsApp only) | Jeffi Stores Team | Online |
 | ecom | +1 (872) 270-4479 (bought 2026-11-19 with Get a number; WhatsApp and SMS) | | Online |
 
+Staff codes sent by SMS go out from the customer number, +1 (872) 217-9910.
+
 +1 (872) 219-0609 was bought for ecom on 2026-11-15. Its WhatsApp sender went offline with Twilio error 410 ("create a support ticket"), and the number was released on 2026-11-18.
 
-+1 (872) 217-1682 was the intended ecom number until 2026-11-19. If it is still in the Twilio account, nothing binds it any more: messages to it land in the flagship's customer chat. Release it, or bind it to an audience again.
-
-Both numbers are in the platform's own Twilio account, which has no sub-accounts, and on the same WhatsApp Business account. That means they share its business verification and approved templates, and each new number starts at Meta's lowest sending tier.
+All three numbers are in the platform's own Twilio account, which has no sub-accounts, and on the same WhatsApp Business account. That means they share its business verification and approved templates, and each new number starts at Meta's lowest sending tier.
 
 - **Webhooks:** both WhatsApp webhooks point at `https://jeffistores.in/api/webhooks/twilio`, and so does the ecom number's SMS webhook. The customer number's incoming SMS goes to a separate n8n workflow.
-- **Entering them:** enter the ecom number in Settings → Numbers → Ecom portal → WhatsApp. It sends through the platform's Twilio account.
-- **Left empty:** admin-facing stays empty. The ecom portal's SMS waits for the DLT header on MSG91.
+- **Entering them:** the controller's Numbers page, one card per audience. They send through the platform's Twilio account.
 
 ## Where they are set
 
@@ -41,7 +41,9 @@ Both numbers are in the platform's own Twilio account, which has no sub-accounts
   - The admin-facing and ecom cards also have **Get a number**, the same one-step buy as a store's (below), through `/api/admin/ecom/00000000-0000-0000-0000-000000000000/numbers`.
   - The customer-facing number can't be bought there (the API refuses it too). A bought number would take live shopper messages before WhatsApp approves it.
 - **A store**: the platform administrator, Ecom → Stores → the store → Numbers (customer-facing and admin-facing). API: `PUT|DELETE /api/admin/ecom/{tenantId}/messaging-senders/{channel}?audience=`.
-- The store's own Settings → Numbers shows its numbers read-only (no credentials).
+- **The admin panel's Settings → Numbers** (read-only, no credentials) answers "which number is used where" (`numberMap`, lib/messaging/number-map.ts):
+  - **Numbers your messages go out from**: one row per audience and channel with the number that really sends, what it is used for, and where it comes from: the store's own, the platform's, or the customer number (staff SMS, and staff WhatsApp while no admin number is active). A number waiting for WhatsApp is named under the one still sending.
+  - **Numbers people see**: the contact phone and the WhatsApp chat link from Site Controls → Store. No message goes out from these. A chat link to a number that isn't connected here gets a warning, as its chats never reach the admin.
 
 ## Getting a store's numbers (messaging add-on, ₹500/month)
 
@@ -73,7 +75,7 @@ When a store buys it, the platform administrator opens **Ecom → Customers → 
 Local dev and tests use a fake number provider (`number-provider.ts`): nothing is bought.
 
 - **WhatsApp account policy:** Meta expects each business to have its own WhatsApp Business account. Registering store numbers on the platform's account works for now, but a display name Meta doesn't see as related to the verified business can be rejected. The long-term path is each store connecting its own account through Twilio's Tech Provider sign-up.
-- **SMS in India:** SMS on a Twilio number goes over the international route (about ₹7.86 per message). Once the Jeffi DLT header and MSG91 are live, a store's customer SMS moves to the shared header.
+- **SMS in India:** SMS on a Twilio number goes over the international route (about ₹7.86 per message). Once the JEFFIS header is registered with AWS (India DLT on AWS, below), a store's customer SMS moves to the shared header.
 
 ## Which number sends
 
@@ -135,7 +137,7 @@ WhatsApp shows a preview of the first link.
 1. Release this change. The schema diff adds the `audience` column; the flagship migration `controller-service/database/platform-only/migrations/2026-11-14_messaging_sender_audience_key.sql` drops the old (tenant, channel) key.
 2. Buy or assign the extra numbers. Point each number's incoming webhook at the URL above; no `?t=` is needed.
 3. Enter them:
-   - flagship: Settings → Numbers
+   - flagship: the controller's Numbers page
    - each store: Ecom → store → Numbers
 4. WhatsApp templates belong to the WhatsApp Business account. A number on the same account (the flagship's three) shares its approved templates. A store's own Meta account (Cloud API number) needs its templates approved there.
 

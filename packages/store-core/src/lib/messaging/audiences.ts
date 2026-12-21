@@ -21,3 +21,6 @@ export const AUDIENCE_CHANNELS: Record<SenderAudience, MessagingChannel[]> = {
   ecom: ['whatsapp', 'sms'],
   inbox: ['whatsapp'],
 }
+
+export const CHANNEL_LABEL: Record<MessagingChannel, string> = { sms: 'SMS', whatsapp: 'WhatsApp' }
+export const AUDIENCE_LABEL: Record<SenderAudience, string> = { customer: 'Customer-facing', admin: 'Admin-facing', ecom: 'Ecom portal', inbox: 'WhatsApp inbox' }

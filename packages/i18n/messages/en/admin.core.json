@@ -3256,14 +3256,52 @@
     "numbers": {
       "flagshipIntro": "The numbers this store sends from. The platform team manages them in the controller.",
       "storeIntro": "The numbers your store sends from. They are assigned to your store by the platform; contact platform support to change one.",
+      "sendTitle": "Numbers your messages go out from",
+      "sendHint": "Who gets the message, the number they see and what it is used for.",
+      "groups": {
+        "customer": "Customers",
+        "admin": "Your staff",
+        "inbox": "WhatsApp inbox",
+        "ecom": "Store owners"
+      },
+      "groupHints": {
+        "customer": "People who shop with you",
+        "admin": "People who work in this admin",
+        "inbox": "Your own WhatsApp Business number",
+        "ecom": "Owners of stores on the ecom portal"
+      },
       "use": {
-        "customer": "Shoppers: order updates, OTPs, campaigns, support and the shopping assistant. WhatsApp and SMS.",
-        "admin": "Store staff: the admin assistant and staff sign-in codes. WhatsApp only.",
-        "ecom": "Store owners on the ecom portal. WhatsApp and SMS."
+        "customer_whatsapp": "Order updates, sign-in codes, campaigns, support replies and the shopping assistant",
+        "customer_sms": "Order updates, sign-in codes and campaigns sent by SMS",
+        "admin_whatsapp": "The admin assistant and staff sign-in codes",
+        "admin_sms": "Staff sign-in codes sent by SMS",
+        "inbox_whatsapp": "Chats you answer under Conversations, WhatsApp. Nothing automatic goes out from it",
+        "ecom_whatsapp": "Sign-in codes, support replies, campaigns and outreach messages",
+        "ecom_sms": "Sign-in codes and campaigns sent by SMS"
+      },
+      "source": {
+        "own": "Own number",
+        "platform": "Platform number",
+        "customer": "Same as customers",
+        "none": "Not set up"
       },
       "platformDefault": "Platform default",
-      "notAssigned": "Not assigned yet",
-      "sameAsCustomer": "Same as customer-facing"
+      "notSending": "Nothing is sent from here yet",
+      "pending": "{number} is waiting for WhatsApp. It takes over here once it is online.",
+      "openInbox": "Open",
+      "shownTitle": "Numbers people see",
+      "shownHint": "Printed on your website and papers. No message goes out from these.",
+      "shown": {
+        "title": "Website and papers",
+        "hint": "How people reach you",
+        "phone": "Contact phone",
+        "phoneUse": "Website, invoices, quotations, packing slips and message templates",
+        "whatsapp": "WhatsApp chat link",
+        "whatsappUse": "The WhatsApp link on your website, invoices and quotations",
+        "unlinked": "This number is not linked here, so chats to it do not show in this admin."
+      },
+      "change": "Change",
+      "notSet": "Not set"
     },
     "cli": {
       "kinds": {

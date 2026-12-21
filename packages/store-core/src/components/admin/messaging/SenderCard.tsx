@@ -7,6 +7,7 @@ import { formatDate } from '@jeffi/i18n'
 import { Pencil, Plus, Save, ShieldCheck, Trash2, X } from 'lucide-react'
 import { ActionButton, Badge, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { AUDIENCE_LABEL, CHANNEL_LABEL } from '@/lib/messaging/audiences'
 import type { SenderAudience, TenantSenderMeta } from '@/lib/messaging/tenant-senders'
 import { DLT_ENTITY_RE, DLT_HEADER_RE, INDIA_DLT_COST_HINT, IN_DLT_REGION, isIndiaDltConfig } from '@/lib/messaging/dlt-sender'
 
@@ -32,8 +33,7 @@ interface FieldDef {
   only?: Channel
 }
 
-export const CHANNEL_LABEL: Record<Channel, string> = { sms: 'SMS', whatsapp: 'WhatsApp' }
-export const AUDIENCE_LABEL: Record<SenderAudience, string> = { customer: 'Customer-facing', admin: 'Admin-facing', ecom: 'Ecom portal', inbox: 'WhatsApp inbox' }
+export { AUDIENCE_LABEL, CHANNEL_LABEL }
 const PROVIDERS = [
   { value: 'twilio', label: 'Twilio' },
   { value: 'aws', label: 'AWS' },

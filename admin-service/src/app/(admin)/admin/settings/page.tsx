@@ -48,7 +48,7 @@ export default async function SettingsPage({
     return (
       <>
         <SettingsHub active="numbers" />
-        <NumbersPanel />
+        <NumbersPanel canOpenInbox={hasScope(role, scopes, 'whatsapp:read')} />
       </>
     )
   }
