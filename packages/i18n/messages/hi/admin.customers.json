@@ -2918,7 +2918,8 @@
       "marketing": "मार्केटिंग और कैंपेन",
       "crm": "ग्राहक संचालन",
       "operations": "संचालन और वित्त",
-      "data": "डेटा और एडमिन"
+      "data": "डेटा और एडमिन",
+      "tasks": "टास्क"
     },
     "time": {
       "justNow": "अभी",
@@ -3368,6 +3369,74 @@
       "list_admin_tools": {
         "label": "सभी टूल की सूची",
         "description": "एजेंट के पास मौजूद हर टूल देखें"
+      },
+      "search_tasks": {
+        "label": "टास्क खोजें",
+        "description": "टेक्स्ट, ज़िम्मेदार, स्थिति, प्रोजेक्ट, नियत तारीख या स्प्रिंट से खोजें"
+      },
+      "get_task": {
+        "label": "टास्क विवरण",
+        "description": "कमेंट, लिंक और इतिहास के साथ एक टास्क"
+      },
+      "get_task_board": {
+        "label": "टास्क बोर्ड",
+        "description": "प्रोजेक्ट बोर्ड के कॉलम, गिनती और कार्ड"
+      },
+      "list_task_projects": {
+        "label": "टास्क प्रोजेक्ट",
+        "description": "प्रोजेक्ट, वर्कफ़्लो स्थितियाँ और स्प्रिंट"
+      },
+      "list_task_people": {
+        "label": "टास्क के लोग",
+        "description": "जिन एडमिन को टास्क सौंपे जा सकते हैं"
+      },
+      "get_tasks_for_record": {
+        "label": "रिकॉर्ड के टास्क",
+        "description": "ऑर्डर, ग्राहक, उत्पाद आदि से जुड़े टास्क"
+      },
+      "propose_create_task": {
+        "label": "टास्क बनाएँ",
+        "description": "स्टोर रिकॉर्ड से जुड़ा नया टास्क प्रस्तावित करें"
+      },
+      "propose_update_task": {
+        "label": "टास्क बदलें",
+        "description": "टास्क के फ़ील्ड बदलने का प्रस्ताव"
+      },
+      "propose_move_task": {
+        "label": "टास्क खिसकाएँ",
+        "description": "टास्क को दूसरी स्थिति में ले जाने का प्रस्ताव"
+      },
+      "propose_comment_on_task": {
+        "label": "टास्क पर कमेंट",
+        "description": "@मेंशन के साथ कमेंट का प्रस्ताव"
+      },
+      "propose_link_tasks": {
+        "label": "टास्क जोड़ें",
+        "description": "ब्लॉक, संबंधित, डुप्लिकेट या क्लोन लिंक का प्रस्ताव"
+      },
+      "propose_link_task_record": {
+        "label": "रिकॉर्ड जोड़ें",
+        "description": "टास्क को स्टोर रिकॉर्ड से जोड़ने का प्रस्ताव"
+      },
+      "propose_log_task_work": {
+        "label": "काम का समय लिखें",
+        "description": "टास्क पर लगे समय को दर्ज करने का प्रस्ताव"
+      },
+      "propose_task_reminder": {
+        "label": "मुझे याद दिलाएँ",
+        "description": "रिमाइंडर या टास्क पर नज़र रखने का प्रस्ताव"
+      },
+      "propose_sprint_action": {
+        "label": "स्प्रिंट कार्रवाई",
+        "description": "स्प्रिंट बनाने, शुरू करने या पूरा करने का प्रस्ताव"
+      },
+      "propose_bulk_update_tasks": {
+        "label": "कई टास्क में बदलाव",
+        "description": "कई टास्क पर एक ही बदलाव का प्रस्ताव"
+      },
+      "propose_delete_task": {
+        "label": "टास्क हटाएँ",
+        "description": "टास्क को हमेशा के लिए हटाने का प्रस्ताव"
       }
     }
   },

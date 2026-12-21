@@ -1,0 +1,89 @@
+{
+  "title": "कामे",
+  "description": "स्टोअरच्या कामाचे नियोजन करा, मागोवा घ्या आणि पूर्ण करा: इश्यू, बोर्ड, स्प्रिंट आणि ग्राहक फॉलो-अप.",
+  "tabs": {
+    "overview": "आढावा",
+    "dashboard": "माझा डॅशबोर्ड",
+    "board": "बोर्ड",
+    "backlog": "बॅकलॉग",
+    "list": "यादी",
+    "settings": "सेटिंग्ज"
+  },
+  "type": {
+    "task": "काम",
+    "bug": "बग",
+    "story": "स्टोरी",
+    "epic": "एपिक",
+    "subtask": "उप-काम"
+  },
+  "priority": {
+    "urgent": "तातडीचे",
+    "high": "उच्च",
+    "medium": "मध्यम",
+    "low": "कमी"
+  },
+  "status": {
+    "todo": "करायचे",
+    "in_progress": "प्रगतीत",
+    "review": "पुनरावलोकनात",
+    "done": "पूर्ण",
+    "none": "स्थिती नाही"
+  },
+  "resolution": {
+    "done": "पूर्ण",
+    "wont_do": "करणार नाही",
+    "duplicate": "डुप्लिकेट"
+  },
+  "project": {
+    "defaultName": "कामकाज"
+  },
+  "people": {
+    "unassigned": "नियुक्त नाही"
+  },
+  "create": {
+    "action": "काम तयार करा",
+    "heading": "काम तयार करा",
+    "project": "प्रोजेक्ट",
+    "type": "प्रकार",
+    "summary": "शीर्षक",
+    "description": "वर्णन",
+    "descriptionHint": "साधा मजकूर; लिंक चालतात.",
+    "assignee": "जबाबदार",
+    "assignToMe": "मला सोपवा",
+    "meName": "{name} (मी)",
+    "priority": "प्राधान्य",
+    "due": "अंतिम तारीख",
+    "linked": "याच्याशी जोडलेले",
+    "recordLabel": "{kind} {name}",
+    "unlink": "लिंक काढा",
+    "submit": "तयार करा",
+    "creating": "तयार होत आहे",
+    "created": "{key} तयार झाले",
+    "open": "उघडा",
+    "failed": "काम तयार करता आले नाही",
+    "titleRequired": "शीर्षक लिहा",
+    "moreLater": "तयार केल्यानंतर लेबल, अंदाज, उप-कामे आणि फाइल जोडा.",
+    "prefillDescription": "{url} वरून",
+    "kind": {
+      "customer": "ग्राहक",
+      "order": "ऑर्डर",
+      "invoice": "इनव्हॉइस",
+      "quotation": "कोटेशन",
+      "product": "उत्पादन",
+      "variant": "व्हेरिएंट",
+      "purchase_order": "खरेदी ऑर्डर",
+      "supplier": "पुरवठादार",
+      "return": "रिटर्न",
+      "replacement": "बदली",
+      "shipment": "शिपमेंट",
+      "cash_sale": "रोख विक्री",
+      "pickup": "पिकअप",
+      "rfq": "RFQ",
+      "coupon": "कूपन",
+      "review": "पुनरावलोकन",
+      "subscription": "सदस्यता",
+      "brand": "ब्रँड",
+      "category": "श्रेणी"
+    }
+  }
+}

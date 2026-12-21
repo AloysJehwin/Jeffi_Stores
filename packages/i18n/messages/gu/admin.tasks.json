@@ -1,0 +1,89 @@
+{
+  "title": "કાર્યો",
+  "description": "સ્ટોરના કામનું આયોજન કરો, ટ્રૅક કરો અને પૂર્ણ કરો: ઇશ્યૂ, બોર્ડ, સ્પ્રિન્ટ અને ગ્રાહક ફૉલો-અપ.",
+  "tabs": {
+    "overview": "ઝાંખી",
+    "dashboard": "મારું ડેશબોર્ડ",
+    "board": "બોર્ડ",
+    "backlog": "બેકલોગ",
+    "list": "યાદી",
+    "settings": "સેટિંગ્સ"
+  },
+  "type": {
+    "task": "કાર્ય",
+    "bug": "બગ",
+    "story": "સ્ટોરી",
+    "epic": "એપિક",
+    "subtask": "પેટા-કાર્ય"
+  },
+  "priority": {
+    "urgent": "તાત્કાલિક",
+    "high": "ઊંચી",
+    "medium": "મધ્યમ",
+    "low": "નીચી"
+  },
+  "status": {
+    "todo": "કરવાનું",
+    "in_progress": "પ્રગતિમાં",
+    "review": "સમીક્ષામાં",
+    "done": "પૂર્ણ",
+    "none": "કોઈ સ્થિતિ નથી"
+  },
+  "resolution": {
+    "done": "પૂર્ણ",
+    "wont_do": "નહીં કરીએ",
+    "duplicate": "ડુપ્લિકેટ"
+  },
+  "project": {
+    "defaultName": "કામગીરી"
+  },
+  "people": {
+    "unassigned": "સોંપાયેલ નથી"
+  },
+  "create": {
+    "action": "કાર્ય બનાવો",
+    "heading": "કાર્ય બનાવો",
+    "project": "પ્રોજેક્ટ",
+    "type": "પ્રકાર",
+    "summary": "શીર્ષક",
+    "description": "વર્ણન",
+    "descriptionHint": "સાદો લખાણ; લિંક ચાલે છે.",
+    "assignee": "જવાબદાર",
+    "assignToMe": "મને સોંપો",
+    "meName": "{name} (હું)",
+    "priority": "પ્રાથમિકતા",
+    "due": "અંતિમ તારીખ",
+    "linked": "આની સાથે જોડાયેલ",
+    "recordLabel": "{kind} {name}",
+    "unlink": "લિંક દૂર કરો",
+    "submit": "બનાવો",
+    "creating": "બની રહ્યું છે",
+    "created": "{key} બન્યું",
+    "open": "ખોલો",
+    "failed": "કાર્ય બનાવી શકાયું નહીં",
+    "titleRequired": "શીર્ષક ઉમેરો",
+    "moreLater": "બનાવ્યા પછી લેબલ, અંદાજ, પેટા-કાર્યો અને ફાઇલો ઉમેરો.",
+    "prefillDescription": "{url} પરથી",
+    "kind": {
+      "customer": "ગ્રાહક",
+      "order": "ઓર્ડર",
+      "invoice": "ઇન્વૉઇસ",
+      "quotation": "ક્વોટેશન",
+      "product": "ઉત્પાદન",
+      "variant": "વેરિઅન્ટ",
+      "purchase_order": "ખરીદ ઓર્ડર",
+      "supplier": "સપ્લાયર",
+      "return": "રિટર્ન",
+      "replacement": "રિપ્લેસમેન્ટ",
+      "shipment": "શિપમેન્ટ",
+      "cash_sale": "રોકડ વેચાણ",
+      "pickup": "પિકઅપ",
+      "rfq": "RFQ",
+      "coupon": "કૂપન",
+      "review": "સમીક્ષા",
+      "subscription": "સબ્સ્ક્રિપ્શન",
+      "brand": "બ્રાન્ડ",
+      "category": "શ્રેણી"
+    }
+  }
+}

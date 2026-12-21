@@ -1,0 +1,89 @@
+{
+  "title": "Tasks",
+  "description": "Plan, track and finish the store's work: issues, boards, sprints and customer follow-ups.",
+  "tabs": {
+    "overview": "Overview",
+    "dashboard": "My dashboard",
+    "board": "Board",
+    "backlog": "Backlog",
+    "list": "List",
+    "settings": "Settings"
+  },
+  "type": {
+    "task": "Task",
+    "bug": "Bug",
+    "story": "Story",
+    "epic": "Epic",
+    "subtask": "Sub-task"
+  },
+  "priority": {
+    "urgent": "Urgent",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "status": {
+    "todo": "To do",
+    "in_progress": "In progress",
+    "review": "In review",
+    "done": "Done",
+    "none": "No status"
+  },
+  "resolution": {
+    "done": "Done",
+    "wont_do": "Won't do",
+    "duplicate": "Duplicate"
+  },
+  "project": {
+    "defaultName": "Operations"
+  },
+  "people": {
+    "unassigned": "Unassigned"
+  },
+  "create": {
+    "action": "Create task",
+    "heading": "Create task",
+    "project": "Project",
+    "type": "Type",
+    "summary": "Title",
+    "description": "Description",
+    "descriptionHint": "Plain text; links work.",
+    "assignee": "Assignee",
+    "assignToMe": "Assign to me",
+    "meName": "{name} (me)",
+    "priority": "Priority",
+    "due": "Due date",
+    "linked": "Linked to",
+    "recordLabel": "{kind} {name}",
+    "unlink": "Remove link",
+    "submit": "Create",
+    "creating": "Creating",
+    "created": "{key} created",
+    "open": "Open",
+    "failed": "Could not create the task",
+    "titleRequired": "Add a title",
+    "moreLater": "Add labels, estimates, sub-tasks and files after creating it.",
+    "prefillDescription": "From {url}",
+    "kind": {
+      "customer": "Customer",
+      "order": "Order",
+      "invoice": "Invoice",
+      "quotation": "Quotation",
+      "product": "Product",
+      "variant": "Variant",
+      "purchase_order": "Purchase order",
+      "supplier": "Supplier",
+      "return": "Return",
+      "replacement": "Replacement",
+      "shipment": "Shipment",
+      "cash_sale": "Cash sale",
+      "pickup": "Pickup",
+      "rfq": "RFQ",
+      "coupon": "Coupon",
+      "review": "Review",
+      "subscription": "Subscription",
+      "brand": "Brand",
+      "category": "Category"
+    }
+  }
+}

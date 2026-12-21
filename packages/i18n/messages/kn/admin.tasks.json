@@ -1,0 +1,89 @@
+{
+  "title": "ಕಾರ್ಯಗಳು",
+  "description": "ಅಂಗಡಿಯ ಕೆಲಸವನ್ನು ಯೋಜಿಸಿ, ಟ್ರ್ಯಾಕ್ ಮಾಡಿ ಮತ್ತು ಮುಗಿಸಿ: ಇಶ್ಯೂಗಳು, ಬೋರ್ಡ್‌ಗಳು, ಸ್ಪ್ರಿಂಟ್‌ಗಳು ಮತ್ತು ಗ್ರಾಹಕ ಫಾಲೋ-ಅಪ್‌ಗಳು.",
+  "tabs": {
+    "overview": "ಅವಲೋಕನ",
+    "dashboard": "ನನ್ನ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+    "board": "ಬೋರ್ಡ್",
+    "backlog": "ಬ್ಯಾಕ್‌ಲಾಗ್",
+    "list": "ಪಟ್ಟಿ",
+    "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
+  },
+  "type": {
+    "task": "ಕಾರ್ಯ",
+    "bug": "ಬಗ್",
+    "story": "ಸ್ಟೋರಿ",
+    "epic": "ಎಪಿಕ್",
+    "subtask": "ಉಪ-ಕಾರ್ಯ"
+  },
+  "priority": {
+    "urgent": "ತುರ್ತು",
+    "high": "ಹೆಚ್ಚು",
+    "medium": "ಮಧ್ಯಮ",
+    "low": "ಕಡಿಮೆ"
+  },
+  "status": {
+    "todo": "ಮಾಡಬೇಕಾದವು",
+    "in_progress": "ಪ್ರಗತಿಯಲ್ಲಿದೆ",
+    "review": "ಪರಿಶೀಲನೆಯಲ್ಲಿ",
+    "done": "ಮುಗಿದಿದೆ",
+    "none": "ಸ್ಥಿತಿ ಇಲ್ಲ"
+  },
+  "resolution": {
+    "done": "ಮುಗಿದಿದೆ",
+    "wont_do": "ಮಾಡುವುದಿಲ್ಲ",
+    "duplicate": "ನಕಲು"
+  },
+  "project": {
+    "defaultName": "ಕಾರ್ಯಾಚರಣೆಗಳು"
+  },
+  "people": {
+    "unassigned": "ನಿಯೋಜಿಸಿಲ್ಲ"
+  },
+  "create": {
+    "action": "ಕಾರ್ಯ ರಚಿಸಿ",
+    "heading": "ಕಾರ್ಯ ರಚಿಸಿ",
+    "project": "ಪ್ರಾಜೆಕ್ಟ್",
+    "type": "ಪ್ರಕಾರ",
+    "summary": "ಶೀರ್ಷಿಕೆ",
+    "description": "ವಿವರಣೆ",
+    "descriptionHint": "ಸಾದಾ ಪಠ್ಯ; ಲಿಂಕ್‌ಗಳು ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
+    "assignee": "ನಿಯೋಜಿತರು",
+    "assignToMe": "ನನಗೆ ನಿಯೋಜಿಸಿ",
+    "meName": "{name} (ನಾನು)",
+    "priority": "ಆದ್ಯತೆ",
+    "due": "ಕೊನೆಯ ದಿನಾಂಕ",
+    "linked": "ಇದಕ್ಕೆ ಲಿಂಕ್ ಆಗಿದೆ",
+    "recordLabel": "{kind} {name}",
+    "unlink": "ಲಿಂಕ್ ತೆಗೆದುಹಾಕಿ",
+    "submit": "ರಚಿಸಿ",
+    "creating": "ರಚಿಸಲಾಗುತ್ತಿದೆ",
+    "created": "{key} ರಚಿಸಲಾಗಿದೆ",
+    "open": "ತೆರೆಯಿರಿ",
+    "failed": "ಕಾರ್ಯ ರಚಿಸಲು ಆಗಲಿಲ್ಲ",
+    "titleRequired": "ಶೀರ್ಷಿಕೆ ಸೇರಿಸಿ",
+    "moreLater": "ರಚಿಸಿದ ನಂತರ ಲೇಬಲ್‌ಗಳು, ಅಂದಾಜುಗಳು, ಉಪ-ಕಾರ್ಯಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ.",
+    "prefillDescription": "{url} ನಿಂದ",
+    "kind": {
+      "customer": "ಗ್ರಾಹಕ",
+      "order": "ಆರ್ಡರ್",
+      "invoice": "ಇನ್‌ವಾಯ್ಸ್",
+      "quotation": "ಕೊಟೇಶನ್",
+      "product": "ಉತ್ಪನ್ನ",
+      "variant": "ವೇರಿಯಂಟ್",
+      "purchase_order": "ಖರೀದಿ ಆರ್ಡರ್",
+      "supplier": "ಸರಬರಾಜುದಾರ",
+      "return": "ರಿಟರ್ನ್",
+      "replacement": "ಬದಲಿ",
+      "shipment": "ಶಿಪ್‌ಮೆಂಟ್",
+      "cash_sale": "ನಗದು ಮಾರಾಟ",
+      "pickup": "ಪಿಕಪ್",
+      "rfq": "RFQ",
+      "coupon": "ಕೂಪನ್",
+      "review": "ವಿಮರ್ಶೆ",
+      "subscription": "ಚಂದಾದಾರಿಕೆ",
+      "brand": "ಬ್ರ್ಯಾಂಡ್",
+      "category": "ವರ್ಗ"
+    }
+  }
+}

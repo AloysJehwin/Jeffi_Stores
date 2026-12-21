@@ -1,0 +1,89 @@
+{
+  "title": "কাজ",
+  "description": "স্টোরের কাজ পরিকল্পনা করুন, ট্র্যাক করুন ও শেষ করুন: ইস্যু, বোর্ড, স্প্রিন্ট এবং গ্রাহক ফলো-আপ।",
+  "tabs": {
+    "overview": "সংক্ষিপ্ত বিবরণ",
+    "dashboard": "আমার ড্যাশবোর্ড",
+    "board": "বোর্ড",
+    "backlog": "ব্যাকলগ",
+    "list": "তালিকা",
+    "settings": "সেটিংস"
+  },
+  "type": {
+    "task": "কাজ",
+    "bug": "বাগ",
+    "story": "স্টোরি",
+    "epic": "এপিক",
+    "subtask": "উপ-কাজ"
+  },
+  "priority": {
+    "urgent": "জরুরি",
+    "high": "উচ্চ",
+    "medium": "মাঝারি",
+    "low": "নিম্ন"
+  },
+  "status": {
+    "todo": "করতে হবে",
+    "in_progress": "চলছে",
+    "review": "পর্যালোচনায়",
+    "done": "সম্পন্ন",
+    "none": "কোনো অবস্থা নেই"
+  },
+  "resolution": {
+    "done": "সম্পন্ন",
+    "wont_do": "করা হবে না",
+    "duplicate": "ডুপ্লিকেট"
+  },
+  "project": {
+    "defaultName": "কার্যক্রম"
+  },
+  "people": {
+    "unassigned": "বরাদ্দ নেই"
+  },
+  "create": {
+    "action": "কাজ তৈরি করুন",
+    "heading": "কাজ তৈরি করুন",
+    "project": "প্রজেক্ট",
+    "type": "ধরন",
+    "summary": "শিরোনাম",
+    "description": "বিবরণ",
+    "descriptionHint": "সাধারণ লেখা; লিংক কাজ করে।",
+    "assignee": "দায়িত্বপ্রাপ্ত",
+    "assignToMe": "আমাকে দিন",
+    "meName": "{name} (আমি)",
+    "priority": "অগ্রাধিকার",
+    "due": "শেষ তারিখ",
+    "linked": "এর সাথে যুক্ত",
+    "recordLabel": "{kind} {name}",
+    "unlink": "লিংক সরান",
+    "submit": "তৈরি করুন",
+    "creating": "তৈরি হচ্ছে",
+    "created": "{key} তৈরি হয়েছে",
+    "open": "খুলুন",
+    "failed": "কাজ তৈরি করা গেল না",
+    "titleRequired": "একটি শিরোনাম দিন",
+    "moreLater": "তৈরির পরে লেবেল, অনুমান, সাব-টাস্ক ও ফাইল যোগ করুন।",
+    "prefillDescription": "{url} থেকে",
+    "kind": {
+      "customer": "গ্রাহক",
+      "order": "অর্ডার",
+      "invoice": "ইনভয়েস",
+      "quotation": "কোটেশন",
+      "product": "পণ্য",
+      "variant": "ভেরিয়েন্ট",
+      "purchase_order": "ক্রয় অর্ডার",
+      "supplier": "সরবরাহকারী",
+      "return": "রিটার্ন",
+      "replacement": "রিপ্লেসমেন্ট",
+      "shipment": "শিপমেন্ট",
+      "cash_sale": "নগদ বিক্রি",
+      "pickup": "পিকআপ",
+      "rfq": "RFQ",
+      "coupon": "কুপন",
+      "review": "রিভিউ",
+      "subscription": "সাবস্ক্রিপশন",
+      "brand": "ব্র্যান্ড",
+      "category": "বিভাগ"
+    }
+  }
+}

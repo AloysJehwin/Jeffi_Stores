@@ -1,0 +1,89 @@
+{
+  "title": "कार्य",
+  "description": "स्टोर का काम योजना बनाएँ, ट्रैक करें और पूरा करें: इश्यू, बोर्ड, स्प्रिंट और ग्राहक फ़ॉलो-अप।",
+  "tabs": {
+    "overview": "अवलोकन",
+    "dashboard": "मेरा डैशबोर्ड",
+    "board": "बोर्ड",
+    "backlog": "बैकलॉग",
+    "list": "सूची",
+    "settings": "सेटिंग्स"
+  },
+  "type": {
+    "task": "कार्य",
+    "bug": "बग",
+    "story": "स्टोरी",
+    "epic": "एपिक",
+    "subtask": "उप-कार्य"
+  },
+  "priority": {
+    "urgent": "अत्यावश्यक",
+    "high": "उच्च",
+    "medium": "मध्यम",
+    "low": "निम्न"
+  },
+  "status": {
+    "todo": "करना है",
+    "in_progress": "प्रगति में",
+    "review": "समीक्षा में",
+    "done": "पूर्ण",
+    "none": "कोई स्थिति नहीं"
+  },
+  "resolution": {
+    "done": "पूर्ण",
+    "wont_do": "नहीं करेंगे",
+    "duplicate": "डुप्लिकेट"
+  },
+  "project": {
+    "defaultName": "संचालन"
+  },
+  "people": {
+    "unassigned": "असाइन नहीं"
+  },
+  "create": {
+    "action": "टास्क बनाएँ",
+    "heading": "टास्क बनाएँ",
+    "project": "प्रोजेक्ट",
+    "type": "प्रकार",
+    "summary": "शीर्षक",
+    "description": "विवरण",
+    "descriptionHint": "सादा टेक्स्ट; लिंक काम करते हैं।",
+    "assignee": "ज़िम्मेदार",
+    "assignToMe": "मुझे सौंपें",
+    "meName": "{name} (मैं)",
+    "priority": "प्राथमिकता",
+    "due": "नियत तारीख",
+    "linked": "इससे जुड़ा",
+    "recordLabel": "{kind} {name}",
+    "unlink": "लिंक हटाएँ",
+    "submit": "बनाएँ",
+    "creating": "बन रहा है",
+    "created": "{key} बन गया",
+    "open": "खोलें",
+    "failed": "टास्क नहीं बन सका",
+    "titleRequired": "शीर्षक लिखें",
+    "moreLater": "बनाने के बाद लेबल, अनुमान, सब-टास्क और फ़ाइलें जोड़ें।",
+    "prefillDescription": "{url} से",
+    "kind": {
+      "customer": "ग्राहक",
+      "order": "ऑर्डर",
+      "invoice": "इनवॉइस",
+      "quotation": "कोटेशन",
+      "product": "उत्पाद",
+      "variant": "वेरिएंट",
+      "purchase_order": "खरीद ऑर्डर",
+      "supplier": "सप्लायर",
+      "return": "रिटर्न",
+      "replacement": "रिप्लेसमेंट",
+      "shipment": "शिपमेंट",
+      "cash_sale": "नकद बिक्री",
+      "pickup": "पिकअप",
+      "rfq": "RFQ",
+      "coupon": "कूपन",
+      "review": "समीक्षा",
+      "subscription": "सब्सक्रिप्शन",
+      "brand": "ब्रांड",
+      "category": "श्रेणी"
+    }
+  }
+}
