@@ -1292,5 +1292,11 @@
       "minutes": "expires in {count}m",
       "hours": "expires in {count}h"
     }
+  },
+  "anchors": {
+    "copyLink": "Copy link to {label}",
+    "copied": "Link copied",
+    "showing": "Showing {label}",
+    "notFound": "Couldn't find {label} on this page"
   }
 }

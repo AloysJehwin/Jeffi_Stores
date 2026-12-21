@@ -12,6 +12,7 @@ import {
   CornerDownLeft,
   FileText,
   FolderTree,
+  Hash,
   LayoutGrid,
   Loader2,
   Lock,
@@ -40,6 +41,8 @@ import { ENTITY_LIST_PAGES, clearRecent, loadRecent, pushRecent, visibleRecent, 
 import type { AdminEntityGroup, AdminSearchEntry } from '@/lib/admin/search/types'
 import type { LocalizedSearchEntry } from '@/lib/admin/nav-i18n'
 import { Highlight, Keys, formatCombo, isEditable } from './parts'
+import { useAnchors } from '@/components/admin/anchors/AnchorProvider'
+import { ANCHOR_GO } from '@/lib/admin/search/anchors'
 
 export { formatCombo }
 
@@ -81,6 +84,7 @@ const ACTION_LIMIT = 4
 function navIcon(entry?: LocalizedSearchEntry): ReactNode {
   if (!entry) return <Clock className="h-4 w-4" />
   if (entry.kind === 'action') return <Plus className="h-4 w-4" />
+  if (entry.kind === 'component') return <Hash className="h-4 w-4" />
   // Icons are looked up by the English label; a translated entry carries it as iconKey.
   const name = entry.iconKey ?? (entry.kind === 'tab' ? entry.parent || entry.label : entry.label)
   return navIconFor(name) ?? <LayoutGrid className="h-4 w-4" />
@@ -88,7 +92,8 @@ function navIcon(entry?: LocalizedSearchEntry): ReactNode {
 
 function trail(entry: AdminSearchEntry, t: (key: string) => string): string {
   if (entry.kind === 'action') return t('search.quickAction')
-  const where = [entry.group, entry.kind === 'tab' ? entry.parent : null].filter(Boolean).join(' › ')
+  // A component's parent is its page › tab › section.
+  const where = [entry.group, entry.kind === 'tab' || entry.kind === 'component' ? entry.parent : null].filter(Boolean).join(' › ')
   return entry.locked ? [where, t('search.notInPlan')].filter(Boolean).join(' · ') : where
 }
 
@@ -140,6 +145,13 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
   const [entityGroups, setEntityGroups] = useState<AdminEntityGroup[]>([])
   const [loading, setLoading] = useState(false)
   const [mac, setMac] = useState<boolean | null>(null)
+  const anchors = useAnchors()
+  // Sections and fields join the pages once loaded (on first open at the latest).
+  const all = useMemo(() => (anchors.entries?.length ? [...entries, ...anchors.entries] : entries), [entries, anchors.entries])
+  const loadAnchors = anchors.load
+  useEffect(() => {
+    if (surface) loadAnchors()
+  }, [surface, loadAnchors])
   const cache = useRef(new Map<string, AdminEntityGroup[]>())
   const open = surface !== null
   useScrollLock(surface === 'mobile')
@@ -244,9 +256,9 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     return out
   }, [resolvedTheme, toggleTheme, onToggleSidebar, agent, surface, t, tc])
 
-  const byId = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries])
+  const byId = useMemo(() => new Map(all.map(e => [e.id, e])), [all])
   const pageHrefs = useMemo(() => new Set(entries.filter(e => e.kind === 'page').map(e => e.href)), [entries])
-  const shownRecent = useMemo(() => visibleRecent(recent, entries), [recent, entries])
+  const shownRecent = useMemo(() => visibleRecent(recent, all), [recent, all])
 
   // i18n-keys: admin.core.search.entityTypes.*
   const entityName = useCallback(
@@ -283,7 +295,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
       return out.filter(s => s.items.length)
     }
 
-    const ranked = rankEntries(q, entries, recent.map(r => r.id)).slice(0, NAV_LIMIT)
+    const ranked = rankEntries(q, all, recent.map(r => r.id)).slice(0, NAV_LIMIT)
     const nav: Section = { id: 'nav', label: t('search.jumpTo'), items: ranked.map(r => ({ key: r.entry.id, kind: 'nav', entry: r.entry, indices: r.indices })) }
     const records: Section[] = entityGroups.map(g => ({
       id: `entity:${g.type}`,
@@ -308,7 +320,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     const exact = scored.find(({ sec }) => sec.items[0]?.kind === 'entity' && (sec.items[0] as { label: string }).label.toLowerCase() === lower)
     const ordered = exact ? [exact.sec, nav, ...scored.filter(x => x !== exact).map(x => x.sec)] : [nav, ...scored.map(x => x.sec)]
     return [...ordered, { id: 'commands', label: t('search.commands'), items: cmd }, { id: 'more', label: t('search.more'), items: searchIn }].filter(s => s.items.length)
-  }, [q, entries, recent, shownRecent, byId, commands, entityGroups, pageHrefs, agent, adminId, t, tc, entityName])
+  }, [q, entries, all, recent, shownRecent, byId, commands, entityGroups, pageHrefs, agent, adminId, t, tc, entityName])
 
   const flat = useMemo(() => sections.flatMap(s => s.items), [sections])
 
@@ -358,6 +370,8 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     }
     reset()
     router.push(url)
+    // A component link on the page shown now changes only the hash: tell the highlighter.
+    if (href.includes('#')) window.dispatchEvent(new CustomEvent(ANCHOR_GO, { detail: { href } }))
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

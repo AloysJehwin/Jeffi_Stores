@@ -93,6 +93,7 @@ next-env.d.ts
 !/scripts/affected.mjs
 !/scripts/component-owners.mjs
 !/scripts/component-owners.json
+!/scripts/component-anchors.mjs
 !/scripts/check-service-routes.mjs
 !/scripts/service-routes-allowlist.json
 # Local development credentials from the controller (docs/TEAM_DEV_CREDENTIALS.md).

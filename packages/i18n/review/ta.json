@@ -40642,5 +40642,9 @@
   "admin.commerce.subVariants.extraDeliveryCharge": "claude (session translation)",
   "admin.commerce.subVariants.inheritValue": "claude (session translation)",
   "admin.commerce.subVariants.none": "claude (session translation)",
-  "admin.commerce.products.errors.optionDelivery": "claude (session translation)"
+  "admin.commerce.products.errors.optionDelivery": "claude (session translation)",
+  "admin.kit.anchors.copyLink": "claude (session translation)",
+  "admin.kit.anchors.copied": "claude (session translation)",
+  "admin.kit.anchors.showing": "claude (session translation)",
+  "admin.kit.anchors.notFound": "claude (session translation)"
 }

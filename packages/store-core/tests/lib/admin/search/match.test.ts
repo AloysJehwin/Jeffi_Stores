@@ -62,4 +62,17 @@ describe('rankEntries', () => {
   it('rejects scattered-letter noise', () => {
     expect(rankEntries('zq', [orders])).toEqual([])
   })
+
+  it('ranks an exact component label above a keyword hit', () => {
+    const field = entry({ id: 'component:limit', kind: 'component', label: 'Cart limit', parent: 'Site controls › Orders' })
+    // Without the exact bonus the page wins: 'cart' is its whole label and 'limit' starts a keyword.
+    const kw = entry({ id: 'page:/admin/cart', label: 'Cart', keywords: ['limit reached'] })
+    expect(rankEntries('cart limit', [kw, field])[0].entry.id).toBe('component:limit')
+  })
+
+  it('finds a component by its page and hint words', () => {
+    const field = entry({ id: 'component:max', kind: 'component', label: 'Maximum products in cart', parent: 'Site controls › Orders', keywords: ['Blank = no limit'] })
+    expect(rankEntries('cart limit', [field]).map(r => r.entry.id)).toEqual(['component:max'])
+    expect(rankEntries('cart control', [field]).map(r => r.entry.id)).toEqual(['component:max'])
+  })
 })
