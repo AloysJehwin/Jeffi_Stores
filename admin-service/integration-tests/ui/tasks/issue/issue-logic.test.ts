@@ -76,6 +76,8 @@ describe('small formats', () => {
   })
 })
 
+const changeTo = (l: ReturnType<typeof historyLine>) => (l.kind === 'change' ? l.to : null)
+
 describe('historyLine', () => {
   const e = (over: Record<string, unknown>) => ({ kind: 'field', field: null, oldValue: null, newValue: null, meta: {}, ...over }) as any
   it('turns events into keyed lines', () => {
@@ -89,11 +91,11 @@ describe('historyLine', () => {
 
   it('reads field changes by kind', () => {
     expect(historyLine(e({ field: 'status', meta: { fromKey: 'todo', toName: 'Packing' } }))).toEqual({ kind: 'change', field: 'status', from: { kind: 'status', key: 'todo', name: null }, to: { kind: 'status', key: null, name: 'Packing' } })
-    expect(historyLine(e({ field: 'priority', oldValue: 'low', newValue: 'high' })).to).toEqual({ kind: 'enum', ns: 'priority', value: 'high' })
-    expect(historyLine(e({ field: 'assignee', newValue: 'uuid', meta: { toName: 'Asha' } })).to).toEqual({ kind: 'text', text: 'Asha' })
-    expect(historyLine(e({ field: 'labels', newValue: 'a,b' })).to).toEqual({ kind: 'list', items: ['a', 'b'] })
-    expect(historyLine(e({ field: 'dueDate', newValue: '2026-06-15T00:00:00Z' })).to).toEqual({ kind: 'day', value: '2026-06-15' })
-    expect(historyLine(e({ field: 'estimateMinutes', newValue: '120' })).to).toEqual({ kind: 'minutes', value: 120 })
-    expect(historyLine(e({ field: 'description', newValue: 'long' })).to).toEqual({ kind: 'none' })
+    expect(changeTo(historyLine(e({ field: 'priority', oldValue: 'low', newValue: 'high' })))).toEqual({ kind: 'enum', ns: 'priority', value: 'high' })
+    expect(changeTo(historyLine(e({ field: 'assignee', newValue: 'uuid', meta: { toName: 'Asha' } })))).toEqual({ kind: 'text', text: 'Asha' })
+    expect(changeTo(historyLine(e({ field: 'labels', newValue: 'a,b' })))).toEqual({ kind: 'list', items: ['a', 'b'] })
+    expect(changeTo(historyLine(e({ field: 'dueDate', newValue: '2026-06-15T00:00:00Z' })))).toEqual({ kind: 'day', value: '2026-06-15' })
+    expect(changeTo(historyLine(e({ field: 'estimateMinutes', newValue: '120' })))).toEqual({ kind: 'minutes', value: 120 })
+    expect(changeTo(historyLine(e({ field: 'description', newValue: 'long' })))).toEqual({ kind: 'none' })
   })
 })
