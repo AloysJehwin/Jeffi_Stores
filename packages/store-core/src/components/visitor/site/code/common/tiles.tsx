@@ -144,7 +144,8 @@ export function ProductTile({ product, aspect, deferred }: { product: ProductVie
       brandName={product.brand}
       categoryName={product.category}
       categoryId={product.categoryId}
-      badge={product.badge}
+      badge={product.ribbon === undefined ? product.badge : null}
+      ribbon={product.ribbon}
       isDigital={product.isDigital}
       imageAspect={aspect ? (RATIO[aspect] ?? null) : null}
       deferred={deferred}

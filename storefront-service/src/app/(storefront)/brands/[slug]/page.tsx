@@ -42,6 +42,7 @@ import {
 import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
 import { BRAND } from '@/lib/i18n/content/entities/catalog'
 import { translatedLocalesOf } from '@/lib/i18n/content/translated-locales'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 const PAGE_SIZE = 25
 
@@ -165,6 +166,7 @@ function brandItem(product: any, gstEnabled: boolean, deferred: boolean): PagedI
         extraDeliveryDays={Number(product.extra_delivery_days ?? 0)}
         handlingDays={Number(product.handling_days ?? 2)}
         deferred={deferred}
+        ribbon={ownerRibbon(product)}
       />
     ),
   }

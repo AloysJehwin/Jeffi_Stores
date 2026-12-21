@@ -7,6 +7,7 @@ import Link from '@/components/i18n/LocaleLink'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatList, formatNumber } from '@jeffi/i18n'
 import ProductImageGallery from './ProductImageGallery'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 import dynamic from 'next/dynamic'
 import { DocumentList } from '@/components/media/MediaItemView'
 
@@ -376,6 +377,7 @@ export function PdpGallery({ page }: { page: ProductPageState }) {
         productName={product.name}
         variantImages={page.variantImages}
         discountPct={product.discount_pct != null ? Number(product.discount_pct) : null}
+        ribbon={ownerRibbon(product)}
       />
 
       <PdpMediaExtras page={page} />

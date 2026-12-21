@@ -46,6 +46,7 @@ import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-def
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { linkSlugs, localizeProductCards, localizeProductPage } from '@/lib/i18n/content/entities/catalog-read'
 import { decodeSlugParam, localizedSlugs, slugPath, slugPaths, sourceSlugFor, withSearch } from '@/lib/i18n/content/entities/catalog-slugs'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 const gstFlag = async () => (await getFeatureFlags()).gstEnabled
 
@@ -642,6 +643,7 @@ export default async function ProductDetailPage({
                       discountPct={Number(relatedProduct.discount_pct ?? 0)}
                       extraDeliveryDays={Number(relatedProduct.extra_delivery_days ?? 0)}
                       handlingDays={Number(relatedProduct.handling_days ?? 2)}
+                      ribbon={ownerRibbon(relatedProduct)}
                     />
                   )
                 })}
@@ -673,6 +675,7 @@ export default async function ProductDetailPage({
           product.has_variants ? Number(product.variant_stock_total ?? 0) > 0 : product.stock_status !== 'Out of Stock'
         }
         image={primaryImage?.thumbnail_url || primaryImage?.image_url || null}
+        ribbon={ownerRibbon(product)}
       />
       {/* Breadcrumb */}
       <div className="bg-surface-elevated border-b border-border-default">

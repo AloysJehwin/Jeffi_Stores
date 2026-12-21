@@ -74,6 +74,8 @@ export interface CardProduct {
   extraDeliveryDays: number
   isDigital: boolean
   badge?: string | null
+  /** The owner's ribbon: replaces the offer pill; null hides it; absent keeps it. */
+  ribbon?: { text: string; tone: 'sale' | 'accent' | 'primary' | 'dark' | 'success' } | null
   /** Rule 4(13) prior price of displayPrice; absent when the source did not send one. */
   priorPrice?: { price: number; since: string | null } | null
 }

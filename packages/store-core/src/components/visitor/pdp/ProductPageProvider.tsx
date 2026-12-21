@@ -1,6 +1,7 @@
 'use client'
 
 import type { PriorPrice } from '@/lib/catalog/prior-price-shared'
+import type { RibbonFields } from '@/lib/catalog/ribbon'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -55,7 +56,7 @@ interface Variant {
 }
 
 /** The product as the product page loads it (products/[slug]/page.tsx). */
-export interface PdpProduct {
+export interface PdpProduct extends RibbonFields {
   id: string
   name: string
   sku: string

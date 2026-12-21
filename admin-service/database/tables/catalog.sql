@@ -614,6 +614,10 @@ CREATE TABLE public.products (
     meta_description character varying(320),
     meta_keywords text[],
     is_searchable boolean DEFAULT true NOT NULL,
+    -- Ribbon on the product's photos and cards: auto (the sale/offer label), custom (ribbon_text in ribbon_tone) or none.
+    ribbon_mode character varying(8) DEFAULT 'auto'::character varying NOT NULL,
+    ribbon_text character varying(24),
+    ribbon_tone character varying(12),
     -- Tax & Finance
     tax_class character varying(30) DEFAULT 'standard'::character varying NOT NULL,
     inclusive_tax boolean DEFAULT false NOT NULL,

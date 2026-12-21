@@ -3,6 +3,7 @@ import type { CodeNode } from '../code/ast'
 import type { StoreSocialNetwork } from '@/lib/catalog/store-socials'
 import type { ShowcaseView } from '../../showcase/types'
 import type { StockCredit } from '../../ai/stock-credits'
+import type { Ribbon } from '@/lib/catalog/ribbon'
 
 // What code sections read: the store's catalogue as flat, render-ready views. Prices come formatted and as numbers.
 
@@ -46,6 +47,8 @@ export interface ProductView {
   categorySlug: string | null
   categoryId: string | null
   isDigital: boolean
+  /** The owner's ribbon (ownerRibbon), set only when they chose one or none. */
+  ribbon?: Ribbon | null
 }
 
 export interface ProductDetailView extends ProductView {

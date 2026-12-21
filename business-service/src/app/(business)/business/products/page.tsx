@@ -22,6 +22,7 @@ import { bp } from '@/lib/shared/business-path'
 import { publicProducts } from '@/lib/catalog/public-product'
 import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
 import { OFFER } from '@/lib/i18n/content/entities/commerce'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 const PAGE_SIZE = 60
 
@@ -250,6 +251,7 @@ function renderProductItem(product: any, gstEnabled: boolean, deferred = false) 
       flammable={product.flammable}
       portal="business"
       deferred={deferred}
+      ribbon={ownerRibbon(product)}
     />
   )
 }

@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router'
 import { Heart, ImageIcon } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import QuickAddButton from './QuickAddButton'
+import RibbonPill from './RibbonPill'
 import PriorPriceText, { usePriorText } from './PriorPriceText'
 import { announcesReduction } from '../../lib/prior-price'
 import { openQuickAdd } from '../../stores/quickAddStore'
@@ -60,7 +61,7 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
     mrp: strike,
     discountPct: offPct || undefined,
     stock,
-    extra: [!product.mrpDiscount && product.discountPct > 0 && tr('onSale'), showPrior && priorText(product.priorPrice), product.badge, edd && !digital && inStock && tr('deliverByText', { date: shortDate(edd) })],
+    extra: [product.ribbon === undefined && !product.mrpDiscount && product.discountPct > 0 && tr('onSale'), product.ribbon?.text, showPrior && priorText(product.priorPrice), product.badge, edd && !digital && inStock && tr('deliverByText', { date: shortDate(edd) })],
   })
   // The "+" and heart sit inside the card, so screen readers reach them as actions on it too.
   const actions = [
@@ -137,10 +138,12 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
               </View>
             )}
 
-            {(bizPct > 0 || offPct > 0 || product.discountPct > 0 || product.badge || digital) && (
+            {((product.ribbon === undefined ? bizPct > 0 || offPct > 0 || product.discountPct > 0 : !!product.ribbon) || product.badge || digital) && (
               <View pointerEvents="none" className="absolute left-2 top-2 items-start gap-1">
-                {/* A business offer is the only offer label, as on the web. */}
-                {bizPct > 0 ? (
+                {/* The owner's ribbon replaces the offer label; a business offer is the only automatic one, as on the web. */}
+                {product.ribbon !== undefined ? (
+                  product.ribbon ? <RibbonPill ribbon={product.ribbon} /> : null
+                ) : bizPct > 0 ? (
                   <Pill label={tr('businessOffer')} tone="brand" />
                 ) : offPct > 0 ? (
                   <Pill label={tr('percentOff', { percent: offPct })} tone="accent" />

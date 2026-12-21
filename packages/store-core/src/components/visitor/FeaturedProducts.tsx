@@ -9,8 +9,10 @@ import { onImgError, responsiveImg } from '@/lib/shared/image-url'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import { ribbonPillCls } from '@/components/shared/ribbon-styles'
+import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
 
-interface Product {
+interface Product extends RibbonFields {
   id: string
   name: string
   slug: string
@@ -47,6 +49,7 @@ export default function FeaturedProducts() {
           const price = p.has_variants && p.variant_min_price ? p.variant_min_price : p.base_price
           const mrp = p.mrp ? Number(p.mrp) : null
           const discount = mrpDiscountPct(mrp, price)
+          const ribbon = ownerRibbon(p)
           return (
             <Link
               key={p.id}
@@ -77,10 +80,18 @@ export default function FeaturedProducts() {
                     </svg>
                   </div>
                 )}
-                {discount > 0 && (
-                  <span className="ui-badge absolute top-2 right-2 bg-accent-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                    {t('product.price.off', { percent: discount })}
-                  </span>
+                {ribbon !== undefined ? (
+                  ribbon && (
+                    <span className={`${ribbonPillCls(ribbon)} absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full`}>
+                      {ribbon.text}
+                    </span>
+                  )
+                ) : (
+                  discount > 0 && (
+                    <span className="ui-badge absolute top-2 right-2 bg-accent-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                      {t('product.price.off', { percent: discount })}
+                    </span>
+                  )
                 )}
               </div>
               <div className="p-3">

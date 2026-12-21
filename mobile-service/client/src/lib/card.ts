@@ -1,6 +1,7 @@
 import type { Product } from '../types'
 import type { CardProduct } from '../types/home'
 import { rowPrior } from './prior-price'
+import { ownerRibbon } from './ribbon'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -19,6 +20,7 @@ export function toCard(p: Product & Record<string, any>, gstEnabled: boolean): C
   const rawMrp = p.mrp ? Number(p.mrp) : p.variant_min_mrp ? Number(p.variant_min_mrp) : null
   const gstRate = Number(p.gst_percentage ?? 0)
   const mrp = !gstEnabled && rawMrp != null && gstRate > 0 ? round2(rawMrp / (1 + gstRate / 100)) : rawMrp
+  const ribbon = ownerRibbon(p)
   return {
     id: p.id,
     name: p.name,
@@ -36,5 +38,6 @@ export function toCard(p: Product & Record<string, any>, gstEnabled: boolean): C
     discountPct: Number(p.discount_pct ?? 0),
     extraDeliveryDays: Number(p.extra_delivery_days ?? 0),
     isDigital: !!p.is_digital,
+    ...(ribbon !== undefined ? { ribbon } : {}),
   }
 }

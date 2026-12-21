@@ -9,6 +9,7 @@ import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } f
 import StoreImage from '@/components/visitor/StoreImage'
 import QuickAddButton from '@/components/visitor/QuickAddButton'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { CardProps } from '@/lib/catalog/product-card-props'
 
 // Points (0–1 across the pinned scroll) where each part settles on desktop.
@@ -77,10 +78,18 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                     <Package className="h-16 w-16 text-foreground-muted" aria-hidden="true" />
                   </div>
                 )}
-                {product.mrpDiscount > 0 && (
-                  <span className="ui-badge absolute left-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-white dark:bg-accent-600">
-                    {off}
-                  </span>
+                {product.ribbon !== undefined ? (
+                  product.ribbon && (
+                    <span className={`${ribbonPillCls(product.ribbon)} absolute left-4 top-4 rounded-full px-3 py-1 text-sm font-bold`}>
+                      {product.ribbon.text}
+                    </span>
+                  )
+                ) : (
+                  product.mrpDiscount > 0 && (
+                    <span className="ui-badge absolute left-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-white dark:bg-accent-600">
+                      {off}
+                    </span>
+                  )
                 )}
               </Link>
             </motion.div>

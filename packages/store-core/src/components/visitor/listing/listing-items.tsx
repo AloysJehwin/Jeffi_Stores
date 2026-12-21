@@ -2,6 +2,7 @@ import ProductCard from '@/components/visitor/ProductCard'
 import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
+import { ownerRibbon } from '@/lib/catalog/ribbon'
 
 // Pre-render each product as a server-side ReactNode so pages 2..N appended via
 // ServerPagedItems carry the same GST / discount maths without re-shipping product data.
@@ -56,6 +57,7 @@ export function renderProductItem(product: any, gstEnabled: boolean, deferred = 
       hazardous={product.hazardous}
       flammable={product.flammable}
       deferred={deferred}
+      ribbon={ownerRibbon(product)}
       {...(portal ? { portal } : {})}
     />
   )
