@@ -30,14 +30,7 @@ export async function findOrCreateWhatsAppChat(input: { phone: string; name?: st
   const provider = await getWhatsAppProvider(inbox ? 'inbox' : 'customer')
   if (!provider.configured) throw new InboxError(inbox ? 'Link your WhatsApp number in Conversations > WhatsApp first' : 'WhatsApp is not set up for this store yet', 409)
   const userId = await findUserByPhone(p10)
-  const existing = await queryOne<SessionRow>(
-    `SELECT * FROM support_sessions
-      WHERE status = 'open' AND channel = 'whatsapp' AND (wa_provider IS NOT DISTINCT FROM 'meta') = $3
-        AND (($1::uuid IS NOT NULL AND user_id = $1::uuid)
-          OR (user_id IS NULL AND right(regexp_replace(COALESCE(contact_phone, ''), '\\D', '', 'g'), 10) = $2))
-      ORDER BY COALESCE(last_message_at, created_at) DESC LIMIT 1`,
-    [userId, p10, inbox]
-  )
+  const existing = await openWhatsAppChat(p10, userId, inbox)
   if (existing) return { session: existing, created: false }
   const session = await createSession({
     userId,
@@ -49,6 +42,18 @@ export async function findOrCreateWhatsAppChat(input: { phone: string; name?: st
     waProvider: provider.name,
   })
   return { session, created: true }
+}
+
+/** The open WhatsApp chat for a 10-digit phone (its account's, else a contact's) on the inbox number or not. */
+export function openWhatsAppChat(p10: string, userId: string | null, inbox: boolean): Promise<SessionRow | null> {
+  return queryOne<SessionRow>(
+    `SELECT * FROM support_sessions
+      WHERE status = 'open' AND channel = 'whatsapp' AND (wa_provider IS NOT DISTINCT FROM 'meta') = $3
+        AND (($1::uuid IS NOT NULL AND user_id = $1::uuid)
+          OR (user_id IS NULL AND right(regexp_replace(COALESCE(contact_phone, ''), '\\D', '', 'g'), 10) = $2))
+      ORDER BY COALESCE(last_message_at, created_at) DESC LIMIT 1`,
+    [userId, p10, inbox]
+  )
 }
 
 /** The template's text with the numbered placeholders filled in (what the customer reads). */
