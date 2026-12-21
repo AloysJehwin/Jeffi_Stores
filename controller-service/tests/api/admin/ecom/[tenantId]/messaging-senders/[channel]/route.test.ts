@@ -6,6 +6,7 @@ vi.mock('@/lib/auth/jwt', () => auth)
 const reg = vi.hoisted(() => ({ getTenant: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => reg)
 const senders = vi.hoisted(() => ({
+  NumberCrossingError: class extends Error {},
   audiencesFor: vi.fn(),
   deleteTenantSender: vi.fn(),
   invalidateTenantSenders: vi.fn(),

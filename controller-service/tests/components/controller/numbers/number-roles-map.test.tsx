@@ -29,7 +29,7 @@ describe('NumberRolesMap', () => {
     expect(screen.getAllByText(/WhatsApp API service shares this number with/).length).toBeGreaterThan(0)
     expect(screen.getByText('Team WhatsApp')).toBeTruthy()
     expect(screen.getAllByText('Bind a number').length).toBeGreaterThan(0)
-    expect(screen.getByText(/Shown to people as/)).toBeTruthy()
+    expect(screen.getAllByText(/Shown to people as/).length).toBeGreaterThan(0)
   })
 
   it('says nothing crosses once the API service has its own number', () => {
@@ -47,6 +47,6 @@ describe('NumberRolesMap', () => {
 describe('ProviderTabs', () => {
   it('links Providers to its Numbers tab', () => {
     render(<ProviderTabs value="numbers" />)
-    expect(screen.getByRole('link', { name: 'Numbers' }).getAttribute('href')).toBe('/providers/numbers')
+    expect(screen.getByRole('tab', { name: 'Numbers' }).getAttribute('href')).toBe('/providers/numbers')
   })
 })

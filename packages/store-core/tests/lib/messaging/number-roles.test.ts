@@ -7,6 +7,7 @@ const CUSTOMER = '+15550000001'
 const STAFF = '+15550000002'
 const ECOM = '+15550000003'
 const API = '+15550000004'
+const INBOX = '+15550000006'
 const CALLER = '+911400000000'
 
 const holder = (h: Partial<NumberHolder>): NumberHolder => ({ tenantId: P, holder: 'customer', channel: 'whatsapp', source: 'row', ...h })
@@ -50,6 +51,7 @@ describe('numberRolesMap', () => {
     { audience: 'admin', channel: 'whatsapp', sender: STAFF, status: 'active', provider: 'twilio' },
     { audience: 'ecom', channel: 'whatsapp', sender: ECOM, status: 'active', provider: 'twilio' },
     { audience: 'ecom', channel: 'sms', sender: ECOM, status: 'active', provider: 'twilio' },
+    { audience: 'inbox', channel: 'whatsapp', sender: INBOX, status: 'active', provider: 'meta' },
   ])
 
   it('resolves every use: staff codes by SMS from the customer number, the API service from the ecom number', () => {

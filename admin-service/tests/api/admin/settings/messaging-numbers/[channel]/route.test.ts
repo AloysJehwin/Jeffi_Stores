@@ -13,6 +13,7 @@ vi.mock('@/lib/messaging/sender-schema', () => ({
   },
 }))
 vi.mock('@/lib/messaging/tenant-senders', () => ({
+  NumberCrossingError: class extends Error {},
   PLATFORM_TENANT_ID: 'platform',
   audiencesFor: vi.fn(() => ['customer', 'admin']),
   isSenderAudience: vi.fn((a: string) => ['customer', 'admin', 'ecom'].includes(a)),
