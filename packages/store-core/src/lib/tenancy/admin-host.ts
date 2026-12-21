@@ -34,9 +34,18 @@ export function isTenantAdminHost(hostname: string): boolean {
   return isCustomAdminHost(host)
 }
 
-/** controller.<root> (controller.localhost in dev): the platform controller panel. */
+/** CONTROLLER_PUBLIC_URL's host, where one is set (the Razer test store's controller-teststore.<root>). */
+export function publicControllerHost(): string {
+  try {
+    return process.env.CONTROLLER_PUBLIC_URL ? new URL(process.env.CONTROLLER_PUBLIC_URL).hostname.toLowerCase() : ''
+  } catch {
+    return ''
+  }
+}
+
+/** controller.<root> (controller.localhost in dev), or CONTROLLER_PUBLIC_URL's host: the platform controller panel. */
 export function isControllerHost(hostname: string): boolean {
   const host = norm(hostname)
   const root = rootFor(host)
-  return host === `controller.${root}`
+  return host === `controller.${root}` || (!!host && host === publicControllerHost())
 }

@@ -1,5 +1,6 @@
-# The test store on the Razer box (deploy/test-store) at teststore.jeffistores.in: live's edge passes these hosts, and no
-# others, over Tailscale to the box's own edge, which routes them like any store's. Live holds nothing else of it, and with
+# The test store on the Razer box (deploy/test-store) at teststore.jeffistores.in, and its platform's controller at
+# controller-teststore.jeffistores.in: live's edge passes these hosts, and no others, over Tailscale to the box's own edge,
+# which routes them like live's. Live holds nothing else of it, and with
 # the box off only these hosts fail. The box takes the port from this tailnet only (grant: tag:server-prod, tcp:13000),
 # and believes the client certificate these middlewares set.
 apiVersion: v1
@@ -15,7 +16,7 @@ metadata: { name: test-store, namespace: jeffi-edge }
 subsets: [{ addresses: [{ ip: 100.82.208.8 }], ports: [{ name: http, port: 13000 }] }]
 ---
 # tenant-mtls without a list of CAs: the test store's CA is in its own registry, not in live's bundle, so the browser
-# offers every certificate it has. The store checks the one it gets.
+# offers every certificate it has. The store checks the one it gets; the test controller takes the owner's by serial.
 apiVersion: traefik.io/v1alpha1
 kind: TLSOption
 metadata: { name: test-store-mtls, namespace: jeffi-edge }
@@ -56,6 +57,20 @@ spec:
   entryPoints: [websecure]
   routes:
     - match: Host(`admin-teststore.jeffistores.in`)
+      priority: 2000
+      kind: Rule
+      middlewares: [{ name: strip-client-cert }, { name: pass-client-cert }, { name: rate-admin }, { name: inflight-admin }, { name: test-store-noindex }]
+      services: [{ name: test-store, port: 13000, serversTransport: backend }]
+  tls: { options: { name: test-store-mtls, namespace: jeffi-edge } }
+---
+# The box's own controller: the owner's certificate signs in there too (deploy/test-store/provision.ts).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: { name: test-store-controller, namespace: jeffi-edge }
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`controller-teststore.jeffistores.in`)
       priority: 2000
       kind: Rule
       middlewares: [{ name: strip-client-cert }, { name: pass-client-cert }, { name: rate-admin }, { name: inflight-admin }, { name: test-store-noindex }]

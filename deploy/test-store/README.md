@@ -41,6 +41,8 @@ sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F /dev/null $(ssh -G razer-gpu | awk '/
   none; that is safe only while the edge is reached over SSH. The first admin sign-in sets up your second factor.
 - Scheduled jobs never run by themselves: `test-store job <id>`.
 - Back to the version before: `test-store release <that commit>`. The database changes stay, as on live.
+- Every push to `feat/feature-release` is released here. Another branch: Actions → Test store → Run workflow on it, or
+  `gh workflow run test-store.yml --ref <branch>`.
 - `compose.yml`, `test-store.sh` and `identity.mjs` never change through a release: run `setup.sh` again to take new ones.
 
 ## Address
@@ -58,8 +60,11 @@ ssh razer-gpu sudo test-store certificate > teststore-owner.p12
 ```
 
 Then the storefront is `https://teststore.jeffistores.in`, the admin `https://admin-teststore.jeffistores.in`, the business portal
-`https://teststore.business.jeffistores.in`. The mailbox stays on the box: `ssh -N -L 13025:127.0.0.1:13025 razer-gpu`. Use a
-private window or another profile: a browser signed in to jeffistores.in sends those cookies here too.
+`https://teststore.business.jeffistores.in`, and the platform's controller `https://controller-teststore.jeffistores.in`. The
+controller signs in `owner@example.com` with the same certificate (its code in the mailbox too); the first sign-in sets up the
+second factor. Its route on live's edge goes out with a release of `main`. The mailbox stays on the box:
+`ssh -N -L 13025:127.0.0.1:13025 razer-gpu`. Use a private window or another profile: a browser signed in to jeffistores.in
+sends those cookies here too.
 
 ## Rules
 - Made-up data only. Never copy live's or the local database here.

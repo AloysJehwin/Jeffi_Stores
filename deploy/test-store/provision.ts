@@ -94,16 +94,35 @@ async function run(tenantId: string, until?: StepId) {
   }
 }
 
+/** The platform's controller signs its member, the owner (CONTROLLER_OWNER_EMAILS), in with the same certificate. */
+async function controllerMember(serial: string, expiresAt: Date) {
+  const { ensureBootstrapUser } = await import('@/lib/controller-auth/users')
+  const { normaliseCertSerial } = await import('@/lib/auth/admin-principal')
+  const { query } = await import('@/lib/shared/db') // the pool controller-auth/cert-gate reads
+  const u = await ensureBootstrapUser(OWNER.email)
+  if (!u) throw new Error(`${OWNER.email} is not in CONTROLLER_OWNER_EMAILS (settings.ts)`)
+  const hex = normaliseCertSerial(serial)
+  if (!hex) throw new Error(`owner certificate serial ${serial} is not hex`)
+  const added = await query(
+    `INSERT INTO controller_certificates (user_id, serial, common_name, expires_at)
+     SELECT $1, $2, $3, $4 WHERE NOT EXISTS (SELECT 1 FROM controller_certificates WHERE user_id = $1 AND serial = $2)`,
+    [u.id, hex, OWNER.email, expiresAt]
+  )
+  if (added.rowCount) console.log(`controller: ${OWNER.email} signs in with the owner's certificate`)
+}
+
 // A browser on an SSH tunnel has no TLS to present a certificate with, so there the box's edge, which only SSH reaches,
 // adds the owner's where live's passes on the browser's. The app checks it in full.
 async function ownerCertificateRoute(tenantId: string) {
   const { ensureOwnerAdmin } = await import('@controller/lib/tenancy/tenant-admin-provision')
   const r = await ensureOwnerAdmin(tenantId) // a new one once the last has run out
   if (!r.success) throw new Error(`owner certificate: ${r.error}`)
-  if (process.env.SCHEME === 'https') return
   const { withTenantAdminPool, nodeDbHost, tenantDbSecretRef, TENANT_DB_NAME } = await import('@controller/lib/provisioning/tenant-admin-pool')
   const target = { endpoint: nodeDbHost(slug), dbName: TENANT_DB_NAME, iamAuth: false, dbSecretRef: tenantDbSecretRef(slug) }
-  const row = await withTenantAdminPool(target, async pool => (await pool.query('SELECT p12_data, p12_password FROM admin_certificates WHERE upper(serial_number) = upper($1)', [r.serial])).rows[0])
+  const row = await withTenantAdminPool(target, async pool => (await pool.query('SELECT serial_number, expires_at, p12_data, p12_password FROM admin_certificates WHERE upper(serial_number) = upper($1)', [r.serial])).rows[0])
+  if (!row) throw new Error(`owner certificate ${r.serial} is not in the store's database`)
+  await controllerMember(row.serial_number, row.expires_at)
+  if (process.env.SCHEME === 'https') return
   const pem = execFileSync('openssl', ['pkcs12', '-nokeys', '-clcerts', '-passin', 'env:P12'], { input: row.p12_data, env: { ...process.env, P12: row.p12_password } }).toString()
   const cert = new X509Certificate(pem)
   const headers = {

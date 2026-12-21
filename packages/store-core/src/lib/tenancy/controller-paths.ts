@@ -1,5 +1,6 @@
 // The platform pages that moved from the store admin to controller.<root>, and where each went.
 // Pure: middleware answers the old URLs with a 308 to the result.
+import { publicControllerHost } from './admin-host'
 
 const SECTION: Record<string, string> = {
   customers: '/tenants',
@@ -35,8 +36,9 @@ export function controllerPathFor(pathname: string, search = ''): string | null 
   return '/'
 }
 
-/** controller.<root> for a request host, keeping a dev port. */
+/** controller.<root> for a request host, keeping a dev port; CONTROLLER_PUBLIC_URL's host where one is set. */
 export function controllerHostFor(host: string, root: string): string {
   const [name, port] = host.toLowerCase().split(':')
-  return name === 'localhost' || name.endsWith('.localhost') ? `controller.localhost${port ? `:${port}` : ''}` : `controller.${root}`
+  if (name === 'localhost' || name.endsWith('.localhost')) return `controller.localhost${port ? `:${port}` : ''}`
+  return publicControllerHost() || `controller.${root}`
 }
