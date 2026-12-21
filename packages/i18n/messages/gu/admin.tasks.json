@@ -163,12 +163,12 @@
       "moveTo": "અહીં ખસેડો…",
       "priority": "પ્રાથમિકતા…",
       "selected": "{count} પસંદ કર્યા",
-      "updated": "{count, plural, one {# ઇશ્યૂ અપડેટ થયો} other {# ઇશ્યૂ અપડેટ થયા}}"
+      "updated": "{count, plural, one {{count} ઇશ્યૂ અપડેટ થયો} other {{count} ઇશ્યૂ અપડેટ થયા}}"
     },
     "cancel": "રદ કરો",
     "complete": {
       "allDone": "આ સ્પ્રિન્ટના બધા ઇશ્યૂ પૂર્ણ થઈ ગયા છે.",
-      "completed": "{count, plural, =0 {સ્પ્રિન્ટ પૂર્ણ થયો.} one {સ્પ્રિન્ટ પૂર્ણ થયો. # ખુલ્લો ઇશ્યૂ ખસેડ્યો.} other {સ્પ્રિન્ટ પૂર્ણ થયો. # ખુલ્લા ઇશ્યૂ ખસેડ્યા.}}",
+      "completed": "{count, plural, =0 {સ્પ્રિન્ટ પૂર્ણ થયો.} one {સ્પ્રિન્ટ પૂર્ણ થયો. {count} ખુલ્લો ઇશ્યૂ ખસેડ્યો.} other {સ્પ્રિન્ટ પૂર્ણ થયો. {count} ખુલ્લા ઇશ્યૂ ખસેડ્યા.}}",
       "done": "{count, plural, one {ઇશ્યૂ પૂર્ણ} other {ઇશ્યૂ પૂર્ણ}}",
       "moveTo": "ખુલ્લા ઇશ્યૂ અહીં ખસેડો",
       "newSprint": "નવો સ્પ્રિન્ટ",
@@ -207,7 +207,7 @@
     },
     "noDates": "કોઈ તારીખ નથી",
     "noMatches": "અહીં ફિલ્ટર સાથે મેળ ખાતા કોઈ ઇશ્યૂ નથી.",
-    "points": "{count, plural, one {# પોઇન્ટ} other {# પોઇન્ટ}}",
+    "points": "{count, plural, one {{count} પોઇન્ટ} other {{count} પોઇન્ટ}}",
     "roleDescription": "ખેંચી શકાય તેવો ઇશ્યૂ",
     "save": "સાચવો",
     "saved": "સ્પ્રિન્ટ સાચવ્યો",
@@ -228,7 +228,7 @@
       "moreLabels": "+{count}",
       "overdue": "{date} થી મુદત વીતી ગઈ",
       "parent": "પેરેન્ટ {key}",
-      "points": "{count, plural, one {# સ્ટોરી પોઇન્ટ} other {# સ્ટોરી પોઇન્ટ}}",
+      "points": "{count, plural, one {{count} સ્ટોરી પોઇન્ટ} other {{count} સ્ટોરી પોઇન્ટ}}",
       "roleDescription": "ખેંચી શકાય તેવો ઇશ્યૂ",
       "subtasks": "{total} માંથી {done} પેટા-કાર્યો પૂર્ણ"
     },
@@ -264,7 +264,7 @@
       "recent": "તાજેતરમાં બદલાયેલા",
       "type": "પ્રકાર"
     },
-    "issueCount": "{count, plural, one {# ઇશ્યૂ} other {# ઇશ્યૂ}}",
+    "issueCount": "{count, plural, one {{count} ઇશ્યૂ} other {{count} ઇશ્યૂ}}",
     "lane": {
       "noEpic": "કોઈ એપિક નથી"
     },
@@ -291,10 +291,10 @@
       "placeholder": "આ બોર્ડમાં શોધો"
     },
     "sprint": {
-      "daysLeft": "{count, plural, =0 {આજે પૂરો થાય છે} one {# દિવસ બાકી} other {# દિવસ બાકી}}",
+      "daysLeft": "{count, plural, =0 {આજે પૂરો થાય છે} one {{count} દિવસ બાકી} other {{count} દિવસ બાકી}}",
       "goal": "સ્પ્રિન્ટ લક્ષ્ય",
       "none": "કોઈ સક્રિય સ્પ્રિન્ટ નથી: ખુલ્લા ઇશ્યૂ અને છેલ્લા 14 દિવસમાં પૂર્ણ થયેલા ઇશ્યૂ બતાવીએ છીએ.",
-      "overdue": "{count, plural, one {# દિવસ પહેલાં પૂરો થયો} other {# દિવસ પહેલાં પૂરો થયો}}"
+      "overdue": "{count, plural, one {{count} દિવસ પહેલાં પૂરો થયો} other {{count} દિવસ પહેલાં પૂરો થયો}}"
     },
     "swimlane": {
       "assignee": "જવાબદાર",
@@ -355,12 +355,12 @@
       "allProjects": "બધા પ્રોજેક્ટ",
       "oneProject": "એક પ્રોજેક્ટ",
       "period": "સમયગાળો",
-      "days": "{count, plural, one {# દિવસ} other {# દિવસ}}",
+      "days": "{count, plural, one {{count} દિવસ} other {{count} દિવસ}}",
       "save": "સાચવો",
       "cancel": "રદ કરો"
     },
     "assigned": {
-      "count": "{count, plural, one {# ખુલ્લો ઇશ્યૂ} other {# ખુલ્લા ઇશ્યૂ}}",
+      "count": "{count, plural, one {{count} ખુલ્લો ઇશ્યૂ} other {{count} ખુલ્લા ઇશ્યૂ}}",
       "top": "પ્રાથમિકતા મુજબ ટોચના {count}",
       "empty": "તમને કોઈ ખુલ્લો ઇશ્યૂ સોંપાયેલ નથી."
     },
@@ -623,6 +623,278 @@
       "deleted": "{name} કાઢી નાખ્યો",
       "nameRequired": "ઘટકને નામ આપો.",
       "failed": "ઘટક સાચવી શકાયો નહીં."
+    }
+  },
+  "issue": {
+    "panelLabel": "ઇશ્યૂ {key}",
+    "loading": "લોડ થઈ રહ્યું છે…",
+    "loadFailed": "ઇશ્યૂ લોડ થઈ શક્યો નહીં.",
+    "saveFailed": "ફેરફાર સેવ થઈ શક્યો નહીં.",
+    "retry": "ફરી પ્રયાસ કરો",
+    "close": "બંધ કરો",
+    "none": "કંઈ નહીં",
+    "someone": "કોઈક",
+    "edit": "{field} બદલો",
+    "details": "વિગતો",
+    "titleRequired": "ઇશ્યૂને શીર્ષક આપો.",
+    "descriptionPlaceholder": "વર્ણન ઉમેરો…",
+    "overdue": "મુદત વીતી ગઈ",
+    "dueAt": "અંતિમ સમય {time}",
+    "openPage": "આખા પેજ પર ખોલો",
+    "copyLink": "લિંક કૉપિ કરો",
+    "linkCopied": "લિંક કૉપિ થઈ",
+    "copyFailed": "લિંક કૉપિ થઈ શકી નહીં.",
+    "watch": "નજર રાખો",
+    "unwatch": "નજર રાખવાનું બંધ કરો",
+    "delete": "ઇશ્યૂ કાઢી નાખો",
+    "deleteTitle": "{key} કાઢી નાખીએ?",
+    "deleteMessage": "તેની કોમેન્ટ, ફાઇલો અને ઇતિહાસ પણ કાઢી નખાશે, અને તેનાં પેટા-કાર્યોનો પેરેન્ટ નહીં રહે. આ પાછું લાવી શકાશે નહીં.",
+    "deleted": "{key} કાઢી નાખ્યો",
+    "deleteFailed": "ઇશ્યૂ કાઢી શકાયો નહીં.",
+    "page": {
+      "back": "કાર્યો"
+    },
+    "field": {
+      "title": "શીર્ષક",
+      "description": "વર્ણન",
+      "status": "સ્થિતિ",
+      "resolution": "ઉકેલ",
+      "assignee": "જવાબદાર",
+      "reporter": "નોંધાવનાર",
+      "priority": "પ્રાથમિકતા",
+      "type": "પ્રકાર",
+      "sprint": "સ્પ્રિન્ટ",
+      "labels": "લેબલ",
+      "components": "ઘટકો",
+      "dueDate": "અંતિમ તારીખ",
+      "startDate": "શરૂઆતની તારીખ",
+      "storyPoints": "સ્ટોરી પોઇન્ટ",
+      "estimate": "અંદાજ",
+      "remaining": "બાકી",
+      "spent": "નોંધાયેલો સમય",
+      "parent": "પેરેન્ટ",
+      "customer": "ગ્રાહક",
+      "created": "બનાવ્યું",
+      "updated": "અપડેટ કર્યું"
+    },
+    "resolve": {
+      "title": "ઇશ્યૂનો ઉકેલ",
+      "message": "{status}માં ખસેડવાથી ઇશ્યૂ બંધ થઈ જશે. તેનો ઉકેલ કેવી રીતે આવ્યો?",
+      "confirm": "ઉકેલ નોંધો"
+    },
+    "sprint": {
+      "none": "બેકલોગ (કોઈ સ્પ્રિન્ટ નહીં)",
+      "closed": "બંધ થયેલી સ્પ્રિન્ટ"
+    },
+    "points": {
+      "invalid": "0 થી 9999 સુધીની સંખ્યા લખો."
+    },
+    "time": {
+      "title": "સમયનો હિસાબ",
+      "progress": "અંદાજની સરખામણીમાં નોંધાયેલો સમય",
+      "placeholder": "દા.ત. 2h 30m",
+      "invalid": "સમય 1d 2h 30m જેવો લખો."
+    },
+    "labels": {
+      "add": "લેબલ ઉમેરો",
+      "create": "\"{label}\" લેબલ ઉમેરો",
+      "none": "કોઈ લેબલ મળ્યું નહીં",
+      "remove": "{label} લેબલ દૂર કરો"
+    },
+    "components": {
+      "add": "ઘટક ઉમેરો",
+      "remove": "{name} ઘટક દૂર કરો"
+    },
+    "parent": {
+      "search": "પેરેન્ટ ઇશ્યૂ શોધો",
+      "change": "પેરેન્ટ બદલો",
+      "clear": "પેરેન્ટ દૂર કરો"
+    },
+    "watchers": {
+      "title": "{count, plural, =0 {નજર રાખનારા} one {{count} નજર રાખનાર} other {{count} નજર રાખનારા}}",
+      "none": "કોઈ નજર રાખતું નથી."
+    },
+    "reminders": {
+      "title": "મને યાદ અપાવો",
+      "add": "રિમાઇન્ડર ઉમેરો",
+      "when": "ક્યારે",
+      "note": "નોંધ",
+      "notePlaceholder": "શું યાદ રાખવું (વૈકલ્પિક)",
+      "save": "રિમાઇન્ડર સેટ કરો",
+      "set": "{time} માટે રિમાઇન્ડર સેટ થયું",
+      "future": "આગળનો કોઈ સમય પસંદ કરો.",
+      "none": "કોઈ રિમાઇન્ડર નથી.",
+      "remove": "રિમાઇન્ડર દૂર કરો"
+    },
+    "subtasks": {
+      "title": "પેટા-કાર્યો",
+      "add": "પેટા-કાર્ય ઉમેરો",
+      "placeholder": "શું કરવાનું છે?",
+      "hint": "Enter ઉમેરશે, Esc અટકાવશે.",
+      "none": "કોઈ પેટા-કાર્ય નથી.",
+      "progress": "{total}માંથી {done} પૂર્ણ",
+      "failed": "પેટા-કાર્ય ઉમેરી શકાયું નહીં."
+    },
+    "links": {
+      "title": "જોડાયેલા ઇશ્યૂ",
+      "add": "ઇશ્યૂ જોડો",
+      "relation": "સંબંધ",
+      "search": "કી અથવા શીર્ષકથી ઇશ્યૂ શોધો",
+      "none": "કોઈ જોડાયેલો ઇશ્યૂ નથી.",
+      "remove": "{key} સાથેની લિંક દૂર કરો",
+      "failed": "લિંક બદલી શકાઈ નહીં.",
+      "rel": {
+        "blocks": {
+          "outward": "આને અટકાવે છે",
+          "inward": "આનાથી અટકેલું છે"
+        },
+        "relates": {
+          "outward": "આની સાથે સંબંધિત"
+        },
+        "duplicates": {
+          "outward": "આની ડુપ્લિકેટ છે",
+          "inward": "આની ડુપ્લિકેટ હાજર છે"
+        },
+        "clones": {
+          "outward": "આનો ક્લોન છે",
+          "inward": "આનો ક્લોન બનાવ્યો છે"
+        }
+      }
+    },
+    "records": {
+      "title": "સ્ટોર રેકોર્ડ",
+      "add": "સ્ટોર રેકોર્ડ જોડો",
+      "kind": "રેકોર્ડનો પ્રકાર",
+      "anyKind": "કોઈ પણ પ્રકાર",
+      "search": "ઓર્ડર, ઇન્વૉઇસ, પ્રોડક્ટ શોધો…",
+      "noMatch": "મેળ ખાતા રેકોર્ડ નથી",
+      "none": "કોઈ સ્ટોર રેકોર્ડ જોડાયેલો નથી.",
+      "gone": "આ રેકોર્ડ હવે અસ્તિત્વમાં નથી",
+      "remove": "{name}ની લિંક દૂર કરો",
+      "failed": "જોડાયેલા રેકોર્ડ બદલી શકાયા નહીં."
+    },
+    "attachments": {
+      "title": "અટેચમેન્ટ",
+      "upload": "ફાઇલ જોડો",
+      "uploading": "અપલોડ થઈ રહ્યું છે…",
+      "tooBig": "ફાઇલ 25 MB સુધીની હોઈ શકે.",
+      "failed": "અટેચમેન્ટ બદલી શકાયા નહીં.",
+      "none": "કોઈ ફાઇલ જોડાયેલી નથી.",
+      "remove": "{name} કાઢી નાખો",
+      "confirmDelete": "કાઢી નાખો",
+      "keep": "રાખો"
+    },
+    "activity": {
+      "title": "પ્રવૃત્તિ",
+      "comments": "{count, plural, =0 {કોમેન્ટ} other {કોમેન્ટ ({count})}}",
+      "history": "ઇતિહાસ",
+      "worklog": "કામનો લોગ"
+    },
+    "comments": {
+      "add": "કોમેન્ટ ઉમેરો",
+      "placeholder": "કોમેન્ટ લખો. કોઈનો ઉલ્લેખ કરવા @ ટાઇપ કરો.",
+      "hint": "Ctrl + Enter મોકલશે.",
+      "send": "કોમેન્ટ કરો",
+      "mention": "ઉલ્લેખ કરવા માટે લોકો",
+      "none": "હજી કોઈ કોમેન્ટ નથી.",
+      "edited": "(બદલેલી)",
+      "edit": "કોમેન્ટ બદલો",
+      "delete": "કોમેન્ટ કાઢી નાખો",
+      "deleteTitle": "આ કોમેન્ટ કાઢી નાખીએ?",
+      "deleteMessage": "તે બધા માટે કાઢી નખાશે.",
+      "failed": "કોમેન્ટ સેવ થઈ શકી નહીં."
+    },
+    "history": {
+      "none": "હજી કોઈ ઇતિહાસ નથી.",
+      "changed": "{field} બદલ્યું",
+      "created": "ઇશ્યૂ બનાવ્યો",
+      "commentAdded": "કોમેન્ટ ઉમેરી",
+      "commentRemoved": "કોમેન્ટ કાઢી નાખી",
+      "attached": "{name} જોડી",
+      "attachmentRemoved": "{name} ફાઇલ દૂર કરી",
+      "linked": "{key} જોડ્યો",
+      "unlinked": "એક લિંક દૂર કરી",
+      "logged": "{time} નોંધ્યો",
+      "worklogRemoved": "નોંધાયેલો સમય દૂર કર્યો",
+      "recordAdded": "સ્ટોર રેકોર્ડ જોડ્યો",
+      "recordRemoved": "સ્ટોર રેકોર્ડની લિંક દૂર કરી",
+      "watching": "નજર રાખવાનું શરૂ કર્યું",
+      "unwatching": "નજર રાખવાનું બંધ કર્યું",
+      "field": {
+        "title": "શીર્ષક",
+        "description": "વર્ણન",
+        "type": "પ્રકાર",
+        "priority": "પ્રાથમિકતા",
+        "status": "સ્થિતિ",
+        "resolution": "ઉકેલ",
+        "assignee": "જવાબદાર",
+        "parent": "પેરેન્ટ",
+        "sprint": "સ્પ્રિન્ટ",
+        "customer": "ગ્રાહક",
+        "labels": "લેબલ",
+        "components": "ઘટકો",
+        "dueDate": "અંતિમ તારીખ",
+        "dueAt": "અંતિમ સમય",
+        "startDate": "શરૂઆતની તારીખ",
+        "estimateMinutes": "અંદાજ",
+        "remainingMinutes": "બાકી સમય",
+        "storyPoints": "સ્ટોરી પોઇન્ટ",
+        "project": "પ્રોજેક્ટ",
+        "other": "એક ફીલ્ડ"
+      }
+    },
+    "worklog": {
+      "log": "સમય નોંધો",
+      "spent": "લાગેલો સમય",
+      "spentHint": "દા.ત. 1h 30m અથવા 2d",
+      "started": "શરૂઆત",
+      "remaining": "બાકી સમય",
+      "remainingHint": "ખાલી રાખશો તો લાગેલો સમય આમાંથી બાદ થશે.",
+      "note": "નોંધ",
+      "save": "સમય નોંધો",
+      "none": "હજી કોઈ સમય નોંધાયો નથી.",
+      "entry": "{name}એ {time} નોંધ્યો",
+      "remove": "આ એન્ટ્રી કાઢી નાખો",
+      "failed": "કામનો લોગ બદલી શકાયો નહીં."
+    }
+  },
+  "list": {
+    "noun": "ઇશ્યૂ",
+    "nounLower": "ઇશ્યૂ",
+    "count": "{count, plural, one {{n} ઇશ્યૂ} other {{n} ઇશ્યૂ}}",
+    "col": {
+      "key": "કી",
+      "type": "પ્રકાર",
+      "title": "શીર્ષક",
+      "status": "સ્થિતિ",
+      "priority": "પ્રાથમિકતા",
+      "assignee": "જવાબદાર",
+      "due": "મુદત",
+      "sprint": "સ્પ્રિન્ટ",
+      "labels": "લેબલ",
+      "updated": "અપડેટ"
+    },
+    "noDue": "તારીખ નથી",
+    "overdue": "મુદત વીતી ગઈ",
+    "backlog": "બેકલોગ",
+    "selectAll": "દેખાતા બધા ઇશ્યૂ પસંદ કરો",
+    "empty": {
+      "none": "આ ફિલ્ટર સાથે મેળ ખાતા ઇશ્યૂ નથી.",
+      "search": "\"{search}\" સાથે મેળ ખાતા ઇશ્યૂ નથી."
+    },
+    "clearSearch": "શોધ સાફ કરો",
+    "retry": "ફરી પ્રયાસ કરો",
+    "bulk": {
+      "status": "સ્થિતિ…",
+      "sprint": "સ્પ્રિન્ટ…",
+      "addLabel": "લેબલ ઉમેરો…",
+      "removeLabel": "લેબલ દૂર કરો…",
+      "delete": "કાઢી નાખો",
+      "deleteTitle": "{count, plural, one {{count} ઇશ્યૂ કાઢી નાખીએ?} other {{count} ઇશ્યૂ કાઢી નાખીએ?}}",
+      "deleteMessage": "તેમની કોમેન્ટ, ફાઇલો અને ઇતિહાસ પણ કાઢી નખાશે. આ પાછું લાવી શકાશે નહીં.",
+      "deleted": "{count, plural, one {{count} ઇશ્યૂ કાઢી નાખ્યો} other {{count} ઇશ્યૂ કાઢી નાખ્યા}}",
+      "partial": "{total}માંથી {updated} અપડેટ થયા. બાકીના બીજા પ્રોજેક્ટમાં છે અથવા તેમનો વર્કફ્લો આની મંજૂરી આપતો નથી.",
+      "tooMany": "એક સાથે વધુમાં વધુ {max} ઇશ્યૂ પસંદ કરો."
     }
   }
 }

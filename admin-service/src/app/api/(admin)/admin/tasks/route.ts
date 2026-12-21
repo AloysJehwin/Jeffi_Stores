@@ -42,7 +42,9 @@ export async function GET(req: NextRequest) {
       ct.id, p.key || '-' || ct.number AS key, ct.type, ct.status_id AS "statusId", s.category AS "statusCategory",
       ct.project_id AS "projectId",
       ct.title, ct.description, ct.due_date, ct.priority, ct.status,
-      ct.completed_at, ct.created_at,
+      ct.completed_at, ct.created_at, ct.updated_at AS "updatedAt",
+      to_char(ct.due_date, 'YYYY-MM-DD') AS "dueDate", ct.labels,
+      ct.sprint_id AS "sprintId", sp.name AS "sprintName",
       ct.auto_created, ct.source_kind, ct.source_ref_id,
       ct.user_id,
       cu.first_name AS customer_first_name, cu.last_name AS customer_last_name, cu.email AS customer_email,
@@ -52,6 +54,7 @@ export async function GET(req: NextRequest) {
     FROM tasks ct
     LEFT JOIN task_projects p ON p.id = ct.project_id
     LEFT JOIN task_statuses s ON s.id = ct.status_id
+    LEFT JOIN task_sprints sp ON sp.id = ct.sprint_id
     LEFT JOIN users cu ON ct.user_id = cu.id
     LEFT JOIN admins a ON ct.assigned_to = a.id
     LEFT JOIN users au ON au.id = a.user_id

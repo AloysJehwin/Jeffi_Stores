@@ -163,12 +163,12 @@
       "moveTo": "Move to…",
       "priority": "Priority…",
       "selected": "{count} selected",
-      "updated": "{count, plural, one {# issue updated} other {# issues updated}}"
+      "updated": "{count, plural, one {{count} issue updated} other {{count} issues updated}}"
     },
     "cancel": "Cancel",
     "complete": {
       "allDone": "Every issue in this sprint is done.",
-      "completed": "{count, plural, =0 {Sprint completed.} one {Sprint completed. # open issue moved.} other {Sprint completed. # open issues moved.}}",
+      "completed": "{count, plural, =0 {Sprint completed.} one {Sprint completed. {count} open issue moved.} other {Sprint completed. {count} open issues moved.}}",
       "done": "{count, plural, one {issue done} other {issues done}}",
       "moveTo": "Move open issues to",
       "newSprint": "A new sprint",
@@ -207,7 +207,7 @@
     },
     "noDates": "No dates",
     "noMatches": "No issues here match the filters.",
-    "points": "{count, plural, one {# point} other {# points}}",
+    "points": "{count, plural, one {{count} point} other {{count} points}}",
     "roleDescription": "draggable issue",
     "save": "Save",
     "saved": "Sprint saved",
@@ -228,7 +228,7 @@
       "moreLabels": "+{count}",
       "overdue": "Overdue since {date}",
       "parent": "Parent {key}",
-      "points": "{count, plural, one {# story point} other {# story points}}",
+      "points": "{count, plural, one {{count} story point} other {{count} story points}}",
       "roleDescription": "draggable issue",
       "subtasks": "{done} of {total} sub-tasks done"
     },
@@ -264,7 +264,7 @@
       "recent": "Recently updated",
       "type": "Type"
     },
-    "issueCount": "{count, plural, one {# issue} other {# issues}}",
+    "issueCount": "{count, plural, one {{count} issue} other {{count} issues}}",
     "lane": {
       "noEpic": "No epic"
     },
@@ -291,10 +291,10 @@
       "placeholder": "Search this board"
     },
     "sprint": {
-      "daysLeft": "{count, plural, =0 {Ends today} one {# day left} other {# days left}}",
+      "daysLeft": "{count, plural, =0 {Ends today} one {{count} day left} other {{count} days left}}",
       "goal": "Sprint goal",
       "none": "No active sprint: showing open issues and those done in the last 14 days.",
-      "overdue": "{count, plural, one {Ended # day ago} other {Ended # days ago}}"
+      "overdue": "{count, plural, one {Ended {count} day ago} other {Ended {count} days ago}}"
     },
     "swimlane": {
       "assignee": "Assignee",
@@ -355,12 +355,12 @@
       "allProjects": "All projects",
       "oneProject": "One project",
       "period": "Period",
-      "days": "{count, plural, one {# day} other {# days}}",
+      "days": "{count, plural, one {{count} day} other {{count} days}}",
       "save": "Save",
       "cancel": "Cancel"
     },
     "assigned": {
-      "count": "{count, plural, one {# open issue} other {# open issues}}",
+      "count": "{count, plural, one {{count} open issue} other {{count} open issues}}",
       "top": "Top {count} by priority",
       "empty": "Nothing open is assigned to you."
     },
@@ -623,6 +623,278 @@
       "deleted": "{name} deleted",
       "nameRequired": "Give the component a name.",
       "failed": "Could not save the component."
+    }
+  },
+  "issue": {
+    "panelLabel": "Issue {key}",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the issue.",
+    "saveFailed": "Could not save the change.",
+    "retry": "Try again",
+    "close": "Close",
+    "none": "None",
+    "someone": "Someone",
+    "edit": "Edit {field}",
+    "details": "Details",
+    "titleRequired": "Give the issue a title.",
+    "descriptionPlaceholder": "Add a description…",
+    "overdue": "Overdue",
+    "dueAt": "Due at {time}",
+    "openPage": "Open full page",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyFailed": "Could not copy the link.",
+    "watch": "Watch",
+    "unwatch": "Stop watching",
+    "delete": "Delete issue",
+    "deleteTitle": "Delete {key}?",
+    "deleteMessage": "Its comments, files and history are deleted too, and its sub-tasks lose their parent. This cannot be undone.",
+    "deleted": "{key} deleted",
+    "deleteFailed": "Could not delete the issue.",
+    "page": {
+      "back": "Tasks"
+    },
+    "field": {
+      "title": "Title",
+      "description": "Description",
+      "status": "Status",
+      "resolution": "Resolution",
+      "assignee": "Assignee",
+      "reporter": "Reporter",
+      "priority": "Priority",
+      "type": "Type",
+      "sprint": "Sprint",
+      "labels": "Labels",
+      "components": "Components",
+      "dueDate": "Due date",
+      "startDate": "Start date",
+      "storyPoints": "Story points",
+      "estimate": "Estimate",
+      "remaining": "Remaining",
+      "spent": "Logged",
+      "parent": "Parent",
+      "customer": "Customer",
+      "created": "Created",
+      "updated": "Updated"
+    },
+    "resolve": {
+      "title": "Resolve the issue",
+      "message": "Moving it to {status} closes the issue. How was it resolved?",
+      "confirm": "Resolve"
+    },
+    "sprint": {
+      "none": "Backlog (no sprint)",
+      "closed": "A closed sprint"
+    },
+    "points": {
+      "invalid": "Enter a number from 0 to 9999."
+    },
+    "time": {
+      "title": "Time tracking",
+      "progress": "Time logged against the estimate",
+      "placeholder": "e.g. 2h 30m",
+      "invalid": "Write the time like 1d 2h 30m."
+    },
+    "labels": {
+      "add": "Add a label",
+      "create": "Add label \"{label}\"",
+      "none": "No labels found",
+      "remove": "Remove label {label}"
+    },
+    "components": {
+      "add": "Add a component",
+      "remove": "Remove component {name}"
+    },
+    "parent": {
+      "search": "Find the parent issue",
+      "change": "Change parent",
+      "clear": "Remove parent"
+    },
+    "watchers": {
+      "title": "{count, plural, =0 {Watchers} one {{count} watcher} other {{count} watchers}}",
+      "none": "No one is watching."
+    },
+    "reminders": {
+      "title": "Remind me",
+      "add": "Add a reminder",
+      "when": "When",
+      "note": "Note",
+      "notePlaceholder": "What to remember (optional)",
+      "save": "Set reminder",
+      "set": "Reminder set for {time}",
+      "future": "Pick a time in the future.",
+      "none": "No reminders.",
+      "remove": "Remove reminder"
+    },
+    "subtasks": {
+      "title": "Sub-tasks",
+      "add": "Add a sub-task",
+      "placeholder": "What needs doing?",
+      "hint": "Enter adds it, Esc stops.",
+      "none": "No sub-tasks.",
+      "progress": "{done} of {total} done",
+      "failed": "Could not add the sub-task."
+    },
+    "links": {
+      "title": "Linked issues",
+      "add": "Link an issue",
+      "relation": "Relation",
+      "search": "Find an issue by key or title",
+      "none": "No linked issues.",
+      "remove": "Remove link to {key}",
+      "failed": "Could not change the links.",
+      "rel": {
+        "blocks": {
+          "outward": "Blocks",
+          "inward": "Is blocked by"
+        },
+        "relates": {
+          "outward": "Relates to"
+        },
+        "duplicates": {
+          "outward": "Duplicates",
+          "inward": "Is duplicated by"
+        },
+        "clones": {
+          "outward": "Clones",
+          "inward": "Is cloned by"
+        }
+      }
+    },
+    "records": {
+      "title": "Store records",
+      "add": "Link a store record",
+      "kind": "Record type",
+      "anyKind": "Any type",
+      "search": "Find an order, invoice, product…",
+      "noMatch": "No matching records",
+      "none": "No store records linked.",
+      "gone": "This record no longer exists",
+      "remove": "Unlink {name}",
+      "failed": "Could not change the linked records."
+    },
+    "attachments": {
+      "title": "Attachments",
+      "upload": "Attach a file",
+      "uploading": "Uploading…",
+      "tooBig": "A file can be up to 25 MB.",
+      "failed": "Could not change the attachments.",
+      "none": "No files attached.",
+      "remove": "Delete {name}",
+      "confirmDelete": "Delete",
+      "keep": "Keep"
+    },
+    "activity": {
+      "title": "Activity",
+      "comments": "{count, plural, =0 {Comments} other {Comments ({count})}}",
+      "history": "History",
+      "worklog": "Work log"
+    },
+    "comments": {
+      "add": "Add a comment",
+      "placeholder": "Write a comment. Type @ to mention someone.",
+      "hint": "Ctrl + Enter sends it.",
+      "send": "Comment",
+      "mention": "People to mention",
+      "none": "No comments yet.",
+      "edited": "(edited)",
+      "edit": "Edit comment",
+      "delete": "Delete comment",
+      "deleteTitle": "Delete this comment?",
+      "deleteMessage": "It is removed for everyone.",
+      "failed": "Could not save the comment."
+    },
+    "history": {
+      "none": "No history yet.",
+      "changed": "Changed {field}",
+      "created": "Created the issue",
+      "commentAdded": "Added a comment",
+      "commentRemoved": "Deleted a comment",
+      "attached": "Attached {name}",
+      "attachmentRemoved": "Removed the file {name}",
+      "linked": "Linked {key}",
+      "unlinked": "Removed a link",
+      "logged": "Logged {time}",
+      "worklogRemoved": "Removed logged time",
+      "recordAdded": "Linked a store record",
+      "recordRemoved": "Unlinked a store record",
+      "watching": "Started watching",
+      "unwatching": "Stopped watching",
+      "field": {
+        "title": "title",
+        "description": "description",
+        "type": "type",
+        "priority": "priority",
+        "status": "status",
+        "resolution": "resolution",
+        "assignee": "assignee",
+        "parent": "parent",
+        "sprint": "sprint",
+        "customer": "customer",
+        "labels": "labels",
+        "components": "components",
+        "dueDate": "due date",
+        "dueAt": "due time",
+        "startDate": "start date",
+        "estimateMinutes": "estimate",
+        "remainingMinutes": "remaining time",
+        "storyPoints": "story points",
+        "project": "project",
+        "other": "a field"
+      }
+    },
+    "worklog": {
+      "log": "Log time",
+      "spent": "Time spent",
+      "spentHint": "e.g. 1h 30m or 2d",
+      "started": "Started",
+      "remaining": "Time left",
+      "remainingHint": "Leave it empty to take the time spent off it.",
+      "note": "Note",
+      "save": "Log time",
+      "none": "No time logged yet.",
+      "entry": "{name} logged {time}",
+      "remove": "Delete this entry",
+      "failed": "Could not change the work log."
+    }
+  },
+  "list": {
+    "noun": "Issues",
+    "nounLower": "issues",
+    "count": "{count, plural, one {{n} issue} other {{n} issues}}",
+    "col": {
+      "key": "Key",
+      "type": "Type",
+      "title": "Title",
+      "status": "Status",
+      "priority": "Priority",
+      "assignee": "Assignee",
+      "due": "Due",
+      "sprint": "Sprint",
+      "labels": "Labels",
+      "updated": "Updated"
+    },
+    "noDue": "No date",
+    "overdue": "Overdue",
+    "backlog": "Backlog",
+    "selectAll": "Select all shown issues",
+    "empty": {
+      "none": "No issues match these filters.",
+      "search": "No issues match \"{search}\"."
+    },
+    "clearSearch": "Clear search",
+    "retry": "Try again",
+    "bulk": {
+      "status": "Status…",
+      "sprint": "Sprint…",
+      "addLabel": "Add label…",
+      "removeLabel": "Remove label…",
+      "delete": "Delete",
+      "deleteTitle": "{count, plural, one {Delete {count} issue?} other {Delete {count} issues?}}",
+      "deleteMessage": "Their comments, files and history are deleted too. This cannot be undone.",
+      "deleted": "{count, plural, one {{count} issue deleted} other {{count} issues deleted}}",
+      "partial": "{updated} of {total} updated. The others are in another project or their workflow does not allow it.",
+      "tooMany": "Select at most {max} issues at a time."
     }
   }
 }

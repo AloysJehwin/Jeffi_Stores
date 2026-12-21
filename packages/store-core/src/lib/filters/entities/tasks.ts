@@ -10,6 +10,10 @@ const KEY = "((SELECT tp.key FROM task_projects tp WHERE tp.id = ct.project_id) 
 // Issues in no sprint read as 'backlog'.
 const SPRINT = "COALESCE((SELECT sp.name FROM task_sprints sp WHERE sp.id = ct.sprint_id), 'backlog')"
 const segment = (kinds: string[]): Sql => (_ctx, bind) => `ct.source_kind = ANY(${bind(kinds)}::text[])`
+const TODAY = "(now() AT TIME ZONE 'Asia/Kolkata')::date"
+// Workflow status name; built-in statuses have none of their own, so their English name.
+const STATUS_NAME = `(SELECT COALESCE(st.name, CASE st.key WHEN 'todo' THEN 'To do' WHEN 'in_progress' THEN 'In progress' WHEN 'review' THEN 'In review' WHEN 'done' THEN 'Done' ELSE st.key END)
+  FROM task_statuses st WHERE st.id = ct.status_id)`
 
 const SQL: Record<TaskKey, FieldSql> = {
   // "Mine" binds the signed-in admin (ctx.adminId); no admin matches nothing.
@@ -43,6 +47,15 @@ const SQL: Record<TaskKey, FieldSql> = {
   },
   source: { kind: 'values', expr: 'ct.source_kind' },
   auto_created: { kind: 'bool', expr: 'ct.auto_created' },
+  due_when: {
+    kind: 'enum',
+    virtual: {
+      overdue: `${OPEN} AND ct.due_date < ${TODAY}`,
+      today: `ct.due_date = ${TODAY}`,
+      week: `ct.due_date >= ${TODAY} AND ct.due_date < ${TODAY} + 7`,
+      none: 'ct.due_date IS NULL',
+    },
+  },
   due: { kind: 'date', expr: 'ct.due_date', dateOnly: true },
   no_due: { kind: 'flag', expr: 'ct.due_date IS NULL' },
   created: { kind: 'date', expr: 'ct.created_at' },
@@ -86,21 +99,22 @@ export const TASKS_ENTITY: FilterEntity<TaskKey> = {
   export: {
     columns: [
       col('key', 'Key', KEY),
-      col('title', 'Task', 'ct.title'),
       col('type', 'Type', 'ct.type'),
-      col('project', 'Project', '(SELECT tp.key FROM task_projects tp WHERE tp.id = ct.project_id)'),
+      col('title', 'Task', 'ct.title'),
+      col('status', 'Status', STATUS_NAME),
+      col('priority', 'Priority', 'ct.priority'),
+      col('assigned', 'Assigned to', `(SELECT ${ASSIGNEE} FROM admins a JOIN users u ON u.id = a.user_id WHERE a.id = ct.assigned_to)`),
+      col('due', 'Due', "to_char(ct.due_date, 'YYYY-MM-DD')"),
       col('sprint', 'Sprint', '(SELECT sp.name FROM task_sprints sp WHERE sp.id = ct.sprint_id)'),
       col('labels', 'Labels', "array_to_string(ct.labels, ', ')"),
-      col('status', 'Status', 'ct.status'),
-      col('priority', 'Priority', 'ct.priority'),
-      col('due', 'Due', "to_char(ct.due_date, 'YYYY-MM-DD')"),
+      col('updated', 'Updated', ist('ct.updated_at')),
+      col('project', 'Project', '(SELECT tp.key FROM task_projects tp WHERE tp.id = ct.project_id)'),
       col(
         'customer',
         'Customer',
         "(SELECT COALESCE(NULLIF(TRIM(cu.first_name || ' ' || cu.last_name), ''), cu.email) FROM users cu WHERE cu.id = ct.user_id)"
       ),
       col('customer_email', 'Customer email', '(SELECT cu.email FROM users cu WHERE cu.id = ct.user_id)'),
-      col('assigned', 'Assigned to', `(SELECT ${ASSIGNEE} FROM admins a JOIN users u ON u.id = a.user_id WHERE a.id = ct.assigned_to)`),
       col('source', 'Created by rule', 'ct.source_kind'),
       col('auto', 'Automatic', "CASE WHEN ct.auto_created THEN 'Yes' ELSE 'No' END"),
       col('created', 'Created', ist('ct.created_at')),

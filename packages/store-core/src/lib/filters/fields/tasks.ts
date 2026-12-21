@@ -69,10 +69,10 @@ export const TASK_FIELDS = defineFields({
     ]),
     section: 'Status',
   },
+  // Where an auto-created task came from; the issue type is `type`.
   segment: {
-    label: 'Type',
+    label: 'Source',
     type: 'multi-select',
-    quick: true,
     options: opts([
       ['orders', 'Orders'],
       ['support', 'Support'],
@@ -116,13 +116,26 @@ export const TASK_FIELDS = defineFields({
     ]),
     section: 'Owner',
   },
-  due: { label: 'Due', type: 'date-range', section: 'Dates' },
+  // Due relative to today (IST); overdue counts open issues only.
+  due_when: {
+    label: 'Due',
+    type: 'select',
+    options: opts([
+      ['overdue', 'Overdue'],
+      ['today', 'Due today'],
+      ['week', 'Due this week'],
+      ['none', 'No due date'],
+    ]),
+    section: 'Dates',
+  },
+  due: { label: 'Due between', type: 'date-range', section: 'Dates' },
   no_due: { label: 'No due date', type: 'boolean', section: 'Dates' },
   created: { name: ['from', 'to'], label: 'Created on', type: 'date-range', section: 'Dates' },
   project: { label: 'Project', type: 'value-help', placeholder: 'Any project', noun: 'Tasks', section: 'Status' },
   type: {
-    label: 'Issue type',
+    label: 'Type',
     type: 'multi-select',
+    quick: true,
     options: opts(ISSUE_TYPES.map((t): [string, string] => [t, ISSUE_TYPE_LABELS[t]])),
     section: 'Status',
   },

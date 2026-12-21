@@ -163,12 +163,12 @@
       "moveTo": "येथे हलवा…",
       "priority": "प्राधान्य…",
       "selected": "{count} निवडले",
-      "updated": "{count, plural, one {# इश्यू अपडेट झाला} other {# इश्यू अपडेट झाले}}"
+      "updated": "{count, plural, one {{count} इश्यू अपडेट झाला} other {{count} इश्यू अपडेट झाले}}"
     },
     "cancel": "रद्द करा",
     "complete": {
       "allDone": "या स्प्रिंटमधील सर्व इश्यू पूर्ण झाले आहेत.",
-      "completed": "{count, plural, =0 {स्प्रिंट पूर्ण झाला.} one {स्प्रिंट पूर्ण झाला. # उघडा इश्यू हलवला.} other {स्प्रिंट पूर्ण झाला. # उघडे इश्यू हलवले.}}",
+      "completed": "{count, plural, =0 {स्प्रिंट पूर्ण झाला.} one {स्प्रिंट पूर्ण झाला. {count} उघडा इश्यू हलवला.} other {स्प्रिंट पूर्ण झाला. {count} उघडे इश्यू हलवले.}}",
       "done": "{count, plural, one {इश्यू पूर्ण} other {इश्यू पूर्ण}}",
       "moveTo": "उघडे इश्यू येथे हलवा",
       "newSprint": "नवा स्प्रिंट",
@@ -207,7 +207,7 @@
     },
     "noDates": "तारखा नाहीत",
     "noMatches": "येथे फिल्टरशी जुळणारे इश्यू नाहीत.",
-    "points": "{count, plural, one {# पॉइंट} other {# पॉइंट}}",
+    "points": "{count, plural, one {{count} पॉइंट} other {{count} पॉइंट}}",
     "roleDescription": "ओढता येणारा इश्यू",
     "save": "जतन करा",
     "saved": "स्प्रिंट जतन झाला",
@@ -228,7 +228,7 @@
       "moreLabels": "+{count}",
       "overdue": "{date} पासून मुदत उलटली",
       "parent": "पॅरेंट {key}",
-      "points": "{count, plural, one {# स्टोरी पॉइंट} other {# स्टोरी पॉइंट}}",
+      "points": "{count, plural, one {{count} स्टोरी पॉइंट} other {{count} स्टोरी पॉइंट}}",
       "roleDescription": "ओढता येणारा इश्यू",
       "subtasks": "{total} पैकी {done} उप-कार्ये पूर्ण"
     },
@@ -264,7 +264,7 @@
       "recent": "अलीकडे बदललेले",
       "type": "प्रकार"
     },
-    "issueCount": "{count, plural, one {# इश्यू} other {# इश्यू}}",
+    "issueCount": "{count, plural, one {{count} इश्यू} other {{count} इश्यू}}",
     "lane": {
       "noEpic": "एपिक नाही"
     },
@@ -291,10 +291,10 @@
       "placeholder": "या बोर्डमध्ये शोधा"
     },
     "sprint": {
-      "daysLeft": "{count, plural, =0 {आज संपतो} one {# दिवस बाकी} other {# दिवस बाकी}}",
+      "daysLeft": "{count, plural, =0 {आज संपतो} one {{count} दिवस बाकी} other {{count} दिवस बाकी}}",
       "goal": "स्प्रिंट उद्दिष्ट",
       "none": "सक्रिय स्प्रिंट नाही: उघडे इश्यू आणि मागील 14 दिवसांत पूर्ण झालेले इश्यू दाखवत आहोत.",
-      "overdue": "{count, plural, one {# दिवसापूर्वी संपला} other {# दिवसांपूर्वी संपला}}"
+      "overdue": "{count, plural, one {{count} दिवसापूर्वी संपला} other {{count} दिवसांपूर्वी संपला}}"
     },
     "swimlane": {
       "assignee": "जबाबदार व्यक्ती",
@@ -355,12 +355,12 @@
       "allProjects": "सर्व प्रोजेक्ट",
       "oneProject": "एक प्रोजेक्ट",
       "period": "कालावधी",
-      "days": "{count, plural, one {# दिवस} other {# दिवस}}",
+      "days": "{count, plural, one {{count} दिवस} other {{count} दिवस}}",
       "save": "जतन करा",
       "cancel": "रद्द करा"
     },
     "assigned": {
-      "count": "{count, plural, one {# उघडा इश्यू} other {# उघडे इश्यू}}",
+      "count": "{count, plural, one {{count} उघडा इश्यू} other {{count} उघडे इश्यू}}",
       "top": "प्राधान्यानुसार पहिले {count}",
       "empty": "तुम्हाला कोणताही उघडा इश्यू नियुक्त केलेला नाही."
     },
@@ -623,6 +623,278 @@
       "deleted": "{name} हटवला",
       "nameRequired": "घटकाला नाव द्या.",
       "failed": "घटक जतन होऊ शकला नाही."
+    }
+  },
+  "issue": {
+    "panelLabel": "इश्यू {key}",
+    "loading": "लोड होत आहे…",
+    "loadFailed": "इश्यू लोड करता आला नाही.",
+    "saveFailed": "बदल सेव्ह करता आला नाही.",
+    "retry": "पुन्हा प्रयत्न करा",
+    "close": "बंद करा",
+    "none": "काहीही नाही",
+    "someone": "कोणीतरी",
+    "edit": "{field} संपादित करा",
+    "details": "तपशील",
+    "titleRequired": "इश्यूला शीर्षक द्या.",
+    "descriptionPlaceholder": "वर्णन जोडा…",
+    "overdue": "मुदत उलटली",
+    "dueAt": "अंतिम वेळ {time}",
+    "openPage": "पूर्ण पानावर उघडा",
+    "copyLink": "लिंक कॉपी करा",
+    "linkCopied": "लिंक कॉपी झाली",
+    "copyFailed": "लिंक कॉपी करता आली नाही.",
+    "watch": "लक्ष ठेवा",
+    "unwatch": "लक्ष ठेवणे थांबवा",
+    "delete": "इश्यू हटवा",
+    "deleteTitle": "{key} हटवायचा?",
+    "deleteMessage": "याच्या टिप्पण्या, फाइल्स आणि इतिहासही हटवले जातील, आणि याच्या उप-कामांना पॅरेंट राहणार नाही. हे परत आणता येणार नाही.",
+    "deleted": "{key} हटवला",
+    "deleteFailed": "इश्यू हटवता आला नाही.",
+    "page": {
+      "back": "कामे"
+    },
+    "field": {
+      "title": "शीर्षक",
+      "description": "वर्णन",
+      "status": "स्थिती",
+      "resolution": "निराकरण",
+      "assignee": "जबाबदार",
+      "reporter": "नोंदवणारे",
+      "priority": "प्राधान्य",
+      "type": "प्रकार",
+      "sprint": "स्प्रिंट",
+      "labels": "लेबल्स",
+      "components": "घटक",
+      "dueDate": "अंतिम तारीख",
+      "startDate": "सुरुवातीची तारीख",
+      "storyPoints": "स्टोरी पॉइंट",
+      "estimate": "अंदाज",
+      "remaining": "उरलेले",
+      "spent": "नोंदवलेला वेळ",
+      "parent": "पॅरेंट",
+      "customer": "ग्राहक",
+      "created": "तयार केले",
+      "updated": "अपडेट केले"
+    },
+    "resolve": {
+      "title": "इश्यूचे निराकरण",
+      "message": "{status} मध्ये हलवल्यास इश्यू बंद होईल. याचे निराकरण कसे झाले?",
+      "confirm": "निराकरण नोंदवा"
+    },
+    "sprint": {
+      "none": "बॅकलॉग (स्प्रिंट नाही)",
+      "closed": "बंद झालेला स्प्रिंट"
+    },
+    "points": {
+      "invalid": "0 ते 9999 पर्यंतची संख्या लिहा."
+    },
+    "time": {
+      "title": "वेळेचा हिशोब",
+      "progress": "अंदाजाच्या तुलनेत नोंदवलेला वेळ",
+      "placeholder": "उदा. 2h 30m",
+      "invalid": "वेळ 1d 2h 30m असा लिहा."
+    },
+    "labels": {
+      "add": "लेबल जोडा",
+      "create": "\"{label}\" लेबल जोडा",
+      "none": "कोणतेही लेबल सापडले नाही",
+      "remove": "{label} लेबल काढा"
+    },
+    "components": {
+      "add": "घटक जोडा",
+      "remove": "{name} घटक काढा"
+    },
+    "parent": {
+      "search": "पॅरेंट इश्यू शोधा",
+      "change": "पॅरेंट बदला",
+      "clear": "पॅरेंट काढा"
+    },
+    "watchers": {
+      "title": "{count, plural, =0 {लक्ष ठेवणारे} one {{count} लक्ष ठेवणारा} other {{count} लक्ष ठेवणारे}}",
+      "none": "कोणीही लक्ष ठेवत नाही."
+    },
+    "reminders": {
+      "title": "मला आठवण करून द्या",
+      "add": "रिमाइंडर जोडा",
+      "when": "केव्हा",
+      "note": "टीप",
+      "notePlaceholder": "काय लक्षात ठेवायचे (ऐच्छिक)",
+      "save": "रिमाइंडर लावा",
+      "set": "{time} साठी रिमाइंडर लावला",
+      "future": "पुढची एखादी वेळ निवडा.",
+      "none": "कोणतेही रिमाइंडर नाहीत.",
+      "remove": "रिमाइंडर काढा"
+    },
+    "subtasks": {
+      "title": "उप-कामे",
+      "add": "उप-काम जोडा",
+      "placeholder": "काय करायचे आहे?",
+      "hint": "Enter ने जोडले जाईल, Esc ने थांबेल.",
+      "none": "उप-कामे नाहीत.",
+      "progress": "{total} पैकी {done} पूर्ण",
+      "failed": "उप-काम जोडता आले नाही."
+    },
+    "links": {
+      "title": "जोडलेले इश्यू",
+      "add": "इश्यू जोडा",
+      "relation": "संबंध",
+      "search": "की किंवा शीर्षकाने इश्यू शोधा",
+      "none": "कोणतेही जोडलेले इश्यू नाहीत.",
+      "remove": "{key} शी असलेली लिंक काढा",
+      "failed": "लिंक बदलता आल्या नाहीत.",
+      "rel": {
+        "blocks": {
+          "outward": "याला अडवतो",
+          "inward": "यामुळे अडलेला आहे"
+        },
+        "relates": {
+          "outward": "याच्याशी संबंधित"
+        },
+        "duplicates": {
+          "outward": "याची डुप्लिकेट आहे",
+          "inward": "याची डुप्लिकेट अस्तित्वात आहे"
+        },
+        "clones": {
+          "outward": "याचा क्लोन आहे",
+          "inward": "याचा क्लोन बनवला आहे"
+        }
+      }
+    },
+    "records": {
+      "title": "स्टोअर नोंदी",
+      "add": "स्टोअर नोंद जोडा",
+      "kind": "नोंदीचा प्रकार",
+      "anyKind": "कोणताही प्रकार",
+      "search": "ऑर्डर, इनव्हॉइस, उत्पादन शोधा…",
+      "noMatch": "जुळणाऱ्या नोंदी नाहीत",
+      "none": "कोणतीही स्टोअर नोंद जोडलेली नाही.",
+      "gone": "ही नोंद आता अस्तित्वात नाही",
+      "remove": "{name} ची लिंक काढा",
+      "failed": "जोडलेल्या नोंदी बदलता आल्या नाहीत."
+    },
+    "attachments": {
+      "title": "अटॅचमेंट्स",
+      "upload": "फाइल जोडा",
+      "uploading": "अपलोड होत आहे…",
+      "tooBig": "फाइल 25 MB पर्यंत असू शकते.",
+      "failed": "अटॅचमेंट्स बदलता आल्या नाहीत.",
+      "none": "कोणतीही फाइल जोडलेली नाही.",
+      "remove": "{name} हटवा",
+      "confirmDelete": "हटवा",
+      "keep": "ठेवा"
+    },
+    "activity": {
+      "title": "हालचाली",
+      "comments": "{count, plural, =0 {टिप्पण्या} other {टिप्पण्या ({count})}}",
+      "history": "इतिहास",
+      "worklog": "कामाचा लॉग"
+    },
+    "comments": {
+      "add": "टिप्पणी जोडा",
+      "placeholder": "टिप्पणी लिहा. कोणाचा उल्लेख करण्यासाठी @ टाइप करा.",
+      "hint": "Ctrl + Enter ने पाठवा.",
+      "send": "टिप्पणी करा",
+      "mention": "उल्लेख करण्यासाठी लोक",
+      "none": "अजून टिप्पण्या नाहीत.",
+      "edited": "(संपादित)",
+      "edit": "टिप्पणी संपादित करा",
+      "delete": "टिप्पणी हटवा",
+      "deleteTitle": "ही टिप्पणी हटवायची?",
+      "deleteMessage": "ती सर्वांसाठी हटवली जाईल.",
+      "failed": "टिप्पणी सेव्ह करता आली नाही."
+    },
+    "history": {
+      "none": "अजून इतिहास नाही.",
+      "changed": "{field} बदलले",
+      "created": "इश्यू तयार केला",
+      "commentAdded": "टिप्पणी जोडली",
+      "commentRemoved": "टिप्पणी हटवली",
+      "attached": "{name} जोडली",
+      "attachmentRemoved": "{name} फाइल काढली",
+      "linked": "{key} जोडला",
+      "unlinked": "एक लिंक काढली",
+      "logged": "{time} नोंदवले",
+      "worklogRemoved": "नोंदवलेला वेळ काढला",
+      "recordAdded": "स्टोअर नोंद जोडली",
+      "recordRemoved": "स्टोअर नोंदीची लिंक काढली",
+      "watching": "लक्ष ठेवायला सुरुवात केली",
+      "unwatching": "लक्ष ठेवणे थांबवले",
+      "field": {
+        "title": "शीर्षक",
+        "description": "वर्णन",
+        "type": "प्रकार",
+        "priority": "प्राधान्य",
+        "status": "स्थिती",
+        "resolution": "निराकरण",
+        "assignee": "जबाबदार",
+        "parent": "पॅरेंट",
+        "sprint": "स्प्रिंट",
+        "customer": "ग्राहक",
+        "labels": "लेबल्स",
+        "components": "घटक",
+        "dueDate": "अंतिम तारीख",
+        "dueAt": "अंतिम वेळ",
+        "startDate": "सुरुवातीची तारीख",
+        "estimateMinutes": "अंदाज",
+        "remainingMinutes": "उरलेला वेळ",
+        "storyPoints": "स्टोरी पॉइंट",
+        "project": "प्रोजेक्ट",
+        "other": "एक फील्ड"
+      }
+    },
+    "worklog": {
+      "log": "वेळ नोंदवा",
+      "spent": "लागलेला वेळ",
+      "spentHint": "उदा. 1h 30m किंवा 2d",
+      "started": "सुरुवात",
+      "remaining": "उरलेला वेळ",
+      "remainingHint": "रिकामे ठेवल्यास लागलेला वेळ यातून वजा होईल.",
+      "note": "टीप",
+      "save": "वेळ नोंदवा",
+      "none": "अजून वेळ नोंदवलेला नाही.",
+      "entry": "{name} यांनी {time} नोंदवले",
+      "remove": "ही नोंद हटवा",
+      "failed": "कामाचा लॉग बदलता आला नाही."
+    }
+  },
+  "list": {
+    "noun": "इश्यू",
+    "nounLower": "इश्यू",
+    "count": "{count, plural, one {{n} इश्यू} other {{n} इश्यू}}",
+    "col": {
+      "key": "की",
+      "type": "प्रकार",
+      "title": "शीर्षक",
+      "status": "स्थिती",
+      "priority": "प्राधान्य",
+      "assignee": "जबाबदार",
+      "due": "मुदत",
+      "sprint": "स्प्रिंट",
+      "labels": "लेबल्स",
+      "updated": "अपडेट"
+    },
+    "noDue": "तारीख नाही",
+    "overdue": "मुदत उलटली",
+    "backlog": "बॅकलॉग",
+    "selectAll": "दाखवलेले सर्व इश्यू निवडा",
+    "empty": {
+      "none": "या फिल्टरशी जुळणारे इश्यू नाहीत.",
+      "search": "\"{search}\" शी जुळणारे इश्यू नाहीत."
+    },
+    "clearSearch": "शोध साफ करा",
+    "retry": "पुन्हा प्रयत्न करा",
+    "bulk": {
+      "status": "स्थिती…",
+      "sprint": "स्प्रिंट…",
+      "addLabel": "लेबल जोडा…",
+      "removeLabel": "लेबल काढा…",
+      "delete": "हटवा",
+      "deleteTitle": "{count, plural, one {{count} इश्यू हटवायचा?} other {{count} इश्यू हटवायचे?}}",
+      "deleteMessage": "त्यांच्या टिप्पण्या, फाइल्स आणि इतिहासही हटवले जातील. हे परत आणता येणार नाही.",
+      "deleted": "{count, plural, one {{count} इश्यू हटवला} other {{count} इश्यू हटवले}}",
+      "partial": "{total} पैकी {updated} अपडेट झाले. बाकीचे दुसऱ्या प्रोजेक्टमध्ये आहेत किंवा त्यांचा वर्कफ्लो याला परवानगी देत नाही.",
+      "tooMany": "एका वेळी जास्तीत जास्त {max} इश्यू निवडा."
     }
   }
 }

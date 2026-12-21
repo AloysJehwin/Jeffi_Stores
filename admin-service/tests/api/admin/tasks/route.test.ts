@@ -71,6 +71,9 @@ describe('GET /api/admin/tasks', () => {
     expect(listSql).toContain('AS key')
     expect(listSql).toContain('"statusCategory"')
     expect(listSql).toContain('"projectId"')
+    expect(listSql).toContain(`to_char(ct.due_date, 'YYYY-MM-DD') AS "dueDate"`)
+    expect(listSql).toContain('LEFT JOIN task_sprints sp ON sp.id = ct.sprint_id')
+    expect(listSql).toContain('"updatedAt"')
     expect(listSql).not.toContain('customer_tasks')
   })
 

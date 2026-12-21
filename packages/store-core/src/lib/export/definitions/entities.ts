@@ -424,6 +424,7 @@ export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
       due: { ...DAY, id: true },
       customer_email: { optional: true },
       source: { optional: true },
+      updated: DT,
       created: DT,
       completed: DT,
       description: { optional: true, width: 2.5 },
