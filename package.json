@@ -135,7 +135,7 @@
     "nodemailer": "^10.6.1",
     "openai": "^6.37.0",
     "otplib": "^13.4.0",
-    "papaparse": "5.5.3",
+    "papaparse": "5.7.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.4.299",
     "pdfkit": "^0.18.0",
