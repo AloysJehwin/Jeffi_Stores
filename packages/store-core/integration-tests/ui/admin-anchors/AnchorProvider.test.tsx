@@ -60,7 +60,9 @@ describe('AnchorProvider', () => {
     const host = container.querySelector('[data-anchor="field"]') as HTMLElement
     await waitFor(() => expect(host.hasAttribute('data-anchor-hit')).toBe(true))
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/search/anchors?l=en', expect.anything())
-    expect(host.style.outline).toContain('2px solid')
+    // jsdom garbles a shorthand holding var(); browsers read '2px solid var(--accent-500, …)'.
+    expect(host.style.outline).toContain('--accent-500')
+    expect(host.style.outlineOffset).toBe('6px')
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
     expect(screen.getByRole('status')).toHaveTextContent('Showing Maximum products in cart')
   })

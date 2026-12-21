@@ -479,7 +479,7 @@ function buildIds(found, messages, namespaces) {
         ids.set(id, out)
       }
     }
-    const seen = new Set()
+    const seen = new Map()
     for (const a of list) {
       const id = ids.get(refId(a.ref))
       const sectionId = a.section ? ids.get(refId(a.section)) : undefined
@@ -492,9 +492,14 @@ function buildIds(found, messages, namespaces) {
         ...(sectionId && sectionId !== id ? { in: sectionId } : {}),
         ...(a.hint ? { hint: a.hint } : {}),
       }
-      const dk = JSON.stringify(row)
-      if (seen.has(dk)) continue
-      seen.add(dk)
+      // The same label twice on a page shares one id: one row, on every tab it shows on (none when one is tab-free).
+      const prev = seen.get(id)
+      if (prev) {
+        if (prev.tabs && row.tabs) prev.tabs = [...new Set([...prev.tabs, ...row.tabs])]
+        else delete prev.tabs
+        continue
+      }
+      seen.set(id, row)
       ;(byApp[app] ??= []).push(row)
     }
   }
