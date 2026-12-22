@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Trash2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { usePrompt } from '@/contexts/ConfirmContext'
 
 // Hard-delete a dead store (terminated, rejected, or suspended with nothing left running) or an API workspace. Irreversible.
@@ -95,7 +96,7 @@ export default function PurgeCustomerButton({ tenantId, slug, workspace, variant
   const cls =
     variant === 'menu'
       ? 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-50'
-      : 'inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium whitespace-nowrap transition-colors'
+      : 'inline-flex items-center justify-center gap-1.5 px-3 h-control-sm rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium whitespace-nowrap transition-colors ' + phoneIcon
   return (
     <button type="button" onClick={run} disabled={busy} className={cls} title={t(workspace ? 'tenants.purge.workspaceButtonTitle' : 'tenants.purge.buttonTitle')}>
       <Trash2 className={variant === 'menu' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
