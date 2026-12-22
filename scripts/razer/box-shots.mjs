@@ -240,6 +240,8 @@ export async function controllerSignIn(page, base, email) {
       await page.locator('button[type=submit]:visible').first().click()
       continue
     }
+    const useApp = page.getByRole('button', { name: /use (an )?authenticator (app|code)/i }).filter({ visible: true }).first()
+    if (mfaGet(key) && await useApp.isVisible().catch(() => false)) { await useApp.click(); continue }
     const passkey = page.getByRole('button', { name: /create a passkey/i }).filter({ visible: true }).first()
     if (runnerOwned(email) && await passkey.isVisible().catch(() => false)) { await passkey.click(); await sleep(2000); continue }
     const show = page.getByRole('button', { name: /show my recovery codes/i }).filter({ visible: true }).first()
