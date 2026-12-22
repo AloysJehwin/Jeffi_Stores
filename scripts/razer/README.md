@@ -46,8 +46,8 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 | `--ci` | all of the above but mobile-app and ai-gateway (long) |
 
 `shots` options: `--widths 375,360,412,768` (default; DPR 3 at 375 and 360, 2.625 at 412, 2 at 768, all with `isMobile` and
-touch), `--base <url>` (default: the deployed test store's host for the app), `--as <email>` (who signs in to admin or
-controller), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
+touch), `--base <url>` (default: the deployed test store's host for the app), `--as <email>` (who signs in to admin,
+controller or business; default `runner@example.com`), `--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
 status, final URL, and, when the page scrolls sideways, the elements that stick out. A page that scrolls inside an element
 (the admin's `<main>`) is unclipped first, so the full-page shot holds all of it.
 

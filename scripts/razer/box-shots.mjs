@@ -269,7 +269,7 @@ export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
   for (let i = 0; i < a.length; i++) {
     const k = a[i].replace(/^--/, '')
-    if (['full', 'no-full', 'fresh-login'].includes(k)) o[k] = true
+    if (['full', 'no-full', 'fresh-login', 'guest'].includes(k)) o[k] = true
     else o[k] = a[++i]
   }
   const app = o.app
@@ -295,7 +295,7 @@ export async function cmdShots(a) {
   const results = []
   try {
     const signedIn = async () => {
-      if (!SIGN_IN[app]) return undefined
+      if (!SIGN_IN[app] || o.guest) return undefined
       if (!o['fresh-login'] && fs.existsSync(stateKey)) return stateKey
       log(`… signing in to ${app} as ${email}`)
       const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 900 } })
@@ -326,7 +326,7 @@ export async function cmdShots(a) {
         let res = null
         try {
           res = await page.goto(base + p, { waitUntil: 'load', timeout: o.base?.startsWith('preview:') ? 240000 : 90000 })
-          if (SIGN_IN[app] && LOGIN_PATH[app].test(new URL(page.url()).pathname) && !LOGIN_PATH[app].test(p)) {
+          if (SIGN_IN[app] && !o.guest && LOGIN_PATH[app].test(new URL(page.url()).pathname) && !LOGIN_PATH[app].test(p)) {
             log('… the saved session is gone; signing in again')
             fs.rmSync(stateKey, { force: true })
             storageState = await signedIn()
@@ -378,7 +378,7 @@ export async function cmdShots(a) {
   } finally {
     await browser.close().catch(() => {})
     edge.close()
-    writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] ? email : undefined, at: new Date().toISOString(), results })
+    writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] && !o.guest ? email : undefined, at: new Date().toISOString(), results })
     const pv = o.base?.startsWith('preview:') && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`)
     if (pv && !previewAlive(pv)) log(`the preview of ${pv.branch} stopped during the shots${previewDied(pv)}; start it again`)
   }
