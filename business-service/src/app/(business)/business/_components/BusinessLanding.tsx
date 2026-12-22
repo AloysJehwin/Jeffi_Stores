@@ -47,12 +47,13 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               />
               <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0d] from-35% via-[#0d0d0d]/80 via-60% to-transparent" />
               <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30" />
+              <div className="absolute inset-0 bg-black/55 sm:hidden" />
             </div>
 
             {/* Text */}
-            <div className="relative z-10 flex flex-col justify-start pt-10 sm:pt-14 md:pt-16 px-6 sm:px-12 md:px-16 pb-16 max-w-[75%] sm:max-w-[56%] md:max-w-[52%] space-y-4 sm:space-y-5">
-              <span className="inline-flex items-center gap-2 self-start bg-accent-500/20 border border-accent-500/40 text-accent-400 text-[10px] font-black uppercase tracking-[0.18em] px-3 py-1.5 rounded-full whitespace-nowrap">
-                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <div className="relative z-10 flex flex-col justify-start pt-8 sm:pt-14 md:pt-16 px-5 sm:px-12 md:px-16 pb-10 sm:pb-16 max-w-full sm:max-w-[56%] md:max-w-[52%] space-y-4 sm:space-y-5">
+              <span className="inline-flex items-center gap-2 self-start bg-accent-500/20 border border-accent-500/40 text-accent-400 text-[11px] font-black uppercase tracking-[0.18em] px-3 py-1.5 rounded-full max-w-full">
+                <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -69,7 +70,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                 })}
               </h1>
 
-              <p className="text-white/60 text-xs sm:text-sm leading-relaxed max-w-[260px] sm:max-w-xs">
+              <p className="text-white/70 text-sm leading-relaxed max-w-sm sm:max-w-xs">
                 {t('heroBody')}
               </p>
 
@@ -106,7 +107,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
                   href={bp('/business/signup', host)}
-                  className="inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
+                  className="inline-flex items-center gap-2 min-h-11 bg-accent-500 hover:bg-accent-400 text-white font-black text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
                 >
                   {t('registerBusiness')}
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -115,13 +116,13 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                 </Link>
                 <Link
                   href={bp('/business/signin', host)}
-                  className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl border border-white/15 transition-all"
+                  className="inline-flex items-center gap-2 min-h-11 bg-white/10 hover:bg-white/20 text-white font-bold text-sm px-5 py-2.5 rounded-xl border border-white/15 transition-all"
                 >
                   {t('signIn')}
                 </Link>
               </div>
 
-              <p className="text-white/40 text-[10px]">{t('approvalTime')}</p>
+              <p className="text-white/60 text-xs">{t('approvalTime')}</p>
             </div>
           </div>
         </div>
@@ -227,11 +228,11 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                   a: t('faq.catalogA'),
                 },
               ].map(item => (
-                <details key={item.q} className="group bg-surface-elevated rounded-xl border border-border-default p-4">
-                  <summary className="flex items-center justify-between cursor-pointer list-none">
-                    <span className="font-semibold text-foreground">{item.q}</span>
+                <details key={item.q} className="group bg-surface-elevated rounded-xl border border-border-default">
+                  <summary className="flex items-center justify-between gap-3 min-h-11 p-4 cursor-pointer list-none">
+                    <span className="min-w-0 font-semibold text-foreground">{item.q}</span>
                     <svg
-                      className="w-5 h-5 text-foreground-secondary group-open:rotate-180 transition-transform"
+                      className="w-5 h-5 shrink-0 text-foreground-secondary group-open:rotate-180 transition-transform"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -239,7 +240,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </summary>
-                  <p className="text-sm text-foreground-secondary leading-relaxed mt-3">{item.a}</p>
+                  <p className="text-sm text-foreground-secondary leading-relaxed px-4 pb-4">{item.a}</p>
                 </details>
               ))}
             </div>
@@ -248,7 +249,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
 
         <div className="px-3 sm:px-6 md:px-8 py-3 md:py-6">
           <div
-            className="relative rounded-2xl overflow-hidden shadow-2xl py-16 sm:py-20 text-center"
+            className="relative rounded-2xl overflow-hidden shadow-2xl py-12 sm:py-20 text-center"
             style={{ background: '#0d0d0d' }}
           >
             <div className="absolute inset-0">
@@ -276,7 +277,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                 </Link>
                 <Link
                   href={bp('/business/signin', host)}
-                  className="px-7 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/15 transition-all text-sm"
+                  className="inline-flex items-center px-7 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/15 transition-all text-sm"
                 >
                   {t('signIn')}
                 </Link>
