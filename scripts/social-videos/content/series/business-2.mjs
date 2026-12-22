@@ -41,7 +41,7 @@ export default [
     hook: 'Their food bowl, *never empty*',
     beats: [
       { text: 'Monthly food on a subscription' },
-      { text: 'Reorder before a supplier runs late' },
+      { text: 'Reorder before stock runs out' },
       { text: 'Loyalty points on delivered orders' },
       { text: 'Order updates on WhatsApp' },
     ],

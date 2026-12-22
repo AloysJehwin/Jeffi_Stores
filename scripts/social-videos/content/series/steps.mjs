@@ -47,7 +47,7 @@ export default [
     hook: 'Your software, *sending on WhatsApp*',
     beats: [
       { title: 'Verify', text: 'Verify your business', icon: 'badge-check' },
-      { title: 'Add a service', text: 'Messaging, Documents or both', icon: 'plus' },
+      { title: 'Add a service', text: 'Messaging or Documents', icon: 'plus' },
       { title: 'Review', text: 'Jeffi reviews the request', icon: 'shield-check' },
       { title: 'Send', text: 'Create an API key; each use is paid from your wallet', icon: 'send' },
     ],
