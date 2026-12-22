@@ -10,6 +10,7 @@ import { fmtQty } from '@/lib/shared/number-display'
 import { Sheet, TextInput, useActionToast } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { Check, ChevronLeft, ScanLine, TriangleAlert, X } from 'lucide-react'
 
 interface OrderInfo {
   id: string
@@ -278,24 +279,7 @@ export default function ScanClient() {
       {stage === 'idle' && (
         <div className="flex flex-col items-center justify-center flex-1 gap-6 p-8">
           <div className="w-20 h-20 rounded-2xl bg-secondary-500/20 flex items-center justify-center">
-            <svg
-              className="w-10 h-10 text-secondary-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={1.5}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"
-              />
-            </svg>
+            <ScanLine aria-hidden className="w-10 h-10 text-secondary-400" />
           </div>
           <button
             onClick={startCamera}
@@ -317,9 +301,7 @@ export default function ScanClient() {
       {stage === 'scanning' && (
         <div className="relative flex flex-1 flex-col bg-black">
           <button onClick={reset} aria-label={t('scan.closeScanner')} title={t('scan.closeScanner')} className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 hit-44 items-center justify-center rounded-full bg-black/60 text-white">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <X aria-hidden className="w-4 h-4" />
           </button>
           <ScannerViewport onCode={handleScanResult} className="min-h-[60dvh] flex-1" hint={t('scan.hint')} />
         </div>
@@ -335,10 +317,8 @@ export default function ScanClient() {
       {stage === 'unsupported' && (
         <div className="flex flex-col flex-1 p-4 sm:p-6 gap-4">
           <div className="flex items-center gap-3 mb-2">
-            <button onClick={reset} className="-ml-2 p-2 text-foreground-muted hover:text-foreground">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
+            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ml-2 p-2 text-foreground-muted hover:text-foreground">
+              <ChevronLeft aria-hidden className="w-6 h-6" />
             </button>
             <h2 className="text-lg font-semibold">{t('scan.manual.title')}</h2>
           </div>
@@ -365,13 +345,7 @@ export default function ScanClient() {
       {stage === 'not_found' && (
         <div className="flex flex-col items-center justify-center flex-1 gap-5 p-8 text-center">
           <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center">
-            <svg className="w-8 h-8 text-red-600 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
-              />
-            </svg>
+            <TriangleAlert aria-hidden className="w-8 h-8 text-red-600 dark:text-red-400" />
           </div>
           <div>
             <p className="text-lg font-semibold text-foreground">{t('scan.notFound.title')}</p>
@@ -389,10 +363,8 @@ export default function ScanClient() {
       {stage === 'found_order' && order && (
         <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
           <div className="flex items-center gap-3">
-            <button onClick={reset} className="-ml-2 p-2 text-foreground-muted hover:text-foreground">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
+            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ml-2 p-2 text-foreground-muted hover:text-foreground">
+              <ChevronLeft aria-hidden className="w-6 h-6" />
             </button>
             <h2 className="text-lg font-semibold">{t('scan.order.found')}</h2>
           </div>
@@ -444,10 +416,8 @@ export default function ScanClient() {
       {stage === 'found_product' && product && (
         <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
           <div className="flex items-center gap-3">
-            <button onClick={reset} className="-ml-2 p-2 text-foreground-muted hover:text-foreground">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
+            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ml-2 p-2 text-foreground-muted hover:text-foreground">
+              <ChevronLeft aria-hidden className="w-6 h-6" />
             </button>
             <h2 className="text-lg font-semibold">{t('scan.product.title')}</h2>
           </div>
@@ -606,15 +576,7 @@ export default function ScanClient() {
       {stage === 'done' && order && (
         <div className="flex flex-col items-center justify-center flex-1 gap-6 p-8 text-center">
           <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center">
-            <svg
-              className="w-10 h-10 text-green-600 dark:text-green-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-            </svg>
+            <Check aria-hidden className="w-10 h-10 text-green-600 dark:text-green-400" />
           </div>
           <div>
             <p className="text-2xl font-bold text-foreground">{t('scan.done')}</p>
@@ -641,13 +603,7 @@ export default function ScanClient() {
       {stage === 'error' && (
         <div className="flex flex-col items-center justify-center flex-1 gap-5 p-8 text-center">
           <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center">
-            <svg className="w-8 h-8 text-red-600 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 9v3.75m9.303 3.376c.866 1.5-.217 3.374-1.948 3.374H4.645c-1.73 0-2.813-1.874-1.948-3.374L10.05 3.378c.866-1.5 3.032-1.5 3.898 0L21.303 16.126zM12 15.75h.007v.008H12v-.008z"
-              />
-            </svg>
+            <TriangleAlert aria-hidden className="w-8 h-8 text-red-600 dark:text-red-400" />
           </div>
           <div>
             <p className="text-lg font-semibold text-foreground">{t('scan.somethingWrong')}</p>
