@@ -147,7 +147,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
       <DetailHeader
         back={{ href: ap('/admin/campaigns/scenarios'), label: t('scenarios.crumb') }}
         title={scenario.name}
-        status={<span className="px-2 py-0.5 text-xs font-mono rounded bg-surface-secondary text-foreground [overflow-wrap:anywhere]">{scenario.kind}</span>}
+        status={<span className="rounded border border-border-default bg-surface-elevated px-2 py-0.5 font-mono text-xs text-foreground [overflow-wrap:anywhere]">{scenario.kind}</span>}
         subtitle={scenario.description || undefined}
         actions={
           <>
