@@ -327,6 +327,7 @@ export async function cmdShots(a) {
   const stateFor = w => `${SECRET}/state-${app}-${new URL(base).host}-${email.replace(/[^A-Za-z0-9]/g, '_')}-${w < 600 ? 'phone' : 'tablet'}.json`
   const fresh = new Set()
   const results = []
+  const links = {} // path → the app's own links on it, for detail pages' ids
   try {
     const signedIn = async w => {
       if (!SIGN_IN[app] || o.guest) return undefined
@@ -395,12 +396,14 @@ export async function cmdShots(a) {
               }
               if (unclipped) Object.assign(document.documentElement.style, { height: 'auto', overflow: 'visible' })
             }
-            return { scrollWidth: document.documentElement.scrollWidth, vw, wide, unclipped, title: document.title }
+            const own = [...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => h.startsWith(`${location.origin}/`)).map(h => { const u = new URL(h); return u.pathname + u.search })
+            return { scrollWidth: document.documentElement.scrollWidth, vw, wide, unclipped, title: document.title, links: [...new Set(own)].slice(0, 400) }
           })
           await sleep(Number(o.wait || 400))
           await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
           const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped }
           results.push(r)
+          for (const l of info.links) (links[p] ??= new Set()).add(l)
           log(`${String(r.status).padEnd(4)} ${name.padEnd(46)} ${mins(r.ms).padStart(6)}${r.overflowX ? `  overflow-x ${r.overflowX}: ${info.wide.slice(0, 3).join(', ')}` : ''}${r.url !== base + p ? `  → ${r.url}` : ''}`)
         } catch (e) {
           results.push({ file: null, path: p, width: w, error: String(e.message || e).split('\n')[0] })
@@ -413,7 +416,7 @@ export async function cmdShots(a) {
     await browser.close().catch(() => {})
     edge.close()
     freeSlot()
-    writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] && !o.guest ? email : undefined, at: new Date().toISOString(), results })
+    writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] && !o.guest ? email : undefined, at: new Date().toISOString(), results, links: Object.fromEntries(Object.entries(links).map(([k, v]) => [k, [...v].sort()])) })
     const pv = o.base?.startsWith('preview:') && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`)
     if (pv && !previewAlive(pv)) log(`the preview of ${pv.branch} stopped during the shots${previewDied(pv)}; start it again`)
   }

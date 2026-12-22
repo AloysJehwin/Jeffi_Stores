@@ -50,7 +50,9 @@ touch), `--base <url>` (default: the deployed test store's host for the app), `-
 controller or business, default `runner@example.com`; the storefront stays signed out unless `--as` names a shopper),
 `--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
 status, final URL, and, when the page scrolls sideways, the elements that stick out. A page that scrolls inside an element
-(the admin's `<main>`) is unclipped first, so the full-page shot holds all of it.
+(the admin's `<main>`) is unclipped first, so the full-page shot holds all of it. Its `links` lists, for each path, the app's own links
+found on the page (`<a href>`, every width). Shoot a list page (`/orders`) to get real ids for its detail routes. Rows
+that navigate on click without a link don't show up there.
 
 ## Limits
 
