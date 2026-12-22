@@ -6,12 +6,12 @@ import { useBusinessHome } from './BusinessHomeProvider'
 
 export function SectionHeading({ eyebrow, title, action }: { eyebrow?: string; title?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex items-end justify-between mb-7">
-      <div className="flex items-center gap-4">
-        <div className="w-1 h-10 bg-accent-500 rounded-full" />
-        <div>
-          <p className="ui-heading text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{eyebrow}</p>
-          <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{title}</h2>
+    <div className="flex items-end justify-between gap-3 mb-7">
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="w-1 h-10 shrink-0 bg-accent-500 rounded-full" />
+        <div className="min-w-0">
+          <p className="ui-heading text-accent-500 text-[11px] font-black uppercase tracking-[0.2em] mb-1">{eyebrow}</p>
+          <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight break-words">{title}</h2>
         </div>
       </div>
       {action}
