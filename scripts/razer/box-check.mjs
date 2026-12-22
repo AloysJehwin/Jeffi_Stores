@@ -163,7 +163,17 @@ export async function cmdCheck(a) {
     switch (f) {
       case '--tsc': for (const n of pick(TSC, v, 'app')) steps.push({ name: `tsc ${n}`, ...(Array.isArray(TSC[n]) ? { sub: TSC[n][0], run: TSC[n][1] } : { run: TSC[n] }) }); break
       case '--lint': for (const n of pick(LINT, v, 'lint')) steps.push({ name: `lint ${n}`, run: LINT[n] }); break
-      case '--unit': if (!v) die('--unit needs files or folders, comma-separated'); steps.push({ name: 'unit', run: `${VITEST} ${v.split(',').join(' ')}` }); break
+      case '--unit': {
+        if (!v) die('--unit needs files or folders, comma-separated')
+        // Each path runs under the config that includes it (the default one skips integration-tests/), and without
+        // --passWithNoTests: explicit paths that run no test fail.
+        const by = { unit: [], rtl: [], db: [] }
+        for (const f of v.split(',')) by[/(^|\/)integration-tests\/api-db(\/|$)/.test(f) ? 'db' : /(^|\/)integration-tests(\/|$)/.test(f) ? 'rtl' : 'unit'].push(f)
+        if (by.unit.length) steps.push({ name: 'unit', run: `npx vitest run --maxWorkers=4 ${by.unit.join(' ')}` })
+        if (by.rtl.length) steps.push({ name: 'unit (integration config)', run: `npx vitest run --config vitest.integration.config.ts --maxWorkers=4 ${by.rtl.join(' ')}` })
+        if (by.db.length) steps.push({ name: 'unit (real-DB config)', db: true, run: `npx vitest run --config vitest.db.config.ts ${by.db.join(' ')}`, env: { API_DB: '1' } })
+        break
+      }
       case '--unit-project': {
         if (!v) die('--unit-project needs project names')
         const names = v.split(',')

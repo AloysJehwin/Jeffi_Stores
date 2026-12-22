@@ -8,7 +8,7 @@ import https from 'node:https'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive } from './box-lib.mjs'
+import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive, LARGE_PREVIEW } from './box-lib.mjs'
 import { cmdRun, cmdCheck } from './box-check.mjs'
 import { bgLines, superviseBackground } from './box-bg.mjs'
 import { cmdShots } from './box-shots.mjs'
@@ -69,6 +69,9 @@ async function cmdPreview(a) {
     const live = previews().filter(previewAlive)
     const running = `(${live.map(p => `${p.branch} ${p.app}`).join('; ')}); yours starts when one stops (--stop, or ${PREVIEW_IDLE_MIN} min idle)`
     if (live.length >= PREVIEW_MAX) return `${PREVIEW_MAX} previews are running ${running}`
+    const large = live.find(p => LARGE_PREVIEW.has(p.app))
+    if (large) return `${large.app === 'admin' ? 'an' : 'a'} ${large.app} preview runs alone: admin and controller previews fill the previews' ${PREVIEW_TOTAL_GB} GB ${running}`
+    if (live.length && LARGE_PREVIEW.has(app)) return `${app === 'admin' ? 'an' : 'a'} ${app} preview runs alone: admin and controller previews fill the previews' ${PREVIEW_TOTAL_GB} GB, and one is running ${running}`
     // Two previews share PREVIEW_TOTAL; past it the kernel stops the larger, so a new one waits for 3 GB of it.
     const left = PREVIEW_TOTAL_GB - usedGb(PREVIEW_SLICE)
     if (left < 3) return `the previews' ${PREVIEW_TOTAL_GB} GB has ${left.toFixed(1)} GB left ${running}`

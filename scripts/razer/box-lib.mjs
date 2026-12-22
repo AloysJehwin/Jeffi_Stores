@@ -39,6 +39,9 @@ export const PREVIEW_TOTAL_GB = 8 // all previews together; a new one starts wit
 export const PREVIEW_TOTAL = `${PREVIEW_TOTAL_GB}G`
 export const PREVIEW_MEM = '8g' // each; next dev (Turbopack) took 4.7 GB for the storefront's home, 8 for the admin
 export const PREVIEW_MAX = 2
+// Turbopack admin or controller dev takes about 4 GB, so either fills the previews' 8 GB with any second one: they run
+// alone. Two small ones (storefront, business, showcase) may run together.
+export const LARGE_PREVIEW = new Set(['admin', 'controller'])
 // run --background (box-bg.mjs): one long job at a time (a video render), its own cap, a low CPU weight, no heavy slot.
 // It gives way first: to the memory guard, and to work waiting for room. It starts again once there is room.
 export const BG_SLICE = 'jeffi-runs-bg.slice'

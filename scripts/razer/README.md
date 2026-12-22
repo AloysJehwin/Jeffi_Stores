@@ -37,7 +37,7 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 |---|---|
 | `--tsc <apps\|all>` | `tsc` per app: controller, storefront, admin, business, showcase, store-core, messaging, documents, public-api, mobile, ai-gateway, mobile-app, cli |
 | `--lint <apps\|all>` | the lint matrix: the apps above (not mobile-app, cli) plus api-manifest, api-test-mirror |
-| `--unit <files>` | `vitest run` on those files or folders (comma-separated) |
+| `--unit <files>` | `vitest run` on those files or folders (comma-separated), each under the config that includes it: `integration-tests/` under `vitest.integration.config.ts`, `integration-tests/api-db/` under `vitest.db.config.ts` (with a fresh `jeffi_test`). No test run is a failure. |
 | `--unit-project <names>` | vitest projects (`admin`, `gst`, …); messaging, documents, public-api, mobile, ai-gateway run their own suites |
 | `--unit-all` | every root vitest project |
 | `--integration [apps]` | `--rtl` and `--db` together |
@@ -70,7 +70,7 @@ that navigate on click without a link don't show up there.
   |---|---|---|
   | Heavy jobs (tests, tsc, lint) | 1 | 8 GB each (`jeffi-runs-jobs.slice`) |
   | Shots runs | 2 | none of their own |
-  | Previews (started one at a time) | 2 | 8 GB together (`jeffi-runs-previews.slice`); a new one also waits for 3 GB of it |
+  | Previews (started one at a time) | 2 small ones (storefront, business, showcase), or 1 admin or controller | 8 GB together (`jeffi-runs-previews.slice`); a new one also waits for 3 GB of it |
   | Background job | 1 (others queue) | 4 GB (`jeffi-runs-bg.slice`), `CPUWeight=10`, `nice 19`, idle I/O |
 
   Heavy jobs run `nice`d with `NODE_OPTIONS=--max-old-space-size=6144` and `VITEST_MAX_WORKERS=4`.
