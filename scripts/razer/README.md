@@ -51,7 +51,9 @@ touch), `--base <url>` (default: the deployed test store's host for the app), `-
 controller or business, default `runner@example.com`; the storefront stays signed out unless `--as` names a shopper),
 `--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
 status, final URL, and, when the page scrolls sideways, the elements that stick out. A page that scrolls inside an element
-(the admin's `<main>`) is unclipped first, so the full-page shot holds all of it. Its `links` lists, for each path, the app's own links
+(the admin's `<main>`, inside its fixed shell) is unclipped first, so the full-page shot holds all of it; `height` gives
+the page's full height (CSS px). Only on-screen scroll areas are opened, so the closed phone menu stays out. The admin's
+first-visit tour is told not to start in the shots browser (nothing is saved); `--tour` shows it. Its `links` lists, for each path, the app's own links
 found on the page (`<a href>`, every width).
 
 **Detail pages.** A list shot records up to 5 detail pages per kind in `shots.json` `details`. It takes them from the
@@ -105,7 +107,9 @@ catalog ("coming soon") and no orders.
   and why. Start it again and it queues.
 - **The background lane** (`run <branch> --background -- …`) is for hours-long work that can restart, such as
   `run-batch.sh --all --skip-existing`. It never takes the heavy slot. A supervisor runs it as its own systemd service,
-  and each run of the command in its own scope (a stop ends every process in it, even ones that left its process group),
+  and each run of the command in its own scope. A run ends when the scope's last process does, not its first: a stop
+  kills whatever is left after 12 s (on 22 Dec Playwright's SIGTERM handler kept `render.mjs` alive after its bash died,
+  and each restart added a copy),
   so it outlives the laptop's ssh, in its own copy of the branch (`w/<branch>@bg`, synced once when it first starts), so
   the branch's own checks and syncs carry on. It starts when 4 GB of the budget is free. It gives way to the memory
   guard and to any heavy job, preview or shots run waiting for room: it is stopped, its log says why, and after 5
@@ -173,7 +177,8 @@ login wants a certificate.
 
 `shots --base preview:<branch>` sends that app's host to the preview; the first visit to each page compiles it (10 to 30
 seconds). Running `preview` again on a branch that has one syncs the copy, and `next dev` picks the change up; `--restart`
-starts it afresh. A preview that dies (most often out of memory: the storefront's home alone takes about 5 GB) is
+starts it afresh and keeps its place and its share of memory meanwhile, so a queued preview does not take them (a
+restart onto a bundler that needs more, Turbopack → webpack for the storefront, queues again). A preview that dies (most often out of memory: the storefront's home alone takes about 5 GB) is
 reported by `shots`, `status` and `preview --list`, with the reason.
 
 ## Graph updates
