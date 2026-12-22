@@ -319,7 +319,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                       {address.city}, {address.state} {address.postal_code}
                     </p>
                     <p className="text-foreground-secondary">{address.country}</p>
-                    <p className="text-foreground-secondary mt-2">{t('phoneLine', { phone: address.phone })}</p>
+                    {address.phone && <p className="text-foreground-secondary mt-2">{t('phoneLine', { phone: address.phone })}</p>}
                   </div>
                   <div className="flex gap-2">
                     <button

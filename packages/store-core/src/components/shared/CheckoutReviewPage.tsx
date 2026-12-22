@@ -1185,7 +1185,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         <p className="text-foreground-secondary text-sm">
                           {address.city}, {address.state} {address.postal_code}
                         </p>
-                        <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: address.phone })}</p>
+                        {address.phone && <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: address.phone })}</p>}
                       </div>
                     </label>
                   ))}
