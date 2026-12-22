@@ -9,7 +9,7 @@ import { Mail, Phone } from 'lucide-react'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import HoverCard from '@/components/ui/HoverCard'
 import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import { Badge, DataTable, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
 import OrderDetailModal from './OrderDetailModal'
 import OrdersMobileList from './OrdersMobileList'
@@ -22,6 +22,7 @@ const customerName = (o: any, guest: string) =>
   o.users ? `${o.users.first_name || ''} ${o.users.last_name || ''}`.trim() || o.customer_name || guest : o.customer_name || guest
 
 function CustomerPopover({ order }: { order: any }) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const name = customerName(order, t('orders.guest'))
   const email = order.users?.email || order.billing_email
@@ -66,6 +67,7 @@ function CustomerPopover({ order }: { order: any }) {
 }
 
 export default function OrdersTable({ orders, total, page, pageSize, backUrl, pageUrls, loadPage }: { orders: any[]; total: number; page: number; pageSize: number; backUrl: string; pageUrls: PageUrls; loadPage: LoadPage<any> }) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const f = createFormatters(useLocale())
   const guest = t('orders.guest')

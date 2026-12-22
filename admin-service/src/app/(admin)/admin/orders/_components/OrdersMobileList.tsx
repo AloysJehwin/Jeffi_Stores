@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Eye, FileText, Printer, Truck } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -35,6 +35,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default function OrdersMobileList({ orders, backUrl }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const f = createFormatters(useLocale())
   const guest = t('orders.guest')

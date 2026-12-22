@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Eye, Star, Tag, Power, Trash2 } from 'lucide-react'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
@@ -30,6 +30,7 @@ export default function ProductsMobileList({
   isSuperAdmin,
   canWrite,
 }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const router = useRouter()

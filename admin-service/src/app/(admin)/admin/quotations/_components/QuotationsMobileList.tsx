@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ExternalLink, Download, Mail, Trash2, FileText } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber } from '@jeffi/i18n'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -43,6 +43,7 @@ export default function QuotationsMobileList({
   onDelete,
   onConvert,
 }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const locale = useLocale()

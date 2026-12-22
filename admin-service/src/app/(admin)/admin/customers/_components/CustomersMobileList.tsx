@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Eye } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -38,6 +38,7 @@ const BizChip = ({ c, short }: { c: any; short?: boolean }) => {
 }
 
 export default function CustomersMobileList({ customers, backUrl }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const nameOf = (c: any) => fullName(c, t('customers.unknown'))

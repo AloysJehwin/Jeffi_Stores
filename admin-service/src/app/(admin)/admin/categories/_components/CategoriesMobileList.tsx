@@ -7,7 +7,7 @@ import { Power, Trash2, ChevronRight } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -59,6 +59,7 @@ export default function CategoriesMobileList({
   onToggleStatus,
   onDeleted,
 }: Props) {
+  const ap = useAp()
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()

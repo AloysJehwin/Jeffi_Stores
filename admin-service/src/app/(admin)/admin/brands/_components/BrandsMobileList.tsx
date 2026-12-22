@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Eye, Power, Trash2, ExternalLink } from 'lucide-react'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
@@ -19,6 +19,7 @@ interface Props {
 }
 
 export default function BrandsMobileList({ brands, backUrl }: Props) {
+  const ap = useAp()
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
