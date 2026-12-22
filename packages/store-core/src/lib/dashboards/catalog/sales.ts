@@ -162,6 +162,7 @@ export const linesCube: Cube = {
 }
 
 const COST = `COALESCE(v.cost_price, p.cost_price, 0) * oi.quantity`
+const COST_JOINS = ['p', 'v']
 const l = (id: string, group: string, expr: string, format: Measure['format'], extra: Partial<Measure> = {}): Measure => ({
   id: `lines.${id}`,
   cube: 'lines',
@@ -179,14 +180,14 @@ export const lineMeasures: Measure[] = [
   l('avg_price', 'products', 'SUM(oi.total_price) / NULLIF(SUM(oi.quantity), 0)', 'money'),
   l('line_discounts', 'products', 'COALESCE(SUM(oi.discount_amount), 0)', 'money', { better: 'down' }),
   l('line_tax', 'products', 'COALESCE(SUM(oi.tax_amount), 0)', 'money'),
-  l('cost', 'profit', `COALESCE(SUM(${COST}), 0)`, 'money', { scope: 'financial:read', better: 'down' }),
-  l('gross_profit', 'profit', `COALESCE(SUM(COALESCE(oi.taxable_amount, oi.total_price) - ${COST}), 0)`, 'money', { scope: 'financial:read' }),
+  l('cost', 'profit', `COALESCE(SUM(${COST}), 0)`, 'money', { scope: 'financial:read', better: 'down', joins: COST_JOINS }),
+  l('gross_profit', 'profit', `COALESCE(SUM(COALESCE(oi.taxable_amount, oi.total_price) - ${COST}), 0)`, 'money', { scope: 'financial:read', joins: COST_JOINS }),
   l(
     'margin',
     'profit',
     `SUM(COALESCE(oi.taxable_amount, oi.total_price) - ${COST}) / NULLIF(SUM(COALESCE(oi.taxable_amount, oi.total_price)), 0)`,
     'pct',
-    { scope: 'financial:read' }
+    { scope: 'financial:read', joins: COST_JOINS }
   ),
 ]
 
