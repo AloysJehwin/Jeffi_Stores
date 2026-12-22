@@ -58,8 +58,9 @@ export default {
     const rowsEl = el('div', 'mf-rows', cardEl)
     const rows = beats.slice(1).map(b => el('div', 'mf-row', el('div', 'mf-slot', rowsEl), `<span class="ri">${icon(b.icon || 'check')}</span><span>${esc(b.text)}</span>`))
     refit(f, cardEl.offsetHeight, { max: 1.2 })
-    // The card grows with each row instead of holding empty space for rows still to come.
+    // The card grows with each row instead of holding empty space for rows still to come, staying centred.
     const slotsEl = rows.map(r => r.parentNode), hs = slotsEl.map(x => x.offsetHeight)
+    const rest = k => hs.slice(k).reduce((a, b) => a + b, 0) / 2
 
     const sl = slots(start + 1.25, ctx.oa - 0.1, beats.length)
     const a0 = sl[0].at
@@ -70,9 +71,11 @@ export default {
     tl.fromTo(fw, { yPercent: 110 }, { yPercent: 0, duration: 0.7, ease: 'expo.out', stagger: 0.05 }, a0 + 0.6)
     tl.set(rows, { opacity: 0 }, 0)
     tl.set(slotsEl, { height: 0 }, 0)
+    tl.set(cardEl, { y: rest(0) }, 0)
     rows.forEach((r, i) => {
       const at = sl[i + 1].at
       tl.to(slotsEl[i], { height: hs[i], duration: 0.6, ease: 'expo.out' }, at)
+      tl.to(cardEl, { y: rest(i + 1), duration: 0.6, ease: 'expo.out' }, at)
       tl.fromTo(r, { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out' }, at)
       tl.fromTo(r.querySelector('.ri'), { scale: 0, rotation: -30 }, { scale: 1, rotation: 0, duration: 0.55, ease: 'back.out(2.2)' }, at + 0.1)
       ctx.cue(at, 'pop')
