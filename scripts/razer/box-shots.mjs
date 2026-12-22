@@ -55,6 +55,9 @@ export async function startEdge({ routes = {}, onUse, deployedApi = false } = {}
     for (const k of Object.keys(h)) if (k.startsWith('x-forwarded-') || k === 'x-real-ip') delete h[k]
     Object.assign(h, { 'x-forwarded-proto': 'https', 'x-forwarded-port': '443', 'x-forwarded-host': host, 'x-forwarded-for': '127.0.0.1', 'x-real-ip': '127.0.0.1' })
     if (CERT_HOSTS.has(host)) Object.assign(h, certHeaders)
+    // A request that outlives its page (a keepalive fetch, a beacon) is sent by the browser itself: its launch user agent
+    // covers the user agent but not these hints, which still name the box's Linux. Give it the device's, as its pages send.
+    if (/Android/.test(h['user-agent'] || '')) Object.assign(h, { 'sec-ch-ua-platform': '"Android"', 'sec-ch-ua-mobile': /Mobile/.test(h['user-agent']) ? '?1' : '?0' })
     return h
   }
   const server = https.createServer(edgeTls(), (req, res) => {
@@ -370,7 +373,15 @@ export async function cmdShots(a) {
   if (app === 'business' && Object.keys(routes).length) o['deployed-api'] = true
   const edge = await startEdge({ routes, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
   const pw = await playwright()
-  const browser = await pw.chromium.launch({ channel: 'chrome', args: [`--host-resolver-rules=MAP *${SLUG}*.${ROOT_DOMAIN} 127.0.0.1:${edge.port}`, '--ignore-certificate-errors'] })
+  // One browser per device, launched with its user agent: the context's override doesn't reach requests that outlive a
+  // page (the support chat's leaving beats), and the store revokes a session seen from two devices (23 Dec, /support).
+  let browser = null, browserUa = null
+  const browserFor = async w => {
+    if (browserUa === UA(w)) return browser
+    await browser?.close().catch(() => {})
+    browserUa = UA(w)
+    return (browser = await pw.chromium.launch({ channel: 'chrome', args: [`--host-resolver-rules=MAP *${SLUG}*.${ROOT_DOMAIN} 127.0.0.1:${edge.port}`, '--ignore-certificate-errors', `--user-agent=${browserUa}`] }))
+  }
   const device = w => {
     const d = DEVICE[w] ?? { width: w, height: Math.round(w * 2.16), dpr: 2 }
     return { ignoreHTTPSErrors: true, viewport: { width: d.width, height: d.height }, deviceScaleFactor: d.dpr, isMobile: true, hasTouch: true, userAgent: UA(w) }
@@ -394,7 +405,7 @@ export async function cmdShots(a) {
       const stateKey = stateFor(w)
       if ((!o['fresh-login'] || fresh.has(stateKey)) && fs.existsSync(stateKey) && !bindDue(stateKey)) return stateKey
       log(`… signing in to ${app} as ${email} (${w < 600 ? 'phone' : 'tablet'})`)
-      const ctx = await browser.newContext(device(w))
+      const ctx = await (await browserFor(w)).newContext(device(w))
       // No authenticator here: a passkey prompt is refused at once, as when a person cancels it.
       await ctx.addInitScript(() => { if (navigator.credentials) navigator.credentials.get = () => Promise.reject(new DOMException('The operation was cancelled.', 'NotAllowedError')) })
       const page = await ctx.newPage()
@@ -419,7 +430,8 @@ export async function cmdShots(a) {
       return stateKey
     }
     for (const w of widths) {
-      const ctx = await browser.newContext({ ...device(w), storageState: await signedIn(w) })
+      const state = await signedIn(w)
+      const ctx = await (await browserFor(w)).newContext({ ...device(w), storageState: state })
       // The admin's first-visit tour covers half a phone page: told not to start (in this browser only), unless --tour.
       if (!o.tour) await ctx.route(/\/api\/admin\/tours(\?|$)/, r => r.request().method() === 'GET'
         ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ progress: {}, autoStart: false }) }) : r.continue())
@@ -513,7 +525,7 @@ export async function cmdShots(a) {
       await ctx.close()
     }
   } finally {
-    await browser.close().catch(() => {})
+    await browser?.close().catch(() => {})
     edge.close()
     freeSlot()
     await Promise.allSettled(reading)
