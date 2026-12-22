@@ -319,7 +319,7 @@ export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
   for (let i = 0; i < a.length; i++) {
     const k = a[i].replace(/^--/, '')
-    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api'].includes(k)) o[k] = true
+    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api', 'tour'].includes(k)) o[k] = true
     else o[k] = a[++i]
   }
   const app = o.app
@@ -398,6 +398,9 @@ export async function cmdShots(a) {
     }
     for (const w of widths) {
       const ctx = await browser.newContext({ ...device(w), storageState: await signedIn(w) })
+      // The admin's first-visit tour covers half a phone page: told not to start (in this browser only), unless --tour.
+      if (!o.tour) await ctx.route(/\/api\/admin\/tours(\?|$)/, r => r.request().method() === 'GET'
+        ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ progress: {}, autoStart: false }) }) : r.continue())
       const page = await ctx.newPage()
       watchJson(page)
       for (const p of paths) {
@@ -436,17 +439,21 @@ export async function cmdShots(a) {
             if (document.documentElement.scrollHeight <= innerHeight + 2) {
               const inner = [...document.querySelectorAll('body *')].filter(el => { const s = getComputedStyle(el); return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 20 && el.clientHeight > innerHeight * 0.4 })
               for (const el of inner) {
-                for (let n = el; n && n !== document.documentElement; n = n.parentElement) Object.assign(n.style, { overflow: 'visible', height: 'auto', maxHeight: 'none' })
+                for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+                  Object.assign(n.style, { overflow: 'visible', height: 'auto', maxHeight: 'none' })
+                  // A fixed shell (the admin's, fixed inset-0) adds nothing to the page's height: back into the flow.
+                  if (getComputedStyle(n).position === 'fixed') Object.assign(n.style, { position: 'relative', inset: 'auto' })
+                }
                 unclipped = true
               }
               if (unclipped) Object.assign(document.documentElement.style, { height: 'auto', overflow: 'visible' })
             }
             const own = [...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => h.startsWith(`${location.origin}/`)).map(h => { const u = new URL(h); return u.pathname + u.search })
-            return { scrollWidth: document.documentElement.scrollWidth, vw, wide, unclipped, title: document.title, links: [...new Set(own)].slice(0, 400) }
+            return { scrollWidth: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, vw, wide, unclipped, title: document.title, links: [...new Set(own)].slice(0, 400) }
           })
           await sleep(Number(o.wait || 400))
           await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
-          const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped }
+          const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped, height: info.height }
           results.push(r)
           for (const l of info.links) { (links[p] ??= new Set()).add(l); const d = linkDetail(app, l); if (d) addDetail(...d) }
           log(`${String(r.status).padEnd(4)} ${name.padEnd(46)} ${mins(r.ms).padStart(6)}${r.overflowX ? `  overflow-x ${r.overflowX}: ${info.wide.slice(0, 3).join(', ')}` : ''}${r.url !== base + p ? `  → ${r.url}` : ''}`)

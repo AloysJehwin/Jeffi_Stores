@@ -8,7 +8,7 @@ import https from 'node:https'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive, LARGE_PREVIEW, exitFlushed, previewGb, idleMinOf, IDLE_RULE } from './box-lib.mjs'
+import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, previewHeld, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive, LARGE_PREVIEW, exitFlushed, previewGb, idleMinOf, IDLE_RULE } from './box-lib.mjs'
 import { cmdRun, cmdCheck } from './box-check.mjs'
 import { bgLines, superviseBackground } from './box-bg.mjs'
 import { cmdShots } from './box-shots.mjs'
@@ -45,7 +45,7 @@ async function cmdPreview(a) {
   layout()
   reapPreviews()
   if (a[0] === '--list' || a[0] === 'list') {
-    for (const pv of previews()) log(`${pv.branch} ${pv.app} port ${pv.port} ${previewAlive(pv) ? 'running' : 'stopped'}, idle ${Math.round(pv.idleMin)} min`)
+    for (const pv of previews()) log(`${pv.branch} ${pv.app} port ${pv.port} ${previewAlive(pv) ? 'running' : previewHeld(pv) ? 'restarting' : 'stopped'}, idle ${Math.round(pv.idleMin)} min`)
     return 0
   }
   const branch = checkBranch(a[0])
@@ -61,12 +61,17 @@ async function cmdPreview(a) {
     log(`shots: --app ${app} --base preview:${branch}`)
     return 0
   }
-  if (existing) stopPreview({ ...existing, file })
+  const bundler = a.includes('--webpack') ? 'webpack' : 'turbopack'
+  // A restart keeps its place and its share of the budget (previewHeld), so a queued preview does not take them
+  // meanwhile; it skips the queue, whose lock that preview may hold. A larger bundler queues again.
+  const keep = existing && previewAlive(existing) && a.includes('--restart') && previewGb(app, bundler) <= previewGb(app, existing.bundler)
+  if (keep) { docker(['rm', '-f', existing.container]); writeJson(file, { ...existing, restarting: process.pid }) }
+  else if (existing) stopPreview({ ...existing, file })
   fs.rmSync(tombOf(file), { force: true })
   // One preview starts at a time; it queues for a place (PREVIEW_MAX) and for room in the budget.
-  const starting = await lockOrSay('preview-start', { wait: 86400 }, '… queued: another preview is starting')
-  await waitFor(() => {
-    const live = previews().filter(previewAlive)
+  const starting = keep ? () => {} : await lockOrSay('preview-start', { wait: 86400 }, '… queued: another preview is starting')
+  if (!keep) await waitFor(() => {
+    const live = previews().filter(previewHeld)
     const running = `(${live.map(p => `${p.branch} ${p.app}`).join('; ')}); yours starts when one stops (--stop, or ${IDLE_RULE})`
     if (live.length >= PREVIEW_MAX) return `${PREVIEW_MAX} previews are running ${running}`
     const large = live.find(p => LARGE_PREVIEW.has(p.app))
@@ -75,7 +80,7 @@ async function cmdPreview(a) {
     // Two previews share PREVIEW_TOTAL; past it the kernel stops the larger, so a new one waits for 3 GB of it.
     const left = PREVIEW_TOTAL_GB - usedGb(PREVIEW_SLICE)
     if (left < 3) return `the previews' ${PREVIEW_TOTAL_GB} GB has ${left.toFixed(1)} GB left ${running}`
-    return noRoom(previewGb(app, a.includes('--webpack') ? 'webpack' : 'turbopack'))
+    return noRoom(previewGb(app, bundler))
   })
   const { wt, sha } = await sync(branch)
   // Turbopack dev can hold a stale module ("resolveSession is not a function"), so every start compiles from a fresh
@@ -83,7 +88,6 @@ async function cmdPreview(a) {
   const copy = await lockOrSay(`w-${slugOf(branch)}`, { wait: 3600 }, `… waiting: a job is running in ${branch}'s copy`)
   fs.rmSync(`${wt}/${app}-service/.next`, { recursive: true, force: true })
   copy()
-  const bundler = a.includes('--webpack') ? 'webpack' : 'turbopack'
   const envFile = storeEnvFile(app)
   const network = storeNetwork(app)
   if (!network) die('the test store is not running', 1)
@@ -159,7 +163,7 @@ function cmdStatus() {
     const s = readJson(`${ROOT}/state/${f}`, {})
     log(`copy  ${String(s.branch ?? f.slice(0, -5)).padEnd(44)} ${s.sha ? `${s.sha.slice(0, 12)}  synced ${s.syncedAt?.slice(0, 16).replace('T', ' ')}` : 'first sync running'}`)
   }
-  for (const pv of previews()) log(`preview ${pv.branch} ${pv.app} :${pv.port} ${previewAlive(pv) ? 'running' : 'stopped'}, idle ${Math.round(pv.idleMin)} min`)
+  for (const pv of previews()) log(`preview ${pv.branch} ${pv.app} :${pv.port} ${previewAlive(pv) ? 'running' : previewHeld(pv) ? 'restarting' : 'stopped'}, idle ${Math.round(pv.idleMin)} min`)
   for (const l of bgLines()) log(l)
   for (const c of [PG.name, REDIS.name]) log(`${c}: ${docker(['inspect', '-f', '{{.State.Status}}', c]).stdout?.trim() || 'not created'}`)
   return 0
