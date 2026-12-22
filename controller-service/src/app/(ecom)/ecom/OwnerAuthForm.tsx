@@ -212,14 +212,14 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
           {mode === 'signup' ? (
             <>
               {t('auth.haveAccount')}{' '}
-              <a href={localize(authHref('/signin', planQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
+              <a href={localize(authHref('/signin', planQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
                 {t('auth.signIn')}
               </a>
             </>
           ) : (
             <>
               {t('auth.newHere')}{' '}
-              <a href={localize(authHref('/signup', planQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-block py-2 sm:inline sm:py-0">
+              <a href={localize(authHref('/signup', planQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
                 {t('auth.getStarted')}
               </a>
             </>

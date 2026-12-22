@@ -54,7 +54,7 @@ export default async function AuthSplit({
           Jeffi Commerce
         </Link>
         <OwnerAuthForm mode={mode} planQuery={picked} returnTo={returnTo} />
-        <div className="md:hidden mt-10 w-full max-w-sm mx-auto rounded-3xl org-sand p-5">
+        <div className="lg:hidden mt-10 w-full max-w-sm mx-auto rounded-3xl org-sand p-5">
           <p className="font-display font-black text-lg leading-snug text-foreground">
             {t('auth.split.title')}
           </p>
