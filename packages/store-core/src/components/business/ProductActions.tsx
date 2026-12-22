@@ -976,7 +976,7 @@ export default function ProductActions({
                 )}
                 <div className="flex flex-wrap items-baseline gap-x-2 mb-2">
                   <span className="text-sm text-foreground-secondary">
-                    {t('total')} ({quantity} <UnitLabel label={effectiveUnitLabel} />
+                    {t('total')} ({quantity} <UnitLabel label={effectiveUnitLabel ?? 'pc'} />
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
@@ -1042,7 +1042,7 @@ export default function ProductActions({
                 )}
                 <div className="flex flex-wrap items-baseline gap-x-2 mb-2">
                   <span className="text-sm text-foreground-secondary">
-                    {t('total')} ({quantity} <UnitLabel label={effectiveUnitLabel} />
+                    {t('total')} ({quantity} <UnitLabel label={effectiveUnitLabel ?? 'pc'} />
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
