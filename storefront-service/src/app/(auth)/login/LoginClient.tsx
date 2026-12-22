@@ -369,7 +369,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
   const formBusy = isLoading || (leaving && via.current === 'form')
 
   return (
-    <div className={embedded ? 'bg-surface flex items-center justify-center py-8 px-4 sm:px-6' : 'min-h-screen bg-surface flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'}>
+    <div className={embedded ? `bg-surface flex items-center justify-center py-8 ${bare ? 'px-0' : 'px-4'} sm:px-6` : 'min-h-screen bg-surface flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'}>
       <div className="max-w-md w-full">
         <div className="ui-card bg-surface-elevated rounded-lg shadow-lg p-4 sm:p-6 lg:p-8">
           {!bare && (
