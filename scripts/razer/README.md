@@ -82,6 +82,7 @@ that navigate on click without a link don't show up there.
   and why. Start it again and it queues.
 - **The background lane** (`run <branch> --background -- …`) is for hours-long work that can restart, such as
   `run-batch.sh --all --skip-existing`. It never takes the heavy slot. A supervisor runs it as its own systemd service,
+  and each run of the command in its own scope (a stop ends every process in it, even ones that left its process group),
   so it outlives the laptop's ssh, in its own copy of the branch (`w/<branch>@bg`, synced once when it first starts), so
   the branch's own checks and syncs carry on. It starts when 4 GB of the budget is free. It gives way to the memory
   guard and to any heavy job, preview or shots run waiting for room: it is stopped, its log says why, and after 5

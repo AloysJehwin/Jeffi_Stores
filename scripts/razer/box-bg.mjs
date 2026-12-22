@@ -18,8 +18,9 @@ export async function startBackground(branch, script, opts) {
   writeJson(bgFile(id), j)
   const ahead = bgJobs().filter(o => o.id !== id && bgLive(o))
   const payload = Buffer.from(JSON.stringify(['_bg', id])).toString('base64')
+  // The lane's cap and weights sit on its slice: they hold the supervisor and its job's scope together.
+  sh('sudo', ['-n', 'systemctl', 'set-property', '--runtime', BG_SLICE, `MemoryMax=${BG.mem}`, 'MemorySwapMax=0', `CPUWeight=${BG.cpuWeight}`, 'IOWeight=10'])
   const r = sh('sudo', ['-n', 'systemd-run', '-q', '--collect', `--unit=${unit}`, `--slice=${BG_SLICE}`, `--uid=${process.getuid()}`, `--gid=${process.getgid()}`,
-    '-p', `MemoryMax=${BG.mem}`, '-p', 'MemorySwapMax=0', '-p', `CPUWeight=${BG.cpuWeight}`, '-p', 'IOWeight=10',
     '--', 'env', `PATH=${process.env.PATH}`, `HOME=${process.env.HOME}`, ...Object.entries(process.env).filter(([k]) => k.startsWith('JEFFI_')).map(([k, v]) => `${k}=${v}`),
     process.execPath, process.argv[1], payload])
   if (r.status !== 0) { fs.rmSync(bgFile(id), { force: true }); die(`could not start the background job: ${(r.stderr || '').trim()}`) }
@@ -33,6 +34,7 @@ export function stopBackground(branch) {
   if (!live.length) die(`no background job of ${branch} is running`)
   for (const j of live) {
     sh('sudo', ['-n', 'systemctl', 'stop', j.unit])
+    if (j.jobUnit) sh('sudo', ['-n', 'systemctl', 'stop', j.jobUnit])
     log(`stopped background job ${j.id}`)
   }
   return 0
@@ -47,18 +49,24 @@ export async function superviseBackground([id]) {
   const set = patch => { const j = { ...readJson(f, {}), ...patch }; writeJson(f, j); return j }
   let j = set({ pid: process.pid })
   const say = m => fs.appendFileSync(j.log, `[${stamp()} UTC] ${m}\n`)
-  let child = null, stopWhy = null, cancelled = false
-  const kill = () => { if (!child) return; try { process.kill(-child.pid, 'SIGTERM') } catch {} setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL') } catch {} }, 10000).unref() }
+  let child = null, stopWhy = null, cancelled = false, scope = ''
+  // The job runs in its own scope: stopping it stops every process in its cgroup, even those that left its process
+  // group (22 Dec: a render's Chrome outlived the group's SIGKILL and kept failing items for 12 minutes).
+  const kill = () => {
+    if (!child) return
+    sh('sudo', ['-n', 'systemctl', 'kill', '-s', 'SIGTERM', scope])
+    setTimeout(() => { if (child) sh('sudo', ['-n', 'systemctl', 'kill', '-s', 'SIGKILL', scope]) }, 10000).unref()
+  }
   process.on('SIGUSR2', () => { if (child && !stopWhy) { stopWhy = readJson(f, {}).stopWhy || 'memory ran short'; kill() } })
   process.on('SIGTERM', () => {
     cancelled = true
     say('stopped by request (run --background --stop)')
     set({ state: 'cancelled', ended: Date.now() })
-    kill()
-    if (!child) process.exit(0)
+    if (child) sh('sudo', ['-n', 'systemctl', 'stop', scope])
+    process.exit(0)
   })
   say(`queued: ${j.script} in ${j.branch}`)
-  const lane = await lock('bg', { wait: 30 * 86400 }) // one at a time; later ones wait here
+  const lane = await lock(process.env.JEFFI_BG_LANE || 'bg', { wait: 30 * 86400 }) // one at a time; later ones wait here (the variable: tests only)
   if (!lane || cancelled) return 0
   try {
     let wt
@@ -72,8 +80,12 @@ export async function superviseBackground([id]) {
       j = set({ state: 'running', stopWhy: null, startedAt: Date.now() })
       say(j.restarts ? `starting again (${j.restarts}× so far)` : 'starting')
       const out = fs.openSync(j.log, 'a')
-      child = spawn('nice', ['-n', '19', 'ionice', '-c3', 'bash', '-c', j.script], { cwd: wt, detached: true, stdio: ['ignore', out, out],
-        env: { ...process.env, ...JOB_ENV, NODE_OPTIONS: '--max-old-space-size=3072' } })
+      scope = `${j.unit}-job-${(j.restarts || 0) + 1}.scope`
+      j = set({ jobUnit: scope })
+      const env = { ...process.env, ...JOB_ENV, NODE_OPTIONS: '--max-old-space-size=3072' }
+      child = spawn('sudo', ['-n', 'systemd-run', '--scope', '-q', `--unit=${scope}`, `--slice=${BG_SLICE}`, `--uid=${process.getuid()}`, `--gid=${process.getgid()}`,
+        '--', 'env', ...Object.entries(env).filter(([k]) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k)).map(([k, v]) => `${k}=${v}`),
+        'nice', '-n', '19', 'ionice', '-c3', 'bash', '-c', j.script], { cwd: wt, stdio: ['ignore', out, out] })
       const code = await new Promise(resolve => child.on('close', c => resolve(c ?? 1)))
       fs.closeSync(out)
       child = null
