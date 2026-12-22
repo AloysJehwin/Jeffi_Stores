@@ -829,8 +829,8 @@ export default function ProductActions({
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-4 mb-2">
-              <label className="text-sm font-medium text-foreground-secondary">
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mb-2">
+              <label className="min-w-0 text-sm font-medium text-foreground-secondary">
                 {t('quantity')}
                 {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
                   <>
@@ -841,7 +841,7 @@ export default function ProductActions({
                   ''
                 )}
               </label>
-              <div className="text-right">
+              <div className="ml-auto min-w-0 max-w-full text-right">
                 {effectiveStock > 0 ? (
                   <div className="flex items-center justify-end gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5">
@@ -867,13 +867,15 @@ export default function ProductActions({
                 ) : null}
                 {edd && effectiveStock > 0 && (
                   <div className="relative">
-                    <p className="text-xs text-foreground-secondary whitespace-nowrap">
-                      {t.rich('deliverBy', {
-                        date: formatDate(`${edd}T00:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC'),
-                        b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
-                      })}
+                    <p className="text-xs text-foreground-secondary">
+                      <span className="whitespace-nowrap">
+                        {t.rich('deliverBy', {
+                          date: formatDate(`${edd}T00:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC'),
+                          b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                        })}
+                      </span>
                       {user && selectedPin && (
-                        <>
+                        <span className="whitespace-nowrap">
                           {' '}
                           · <span className="font-medium">{selectedPin}</span>
                           {addresses.length > 0 && (
@@ -886,7 +888,7 @@ export default function ProductActions({
                               {t('change')}
                             </button>
                           )}
-                        </>
+                        </span>
                       )}
                     </p>
                     <Popover open={showAddressPicker} anchor={addrBtnA} placement="bottom-end" onDismiss={() => setShowAddressPicker(false)} className="ui-raised w-64 bg-surface border border-border rounded-lg shadow-lg py-1">
@@ -1086,8 +1088,8 @@ export default function ProductActions({
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-4 mb-2">
-              <label className="text-sm font-medium text-foreground-secondary">
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mb-2">
+              <label className="min-w-0 text-sm font-medium text-foreground-secondary">
                 {t('quantity')}
                 {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
                   <>
@@ -1098,7 +1100,7 @@ export default function ProductActions({
                   ''
                 )}
               </label>
-              <div className="text-right">
+              <div className="ml-auto min-w-0 max-w-full text-right">
                 {effectiveStock > 0 ? (
                   <div className="flex items-center justify-end gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5">
@@ -1124,13 +1126,15 @@ export default function ProductActions({
                 ) : null}
                 {edd && effectiveStock > 0 && (
                   <div className="relative">
-                    <p className="text-xs text-foreground-secondary whitespace-nowrap">
-                      {t.rich('deliverBy', {
-                        date: formatDate(`${edd}T00:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC'),
-                        b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
-                      })}
+                    <p className="text-xs text-foreground-secondary">
+                      <span className="whitespace-nowrap">
+                        {t.rich('deliverBy', {
+                          date: formatDate(`${edd}T00:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC'),
+                          b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                        })}
+                      </span>
                       {user && selectedPin && (
-                        <>
+                        <span className="whitespace-nowrap">
                           {' '}
                           · <span className="font-medium">{selectedPin}</span>
                           {addresses.length > 0 && (
@@ -1143,7 +1147,7 @@ export default function ProductActions({
                               {t('change')}
                             </button>
                           )}
-                        </>
+                        </span>
                       )}
                     </p>
                     <Popover open={showAddressPicker} anchor={addrBtnB} placement="bottom-end" onDismiss={() => setShowAddressPicker(false)} className="ui-raised w-64 bg-surface border border-border rounded-lg shadow-lg py-1">

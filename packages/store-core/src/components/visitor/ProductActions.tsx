@@ -949,8 +949,8 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
   const { effectiveStock, effectiveUnitLabel, effectiveUnitKey, edd, user, selectedPin, addresses } = s
   return (
     <div>
-      <div className="flex items-center justify-between gap-4 mb-2">
-        <label className="text-sm font-medium text-foreground-secondary shrink-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mb-2">
+        <label className="min-w-0 text-sm font-medium text-foreground-secondary">
           {t('quantity.label')}
           {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
             <>
@@ -962,7 +962,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           )}
         </label>
         {stock && (
-          <div className="text-right">
+          <div className="ml-auto min-w-0 max-w-full text-right">
             {effectiveStock > 0 ? (
               <div className="flex items-center justify-end gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5">
@@ -995,13 +995,15 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
             )}
             {edd && effectiveStock > 0 && (
               <div className="relative">
-                <p className="text-xs text-foreground-secondary whitespace-nowrap">
-                  {t.rich('delivery.deliverBy', {
-                    date: formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' }),
-                    b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
-                  })}
+                <p className="text-xs text-foreground-secondary">
+                  <span className="whitespace-nowrap">
+                    {t.rich('delivery.deliverBy', {
+                      date: formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' }),
+                      b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                    })}
+                  </span>
                   {user && selectedPin && (
-                    <>
+                    <span className="whitespace-nowrap">
                       {' '}
                       · <span className="font-medium">{selectedPin}</span>
                       {addresses.length > 0 && (
@@ -1014,7 +1016,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                           {t('delivery.change')}
                         </button>
                       )}
-                    </>
+                    </span>
                   )}
                 </p>
                 <Popover
