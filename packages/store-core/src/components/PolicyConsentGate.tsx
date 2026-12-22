@@ -5,11 +5,14 @@ import { useTranslations } from 'next-intl'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useBarePathname } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 export default function PolicyConsentGate() {
   const t = useTranslations('account')
   const { user, refreshUser } = useAuth()
   const pathname = useBarePathname()
+  // Set on the business app only, whose host has no /legal pages.
+  const storefront = useStoreConfig().storefrontOrigin
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [accepted, setAccepted] = useState(false)
@@ -59,8 +62,10 @@ export default function PolicyConsentGate() {
 
   const b = (chunks: ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>
   const policyLink = (href: string) => function PolicyLink(chunks: ReactNode) {
+    const className = 'text-accent-500 hover:underline font-medium'
+    if (storefront) return <a href={`${storefront}${href}`} target="_blank" rel="noopener" className={className}>{chunks}</a>
     return (
-      <LocaleLink href={href} target="_blank" className="text-accent-500 hover:underline font-medium">
+      <LocaleLink href={href} target="_blank" className={className}>
         {chunks}
       </LocaleLink>
     )

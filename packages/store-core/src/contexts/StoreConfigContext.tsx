@@ -37,6 +37,8 @@ export interface StoreConfig {
   }
   /** ecom origin for the footer link (a client component cannot read it). */
   ecomOrigin?: string
+  /** The store's storefront, set on the business app only: its policy pages live there. */
+  storefrontOrigin?: string
   orderAutoCancelMinutes: number
   storefront: {
     featuredLimit: number

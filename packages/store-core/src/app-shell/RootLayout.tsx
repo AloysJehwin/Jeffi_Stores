@@ -5,6 +5,7 @@ import SessionGuard from '@/components/security/SessionGuard'
 import Script from 'next/script'
 import { getHost } from '@/lib/tenancy/get-host'
 import { getStoreIdentity, getSiteControls } from '@/lib/catalog/site-controls'
+import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeStorefrontContent, shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import { cssVarsRule, googleFontsHref, themeCssVars } from '@jeffi/site-blocks'
@@ -225,6 +226,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       poweredBy: await currentPoweredByVisible(!c.flags.poweredByEnabled),
     },
     ecomOrigin: ecomOrigin(),
+    storefrontOrigin: app === 'business' ? await storeBaseUrlAsync().catch(() => undefined) : undefined,
     orderAutoCancelMinutes: c.values.orderAutoCancelMinutes,
     storefront: {
       featuredLimit: c.storefront.featuredLimit,
