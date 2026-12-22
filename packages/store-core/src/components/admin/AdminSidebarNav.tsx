@@ -775,7 +775,8 @@ interface Props {
   collapsed: boolean
 }
 
-function isNavActive(link: NavLink, currentPath: string | null, host: string, siblings: NavLink[] = []): boolean {
+/** Shared with the phone drawer (AdminMobileNav). */
+export function isNavActive(link: NavLink, currentPath: string | null, host: string, siblings: NavLink[] = []): boolean {
   if (!currentPath) return false
   const href = ap(link.href, host)
   const under = (p: string) => currentPath === p || currentPath.startsWith(p + '/')
