@@ -27,7 +27,7 @@ const USAGE = `usage: node scripts/razer/run.mjs <command> …   (box: ${HOST}, 
         [--base <url>|preview:<branch>] [--as <email>] [--guest] [--fresh-login] [--deployed-api] [--tour] [--no-full] [--wait <ms>] --out <laptop dir>
   preview <branch> --app storefront|admin|business|controller [--restart|--stop]   |   preview --list
   status                                          copies, slots, previews, disk and memory on the box
-  log <box log path> [--tail N] [--grep <regex>]  a check's full log
+  log <box log path> [--tail N] [--grep <text>]   a check's full log
   clean <branch>                                  removes the branch's copy (and its previews)`
 
 const args = process.argv.slice(2)

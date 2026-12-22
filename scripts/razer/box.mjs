@@ -191,12 +191,18 @@ async function cmdClean(a) {
   return 0
 }
 
+// --grep without a regular expression: `|` separates alternatives, `*` (or `.*`) is anything in between, the rest is text.
+const textMatcher = pat => {
+  const alts = pat.split('|').map(x => x.split(/\.?\*/))
+  return l => alts.some(parts => { let i = 0; for (const t of parts) { const j = l.indexOf(t, i); if (j < 0) return false; i = j + t.length } return true })
+}
+
 function cmdLog(a) {
   const f = path.resolve(a[0] || '')
   if (!f.startsWith(`${ROOT}/logs/`) || !fs.existsSync(f)) die(`not a runner log: ${a[0]}`)
   let lines = fs.readFileSync(f, 'utf8').split('\n')
   const g = a.indexOf('--grep')
-  if (g >= 0) { const re = new RegExp(a[g + 1]); lines = lines.filter(l => re.test(l)) }
+  if (g >= 0) { const has = textMatcher(a[g + 1] || ''); lines = lines.filter(has) }
   const t = a.indexOf('--tail')
   if (t >= 0) lines = lines.slice(-Number(a[t + 1]))
   process.stdout.write(lines.join('\n') + '\n')
