@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import type { ProductAddon } from '@/lib/catalog/product-addons-shared'
 import Link from 'next/link'
+import { ArrowLeftRight, Lock, RefreshCw, Share2, ShieldCheck, Truck } from 'lucide-react'
 import ProductImageGallery from '@/components/visitor/ProductImageGallery'
 import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
 import ProductActions from '@/components/business/ProductActions'
@@ -170,18 +171,7 @@ const DeliveryInfo = ({
   const items = [
     {
       icon: (
-        <svg
-          className="w-7 h-7"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-          <path d="M13 16V5a1 1 0 00-1-1H4a1 1 0 00-1 1v11m10 0h-3M6 16H3m4-7h6l3 5" />
-        </svg>
+        <Truck className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={1.5} />
       ),
       label: t('delivery.freeTitle'),
       sub: t('delivery.freeSub', { amount: formatNumber(freeShippingThreshold) }),
@@ -190,17 +180,7 @@ const DeliveryInfo = ({
     },
     {
       icon: (
-        <svg
-          className="w-7 h-7"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
+        <RefreshCw className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={1.5} />
       ),
       label: returnAllowed ? t('delivery.returnsTitle') : t('delivery.nonReturnableTitle'),
       sub: returnAllowed ? t('delivery.returnsSub', { days: returnDays }) : t('delivery.nonReturnableSub'),
@@ -211,17 +191,7 @@ const DeliveryInfo = ({
     },
     {
       icon: (
-        <svg
-          className="w-7 h-7"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-        </svg>
+        <ArrowLeftRight className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={1.5} />
       ),
       label: replacementAllowed ? t('delivery.replacementTitle') : t('delivery.nonReplaceableTitle'),
       sub: replacementAllowed ? t('delivery.replacementSub', { days: replacementDays }) : t('delivery.nonReplaceableSub'),
@@ -232,17 +202,7 @@ const DeliveryInfo = ({
     },
     {
       icon: (
-        <svg
-          className="w-7 h-7"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-        </svg>
+        <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={1.5} />
       ),
       label: t('delivery.genuineTitle'),
       sub: t('delivery.genuineSub'),
@@ -260,16 +220,16 @@ const DeliveryInfo = ({
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="ui-card flex items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden"
+            className="ui-card flex items-start gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden"
           >
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
+            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
               {item.icon}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-foreground leading-tight group-hover:text-accent-600 transition-colors">
+              <p className="text-sm font-semibold text-foreground leading-tight break-words group-hover:text-accent-600 transition-colors">
                 {item.label}
               </p>
-              <p className="text-[11px] text-foreground-muted leading-snug mt-0.5">{item.sub}</p>
+              <p className="text-[11px] text-foreground-muted leading-snug mt-0.5 break-words">{item.sub}</p>
             </div>
           </Link>
         ))}
@@ -279,25 +239,13 @@ const DeliveryInfo = ({
         href="/legal/faq"
         target="_blank"
         rel="noopener noreferrer"
-        className="ui-card flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group"
+        className="ui-card flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group"
       >
-        <svg
-          className="w-4 h-4 text-green-600 shrink-0"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-          />
-        </svg>
-        <span className="text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors w-10 leading-tight shrink-0">
+        <Lock className="w-4 h-4 text-green-600 shrink-0" />
+        <span className="text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors leading-tight">
           {t('payment.secure')}
         </span>
-        <div className="flex items-center gap-1 flex-wrap ml-2">
+        <div className="flex items-center gap-1 flex-wrap">
           {/* i18n-keys: business.product.payment.* */}
           {['upi', 'cards', 'netBanking', 'wallets'].map(m => (
             <span
@@ -468,20 +416,15 @@ export default function ProductDetailClient({
       {/* Product info column — order-2 on mobile, natural on desktop */}
       <div className="order-2 lg:order-none lg:pl-4 min-w-0">
         <div className="flex items-start justify-between gap-3 mb-4">
-          <h1 className="ui-heading text-2xl sm:text-3xl font-bold text-foreground flex-1 min-w-0">{product.name}</h1>
-          <div className="flex items-center gap-2 shrink-0 mt-1">
+          <h1 className="ui-heading text-2xl sm:text-3xl font-bold text-foreground flex-1 min-w-0 [overflow-wrap:anywhere]">{product.name}</h1>
+          <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={handleShare}
               aria-label={t('share')}
-              className="ui-btn w-10 h-10 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
+              className="ui-btn w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
             >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-                />
-              </svg>
+              <Share2 className="w-5 h-5" />
             </button>
           </div>
         </div>
