@@ -24,6 +24,7 @@ import RfqTrendChart, { type RfqTrendPoint } from './_components/RfqTrendChart'
 import RfqsOverview from './_components/RfqsOverview'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { requireListAccess } from '@/lib/admin/list-access'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const PAGE_SIZE = 25
 
@@ -49,11 +50,11 @@ async function BusinessRFQsStats({ q }: { q: FilterQuery }) {
       at="xl"
       className="animate-fade-in"
       wide={
-        <div data-tour="businessRfqs.stats" className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
+        <WidgetArea area="business.rfqs.list.kpis" tour="businessRfqs.stats" className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
           {tiles.map((tile, i) => (
             <Kpi key={tile.label} label={tile.label} value={formatNumber(tile.value)} highlight={i === 0} />
           ))}
-        </div>
+        </WidgetArea>
       }
       narrow={<RfqTrendChart data={buildMonthlyTrend(trendRows)} />}
     />

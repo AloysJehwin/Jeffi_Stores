@@ -23,6 +23,7 @@ import { LoadingChart, LoadingKpis, LoadingTable } from '@/components/admin/kit/
 import OrdersTable from './_components/OrdersTable'
 import BulkOrderMailButton from './_components/BulkOrderMailButton'
 import OrdersOverview from './_components/OrdersOverview'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -53,7 +54,7 @@ async function OrdersStats({ q }: { q: FilterQuery }) {
       narrowFirst
       className="animate-fade-in"
       narrow={
-        <div className="grid grid-cols-2 auto-rows-fr gap-3">
+        <WidgetArea area="orders.list.kpis" className="grid grid-cols-2 auto-rows-fr gap-3">
           <div className="col-span-2 grid">
             <Kpi label={t('orders.kpi.totalRevenue')} value={money(summary.paidRevenue)} sub={t('orders.kpi.paidOrders')} highlight />
           </div>
@@ -61,7 +62,7 @@ async function OrdersStats({ q }: { q: FilterQuery }) {
           <Kpi label={tc('status.pending')} value={f.number(summary.pending)} />
           <Kpi label={tc('status.processing')} value={f.number(summary.processing)} />
           <Kpi label={tc('status.completed')} value={f.number(summary.completed)} />
-        </div>
+        </WidgetArea>
       }
       wide={<RevenueTrendChart data={revenueTrend} query={canonicalQuery(q, ORDER_FIELDS, { omit: ['from', 'to'] })} />}
     />

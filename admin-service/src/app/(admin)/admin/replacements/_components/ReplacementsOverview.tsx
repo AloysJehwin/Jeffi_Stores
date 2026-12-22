@@ -11,6 +11,7 @@ import { REPLACEMENT_FIELDS, REQUEST_SEARCH } from '@/lib/filters/fields/returns
 import { BreakdownBars, fmtDays, withAp } from '../../orders/_components/overview-shared'
 import type { ReturnsData } from '../../returns/_components/ReturnsOverview'
 import ReplacementsOverviewSkeleton from './ReplacementsOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const REASON_KEYS: Record<string, string> = {
   defective: 'defective',
@@ -48,7 +49,7 @@ export default function ReplacementsOverview() {
         <ReplacementsOverviewSkeleton />
       ) : data && c && p ? (
         <>
-          <div className="grid gap-3 grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 md:grid-cols-3 xl:grid-cols-5">
+          <WidgetArea area="replacements.overview.kpis" outside className="grid gap-3 grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 md:grid-cols-3 xl:grid-cols-5">
             <Kpi label={t('returns.cols.requests')} value={count(c.requests)} delta={delta(c.requests, p.requests)} invert />
             <Kpi
               label={t('replacements.overview.rate')}
@@ -64,7 +65,7 @@ export default function ReplacementsOverview() {
             />
             <Kpi label={t('replacements.overview.closed')} value={count(c.completed)} delta={delta(c.completed, p.completed)} />
             <Kpi label={t('returns.overview.timeToClose')} value={fmtDays(c.closeDays, t)} delta={delta(c.closeDays, p.closeDays)} invert />
-          </div>
+          </WidgetArea>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <AttentionList items={withAp(data.attention)} title={t('returns.overview.needsAttention')} empty={t('returns.overview.nothingNeedsAttention')} />
             <Section title={t('returns.overview.byReason')}>

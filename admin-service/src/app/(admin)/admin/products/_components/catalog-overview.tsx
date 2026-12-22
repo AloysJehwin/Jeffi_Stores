@@ -17,6 +17,7 @@ import type { Period } from '@/lib/overview/period'
 import { resolveListTab, type ListTab } from '@/lib/overviews/catalog'
 import { LoadingToolbar } from '@/components/admin/kit/skeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { areaFromEndpoint } from '@/lib/dashboards/layout'
 
 // Client pieces shared by the catalogue overview tabs (products, categories, brands, offers,
 // catalogue enrichment, bulk price).
@@ -94,7 +95,7 @@ export function OverviewTab<T extends { attention?: AttentionItem[] }>({
       <OverviewFrame<T> endpoint={endpoint} query={query} filters={filters} skeleton={skeleton}>
         {data => (
           <div className="space-y-4">
-            <WidgetArea area="products.catalog.kpis">{kpis(data)}</WidgetArea>
+            <WidgetArea area={areaFromEndpoint(endpoint)}>{kpis(data)}</WidgetArea>
             <div className={extra ? 'grid grid-cols-1 gap-4 lg:grid-cols-2' : ''}>
               <AttentionList items={withAp(data.attention)} />
               {extra?.(data)}

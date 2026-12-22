@@ -4,6 +4,8 @@ import { useCallback, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Kpi, Banner, count, money, pct } from '@/components/admin/channels/ui'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { areaFromEndpoint } from '@/lib/dashboards/layout'
 import {
   AttentionList,
   PeriodBar,
@@ -121,7 +123,7 @@ export function OverviewPanel<T extends StripData>({
         </>
       ) : data ? (
         <>
-          <div className="grid gap-3 grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 md:grid-cols-3 xl:grid-cols-5">
+          <WidgetArea area={areaFromEndpoint(endpoint)} outside className="grid gap-3 grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 md:grid-cols-3 xl:grid-cols-5">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -132,7 +134,7 @@ export function OverviewPanel<T extends StripData>({
                 sub={k.sub}
               />
             ))}
-          </div>
+          </WidgetArea>
           <div className={`grid grid-cols-1 gap-3 ${extra ? 'lg:grid-cols-2' : ''}`}>
             <AttentionList items={withAp(data.attention)} />
             {extra?.(data)}
