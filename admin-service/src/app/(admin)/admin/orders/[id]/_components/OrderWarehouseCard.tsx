@@ -99,7 +99,7 @@ export default function OrderWarehouseCard({ orderId }: { orderId: string }) {
           </div>
         )}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="table-stack w-full text-sm">
             <thead>
               <tr className="border-b border-border-default text-left text-foreground-secondary">
                 <th className="py-2 pr-3 font-medium">{t('card.col.item')}</th>
@@ -112,14 +112,14 @@ export default function OrderWarehouseCard({ orderId }: { orderId: string }) {
               {r.items.map(i => (
                 <tr key={i.id} className="border-b border-border-default last:border-0">
                   <td className="py-2 pr-3">
-                    <div className="text-foreground">{i.name}</div>
-                    {i.sku && <div className="text-xs text-foreground-muted">{i.sku}</div>}
+                    <div className="text-foreground [overflow-wrap:anywhere]">{i.name}</div>
+                    {i.sku && <div className="text-xs text-foreground-muted [overflow-wrap:anywhere]">{i.sku}</div>}
                   </td>
-                  <td className="py-2 pr-3 tabular-nums">{i.quantity}</td>
-                  <td className="py-2 pr-3">
-                    {i.holders.length ? <span className="flex flex-wrap gap-1">{i.holders.map(h => <Badge key={h.id} tone="muted">{h.code}</Badge>)}</span> : <span className="text-foreground-muted">-</span>}
+                  <td data-label={t('card.col.qty')} className="py-2 pr-3 tabular-nums">{i.quantity}</td>
+                  <td data-label={t('card.col.holders')} className="py-2 pr-3">
+                    {i.holders.length ? <span className="flex flex-wrap gap-1 max-md:justify-end">{i.holders.map(h => <Badge key={h.id} tone="muted">{h.code}</Badge>)}</span> : <span className="text-foreground-muted">-</span>}
                   </td>
-                  <td className="py-2">{i.shipsFrom ? <Badge tone={r.assigned && i.shipsFrom.id !== r.assigned.id ? 'amber' : 'blue'}>{i.shipsFrom.code}</Badge> : '-'}</td>
+                  <td data-label={t('card.col.shipsFrom')} className="py-2">{i.shipsFrom ? <Badge tone={r.assigned && i.shipsFrom.id !== r.assigned.id ? 'amber' : 'blue'}>{i.shipsFrom.code}</Badge> : '-'}</td>
                 </tr>
               ))}
             </tbody>
