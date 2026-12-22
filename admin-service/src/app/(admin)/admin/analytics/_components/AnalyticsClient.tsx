@@ -6,6 +6,8 @@ import { Copy, Pencil, Plus, Share2, Trash2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api } from '@/components/admin/kit/core'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { ErrorState } from '@/components/admin/kit/states'
+import { useActionToast } from '@/components/admin/kit/toast'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCatalog, useWidgetText } from '@/components/admin/widgets/stores'
 import type { DashboardDoc } from '@/lib/dashboards/types'
@@ -22,6 +24,7 @@ const BASE = '/api/admin/analytics/dashboards'
 export default function AnalyticsClient() {
   const { t } = useWidgetText()
   const confirm = useConfirm()
+  const toast = useActionToast()
   const params = useSearchParams()
   const { canShare } = useCatalog()
   const [list, setList] = useState<DashboardDoc[] | null>(null)
@@ -67,12 +70,12 @@ export default function AnalyticsClient() {
     if (!current) return
     const { ok, data } = await api<{ dashboard: DashboardDoc }>(BASE, { method: 'POST', json: { name: t('copyName', { name: current.name }).slice(0, 80), copyOf: current.id } })
     if (ok) added(data.dashboard)
-    else setError(data.error ?? t('api.saveFailed'))
+    else toast.error(data.error ?? t('api.saveFailed'))
   }
   const remove = async () => {
     if (!current || !(await confirm({ title: t('deleteTitle'), message: t('deleteConfirm', { name: current.name }), confirmLabel: t('delete'), variant: 'danger' }))) return
     const { ok, data } = await api(`${BASE}/${current.id}`, { method: 'DELETE' })
-    if (!ok) return setError(data.error ?? t('api.saveFailed'))
+    if (!ok) return toast.error(data.error ?? t('api.saveFailed'))
     const rest = (list ?? []).filter((d) => d.id !== current.id)
     setList(rest)
     setSelected(rest[0]?.id ?? null)
@@ -112,8 +115,33 @@ export default function AnalyticsClient() {
           </div>
         }
       />
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-      {list === null && !error && <div className="h-64 rounded-xl bg-surface-secondary animate-pulse" />}
+      {error && list === null && (
+        <ErrorState
+          body={error}
+          actionNode={
+            <button
+              type="button"
+              onClick={() => {
+                setError(null)
+                load()
+              }}
+              className="control-md border border-border-default bg-surface-elevated hover:bg-surface-secondary font-medium"
+            >
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
+      {list === null && !error && (
+        <div className="space-y-4 animate-pulse" aria-busy="true">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-[84px] rounded-xl border border-border-default bg-surface-elevated" />
+            ))}
+          </div>
+          <div className="h-72 rounded-xl border border-border-default bg-surface-elevated" />
+        </div>
+      )}
       {list && list.length === 0 && (
         <div className="rounded-xl border border-dashed border-border-default bg-surface-elevated p-8 text-center">
           <p className="text-sm font-medium text-foreground">{t('noDashboards')}</p>

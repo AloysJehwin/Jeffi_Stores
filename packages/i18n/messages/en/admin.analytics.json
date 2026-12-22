@@ -207,6 +207,7 @@
     "notFound": "Dashboard not found.",
     "noShare": "You cannot share dashboards."
   },
+  "retry": "Retry",
   "m": {
     "orders": {
       "placed": "Orders placed",
