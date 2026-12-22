@@ -11,6 +11,7 @@ import type { Pool } from 'pg'
 import { PRESETS } from '@/lib/compute/presets'
 import type { PipelineDef, StepId } from '@controller/lib/provisioning/pipeline'
 import type { ProvisioningProvider } from '@controller/lib/provisioning/provider'
+import { runnerOrders } from './runner-data'
 
 const slug = process.env.SLUG!
 const out = process.env.OUT!
@@ -162,6 +163,7 @@ async function ownerCertificateRoute(tenantId: string) {
   const row = await withTenantAdminPool(target, async pool => {
     await teamAdmins(pool)
     await runnerBuyer(pool)
+    if (team().includes(RUNNER)) await runnerOrders(pool, RUNNER)
     return (await pool.query('SELECT serial_number, expires_at, p12_data, p12_password FROM admin_certificates WHERE upper(serial_number) = upper($1)', [r.serial])).rows[0]
   })
   if (!row) throw new Error(`owner certificate ${r.serial} is not in the store's database`)

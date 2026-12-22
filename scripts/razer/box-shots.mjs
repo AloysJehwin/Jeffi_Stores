@@ -7,7 +7,7 @@ import https from 'node:https'
 import net from 'node:net'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, touchPreview, previews } from './box-lib.mjs'
+import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
 
 // ── the local edge: https for the test store's hosts on the box, as live's edge would, cert header included ─────────
 export function edgeTls() {
@@ -46,9 +46,10 @@ export function ownerCertHeaders(refresh = false) {
 }
 
 /** https://<test store host> → the box's edge (or a preview's port), with the forwarded headers live's edge adds. */
-export async function startEdge({ routes = {}, onUse } = {}) {
+export async function startEdge({ routes = {}, onUse, deployedApi = false } = {}) {
   const certHeaders = ownerCertHeaders()
-  const target = host => routes[host] ?? EDGE
+  // --deployed-api: a preview serves its pages, the deployed store its /api/ (same host, same database).
+  const target = (host, url = '') => (deployedApi && url.startsWith('/api/') ? EDGE : routes[host] ?? EDGE)
   const fwd = (req, host) => {
     const h = { ...req.headers }
     for (const k of Object.keys(h)) if (k.startsWith('x-forwarded-') || k === 'x-real-ip') delete h[k]
@@ -59,7 +60,7 @@ export async function startEdge({ routes = {}, onUse } = {}) {
   const server = https.createServer(edgeTls(), (req, res) => {
     const host = (req.headers.host || '').split(':')[0]
     onUse?.(host)
-    const up = http.request({ host: '127.0.0.1', port: target(host), method: req.method, path: req.url, headers: fwd(req, host) }, r => {
+    const up = http.request({ host: '127.0.0.1', port: target(host, req.url), method: req.method, path: req.url, headers: fwd(req, host) }, r => {
       const headers = { ...r.headers }
       for (const k of ['connection', 'keep-alive', 'transfer-encoding']) delete headers[k]
       res.writeHead(r.statusCode, headers)
@@ -200,6 +201,13 @@ export async function adminSignIn(page, base, email) {
 export async function controllerSignIn(page, base, email) {
   const host = new URL(base).host
   const key = `${host}|${email}`
+  // First sign-in asks for a passkey, with no skip: Chrome's virtual authenticator makes one whose key lives only in
+  // this browser context and is thrown away with it. Later sign-ins use the TOTP.
+  if (runnerOwned(email)) {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('WebAuthn.enable')
+    await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } })
+  }
   await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded', timeout: 120000 })
   await page.locator('#email').fill(email)
   const since = Date.now()
@@ -233,43 +241,85 @@ export async function controllerSignIn(page, base, email) {
       await page.locator('button[type=submit]:visible').first().click()
       continue
     }
-    const name = page.locator('input#name:visible, input[name=name]:visible').first()
+    const useApp = page.getByRole('button', { name: /use (an )?authenticator (app|code)/i }).filter({ visible: true }).first()
+    if (mfaGet(key) && await useApp.isVisible().catch(() => false)) { await useApp.click(); continue }
+    const passkey = page.getByRole('button', { name: /create a passkey/i }).filter({ visible: true }).first()
+    if (runnerOwned(email) && await passkey.isVisible().catch(() => false)) { await passkey.click(); await sleep(2000); continue }
+    const show = page.getByRole('button', { name: /show my recovery codes/i }).filter({ visible: true }).first()
+    if (await show.isVisible().catch(() => false)) { await show.click(); continue }
+    const name = page.locator('#ob-name:visible, input#name:visible, input[name=name]:visible').first()
     if (await name.isVisible().catch(() => false)) { if (!(await name.inputValue())) await name.fill('Runner'); await page.locator('button[type=submit]:visible').first().click(); continue }
-    const codes = page.locator('.font-mono').filter({ hasText: /^[A-Z0-9]{5}-[A-Z0-9]{5}$/ })
+    const codes = page.locator('ul.font-mono li, .font-mono').filter({ hasText: /^[A-Z0-9]{4,6}-[A-Z0-9]{4,6}$/ })
     if (await codes.count()) mfaSet(`${key}|recovery`, (await codes.allTextContents()).join(' '))
     const terms = page.locator('input[type=checkbox]:visible')
     for (const c of await terms.all()) await c.check().catch(() => {})
     const next = page.getByRole('button', { name: /skip|later|continue|accept|agree|done|finish|saved/i }).filter({ visible: true }).first()
     if (await next.isVisible().catch(() => false) && await next.isEnabled().catch(() => false)) { await next.click(); continue }
+    // Setup done: the app may still be compiling the page it goes to next (a preview runs next dev).
+    if (await page.waitForURL(u => !/^\/(login|controller-login)/.test(new URL(u).pathname), { timeout: 60000 }).then(() => true, () => false)) return
     throw new Error(`controller sign-in stuck at: ${text.slice(0, 200)}`)
   }
   throw new Error('controller sign-in did not finish')
 }
 
-// Business: the sign-in page's own calls, an email code from the box's mailbox; only an approved business gets in.
-export async function businessSignIn(page, base, email) {
-  await page.goto(`${base}/signin`, { waitUntil: 'load', timeout: 240000 })
+// Shopper and business: the sign-in page's own calls, with an email code from the box's mailbox.
+async function emailCodeSignIn(page, base, email, { path, userType, login, what }) {
+  await page.goto(`${base}${path}`, { waitUntil: 'load', timeout: 240000 })
   const post = (url, body) => page.evaluate(async ([url, body]) => {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) })
     return { status: r.status, body: await r.json().catch(() => ({})) }
   }, [url, body])
   const since = Date.now()
-  const sent = await post('/api/auth/send-otp', { email, channel: 'email', isSignup: false, userType: 'business' })
-  if (sent.status !== 200) throw new Error(`no code sent to ${email} (${sent.status}): ${sent.body.userNotFound ? 'no business account' : sent.body.error || ''}`)
+  const sent = await post('/api/auth/send-otp', { email, channel: 'email', isSignup: false, ...(userType && { userType }) })
+  if (sent.status !== 200) throw new Error(`no code sent to ${email} (${sent.status}): ${sent.body.userNotFound ? `no ${what} account` : sent.body.error || ''}`)
   const otp = await mailCode(email, since)
-  const in_ = await post('/api/business/login', { email, otp, policiesAccepted: sent.body.requiresPolicyAcceptance ? true : undefined })
-  if (in_.status !== 200) throw new Error(`business sign-in refused (${in_.status}): ${in_.body.error || ''}`)
-  if (in_.body.approvalStatus && in_.body.approvalStatus !== 'approved') throw new Error(`${email}'s business account is ${in_.body.approvalStatus}`)
+  const res = await post(login, { email, otp, policiesAccepted: sent.body.requiresPolicyAcceptance ? true : undefined })
+  if (res.status !== 200 || res.body.isNewUser) throw new Error(`${what} sign-in refused (${res.status}): ${res.body.isNewUser ? 'no account' : res.body.error || ''}`)
+  return res.body
 }
 
-export const SIGN_IN = { admin: adminSignIn, controller: controllerSignIn, business: businessSignIn }
-export const LOGIN_PATH = { admin: /^\/login/, controller: /^\/(login|controller-login)/, business: /^\/(business\/)?signin/ }
+export const storefrontSignIn = (page, base, email) => emailCodeSignIn(page, base, email, { path: '/login', login: '/api/auth/login', what: 'shopper' })
+
+// Only an approved business gets in.
+export async function businessSignIn(page, base, email) {
+  const r = await emailCodeSignIn(page, base, email, { path: '/signin', userType: 'business', login: '/api/business/login', what: 'business' })
+  if (r.approvalStatus && r.approvalStatus !== 'approved') throw new Error(`${email}'s business account is ${r.approvalStatus}`)
+}
+
+export const SIGN_IN = { admin: adminSignIn, controller: controllerSignIn, business: businessSignIn, storefront: storefrontSignIn }
+export const LOGIN_PATH = { admin: /^\/login/, controller: /^\/(login|controller-login)/, business: /^\/(business\/)?signin/, storefront: /^\/([a-z]{2}\/)?login/ }
+
+// Detail pages a list leads to, recorded in shots.json for `run.mjs shots --paths-from`: from the list's own links (the
+// admin's orders, products and customers render theirs, as tables at 1280) or the JSON rows it loads (quotations, the
+// shopper apps). The test store's database is never read for them.
+const ENTITIES = 'orders|products|customers|quotations'
+const UUID = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
+const DETAIL = {
+  admin: { orders: r => `/orders/${r.id}/view`, products: r => `/products/${r.id}/view`, customers: r => `/customers/${r.id}/view`, quotations: r => `/quotations/${r.id}/view` },
+  shop: { orders: r => `/account/orders/${r.id}`, products: r => r.slug && `/products/${r.slug}` },
+}
+const detailOf = app => (app === 'admin' ? DETAIL.admin : app === 'storefront' || app === 'business' ? DETAIL.shop : {})
+const LIST_API = new RegExp(`^/api/(?:admin/|business/)?(${ENTITIES})/?$`)
+function linkDetail(app, href) {
+  const p = href.replace(/[?#].*$/, '').replace(new RegExp(`^/${app}(?=/)`), '')
+  let m
+  if (app === 'admin') return (m = p.match(new RegExp(`^/(${ENTITIES})/(${UUID})(?:/view)?$`))) ? [m[1], DETAIL.admin[m[1]]({ id: m[2] })] : null
+  if ((m = p.match(/^\/products\/([^/]+)$/))) return detailOf(app).products && ['products', `/products/${m[1]}`]
+  if ((m = p.match(/^\/account\/orders\/([^/]+)$/))) return detailOf(app).orders && ['orders', `/account/orders/${m[1]}`]
+  return null
+}
+function rowsOf(v, depth = 0) {
+  if (Array.isArray(v)) return v.filter(r => r && typeof r === 'object' && ['string', 'number'].includes(typeof r.id))
+  if (!v || typeof v !== 'object' || depth > 2) return []
+  for (const x of Object.values(v)) { const r = rowsOf(x, depth + 1); if (r.length) return r }
+  return []
+}
 
 export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
   for (let i = 0; i < a.length; i++) {
     const k = a[i].replace(/^--/, '')
-    if (['full', 'no-full', 'fresh-login', 'guest'].includes(k)) o[k] = true
+    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api'].includes(k)) o[k] = true
     else o[k] = a[++i]
   }
   const app = o.app
@@ -278,30 +328,60 @@ export async function cmdShots(a) {
   const widths = o.widths.split(',').map(Number)
   const paths = o.paths.split(',').map(p => (p.startsWith('/') ? p : `/${p}`))
   const email = (o.as || RUNNER).toLowerCase()
+  // The storefront's pages are public: a shopper signs in only when --as names one.
+  if (app === 'storefront' && !o.as) o.guest = true
   let base = `https://${HOSTS[app]}.${ROOT_DOMAIN}`
   const routes = {}
   if (o.base?.startsWith('preview:')) {
     const pv = readJson(`${ROOT}/previews/${slugOf(checkBranch(o.base.slice(8)))}-${app}.json`)
-    if (!pv || !previewAlive(pv)) die(`no preview of ${o.base.slice(8)} for ${app}: start one with preview <branch> --app ${app}`, 1)
+    const tomb = tombOf(previewFile(checkBranch(o.base.slice(8)), app))
+    if (!pv || !previewAlive(pv)) die(`no preview of ${o.base.slice(8)} for ${app}${fs.existsSync(tomb) ? `: it was ${fs.readFileSync(tomb, 'utf8')}` : ''}; start one with preview <branch> --app ${app}`, 1)
     routes[`${HOSTS[app]}.${ROOT_DOMAIN}`] = pv.port
     touchPreview(pv)
   } else if (o.base) base = o.base.replace(/\/$/, '')
   const dir = `${ROOT}/shots/${o.dest.replace(/[^A-Za-z0-9._-]/g, '')}`
   fs.mkdirSync(dir, { recursive: true })
-  const edge = await startEdge({ routes, onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
+  const freeSlot = await slot(`${app} ${o.paths.slice(0, 60)}`, 'shots')
+  if (o['deployed-api'] && !Object.keys(routes).length) die('--deployed-api goes with --base preview:<branch>')
+  // The business app's own API is only /api/health and /ready: its sign-in and data calls are served by the store's
+  // other services, which a preview doesn't run.
+  if (app === 'business' && Object.keys(routes).length) o['deployed-api'] = true
+  const edge = await startEdge({ routes, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
   const pw = await playwright()
   const browser = await pw.chromium.launch({ channel: 'chrome', args: [`--host-resolver-rules=MAP *${SLUG}*.${ROOT_DOMAIN} 127.0.0.1:${edge.port}`, '--ignore-certificate-errors'] })
-  const stateKey = `${SECRET}/state-${app}-${new URL(base).host}-${email.replace(/[^A-Za-z0-9]/g, '_')}.json`
+  const device = w => {
+    const d = DEVICE[w] ?? { width: w, height: Math.round(w * 2.16), dpr: 2 }
+    return { ignoreHTTPSErrors: true, viewport: { width: d.width, height: d.height }, deviceScaleFactor: d.dpr, isMobile: true, hasTouch: true, userAgent: UA(w) }
+  }
+  // The store drops a session used from another browser or platform than it signed in on: sign in as the shots' own
+  // device, one session per user agent (phone, tablet).
+  const stateFor = w => `${SECRET}/state-${app}-${new URL(base).host}-${email.replace(/[^A-Za-z0-9]/g, '_')}-${w < 600 ? 'phone' : 'tablet'}.json`
+  const fresh = new Set()
   const results = []
+  const links = {} // path → the app's own links on it, for detail pages' ids
+  const details = {}, reading = [] // entity → its detail pages; the JSON bodies still being read
+  const addDetail = (e, p) => { if (p && (details[e] ??= new Set()).size < 5) details[e].add(p) }
+  const watchJson = page => page.on('response', r => {
+    const m = new URL(r.url()).pathname.match(LIST_API), make = m && detailOf(app)[m[1]]
+    if (!make || r.request().method() !== 'GET' || !/json/.test(r.headers()['content-type'] || '')) return
+    reading.push(r.json().then(b => { for (const row of rowsOf(b)) addDetail(m[1], make(row)) }, () => {}))
+  })
   try {
-    const signedIn = async () => {
+    const signedIn = async w => {
       if (!SIGN_IN[app] || o.guest) return undefined
-      if (!o['fresh-login'] && fs.existsSync(stateKey)) return stateKey
-      log(`… signing in to ${app} as ${email}`)
-      const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 900 } })
+      const stateKey = stateFor(w)
+      if ((!o['fresh-login'] || fresh.has(stateKey)) && fs.existsSync(stateKey)) return stateKey
+      log(`… signing in to ${app} as ${email} (${w < 600 ? 'phone' : 'tablet'})`)
+      const ctx = await browser.newContext(device(w))
       // No authenticator here: a passkey prompt is refused at once, as when a person cancels it.
       await ctx.addInitScript(() => { if (navigator.credentials) navigator.credentials.get = () => Promise.reject(new DOMException('The operation was cancelled.', 'NotAllowedError')) })
       const page = await ctx.newPage()
+      // A preview's own login can fail (Turbopack's admin auth routes, webpack's memory), so sign in on the deployed
+      // store, same host and database, and shoot the preview with that session. The controller's deployed login wants a
+      // certificate a preview (development) does not, so it signs in on its preview.
+      const host = `${HOSTS[app]}.${ROOT_DOMAIN}`
+      const pvPort = app === 'controller' ? undefined : routes[host]
+      if (pvPort) delete routes[host]
       try { await SIGN_IN[app](page, base, email) } catch (e) {
         // Kept on the box: the page may show a second-factor secret.
         const shot = `${ROOT}/logs/signin-${app}-${Date.now()}.png`
@@ -309,17 +389,17 @@ export async function cmdShots(a) {
         const text = (await page.locator('body').innerText().catch(() => '')).replace(/\b[A-Z2-7]{16,}\b/g, '<secret>').replace(/\s+/g, ' ').slice(0, 600)
         log(`sign-in failed at ${page.url()}: ${text}\n(screenshot on the box: ${shot})`)
         throw e
-      }
+      } finally { if (pvPort) routes[host] = pvPort }
       await ctx.storageState({ path: stateKey })
       fs.chmodSync(stateKey, 0o600)
+      fresh.add(stateKey)
       await ctx.close()
       return stateKey
     }
-    let storageState = await signedIn()
     for (const w of widths) {
-      const d = DEVICE[w] ?? { width: w, height: Math.round(w * 2.16), dpr: 2 }
-      const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: d.width, height: d.height }, deviceScaleFactor: d.dpr, isMobile: true, hasTouch: true, userAgent: UA(w), storageState })
+      const ctx = await browser.newContext({ ...device(w), storageState: await signedIn(w) })
       const page = await ctx.newPage()
+      watchJson(page)
       for (const p of paths) {
         const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}.png`
         const t = Date.now()
@@ -328,9 +408,9 @@ export async function cmdShots(a) {
           res = await page.goto(base + p, { waitUntil: 'load', timeout: o.base?.startsWith('preview:') ? 240000 : 90000 })
           if (SIGN_IN[app] && !o.guest && LOGIN_PATH[app].test(new URL(page.url()).pathname) && !LOGIN_PATH[app].test(p)) {
             log('… the saved session is gone; signing in again')
-            fs.rmSync(stateKey, { force: true })
-            storageState = await signedIn()
-            await ctx.addCookies(JSON.parse(fs.readFileSync(stateKey, 'utf8')).cookies)
+            fs.rmSync(stateFor(w), { force: true })
+            fresh.delete(stateFor(w))
+            await ctx.addCookies(JSON.parse(fs.readFileSync(await signedIn(w), 'utf8')).cookies)
             res = await page.goto(base + p, { waitUntil: 'load', timeout: 90000 })
           }
           await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
@@ -361,12 +441,14 @@ export async function cmdShots(a) {
               }
               if (unclipped) Object.assign(document.documentElement.style, { height: 'auto', overflow: 'visible' })
             }
-            return { scrollWidth: document.documentElement.scrollWidth, vw, wide, unclipped, title: document.title }
+            const own = [...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => h.startsWith(`${location.origin}/`)).map(h => { const u = new URL(h); return u.pathname + u.search })
+            return { scrollWidth: document.documentElement.scrollWidth, vw, wide, unclipped, title: document.title, links: [...new Set(own)].slice(0, 400) }
           })
           await sleep(Number(o.wait || 400))
           await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
           const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped }
           results.push(r)
+          for (const l of info.links) { (links[p] ??= new Set()).add(l); const d = linkDetail(app, l); if (d) addDetail(...d) }
           log(`${String(r.status).padEnd(4)} ${name.padEnd(46)} ${mins(r.ms).padStart(6)}${r.overflowX ? `  overflow-x ${r.overflowX}: ${info.wide.slice(0, 3).join(', ')}` : ''}${r.url !== base + p ? `  → ${r.url}` : ''}`)
         } catch (e) {
           results.push({ file: null, path: p, width: w, error: String(e.message || e).split('\n')[0] })
@@ -378,7 +460,13 @@ export async function cmdShots(a) {
   } finally {
     await browser.close().catch(() => {})
     edge.close()
-    writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] && !o.guest ? email : undefined, at: new Date().toISOString(), results })
+    freeSlot()
+    await Promise.allSettled(reading)
+    const found = Object.fromEntries(Object.entries(details).map(([e, s]) => [e, [...s]]))
+    const lists = paths.some(p => new RegExp(`^/(?:${app}/)?(${ENTITIES}|catalog|account)\\b`).test(p) && !linkDetail(app, p))
+    if (Object.keys(found).length) log(`detail pages: ${Object.entries(found).map(([e, p]) => `${e} ${p.length}`).join(', ')} (shots.json "details"; next: --paths-from <this --out>#<entity>)`)
+    else if (lists) log('detail pages: none on these pages (an admin list shows its links at 1280, on its ?tab=list)')
+    writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] && !o.guest ? email : undefined, at: new Date().toISOString(), results, details: found, links: Object.fromEntries(Object.entries(links).map(([k, v]) => [k, [...v].sort()])) })
     const pv = o.base?.startsWith('preview:') && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`)
     if (pv && !previewAlive(pv)) log(`the preview of ${pv.branch} stopped during the shots${previewDied(pv)}; start it again`)
   }

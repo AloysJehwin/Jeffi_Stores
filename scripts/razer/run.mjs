@@ -23,8 +23,8 @@ const USAGE = `usage: node scripts/razer/run.mjs <command> …   (box: ${HOST}, 
   check <branch> [--tsc <apps|all>] [--lint <apps|all>] [--unit <files>] [--unit-project <names>] [--unit-all]
                  [--integration [apps]] [--rtl [apps]] [--db [apps]] [--conventions] [--i18n] [--ratchets] [--ci]
                  [--verbose]                      CI's commands; prints a summary and the tail of what failed
-  shots --app storefront|admin|business|controller --paths /a,/b [--widths 375,360,412,768]
-        [--base <url>|preview:<branch>] [--as <email>] [--guest] [--fresh-login] [--no-full] [--wait <ms>] --out <laptop dir>
+  shots --app storefront|admin|business|controller --paths /a,/b|--paths-from '<list shot dir>[#orders:2,products]' [--widths 375,360,412,768]
+        [--base <url>|preview:<branch>] [--as <email>] [--guest] [--fresh-login] [--deployed-api] [--no-full] [--wait <ms>] --out <laptop dir>
   preview <branch> --app storefront|admin|business|controller [--restart|--stop]   |   preview --list
   status                                          copies, slots, previews, disk and memory on the box
   log <box log path> [--tail N] [--grep <regex>]  a check's full log
@@ -54,6 +54,25 @@ if (args[0] === 'shots') {
   if (i < 0 || !args[i + 1]) { console.error('shots needs --out <laptop dir>'); process.exit(2) }
   out = path.resolve(args[i + 1])
   args.splice(i, 2)
+  // --paths-from <a list shot's --out, or its shots.json>[#orders:2,products]: the detail pages it recorded, one per
+  // entity unless :n says more.
+  const f = args.indexOf('--paths-from')
+  if (f >= 0) {
+    const [src, pick] = String(args[f + 1] || '').split('#')
+    const file = fs.existsSync(src) && fs.statSync(src).isDirectory() ? path.join(src, 'shots.json') : src
+    let j = null
+    try { j = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { console.error(`--paths-from: no shots.json at ${file}`); process.exit(2) }
+    const want = pick ? pick.split(',').map(s => s.split(':')) : Object.keys(j.details || {}).map(e => [e])
+    const paths = want.flatMap(([e, n]) => (j.details?.[e] || []).slice(0, Number(n) || 1))
+    if (!paths.length) { console.error(`--paths-from: ${file} lists no detail pages${pick ? ` for ${pick}` : ''}; shoot the list page first (an admin list shows its links at 1280, on its ?tab=list)`); process.exit(2) }
+    const ai = args.indexOf('--app')
+    if (j.app && ai >= 0 && args[ai + 1] !== j.app) console.error(`warning: those pages are ${j.app}'s, this run is --app ${args[ai + 1]}`)
+    args.splice(f, 2)
+    const pi = args.indexOf('--paths')
+    if (pi >= 0) args[pi + 1] += `,${paths.join(',')}`
+    else args.push('--paths', paths.join(','))
+    console.error(`--paths-from: ${paths.join(' ')}`)
+  }
   dest = `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${process.pid}`
   args.push('--dest', dest)
 }

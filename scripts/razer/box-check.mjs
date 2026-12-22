@@ -1,23 +1,34 @@
 // run and check: CI's commands in a branch's copy, the real-DB tier on runner-owned Postgres and Redis (box.mjs).
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import { ROOT, PG, REDIS, PG_URL, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall } from './box-lib.mjs'
+import { startBackground, stopBackground } from './box-bg.mjs'
+import { ROOT, PG, REDIS, PG_URL, SERVICES_SLICE, JOBS_SLICE, usedGb, reserveFor, ensureGraphify, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall } from './box-lib.mjs'
 
 // ── run ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-export async function job(branch, script, { env = {}, heavy = true, logFile, quiet } = {}) {
+export async function job(branch, script, { env = {}, heavy = true, logFile, quiet, name = script } = {}) {
   const wt = wtOf(branch)
   const shared = await lockOrSay(`w-${slugOf(branch)}`, { shared: true, wait: 3600 }, `… waiting: ${branch}'s copy is being synced`)
-  const free = heavy ? await slot() : () => {}
+  if (/\bgraphify\b/.test(script)) await ensureGraphify()
+  const free = heavy ? await slot(`${branch}: ${script.slice(0, 80)}`, 'job', reserveFor(`${name}\n${script}`)) : () => {}
+  // Its peak, for RESERVE: one heavy job at a time, so the jobs slice holds only this one.
+  let peak = 0
+  const sample = setInterval(() => { peak = Math.max(peak, usedGb(JOBS_SLICE)) }, 2000)
   try {
     return await exec(script, { cwd: wt, env, logFile, quiet })
-  } finally { free(); shared() }
+  } finally {
+    clearInterval(sample)
+    if (heavy) log(`peak memory ${peak.toFixed(1)} GB: ${name.slice(0, 80)}`)
+    free(); shared()
+  }
 }
 
 export async function cmdRun(a) {
+  if (a.includes('--background') && a.includes('--stop') && !a.includes('--')) return stopBackground(checkBranch(a[0]))
   const i = a.indexOf('--')
-  if (i < 0 || i === a.length - 1) die('usage: run <branch> [--no-sync] [--db] [--redis] [--light] -- <command…>')
+  if (i < 0 || i === a.length - 1) die('usage: run <branch> [--no-sync] [--db] [--redis] [--light] [--background] -- <command…>')
   const opts = a.slice(1, i)
   const branch = checkBranch(a[0])
+  if (opts.includes('--background')) return startBackground(branch, a.slice(i + 1).join(' '), opts)
   if (!opts.includes('--no-sync')) await sync(branch)
   else if (!fs.existsSync(`${wtOf(branch)}/.git`)) die(`${branch} has no copy yet: run sync first`)
   let env = {}
@@ -39,14 +50,14 @@ export async function ensureServices() {
   const pgState = state(PG.name)
   if (!pgState) {
     fs.mkdirSync(`${ROOT}/pg`, { recursive: true })
-    const r = docker(['run', '-d', '--name', PG.name, '--label', 'jeffi-runs=1', '--network', 'host', '--shm-size', '256m', '-m', '2g',
+    const r = docker(['run', '-d', '--name', PG.name, '--label', 'jeffi-runs=1', '--network', 'host', '--shm-size', '256m', '-m', '2g', '--cgroup-parent', SERVICES_SLICE, '--oom-score-adj', '1000',
       '-e', 'POSTGRES_USER=jeffi', '-e', 'POSTGRES_PASSWORD=jeffi', '-e', 'POSTGRES_DB=postgres', '-v', `${ROOT}/pg:/var/lib/postgresql/data`, PG.image,
       'postgres', '-c', `port=${PG.port}`, '-c', 'listen_addresses=127.0.0.1', '-c', 'fsync=off', '-c', 'synchronous_commit=off', '-c', 'full_page_writes=off', '-c', 'max_connections=200'])
     if (r.status !== 0) die(`could not start ${PG.name}: ${r.stderr}`, 1)
   } else if (pgState !== 'running') docker(['start', PG.name])
   const rState = state(REDIS.name)
   if (!rState) {
-    const r = docker(['run', '-d', '--name', REDIS.name, '--label', 'jeffi-runs=1', '--network', 'host', '-m', '256m', REDIS.image,
+    const r = docker(['run', '-d', '--name', REDIS.name, '--label', 'jeffi-runs=1', '--network', 'host', '-m', '256m', '--cgroup-parent', SERVICES_SLICE, '--oom-score-adj', '1000', REDIS.image,
       'redis-server', '--port', String(REDIS.port), '--bind', '127.0.0.1', '--save', '', '--appendonly', 'no', '--maxmemory', '192mb'])
     if (r.status !== 0) die(`could not start ${REDIS.name}: ${r.stderr}`, 1)
   } else if (rState !== 'running') docker(['start', REDIS.name])
@@ -159,7 +170,17 @@ export async function cmdCheck(a) {
     switch (f) {
       case '--tsc': for (const n of pick(TSC, v, 'app')) steps.push({ name: `tsc ${n}`, ...(Array.isArray(TSC[n]) ? { sub: TSC[n][0], run: TSC[n][1] } : { run: TSC[n] }) }); break
       case '--lint': for (const n of pick(LINT, v, 'lint')) steps.push({ name: `lint ${n}`, run: LINT[n] }); break
-      case '--unit': if (!v) die('--unit needs files or folders, comma-separated'); steps.push({ name: 'unit', run: `${VITEST} ${v.split(',').join(' ')}` }); break
+      case '--unit': {
+        if (!v) die('--unit needs files or folders, comma-separated')
+        // Each path runs under the config that includes it (the default one skips integration-tests/), and without
+        // --passWithNoTests: explicit paths that run no test fail.
+        const by = { unit: [], rtl: [], db: [] }
+        for (const f of v.split(',')) by[/(^|\/)integration-tests\/api-db(\/|$)/.test(f) ? 'db' : /(^|\/)integration-tests(\/|$)/.test(f) ? 'rtl' : 'unit'].push(f)
+        if (by.unit.length) steps.push({ name: 'unit', run: `npx vitest run --maxWorkers=4 ${by.unit.join(' ')}` })
+        if (by.rtl.length) steps.push({ name: 'unit (integration config)', run: `npx vitest run --config vitest.integration.config.ts --maxWorkers=4 ${by.rtl.join(' ')}` })
+        if (by.db.length) steps.push({ name: 'unit (real-DB config)', db: true, run: `npx vitest run --config vitest.db.config.ts ${by.db.join(' ')}`, env: { API_DB: '1' } })
+        break
+      }
       case '--unit-project': {
         if (!v) die('--unit-project needs project names')
         const names = v.split(',')
@@ -208,7 +229,7 @@ export async function cmdCheck(a) {
     let releaseDb = () => {}
     if (s.db) { const d = await freshTestDb(branch); env = { ...env, ...d.env }; releaseDb = d.release }
     let code
-    try { code = await job(branch, s.run, { env, heavy: !s.light, logFile, quiet }) } finally { releaseDb() }
+    try { code = await job(branch, s.run, { env, heavy: !s.light, logFile, quiet, name: s.name }) } finally { releaseDb() }
     results.push({ name: s.name, code, ms: Date.now() - t, logFile })
     if (quiet && code !== 0) {
       const lines = fs.readFileSync(logFile, 'utf8').trimEnd().split('\n')
