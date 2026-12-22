@@ -359,7 +359,7 @@ function AiSpendSection({ rows, days }: { rows: AiSpendRow[]; days: number }) {
         </p>
       }
     >
-      <DataTable<AiSpendRow> bare paged sortNs="ai" rows={rows} cols={cols} rowKey={r => `${r.feature}${r.paidBy ? ':free' : ''}`} />
+      <DataTable<AiSpendRow> bare paged autoCards sortNs="ai" rows={rows} cols={cols} rowKey={r => `${r.feature}${r.paidBy ? ':free' : ''}`} />
     </Card>
   )
 }
