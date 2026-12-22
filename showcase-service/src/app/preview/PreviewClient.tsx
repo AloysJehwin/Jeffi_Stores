@@ -91,7 +91,7 @@ export default function PreviewClient({ token, state: rendered }: { token: strin
       {state.live ? (
         <div role="status" aria-live="polite" className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-emerald-700 px-4 py-3 text-center text-sm text-white shadow-md">
           <span className="font-semibold">{t('preview.live')}</span>
-          <Link href={SHOWCASE_OWNER_HOME} prefetch={false} className="rounded-full bg-white px-4 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-50">
+          <Link href={SHOWCASE_OWNER_HOME} prefetch={false} className="relative hit-44 rounded-full bg-white px-4 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-50">
             {t('preview.goLive')}
           </Link>
           <span className="tabular-nums text-white/85">{t('preview.closesIn', { time: countdown(left) })}</span>

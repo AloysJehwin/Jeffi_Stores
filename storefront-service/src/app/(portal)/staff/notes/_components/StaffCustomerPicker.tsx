@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import type { StaffNoteDraft } from '@storefront/app/(portal)/staff/notes/_lib/useStaffNoteDraft'
 
 const inputClass =
-  'w-full px-4 py-3 border border-border-secondary rounded-xl bg-surface text-foreground text-base placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent'
+  'w-full px-4 py-3 border border-border-secondary rounded-xl bg-surface text-foreground text-[16px] placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
 export default function StaffCustomerPicker({ d, autoFocus = false }: { d: StaffNoteDraft; autoFocus?: boolean }) {
   const t = useTranslations('portal.staffNotes')
@@ -17,7 +17,7 @@ export default function StaffCustomerPicker({ d, autoFocus = false }: { d: Staff
             {[d.customer.phone, d.customer.email].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <button type="button" onClick={d.clearCustomer} className="text-xs text-accent-600 hover:underline shrink-0">
+        <button type="button" onClick={d.clearCustomer} className="relative hit-44 text-xs text-accent-600 hover:underline shrink-0">
           {t('change')}
         </button>
       </div>
@@ -30,6 +30,9 @@ export default function StaffCustomerPicker({ d, autoFocus = false }: { d: Staff
           value={d.query}
           onChange={e => d.setQuery(e.target.value)}
           placeholder={t('searchPlaceholder')}
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
           className={inputClass}
           autoFocus={autoFocus}
         />
@@ -53,8 +56,8 @@ export default function StaffCustomerPicker({ d, autoFocus = false }: { d: Staff
                 onClick={() => d.selectCustomer(c)}
                 className="w-full text-left px-3 py-2.5 hover:bg-surface-secondary"
               >
-                <p className="text-sm font-medium">{c.name}</p>
-                <p className="text-xs text-foreground-muted">
+                <p className="text-sm font-medium [overflow-wrap:anywhere]">{c.name}</p>
+                <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">
                   {[c.phone, c.email, c.lastOrderNumber ? t('lastOrder', { number: c.lastOrderNumber }) : null]
                     .filter(Boolean)
                     .join(' · ')}

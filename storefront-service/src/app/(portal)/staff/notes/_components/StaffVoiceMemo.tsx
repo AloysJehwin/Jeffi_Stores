@@ -130,10 +130,10 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
 
   return (
     <div className="rounded-xl border border-border-default p-3">
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{t('title')}</p>
-          <p className="text-[11px] text-foreground-muted">
+          <p className="text-xs text-foreground-muted">
             {recording
               ? t('recording', { seconds })
               : previewUrl
@@ -151,7 +151,7 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
             value={language}
             onChange={e => setLanguage(e.target.value)}
             disabled={recording}
-            className="text-xs rounded-lg border border-border-secondary bg-surface-secondary px-2 py-1.5"
+            className="min-h-11 text-[16px] rounded-lg border border-border-secondary bg-surface-secondary px-2 py-1.5 sm:min-h-0 sm:text-xs"
           >
             {/* i18n-keys: portal.staffNotes.voice.languages.* */}
             {LANGUAGES.map(([code, key]) => (
@@ -165,7 +165,7 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
           <button
             type="button"
             onClick={recording ? stop : start}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold ${recording ? 'bg-red-600 text-white' : 'bg-surface-secondary text-foreground border border-border-secondary'}`}
+            className={`min-h-11 px-4 py-2 rounded-xl text-sm font-semibold ${recording ? 'bg-red-600 text-white' : 'bg-surface-secondary text-foreground border border-border-secondary'}`}
           >
             {recording ? t('stop') : t('record')}
           </button>
@@ -173,13 +173,13 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
       </div>
       {previewUrl && (
         <div className="mt-3 flex items-center gap-3">
-          <audio controls src={previewUrl} className="h-9 flex-1" />
+          <audio controls src={previewUrl} className="h-9 min-w-0 flex-1" />
           {onTranscript && !transcribing && !transcribed && error && (
-            <button type="button" onClick={() => void transcribe()} className="text-xs text-foreground hover:underline">
+            <button type="button" onClick={() => void transcribe()} className="min-h-11 shrink-0 px-1 text-xs text-foreground hover:underline">
               {t('retry')}
             </button>
           )}
-          <button type="button" onClick={discard} className="text-xs text-red-600 hover:underline">
+          <button type="button" onClick={discard} className="min-h-11 shrink-0 px-1 text-xs text-red-600 hover:underline">
             {t('discard')}
           </button>
         </div>

@@ -37,13 +37,13 @@ interface SuccessData {
 function StarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const t = useTranslations('portal.forms')
   return (
-    <div className="flex gap-1">
+    <div className="-ml-2 flex">
       {[1, 2, 3, 4, 5].map(star => (
         <button
           key={star}
           type="button"
           onClick={() => onChange(star)}
-          className={`transition-colors ${star <= value ? 'text-yellow-400' : 'text-gray-300'}`}
+          className={`inline-flex h-11 w-11 items-center justify-center transition-colors ${star <= value ? 'text-yellow-400' : 'text-gray-300'}`}
           aria-label={t('rating', { star })}
         >
           <Star className={`w-7 h-7 ${star <= value ? 'fill-current' : ''}`} />
@@ -92,7 +92,7 @@ function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label
                 if (ref.current) ref.current.value = ''
               }}
               aria-label={t('removeFile')}
-              className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center"
+              className="hit-44 absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -210,7 +210,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
 
     return (
       <div className="min-h-[calc(100vh-48px)] bg-gradient-to-br from-green-50 to-emerald-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center space-y-5">
+        <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 text-center space-y-5 sm:p-8">
           <PartyPopper className="w-12 h-12 mx-auto text-emerald-500" />
           <h2 className="text-2xl font-bold text-gray-800">{t('success.title')}</h2>
           <p className="text-gray-500">{t('success.received')}</p>
@@ -219,7 +219,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
             <>
               <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl p-5 text-white space-y-1">
                 {discountText && <p className="text-sm font-medium opacity-90">{discountText}</p>}
-                <p className="text-3xl font-black tracking-widest">{success.couponCode}</p>
+                <p className="break-all text-3xl font-black tracking-widest">{success.couponCode}</p>
                 {success.couponDescription && <p className="text-sm opacity-80">{success.couponDescription}</p>}
                 {success.validUntil && (
                   <p className="text-xs opacity-70 mt-1">
@@ -252,7 +252,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
     <div className="min-h-[calc(100vh-48px)] bg-gradient-to-br from-slate-50 to-blue-50">
       <div className="max-w-lg mx-auto px-4 py-8 space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold text-gray-800">{form.title}</h1>
+          <h1 className="break-words text-2xl font-bold text-gray-800">{form.title}</h1>
           {form.description && <p className="text-gray-500 text-sm">{form.description}</p>}
         </div>
 
@@ -312,7 +312,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
               rows={4}
               required
               placeholder={t('testimonial.placeholder')}
-              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-sm resize-none"
+              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-[16px] resize-none sm:text-sm"
             />
           </div>
         )}
@@ -336,10 +336,10 @@ export default function FormClient({ form }: { form: ReviewForm }) {
             <div>
               <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('submit.emailLabel')}</label>
               <input
-                type="email"
+                type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false}
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-sm"
+                className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-[16px] sm:text-sm"
                 // i18n-ignore
                 placeholder="you@example.com"
                 required
@@ -373,7 +373,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                           setPreview(null)
                         }}
                         aria-label={t('removeFile')}
-                        className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
+                        className="hit-44 absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -426,7 +426,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                           setPreview(null)
                         }}
                         aria-label={t('removeFile')}
-                        className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
+                        className="hit-44 absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -464,7 +464,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                       name={`field_${field.id}`}
                       type="text"
                       required={field.required}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
+                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 text-[16px] sm:text-sm"
                     />
                   </div>
                 )}
@@ -478,7 +478,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                       name={`field_${field.id}`}
                       rows={3}
                       required={field.required}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm resize-none"
+                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 text-[16px] resize-none sm:text-sm"
                     />
                   </div>
                 )}

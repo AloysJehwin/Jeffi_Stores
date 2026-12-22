@@ -41,13 +41,13 @@ function Attachments({ mobile }: { mobile: boolean }) {
           {mobile && <span className={TILE}>{t('takePhoto')}</span>}
           <span className={TILE}>{mobile ? t('chooseGallery') : t('chooseDrop')}</span>
         </div>
-        <p className="text-[11px] text-foreground-muted mt-1">{t('attachmentsHint', { count: 8 })}</p>
+        <p className="text-xs text-foreground-muted mt-1">{t('attachmentsHint', { count: 8 })}</p>
       </div>
       <div className="rounded-xl border border-border-default p-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium">{t('voice.title')}</p>
-            <p className="text-[11px] text-foreground-muted">{t('voice.optional')}</p>
+            <p className="text-xs text-foreground-muted">{t('voice.optional')}</p>
           </div>
           <span className="px-4 py-2 rounded-xl text-sm font-semibold bg-surface-secondary text-foreground border border-border-secondary">{t('voice.record')}</span>
         </div>
@@ -63,7 +63,7 @@ function Tags({ mobile }: { mobile: boolean }) {
       {NOTE_TAGS.map(tag => (
         <span
           key={tag}
-          className={`${mobile ? 'px-3 py-1.5' : 'px-2.5 py-1'} rounded-full text-xs font-medium border bg-surface border-border-secondary text-foreground-secondary`}
+          className={`${mobile ? 'inline-flex min-h-11 items-center px-3 py-1.5' : 'px-2.5 py-1'} rounded-full text-xs font-medium border bg-surface border-border-secondary text-foreground-secondary`}
         >
           {/* i18n-keys: portal.staffNotes.tags.* */}
           {t(`tags.${tag.replace(/-(\w)/g, (_, c) => c.toUpperCase())}`)}
@@ -101,11 +101,11 @@ export default function Loading() {
             <span className="w-5 h-5 rounded border border-border-secondary shrink-0" />
             <span>
               {t('share')}{' '}
-              <span className="block text-[11px] text-foreground-muted">{t('shareHint')}</span>
+              <span className="block text-xs text-foreground-muted">{t('shareHint')}</span>
             </span>
           </div>
         </section>
-        <div className="fixed bottom-0 inset-x-0 p-4 bg-surface/95 backdrop-blur border-t border-border-default">
+        <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] bg-surface border-t border-border-default">
           <div className="w-full py-3.5 rounded-xl bg-accent-500 text-white font-semibold text-base text-center opacity-50">{t('save')}</div>
         </div>
       </main>
