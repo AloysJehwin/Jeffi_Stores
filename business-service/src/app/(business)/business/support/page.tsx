@@ -7,6 +7,7 @@ import { getTranslations } from 'next-intl/server'
 import { verifyBusinessToken } from '@/lib/auth/jwt'
 import { bp } from '@/lib/shared/business-path'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { storeAddressLine } from '@/lib/catalog/brand'
 
 export async function generateMetadata() {
   const storeName = (await getStoreIdentity()).name
@@ -33,6 +34,8 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
   const site = await renderSitePage({ audience: 'business', page: 'support' }, await searchParams)
   if (site) return site
   const storeIdentity = await getStoreIdentity()
+  // The store's own address; none set → no address row, never another store's.
+  const storeAddress = await storeAddressLine()
   const user = await getAuthUser()
   const hdrs = await headers()
   const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? ''
@@ -65,12 +68,12 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
               </a>
             </div>
 
-            <div>
-              <p className="text-xs text-foreground-muted mb-1">{t('address')}</p>
-              <p className="text-sm font-medium text-foreground leading-snug">
-                Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092
-              </p>
-            </div>
+            {storeAddress && (
+              <div>
+                <p className="text-xs text-foreground-muted mb-1">{t('address')}</p>
+                <p className="text-sm font-medium text-foreground leading-snug [overflow-wrap:anywhere]">{storeAddress}</p>
+              </div>
+            )}
 
             <div className="pt-1 border-t border-border-default">
               <p className="text-xs text-foreground-muted mb-1.5">{t('hours')}</p>
