@@ -149,6 +149,43 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
     pending: { label: t('team.members.certState.pending'), tone: 'amber' },
   }
 
+  const who = (m: Member, manageable: boolean) => (
+    <>
+      <div className="font-medium text-foreground">{m.name || m.email}</div>
+      {m.name && <div className="text-xs text-foreground-muted">{m.email}</div>}
+      {m.owner && <span className="text-xs text-foreground-muted">{t('team.members.owner')}</span>}
+      {!m.owner && m.status !== 'removed' &&
+        (m.github_login ? (
+          <div className="text-xs text-foreground-muted">GitHub @{m.github_login}</div>
+        ) : (
+          <div className="text-xs text-amber-600 dark:text-amber-400">
+            {t('team.noGithubUsername')}
+            {manageable ? (
+              <button type="button" className="ml-1 font-medium underline underline-offset-2" onClick={() => setDlg({ kind: 'github', m })}>{tc('actions.add')}</button>
+            ) : m.id === data.me.id ? (
+              <Link href="/settings" className="ml-1 font-medium underline underline-offset-2">{t('team.members.addYours')}</Link>
+            ) : null}
+          </div>
+        ))}
+    </>
+  )
+  const tools = (m: Member, pending: boolean) => (
+    <>
+      {pending && <IconButton size="sm" icon={Mail} label={t('team.members.resend')} busy={busy === m.id} onClick={() => patch(m, { action: 'resend' }, t('team.members.invitationSent'))} />}
+      <IconButton size="sm" icon={ShieldCheck} label={t('team.members.changeRole')} onClick={() => setDlg({ kind: 'role', m })} />
+      {m.role !== 'administrator' && <IconButton size="sm" icon={KeyRound} label={t('team.permissions.title')} onClick={() => setDlg({ kind: 'scopes', m })} />}
+      <IconButton size="sm" icon={CalendarClock} label={t('team.members.setAccessEnd')} onClick={() => setDlg({ kind: 'expiry', m })} />
+      <IconButton size="sm" icon={GitBranch} label={t('team.members.githubUsername')} onClick={() => setDlg({ kind: 'github', m })} />
+      {m.status === 'active' && <IconButton size="sm" icon={Pause} label={t('team.members.suspend')} busy={busy === m.id} onClick={() => patch(m, { action: 'suspend' }, t('team.members.suspendedToast'))} />}
+      {m.status === 'suspended' && <IconButton size="sm" icon={Play} label={t('team.members.reactivate')} busy={busy === m.id} onClick={() => patch(m, { action: 'reactivate' }, t('team.members.reactivatedToast'))} />}
+      <IconButton size="sm" icon={RotateCw} label={t('team.members.reissueCertificate')} busy={busy === `cert:${m.id}`} onClick={() => send(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, 'POST', undefined, t('team.certificateEmailed'))} />
+      {m.certificate && !m.certificate.revoked_at && <IconButton size="sm" icon={ShieldOff} variant="danger" label={t('team.revokeCertificate.title')} onClick={() => setDlg({ kind: 'revokeCert', m })} />}
+      <IconButton size="sm" icon={UserMinus} variant="danger" label={pending ? t('team.members.withdrawInvitation') : t('team.members.offboard')} onClick={() => setDlg({ kind: 'offboard', m })} />
+    </>
+  )
+  const manageableOf = (m: Member) => canWrite && !m.owner && m.id !== data.me.id && m.status !== 'removed'
+  const pendingOf = (m: Member) => m.status === 'invited' || m.status === 'onboarding'
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -172,7 +209,21 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
       {!rows.length ? (
         <EmptyState title={t('team.members.emptyTitle')} body={t('team.members.emptyBody')} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
+        <>
+        <ul className="divide-y divide-border-default rounded-xl border border-border-default bg-surface-elevated md:hidden">
+          {rows.map(m => (
+            <li key={m.id} className="space-y-2 p-3 text-sm [overflow-wrap:anywhere]">
+              <div>{who(m, manageableOf(m))}</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-foreground">{roleName(t, m.role)}</span>
+                {isCustomScopes(m) && <Badge>{t('team.custom')}</Badge>}
+                <StatusBadge status={m.status} map={STATUS} />
+              </div>
+              {manageableOf(m) && <div className="flex flex-wrap items-center gap-3">{tools(m, pendingOf(m))}</div>}
+            </li>
+          ))}
+        </ul>
+        <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated max-md:hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
@@ -188,28 +239,11 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
             </thead>
             <tbody>
               {rows.map(m => {
-                const manageable = canWrite && !m.owner && m.id !== data.me.id && m.status !== 'removed'
-                const pending = m.status === 'invited' || m.status === 'onboarding'
+                const manageable = manageableOf(m)
+                const pending = pendingOf(m)
                 return (
                   <tr key={m.id} className="border-t border-border-default">
-                    <td className="px-3 py-2">
-                      <div className="font-medium text-foreground">{m.name || m.email}</div>
-                      {m.name && <div className="text-xs text-foreground-muted">{m.email}</div>}
-                      {m.owner && <span className="text-xs text-foreground-muted">{t('team.members.owner')}</span>}
-                      {!m.owner && m.status !== 'removed' &&
-                        (m.github_login ? (
-                          <div className="text-xs text-foreground-muted">GitHub @{m.github_login}</div>
-                        ) : (
-                          <div className="text-xs text-amber-600 dark:text-amber-400">
-                            {t('team.noGithubUsername')}
-                            {manageable ? (
-                              <button type="button" className="ml-1 font-medium underline underline-offset-2" onClick={() => setDlg({ kind: 'github', m })}>{tc('actions.add')}</button>
-                            ) : m.id === data.me.id ? (
-                              <Link href="/settings" className="ml-1 font-medium underline underline-offset-2">{t('team.members.addYours')}</Link>
-                            ) : null}
-                          </div>
-                        ))}
-                    </td>
+                    <td className="px-3 py-2">{who(m, manageable)}</td>
                     <td className="px-3 py-2">
                       {roleName(t, m.role)}
                       {isCustomScopes(m) && <span className="ml-2"><Badge>{t('team.custom')}</Badge></span>}
@@ -229,20 +263,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                     <td className="hidden px-3 py-2 text-foreground-muted md:table-cell">{day(m.access_expires_at)}</td>
                     <td className="hidden px-3 py-2 text-foreground-muted lg:table-cell">{m.invited_by_email ?? '—'}</td>
                     <td className="px-3 py-2">
-                      {manageable && (
-                        <div className="flex items-center justify-end gap-1">
-                          {pending && <IconButton size="sm" icon={Mail} label={t('team.members.resend')} busy={busy === m.id} onClick={() => patch(m, { action: 'resend' }, t('team.members.invitationSent'))} />}
-                          <IconButton size="sm" icon={ShieldCheck} label={t('team.members.changeRole')} onClick={() => setDlg({ kind: 'role', m })} />
-                          {m.role !== 'administrator' && <IconButton size="sm" icon={KeyRound} label={t('team.permissions.title')} onClick={() => setDlg({ kind: 'scopes', m })} />}
-                          <IconButton size="sm" icon={CalendarClock} label={t('team.members.setAccessEnd')} onClick={() => setDlg({ kind: 'expiry', m })} />
-                          <IconButton size="sm" icon={GitBranch} label={t('team.members.githubUsername')} onClick={() => setDlg({ kind: 'github', m })} />
-                          {m.status === 'active' && <IconButton size="sm" icon={Pause} label={t('team.members.suspend')} busy={busy === m.id} onClick={() => patch(m, { action: 'suspend' }, t('team.members.suspendedToast'))} />}
-                          {m.status === 'suspended' && <IconButton size="sm" icon={Play} label={t('team.members.reactivate')} busy={busy === m.id} onClick={() => patch(m, { action: 'reactivate' }, t('team.members.reactivatedToast'))} />}
-                          <IconButton size="sm" icon={RotateCw} label={t('team.members.reissueCertificate')} busy={busy === `cert:${m.id}`} onClick={() => send(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, 'POST', undefined, t('team.certificateEmailed'))} />
-                          {m.certificate && !m.certificate.revoked_at && <IconButton size="sm" icon={ShieldOff} variant="danger" label={t('team.revokeCertificate.title')} onClick={() => setDlg({ kind: 'revokeCert', m })} />}
-                          <IconButton size="sm" icon={UserMinus} variant="danger" label={pending ? t('team.members.withdrawInvitation') : t('team.members.offboard')} onClick={() => setDlg({ kind: 'offboard', m })} />
-                        </div>
-                      )}
+                      {manageable && <div className="flex items-center justify-end gap-1">{tools(m, pending)}</div>}
                     </td>
                   </tr>
                 )
@@ -250,6 +271,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {dlg?.kind === 'invite' && (
