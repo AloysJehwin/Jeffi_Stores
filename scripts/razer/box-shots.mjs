@@ -200,6 +200,13 @@ export async function adminSignIn(page, base, email) {
 export async function controllerSignIn(page, base, email) {
   const host = new URL(base).host
   const key = `${host}|${email}`
+  // First sign-in asks for a passkey, with no skip: Chrome's virtual authenticator makes one whose key lives only in
+  // this browser context and is thrown away with it. Later sign-ins use the TOTP.
+  if (runnerOwned(email)) {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('WebAuthn.enable')
+    await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } })
+  }
   await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded', timeout: 120000 })
   await page.locator('#email').fill(email)
   const since = Date.now()
@@ -233,14 +240,20 @@ export async function controllerSignIn(page, base, email) {
       await page.locator('button[type=submit]:visible').first().click()
       continue
     }
-    const name = page.locator('input#name:visible, input[name=name]:visible').first()
+    const passkey = page.getByRole('button', { name: /create a passkey/i }).filter({ visible: true }).first()
+    if (runnerOwned(email) && await passkey.isVisible().catch(() => false)) { await passkey.click(); await sleep(2000); continue }
+    const show = page.getByRole('button', { name: /show my recovery codes/i }).filter({ visible: true }).first()
+    if (await show.isVisible().catch(() => false)) { await show.click(); continue }
+    const name = page.locator('#ob-name:visible, input#name:visible, input[name=name]:visible').first()
     if (await name.isVisible().catch(() => false)) { if (!(await name.inputValue())) await name.fill('Runner'); await page.locator('button[type=submit]:visible').first().click(); continue }
-    const codes = page.locator('.font-mono').filter({ hasText: /^[A-Z0-9]{5}-[A-Z0-9]{5}$/ })
+    const codes = page.locator('ul.font-mono li, .font-mono').filter({ hasText: /^[A-Z0-9]{4,6}-[A-Z0-9]{4,6}$/ })
     if (await codes.count()) mfaSet(`${key}|recovery`, (await codes.allTextContents()).join(' '))
     const terms = page.locator('input[type=checkbox]:visible')
     for (const c of await terms.all()) await c.check().catch(() => {})
     const next = page.getByRole('button', { name: /skip|later|continue|accept|agree|done|finish|saved/i }).filter({ visible: true }).first()
     if (await next.isVisible().catch(() => false) && await next.isEnabled().catch(() => false)) { await next.click(); continue }
+    // Setup done: the app may still be compiling the page it goes to next (a preview runs next dev).
+    if (await page.waitForURL(u => !/^\/(login|controller-login)/.test(new URL(u).pathname), { timeout: 60000 }).then(() => true, () => false)) return
     throw new Error(`controller sign-in stuck at: ${text.slice(0, 200)}`)
   }
   throw new Error('controller sign-in did not finish')
@@ -301,14 +314,22 @@ export async function cmdShots(a) {
   const edge = await startEdge({ routes, onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
   const pw = await playwright()
   const browser = await pw.chromium.launch({ channel: 'chrome', args: [`--host-resolver-rules=MAP *${SLUG}*.${ROOT_DOMAIN} 127.0.0.1:${edge.port}`, '--ignore-certificate-errors'] })
-  const stateKey = `${SECRET}/state-${app}-${new URL(base).host}-${email.replace(/[^A-Za-z0-9]/g, '_')}.json`
+  const device = w => {
+    const d = DEVICE[w] ?? { width: w, height: Math.round(w * 2.16), dpr: 2 }
+    return { ignoreHTTPSErrors: true, viewport: { width: d.width, height: d.height }, deviceScaleFactor: d.dpr, isMobile: true, hasTouch: true, userAgent: UA(w) }
+  }
+  // The store drops a session used from another browser or platform than it signed in on: sign in as the shots' own
+  // device, one session per user agent (phone, tablet).
+  const stateFor = w => `${SECRET}/state-${app}-${new URL(base).host}-${email.replace(/[^A-Za-z0-9]/g, '_')}-${w < 600 ? 'phone' : 'tablet'}.json`
+  const fresh = new Set()
   const results = []
   try {
-    const signedIn = async () => {
+    const signedIn = async w => {
       if (!SIGN_IN[app] || o.guest) return undefined
-      if (!o['fresh-login'] && fs.existsSync(stateKey)) return stateKey
-      log(`… signing in to ${app} as ${email}`)
-      const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 900 } })
+      const stateKey = stateFor(w)
+      if ((!o['fresh-login'] || fresh.has(stateKey)) && fs.existsSync(stateKey)) return stateKey
+      log(`… signing in to ${app} as ${email} (${w < 600 ? 'phone' : 'tablet'})`)
+      const ctx = await browser.newContext(device(w))
       // No authenticator here: a passkey prompt is refused at once, as when a person cancels it.
       await ctx.addInitScript(() => { if (navigator.credentials) navigator.credentials.get = () => Promise.reject(new DOMException('The operation was cancelled.', 'NotAllowedError')) })
       const page = await ctx.newPage()
@@ -322,13 +343,12 @@ export async function cmdShots(a) {
       }
       await ctx.storageState({ path: stateKey })
       fs.chmodSync(stateKey, 0o600)
+      fresh.add(stateKey)
       await ctx.close()
       return stateKey
     }
-    let storageState = await signedIn()
     for (const w of widths) {
-      const d = DEVICE[w] ?? { width: w, height: Math.round(w * 2.16), dpr: 2 }
-      const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: d.width, height: d.height }, deviceScaleFactor: d.dpr, isMobile: true, hasTouch: true, userAgent: UA(w), storageState })
+      const ctx = await browser.newContext({ ...device(w), storageState: await signedIn(w) })
       const page = await ctx.newPage()
       for (const p of paths) {
         const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}.png`
@@ -338,9 +358,9 @@ export async function cmdShots(a) {
           res = await page.goto(base + p, { waitUntil: 'load', timeout: o.base?.startsWith('preview:') ? 240000 : 90000 })
           if (SIGN_IN[app] && !o.guest && LOGIN_PATH[app].test(new URL(page.url()).pathname) && !LOGIN_PATH[app].test(p)) {
             log('… the saved session is gone; signing in again')
-            fs.rmSync(stateKey, { force: true })
-            storageState = await signedIn()
-            await ctx.addCookies(JSON.parse(fs.readFileSync(stateKey, 'utf8')).cookies)
+            fs.rmSync(stateFor(w), { force: true })
+            fresh.delete(stateFor(w))
+            await ctx.addCookies(JSON.parse(fs.readFileSync(await signedIn(w), 'utf8')).cookies)
             res = await page.goto(base + p, { waitUntil: 'load', timeout: 90000 })
           }
           await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
