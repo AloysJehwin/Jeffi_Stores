@@ -227,7 +227,7 @@ export function outro(ctx) {
   tl.fromTo(ctaWords, { yPercent: 115 }, { yPercent: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07 }, oa + 0.5)
   tl.fromTo(chars, { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.5, ease: 'expo.out', stagger: 0.022 }, oa + 1.0)
   tl.fromTo(zari, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: 'power3.inOut' }, oa + 1.35)
-  tl.fromTo(sh, { left: '-20%' }, { left: '105%', duration: 1.1, ease: 'power2.inOut' }, oa + 1.9)
+  tl.fromTo(sh, { left: '-20%' }, { left: '100%', duration: 1.1, ease: 'power2.inOut' }, oa + 1.9)
   tl.fromTo(chipEls, { opacity: 0, y: 18, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'back.out(1.6)', stagger: 0.12 }, oa + 1.75)
   ctx.cue(oa - 0.7, 'riser')
   ctx.cue(oa, 'whoosh')

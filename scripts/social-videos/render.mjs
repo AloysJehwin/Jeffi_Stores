@@ -50,7 +50,8 @@ async function open(browser, base, video, fmt) {
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()) })
+  page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url().replace(base, '')}`) })
   page.on('requestfailed', r => errors.push(`request failed: ${r.url()}`))
   await page.goto(`${base}/stage/stage.html`, { waitUntil: 'load' })
   const info = await page.evaluate(s => window.__setup(s), spec(video, fmt))

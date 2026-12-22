@@ -47,4 +47,3 @@
 .toast .ti .ic { width: 24px; height: 24px; }
 .toast .tt { font: 700 16px/1.2 var(--sans); color: var(--band); }
 .toast .ts { font: 500 15px/1.3 var(--sans); color: #6b4a45; margin-top: 3px; }
-.qr rect { fill: var(--band); }

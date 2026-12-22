@@ -3,7 +3,7 @@ import { el, esc, icon, slots, hook, captions, drawPath } from '../kit.js'
 import { fit } from '../ui.js'
 
 const css = `
-.ba-card { position: absolute; inset: 0; border-radius: 30px; overflow: hidden; }
+.ba-card { position: absolute; inset: 0; border-radius: 30px; overflow: hidden; isolation: isolate; }
 .ba-book { background: #fffaf0 repeating-linear-gradient(180deg, transparent 0 63px, #d9e3ec 63px 65px); }
 .ba-book::before { content: ""; position: absolute; top: 0; bottom: 0; left: 92px; width: 3px; background: #e7a6a6; }
 .ba-btitle { position: absolute; left: 124px; top: 42px; font: 600 44px/1 var(--display); font-variation-settings: "SOFT" 100, "WONK" 1; color: #3b3350; }
@@ -56,13 +56,15 @@ export default {
       return n
     })
     const app = el('div', 'ba-card ba-app shadow', design)
-    el('div', 'ba-ahead', app, `<b>${esc(data.after?.title || 'Orders')}</b>${icon('search')}`)
+    el('div', 'ba-ahead', app, `<b>${esc(data.after?.title || 'Orders')}</b>`)
     el('div', 'ba-tabs', app, '<span>All</span><span>Prepaid</span><span>COD</span>')
     el('div', 'ba-tag a', app, 'After')
     const ICON = { ok: 'package-check', info: 'truck', warn: 'rotate-ccw' }
+    const rowH = Math.min(150, Math.floor((H - 190) / Math.max(1, Math.min(5, (data.after?.rows || []).length)))) + 'px'
     const rows = (data.after?.rows || []).slice(0, 5).map(r => {
       const row = el('div', 'ba-row', app, `<span class="ri">${icon(ICON[r.tone] || 'package')}</span><span class="rt"><b>${esc(r.label)}</b><span>${esc(r.meta)}</span></span><span class="pill ${r.tone || 'ok'}">${esc(r.pill)}</span>`)
       el('span', 'hl', row)
+      row.style.height = rowH
       return row
     })
     const div = el('div', 'ba-div', design, `<div class="ba-knob">${icon('chevron-right')}</div>`)

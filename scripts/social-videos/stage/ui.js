@@ -129,7 +129,8 @@ export function burst(ctx, parent, x, y, at, { colors = ['#c9a24e', '#7b1e3a', '
     dot.style.background = colors[i % colors.length]
     const a = (i / n) * Math.PI * 2 + ctx.rand.range(-0.15, 0.15)
     const d = r * ctx.rand.range(0.7, 1.1)
-    ctx.tl.fromTo(dot, { x: 0, y: 0, scale: 0.4, opacity: 1 }, { x: Math.cos(a) * d, y: Math.sin(a) * d, scale: ctx.rand.range(0.6, 1.2), duration: 0.8, ease: 'expo.out' }, at)
+    ctx.tl.fromTo(dot, { opacity: 0 }, { opacity: 1, duration: 0.05 }, at)
+    ctx.tl.fromTo(dot, { x: 0, y: 0, scale: 0.4 }, { x: Math.cos(a) * d, y: Math.sin(a) * d, scale: ctx.rand.range(0.6, 1.2), duration: 0.8, ease: 'expo.out' }, at)
     ctx.tl.to(dot, { opacity: 0, duration: 0.4, ease: 'power1.in' }, at + 0.5)
   }
   return b

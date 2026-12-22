@@ -119,7 +119,7 @@ export default {
       tl.to(ring, { opacity: 0, duration: 0.3 }, sl[i].end - 0.1)
       ctx.cue(at, 'zoom')
       if (p === chart) {
-        tl.set(tip, { left: (peak.x / CW) * (chart.clientWidth - 44) + 22 - 30, top: 60 + peak.y - 40 }, at)
+        tl.set(tip, { left: Math.min((peak.x / CW) * (chart.clientWidth - 44) + 22 - 30, chart.clientWidth - tip.offsetWidth - 14), top: 60 + peak.y - 40 }, at)
         tl.fromTo(tip, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2)', immediateRender: false }, at + 0.8)
       }
       if (p === alerts) tl.fromTo(alertEls, { backgroundColor: 'rgba(201,162,78,0)' }, { backgroundColor: 'rgba(201,162,78,.16)', duration: 0.3, stagger: 0.25, yoyo: true, repeat: 1, immediateRender: false }, at + 0.7)
