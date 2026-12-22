@@ -116,8 +116,9 @@ export default async function AdminDashboard() {
     href: ap(x.path, host),
   }))
 
+  // Keyed: the client places these among its own children, and an unkeyed streamed slot draws React's list-key warning.
   const opsBlock = (
-    <div className="space-y-4">
+    <div key="ops" className="space-y-4">
       <SupportRequestsAlert />
       {setup && <SetupProgressCard guide={setup} host={host} />}
       <QuickActionBar primary={visibleQuick} more={visibleMore} host={host} />
@@ -125,7 +126,7 @@ export default async function AdminDashboard() {
   )
 
   const footerBlock = (
-    <div data-tour="dashboard.attention" className="space-y-4">
+    <div key="footer" data-tour="dashboard.attention" className="space-y-4">
       {canSeeTasks && <PendingTasksCard tasks={myTasks} viewAllHref={ap('/admin/tasks', host)} />}
       <AttentionList items={attention} title={`${alerts.length ? t('dashboard.attention.titleCount', { count: alerts.length }) : t('dashboard.attention.title')} · ${t('dashboard.now')}`} empty={t('dashboard.attention.empty')} />
     </div>
