@@ -414,6 +414,16 @@ export default async function BusinessProductsPage({
                 })()}
               </>
             ) : (
+              <>
+              <div className="mb-4 lg:hidden">
+                <MobileFilterSheet
+                  categories={allCats}
+                  brands={brands as any[]}
+                  facets={facets}
+                  offers={filterOffers}
+                  basePath={basePath}
+                />
+              </div>
               <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
                 <Inbox className="mx-auto h-16 w-16 sm:h-24 sm:w-24 text-foreground-muted mb-4" strokeWidth={1} />
                 <h3 className="text-xl font-semibold text-foreground mb-2">{t('emptyTitle')}</h3>
@@ -427,6 +437,7 @@ export default async function BusinessProductsPage({
                   {t('viewAll')}
                 </Link>
               </div>
+              </>
             )}
 
             <RecentlyViewed title={t('recentlyViewed')} minItems={2} limit={6} basePath={basePath} />
