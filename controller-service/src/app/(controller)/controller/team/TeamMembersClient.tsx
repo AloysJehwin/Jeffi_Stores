@@ -18,6 +18,7 @@ import { isCustomScopes, type ControllerRole, type ControllerScope } from '@/lib
 import PermissionsDialog from './PermissionsDialog'
 import { roleName, type Translate } from './team-text'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 export interface Member {
   id: string
@@ -66,6 +67,7 @@ type Dlg = { kind: 'invite' } | { kind: 'role' | 'expiry' | 'offboard' | 'scopes
 
 export default function TeamMembersClient({ initial }: { initial?: MembersData }) {
   const t = useTranslations('controller.console')
+  const phone = useIsMobile()
   const tc = useTranslations('common')
   const f = createFormatters(useLocale())
   const [data, setData] = useState<MembersData | null>(initial ?? null)
@@ -161,9 +163,9 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
           <div className="text-xs text-amber-600 dark:text-amber-400">
             {t('team.noGithubUsername')}
             {manageable ? (
-              <button type="button" className="ml-1 font-medium underline underline-offset-2" onClick={() => setDlg({ kind: 'github', m })}>{tc('actions.add')}</button>
+              <button type="button" className="ml-1 font-medium underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-1" onClick={() => setDlg({ kind: 'github', m })}>{tc('actions.add')}</button>
             ) : m.id === data.me.id ? (
-              <Link href="/settings" className="ml-1 font-medium underline underline-offset-2">{t('team.members.addYours')}</Link>
+              <Link href="/settings" className="ml-1 font-medium underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-1">{t('team.members.addYours')}</Link>
             ) : null}
           </div>
         ))}
@@ -209,8 +211,8 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
       {!rows.length ? (
         <EmptyState title={t('team.members.emptyTitle')} body={t('team.members.emptyBody')} />
       ) : (
-        <>
-        <ul className="divide-y divide-border-default rounded-xl border border-border-default bg-surface-elevated md:hidden">
+        phone ? (
+        <ul className="divide-y divide-border-default rounded-xl border border-border-default bg-surface-elevated">
           {rows.map(m => (
             <li key={m.id} className="space-y-2 p-3 text-sm [overflow-wrap:anywhere]">
               <div>{who(m, manageableOf(m))}</div>
@@ -223,7 +225,8 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
             </li>
           ))}
         </ul>
-        <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated max-md:hidden">
+        ) : (
+        <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
@@ -271,7 +274,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
             </tbody>
           </table>
         </div>
-        </>
+        )
       )}
 
       {dlg?.kind === 'invite' && (
