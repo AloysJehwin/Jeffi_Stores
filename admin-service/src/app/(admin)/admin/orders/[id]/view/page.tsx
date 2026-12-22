@@ -400,7 +400,7 @@ export default async function OrderDetailsPage({
                   <FirstItems>{order.order_items.map((item: any) => (
                     <div
                       key={item.id}
-                      className="flex gap-3 items-start pb-4 border-b border-border-default last:border-0"
+                      className="flex flex-wrap gap-x-3 gap-y-1 items-start pb-4 border-b border-border-default last:border-0"
                     >
                       {item.products?.image_url ? (
                         <img
@@ -499,7 +499,8 @@ export default async function OrderDetailsPage({
                           ) : null
                         })()}
                       </div>
-                      <div className="text-right shrink-0">
+                      {/* Phones: the line total drops under the item so its text keeps the width. */}
+                      <div className="text-right shrink-0 max-sm:basis-full">
                         <p className="font-semibold text-foreground tabular-nums">
                           Rs.{' '}
                           {Number(item.total_price).toLocaleString('en-IN', {

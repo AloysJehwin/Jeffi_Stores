@@ -6,7 +6,7 @@ import { PAYMENT_STATUS } from '@/components/admin/kit/status'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber } from '@jeffi/i18n'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -41,6 +41,7 @@ function fmt(n: number) {
 }
 
 export default function CashSaleMobileList({ sales, canWrite, cancellingId, paymentColors, onCancel }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = createFormatters(useLocale())

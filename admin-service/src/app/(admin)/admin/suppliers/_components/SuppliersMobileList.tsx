@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Eye, Power } from 'lucide-react'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -35,6 +35,7 @@ interface Props {
 }
 
 export default function SuppliersMobileList({ suppliers, canWrite, onToggleActive }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const [selected, setSelected] = useState<Supplier | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
