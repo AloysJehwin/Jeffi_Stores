@@ -28,9 +28,9 @@ function fmt2(n: number | string) {
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-xs text-foreground-muted">{label}</p>
-      <p className="text-sm text-foreground font-medium break-words">{value}</p>
+      <p className="text-sm text-foreground font-medium [overflow-wrap:anywhere]">{value}</p>
     </div>
   )
 }

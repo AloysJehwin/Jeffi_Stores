@@ -5,7 +5,7 @@ import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber } from '@jeffi/i18n'
-import { Check, Download, Eye, FileCheck, FilePen, Plus } from 'lucide-react'
+import { AlertCircle, Check, CheckCircle2, Download, Eye, FileCheck, FilePen, Plus, ScanBarcode } from 'lucide-react'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE } from '@/components/admin/kit'
 import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
@@ -1112,14 +1112,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                               : 'border-border-default text-foreground-muted hover:bg-surface-secondary'
                           }`}
                         >
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14"
-                            />
-                          </svg>
+                          <ScanBarcode className="w-3.5 h-3.5" />
                           {convertScanEnabled ? t('quotations.convert.scanOn') : t('quotations.convert.scanOff')}
                         </button>
                       )}
@@ -1131,19 +1124,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
             <>
               <div className="space-y-4">
                 <div className="flex items-start gap-3 p-3 rounded-lg bg-orange-500/5 border border-orange-500/40">
-                  <svg
-                    className="w-5 h-5 text-orange-500 shrink-0 mt-0.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z"
-                    />
-                  </svg>
+                  <AlertCircle className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-semibold text-orange-700 dark:text-orange-400">
                       {t('quotations.convert.someOutOfStock')}
@@ -1172,7 +1153,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   {t('quotations.convert.replenishNote')}
                 </p>
               </div>
-              <div className="-mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-border-default px-5 py-3">
+              <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-end gap-2 border-t border-border-default px-5 py-3">
                 <button
                   onClick={() => {
                     setShowConvertModal(false)
@@ -1267,7 +1248,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                               </div>
                             </div>
                             <div className="border border-border-default rounded-lg overflow-hidden overflow-x-auto">
-                              <table className="w-full text-sm">
+                              <table className="table-stack w-full text-sm">
                                 <thead className="bg-surface border-b border-border-default">
                                   <tr>
                                     <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium w-8"></th>
@@ -1306,7 +1287,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                             className="accent-accent-500"
                                           />
                                         </td>
-                                        <td className="px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground">
+                                        <td data-label={t('quotations.convert.lot')} className="px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground">
                                           {batch.lot_number || <span className="text-foreground-muted">—</span>}
                                           {idx === 0 && (
                                             <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
@@ -1315,7 +1296,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                             </span>
                                           )}
                                         </td>
-                                        <td className={`px-1.5 py-2.5 sm:px-3 text-xs ${expiryColor(batch.expiry_date)}`}>
+                                        <td data-label={t('quotations.convert.expiry')} className={`px-1.5 py-2.5 sm:px-3 text-xs ${expiryColor(batch.expiry_date)}`}>
                                           {batch.expiry_date ? (
                                             f.date(batch.expiry_date, {
                                               day: 'numeric',
@@ -1326,20 +1307,22 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                             <span className="text-foreground-muted">—</span>
                                           )}
                                         </td>
-                                        <td className="px-1.5 py-2.5 sm:px-3 text-right text-xs tabular-nums text-foreground">
+                                        <td data-label={t('quotations.convert.available')} className="px-1.5 py-2.5 sm:px-3 text-right text-xs tabular-nums text-foreground">
                                           {batch.quantity_remaining}
                                           {batch.quantity_remaining < item.required_qty && (
                                             <span className="ml-1 text-orange-500 text-[10px]">{t('quotations.convert.low')}</span>
                                           )}
                                         </td>
-                                        <td className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
+                                        <td data-label={t('quotations.convert.take')} className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
                                           {isChecked ? (
-                                            <div className="flex items-center gap-1">
+                                            <div className="flex items-center gap-1 max-md:justify-end max-md:gap-2">
                                               <button
                                                 type="button"
                                                 onClick={() => setQty(batch.id, qty - 1, batch.quantity_remaining)}
                                                 disabled={qty <= 1}
-                                                className="w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                                aria-label={t('lineItems.decrease')}
+                                                title={t('lineItems.decrease')}
+                                                className="relative hit-44 w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                               >
                                                 ‹
                                               </button>
@@ -1358,7 +1341,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                                 type="button"
                                                 onClick={() => setQty(batch.id, qty + 1, batch.quantity_remaining)}
                                                 disabled={qty >= batch.quantity_remaining}
-                                                className="w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                                aria-label={t('lineItems.increase')}
+                                                title={t('lineItems.increase')}
+                                                className="relative hit-44 w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                               >
                                                 ›
                                               </button>
@@ -1367,7 +1352,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                             <span className="text-foreground-muted text-xs">—</span>
                                           )}
                                         </td>
-                                        <td className="hidden sm:table-cell px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground-muted">
+                                        <td data-label={t('quotations.convert.location')} className="hidden sm:table-cell px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground-muted">
                                           {batch.location || <span>—</span>}
                                         </td>
                                       </tr>
@@ -1412,7 +1397,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                     </>
                   )}
               </div>
-              <div className="-mx-5 -mb-5 mt-5 flex justify-between gap-3 border-t border-border-default px-5 py-3">
+              <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-between gap-3 border-t border-border-default px-5 py-3">
                 <button
                   onClick={() => setConvertStep('payment')}
                   className="px-4 h-control text-sm font-medium text-foreground border border-border-default rounded-lg hover:bg-surface transition-colors"
@@ -1483,19 +1468,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   </p>
                   {convertHasStockIssue && (
                     <div className="mb-3 flex items-start gap-2 p-2.5 rounded-lg bg-orange-500/5 border border-orange-500/40">
-                      <svg
-                        className="w-4 h-4 text-orange-500 shrink-0 mt-0.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z"
-                        />
-                      </svg>
+                      <AlertCircle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
                       <p className="text-xs text-orange-700 dark:text-orange-400">
                         {t('quotations.convert.insufficientNote')}
                       </p>
@@ -1547,7 +1520,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   </label>
                 </div>
               </div>
-              <div className="-mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-border-default px-5 py-3">
+              <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-end gap-2 border-t border-border-default px-5 py-3">
                 <button
                   onClick={() => setShowConvertModal(false)}
                   disabled={convertingInvoice}
@@ -1599,9 +1572,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       {isFinal && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-500/40 bg-green-500/5 px-4 py-3 text-sm text-foreground">
           <div className="flex items-center gap-2">
-            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
             {convertedOrderId ? (
               <span>{t('quotations.form.convertedBanner')}</span>
             ) : (
@@ -1991,14 +1962,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                             : 'border-border-default text-foreground-muted hover:bg-surface-secondary'
                         }`}
                       >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14"
-                          />
-                        </svg>
+                        <ScanBarcode className="w-3.5 h-3.5" />
                         {convertScanEnabled ? t('quotations.convert.scanOn') : t('quotations.convert.scanOff')}
                       </button>
                     )}
@@ -2010,19 +1974,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
           <>
             <div className="space-y-4">
               <div className="flex items-start gap-3 p-3 rounded-lg bg-orange-500/5 border border-orange-500/40">
-                <svg
-                  className="w-5 h-5 text-orange-500 shrink-0 mt-0.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z"
-                  />
-                </svg>
+                <AlertCircle className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-orange-700 dark:text-orange-400">
                     {t('quotations.convert.someOutOfStock')}
@@ -2051,7 +2003,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 {t('quotations.convert.replenishNote')}
               </p>
             </div>
-            <div className="-mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-border-default px-5 py-3">
+            <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-end gap-2 border-t border-border-default px-5 py-3">
               <button
                 onClick={() => {
                   setShowConvertModal(false)
@@ -2146,7 +2098,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                             </div>
                           </div>
                           <div className="border border-border-default rounded-lg overflow-hidden overflow-x-auto">
-                            <table className="w-full text-sm">
+                            <table className="table-stack w-full text-sm">
                               <thead className="bg-surface border-b border-border-default">
                                 <tr>
                                   <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium w-8"></th>
@@ -2185,7 +2137,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                           className="accent-accent-500"
                                         />
                                       </td>
-                                      <td className="px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground">
+                                      <td data-label={t('quotations.convert.lot')} className="px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground">
                                         {batch.lot_number || <span className="text-foreground-muted">—</span>}
                                         {idx === 0 && (
                                           <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
@@ -2194,7 +2146,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                           </span>
                                         )}
                                       </td>
-                                      <td className={`px-1.5 py-2.5 sm:px-3 text-xs ${expiryColor(batch.expiry_date)}`}>
+                                      <td data-label={t('quotations.convert.expiry')} className={`px-1.5 py-2.5 sm:px-3 text-xs ${expiryColor(batch.expiry_date)}`}>
                                         {batch.expiry_date ? (
                                           f.date(batch.expiry_date, {
                                             day: 'numeric',
@@ -2205,20 +2157,22 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                           <span className="text-foreground-muted">—</span>
                                         )}
                                       </td>
-                                      <td className="px-1.5 py-2.5 sm:px-3 text-right text-xs tabular-nums text-foreground">
+                                      <td data-label={t('quotations.convert.available')} className="px-1.5 py-2.5 sm:px-3 text-right text-xs tabular-nums text-foreground">
                                         {batch.quantity_remaining}
                                         {batch.quantity_remaining < item.required_qty && (
                                           <span className="ml-1 text-orange-500 text-[10px]">{t('quotations.convert.low')}</span>
                                         )}
                                       </td>
-                                      <td className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
+                                      <td data-label={t('quotations.convert.take')} className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
                                         {isChecked ? (
-                                          <div className="flex items-center gap-1">
+                                          <div className="flex items-center gap-1 max-md:justify-end max-md:gap-2">
                                             <button
                                               type="button"
                                               onClick={() => setQty2(batch.id, qty - 1, batch.quantity_remaining)}
                                               disabled={qty <= 1}
-                                              className="w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                              aria-label={t('lineItems.decrease')}
+                                              title={t('lineItems.decrease')}
+                                              className="relative hit-44 w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                             >
                                               ‹
                                             </button>
@@ -2237,7 +2191,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                               type="button"
                                               onClick={() => setQty2(batch.id, qty + 1, batch.quantity_remaining)}
                                               disabled={qty >= batch.quantity_remaining}
-                                              className="w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                              aria-label={t('lineItems.increase')}
+                                              title={t('lineItems.increase')}
+                                              className="relative hit-44 w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                             >
                                               ›
                                             </button>
@@ -2246,7 +2202,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                           <span className="text-foreground-muted text-xs">—</span>
                                         )}
                                       </td>
-                                      <td className="hidden sm:table-cell px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground-muted">
+                                      <td data-label={t('quotations.convert.location')} className="hidden sm:table-cell px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground-muted">
                                         {batch.location || <span>—</span>}
                                       </td>
                                     </tr>
@@ -2288,7 +2244,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 </>
               )}
             </div>
-            <div className="-mx-5 -mb-5 mt-5 flex justify-between gap-3 border-t border-border-default px-5 py-3">
+            <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-between gap-3 border-t border-border-default px-5 py-3">
               <button
                 onClick={() => setConvertStep('payment')}
                 className="px-4 h-control text-sm font-medium text-foreground border border-border-default rounded-lg hover:bg-surface transition-colors"
@@ -2359,19 +2315,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 </p>
                 {convertHasStockIssue && (
                   <div className="mb-3 flex items-start gap-2 p-2.5 rounded-lg bg-orange-500/5 border border-orange-500/40">
-                    <svg
-                      className="w-4 h-4 text-orange-500 shrink-0 mt-0.5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z"
-                      />
-                    </svg>
+                    <AlertCircle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
                     <p className="text-xs text-orange-700 dark:text-orange-400">
                       {t('quotations.convert.insufficientNote')}
                     </p>
@@ -2421,7 +2365,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 </label>
               </div>
             </div>
-            <div className="-mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-border-default px-5 py-3">
+            <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-end gap-2 border-t border-border-default px-5 py-3">
               <button
                 onClick={() => setShowConvertModal(false)}
                 disabled={convertingInvoice}
