@@ -73,14 +73,14 @@ export function QuotesListSkeleton() {
 export function QuoteDetailSkeleton() {
   const t = useTranslations('business')
   return (
-    <Frame label={t('quote.loading')} className="py-6 pb-32">
-      <div className="flex items-center gap-2 text-sm text-foreground-secondary mb-5">
+    <Frame label={t('quote.loading')} className="py-4 sm:py-6 pb-32">
+      <div className="hidden lg:flex items-center gap-2 text-sm text-foreground-secondary mb-5">
         <span className="text-accent-500">{t('quote.myQuotes')}</span>
         <span>/</span>
         <Sk className="h-4 w-28" />
       </div>
 
-      <div className="bg-zinc-800 rounded-2xl p-5 text-white border border-zinc-700 mb-5">
+      <div className="bg-zinc-800 rounded-2xl p-4 sm:p-5 text-white border border-zinc-700 mb-5">
         <div className="flex flex-wrap items-center gap-2">
           <span aria-hidden className="sk block rounded bg-zinc-700 h-7 w-40" />
           <span aria-hidden className="sk block rounded-full bg-zinc-700 h-5 w-24" />
