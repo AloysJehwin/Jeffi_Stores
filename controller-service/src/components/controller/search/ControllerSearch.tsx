@@ -522,7 +522,7 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
                     mobileInput.current?.focus()
                   }}
                   aria-label={t('search.clearSearch')}
-                  className="absolute right-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70"
+                  className="absolute right-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70 hit-44"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                 </button>

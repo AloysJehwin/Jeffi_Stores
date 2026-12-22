@@ -77,7 +77,7 @@ export default function MessagingAddonPricingClient() {
               <span className="text-xs text-foreground-muted">{t('pricing.addon.perMonth')}</span>
             </div>
             {canWrite && lines.length > 1 && (
-              <button type="button" title={t('pricing.addon.remove')} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="control-md control-icon border border-border-default">
+              <button type="button" title={t('pricing.addon.remove')} aria-label={t('pricing.addon.remove')} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="control-md control-icon border border-border-default">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
