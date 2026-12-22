@@ -8,6 +8,7 @@ import { FormButton, FormField } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { useWidgetText } from '@/components/admin/widgets/stores'
 import type { DashboardAccess, DashboardDoc } from '@/lib/dashboards/types'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 
 // Share a dashboard with the whole team and/or named members, each to view or to edit.
 
@@ -16,6 +17,7 @@ type Member = { id: string; name: string }
 
 export function ShareDialog({ doc, onClose, onChange }: { doc: DashboardDoc; onClose: () => void; onChange: (doc: DashboardDoc) => void }) {
   const { t } = useWidgetText()
+  const canWrite = useCanWrite('dashboard')
   const url = `/api/admin/analytics/dashboards/${doc.id}`
   const [team, setTeam] = useState<DashboardAccess>(doc.teamAccess)
   const [shares, setShares] = useState<Share[] | null>(null)
@@ -62,7 +64,7 @@ export function ShareDialog({ doc, onClose, onChange }: { doc: DashboardDoc; onC
       title={t('shareTitle', { name: doc.name })}
       footer={
         <div className="flex w-full justify-end">
-          <FormButton type="button" pending={busy} disabled={!shares} onClick={save}>
+          <FormButton type="button" pending={busy} disabled={!shares || !canWrite} onClick={save}>
             {t('save')}
           </FormButton>
         </div>

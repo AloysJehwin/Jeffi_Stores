@@ -9,7 +9,8 @@ import { PageHeader } from '@/components/admin/kit/layout'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useConfirm } from '@/contexts/ConfirmContext'
-import { useCatalog, useWidgetText } from '@/components/admin/widgets/stores'
+import { useWidgetText } from '@/components/admin/widgets/stores'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { DashboardDoc } from '@/lib/dashboards/types'
 import { DashboardView } from './DashboardView'
 import { NewDashboardDialog, RenameDialog } from './DashboardDialogs'
@@ -26,7 +27,8 @@ export default function AnalyticsClient() {
   const confirm = useConfirm()
   const toast = useActionToast()
   const params = useSearchParams()
-  const { canShare } = useCatalog()
+  // Your own dashboards need only Dashboard access; sharing one needs dashboard:write.
+  const canShare = useCanWrite('dashboard')
   const [list, setList] = useState<DashboardDoc[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
