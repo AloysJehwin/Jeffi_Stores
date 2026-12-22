@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { ChevronLeft, Download } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
@@ -38,11 +39,9 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
           <Link
             href="/legal"
-            className="text-xs text-accent-500 hover:text-accent-600 font-semibold inline-flex items-center gap-1 mb-3"
+            className="relative hit-44 text-xs text-accent-500 hover:text-accent-600 font-semibold inline-flex items-center gap-1 mb-3"
           >
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
+            <ChevronLeft className="w-3 h-3" aria-hidden="true" />
             {t('back')}
           </Link>
           <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -56,15 +55,9 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
             <a
               href={`/api/legal/${policy.slug}/pdf?locale=${locale}`}
               download={policyPdfName(storeSlug, policy.slug)}
-              className="ui-btn shrink-0 inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-colors"
+              className="ui-btn shrink-0 inline-flex items-center justify-center gap-2 max-sm:w-full min-h-11 sm:min-h-0 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-colors"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
-                />
-              </svg>
+              <Download className="w-4 h-4" aria-hidden="true" />
               {t('downloadPdf')}
             </a>
           </div>
@@ -80,7 +73,7 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
                 .toLowerCase()
                 .replace(/[^a-z0-9]+/g, '-')
                 .replace(/^-|-$/g, '')}
-              className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6 scroll-mt-6 [overflow-wrap:anywhere]"
+              className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-6 scroll-mt-6 [overflow-wrap:anywhere]"
             >
               <h2 className="ui-heading text-base md:text-lg font-bold text-foreground mb-3">{section.heading}</h2>
               {Array.isArray(section.body) ? (
@@ -100,11 +93,11 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
 
           {policy.slug === 'account-deletion' && <AccountDeletionPanel />}
 
-          <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6 text-center">
+          <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-6 text-center">
             <p className="text-xs text-foreground-muted mb-3">{t('questions')}</p>
             <Link
               href="/support"
-              className="ui-btn inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors"
+              className="ui-btn inline-flex items-center gap-2 min-h-11 sm:min-h-0 bg-primary-500 hover:bg-primary-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
               {t('contactSupport')}
             </Link>

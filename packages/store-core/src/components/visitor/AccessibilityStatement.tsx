@@ -48,7 +48,7 @@ export default function AccessibilityStatement({
           ? t.rich('reportBody', {
               email,
               link: chunks => (
-                <a href={`mailto:${email}`} className="font-medium text-accent-600 underline underline-offset-2">
+                <a href={`mailto:${email}`} className="font-medium text-accent-600 underline underline-offset-2 break-words">
                   {chunks}
                 </a>
               ),

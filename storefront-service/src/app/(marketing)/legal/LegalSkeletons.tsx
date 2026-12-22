@@ -14,9 +14,9 @@ function DownloadIcon() {
 function ContactSupport({ text, className }: { text: string; className: string }) {
   const t = useTranslations('marketing.legal')
   return (
-    <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6 text-center">
+    <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-6 text-center">
       <p className={className}>{text}</p>
-      <span className="inline-flex items-center gap-2 bg-primary-500 text-white px-6 py-2.5 rounded-lg font-semibold text-sm">
+      <span className="inline-flex items-center gap-2 min-h-11 sm:min-h-0 bg-primary-500 text-white px-6 py-2.5 rounded-lg font-semibold text-sm">
         {t('contactSupport')}
       </span>
     </div>
@@ -43,7 +43,7 @@ export function LegalDocSkeleton() {
                 {t('lastUpdatedLabel')} <Sk className="inline-block h-3 w-20" />
               </p>
             </div>
-            <span className="shrink-0 inline-flex items-center gap-2 bg-primary-500 text-white px-4 py-2 rounded-lg font-semibold text-sm">
+            <span className="shrink-0 inline-flex items-center justify-center gap-2 max-sm:w-full min-h-11 sm:min-h-0 bg-primary-500 text-white px-4 py-2 rounded-lg font-semibold text-sm">
               <DownloadIcon />
               {t('downloadPdf')}
             </span>
@@ -53,7 +53,7 @@ export function LegalDocSkeleton() {
       <div className="container mx-auto px-4 py-8 md:py-12">
         <div className="max-w-6xl mx-auto space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6">
+            <div key={i} className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-6">
               <Sk className="h-5 md:h-6 w-48 mb-3" />
               <div className="space-y-2">
                 <Sk className="h-4 w-full" />

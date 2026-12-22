@@ -17,7 +17,7 @@ export default async function ReturnsView() {
   return (
     <div className="container mx-auto px-4 py-6 md:py-10">
       <div className="max-w-4xl mx-auto space-y-4">
-        <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6">
+        <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-6">
           <h2 className="ui-heading text-base md:text-lg font-bold text-foreground">{t('title')}</h2>
           <ol className="mt-4 grid gap-3 sm:grid-cols-3">
             {/* i18n-keys: marketing.returns.steps.* */}
@@ -30,14 +30,14 @@ export default async function ReturnsView() {
           </ol>
           <Link
             href="/account/orders"
-            className="ui-btn mt-5 inline-flex items-center justify-center bg-accent-500 hover:bg-accent-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors"
+            className="ui-btn mt-5 inline-flex items-center justify-center max-sm:w-full min-h-11 sm:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors"
           >
             {t('goToOrders')}
           </Link>
         </div>
 
         {policy?.sections.map((section, i) => (
-          <div key={i} className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6">
+          <div key={i} className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-6 [overflow-wrap:anywhere]">
             <h2 className="ui-heading text-base md:text-lg font-bold text-foreground mb-3">{section.heading}</h2>
             {Array.isArray(section.body) ? (
               <ul className="space-y-2">
@@ -60,7 +60,7 @@ export default async function ReturnsView() {
             <a
               href={`/api/legal/${policy.slug}/pdf?locale=${locale}`}
               download={policyPdfName(storeSlug, policy.slug)}
-              className="font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400"
+              className="relative hit-44 font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400"
             >
               {t('downloadPdf')}
             </a>
