@@ -342,7 +342,9 @@ function useFold(box: React.RefObject<HTMLElement | null>, more: React.RefObject
     const el = box.current
     if (!el) return
     const m = more.current
-    const items = (Array.from(el.children) as HTMLElement[]).filter(k => k !== m)
+    // A display:contents wrapper (a component's group of buttons) lends its children to the row.
+    const kids = (k: Element): HTMLElement[] => (getComputedStyle(k).display === 'contents' ? Array.from(k.children).flatMap(kids) : [k as HTMLElement])
+    const items = Array.from(el.children).filter(k => k !== m).flatMap(kids)
     items.forEach(i => i.removeAttribute(FOLDED))
     if (!window.matchMedia(PHONE).matches) return setOver(false)
     const shown = () => items.filter(i => !i.hasAttribute(FOLDED) && i.getClientRects().length > 0)
@@ -412,7 +414,7 @@ export function ActionCorner({ children, className, register }: { children?: Rea
     [register]
   )
   return (
-    <div ref={ref} className={`action-corner [&>[data-folded]]:hidden ${className}`}>
+    <div ref={ref} className={`action-corner [&_[data-folded]]:hidden ${className}`}>
       {children}
       {over && (
         <button

@@ -663,7 +663,8 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 }
 
 /* A hand-rolled admin table on a phone: instead of scrolling sideways each row stacks, and a cell with
-   data-label names itself. A cell without one (the row's heading, its actions) stays left-aligned. */
+   data-label names itself. A cell without one (the row's heading, its actions) stays left-aligned.
+   A cell hidden below a breakpoint (`hidden sm:table-cell`) shows here; `max-md:!hidden` keeps it hidden. */
 @media (max-width: 767.98px) {
   table.table-stack, .table-stack tbody, .table-stack tfoot, .table-stack tr { display: block; width: 100%; min-width: 0; }
   .table-stack thead { display: none; }
