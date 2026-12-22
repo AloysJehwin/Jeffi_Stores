@@ -44,7 +44,7 @@ export function WidgetEditor({ open, onClose, title, kind, widgets, builtins = [
   const [error, setError] = useState<string | null>(null)
 
   const builtinOf = (w: WidgetConfig) => (w.builtin ? builtins.find((b) => b.id === w.builtin) : undefined)
-  const nameOf = (w: WidgetConfig) => w.title || builtinOf(w)?.label || (w.series?.[0] ? text.measure(w.series[0].measure) : t('newWidget'))
+  const nameOf = (w: WidgetConfig) => w.title || builtinOf(w)?.label || (w.builtin ? t('pageItem') : w.series?.[0] ? text.measure(w.series[0].measure) : t('newWidget'))
   const hidden = builtins.filter((b) => !draft.some((w) => w.builtin === b.id))
   const move = (i: number, d: number) => setDraft((l) => {
     const n = [...l]

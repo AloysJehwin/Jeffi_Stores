@@ -5,6 +5,7 @@ import { DashCard, DeltaChip, Sparkline } from '@/components/admin/dashboard'
 import type { CrmOverviewData } from '@/lib/crm/overview'
 import { AdminLink, deltaPct, inr, num, pctOf, sum } from './ui'
 import { buyersOf, revenueOf } from './data'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Tile {
   key: string
@@ -92,11 +93,11 @@ export default function KpiBand({ data }: { data: CrmOverviewData }) {
     },
   ]
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <WidgetArea area="crm.kpis" className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {tiles.map(tile => (
         <KpiTile key={tile.key} tile={tile} />
       ))}
-    </div>
+    </WidgetArea>
   )
 }
 

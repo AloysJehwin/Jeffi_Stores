@@ -17,6 +17,7 @@ import OpsInsights from './OpsInsights'
 import ProductInsights from './ProductInsights'
 import GrowthInsights from './GrowthInsights'
 import { SectionLink } from './SectionLink'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 
 // Live counts (all-time open orders); the period-bound lists come from `DashboardPeriodCards`.
@@ -248,13 +249,13 @@ export default function AnalyticsDashboardClient({
 
       <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         <div className="space-y-3">
-          <div data-tour="dashboard.kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <WidgetArea area="dashboard.kpis" tour="dashboard.kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <KpiCard label={t('dashboard.kpi.orders')} value={numStr(k.orders)} pct={k.ordersPct} spark={data.spark.orders} vsLabel={vsLabel} href={ap('/admin/orders', host)} />
             <KpiCard label={t('dashboard.kpi.aov')} value={rs(k.aov)} pct={k.aovPct} spark={data.spark.aov} vsLabel={vsLabel} href={canFinancial ? ap('/admin/financial', host) : undefined} />
             <KpiCard label={t('dashboard.kpi.customers')} value={numStr(k.customers)} pct={k.customersPct} spark={data.spark.customers} vsLabel={vsLabel} href={ap('/admin/customers', host)} />
             <KpiCard label={t('dashboard.kpi.conversion')} value={pctStr(conversion.rate, 2)} pct={conversion.ratePct} spark={data.spark.conversion} vsLabel={vsLabel} href={canTraffic ? ap('/admin/traffic', host) : undefined} />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1">
+          </WidgetArea>
+          <WidgetArea area="dashboard.quiet.kpis" className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1">
             {canFinancial ? (
               <QuietStat
                 label={t('dashboard.quiet.grossMargin')}
@@ -267,7 +268,7 @@ export default function AnalyticsDashboardClient({
             )}
             <QuietStat label={t('dashboard.quiet.unitsSold')} value={numStr(Math.round(money.units))} sub={t('dashboard.quiet.prev', { value: numStr(Math.round(money.unitsPrev)) })} href={ap('/admin/products', host)} />
             <QuietStat label={t('dashboard.quiet.repeatRate')} value={pctStr(repeatRate, 0)} sub={t('dashboard.quiet.returning', { returning: numStr(data.customerSplit.returningCustomers), buyers: numStr(activeBuyers) })} href={ap('/admin/customers', host)} />
-          </div>
+          </WidgetArea>
         </div>
 
         <section data-tour="dashboard.revenue" className="space-y-3">

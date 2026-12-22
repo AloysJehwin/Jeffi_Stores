@@ -51,8 +51,8 @@ function itemsOf(children: ReactNode): Item[] {
     const id = raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40)
     const p = c.props
     const kpi = typeof p.label === 'string'
-    // A tile wrapped in a link: name it by the tile inside.
-    const inner = !kpi && isValidElement<Record<string, unknown>>(p.children) ? p.children.props : null
+    // A tile wrapped in a link, or given as an object (tile={{ label, value }}): name it by that.
+    const inner = kpi ? null : isValidElement<Record<string, unknown>>(p.children) ? p.children.props : Object.values(p).find((v): v is Record<string, unknown> => !!v && typeof v === 'object' && !isValidElement(v) && typeof (v as Record<string, unknown>).label === 'string')
     const label = kpi ? (p.label as string) : typeof p.title === 'string' ? (p.title as string) : typeof inner?.label === 'string' ? inner.label : ''
     out.push({ id, el: c, kpi, titled: typeof p.title === 'string', label })
   })
