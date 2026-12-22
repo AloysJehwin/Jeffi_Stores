@@ -45,6 +45,7 @@ body { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; 
 .copy { position: relative; flex: 0 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; }
 #stage[data-f="16x9"] .copy { flex: 0 0 44%; text-align: left; align-items: flex-start; }
 .visual { position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; }
+#stage[data-f="16x9"] .visual { align-self: stretch; }
 .scene.full .visual { position: absolute; inset: 0; }
 
 .hook-grp { position: relative; display: flex; flex-direction: column; align-items: inherit; will-change: auto; }

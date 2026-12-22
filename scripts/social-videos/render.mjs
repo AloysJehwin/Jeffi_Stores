@@ -131,7 +131,7 @@ async function main() {
   if (!videos.length) throw new Error('no videos matched')
   if (!args.smoke && !args.stills && !hasFfmpeg()) throw new Error('ffmpeg not found on PATH')
   if (!fs.existsSync(path.join(HERE, 'node_modules/gsap'))) throw new Error('run npm install in scripts/social-videos first')
-  const jobs = videos.flatMap(v => (args.formats ? args.formats.split(',') : v.formats).filter(f => v.formats.includes(f) || args.formats).map(fmt => ({ v, fmt })))
+  const jobs = videos.flatMap(v => (args.formats ? args.formats.split(',') : v.formats).filter(f => v.formats.includes(f)).map(fmt => ({ v, fmt })))
   console.log(`${videos.length} videos, ${jobs.length} renders, ${args.jobs} at a time${args.smoke ? ' (smoke)' : ''}`)
 
   const { server, port } = await serve(HERE)
