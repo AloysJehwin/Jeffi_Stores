@@ -28,16 +28,15 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     description: 'Share Analytics dashboards with the team or named members',
     routes: ['/admin/analytics'],
     group: 'Dashboard',
-    everyPlan: true,
   },
   {
     key: 'page_defaults:write',
     label: 'Page layouts (Write)',
     description: 'Publish a customised set of KPIs and charts as the default every team member sees on a page',
-    routes: [],
+    // The editor sits on every page's KPI and chart rows; dashboard:read matches these paths first.
+    routes: ['/admin/dashboard'],
     group: 'Dashboard',
     minRole: 'super_admin',
-    everyPlan: true,
   },
 
   {
