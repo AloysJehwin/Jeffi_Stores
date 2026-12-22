@@ -7,7 +7,7 @@ import https from 'node:https'
 import net from 'node:net'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, touchPreview, previews } from './box-lib.mjs'
+import { ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, touchPreview, previews } from './box-lib.mjs'
 
 // ── the local edge: https for the test store's hosts on the box, as live's edge would, cert header included ─────────
 export function edgeTls() {
@@ -135,7 +135,8 @@ export const mfaFile = `${SECRET}/mfa.json`
 export const mfaGet = key => readJson(mfaFile, {})[key]
 export const mfaSet = (key, secret) => writeJson(mfaFile, { ...readJson(mfaFile, {}), [key]: secret }, 0o600)
 
-export const runnerOwned = email => /@example\.com$/i.test(email)
+// The only account the runner may give a second factor: never admin@jeffistores.in, nor anyone's real account.
+export const runnerOwned = email => email.toLowerCase() === RUNNER
 
 /** The store admin's own form: email code from the box's mailbox, then a second factor: the TOTP this runner enrolled,
  *  else a code by email, else a new TOTP (its secret kept on the box). A passkey prompt is passed by "Try another way". */
@@ -156,7 +157,7 @@ export async function adminSignIn(page, base, email) {
     if (!/\/login/.test(new URL(page.url()).pathname)) return
     const text = await page.locator('body').innerText().catch(() => '')
     const enrol = page.locator('#enroll_code')
-    if (!runnerOwned(email) && (await visible(enrol) || /choose how to secure your account/i.test(text))) throw new Error(`${email} has no second factor yet; the runner enrols one only on its own accounts (@example.com)`)
+    if (!runnerOwned(email) && (await visible(enrol) || /choose how to secure your account/i.test(text))) throw new Error(`${email} has no second factor yet; the runner enrols one only on its own account (${RUNNER})`)
     if (await visible(enrol)) {
       const secret = (await page.locator('p:has-text("Enter this secret manually") span.font-mono').first().textContent()).trim()
       mfaSet(key, secret)
@@ -213,7 +214,7 @@ export async function controllerSignIn(page, base, email) {
     const text = (await page.locator('main, body').first().innerText().catch(() => '')).toLowerCase()
     const secretEl = page.locator('.font-mono').filter({ hasText: /^[A-Z2-7 ]{16,}$/ }).first()
     const setUp = page.getByRole('button', { name: /set up.*(authenticator|app|totp)/i })
-    if (!runnerOwned(email) && (await secretEl.isVisible().catch(() => false) || await setUp.isVisible().catch(() => false))) throw new Error(`${email} has no controller second factor yet; the runner enrols one only on its own accounts (@example.com)`)
+    if (!runnerOwned(email) && (await secretEl.isVisible().catch(() => false) || await setUp.isVisible().catch(() => false))) throw new Error(`${email} has no controller second factor yet; the runner enrols one only on its own account (${RUNNER})`)
     if (await secretEl.isVisible().catch(() => false)) {
       const secret = (await secretEl.textContent()).replace(/\s/g, '')
       mfaSet(key, secret)
@@ -245,8 +246,24 @@ export async function controllerSignIn(page, base, email) {
   throw new Error('controller sign-in did not finish')
 }
 
-export const SIGN_IN = { admin: adminSignIn, controller: controllerSignIn }
-export const LOGIN_PATH = { admin: /^\/login/, controller: /^\/(login|controller-login)/ }
+// Business: the sign-in page's own calls, an email code from the box's mailbox; only an approved business gets in.
+export async function businessSignIn(page, base, email) {
+  await page.goto(`${base}/signin`, { waitUntil: 'load', timeout: 240000 })
+  const post = (url, body) => page.evaluate(async ([url, body]) => {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) })
+    return { status: r.status, body: await r.json().catch(() => ({})) }
+  }, [url, body])
+  const since = Date.now()
+  const sent = await post('/api/auth/send-otp', { email, channel: 'email', isSignup: false, userType: 'business' })
+  if (sent.status !== 200) throw new Error(`no code sent to ${email} (${sent.status}): ${sent.body.userNotFound ? 'no business account' : sent.body.error || ''}`)
+  const otp = await mailCode(email, since)
+  const in_ = await post('/api/business/login', { email, otp, policiesAccepted: sent.body.requiresPolicyAcceptance ? true : undefined })
+  if (in_.status !== 200) throw new Error(`business sign-in refused (${in_.status}): ${in_.body.error || ''}`)
+  if (in_.body.approvalStatus && in_.body.approvalStatus !== 'approved') throw new Error(`${email}'s business account is ${in_.body.approvalStatus}`)
+}
+
+export const SIGN_IN = { admin: adminSignIn, controller: controllerSignIn, business: businessSignIn }
+export const LOGIN_PATH = { admin: /^\/login/, controller: /^\/(login|controller-login)/, business: /^\/(business\/)?signin/ }
 
 export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
@@ -260,7 +277,7 @@ export async function cmdShots(a) {
   if (!o.paths) die('--paths /a,/b is needed')
   const widths = o.widths.split(',').map(Number)
   const paths = o.paths.split(',').map(p => (p.startsWith('/') ? p : `/${p}`))
-  const email = o.as || (app === 'controller' ? 'admin@jeffistores.in' : OWNER)
+  const email = (o.as || RUNNER).toLowerCase()
   let base = `https://${HOSTS[app]}.${ROOT_DOMAIN}`
   const routes = {}
   if (o.base?.startsWith('preview:')) {

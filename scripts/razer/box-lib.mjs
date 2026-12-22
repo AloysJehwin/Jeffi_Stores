@@ -21,6 +21,7 @@ export const HOSTS = { storefront: SLUG, admin: `admin-${SLUG}`, business: `${SL
 export const CERT_HOSTS = new Set([HOSTS.admin, HOSTS.controller].map(h => `${h}.${ROOT_DOMAIN}`))
 export const MAILPIT = 'http://127.0.0.1:13025'
 export const OWNER = 'owner@example.com'
+export const RUNNER = 'runner@example.com' // the runner's own made-up member (deploy/test-store/settings.ts TEAM)
 export const PLAYWRIGHT = '1.65.1'
 export const PREVIEW_IDLE_MIN = 30
 export const PREVIEW_MAX = 4
