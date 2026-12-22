@@ -24,7 +24,7 @@ const USAGE = `usage: node scripts/razer/run.mjs <command> …   (box: ${HOST}, 
                  [--integration [apps]] [--rtl [apps]] [--db [apps]] [--conventions] [--i18n] [--ratchets] [--ci]
                  [--verbose]                      CI's commands; prints a summary and the tail of what failed
   shots --app storefront|admin|business|controller --paths /a,/b [--widths 375,360,412,768]
-        [--base <url>|preview:<branch>] [--as <email>] [--guest] [--fresh-login] [--no-full] [--wait <ms>] --out <laptop dir>
+        [--base <url>|preview:<branch>] [--as <email>] [--guest] [--fresh-login] [--deployed-api] [--no-full] [--wait <ms>] --out <laptop dir>
   preview <branch> --app storefront|admin|business|controller [--restart|--stop]   |   preview --list
   status                                          copies, slots, previews, disk and memory on the box
   log <box log path> [--tail N] [--grep <regex>]  a check's full log

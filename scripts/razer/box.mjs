@@ -8,8 +8,9 @@ import https from 'node:https'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews } from './box-lib.mjs'
+import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive } from './box-lib.mjs'
 import { cmdRun, cmdCheck } from './box-check.mjs'
+import { bgLines, superviseBackground } from './box-bg.mjs'
 import { cmdShots } from './box-shots.mjs'
 
 // The test store's env for that service, read on the box (root-only), passed to docker by path, never printed.
@@ -150,12 +151,13 @@ function cmdStatus() {
   reapPreviews()
   const df = p => sh('df', ['-h', '--output=avail,pcent', p]).stdout.trim().split('\n')[1]?.trim()
   log(`box: ${memAvailableGb().toFixed(1)} GB free memory, load ${os.loadavg().map(x => x.toFixed(1)).join(' ')}; / ${df('/')}, /data ${df('/data')}`)
-  log(`runner: ${usedGb().toFixed(1)} of its ${BUDGET_GB} GB (previews ${usedGb(PREVIEW_SLICE).toFixed(1)} of ${PREVIEW_TOTAL}); heavy jobs ${slotsBusy('job')}/${KINDS.job.n}, shots ${slotsBusy('shots')}/${KINDS.shots.n}`)
+  log(`runner: ${usedGb().toFixed(1)} of its ${BUDGET_GB} GB (previews ${usedGb(PREVIEW_SLICE).toFixed(1)} of ${PREVIEW_TOTAL}); heavy jobs ${slotsBusy('job')}/${KINDS.job.n}, shots ${slotsBusy('shots')}/${KINDS.shots.n}, background ${usedGb(BG_SLICE).toFixed(1)} of ${BG.mem}`)
   for (const f of fs.readdirSync(`${ROOT}/state`).filter(f => f.endsWith('.json'))) {
     const s = readJson(`${ROOT}/state/${f}`, {})
     log(`copy  ${String(s.branch ?? f.slice(0, -5)).padEnd(44)} ${s.sha ? `${s.sha.slice(0, 12)}  synced ${s.syncedAt?.slice(0, 16).replace('T', ' ')}` : 'first sync running'}`)
   }
   for (const pv of previews()) log(`preview ${pv.branch} ${pv.app} :${pv.port} ${previewAlive(pv) ? 'running' : 'stopped'}, idle ${Math.round(pv.idleMin)} min`)
+  for (const l of bgLines()) log(l)
   for (const c of [PG.name, REDIS.name]) log(`${c}: ${docker(['inspect', '-f', '{{.State.Status}}', c]).stdout?.trim() || 'not created'}`)
   return 0
 }
@@ -166,7 +168,14 @@ async function cmdClean(a) {
   try {
     for (const app of Object.keys(PREVIEW_SERVICE)) { const pv = readJson(previewFile(branch, app)); if (pv) stopPreview({ ...pv, file: previewFile(branch, app) }) }
     const m = await lockOrSay('mirror', {}, '… waiting for the mirror')
-    try { sh('git', ['-C', MIRROR, 'worktree', 'remove', '--force', wtOf(branch)]); sh('git', ['-C', MIRROR, 'worktree', 'prune']) } finally { m() }
+    // The background copy goes too, unless a background job of the branch still runs in it.
+    const bgCopy = !bgJobs().some(j => j.branch === branch && bgLive(j))
+    try {
+      sh('git', ['-C', MIRROR, 'worktree', 'remove', '--force', wtOf(branch)])
+      if (bgCopy) sh('git', ['-C', MIRROR, 'worktree', 'remove', '--force', `${wtOf(branch)}@bg`])
+      sh('git', ['-C', MIRROR, 'worktree', 'prune'])
+    } finally { m() }
+    if (bgCopy) { fs.rmSync(`${wtOf(branch)}@bg`, { recursive: true, force: true }); fs.rmSync(`${ROOT}/state/${slugOf(branch)}@bg.json`, { force: true }) }
     fs.rmSync(wtOf(branch), { recursive: true, force: true })
     fs.rmSync(stateFile(branch), { force: true })
     fs.rmSync(`${ROOT}/logs/${slugOf(branch)}`, { recursive: true, force: true })
@@ -196,7 +205,7 @@ if (!inBudget() && canSudo()) {
   const r = spawnSync(scopeArgs(CMD_SLICE)[0], [...scopeArgs(CMD_SLICE).slice(1), process.execPath, ...process.argv.slice(1)], { stdio: 'inherit' })
   process.exit(r.status ?? 130)
 }
-if (cmd !== '_reaper') { watchLaptop(); setInterval(() => guardMemory().catch(() => {}), 10000).unref() }
+if (!cmd.startsWith('_')) { watchLaptop(); setInterval(() => guardMemory().catch(() => {}), 10000).unref() }
 // Our jobs go first if the box runs out of memory, never the founder's.
 try { fs.writeFileSync('/proc/self/oom_score_adj', '1000') } catch {}
 const commands = {
@@ -209,6 +218,7 @@ const commands = {
   clean: cmdClean,
   log: cmdLog,
   _reaper: reaper,
+  _bg: superviseBackground,
 }
 if (!commands[cmd]) die(`unknown command ${cmd}`)
 Promise.resolve().then(() => commands[cmd](rest)).then(code => process.exit(code ?? 0), e => { log(String(e?.stack || e)); process.exit(1) })

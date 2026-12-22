@@ -22,6 +22,9 @@ export const MAILPIT = 'http://127.0.0.1:13025'
 export const OWNER = 'owner@example.com'
 export const RUNNER = 'runner@example.com' // the runner's own made-up member (deploy/test-store/settings.ts TEAM)
 export const PLAYWRIGHT = '1.65.1'
+export const GRAPHIFY = { version: '0.8.41', dir: `${TOOLS}/graphify` } // PyPI graphifyy, as on the laptop
+// Runner commands find the pinned graphify first (scripts/graphify.mjs runs `graphify` and reads its Python).
+process.env.PATH = `${GRAPHIFY.dir}/bin:${process.env.PATH}`
 export const PREVIEW_IDLE_MIN = 30
 // One memory budget for everything the runner starts. The founder's jobs, k3s and the test store hold about 15 GB of
 // the box's 31. On 22 Dec previews, a video batch and shots took the rest: the box thrashed swap and stopped answering
@@ -36,6 +39,10 @@ export const PREVIEW_TOTAL_GB = 8 // all previews together; a new one starts wit
 export const PREVIEW_TOTAL = `${PREVIEW_TOTAL_GB}G`
 export const PREVIEW_MEM = '8g' // each; next dev (Turbopack) took 4.7 GB for the storefront's home, 8 for the admin
 export const PREVIEW_MAX = 2
+// run --background (box-bg.mjs): one long job at a time (a video render), its own cap, a low CPU weight, no heavy slot.
+// It gives way first: to the memory guard, and to work waiting for room. It starts again once there is room.
+export const BG_SLICE = 'jeffi-runs-bg.slice'
+export const BG = { gb: Number(process.env.JEFFI_BG_GB) || 4, mem: '4G', cpuWeight: 10, restartMin: Number(process.env.JEFFI_BG_RESTART_MIN) || 5 } // the variables: tests only
 // What queues for what: n at once, each starting only with gb left in the budget (and gb + GUARD_MIN_GB free on the box).
 export const KINDS = { job: { n: 1, gb: 4, lock: 'slot' }, shots: { n: 2, gb: 2, lock: 'shots' }, preview: { n: PREVIEW_MAX, gb: 4 } }
 export const GUARD_MIN_GB = Number(process.env.JEFFI_GUARD_MIN_GB) || 3 // under this, the memory guard gives memory back (the variable: tests only)
@@ -80,7 +87,7 @@ export function checkBranch(b) {
 }
 
 export function layout() {
-  for (const d of ['locks', 'logs', 'w', 'tmp', 'npm-cache', 'cache', 'state', 'shots', 'previews']) fs.mkdirSync(`${ROOT}/${d}`, { recursive: true })
+  for (const d of ['locks', 'logs', 'w', 'tmp', 'npm-cache', 'cache', 'state', 'shots', 'previews', 'bg']) fs.mkdirSync(`${ROOT}/${d}`, { recursive: true })
   fs.mkdirSync(SECRET, { recursive: true, mode: 0o700 })
   fs.chmodSync(SECRET, 0o700)
 }
@@ -130,12 +137,26 @@ export const canSudo = () => (sudoOk ??= sh('sudo', ['-n', 'true']).status === 0
 export const scopeArgs = (slice, mem) => ['sudo', '-n', '-E', 'systemd-run', '--scope', '-q', `--slice=${slice}`, `--uid=${process.getuid()}`, `--gid=${process.getgid()}`,
   ...(mem ? ['-p', `MemoryMax=${mem}`] : []), '-p', 'MemorySwapMax=0', '--', 'env', `PATH=${process.env.PATH}`]
 
-// Why new work of gb must wait, or null when the budget and the box have room for it.
-export function noRoom(gb) {
+// Why new work of gb must wait, or null when the budget and the box have room for it. A background job in the way is
+// asked to make room.
+export function noRoom(gb, { yieldBg = true } = {}) {
   const left = BUDGET_GB - usedGb(), free = memAvailableGb()
-  if (left < gb) return `the runner's ${BUDGET_GB} GB budget has ${Math.max(left, 0).toFixed(1)} GB left, this starts with ${gb}`
-  if (free < gb + GUARD_MIN_GB) return `the box has ${free.toFixed(1)} GB free`
-  return null
+  const why = left < gb ? `the runner's ${BUDGET_GB} GB budget has ${Math.max(left, 0).toFixed(1)} GB left, this starts with ${gb}`
+    : free < gb + GUARD_MIN_GB ? `the box has ${free.toFixed(1)} GB free` : null
+  if (why && yieldBg && yieldBackground(`other work was waiting for room (${why})`)) return `${why}; the background job is making room`
+  return why
+}
+
+export const bgFile = id => `${ROOT}/bg/${id}.json`
+export const bgJobs = () => { try { return fs.readdirSync(`${ROOT}/bg`).filter(f => f.endsWith('.json')).map(f => readJson(`${ROOT}/bg/${f}`)).filter(Boolean) } catch { return [] } }
+export const pidAlive = pid => { try { return !!pid && process.kill(pid, 0) } catch { return false } }
+export const bgLive = j => ['queued', 'waiting', 'running', 'stopped'].includes(j.state) && pidAlive(j.pid)
+// Asks the running background job to stop and start again later; false when none holds memory worth giving back.
+export function yieldBackground(why) {
+  const j = bgJobs().find(j => j.state === 'running' && pidAlive(j.pid))
+  if (!j || j.pid === process.pid || usedGb(BG_SLICE) < 0.5) return false
+  if (!j.stopWhy) writeJson(bgFile(j.id), { ...j, stopWhy: why })
+  try { process.kill(j.pid, 'SIGUSR2'); return true } catch { return false }
 }
 // Waits while check() gives a reason, saying so now and every 2 minutes: the work is queued, never refused.
 export async function waitFor(check) {
@@ -205,6 +226,23 @@ export function exec(script, { cwd, env = {}, logFile, quiet = false, nice = tru
   return new Promise(resolve => child.on('close', code => { children.delete(child); out?.end(); resolve(code ?? 1) }))
 }
 
+// graphify for `npm run graphify…`: a venv under /data, made on first use.
+export async function ensureGraphify() {
+  const stamp = `${GRAPHIFY.dir}/.version`
+  if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === GRAPHIFY.version) return
+  const release = await lockOrSay('tools-graphify', { wait: 900 }, '… waiting: graphify is being installed')
+  try {
+    if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === GRAPHIFY.version) return
+    log(`… installing graphify ${GRAPHIFY.version} in ${GRAPHIFY.dir}`)
+    const python = sh('python3.12', ['--version']).status === 0 ? 'python3.12' : 'python3'
+    const env = { ...process.env, ...JOB_ENV }
+    fs.rmSync(GRAPHIFY.dir, { recursive: true, force: true })
+    ok(python, ['-m', 'venv', GRAPHIFY.dir], { env })
+    ok(`${GRAPHIFY.dir}/bin/pip`, ['install', '--quiet', '--disable-pip-version-check', `graphifyy==${GRAPHIFY.version}`], { env })
+    fs.writeFileSync(stamp, GRAPHIFY.version)
+  } finally { release() }
+}
+
 // ── sync: bare mirror + one worktree per branch, reset to origin/<branch> ─────────────────────────────────────────
 export function ensureMirror() {
   if (fs.existsSync(`${MIRROR}/HEAD`)) return
@@ -239,10 +277,13 @@ export async function npmCi(dir, label, { quiet } = {}) {
 }
 
 /** Brings the branch's copy to origin/<branch>; npm ci only when its package-lock.json changed. */
-export async function sync(branch, { quiet = false } = {}) {
+// copy 'bg': the background lane's own copy of the branch, so the branch's checks and syncs go on during a long job.
+export async function sync(branch, { quiet = false, copy = '' } = {}) {
   layout()
-  const wt = wtOf(branch)
-  const release = await lockOrSay(`w-${slugOf(branch)}`, { wait: 3600 }, `… waiting: a job is running in ${branch}'s copy`)
+  const at = copy ? `@${copy}` : ''
+  const wt = `${wtOf(branch)}${at}`
+  const sf = `${ROOT}/state/${slugOf(branch)}${at}.json`
+  const release = await lockOrSay(`w-${slugOf(branch)}${at}`, { wait: 3600 }, `… waiting: a job is running in ${branch}'s copy`)
   try {
     const sha = await fetchBranch(branch)
     if (!fs.existsSync(`${wt}/.git`)) {
@@ -256,20 +297,20 @@ export async function sync(branch, { quiet = false } = {}) {
       git(['-C', wt, 'reset', '-q', '--hard', sha])
       git(['-C', wt, 'clean', '-fdq'])
     }
-    const st = readJson(stateFile(branch), {})
+    const st = readJson(sf, {})
     const lockHash = hashFile(`${wt}/package-lock.json`)
     let ci = 'up to date'
     if (st.lockHash !== lockHash || !fs.existsSync(`${wt}/node_modules/.package-lock.json`)) {
-      writeJson(stateFile(branch), { ...st, branch, lockHash: null })
+      writeJson(sf, { ...st, branch, copy, lockHash: null })
       // npm ci empties node_modules under a running next dev: stop the branch's previews first.
-      for (const f of fs.readdirSync(`${ROOT}/previews`).filter(f => f.startsWith(`${slugOf(branch)}-`) && f.endsWith('.json'))) {
+      for (const f of copy ? [] : fs.readdirSync(`${ROOT}/previews`).filter(f => f.startsWith(`${slugOf(branch)}-`) && f.endsWith('.json'))) {
         const pv = readJson(`${ROOT}/previews/${f}`)
         if (pv?.branch === branch) stopPreview({ ...pv, file: `${ROOT}/previews/${f}` }, 'its packages changed; start it again')
       }
       ci = `ran in ${mins(await npmCi(wt, '', { quiet }))}`
     }
-    writeJson(stateFile(branch), { ...st, branch, sha, lockHash, syncedAt: new Date().toISOString() })
-    log(`synced ${branch} @ ${sha.slice(0, 12)} → ${wt} (npm ci ${ci})`)
+    writeJson(sf, { ...st, branch, copy, sha, lockHash, syncedAt: new Date().toISOString() })
+    log(`synced ${branch}${at} @ ${sha.slice(0, 12)} → ${wt} (npm ci ${ci})`)
     return { wt, sha }
   } finally { release() }
 }
@@ -305,8 +346,8 @@ export function stopPreview(pv, why, { tomb = false } = {}) {
 }
 
 // The memory guard, run every 10 s by each runner process and the reaper. Before the box runs out of memory, or the
-// kernel stops something at the budget's cap, it gives memory back: the newest preview first, else the newest heavy
-// job, each told why. One action per 30 s across processes.
+// kernel stops something at the budget's cap, it gives memory back: the background job first, then the newest preview,
+// else the newest heavy job, each told why. One action per 30 s across processes.
 const memFull10 = () => { try { return Number(/full avg10=([\d.]+)/.exec(fs.readFileSync('/proc/pressure/memory', 'utf8'))?.[1] ?? 0) } catch { return 0 } }
 export async function guardMemory() {
   const free = memAvailableGb(), used = usedGb()
@@ -319,6 +360,7 @@ export async function guardMemory() {
     if (fs.existsSync(at) && Date.now() - fs.statSync(at).mtimeMs < 30000) return
     fs.writeFileSync(at, '')
     const why = short ? `the box had ${free.toFixed(1)} GB free` : `the runner held ${used.toFixed(1)} of its ${BUDGET_GB} GB`
+    if (yieldBackground(`the memory guard: ${why}`)) return log(`memory guard: ${why}; stopping the background job`)
     const pv = previews().filter(previewAlive).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0]
     if (pv) return stopPreview(pv, why, { tomb: true })
     const held = fs.readdirSync(`${ROOT}/locks`).filter(f => /^slot-\d+\.json$/.test(f)).map(f => readJson(`${ROOT}/locks/${f}`, {}))

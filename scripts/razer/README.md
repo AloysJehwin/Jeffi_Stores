@@ -23,6 +23,7 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 |---|---|
 | `sync <branch>` | Fetches the branch (and `main`, `feat/feature-release`) into the box's mirror and resets the branch's copy to `origin/<branch>`. `npm ci` only when `package-lock.json` changed. |
 | `run <branch> [--no-sync] [--db] [--redis] [--light] -- <command…>` | Syncs, then runs the command in the copy, as ssh would (`bash -c` of the words). `--db`: a fresh `jeffi_test` in `DATABASE_URL`; `--redis`: an empty Redis in `REDIS_URL`; `--light`: no heavy slot. |
+| `run <branch> --background -- <command…>`, `run <branch> --background --stop` | A long job (a video render) in the background lane: detached from the laptop, so the command returns at once. See Limits. |
 | `check <branch> <steps…> [--verbose]` | CI's own commands (`.github/workflows/ci.yml`). Prints a PASS/FAIL summary and the last 120 lines of each failure; `--verbose` streams everything. |
 | `shots --app <app> --paths /a,/b --out <dir>` | Phone screenshots on the box, copied back to `<dir>` with `shots.json`. |
 | `preview <branch> --app <app>` | The branch's own app (`next dev`) on the test store's data; `shots --base preview:<branch>` points at it. `--restart`, `--stop`, `--webpack`; `preview --list`. |
@@ -70,18 +71,28 @@ that navigate on click without a link don't show up there.
   | Heavy jobs (tests, tsc, lint) | 1 | 8 GB each (`jeffi-runs-jobs.slice`) |
   | Shots runs | 2 | none of their own |
   | Previews (started one at a time) | 2 | 8 GB together (`jeffi-runs-previews.slice`); a new one also waits for 3 GB of it |
+  | Background job | 1 (others queue) | 4 GB (`jeffi-runs-bg.slice`), `CPUWeight=10`, `nice 19`, idle I/O |
 
   Heavy jobs run `nice`d with `NODE_OPTIONS=--max-old-space-size=6144` and `VITEST_MAX_WORKERS=4`.
 - **The memory guard.** A box short of memory thrashes swap and stops answering long before the kernel kills anything
   (22 Dec: 20 minutes unreachable). Every runner process, and the reaper while previews run, checks every 10 s. If the
   box has under 3 GB free (or is under heavy memory pressure with under 6 GB), or the runner holds over 11 of its
-  12 GB, the guard stops the newest preview, or if none the newest heavy job. It acts at most once every 30 s. The job's
-  command says why, and `shots` on a stopped preview says when and why. Start it again and it queues.
+  12 GB, the guard stops the background job first (when it holds memory), then the newest preview, else the newest
+  heavy job. It acts at most once every 30 s. The job's command says why, and `shots` on a stopped preview says when
+  and why. Start it again and it queues.
+- **The background lane** (`run <branch> --background -- …`) is for hours-long work that can restart, such as
+  `run-batch.sh --all --skip-existing`. It never takes the heavy slot. A supervisor runs it as its own systemd service,
+  so it outlives the laptop's ssh, in its own copy of the branch (`w/<branch>@bg`, synced once when it first starts), so
+  the branch's own checks and syncs carry on. It starts when 4 GB of the budget is free. It gives way to the memory
+  guard and to any heavy job, preview or shots run waiting for room: it is stopped, its log says why, and after 5
+  minutes it waits for room and runs the command again from the start. It ends on exit 0 (done) or another failure
+  (not restarted). `status` lists it; its log is `logs/bg-<branch>-<id>.log` (`log <path> --tail 40`);
+  `run <branch> --background --stop` cancels it. One runs at a time; later ones queue behind it.
 - Everything the runner starts has `oom_score_adj` 1000.
 - A branch's copy is synced only when no job runs in it, and the other way round.
 - The real-DB tests insist on a database named `jeffi_test`, so `--db` runs take turns. Each run gets it fresh from a
   template of the branch's schema (`scripts/db-files.mjs` order, then `seed-test-db.sql`), built once per schema.
-- Stopping the laptop's command (Ctrl-C, a tool timeout) stops the job on the box.
+- Stopping the laptop's command (Ctrl-C, a tool timeout) stops the job on the box, except a background job.
 - **Previews.** Stop yours when done (`--stop`). One with no screenshots for 30 minutes stops by itself, and a `sync`
   that has to run `npm ci` stops the branch's previews first.
 - Everything is under `/data/jeffi-runs`: never the box's root disk, which is near kubelet's image-cleanup line.
@@ -115,9 +126,19 @@ real app. `NODE_ENV` is development and in-process cron is off. It never takes t
 the store's own traffic keeps going to the release.
 
 Under Turbopack, the admin's API routes fail with "resolveSession is not a function" (and `requireAdminScope`), even
-from a fresh `.next` (22 Dec); the deployed store's build is fine. `--webpack` serves them, with a 6 GB heap, but an
-admin page under webpack is about 22,000 modules: the first page fits the 8 GB cap and the second goes over it. So for
-those pages, start the admin with `--restart --webpack` before each one.
+from a fresh `.next` (22 Dec), so its lists show "Failed to load"; its pages render, and the deployed store's build is
+fine. Two ways round it:
+
+- `shots --deployed-api` keeps the preview's pages and sends the app's `/api/` calls to the deployed store (same host,
+  same database). Right for layout work; an API the branch changes still comes from the deployed version. A business
+  preview always does this: the business app's own API is only `/api/health` and `/api/ready`.
+- `preview --webpack` serves the branch's own API routes, with a 6 GB heap, but an admin page under webpack is about
+  22,000 modules: one page fits the 8 GB cap, the second goes over it. Start it with `--restart --webpack` before each
+  page, and give its first visit `--wait 30000` for the API routes to compile.
+
+Shots of a preview sign in on the deployed store and then use that session on the preview: a preview's own login can
+hang (Turbopack's auth routes) or run webpack out of memory. The controller signs in on its preview, since its deployed
+login wants a certificate.
 
 `shots --base preview:<branch>` sends that app's host to the preview; the first visit to each page compiles it (10 to 30
 seconds). Running `preview` again on a branch that has one syncs the copy, and `next dev` picks the change up; `--restart`
@@ -129,11 +150,12 @@ reported by `shots`, `status` and `preview --list`, with the reason.
 ```
 /data/jeffi-runs/
   mirror.git        bare mirror of github.com/AloysJehwin/Jeffi_Stores (https, public)
-  w/<branch>        one worktree per branch, detached at origin/<branch>
+  w/<branch>        one worktree per branch, detached at origin/<branch>; w/<branch>@bg is the background lane's
   state/ logs/      per-branch sync state; each check step's log
   npm-cache/ tmp/   shared npm cache; TMPDIR
   pg/               jeffi-runs-pg (pgvector pg16, 127.0.0.1:15432) data; jeffi-runs-redis is 127.0.0.1:16379
-  tools/            playwright-core
+  tools/            playwright-core; graphify/ (a venv with graphifyy, made on the first graphify command)
+  bg/               background jobs' state
   shots/            a run's screenshots until the laptop takes them
   previews/         running previews and their idle clocks
   secret/           (700) the local edge's key, the certificate's public part, TOTP secrets, signed-in sessions

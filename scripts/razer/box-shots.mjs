@@ -46,9 +46,10 @@ export function ownerCertHeaders(refresh = false) {
 }
 
 /** https://<test store host> → the box's edge (or a preview's port), with the forwarded headers live's edge adds. */
-export async function startEdge({ routes = {}, onUse } = {}) {
+export async function startEdge({ routes = {}, onUse, deployedApi = false } = {}) {
   const certHeaders = ownerCertHeaders()
-  const target = host => routes[host] ?? EDGE
+  // --deployed-api: a preview serves its pages, the deployed store its /api/ (same host, same database).
+  const target = (host, url = '') => (deployedApi && url.startsWith('/api/') ? EDGE : routes[host] ?? EDGE)
   const fwd = (req, host) => {
     const h = { ...req.headers }
     for (const k of Object.keys(h)) if (k.startsWith('x-forwarded-') || k === 'x-real-ip') delete h[k]
@@ -59,7 +60,7 @@ export async function startEdge({ routes = {}, onUse } = {}) {
   const server = https.createServer(edgeTls(), (req, res) => {
     const host = (req.headers.host || '').split(':')[0]
     onUse?.(host)
-    const up = http.request({ host: '127.0.0.1', port: target(host), method: req.method, path: req.url, headers: fwd(req, host) }, r => {
+    const up = http.request({ host: '127.0.0.1', port: target(host, req.url), method: req.method, path: req.url, headers: fwd(req, host) }, r => {
       const headers = { ...r.headers }
       for (const k of ['connection', 'keep-alive', 'transfer-encoding']) delete headers[k]
       res.writeHead(r.statusCode, headers)
@@ -292,7 +293,7 @@ export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
   for (let i = 0; i < a.length; i++) {
     const k = a[i].replace(/^--/, '')
-    if (['full', 'no-full', 'fresh-login', 'guest'].includes(k)) o[k] = true
+    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api'].includes(k)) o[k] = true
     else o[k] = a[++i]
   }
   const app = o.app
@@ -315,7 +316,11 @@ export async function cmdShots(a) {
   const dir = `${ROOT}/shots/${o.dest.replace(/[^A-Za-z0-9._-]/g, '')}`
   fs.mkdirSync(dir, { recursive: true })
   const freeSlot = await slot(`${app} ${o.paths.slice(0, 60)}`, 'shots')
-  const edge = await startEdge({ routes, onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
+  if (o['deployed-api'] && !Object.keys(routes).length) die('--deployed-api goes with --base preview:<branch>')
+  // The business app's own API is only /api/health and /ready: its sign-in and data calls are served by the store's
+  // other services, which a preview doesn't run.
+  if (app === 'business' && Object.keys(routes).length) o['deployed-api'] = true
+  const edge = await startEdge({ routes, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
   const pw = await playwright()
   const browser = await pw.chromium.launch({ channel: 'chrome', args: [`--host-resolver-rules=MAP *${SLUG}*.${ROOT_DOMAIN} 127.0.0.1:${edge.port}`, '--ignore-certificate-errors'] })
   const device = w => {
@@ -338,6 +343,12 @@ export async function cmdShots(a) {
       // No authenticator here: a passkey prompt is refused at once, as when a person cancels it.
       await ctx.addInitScript(() => { if (navigator.credentials) navigator.credentials.get = () => Promise.reject(new DOMException('The operation was cancelled.', 'NotAllowedError')) })
       const page = await ctx.newPage()
+      // A preview's own login can fail (Turbopack's admin auth routes, webpack's memory), so sign in on the deployed
+      // store, same host and database, and shoot the preview with that session. The controller's deployed login wants a
+      // certificate a preview (development) does not, so it signs in on its preview.
+      const host = `${HOSTS[app]}.${ROOT_DOMAIN}`
+      const pvPort = app === 'controller' ? undefined : routes[host]
+      if (pvPort) delete routes[host]
       try { await SIGN_IN[app](page, base, email) } catch (e) {
         // Kept on the box: the page may show a second-factor secret.
         const shot = `${ROOT}/logs/signin-${app}-${Date.now()}.png`
@@ -345,7 +356,7 @@ export async function cmdShots(a) {
         const text = (await page.locator('body').innerText().catch(() => '')).replace(/\b[A-Z2-7]{16,}\b/g, '<secret>').replace(/\s+/g, ' ').slice(0, 600)
         log(`sign-in failed at ${page.url()}: ${text}\n(screenshot on the box: ${shot})`)
         throw e
-      }
+      } finally { if (pvPort) routes[host] = pvPort }
       await ctx.storageState({ path: stateKey })
       fs.chmodSync(stateKey, 0o600)
       fresh.add(stateKey)

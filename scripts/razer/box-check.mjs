@@ -1,12 +1,14 @@
 // run and check: CI's commands in a branch's copy, the real-DB tier on runner-owned Postgres and Redis (box.mjs).
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import { ROOT, PG, REDIS, PG_URL, SERVICES_SLICE, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall } from './box-lib.mjs'
+import { startBackground, stopBackground } from './box-bg.mjs'
+import { ROOT, PG, REDIS, PG_URL, SERVICES_SLICE, ensureGraphify, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall } from './box-lib.mjs'
 
 // ── run ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export async function job(branch, script, { env = {}, heavy = true, logFile, quiet } = {}) {
   const wt = wtOf(branch)
   const shared = await lockOrSay(`w-${slugOf(branch)}`, { shared: true, wait: 3600 }, `… waiting: ${branch}'s copy is being synced`)
+  if (/\bgraphify\b/.test(script)) await ensureGraphify()
   const free = heavy ? await slot(`${branch}: ${script.slice(0, 80)}`) : () => {}
   try {
     return await exec(script, { cwd: wt, env, logFile, quiet })
@@ -14,10 +16,12 @@ export async function job(branch, script, { env = {}, heavy = true, logFile, qui
 }
 
 export async function cmdRun(a) {
+  if (a.includes('--background') && a.includes('--stop') && !a.includes('--')) return stopBackground(checkBranch(a[0]))
   const i = a.indexOf('--')
-  if (i < 0 || i === a.length - 1) die('usage: run <branch> [--no-sync] [--db] [--redis] [--light] -- <command…>')
+  if (i < 0 || i === a.length - 1) die('usage: run <branch> [--no-sync] [--db] [--redis] [--light] [--background] -- <command…>')
   const opts = a.slice(1, i)
   const branch = checkBranch(a[0])
+  if (opts.includes('--background')) return startBackground(branch, a.slice(i + 1).join(' '), opts)
   if (!opts.includes('--no-sync')) await sync(branch)
   else if (!fs.existsSync(`${wtOf(branch)}/.git`)) die(`${branch} has no copy yet: run sync first`)
   let env = {}
