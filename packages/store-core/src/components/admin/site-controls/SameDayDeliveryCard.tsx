@@ -130,8 +130,12 @@ export default function SameDayDeliveryCard() {
               onChange={v => set({ warehouseId: v === DEFAULT ? null : v })}
             />
           </FullSpan>
-          <TimeSelect id="sd-cutoff" label={t('siteControls.sameDay.cutoff')} hint={t('siteControls.sameDay.cutoffHint')} step={15} value={settings.cutoff} disabled={!canWrite} onChange={v => set({ cutoff: v })} />
-          <TimeSelect id="sd-by" label={t('siteControls.sameDay.deliverBy')} hint={t('siteControls.sameDay.deliverByHint')} step={15} value={settings.deliverBy} disabled={!canWrite} onChange={v => set({ deliverBy: v })} />
+          <FormField label={t('siteControls.sameDay.cutoff')} hint={t('siteControls.sameDay.cutoffHint')} htmlFor="sd-cutoff">
+            <TimeSelect id="sd-cutoff" step={15} value={settings.cutoff} disabled={!canWrite} onChange={v => set({ cutoff: v })} />
+          </FormField>
+          <FormField label={t('siteControls.sameDay.deliverBy')} hint={t('siteControls.sameDay.deliverByHint')} htmlFor="sd-by">
+            <TimeSelect id="sd-by" step={15} value={settings.deliverBy} disabled={!canWrite} onChange={v => set({ deliverBy: v })} />
+          </FormField>
           <FormField label={t('siteControls.sameDay.markupFlat')} hint={t('siteControls.sameDay.markupFlatHint')} htmlFor="sd-flat">
             <NumberInput id="sd-flat" min={0} step="1" value={settings.markupFlat} disabled={!canWrite} onChange={e => set({ markupFlat: num(e.target.value) })} />
           </FormField>
