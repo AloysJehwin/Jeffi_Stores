@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 
 command -v ffmpeg >/dev/null || { echo "ffmpeg is not installed (apt install ffmpeg)"; exit 1; }
 node -e 'process.exit(+process.versions.node.split(".")[0] >= 20 ? 0 : 1)' || { echo "needs Node 20 or newer"; exit 1; }
-ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { echo "this ffmpeg has no libx264"; exit 1; }
+[ "$(ffmpeg -hide_banner -encoders 2>/dev/null | grep -c libx264)" -gt 0 ] || { echo "this ffmpeg has no libx264"; exit 1; }
 
 [ -d node_modules/gsap ] || npm install --no-audit --no-fund --loglevel=error
 
