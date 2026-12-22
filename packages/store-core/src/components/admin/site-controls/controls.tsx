@@ -127,9 +127,9 @@ export function TextControl({
 
   return (
     <div data-anchor="field">
-      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
+      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{hint}</span>}
+        {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
       </label>
       {ai ? (
         <AIEnrichButton
@@ -205,9 +205,9 @@ export function TextAreaControl({
 
   return (
     <div data-anchor="field">
-      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
+      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{hint}</span>}
+        {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
       </label>
       {ai ? (
         <AIEnrichButton
@@ -296,9 +296,9 @@ export function NumberControl({
 
   return (
     <div data-anchor="field">
-      <label className={`flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 ${allowEmpty ? 'flex-wrap gap-y-0' : ''} mb-1 min-w-0`}>
+      <label className={`flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 ${allowEmpty ? 'flex-wrap gap-y-0' : ''} mb-1 min-w-0`}>
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className={`text-xs text-foreground-muted max-md:whitespace-normal ${allowEmpty ? '' : 'truncate'}`}>{hint}</span>}
+        {hint && <span title={hint} className={`text-xs text-foreground-muted max-md:whitespace-normal [@media(hover:none)]:whitespace-normal ${allowEmpty ? '' : 'truncate'}`}>{hint}</span>}
       </label>
       <div className="relative max-w-xs">
         {prefix && (
