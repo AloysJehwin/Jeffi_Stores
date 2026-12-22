@@ -39,6 +39,8 @@ const PREFER = {
 
 export function captions(v) {
   const hook = plain(v.hook)
+  // Run-on lines need a full stop when the hook and caption share a line.
+  const lead = /[.?!]$/.test(hook) ? hook : `${hook}.`
   const bullets = v.beats.map(b => `• ${beatLine(b)}`).join('\n')
   const cta = plain(v.cta)
   const out = {}
@@ -48,7 +50,7 @@ export function captions(v) {
   out.instagram = { format: file('instagram'), hashtags: ig, link: link(v, 'instagram'), text: `${hook}\n\n${v.caption}\n\n${bullets}\n\n${cta} at ${URL} (link in bio)\n\n${ig.join(' ')}` }
 
   const fb = hashtags(v, 3)
-  out.facebook = { format: file('facebook'), hashtags: fb, link: link(v, 'facebook'), text: `${hook} ${v.caption}\n\n${bullets}\n\n${cta}: ${link(v, 'facebook')}\n\n${fb.join(' ')}` }
+  out.facebook = { format: file('facebook'), hashtags: fb, link: link(v, 'facebook'), text: `${hook}\n\n${v.caption}\n\n${bullets}\n\n${cta}: ${link(v, 'facebook')}\n\n${fb.join(' ')}` }
 
   const li = hashtags(v, 4)
   out.linkedin = { format: file('linkedin'), hashtags: li, link: link(v, 'linkedin'), text: `${hook}\n\n${v.caption}\n\n${bullets}\n\n${cta}: ${link(v, 'linkedin')}\n\n${li.join(' ')}` }
@@ -64,7 +66,7 @@ export function captions(v) {
 
   const xt = hashtags(v, 2)
   const room = 280 - X_URL_LEN - 1 - xt.join(' ').length - 1
-  out.x = { format: file('x'), hashtags: xt, link: link(v, 'x'), text: `${clip(`${hook} ${v.caption}`, room)} ${link(v, 'x')} ${xt.join(' ')}` }
+  out.x = { format: file('x'), hashtags: xt, link: link(v, 'x'), text: `${clip(`${lead} ${v.caption}`, room)} ${link(v, 'x')} ${xt.join(' ')}` }
 
   if (v.captionHi) out.hindi = { text: `${v.captionHi}\n\n${URL}` }
   return out
