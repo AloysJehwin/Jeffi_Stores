@@ -49,8 +49,9 @@ function TopBar({ storeName, logoUrl, storeUrl, buyer }: Omit<VaultShellProps, '
   const onLibrary = isLibraryPath(pathname)
   const [mobileSearch, setMobileSearch] = useState(false)
 
+  // Phones get a solid bar: a backdrop-filter would make it the containing block of the fixed account sheet inside it.
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-neutral-950/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl supports-[backdrop-filter]:bg-neutral-950/70">
+    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-neutral-950 pt-[env(safe-area-inset-top)] sm:bg-neutral-950/85 sm:backdrop-blur-xl sm:supports-[backdrop-filter]:bg-neutral-950/70">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:h-16 sm:gap-6">
         <Link href="/library" className="flex min-w-0 items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
           <StoreMark storeName={storeName} logoUrl={logoUrl} />
@@ -80,7 +81,7 @@ function TopBar({ storeName, logoUrl, storeUrl, buyer }: Omit<VaultShellProps, '
           <button
             type="button"
             onClick={() => setMobileSearch(v => !v)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-300 hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:hidden"
+            className="relative hit-44 inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-300 hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:hidden"
             aria-label={mobileSearch ? t('vault.shell.closeSearch') : t('vault.shell.searchLibrary')}
             aria-expanded={mobileSearch}
           >
@@ -141,7 +142,7 @@ export function SearchBox({ autoFocus }: { autoFocus?: boolean }) {
         autoFocus={autoFocus}
         placeholder={t('vault.shell.searchPlaceholder')}
         aria-label={t('vault.shell.searchPlaceholder')}
-        className="h-9 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] pl-9 pr-3 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-indigo-400/60 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+        className="h-11 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] pl-9 pr-3 text-[16px] text-neutral-100 md:h-9 md:text-sm placeholder:text-neutral-500 focus:border-indigo-400/60 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
       />
     </form>
   )
@@ -187,7 +188,7 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
             role="menuitem"
             onClick={signOut}
             disabled={busy}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-rose-300 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:outline-none disabled:opacity-50"
+            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-rose-300 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:outline-none disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" aria-hidden />
             {busy ? t('vault.shell.signingOut') : t('vault.shell.signOut')}
@@ -205,7 +206,7 @@ function AccountMenu({ buyer, storeUrl }: { buyer: VaultShellProps['buyer']; sto
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t('vault.shell.accountMenu')}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-neutral-700 to-neutral-800 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:ring-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        className="relative hit-44 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-neutral-700 to-neutral-800 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:ring-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
       >
         {initial}
       </button>
@@ -234,7 +235,7 @@ function MenuLink({ href, icon, children }: { href: string; icon: React.ReactNod
     <a
       role="menuitem"
       href={href}
-      className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-neutral-200 hover:bg-white/[0.06] focus:bg-white/[0.06] focus:outline-none"
+      className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-neutral-200 hover:bg-white/[0.06] focus:bg-white/[0.06] focus:outline-none"
     >
       {icon}
       {children}

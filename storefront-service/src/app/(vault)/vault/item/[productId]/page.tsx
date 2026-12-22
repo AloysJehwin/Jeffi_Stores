@@ -41,7 +41,7 @@ export default async function VaultItemPage({ params }: { params: Promise<{ prod
           <p className="mt-1 text-sm text-neutral-500">
             {t('vault.page.noAccess')}
           </p>
-          <Link href="/library" className="mt-5 inline-block rounded-lg bg-white/[0.08] px-4 py-2 text-sm text-neutral-100 hover:bg-white/[0.12]">
+          <Link href="/library" className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-white/[0.08] px-4 py-2 text-sm text-neutral-100 hover:bg-white/[0.12]">
             {t('vault.page.back')}
           </Link>
         </div>
@@ -71,7 +71,7 @@ export default async function VaultItemPage({ params }: { params: Promise<{ prod
     <Shell>
       <Breadcrumb title={ent.title} />
       <header className="mb-5">
-        <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">{ent.title}</h1>
+        <h1 className="break-words text-xl font-semibold tracking-tight text-white sm:text-2xl">{ent.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           <Pill>{t(`vault.kind.${kind}`)}</Pill>
           <Pill>
@@ -107,7 +107,7 @@ function Breadcrumb({ title }: { title?: string }) {
     <nav aria-label={t('vault.page.breadcrumb')} className="mb-4">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm text-neutral-500">
         <li>
-          <Link href="/library" className="rounded hover:text-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+          <Link href="/library" className="relative hit-44 rounded hover:text-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
             {t('vault.shell.library')}
           </Link>
         </li>
