@@ -24,6 +24,7 @@ Each series file in `series/` exports an array of entries. `node check-content.m
 | `numbersOk` | no | Numbers allowed on screen that no fact states. Use rarely, for counting words such as a tip's number. |
 | `data` | per template | See below. Everything in `data` is mock-up content: made-up store names, products and prices. |
 | `batch` | no | `1` for the first review batch. |
+| `path` | no | A free tool page (`TOOL_PATHS` in `facts.mjs`, or `/tools`). The links and the Hindi caption point there instead of the home page. |
 | `hold` | no | Why the video is held back. A held entry stays in its file but is left out of every render, check, doc and manifest until the reason is gone. |
 
 ## Rules

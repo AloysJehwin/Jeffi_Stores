@@ -780,11 +780,11 @@ Templates: checklist 40, steps 27, storefront 23, kinetic 23, before-after 16, f
 
 - **Hook:** Your store, live in 3 steps
 - **Beat 1:** Sign up: Add your business details and pick a plan
-- **Beat 2:** We set it up: Subdomain, storefront and admin, with payments, delivery and GST
+- **Beat 2:** We set it up: Subdomain, storefront and admin, payments built in
 - **Beat 3:** Start selling: Live 1–2 business days after review
 - **CTA:** Start your store, ecom.jeffistores.in
-- **Caption:** Sign up, we review and set up your store, and you start selling. Your subdomain, storefront and admin come with payments, delivery and GST configured.
-- **Hindi:** साइन अप करें, हम आपका स्टोर जाँचकर तैयार करते हैं, और आप बेचना शुरू करते हैं। सबडोमेन, स्टोरफ़्रंट और एडमिन, पेमेंट, डिलीवरी और GST के साथ।
+- **Caption:** Sign up, we review and set up your store, and you start selling. Your subdomain, storefront and admin come with payments, delivery and GST built in.
+- **Hindi:** साइन अप करें, हम आपका स्टोर जाँचकर तैयार करते हैं, और आप बेचना शुरू करते हैं। सबडोमेन, स्टोरफ़्रंट और एडमिन, जिनमें पेमेंट, डिलीवरी और GST पहले से शामिल हैं।
 - **Hashtags:** #StartOnline #OnlineBusiness #JeffiCommerce #OnlineStore #SellOnline
 - **Facts:** `plat.steps`, `plat.live`
 
@@ -868,8 +868,8 @@ Templates: checklist 40, steps 27, storefront 23, kinetic 23, before-after 16, f
 - **Beat 2:** Show sites you like: It takes their colours and feel, never their words
 - **Beat 3:** Get your pages: Home, product, cart and checkout, on desktop and phone
 - **CTA:** Start your store, ecom.jeffistores.in
-- **Caption:** Describe your store, pick a look and point to sites you like. Once your plan is paid, the AI designs your home, product, cart and checkout pages on desktop and phone, free for new stores.
-- **Hindi:** अपने स्टोर के बारे में बताएँ, एक लुक चुनें और पसंद की साइटें दिखाएँ। प्लान का भुगतान होते ही AI आपके होम, प्रोडक्ट, कार्ट और चेकआउट पेज डेस्कटॉप और फ़ोन के लिए डिज़ाइन करता है, नए स्टोर के लिए मुफ़्त।
+- **Caption:** Describe your store, pick a look and point to sites you like. Once your plan is paid, the AI designs your home, product, cart and checkout pages on desktop and phone. Your first AI design is free.
+- **Hindi:** अपने स्टोर के बारे में बताएँ, एक लुक चुनें और पसंद की साइटें दिखाएँ। प्लान का भुगतान होते ही AI आपके होम, प्रोडक्ट, कार्ट और चेकआउट पेज डेस्कटॉप और फ़ोन के लिए डिज़ाइन करता है। आपका पहला AI डिज़ाइन मुफ़्त है।
 - **Hashtags:** #AI #WebDesign #JeffiCommerce #OnlineStore #SellOnline
 - **Facts:** `site.ai`, `site.refs`
 
@@ -878,12 +878,12 @@ Templates: checklist 40, steps 27, storefront 23, kinetic 23, before-after 16, f
 `steps-grow-apps` · template `steps` · theme rose · 17 s · 9x16, 4x5, 1x1, 16x9
 
 - **Hook:** Start simple. Switch on more later.
-- **Beat 1:** Start with the store: Storefront, payments, delivery and GST, run for you
+- **Beat 1:** Start with the store: Storefront, payments, delivery and GST built in
 - **Beat 2:** Add apps: Campaigns, B2B pricing, Showcase and messaging
 - **Beat 3:** Only what you need: Switch on just the parts you use
 - **CTA:** Start your store, ecom.jeffistores.in
-- **Caption:** Start with a complete store, with payments, delivery and GST managed for you, then add campaigns, B2B pricing, Showcase sites and messaging whenever you are ready.
-- **Hindi:** पूरे स्टोर से शुरू करें, पेमेंट, डिलीवरी और GST हमारे ज़िम्मे, फिर जब तैयार हों तब कैंपेन, B2B प्राइसिंग, Showcase साइट और मैसेजिंग जोड़ें।
+- **Caption:** Start with a complete store, with payments, delivery and GST built in, then add campaigns, B2B pricing, Showcase sites and messaging whenever you are ready.
+- **Hindi:** पूरे स्टोर से शुरू करें, पेमेंट, डिलीवरी और GST पहले से शामिल, फिर जब तैयार हों तब कैंपेन, B2B प्राइसिंग, Showcase साइट और मैसेजिंग जोड़ें।
 - **Hashtags:** #GrowYourBusiness #Ecommerce #JeffiCommerce #OnlineStore #SellOnline
 - **Facts:** `plat.grow`, `plat.switchOn`, `plat.store`
 
@@ -1737,11 +1737,11 @@ Templates: checklist 40, steps 27, storefront 23, kinetic 23, before-after 16, f
 
 - **Hook:** You need a developer to sell online
 - **Beat 1:** We run the store, you run the business
-- **Beat 2:** Payments, delivery and GST set up for you
-- **Beat 3:** AI designs your pages, free for new stores
+- **Beat 2:** Payments, delivery and GST built in
+- **Beat 3:** Your first AI design is free
 - **CTA:** Start your store, ecom.jeffistores.in
-- **Caption:** You do not need a developer. Your storefront, admin, payments, delivery and GST are set up and managed for you, and the AI designs your pages, free for new stores.
-- **Hindi:** आपको डेवलपर की ज़रूरत नहीं। आपका स्टोरफ़्रंट, एडमिन, पेमेंट, डिलीवरी और GST आपके लिए तैयार और संभाले जाते हैं, और AI आपके पेज डिज़ाइन करता है, नए स्टोर के लिए मुफ़्त।
+- **Caption:** You do not need a developer. We run your storefront and admin, payments, delivery and GST are built in, and your first AI design is free.
+- **Hindi:** आपको डेवलपर की ज़रूरत नहीं। आपका स्टोरफ़्रंट और एडमिन हम चलाते हैं, पेमेंट, डिलीवरी और GST पहले से शामिल हैं, और आपका पहला AI डिज़ाइन मुफ़्त है।
 - **Hashtags:** #MythBusting #NoCode #JeffiCommerce #EcommerceTips #SmallBusiness
 - **Facts:** `plat.store`, `plat.steps`, `site.ai`
 
@@ -1922,11 +1922,11 @@ Templates: checklist 40, steps 27, storefront 23, kinetic 23, before-after 16, f
 - **Hook:** Will someone help me set up?
 - **Beat 1:** Yes, from the first setup
 - **Beat 2:** To whenever you have a question
-- **Beat 3:** Payments, delivery and GST configured for you
+- **Beat 3:** Payments, delivery and GST built in
 - **Beat 4:** You run the business
 - **CTA:** Start your store, ecom.jeffistores.in
-- **Caption:** Support runs from the initial setup of your store to whenever you have a question. We set up your subdomain, storefront and admin with payments, delivery and GST configured.
-- **Hindi:** सहायता आपके स्टोर के पहले सेटअप से लेकर तब तक मिलती है जब भी आपका कोई सवाल हो। हम आपका सबडोमेन, स्टोरफ़्रंट और एडमिन पेमेंट, डिलीवरी और GST के साथ तैयार करते हैं।
+- **Caption:** Support runs from the initial setup of your store to whenever you have a question. We set up your subdomain, storefront and admin, with payments, delivery and GST built in.
+- **Hindi:** सहायता आपके स्टोर के पहले सेटअप से लेकर तब तक मिलती है जब भी आपका कोई सवाल हो। हम आपका सबडोमेन, स्टोरफ़्रंट और एडमिन तैयार करते हैं, जिनमें पेमेंट, डिलीवरी और GST पहले से शामिल हैं।
 - **Hashtags:** #FAQ #CustomerSupport #JeffiCommerce #EcommerceTips #SmallBusiness
 - **Facts:** `plat.support`, `plat.steps`
 
@@ -2713,8 +2713,8 @@ Templates: checklist 40, steps 27, storefront 23, kinetic 23, before-after 16, f
 - **Beat 3:** Razorpay and Delhivery built in
 - **Beat 4:** GST-ready invoices. We run the store.
 - **CTA:** Start your store, ecom.jeffistores.in
-- **Caption:** A complete online store on your own subdomain, with Razorpay and Delhivery built in and GST-ready invoices. Storefront, admin, payments, delivery and GST, managed for you.
-- **Hindi:** आपके अपने सबडोमेन पर पूरा ऑनलाइन स्टोर, Razorpay और Delhivery पहले से जुड़े हुए और GST-रेडी इनवॉइस के साथ। स्टोरफ़्रंट, एडमिन, पेमेंट, डिलीवरी और GST, सब हमारे ज़िम्मे।
+- **Caption:** A complete online store on your own subdomain, with Razorpay and Delhivery built in and GST-ready invoices. We run the storefront and admin for you.
+- **Hindi:** आपके अपने सबडोमेन पर पूरा ऑनलाइन स्टोर, Razorpay और Delhivery पहले से शामिल और GST-रेडी इनवॉइस के साथ। स्टोरफ़्रंट और एडमिन हम चलाते हैं।
 - **Hashtags:** #Ecommerce #OnlineStore #SmallBusiness #JeffiCommerce #Startup
 - **Facts:** `plat.hero`, `plat.chips`, `plat.store`
 
@@ -2921,7 +2921,7 @@ Templates: checklist 40, steps 27, storefront 23, kinetic 23, before-after 16, f
 - **Hashtags:** #AI #AIAssistant #JeffiCommerce #Ecommerce #Startup
 - **Facts:** `ai.agent`, `ai.more`
 
-### A store designed by AI, free for new stores
+### A store designed by AI, your first design free
 
 `plat-ai-site-design` · template `storefront` · theme rose · 17 s · 9x16, 4x5, 1x1, 16x9
 
@@ -2929,9 +2929,9 @@ Templates: checklist 40, steps 27, storefront 23, kinetic 23, before-after 16, f
 - **Beat 1:** Describe your store and pick a look
 - **Beat 2:** AI designs home, product, cart and checkout
 - **Beat 3:** On desktop and phone
-- **Beat 4:** Free for new stores
+- **Beat 4:** Your first AI design is free
 - **CTA:** Start your store, ecom.jeffistores.in
-- **Caption:** Describe your store and pick a look. Once your plan is paid, the AI designs your home, product, cart and checkout pages on desktop and phone, free for new stores.
-- **Hindi:** अपने स्टोर के बारे में बताएँ और एक लुक चुनें। प्लान का भुगतान होते ही AI आपके होम, प्रोडक्ट, कार्ट और चेकआउट पेज डेस्कटॉप और फ़ोन के लिए डिज़ाइन करता है, नए स्टोर के लिए मुफ़्त।
+- **Caption:** Describe your store and pick a look. Once your plan is paid, the AI designs your home, product, cart and checkout pages on desktop and phone. Your first AI design is free.
+- **Hindi:** अपने स्टोर के बारे में बताएँ और एक लुक चुनें। प्लान का भुगतान होते ही AI आपके होम, प्रोडक्ट, कार्ट और चेकआउट पेज डेस्कटॉप और फ़ोन के लिए डिज़ाइन करता है। आपका पहला AI डिज़ाइन मुफ़्त है।
 - **Hashtags:** #AI #WebDesign #OnlineStore #JeffiCommerce #Ecommerce
 - **Facts:** `site.ai`

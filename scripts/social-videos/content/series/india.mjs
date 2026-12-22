@@ -248,6 +248,7 @@ export default [
       { value: 1180, prefix: '₹', label: 'total' },
     ],
     cta: 'Free GST calculator',
+    path: '/tools/gst-calculator',
     caption: '18% GST on ₹1,000 is ₹180, a total of ₹1,180. Add or remove GST and see the CGST, SGST or IGST split with the free GST calculator at ecom.jeffistores.in/tools/gst-calculator.',
     captionHi: '₹1,000 पर 18% GST ₹180 होता है, कुल ₹1,180। मुफ़्त GST कैलकुलेटर से GST जोड़ें या घटाएँ और CGST, SGST या IGST का बँटवारा देखें: ecom.jeffistores.in/tools/gst-calculator',
     hashtags: ['#GST', '#GSTCalculator'],
