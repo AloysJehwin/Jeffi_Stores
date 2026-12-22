@@ -8,7 +8,7 @@ import https from 'node:https'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive, LARGE_PREVIEW, exitFlushed, previewGb } from './box-lib.mjs'
+import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive, LARGE_PREVIEW, exitFlushed, previewGb, idleMinOf, IDLE_RULE } from './box-lib.mjs'
 import { cmdRun, cmdCheck } from './box-check.mjs'
 import { bgLines, superviseBackground } from './box-bg.mjs'
 import { cmdShots } from './box-shots.mjs'
@@ -67,7 +67,7 @@ async function cmdPreview(a) {
   const starting = await lockOrSay('preview-start', { wait: 86400 }, '… queued: another preview is starting')
   await waitFor(() => {
     const live = previews().filter(previewAlive)
-    const running = `(${live.map(p => `${p.branch} ${p.app}`).join('; ')}); yours starts when one stops (--stop, or ${PREVIEW_IDLE_MIN} min idle)`
+    const running = `(${live.map(p => `${p.branch} ${p.app}`).join('; ')}); yours starts when one stops (--stop, or ${IDLE_RULE})`
     if (live.length >= PREVIEW_MAX) return `${PREVIEW_MAX} previews are running ${running}`
     const large = live.find(p => LARGE_PREVIEW.has(p.app))
     if (large) return `${large.app === 'admin' ? 'an' : 'a'} ${large.app} preview runs alone: admin and controller previews fill the previews' ${PREVIEW_TOTAL_GB} GB ${running}`
@@ -118,7 +118,7 @@ async function cmdPreview(a) {
   for (let i = 0; i < 180; i++) {
     if (!previewAlive({ container: name })) { log(tail()); die('the preview stopped', 1) }
     const code = await new Promise(res => http.get({ host: '127.0.0.1', port, path: '/api/ready', headers: { host: `${HOSTS[app]}.${ROOT_DOMAIN}`, 'x-forwarded-proto': 'https' }, timeout: 5000 }, x => { x.resume(); res(x.statusCode) }).on('error', () => res(0)).on('timeout', function () { this.destroy(); res(0) }))
-    if (code && code < 500) { log(`preview ready: 127.0.0.1:${port} (/api/ready ${code}); stops after ${PREVIEW_IDLE_MIN} idle minutes`); log(`shots: --app ${app} --base preview:${branch}`); return 0 }
+    if (code && code < 500) { log(`preview ready: 127.0.0.1:${port} (/api/ready ${code}); stops after ${idleMinOf(app)} idle minutes`); log(`shots: --app ${app} --base preview:${branch}`); return 0 }
     await sleep(2000)
   }
   log(tail())

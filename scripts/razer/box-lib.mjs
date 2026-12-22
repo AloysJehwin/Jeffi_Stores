@@ -42,6 +42,9 @@ export const PREVIEW_MAX = 2
 // Turbopack admin or controller dev takes about 4 GB, so either fills the previews' 8 GB with any second one: they run
 // alone. Two small ones (storefront, business, showcase) may run together.
 export const LARGE_PREVIEW = new Set(['admin', 'controller'])
+// While a large one runs most checks wait for it, so it stops sooner when idle.
+export const idleMinOf = app => LARGE_PREVIEW.has(app) ? 10 : PREVIEW_IDLE_MIN
+export const IDLE_RULE = `${idleMinOf('admin')} idle minutes for admin and controller, ${PREVIEW_IDLE_MIN} for others`
 // run --background (box-bg.mjs): one long job at a time (a video render), its own cap, a low CPU weight, no heavy slot.
 // It gives way first: to the memory guard, and to work waiting for room. It starts again once there is room.
 export const BG_SLICE = 'jeffi-runs-bg.slice'
@@ -196,6 +199,12 @@ export function yieldBackground(why) {
   try { process.kill(j.pid, 'SIGUSR2'); return true } catch { return false }
 }
 // Waits while check() gives a reason, saying so now and every 2 minutes: the work is queued, never refused.
+// After 10 minutes queued while a large preview runs, say whose it is, so the main session can nudge its session.
+export function behindLarge(since) {
+  const min = (Date.now() - since) / 60000
+  const pv = min > 10 && previews().filter(previewAlive).find(p => LARGE_PREVIEW.has(p.app))
+  return pv ? `; queued ${Math.round(min)} min behind ${pv.branch}'s ${pv.app} preview (idle ${Math.round(pv.idleMin)} min; it stops at ${idleMinOf(pv.app)}, or on --stop)` : ''
+}
 export async function waitFor(check) {
   for (let said = 0; ; await sleep(5000)) {
     const why = await check()
@@ -206,11 +215,11 @@ export async function waitFor(check) {
 // Heavy jobs and shots runs take one of KINDS[kind].n slots, queueing for a slot and for room in the budget (gb, and
 // what it is for, from reserveFor).
 export async function slot(what = '', kind = 'job', reserve = { gb: KINDS[kind].gb, why: '' }) {
-  const k = KINDS[kind]
+  const k = KINDS[kind], since = Date.now()
   let release
   await waitFor(async () => {
     const why = noRoom(reserve.gb)
-    if (why) return reserve.why ? `${why} (${reserve.why})` : why
+    if (why) return (reserve.why ? `${why} (${reserve.why})` : why) + behindLarge(since)
     for (let i = 0; i < k.n && !release; i++) {
       release = await lock(`${k.lock}-${i}`, { tryOnly: true })
       if (release) {
@@ -410,6 +419,6 @@ export const previewDied = pv => (docker(['inspect', '-f', '{{.State.OOMKilled}}
 export function reapPreviews() {
   for (const pv of previews()) {
     if (!previewAlive(pv)) { log(`preview ${pv.branch} ${pv.app} had stopped${previewDied(pv)}`); docker(['rm', '-f', pv.container]); fs.rmSync(pv.file, { force: true }); continue }
-    if (pv.idleMin > PREVIEW_IDLE_MIN) stopPreview(pv, `idle ${Math.round(pv.idleMin)} min`)
+    if (pv.idleMin > idleMinOf(pv.app)) stopPreview(pv, `idle ${Math.round(pv.idleMin)} min`)
   }
 }

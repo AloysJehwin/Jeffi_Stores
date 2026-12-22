@@ -100,7 +100,7 @@ that navigate on click without a link don't show up there.
 - The real-DB tests insist on a database named `jeffi_test`, so `--db` runs take turns. Each run gets it fresh from a
   template of the branch's schema (`scripts/db-files.mjs` order, then `seed-test-db.sql`), built once per schema.
 - Stopping the laptop's command (Ctrl-C, a tool timeout) stops the job on the box, except a background job.
-- **Previews.** Stop yours when done (`--stop`). One with no screenshots for 30 minutes stops by itself, and a `sync`
+- **Previews.** Stop yours when done (`--stop`). One with no screenshots for 10 minutes (admin, controller) or 30 (others) stops by itself, and a `sync`
   that has to run `npm ci` stops the branch's previews first.
 - Everything is under `/data/jeffi-runs`: never the box's root disk, which is near kubelet's image-cleanup line.
 
@@ -134,14 +134,19 @@ the store's own traffic keeps going to the release.
 
 Under Turbopack, the admin's API routes fail with "resolveSession is not a function" (and `requireAdminScope`), even
 from a fresh `.next` (22 Dec), so its lists show "Failed to load"; its pages render, and the deployed store's build is
-fine. Two ways round it:
+fine. What worked for admin (22 Dec): webpack, the deployed API, one page per start, at 375 and 768:
+
+    preview <branch> --app admin --restart --webpack
+    shots --app admin --base preview:<branch> --deployed-api --wait 30000 --paths '/setup' --widths 375,768 --out <dir>
+
+Each page took 1 to 2 minutes; 1280 timed out once on a fresh start. Under Turbopack, even with `--deployed-api`, pages
+timed out or answered "An unexpected Turbopack error occurred".
 
 - `shots --deployed-api` keeps the preview's pages and sends the app's `/api/` calls to the deployed store (same host,
   same database). Right for layout work; an API the branch changes still comes from the deployed version. A business
   preview always does this: the business app's own API is only `/api/health` and `/api/ready`.
 - `preview --webpack` serves the branch's own API routes, with a 6 GB heap, but an admin page under webpack is about
-  22,000 modules: one page fits the 8 GB cap, the second goes over it. Start it with `--restart --webpack` before each
-  page, and give its first visit `--wait 30000` for the API routes to compile.
+  22,000 modules: one page fits the 8 GB cap, the second goes over it.
 
 Shots of a preview sign in on the deployed store and then use that session on the preview: a preview's own login can
 hang (Turbopack's auth routes) or run webpack out of memory. The controller signs in on its preview, since its deployed
