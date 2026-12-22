@@ -489,7 +489,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
 
           {googleMode && step === 'details' && (
             <div className="mb-6 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-              <p className="text-sm text-blue-800 dark:text-blue-300">
+              <p className="text-sm text-blue-800 dark:text-blue-300 [overflow-wrap:anywhere]">
                 {oauthPending?.needsEmail
                   ? t('signup.noVerifiedEmail', { provider: oauthPending.label })
                   : t.rich('signup.noAccountSocial', { email, b: chunks => <strong>{chunks}</strong> })}
@@ -499,7 +499,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
 
           {fromLogin && !googleMode && step === 'details' && (
             <div className="mb-6 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-              <p className="text-sm text-blue-800 dark:text-blue-300">
+              <p className="text-sm text-blue-800 dark:text-blue-300 [overflow-wrap:anywhere]">
                 {t.rich('signup.noAccountFromLogin', { email: prefillEmail, b: chunks => <strong>{chunks}</strong> })}
               </p>
             </div>
@@ -576,6 +576,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   id="email"
                   type="email"
                   autoComplete="email"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -663,11 +666,11 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={formBusy}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
                     {t('login.sendingOtp')}
                   </>
                 ) : (
@@ -815,11 +818,11 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={formBusy || phone.length !== 10 || !isValidDob(dob) || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
                     {t('signup.creating')}
                   </>
                 ) : (
@@ -833,7 +836,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           {step === 'otp' && (
             <form onSubmit={handleVerifyOTP} className="space-y-6">
               <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
-                <p className="text-sm text-blue-800 dark:text-blue-300">
+                <p className="text-sm text-blue-800 dark:text-blue-300 [overflow-wrap:anywhere]">
                   {t.rich('login.sentCode', { destination: otpDestination, b: chunks => <strong>{chunks}</strong> })}
                 </p>
               </div>
@@ -859,12 +862,12 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   autoComplete="one-time-code"
                 />
               </div>
-              <div className="flex items-center justify-between text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 text-sm">
                 <button
                   type="button"
                   onClick={handleResendOTP}
                   disabled={formBusy || resendCooldown > 0}
-                  className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="relative hit-44 text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {resendCooldown > 0 ? t('login.resendIn', { seconds: resendCooldown }) : t('login.resendCode')}
                 </button>
@@ -875,7 +878,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     setOtp('')
                     submittedOtpRef.current = ''
                   }}
-                  className="text-foreground-secondary hover:text-foreground"
+                  className="relative hit-44 text-foreground-secondary hover:text-foreground"
                 >
                   {t('signup.changeDetails')}
                 </button>
@@ -915,11 +918,11 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={otp.length !== 6 || formBusy || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
                     {t('signup.creating')}
                   </>
                 ) : (
@@ -932,7 +935,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           <div className="mt-6 text-center text-sm text-foreground-secondary">
             {t.rich('signup.haveAccount', {
               link: chunks => (
-                <LocaleLink href="/login" className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
+                <LocaleLink href="/login" className="relative hit-44 text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
                   {chunks}
                 </LocaleLink>
               ),
