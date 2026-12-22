@@ -114,7 +114,7 @@ export function KpiGrid({ children, fill }: { children: React.ReactNode; fill?: 
 export type { Tone }
 
 export function Badge({ children, tone = 'muted' }: { children: React.ReactNode; tone?: Tone }) {
-  return <span className={badgeCls(tone)}>{children}</span>
+  return <span className={badgeCls(tone)} title={typeof children === 'string' ? children : undefined}>{children}</span>
 }
 
 export function Banner({ ok, children }: { ok: boolean; children: React.ReactNode }) {
@@ -520,7 +520,8 @@ const HIDE_UNDER = {
   md: 'hidden [@container_(min-width:36rem)]:table-cell',
   lg: 'hidden [@container_(min-width:48rem)]:table-cell',
 }
-const colCls = <T,>(c: Col<T>) => `${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.wrap ? 'min-w-[8rem] whitespace-normal break-words' : 'whitespace-nowrap'}`
+// overflow-wrap:anywhere, not break-words: it also lets an unbroken token (a URL, an SKU) shrink the column.
+const colCls = <T,>(c: Col<T>) => `${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'}`
 
 // A table inside a section: a fixed page of rows with ‹ › arrows, never an endless list.
 export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_SIZE, noun }: { rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; empty?: string; pageSize?: number; noun?: string }) {

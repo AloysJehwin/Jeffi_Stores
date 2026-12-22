@@ -14,7 +14,8 @@ export function StatusBadge({ status, map, label, title }: { status: string | nu
   const hit = map?.[key]
   const id = hit && BUILT_IN.get(hit)
   // i18n-keys: admin.kit.status.*
-  const badge = <span className={badgeCls(hit?.tone ?? 'muted')}>{label ?? (id ? t(`status.${id}`) : hit?.label ?? humanize(key))}</span>
+  const text = label ?? (id ? t(`status.${id}`) : hit?.label ?? humanize(key))
+  const badge = <span className={badgeCls(hit?.tone ?? 'muted')} title={title ? undefined : text}>{text}</span>
   return title ? <Tooltip content={title}>{badge}</Tooltip> : badge
 }
 

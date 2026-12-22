@@ -111,7 +111,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
   if (!open || typeof document === 'undefined') return null
   return createPortal(
     <div
-      className={`fixed inset-0 ${zIndex} flex items-center justify-center p-4${portalScope()}`}
+      className={`fixed inset-0 ${zIndex} flex items-center justify-center p-3 sm:p-4${portalScope()}`}
       style={portalStyle}
       role="dialog"
       aria-modal="true"
@@ -132,7 +132,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
         className={`admin-dialog relative flex max-h-[90vh] w-full ${SIZES[size]} ${size === 'full' ? 'max-h-[90dvh]' : ''} max-md:max-h-full flex-col rounded-xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up`}
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-border-default p-5">
+        <div className="flex items-start justify-between gap-3 border-b border-border-default p-4 sm:p-5">
           <div className="min-w-0">
             <h2 id={titleId} className="break-words text-base font-bold text-foreground">
               {title}
@@ -150,8 +150,8 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
             </div>
           )}
         </div>
-        {children != null && <div className={size === 'full' ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto p-5'}>{children}</div>}
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 max-md:[&>a]:h-11 max-md:[&>button]:h-11">{footer}</div>}
+        {children != null && <div className={size === 'full' ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto p-4 sm:p-5'}>{children}</div>}
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-4 py-3 sm:px-5 max-md:[&>a]:h-11 max-md:[&>button]:h-11">{footer}</div>}
       </div>
     </div>,
     document.body
