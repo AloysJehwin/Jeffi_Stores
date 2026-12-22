@@ -34,7 +34,8 @@ export function stopBackground(branch) {
   if (!live.length) die(`no background job of ${branch} is running`)
   for (const j of live) {
     sh('sudo', ['-n', 'systemctl', 'stop', j.unit])
-    if (j.jobUnit) sh('sudo', ['-n', 'systemctl', 'stop', j.jobUnit])
+    sh('sudo', ['-n', 'systemctl', 'stop', `${j.unit}-job-*.scope`]) // every run's scope, should one outlive its run
+    sh('sudo', ['-n', 'systemctl', 'reset-failed', `${j.unit}*`]) // a killed scope stays listed as failed until then
     log(`stopped background job ${j.id}`)
   }
   return 0
@@ -54,15 +55,26 @@ export async function superviseBackground([id]) {
   // group (22 Dec: a render's Chrome outlived the group's SIGKILL and kept failing items for 12 minutes).
   const kill = () => {
     if (!child) return
-    sh('sudo', ['-n', 'systemctl', 'kill', '-s', 'SIGTERM', scope])
-    setTimeout(() => { if (child) sh('sudo', ['-n', 'systemctl', 'kill', '-s', 'SIGKILL', scope]) }, 10000).unref()
+    const s = scope
+    sh('sudo', ['-n', 'systemctl', 'kill', '-s', 'SIGTERM', s])
+    setTimeout(() => sh('sudo', ['-n', 'systemctl', 'kill', '-s', 'SIGKILL', s]), 10000).unref()
+  }
+  // The scope's last process, not its first, ends a run. The first can die of SIGTERM while one that handles it lives
+  // on (22 Dec: Playwright's SIGTERM handler kept render.mjs looping on a closed browser; 11 restarts, 11 copies).
+  const endScope = async () => {
+    const active = () => sh('systemctl', ['is-active', '--quiet', scope]).status === 0
+    for (let i = 0; i < 24 && active(); i++) await sleep(500)
+    if (active()) { say('a process of the run outlived it; killed'); sh('sudo', ['-n', 'systemctl', 'kill', '-s', 'SIGKILL', scope]) }
+    for (let i = 0; i < 20 && active(); i++) await sleep(500)
+    if (active()) sh('sudo', ['-n', 'systemctl', 'stop', scope])
+    sh('sudo', ['-n', 'systemctl', 'reset-failed', scope])
   }
   process.on('SIGUSR2', () => { if (child && !stopWhy) { stopWhy = readJson(f, {}).stopWhy || 'memory ran short'; kill() } })
   process.on('SIGTERM', () => {
     cancelled = true
     say('stopped by request (run --background --stop)')
     set({ state: 'cancelled', ended: Date.now() })
-    if (child) sh('sudo', ['-n', 'systemctl', 'stop', scope])
+    if (scope) sh('sudo', ['-n', 'systemctl', 'stop', scope])
     process.exit(0)
   })
   say(`queued: ${j.script} in ${j.branch}`)
@@ -88,6 +100,7 @@ export async function superviseBackground([id]) {
         'nice', '-n', '19', 'ionice', '-c3', 'bash', '-c', j.script], { cwd: wt, stdio: ['ignore', out, out] })
       const code = await new Promise(resolve => child.on('close', c => resolve(c ?? 1)))
       fs.closeSync(out)
+      await endScope()
       child = null
       if (cancelled) return 0
       if (stopWhy) {
