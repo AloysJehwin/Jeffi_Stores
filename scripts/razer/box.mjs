@@ -8,7 +8,7 @@ import https from 'node:https'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive, LARGE_PREVIEW, exitFlushed } from './box-lib.mjs'
+import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive, LARGE_PREVIEW, exitFlushed, previewGb } from './box-lib.mjs'
 import { cmdRun, cmdCheck } from './box-check.mjs'
 import { bgLines, superviseBackground } from './box-bg.mjs'
 import { cmdShots } from './box-shots.mjs'
@@ -75,7 +75,7 @@ async function cmdPreview(a) {
     // Two previews share PREVIEW_TOTAL; past it the kernel stops the larger, so a new one waits for 3 GB of it.
     const left = PREVIEW_TOTAL_GB - usedGb(PREVIEW_SLICE)
     if (left < 3) return `the previews' ${PREVIEW_TOTAL_GB} GB has ${left.toFixed(1)} GB left ${running}`
-    return noRoom(KINDS.preview.gb)
+    return noRoom(previewGb(app, a.includes('--webpack') ? 'webpack' : 'turbopack'))
   })
   const { wt, sha } = await sync(branch)
   // Turbopack dev can hold a stale module ("resolveSession is not a function"), so every start compiles from a fresh

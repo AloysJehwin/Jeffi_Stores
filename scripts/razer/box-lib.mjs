@@ -50,6 +50,23 @@ export const BG = { gb: Number(process.env.JEFFI_BG_GB) || 4, mem: '4G', cpuWeig
 export const KINDS = { job: { n: 1, gb: 4, lock: 'slot' }, shots: { n: 2, gb: 2, lock: 'shots' }, preview: { n: PREVIEW_MAX, gb: 4 } }
 export const GUARD_MIN_GB = Number(process.env.JEFFI_GUARD_MIN_GB) || 3 // under this, the memory guard gives memory back (the variable: tests only)
 export const JOB_MEM = '8G' // per heavy job, a hard cap (its own cgroup)
+// What a heavy job reserves before it starts: its measured peak (each job's log ends with its own), else KINDS.job.gb.
+// A job that starts on less room than it then takes wakes the memory guard.
+// Matched against the step's name and its command. Measured 22 Dec; tsc and lint for the other apps stay under 2.2 GB.
+export const RESERVE = [
+  [/\bgraphify\b/, 7, 'a graph update peaks near 7 GB'],
+  [/tsc .*admin-service\//, 5, 'tsc admin peaks near 4.4 GB'],
+  [/tsc .*controller-service\//, 3, 'tsc controller peaks near 1.8 GB'],
+  [/^(unit all|integration \(RTL\)|API tests \(real DB\))$/m, 8, 'a whole-suite vitest run is not measured yet, so it reserves its 8 GB cap'],
+]
+// What a preview holds once its pages compile: the storefront's home about 5 GB; a controller reached 7.6 GB (22 Dec),
+// and admin is as large, under either bundler.
+export const previewGb = (app, bundler) => LARGE_PREVIEW.has(app) || bundler === 'webpack' ? 7.5 : { storefront: 5 }[app] ?? KINDS.preview.gb
+export function reserveFor(text) {
+  const r = RESERVE.find(([re]) => re.test(text)), min = Number(process.env.JEFFI_JOB_GB) || 0 // the variable: measuring runs only
+  const gb = Math.max(r ? r[1] : KINDS.job.gb, min)
+  return { gb, why: r && gb === r[1] ? r[2] : gb > KINDS.job.gb ? `a measuring run reserves ${gb} GB` : '' }
+}
 export const PREVIEW_IMAGE = 'node:22-bookworm-slim'
 export const APP_PORT = { storefront: 3010, admin: 3011, business: 3012, controller: 3013, showcase: 3014 }
 
@@ -149,10 +166,20 @@ export const scopeArgs = (slice, mem) => ['sudo', '-n', '-E', 'systemd-run', '--
 
 // Why new work of gb must wait, or null when the budget and the box have room for it. A background job in the way is
 // asked to make room.
+// Room that running work has reserved and not yet taken. It grows into it (a preview as its pages compile, a job as it
+// goes), so nothing new may start in it: room checked only at the start let a preview fill what a job had found free.
+export function heldGb() {
+  const job = readJson(`${ROOT}/locks/${KINDS.job.lock}-0.json`)
+  const jobs = job?.gb && pidAlive(job.pid) ? Math.max(0, job.gb - usedGb(JOBS_SLICE)) : 0
+  const pvs = previews().filter(previewAlive).reduce((s, p) => s + previewGb(p.app, p.bundler), 0)
+  return jobs + Math.max(0, pvs - usedGb(PREVIEW_SLICE))
+}
 export function noRoom(gb, { yieldBg = true } = {}) {
-  const left = BUDGET_GB - usedGb(), free = memAvailableGb()
-  const why = left < gb ? `the runner's ${BUDGET_GB} GB budget has ${Math.max(left, 0).toFixed(1)} GB left, this starts with ${gb}`
-    : free < gb + GUARD_MIN_GB ? `the box has ${free.toFixed(1)} GB free` : null
+  // Counted to the memory guard's line (the runner over BUDGET_GB - 1), not the cap: work that fits the cap wakes it.
+  const held = heldGb(), left = BUDGET_GB - 1 - usedGb() - held, free = memAvailableGb() - held
+  const of = held >= 0.1 ? ` after ${held.toFixed(1)} GB that running work has reserved` : ''
+  const why = left < gb ? `the runner has ${Math.max(left, 0).toFixed(1)} GB left under the memory guard's ${BUDGET_GB - 1} GB line${of}, this starts with ${gb}`
+    : free < gb + GUARD_MIN_GB ? `the box has ${Math.max(free, 0).toFixed(1)} GB free${of ? ` (${of.trim()})` : ''}` : null
   if (why && yieldBg && yieldBackground(`other work was waiting for room (${why})`)) return `${why}; the background job is making room`
   return why
 }
@@ -176,18 +203,19 @@ export async function waitFor(check) {
     if (Date.now() - said > 120000) { log(`… queued: ${why}`); said = Date.now() }
   }
 }
-// Heavy jobs and shots runs take one of KINDS[kind].n slots, queueing for a slot and for room in the budget.
-export async function slot(what = '', kind = 'job') {
+// Heavy jobs and shots runs take one of KINDS[kind].n slots, queueing for a slot and for room in the budget (gb, and
+// what it is for, from reserveFor).
+export async function slot(what = '', kind = 'job', reserve = { gb: KINDS[kind].gb, why: '' }) {
   const k = KINDS[kind]
   let release
   await waitFor(async () => {
-    const why = noRoom(k.gb)
-    if (why) return why
+    const why = noRoom(reserve.gb)
+    if (why) return reserve.why ? `${why} (${reserve.why})` : why
     for (let i = 0; i < k.n && !release; i++) {
       release = await lock(`${k.lock}-${i}`, { tryOnly: true })
       if (release) {
         const info = `${ROOT}/locks/${k.lock}-${i}.json`
-        writeJson(info, { pid: process.pid, since: Date.now(), what })
+        writeJson(info, { pid: process.pid, since: Date.now(), what, gb: reserve.gb })
         const held = release
         release = () => { fs.rmSync(info, { force: true }); held() }
       }

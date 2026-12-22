@@ -62,9 +62,15 @@ that navigate on click without a link don't show up there.
   covers box.mjs itself (sync, `npm ci`, the shots' Chrome), heavy jobs, previews, and the runner's Postgres and Redis.
   Each command moves itself in first (`sudo systemd-run --scope`) and sets the cap, which is runtime-only. Past the cap
   the kernel stops runner processes only, never the founder's.
-- **Work queues; it is never refused.** Each kind waits for a place and for room: 4 GB left in the budget for a heavy
-  job or a preview, 2 GB for shots, and on the box that much plus 3 GB free. While it waits, the command prints
-  `… queued: <why>` every 2 minutes.
+- **Work queues; it is never refused.** Each kind waits for a place and for room, counted up to the memory guard's
+  11 GB line, and on the box that much plus 3 GB free. The room it needs is its measured peak. Heavy jobs (`RESERVE` in
+  `box-lib.mjs`): a graph update 7 GB, tsc admin 5 (peak 4.4), tsc controller 3 (1.8), a whole-suite vitest run (`unit
+  all`, `integration (RTL)`, `API tests (real DB)`) its 8 GB cap until measured, anything else 4 (tsc and lint for the
+  other apps peaked at 2.2 or less). Previews (`previewGb`): admin or controller 7.5 (a controller reached 7.6), the
+  storefront 5, others 4. Shots 2. Running work keeps what it reserved until it ends, so a preview cannot start into
+  room a job has not grown into yet, nor the other way round. While it waits, the command prints `… queued: <why>`
+  every 2 minutes, with what the reservation is for. Each heavy job's output ends with `peak memory <n> GB: <step>`, the
+  figure to put in `RESERVE` when a job grows.
 
   | Kind | At once | Cap |
   |---|---|---|
@@ -145,6 +151,21 @@ login wants a certificate.
 seconds). Running `preview` again on a branch that has one syncs the copy, and `next dev` picks the change up; `--restart`
 starts it afresh. A preview that dies (most often out of memory: the storefront's home alone takes about 5 GB) is
 reported by `shots`, `status` and `preview --list`, with the reason.
+
+## Graph updates
+
+graphify runs on the box (`run <branch> -- npm run graphify:update -- <services>`), but the next sync of that copy
+resets what it wrote. Bring the change back as a patch in the same command, graphify's own output on stderr so that
+stdout is only the patch:
+
+```bash
+node scripts/razer/run.mjs run <branch> -- 'npm run graphify:update -- admin store-core >&2 && git diff --binary -- graphify-out' > /tmp/graph.patch
+git apply /tmp/graph.patch
+```
+
+Apply it in a laptop checkout at the commit the box synced (the branch's pushed head), with `graphify-out/` clean.
+`--binary` matters: `graph.json` diffs as binary. Two services took 4 minutes and peaked near 7 GB (the first run on the
+box, with no cache, 21 minutes); the patch was about 4 MB.
 
 ## Box layout
 

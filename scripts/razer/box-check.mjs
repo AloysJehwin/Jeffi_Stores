@@ -2,17 +2,24 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import { startBackground, stopBackground } from './box-bg.mjs'
-import { ROOT, PG, REDIS, PG_URL, SERVICES_SLICE, ensureGraphify, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall } from './box-lib.mjs'
+import { ROOT, PG, REDIS, PG_URL, SERVICES_SLICE, JOBS_SLICE, usedGb, reserveFor, ensureGraphify, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall } from './box-lib.mjs'
 
 // ── run ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-export async function job(branch, script, { env = {}, heavy = true, logFile, quiet } = {}) {
+export async function job(branch, script, { env = {}, heavy = true, logFile, quiet, name = script } = {}) {
   const wt = wtOf(branch)
   const shared = await lockOrSay(`w-${slugOf(branch)}`, { shared: true, wait: 3600 }, `… waiting: ${branch}'s copy is being synced`)
   if (/\bgraphify\b/.test(script)) await ensureGraphify()
-  const free = heavy ? await slot(`${branch}: ${script.slice(0, 80)}`) : () => {}
+  const free = heavy ? await slot(`${branch}: ${script.slice(0, 80)}`, 'job', reserveFor(`${name}\n${script}`)) : () => {}
+  // Its peak, for RESERVE: one heavy job at a time, so the jobs slice holds only this one.
+  let peak = 0
+  const sample = setInterval(() => { peak = Math.max(peak, usedGb(JOBS_SLICE)) }, 2000)
   try {
     return await exec(script, { cwd: wt, env, logFile, quiet })
-  } finally { free(); shared() }
+  } finally {
+    clearInterval(sample)
+    if (heavy) log(`peak memory ${peak.toFixed(1)} GB: ${name.slice(0, 80)}`)
+    free(); shared()
+  }
 }
 
 export async function cmdRun(a) {
@@ -222,7 +229,7 @@ export async function cmdCheck(a) {
     let releaseDb = () => {}
     if (s.db) { const d = await freshTestDb(branch); env = { ...env, ...d.env }; releaseDb = d.release }
     let code
-    try { code = await job(branch, s.run, { env, heavy: !s.light, logFile, quiet }) } finally { releaseDb() }
+    try { code = await job(branch, s.run, { env, heavy: !s.light, logFile, quiet, name: s.name }) } finally { releaseDb() }
     results.push({ name: s.name, code, ms: Date.now() - t, logFile })
     if (quiet && code !== 0) {
       const lines = fs.readFileSync(logFile, 'utf8').trimEnd().split('\n')
