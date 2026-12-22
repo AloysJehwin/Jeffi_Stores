@@ -360,12 +360,12 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
               <p id="customer-chat-title" className="text-sm font-semibold text-foreground">
                 {identity.name ? t('titleNamed', { store: identity.name }) : t('title')}
               </p>
-              <p className="text-[11px] text-foreground-muted">{t('subtitle')}</p>
+              <p className="text-xs text-foreground-muted">{t('subtitle')}</p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="ui-btn p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+              className="ui-btn relative hit-44 p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
               aria-label={tCommon('close')}
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -400,7 +400,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                 <div
                   className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                     msg.role === 'user'
-                      ? 'bg-accent-500/15 text-accent-600 dark:text-accent-400'
+                      ? 'bg-surface-secondary text-accent-600 dark:text-accent-400'
                       : 'bg-gradient-to-br from-purple-500 to-blue-500 text-white'
                   }`}
                 >
@@ -419,32 +419,32 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                     {msg.role === 'assistant' ? parseContent(msg.content, onClose, t) : msg.content}
                   </div>
                   {msg.role === 'assistant' && (
-                    <div className="flex items-center gap-1 px-1">
+                    <div className="flex items-center gap-5 px-1">
                       <button
                         type="button"
                         onClick={() => sendFeedback(msg.id, 'helpful')}
                         disabled={!!verdicts[msg.id]}
-                        className={`ui-btn p-1 rounded transition-colors ${
+                        className={`ui-btn relative hit-44 p-1.5 rounded transition-colors ${
                           verdicts[msg.id] === 'helpful'
                             ? 'bg-accent-100 text-accent-600 dark:bg-accent-900/40 dark:text-accent-400'
                             : 'text-foreground-muted hover:text-accent-500 hover:bg-surface disabled:opacity-30'
                         }`}
                         aria-label={t('helpful')}
                       >
-                        <ThumbsUp className="w-3 h-3" />
+                        <ThumbsUp className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => sendFeedback(msg.id, 'not_helpful')}
                         disabled={!!verdicts[msg.id]}
-                        className={`ui-btn p-1 rounded transition-colors ${
+                        className={`ui-btn relative hit-44 p-1.5 rounded transition-colors ${
                           verdicts[msg.id] === 'not_helpful'
                             ? 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400'
                             : 'text-foreground-muted hover:text-red-500 hover:bg-surface disabled:opacity-30'
                         }`}
                         aria-label={t('notHelpful')}
                       >
-                        <ThumbsDown className="w-3 h-3" />
+                        <ThumbsDown className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   )}
@@ -495,7 +495,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
               <button
                 type="submit"
                 disabled={loading || input.trim().length === 0}
-                className="ui-btn p-2 rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                className="ui-btn p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                 aria-label={t('send')}
               >
                 <Send className="w-4 h-4" aria-hidden="true" />

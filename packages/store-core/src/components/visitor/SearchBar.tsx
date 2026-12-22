@@ -357,7 +357,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               <button
                 type="button"
                 onClick={clearHistory}
-                className="text-xs text-foreground-muted hover:text-foreground transition-colors"
+                className="relative hit-44 text-xs text-foreground-muted hover:text-foreground transition-colors"
               >
                 {tc('actions.clear')}
               </button>
@@ -384,7 +384,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                       />
                     </svg>
                   </span>
-                  <span className="text-sm text-foreground">{q}</span>
+                  <span className="min-w-0 truncate text-sm text-foreground">{q}</span>
                 </Link>
               ))}
             </div>
@@ -433,7 +433,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                               />
                             </svg>
                           </span>
-                          <span className="text-sm text-foreground">
+                          <span className="min-w-0 truncate text-sm text-foreground">
                             <Highlight text={cat.name} query={query} />
                           </span>
                         </Link>
@@ -465,7 +465,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                                 brand.name.charAt(0).toUpperCase()
                               )}
                             </span>
-                            <span className="text-sm text-foreground">
+                            <span className="min-w-0 truncate text-sm text-foreground">
                               <Highlight text={brand.name} query={query} />
                             </span>
                           </Link>

@@ -56,10 +56,10 @@ export default function ReviewCouponPopup() {
   }
 
   return (
-    <div role="region" aria-label={t('reviewCoupon.title')} className="ui-raised fixed bottom-4 right-4 z-50 w-72 bg-surface-elevated rounded-2xl shadow-2xl border border-border-default overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+    <div role="region" aria-label={t('reviewCoupon.title')} className="ui-raised fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] [body:has([data-bottom-bar])_&]:bottom-[calc(5rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-72 z-50 bg-surface-elevated rounded-2xl shadow-2xl border border-border-default overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
       <div className="bg-secondary-800 px-4 py-2.5 flex items-center justify-between">
         <span className="text-white text-xs font-semibold">{t('reviewCoupon.title')}</span>
-        <button type="button" onClick={dismiss} aria-label={t('reviewCoupon.dismiss')} className="min-w-[24px] min-h-[24px] text-white/80 hover:text-white text-lg leading-none">
+        <button type="button" onClick={dismiss} aria-label={t('reviewCoupon.dismiss')} className="relative hit-44 min-w-[24px] min-h-[24px] text-white/80 hover:text-white text-lg leading-none">
           <span aria-hidden="true">×</span>
         </button>
       </div>

@@ -58,7 +58,7 @@ export default function CookieConsentBanner() {
       }}
       className="fixed inset-x-0 bottom-0 z-[90] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none"
     >
-      <div className="ui-raised pointer-events-auto mx-auto max-w-3xl bg-surface-elevated border border-border-default rounded-2xl shadow-2xl p-4 sm:p-5">
+      <div className="ui-raised pointer-events-auto mx-auto max-w-3xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain bg-surface-elevated border border-border-default rounded-2xl shadow-2xl p-4 sm:p-5">
         <h2 id="cookie-consent-title" className="ui-heading text-base font-semibold text-foreground">
           {t('title')}
         </h2>
@@ -91,6 +91,7 @@ export default function CookieConsentBanner() {
                 onChange={v => setChoice(c => ({ ...c, analytics: v }))}
                 size="sm"
                 id="consent-analytics"
+                ariaLabel={t('analytics')}
               />
             </div>
             <div className="flex items-start justify-between gap-4">
@@ -103,6 +104,7 @@ export default function CookieConsentBanner() {
                 onChange={v => setChoice(c => ({ ...c, ads: v }))}
                 size="sm"
                 id="consent-ads"
+                ariaLabel={t('advertising')}
               />
             </div>
           </div>
