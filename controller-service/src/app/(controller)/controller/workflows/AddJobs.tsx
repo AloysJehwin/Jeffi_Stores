@@ -166,7 +166,7 @@ function ResultLine({ r, onOpenJob }: { r: RowResult; onOpenJob: (id: string) =>
       <div className="flex flex-wrap items-center gap-2">
         {r.errors.length ? <Badge tone="red">{tx('outreach.addJobs.failed')}</Badge> : r.created ? <Badge tone="green">{tx('outreach.addJobs.created')}</Badge> : <Badge tone="amber">{tx('outreach.addJobs.duplicate')}</Badge>}
         {r.jobId && (
-          <button type="button" className="text-xs text-accent-500 hover:underline" onClick={() => onOpenJob(r.jobId!)}>
+          <button type="button" className="text-xs text-accent-500 hover:underline max-md:min-h-11" onClick={() => onOpenJob(r.jobId!)}>
             {tx('outreach.addJobs.openJob')}
           </button>
         )}

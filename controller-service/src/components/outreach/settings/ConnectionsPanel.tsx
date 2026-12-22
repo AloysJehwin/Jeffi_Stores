@@ -243,7 +243,7 @@ export default function ConnectionsPanel() {
                   {uses[c.id].length ? tc('usedBy', { names: uses[c.id].map(u => (u.published ? u.name : tc('draftUse', { name: u.name }))).join(', ') }) : tc('unused')}
                 </p>
               ) : (
-                <button type="button" className="text-xs text-accent-500 hover:underline" onClick={() => void loadUses(c.id)}>{tc('showUses')}</button>
+                <button type="button" className="text-xs text-accent-500 hover:underline max-md:min-h-11" onClick={() => void loadUses(c.id)}>{tc('showUses')}</button>
               )}
               {testing?.id === c.id && (
                 <div className="space-y-2 rounded-lg bg-surface-secondary p-2" data-testid="connection-test">
