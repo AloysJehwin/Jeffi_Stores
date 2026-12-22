@@ -13,6 +13,7 @@ import { humanizeLabel } from '@/lib/shared/format'
 import { documentHostForHost, type DocumentApp } from '@/lib/tenancy/forms-host'
 import { QuotesListSkeleton, QuoteCardsSkeleton } from './QuotesSkeletons'
 import { ListBusy } from '@/components/admin/kit/list-busy'
+import { Plus } from 'lucide-react'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -110,14 +111,16 @@ export default function BusinessQuotesClient() {
       <BusinessAccountNavBar />
       <BusinessAccountMobileHeader />
       <div className="container mx-auto px-4 pt-4 pb-8">
-        {/* Status filter */}
-        {rfqs.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap mb-4">
-            {(['all', 'pending', 'reviewed', 'negotiating', 'converted', 'rejected'] as const).map(s => (
+        {/* Status filter (one scrolling row on phones) and the new-request action top-right */}
+        <div className="flex items-center gap-3 mb-4">
+          <div className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto sm:flex-wrap [scrollbar-width:none]">
+            {rfqs.length > 0 && (['all', 'pending', 'reviewed', 'negotiating', 'converted', 'rejected'] as const).map(s => (
               <button
                 key={s}
+                type="button"
                 onClick={() => setFilterStatus(s)}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
+                aria-pressed={filterStatus === s}
+                className={`shrink-0 whitespace-nowrap min-h-11 sm:min-h-0 px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
                   filterStatus === s
                     ? 'bg-accent-500 text-white'
                     : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -128,11 +131,20 @@ export default function BusinessQuotesClient() {
               </button>
             ))}
           </div>
-        )}
+          <Link
+            href={bp('/business/quotes/new')}
+            aria-label={t('quotes.new.crumb')}
+            title={t('quotes.new.crumb')}
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:min-h-9 sm:px-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+          >
+            <Plus className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
+            <span className="hidden sm:inline">{t('quotes.new.crumb')}</span>
+          </Link>
+        </div>
 
         <ListBusy nav={false} busy={loading} dim={false}>
           {rfqs.length === 0 && !loading ? (
-            <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
+            <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
               <svg
                 className="w-16 h-16 mx-auto text-foreground-muted mb-4"
                 fill="none"
@@ -152,7 +164,7 @@ export default function BusinessQuotesClient() {
               </p>
               <Link
                 href={bp('/business/products')}
-                className="mt-4 inline-block text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700"
+                className="mt-2 inline-flex items-center min-h-11 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700"
               >
                 {t('quotes.empty.browse')}
               </Link>
@@ -249,7 +261,7 @@ export default function BusinessQuotesClient() {
                     <div className="flex flex-col sm:flex-row gap-2">
                       <Link
                         href={bp(`/business/quotes/${rfq.id}`)}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
+                        className="inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
                       >
                         {t('quotes.viewDetails')}
                       </Link>
@@ -258,7 +270,7 @@ export default function BusinessQuotesClient() {
                           href={documentLink('quotation', rfq.quotation_view_token)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
                         >
                           {t('quotes.viewQuotation')}
                           {rfq.quote_number && (
@@ -284,7 +296,7 @@ export default function BusinessQuotesClient() {
                           href={documentLink('invoice', rfq.invoice_view_token)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
                         >
                           {t('quotes.viewInvoice')}
                           {rfq.invoice_number && (
@@ -366,7 +378,7 @@ export default function BusinessQuotesClient() {
           )}
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-6 pt-4 border-t border-border-default">
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-6 pt-4 border-t border-border-default">
               <p className="text-sm text-foreground-secondary">
                 {t('quotes.pageInfo', { page, totalPages, total })}
               </p>
@@ -374,14 +386,14 @@ export default function BusinessQuotesClient() {
                 <button
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   {t('quotes.previous')}
                 </button>
                 <button
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   {tc('actions.next')}
                 </button>
