@@ -2076,3 +2076,8 @@ CREATE INDEX idx_task_activity_task ON public.task_activity USING btree (task_id
 CREATE INDEX idx_task_activity_created ON public.task_activity USING btree (created_at DESC);
 CREATE INDEX idx_task_reminders_due ON public.task_reminders USING btree (remind_at) WHERE (sent_at IS NULL);
 CREATE INDEX idx_task_reminders_task ON public.task_reminders USING btree (task_id, admin_id);
+CREATE UNIQUE INDEX idx_admin_widget_layouts_admin_area ON public.admin_widget_layouts USING btree (admin_id, area_key) WHERE (admin_id IS NOT NULL);
+CREATE UNIQUE INDEX idx_admin_widget_layouts_store_area ON public.admin_widget_layouts USING btree (area_key) WHERE (admin_id IS NULL);
+CREATE INDEX idx_analytics_dashboards_owner ON public.analytics_dashboards USING btree (owner_id, updated_at DESC);
+CREATE INDEX idx_analytics_dashboards_team ON public.analytics_dashboards USING btree (updated_at DESC) WHERE ((team_access)::text <> 'none'::text);
+CREATE INDEX idx_analytics_dashboard_shares_admin ON public.analytics_dashboard_shares USING btree (admin_id);

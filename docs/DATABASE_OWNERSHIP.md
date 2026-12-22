@@ -54,6 +54,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `admin_passkeys` | `tables/admin-mfa.sql` | writes: admin 4 |
 | `admin_saved_views` | `tables/users.sql` | writes: admin 3 |
 | `admin_session_auth` | `tables/admin-mfa.sql` | writes: admin 2 |
+| `admin_widget_layouts` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
 | `admins` | `tables/users.sql` | writes: admin 8, controller 3, storefront 1 |
 | `ads_account` | `tables/ads.sql` | writes: admin 8 |
 | `ads_ad_groups` | `tables/ads.sql` | writes: admin 2 |
@@ -96,6 +97,8 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `amazon_sales_traffic_daily` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_settlements` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_sync_log` | `tables/amazon.sql` | writes: admin 1 |
+| `analytics_dashboard_shares` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
+| `analytics_dashboards` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
 | `auth_session_keys` | `tables/auth.sql` | writes: admin 2 |
 | `auth_sessions` | `tables/auth.sql` | writes: admin 11 |
 | `bank_transfer_proofs` | `tables/payments.sql` | writes: admin 5 |
