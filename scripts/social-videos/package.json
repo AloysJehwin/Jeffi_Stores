@@ -1,0 +1,24 @@
+{
+  "name": "jeffi-social-videos",
+  "private": true,
+  "type": "module",
+  "description": "Short product videos for social media, drawn in HTML with GSAP and captured frame by frame in headless Chromium.",
+  "scripts": {
+    "check": "node check-content.mjs",
+    "docs": "node build-docs.mjs",
+    "render": "node render.mjs",
+    "manifest": "node manifest.mjs"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "@fontsource-variable/fraunces": "^5.0.0",
+    "@fontsource-variable/inter": "^5.0.0",
+    "@fontsource/noto-sans-devanagari": "^5.0.0",
+    "@fontsource/noto-sans-bengali": "^5.0.0",
+    "@fontsource/noto-sans-gujarati": "^5.0.0",
+    "@fontsource/noto-sans-tamil": "^5.0.0",
+    "@fontsource/noto-sans-telugu": "^5.0.0",
+    "@fontsource/noto-sans-kannada": "^5.0.0",
+    "@fontsource/noto-sans-malayalam": "^5.0.0"
+  }
+}
