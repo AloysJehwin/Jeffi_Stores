@@ -1,14 +1,14 @@
 // The Razer box's half of the runner (README.md). run.mjs ships this file by its hash and runs it over ssh, so a
 // laptop's copy is always the one that runs. Everything lives under /data/jeffi-runs: the root disk is near kubelet's
 // image-cleanup line. Never touches the test store's containers or databases, nor anything this runner did not start.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import https from 'node:https'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, MIRROR, SECRET, SLOTS, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_START_GB, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, slot, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews } from './box-lib.mjs'
+import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews } from './box-lib.mjs'
 import { cmdRun, cmdCheck } from './box-check.mjs'
 import { cmdShots } from './box-shots.mjs'
 
@@ -61,14 +61,14 @@ async function cmdPreview(a) {
     return 0
   }
   if (existing) stopPreview({ ...existing, file })
-  const live = previews().filter(previewAlive)
   fs.rmSync(tombOf(file), { force: true })
-  if (live.length >= PREVIEW_MAX) die(`${PREVIEW_MAX} previews are running (${live.map(p => `${p.branch} ${p.app}`).join('; ')}); stop one with preview <branch> --app <app> --stop`, 1)
-  for (let i = 0; memAvailableGb() < PREVIEW_START_GB; i++) {
-    if (i === 0) log(`… waiting for memory: ${memAvailableGb().toFixed(1)} GB free, a preview starts with ${PREVIEW_START_GB}`)
-    if (i >= 60) die(`still only ${memAvailableGb().toFixed(1)} GB free after 5 minutes; try again later`, 1)
-    await sleep(5000)
-  }
+  // One preview starts at a time; it queues for a place (PREVIEW_MAX) and for room in the budget.
+  const starting = await lockOrSay('preview-start', { wait: 86400 }, '… queued: another preview is starting')
+  await waitFor(() => {
+    const live = previews().filter(previewAlive)
+    if (live.length >= PREVIEW_MAX) return `${PREVIEW_MAX} previews are running (${live.map(p => `${p.branch} ${p.app}`).join('; ')}); yours starts when one stops (--stop, or ${PREVIEW_IDLE_MIN} min idle)`
+    return noRoom(KINDS.preview.gb)
+  })
   const { wt, sha } = await sync(branch)
   const envFile = storeEnvFile(app)
   const network = storeNetwork(app)
@@ -97,6 +97,7 @@ async function cmdPreview(a) {
   if (cap.status !== 0) log(`warning: could not cap the previews together at ${PREVIEW_TOTAL}: ${cap.stderr.trim()}`)
   const pv = { branch, app, sha, port, container: name, startedAt: new Date().toISOString() }
   writeJson(file, pv)
+  starting()
   startReaper()
   log(`… ${app} of ${branch} starting on 127.0.0.1:${port} (next dev)`)
   const tail = () => { const l = docker(['logs', '--tail', '40', name]); return maskSecrets(`${l.stdout}${l.stderr}`, envFile) }
@@ -139,8 +140,7 @@ function cmdStatus() {
   reapPreviews()
   const df = p => sh('df', ['-h', '--output=avail,pcent', p]).stdout.trim().split('\n')[1]?.trim()
   log(`box: ${memAvailableGb().toFixed(1)} GB free memory, load ${os.loadavg().map(x => x.toFixed(1)).join(' ')}; / ${df('/')}, /data ${df('/data')}`)
-  const busy = [...Array(SLOTS).keys()].filter(i => sh('flock', ['-n', '-E', '75', `${ROOT}/locks/slot-${i}.lock`, 'true']).status === 75).length
-  log(`heavy slots in use: ${busy}/${SLOTS}`)
+  log(`runner: ${usedGb().toFixed(1)} of its ${BUDGET_GB} GB (previews ${usedGb(PREVIEW_SLICE).toFixed(1)} of ${PREVIEW_TOTAL}); heavy jobs ${slotsBusy('job')}/${KINDS.job.n}, shots ${slotsBusy('shots')}/${KINDS.shots.n}`)
   for (const f of fs.readdirSync(`${ROOT}/state`).filter(f => f.endsWith('.json'))) {
     const s = readJson(`${ROOT}/state/${f}`, {})
     log(`copy  ${String(s.branch ?? f.slice(0, -5)).padEnd(44)} ${s.sha ? `${s.sha.slice(0, 12)}  synced ${s.syncedAt?.slice(0, 16).replace('T', ' ')}` : 'first sync running'}`)
@@ -180,6 +180,12 @@ function cmdLog(a) {
 // ── main ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 const argv = JSON.parse(Buffer.from(process.argv[2] || 'W10=', 'base64').toString())
 const [cmd, ...rest] = argv
+// Everything the runner does counts against its memory budget: this process first moves into the runner's slice.
+if (!inBudget() && canSudo()) {
+  if (!applyBudget()) log(`warning: could not cap the runner at ${BUDGET_GB} GB`)
+  const r = spawnSync(scopeArgs(CMD_SLICE)[0], [...scopeArgs(CMD_SLICE).slice(1), process.execPath, ...process.argv.slice(1)], { stdio: 'inherit' })
+  process.exit(r.status ?? 130)
+}
 if (cmd !== '_reaper') { watchLaptop(); setInterval(() => guardMemory().catch(() => {}), 10000).unref() }
 // Our jobs go first if the box runs out of memory, never the founder's.
 try { fs.writeFileSync('/proc/self/oom_score_adj', '1000') } catch {}

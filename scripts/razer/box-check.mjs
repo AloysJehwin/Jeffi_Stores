@@ -1,7 +1,7 @@
 // run and check: CI's commands in a branch's copy, the real-DB tier on runner-owned Postgres and Redis (box.mjs).
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import { ROOT, PG, REDIS, PG_URL, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall } from './box-lib.mjs'
+import { ROOT, PG, REDIS, PG_URL, SERVICES_SLICE, log, die, sleep, sh, ok, docker, slugOf, wtOf, mins, checkBranch, lockOrSay, slot, stopping, exec, sync, subInstall } from './box-lib.mjs'
 
 // ── run ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export async function job(branch, script, { env = {}, heavy = true, logFile, quiet } = {}) {
@@ -39,14 +39,14 @@ export async function ensureServices() {
   const pgState = state(PG.name)
   if (!pgState) {
     fs.mkdirSync(`${ROOT}/pg`, { recursive: true })
-    const r = docker(['run', '-d', '--name', PG.name, '--label', 'jeffi-runs=1', '--network', 'host', '--shm-size', '256m', '-m', '2g',
+    const r = docker(['run', '-d', '--name', PG.name, '--label', 'jeffi-runs=1', '--network', 'host', '--shm-size', '256m', '-m', '2g', '--cgroup-parent', SERVICES_SLICE, '--oom-score-adj', '1000',
       '-e', 'POSTGRES_USER=jeffi', '-e', 'POSTGRES_PASSWORD=jeffi', '-e', 'POSTGRES_DB=postgres', '-v', `${ROOT}/pg:/var/lib/postgresql/data`, PG.image,
       'postgres', '-c', `port=${PG.port}`, '-c', 'listen_addresses=127.0.0.1', '-c', 'fsync=off', '-c', 'synchronous_commit=off', '-c', 'full_page_writes=off', '-c', 'max_connections=200'])
     if (r.status !== 0) die(`could not start ${PG.name}: ${r.stderr}`, 1)
   } else if (pgState !== 'running') docker(['start', PG.name])
   const rState = state(REDIS.name)
   if (!rState) {
-    const r = docker(['run', '-d', '--name', REDIS.name, '--label', 'jeffi-runs=1', '--network', 'host', '-m', '256m', REDIS.image,
+    const r = docker(['run', '-d', '--name', REDIS.name, '--label', 'jeffi-runs=1', '--network', 'host', '-m', '256m', '--cgroup-parent', SERVICES_SLICE, '--oom-score-adj', '1000', REDIS.image,
       'redis-server', '--port', String(REDIS.port), '--bind', '127.0.0.1', '--save', '', '--appendonly', 'no', '--maxmemory', '192mb'])
     if (r.status !== 0) die(`could not start ${REDIS.name}: ${r.stderr}`, 1)
   } else if (rState !== 'running') docker(['start', REDIS.name])

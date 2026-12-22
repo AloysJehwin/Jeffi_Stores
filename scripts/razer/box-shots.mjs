@@ -7,7 +7,7 @@ import https from 'node:https'
 import net from 'node:net'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
+import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
 
 // ── the local edge: https for the test store's hosts on the box, as live's edge would, cert header included ─────────
 export function edgeTls() {
@@ -314,6 +314,7 @@ export async function cmdShots(a) {
   } else if (o.base) base = o.base.replace(/\/$/, '')
   const dir = `${ROOT}/shots/${o.dest.replace(/[^A-Za-z0-9._-]/g, '')}`
   fs.mkdirSync(dir, { recursive: true })
+  const freeSlot = await slot(`${app} ${o.paths.slice(0, 60)}`, 'shots')
   const edge = await startEdge({ routes, onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
   const pw = await playwright()
   const browser = await pw.chromium.launch({ channel: 'chrome', args: [`--host-resolver-rules=MAP *${SLUG}*.${ROOT_DOMAIN} 127.0.0.1:${edge.port}`, '--ignore-certificate-errors'] })
@@ -411,6 +412,7 @@ export async function cmdShots(a) {
   } finally {
     await browser.close().catch(() => {})
     edge.close()
+    freeSlot()
     writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] && !o.guest ? email : undefined, at: new Date().toISOString(), results })
     const pv = o.base?.startsWith('preview:') && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`)
     if (pv && !previewAlive(pv)) log(`the preview of ${pv.branch} stopped during the shots${previewDied(pv)}; start it again`)

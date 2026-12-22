@@ -10,7 +10,6 @@ export const MIRROR = `${ROOT}/mirror.git`
 export const REPO = 'https://github.com/AloysJehwin/Jeffi_Stores.git'
 export const SECRET = `${ROOT}/secret`
 export const TOOLS = `${ROOT}/tools`
-export const SLOTS = 3
 export const PG = { name: 'jeffi-runs-pg', port: 15432, image: 'pgvector/pgvector:pg16' }
 export const REDIS = { name: 'jeffi-runs-redis', port: 16379, image: 'redis:7-alpine' }
 export const PG_URL = db => `postgresql://jeffi:jeffi@127.0.0.1:${PG.port}/${db}`
@@ -24,13 +23,20 @@ export const OWNER = 'owner@example.com'
 export const RUNNER = 'runner@example.com' // the runner's own made-up member (deploy/test-store/settings.ts TEAM)
 export const PLAYWRIGHT = '1.65.1'
 export const PREVIEW_IDLE_MIN = 30
-// The founder's jobs and the test store hold about 13 GB of the box's 31. On 22 Dec two 8 GB previews, a video batch
-// and shots took the rest: the box thrashed swap and stopped answering for 20 minutes, with no OOM kill.
+// One memory budget for everything the runner starts. The founder's jobs, k3s and the test store hold about 15 GB of
+// the box's 31. On 22 Dec previews, a video batch and shots took the rest: the box thrashed swap and stopped answering
+// for 20 minutes. Every slice below sits under BUDGET_SLICE (systemd nests jeffi-runs-x.slice in jeffi-runs.slice).
+export const BUDGET_SLICE = 'jeffi-runs.slice'
+export const BUDGET_GB = 12
+export const CMD_SLICE = 'jeffi-runs-cmd.slice' // box.mjs itself: sync, npm ci, shots' Chrome
+export const JOBS_SLICE = 'jeffi-runs-jobs.slice'
+export const SERVICES_SLICE = 'jeffi-runs-services.slice' // Postgres, Redis
+export const PREVIEW_SLICE = 'jeffi-runs-previews.slice'
+export const PREVIEW_TOTAL = '8G' // all previews together
+export const PREVIEW_MEM = '8g' // each; next dev (Turbopack) took 4.7 GB for the storefront's home, 8 for the admin
 export const PREVIEW_MAX = 2
-export const PREVIEW_MEM = '8g' // each; next dev (Turbopack) took 4.7 GB for the storefront's home alone
-export const PREVIEW_SLICE = 'jeffi-runs-previews.slice' // all previews together: at most PREVIEW_TOTAL
-export const PREVIEW_TOTAL = '12G'
-export const PREVIEW_START_GB = 8 // free memory a preview needs to start
+// What queues for what: n at once, each starting only with gb left in the budget (and gb + GUARD_MIN_GB free on the box).
+export const KINDS = { job: { n: 1, gb: 4, lock: 'slot' }, shots: { n: 2, gb: 2, lock: 'shots' }, preview: { n: PREVIEW_MAX, gb: 4 } }
 export const GUARD_MIN_GB = Number(process.env.JEFFI_GUARD_MIN_GB) || 3 // under this, the memory guard gives memory back (the variable: tests only)
 export const JOB_MEM = '8G' // per heavy job, a hard cap (its own cgroup)
 export const PREVIEW_IMAGE = 'node:22-bookworm-slim'
@@ -100,23 +106,65 @@ export async function lockOrSay(name, opts, waiting) {
   return held
 }
 
-// A heavy job takes one of SLOTS slots, and waits while the box has under 6 GB free.
-export async function slot(what = '') {
-  let said = false
-  for (;;) {
-    if (memAvailableGb() >= 6) {
-      for (let i = 0; i < SLOTS; i++) {
-        const release = await lock(`slot-${i}`, { tryOnly: true })
-        if (!release) continue
-        const info = `${ROOT}/locks/slot-${i}.json`
-        writeJson(info, { pid: process.pid, since: Date.now(), what })
-        return () => { fs.rmSync(info, { force: true }); release() }
-      }
-    }
-    if (!said) { log(`… waiting: ${SLOTS} heavy jobs are running or under 6 GB is free (${memAvailableGb().toFixed(1)} GB)`); said = true }
-    await sleep(5000)
+// ── the memory budget ─────────────────────────────────────────────────────────────────────────────────────────────
+const cgroupOf = slice => `/sys/fs/cgroup/jeffi.slice/${BUDGET_SLICE}${slice === BUDGET_SLICE ? '' : `/${slice}`}`
+// What a slice holds that it cannot give back: page cache is left out, the kernel reclaims it before any OOM kill.
+export function usedGb(slice = BUDGET_SLICE) {
+  try {
+    const st = Object.fromEntries(fs.readFileSync(`${cgroupOf(slice)}/memory.stat`, 'utf8').trim().split('\n').map(l => l.split(' ')))
+    return (Number(st.anon || 0) + Number(st.kernel || 0) + Number(st.shmem || 0)) / 1073741824
+  } catch { return 0 }
+}
+// The caps are runtime-only (/run): a reboot clears them, and the next runner command sets them again.
+export function applyBudget() {
+  let cur = ''
+  try { cur = fs.readFileSync(`${cgroupOf(BUDGET_SLICE)}/memory.max`, 'utf8').trim() } catch {}
+  if (cur === String(BUDGET_GB * 1073741824)) return true
+  return sh('sudo', ['-n', 'systemctl', 'set-property', '--runtime', BUDGET_SLICE, `MemoryMax=${BUDGET_GB}G`, 'MemorySwapMax=0']).status === 0
+}
+export const inBudget = () => { try { return fs.readFileSync('/proc/self/cgroup', 'utf8').includes(`/${BUDGET_SLICE}/`) } catch { return false } }
+let sudoOk
+export const canSudo = () => (sudoOk ??= sh('sudo', ['-n', 'true']).status === 0)
+// A command in its own scope under a runner slice, as the login user, its environment kept.
+export const scopeArgs = (slice, mem) => ['sudo', '-n', '-E', 'systemd-run', '--scope', '-q', `--slice=${slice}`, `--uid=${process.getuid()}`, `--gid=${process.getgid()}`,
+  ...(mem ? ['-p', `MemoryMax=${mem}`] : []), '-p', 'MemorySwapMax=0', '--', 'env', `PATH=${process.env.PATH}`]
+
+// Why new work of gb must wait, or null when the budget and the box have room for it.
+export function noRoom(gb) {
+  const left = BUDGET_GB - usedGb(), free = memAvailableGb()
+  if (left < gb) return `the runner's ${BUDGET_GB} GB budget has ${Math.max(left, 0).toFixed(1)} GB left, this starts with ${gb}`
+  if (free < gb + GUARD_MIN_GB) return `the box has ${free.toFixed(1)} GB free`
+  return null
+}
+// Waits while check() gives a reason, saying so now and every 2 minutes: the work is queued, never refused.
+export async function waitFor(check) {
+  for (let said = 0; ; await sleep(5000)) {
+    const why = await check()
+    if (!why) return
+    if (Date.now() - said > 120000) { log(`… queued: ${why}`); said = Date.now() }
   }
 }
+// Heavy jobs and shots runs take one of KINDS[kind].n slots, queueing for a slot and for room in the budget.
+export async function slot(what = '', kind = 'job') {
+  const k = KINDS[kind]
+  let release
+  await waitFor(async () => {
+    const why = noRoom(k.gb)
+    if (why) return why
+    for (let i = 0; i < k.n && !release; i++) {
+      release = await lock(`${k.lock}-${i}`, { tryOnly: true })
+      if (release) {
+        const info = `${ROOT}/locks/${k.lock}-${i}.json`
+        writeJson(info, { pid: process.pid, since: Date.now(), what })
+        const held = release
+        release = () => { fs.rmSync(info, { force: true }); held() }
+      }
+    }
+    return release ? null : k.n === 1 ? `another ${kind === 'job' ? 'heavy job' : kind} is running` : `${k.n} ${kind} runs are going`
+  })
+  return release
+}
+export const slotsBusy = kind => [...Array(KINDS[kind].n).keys()].filter(i => sh('flock', ['-n', '-E', '75', `${ROOT}/locks/${KINDS[kind].lock}-${i}.lock`, 'true']).status === 75).length
 
 // The laptop holds our stdin open; when its ssh goes away we get EOF and stop what we started.
 export const children = new Set()
@@ -124,7 +172,7 @@ export let stopping = false
 export function watchLaptop() {
   // The memory guard (in another runner process) asks us to give our heavy job's memory back.
   process.on('SIGUSR2', () => {
-    log(`memory guard: the box ran short of memory (${memAvailableGb().toFixed(1)} GB free), so this job was stopped; run it again when the box has room`)
+    log(`memory guard: memory ran short (the box ${memAvailableGb().toFixed(1)} GB free, the runner ${usedGb().toFixed(1)} of ${BUDGET_GB} GB), so this job was stopped; run it again and it queues until there is room`)
     for (const c of children) { try { process.kill(-c.pid, 'SIGTERM') } catch {} }
   })
   process.stdin.on('data', () => {})
@@ -145,9 +193,9 @@ export function stopAll(why) {
 export let scopes
 export const canScope = () => (scopes ??= sh('systemd-run', ['--user', '--scope', '-q', '-p', 'MemoryMax=64M', 'true']).status === 0)
 export function exec(script, { cwd, env = {}, logFile, quiet = false, nice = true } = {}) {
-  const cap = nice && canScope() ? ['systemd-run', '--user', '--scope', '-q', '-p', `MemoryMax=${JOB_MEM}`, '-p', 'MemorySwapMax=0', '--'] : []
-  const argv = nice ? [cap[0] || 'nice', [...cap.slice(1), ...(cap.length ? ['nice'] : []), '-n', '10', 'ionice', '-c2', '-n7', 'bash', '-c', script]] : ['bash', ['-c', script]]
-  const child = spawn(argv[0], argv[1], { cwd, env: { ...process.env, ...JOB_ENV, ...env }, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+  const cap = !nice ? [] : canSudo() ? scopeArgs(JOBS_SLICE, JOB_MEM) : canScope() ? ['systemd-run', '--user', '--scope', '-q', '-p', `MemoryMax=${JOB_MEM}`, '-p', 'MemorySwapMax=0', '--'] : []
+  const argv = nice ? [...cap, 'nice', '-n', '10', 'ionice', '-c2', '-n7', 'bash', '-c', script] : ['bash', '-c', script]
+  const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...process.env, ...JOB_ENV, ...env }, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
   children.add(child)
   const out = logFile ? fs.createWriteStream(logFile) : null
   const pass = (stream, to) => stream.on('data', d => { out?.write(d); if (!quiet) to.write(d) })
@@ -255,19 +303,21 @@ export function stopPreview(pv, why, { tomb = false } = {}) {
   log(`stopped preview ${pv.branch} ${pv.app}${why ? ` (${why})` : ''}`)
 }
 
-// The memory guard, run every 10 s by each runner process and the reaper. Before the box runs out of memory it gives
-// the runner's back: the newest preview first, else the newest heavy job. One action per 30 s across processes.
+// The memory guard, run every 10 s by each runner process and the reaper. Before the box runs out of memory, or the
+// kernel stops something at the budget's cap, it gives memory back: the newest preview first, else the newest heavy
+// job, each told why. One action per 30 s across processes.
 const memFull10 = () => { try { return Number(/full avg10=([\d.]+)/.exec(fs.readFileSync('/proc/pressure/memory', 'utf8'))?.[1] ?? 0) } catch { return 0 } }
 export async function guardMemory() {
-  const free = memAvailableGb()
-  if (free >= GUARD_MIN_GB && !(memFull10() > 20 && free < 2 * GUARD_MIN_GB)) return
+  const free = memAvailableGb(), used = usedGb()
+  const short = free < GUARD_MIN_GB || (memFull10() > 20 && free < 2 * GUARD_MIN_GB)
+  if (!short && used <= BUDGET_GB - 1) return
   const release = await lock('guard', { tryOnly: true })
   if (!release) return
   try {
     const at = `${ROOT}/locks/guard.at`
     if (fs.existsSync(at) && Date.now() - fs.statSync(at).mtimeMs < 30000) return
     fs.writeFileSync(at, '')
-    const why = `the box had ${free.toFixed(1)} GB free`
+    const why = short ? `the box had ${free.toFixed(1)} GB free` : `the runner held ${used.toFixed(1)} of its ${BUDGET_GB} GB`
     const pv = previews().filter(previewAlive).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0]
     if (pv) return stopPreview(pv, why, { tomb: true })
     const held = fs.readdirSync(`${ROOT}/locks`).filter(f => /^slot-\d+\.json$/.test(f)).map(f => readJson(`${ROOT}/locks/${f}`, {}))
