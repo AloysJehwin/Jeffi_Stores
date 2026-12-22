@@ -257,7 +257,8 @@
       "revoke": "પાછું ખેંચો",
       "document": "દસ્તાવેજ"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "વધુ ક્રિયાઓ"
   },
   "table": {
     "all": "બધા",

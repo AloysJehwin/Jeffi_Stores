@@ -257,7 +257,8 @@
       "revoke": "रद्द करें",
       "document": "दस्तावेज़"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "और कार्रवाइयाँ"
   },
   "table": {
     "all": "सभी",

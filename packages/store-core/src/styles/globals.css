@@ -185,6 +185,22 @@
     height: max(100%, 44px);
   }
 
+  /* A page header's action corner on phones (kit ActionCorner): each button and link gets a 44px-tall tap area that
+     spreads over half the 6px gap to its neighbours, never onto them. */
+  @media (max-width: 767.98px) {
+    .action-corner :is(a, button) {
+      position: relative;
+    }
+    .action-corner :is(a, button)::before {
+      content: '';
+      position: absolute;
+      top: min(0px, calc(50% - 22px));
+      height: max(100%, 44px);
+      left: -3px;
+      right: -3px;
+    }
+  }
+
   /* Icon-only: square, so a row of them lines up with the fields beside it. */
   .control-md.control-icon {
     @apply w-[32px] px-0;

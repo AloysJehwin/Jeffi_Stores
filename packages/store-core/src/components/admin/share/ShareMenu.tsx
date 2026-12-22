@@ -164,7 +164,7 @@ function Menu({ title: titleProp, record, url: urlProp, className = '', teamBase
 
   return (
     <>
-      <button ref={btn} type="button" title="Share" aria-label="Share" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} className={`${baseBtn} ${className}`}>
+      <button ref={btn} type="button" title="Share" aria-label="Share" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} className={`${baseBtn} ${className}`} data-action-low="">
         <Share2 className="h-4 w-4" aria-hidden />
       </button>
       <Popover open={open} anchor={btn} placement="bottom-end" fit zIndex={60} onDismiss={r => {

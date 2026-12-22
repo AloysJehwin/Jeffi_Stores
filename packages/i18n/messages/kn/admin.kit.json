@@ -257,7 +257,8 @@
       "revoke": "ರದ್ದುಗೊಳಿಸಿ",
       "document": "ಡಾಕ್ಯುಮೆಂಟ್"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "ಇನ್ನಷ್ಟು ಕ್ರಿಯೆಗಳು"
   },
   "table": {
     "all": "ಎಲ್ಲಾ",

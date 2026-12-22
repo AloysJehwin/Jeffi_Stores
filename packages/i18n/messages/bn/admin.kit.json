@@ -257,7 +257,8 @@
       "revoke": "বাতিল করুন",
       "document": "ডকুমেন্ট"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "আরও অ্যাকশন"
   },
   "table": {
     "all": "সব",

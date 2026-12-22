@@ -257,7 +257,8 @@
       "revoke": "അസാധുവാക്കുക",
       "document": "ഡോക്യുമെന്റ്"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "കൂടുതൽ ആക്ഷനുകൾ"
   },
   "table": {
     "all": "എല്ലാം",
