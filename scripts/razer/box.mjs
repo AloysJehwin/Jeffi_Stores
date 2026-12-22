@@ -8,7 +8,7 @@ import https from 'node:https'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, MIRROR, SECRET, SLOTS, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, slot, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews } from './box-lib.mjs'
+import { ROOT, MIRROR, SECRET, SLOTS, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_START_GB, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, slot, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews } from './box-lib.mjs'
 import { cmdRun, cmdCheck } from './box-check.mjs'
 import { cmdShots } from './box-shots.mjs'
 
@@ -62,9 +62,10 @@ async function cmdPreview(a) {
   }
   if (existing) stopPreview({ ...existing, file })
   const live = previews().filter(previewAlive)
+  fs.rmSync(tombOf(file), { force: true })
   if (live.length >= PREVIEW_MAX) die(`${PREVIEW_MAX} previews are running (${live.map(p => `${p.branch} ${p.app}`).join('; ')}); stop one with preview <branch> --app <app> --stop`, 1)
-  for (let i = 0; memAvailableGb() < 7; i++) {
-    if (i === 0) log(`… waiting for memory: ${memAvailableGb().toFixed(1)} GB free, a preview takes 5 to 8`)
+  for (let i = 0; memAvailableGb() < PREVIEW_START_GB; i++) {
+    if (i === 0) log(`… waiting for memory: ${memAvailableGb().toFixed(1)} GB free, a preview starts with ${PREVIEW_START_GB}`)
     if (i >= 60) die(`still only ${memAvailableGb().toFixed(1)} GB free after 5 minutes; try again later`, 1)
     await sleep(5000)
   }
@@ -111,17 +112,24 @@ async function cmdPreview(a) {
 
 function startReaper() {
   const pidFile = `${ROOT}/previews/.reaper.pid`
-  const pid = Number(fs.existsSync(pidFile) ? fs.readFileSync(pidFile, 'utf8') : 0)
-  if (pid) { try { process.kill(pid, 0); return } catch {} }
+  // "<pid> <script>": a reaper of an older runner gets a successor (the guard is new); it exits once previews are gone.
+  const [pid, script] = (fs.existsSync(pidFile) ? fs.readFileSync(pidFile, 'utf8') : '').trim().split(' ')
+  if (Number(pid) && script === process.argv[1]) { try { process.kill(Number(pid), 0); return } catch {} }
   const c = spawn(process.execPath, [process.argv[1], Buffer.from(JSON.stringify(['_reaper'])).toString('base64')], { detached: true, stdio: 'ignore' })
-  fs.writeFileSync(pidFile, String(c.pid))
+  fs.writeFileSync(pidFile, `${c.pid} ${process.argv[1]}`)
   c.unref()
 }
 async function reaper() {
-  for (;;) {
-    await sleep(60000)
+  for (let i = 1; ; i++) {
+    await sleep(10000)
+    await guardMemory().catch(() => {})
+    if (i % 6) continue
     reapPreviews()
-    if (!previews().length) { fs.rmSync(`${ROOT}/previews/.reaper.pid`, { force: true }); process.exit(0) }
+    if (!previews().length) {
+      const pidFile = `${ROOT}/previews/.reaper.pid`
+      if (fs.existsSync(pidFile) && fs.readFileSync(pidFile, 'utf8').startsWith(`${process.pid} `)) fs.rmSync(pidFile, { force: true })
+      process.exit(0)
+    }
   }
 }
 
@@ -172,7 +180,7 @@ function cmdLog(a) {
 // ── main ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 const argv = JSON.parse(Buffer.from(process.argv[2] || 'W10=', 'base64').toString())
 const [cmd, ...rest] = argv
-if (cmd !== '_reaper') watchLaptop()
+if (cmd !== '_reaper') { watchLaptop(); setInterval(() => guardMemory().catch(() => {}), 10000).unref() }
 // Our jobs go first if the box runs out of memory, never the founder's.
 try { fs.writeFileSync('/proc/self/oom_score_adj', '1000') } catch {}
 const commands = {

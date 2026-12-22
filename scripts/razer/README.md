@@ -58,12 +58,17 @@ status, final URL, and, when the page scrolls sideways, the elements that stick 
   has 6 GB free; a job waits for a slot and says so. `NODE_OPTIONS=--max-old-space-size=6144`, `VITEST_MAX_WORKERS=4`.
 - Each heavy job runs in its own cgroup capped at 8 GB (`systemd-run --user --scope`), and everything the runner starts
   has `oom_score_adj` 1000: if the box runs out of memory, the kernel stops our jobs first, never the founder's.
+- The memory guard: the box has 31 GB and the founder's jobs with the test store hold about 13. A box short of memory
+  thrashes swap and stops answering long before the kernel kills anything (22 Dec: 20 minutes unreachable, no kill).
+  So every runner process, and the reaper while previews run, checks every 10 s: under 3 GB free (or heavy memory
+  pressure under 6 GB) it stops the newest preview, else the newest heavy job, one every 30 s. The job's command says
+  so; `shots` on a stopped preview says when and why. Start it again when the box has room.
 - A branch's copy is synced only when no job runs in it, and the other way round.
 - The real-DB tests insist on a database named `jeffi_test`, so `--db` runs take turns. Each run gets it fresh from a
   template of the branch's schema (`scripts/db-files.mjs` order, then `seed-test-db.sql`), built once per schema.
 - Stopping the laptop's command (Ctrl-C, a tool timeout) stops the job on the box.
-- At most 4 previews, 8 GB each and 16 GB together (one systemd slice, `jeffi-runs-previews.slice`, its cap set at
-  runtime only); a new one waits until the box has 7 GB free. One with no screenshots for 30 minutes stops by itself, and
+- At most 2 previews, 8 GB each and 12 GB together (one systemd slice, `jeffi-runs-previews.slice`, its cap set at
+  runtime only); a new one waits until the box has 8 GB free. Stop yours when done (`--stop`). One with no screenshots for 30 minutes stops by itself, and
   a `sync` that has to run `npm ci` stops the branch's previews first.
 - Everything is under `/data/jeffi-runs`: never the box's root disk, which is near kubelet's image-cleanup line.
 

@@ -24,10 +24,14 @@ export const OWNER = 'owner@example.com'
 export const RUNNER = 'runner@example.com' // the runner's own made-up member (deploy/test-store/settings.ts TEAM)
 export const PLAYWRIGHT = '1.65.1'
 export const PREVIEW_IDLE_MIN = 30
-export const PREVIEW_MAX = 4
+// The founder's jobs and the test store hold about 13 GB of the box's 31. On 22 Dec two 8 GB previews, a video batch
+// and shots took the rest: the box thrashed swap and stopped answering for 20 minutes, with no OOM kill.
+export const PREVIEW_MAX = 2
 export const PREVIEW_MEM = '8g' // each; next dev (Turbopack) took 4.7 GB for the storefront's home alone
 export const PREVIEW_SLICE = 'jeffi-runs-previews.slice' // all previews together: at most PREVIEW_TOTAL
-export const PREVIEW_TOTAL = '16G'
+export const PREVIEW_TOTAL = '12G'
+export const PREVIEW_START_GB = 8 // free memory a preview needs to start
+export const GUARD_MIN_GB = Number(process.env.JEFFI_GUARD_MIN_GB) || 3 // under this, the memory guard gives memory back (the variable: tests only)
 export const JOB_MEM = '8G' // per heavy job, a hard cap (its own cgroup)
 export const PREVIEW_IMAGE = 'node:22-bookworm-slim'
 export const APP_PORT = { storefront: 3010, admin: 3011, business: 3012, controller: 3013, showcase: 3014 }
@@ -97,13 +101,16 @@ export async function lockOrSay(name, opts, waiting) {
 }
 
 // A heavy job takes one of SLOTS slots, and waits while the box has under 6 GB free.
-export async function slot() {
+export async function slot(what = '') {
   let said = false
   for (;;) {
     if (memAvailableGb() >= 6) {
       for (let i = 0; i < SLOTS; i++) {
         const release = await lock(`slot-${i}`, { tryOnly: true })
-        if (release) return release
+        if (!release) continue
+        const info = `${ROOT}/locks/slot-${i}.json`
+        writeJson(info, { pid: process.pid, since: Date.now(), what })
+        return () => { fs.rmSync(info, { force: true }); release() }
       }
     }
     if (!said) { log(`… waiting: ${SLOTS} heavy jobs are running or under 6 GB is free (${memAvailableGb().toFixed(1)} GB)`); said = true }
@@ -115,6 +122,11 @@ export async function slot() {
 export const children = new Set()
 export let stopping = false
 export function watchLaptop() {
+  // The memory guard (in another runner process) asks us to give our heavy job's memory back.
+  process.on('SIGUSR2', () => {
+    log(`memory guard: the box ran short of memory (${memAvailableGb().toFixed(1)} GB free), so this job was stopped; run it again when the box has room`)
+    for (const c of children) { try { process.kill(-c.pid, 'SIGTERM') } catch {} }
+  })
   process.stdin.on('data', () => {})
   process.stdin.on('end', () => stopAll('the laptop went away'))
   process.stdin.on('error', () => stopAll('the laptop went away'))
@@ -234,10 +246,34 @@ export function touchPreview(pv) { try { fs.utimesSync(pv.file, new Date(), new 
 export function previews() {
   return fs.readdirSync(`${ROOT}/previews`).filter(f => f.endsWith('.json')).map(f => ({ ...readJson(`${ROOT}/previews/${f}`), file: `${ROOT}/previews/${f}`, idleMin: (Date.now() - fs.statSync(`${ROOT}/previews/${f}`).mtimeMs) / 60000 }))
 }
-export function stopPreview(pv, why) {
+export const tombOf = file => file.replace(/\.json$/, '.stopped')
+export function stopPreview(pv, why, { tomb = false } = {}) {
   docker(['rm', '-f', pv.container])
   fs.rmSync(pv.file, { force: true })
+  // Left for the preview's owner, who did not stop it: shots and preview say why it is gone.
+  if (tomb) fs.writeFileSync(tombOf(pv.file), `stopped by the memory guard at ${new Date().toISOString().slice(11, 16)} UTC (${why})`)
   log(`stopped preview ${pv.branch} ${pv.app}${why ? ` (${why})` : ''}`)
+}
+
+// The memory guard, run every 10 s by each runner process and the reaper. Before the box runs out of memory it gives
+// the runner's back: the newest preview first, else the newest heavy job. One action per 30 s across processes.
+const memFull10 = () => { try { return Number(/full avg10=([\d.]+)/.exec(fs.readFileSync('/proc/pressure/memory', 'utf8'))?.[1] ?? 0) } catch { return 0 } }
+export async function guardMemory() {
+  const free = memAvailableGb()
+  if (free >= GUARD_MIN_GB && !(memFull10() > 20 && free < 2 * GUARD_MIN_GB)) return
+  const release = await lock('guard', { tryOnly: true })
+  if (!release) return
+  try {
+    const at = `${ROOT}/locks/guard.at`
+    if (fs.existsSync(at) && Date.now() - fs.statSync(at).mtimeMs < 30000) return
+    fs.writeFileSync(at, '')
+    const why = `the box had ${free.toFixed(1)} GB free`
+    const pv = previews().filter(previewAlive).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0]
+    if (pv) return stopPreview(pv, why, { tomb: true })
+    const held = fs.readdirSync(`${ROOT}/locks`).filter(f => /^slot-\d+\.json$/.test(f)).map(f => readJson(`${ROOT}/locks/${f}`, {}))
+    const job = held.filter(j => j.pid && j.pid !== process.pid).sort((a, b) => b.since - a.since)[0]
+    if (job) { log(`memory guard: ${why}; stopping ${job.what || 'a heavy job'}`); try { process.kill(job.pid, 'SIGUSR2') } catch {} }
+  } finally { release() }
 }
 export const previewDied = pv => (docker(['inspect', '-f', '{{.State.OOMKilled}}', pv.container]).stdout?.trim() === 'true' ? ` (out of memory: over its ${PREVIEW_MEM} cap)` : '')
 export function reapPreviews() {

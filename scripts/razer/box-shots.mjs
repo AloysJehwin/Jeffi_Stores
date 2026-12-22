@@ -7,7 +7,7 @@ import https from 'node:https'
 import net from 'node:net'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, touchPreview, previews } from './box-lib.mjs'
+import { ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
 
 // ── the local edge: https for the test store's hosts on the box, as live's edge would, cert header included ─────────
 export function edgeTls() {
@@ -307,7 +307,8 @@ export async function cmdShots(a) {
   const routes = {}
   if (o.base?.startsWith('preview:')) {
     const pv = readJson(`${ROOT}/previews/${slugOf(checkBranch(o.base.slice(8)))}-${app}.json`)
-    if (!pv || !previewAlive(pv)) die(`no preview of ${o.base.slice(8)} for ${app}: start one with preview <branch> --app ${app}`, 1)
+    const tomb = tombOf(previewFile(checkBranch(o.base.slice(8)), app))
+    if (!pv || !previewAlive(pv)) die(`no preview of ${o.base.slice(8)} for ${app}${fs.existsSync(tomb) ? `: it was ${fs.readFileSync(tomb, 'utf8')}` : ''}; start one with preview <branch> --app ${app}`, 1)
     routes[`${HOSTS[app]}.${ROOT_DOMAIN}`] = pv.port
     touchPreview(pv)
   } else if (o.base) base = o.base.replace(/\/$/, '')

@@ -7,7 +7,7 @@ import { ROOT, PG, REDIS, PG_URL, log, die, sleep, sh, ok, docker, slugOf, wtOf,
 export async function job(branch, script, { env = {}, heavy = true, logFile, quiet } = {}) {
   const wt = wtOf(branch)
   const shared = await lockOrSay(`w-${slugOf(branch)}`, { shared: true, wait: 3600 }, `… waiting: ${branch}'s copy is being synced`)
-  const free = heavy ? await slot() : () => {}
+  const free = heavy ? await slot(`${branch}: ${script.slice(0, 80)}`) : () => {}
   try {
     return await exec(script, { cwd: wt, env, logFile, quiet })
   } finally { free(); shared() }
