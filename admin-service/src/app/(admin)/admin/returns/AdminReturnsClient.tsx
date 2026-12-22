@@ -410,7 +410,7 @@ export default function AdminReturnsClient() {
         </div>
 
         {activeTab === 'history' && (
-          <div className="flex w-fit h-control items-stretch gap-1 rounded-lg border border-border-default bg-surface-secondary p-0.5">
+          <div className="flex w-fit h-control max-w-full items-stretch gap-1 overflow-x-auto rounded-lg border border-border-default bg-surface-secondary p-0.5 sm:overflow-visible">
             {[
               { key: 'all', label: t('returns.outcome.all') },
               { key: 'approved', label: t('returns.outcome.approved') },
@@ -420,7 +420,7 @@ export default function AdminReturnsClient() {
                 key={f.key}
                 type="button"
                 onClick={() => setView({ outcome: f.key === 'all' ? null : f.key })}
-                className={`rounded-md px-3 text-sm font-medium transition-colors ${
+                className={`shrink-0 rounded-md px-3 text-sm font-medium transition-colors ${
                   historyFilter === f.key
                     ? 'bg-surface-elevated text-foreground shadow-sm'
                     : 'text-foreground-secondary hover:text-foreground'
