@@ -6,6 +6,7 @@ import { createFormatters, type Formatters } from '@jeffi/i18n'
 import { ChevronRight } from 'lucide-react'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { InfiniteFooter, useServerPages } from '@/components/admin/kit/infinite'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { EmptyState } from '@/components/admin/kit/states'
 import { humanize } from '@/components/admin/kit/status'
@@ -89,6 +90,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
   const loadPage = useCallback((p: number) => loadAuditPage(query, p), [query])
   const { rows, shown, control } = useServerPages({ rows: first, page: 1, total, rowKey: r => r.id, loadPage, pageSize, pageHref: () => '' })
   useExportRows(PLATFORM_AUDIT_KEY, rows.map(r => r.id))
+  const phone = useIsMobile()
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const [details, setDetails] = useState<Record<string, Detail>>({})
 
@@ -129,6 +131,69 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
       </div>
     )
 
+  const summary = (r: AuditRow) => {
+    const nFields = r.fields ? r.fields.split(', ').length : 0
+    return (
+      <>
+        <span className="block text-foreground [overflow-wrap:anywhere]">{auditSummaryText(t, { action: r.action, entity_type: r.entity_type, summary: r.summary, metadata: r.i18n ? { i18n: r.i18n } : null })}</span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {humanize(r.entity_type)}
+            {r.entity_id ? <span className="font-mono" title={r.entity_id}> · {r.entity_id.length > 40 ? `${r.entity_id.slice(0, 40)}…` : r.entity_id}</span> : null}
+          </span>
+          {nFields > 0 && <span className={badgeCls('muted')}>{t('audit.fields', { count: nFields })}</span>}
+        </span>
+      </>
+    )
+  }
+
+  // Phones: one card per event, what happened first; the card is the tap that opens its detail.
+  if (phone)
+    return (
+      <div className="space-y-2">
+        {note}
+        <ul className="divide-y divide-border-default overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
+          {rows.map(r => {
+            const isOpen = open.has(r.id)
+            const at = new Date(r.at)
+            return (
+              <li key={r.id} className={isOpen ? 'bg-surface-secondary' : undefined}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`audit-${r.id}`}
+                  onClick={() => toggle(r.id)}
+                  className="flex min-h-11 w-full items-start gap-2 px-3 py-3 text-left text-sm"
+                >
+                  <ChevronRight className={`mt-0.5 h-4 w-4 shrink-0 text-foreground-muted transition-transform ${isOpen ? 'rotate-90 text-accent-600' : ''}`} />
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className={badgeCls(actionTone(r.action))}>{actionText(t, r.action)}</span>
+                      <span className="shrink-0 text-xs tabular-nums text-foreground-muted" title={fmt.date(at, IST_FULL)}>
+                        {fmt.date(at, IST_TIME)} · {fmt.date(at, IST_DAY)}
+                      </span>
+                    </span>
+                    <span className="block">{summary(r)}</span>
+                    <span className="flex min-w-0 items-center gap-1.5 text-xs text-foreground-secondary">
+                      <span className="truncate" title={r.actor_email ?? r.actor}>{r.actor}</span>
+                      <span aria-hidden>·</span>
+                      <span className="truncate" title={r.tenant_name ?? undefined}>{storeLabel(t, r)}</span>
+                    </span>
+                  </span>
+                </button>
+                {isOpen && (
+                  <div id={`audit-${r.id}`} className="px-3 pb-4">
+                    <EventDetail row={r} detail={details[r.id] ?? { status: 'loading' }} fmt={fmt} onRetry={() => fetchDetail(r.id)} />
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        <InfiniteFooter shown={shown} control={control} noun={t('audit.footerNoun')} />
+      </div>
+    )
+
   return (
     <div className="space-y-2">
       {note}
@@ -153,7 +218,6 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
               {rows.map(r => {
                 const isOpen = open.has(r.id)
                 const at = new Date(r.at)
-                const nFields = r.fields ? r.fields.split(', ').length : 0
                 return (
                   <Fragment key={r.id}>
                     <tr onClick={() => toggle(r.id)} className={`cursor-pointer align-top transition-colors hover:bg-surface-secondary ${isOpen ? 'bg-surface-secondary' : ''}`}>
@@ -187,16 +251,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <span className={badgeCls(actionTone(r.action))}>{actionText(t, r.action)}</span>
                       </td>
-                      <td className="min-w-[16rem] px-3 py-2.5">
-                        <div className="text-foreground [overflow-wrap:anywhere]">{auditSummaryText(t, { action: r.action, entity_type: r.entity_type, summary: r.summary, metadata: r.i18n ? { i18n: r.i18n } : null })}</div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
-                          <span>
-                            {humanize(r.entity_type)}
-                            {r.entity_id ? <span className="font-mono" title={r.entity_id}> · {r.entity_id.length > 40 ? `${r.entity_id.slice(0, 40)}…` : r.entity_id}</span> : null}
-                          </span>
-                          {nFields > 0 && <span className={badgeCls('muted')}>{t('audit.fields', { count: nFields })}</span>}
-                        </div>
-                      </td>
+                      <td className="min-w-[16rem] px-3 py-2.5">{summary(r)}</td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 md:table-cell" title={r.tenant_name ?? undefined}>
                         <span className="text-foreground-secondary">{storeLabel(t, r)}</span>
                       </td>
