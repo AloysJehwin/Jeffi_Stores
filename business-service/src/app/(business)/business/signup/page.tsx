@@ -495,7 +495,7 @@ function BusinessSignUpPage() {
             <div className="mb-8">
               <Link
                 href="/"
-                className="text-sm text-foreground-muted hover:text-foreground mb-6 flex items-center gap-1"
+                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ml-1 px-1 min-h-11 inline-flex items-center gap-1"
               >
                 {ts('backToStore')}
               </Link>
@@ -605,12 +605,12 @@ function BusinessSignUpPage() {
                     autoComplete="one-time-code"
                   />
                 </div>
-                <div className="flex items-center justify-between text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm">
                   <button
                     type="button"
                     onClick={handleResendOTP}
                     disabled={formBusy || resendCooldown > 0}
-                    className="text-accent-600 dark:text-accent-400 font-medium disabled:opacity-50"
+                    className="min-h-11 text-accent-600 dark:text-accent-400 font-medium disabled:opacity-50"
                   >
                     {resendCooldown > 0 ? ts('otp.resendIn', { seconds: resendCooldown }) : ts('otp.resend')}
                   </button>
@@ -621,7 +621,7 @@ function BusinessSignUpPage() {
                       setOtp('')
                       submittedOtpRef.current = ''
                     }}
-                    className="text-foreground-secondary hover:text-foreground"
+                    className="min-h-11 text-foreground-secondary hover:text-foreground"
                   >
                     {t('changeEmail')}
                   </button>
