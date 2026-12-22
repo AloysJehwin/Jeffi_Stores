@@ -1,0 +1,190 @@
+// The Razer box's half of the runner (README.md). run.mjs ships this file by its hash and runs it over ssh, so a
+// laptop's copy is always the one that runs. Everything lives under /data/jeffi-runs: the root disk is near kubelet's
+// image-cleanup line. Never touches the test store's containers or databases, nor anything this runner did not start.
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import http from 'node:http'
+import https from 'node:https'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { ROOT, MIRROR, SECRET, SLOTS, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, slot, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews } from './box-lib.mjs'
+import { cmdRun, cmdCheck } from './box-check.mjs'
+import { cmdShots } from './box-shots.mjs'
+
+// The test store's env for that service, read on the box (root-only), passed to docker by path, never printed.
+function storeEnvFile(app) {
+  const cur = sh('sudo', ['-n', 'cat', '/data/jeffi-test/current']).stdout.trim()
+  if (!/^[0-9a-f]{40}$/.test(cur)) die('the test store has no current release', 1)
+  const f = `/data/jeffi-test/out/${cur}/${PREVIEW_SERVICE[app]}.env`
+  if (sh('sudo', ['-n', 'test', '-s', f]).status !== 0) die(`the test store has no settings for ${app}`, 1)
+  return f
+}
+// App output shown to the laptop: the settings' secret-looking values, credentials in URLs and long tokens blanked.
+function maskSecrets(text, envFile) {
+  const env = sh('sudo', ['-n', 'cat', envFile]).stdout || ''
+  const vals = env.split('\n').map(l => l.match(/^([A-Z0-9_]+)=(.{6,})$/)).filter(m => m && /PASS|SECRET|TOKEN|KEY|AUTH|PRIVATE|SALT|CREDENTIAL|SMTP_USER/.test(m[1])).map(m => m[2])
+  for (const v of vals) text = text.split(v).join('***')
+  return text.replace(/(\/\/[^:/\s@]+:)[^@\s]+@/g, '$1***@').replace(/[A-Za-z0-9+/_=-]{40,}/g, '***')
+}
+function storeNetwork(app) {
+  const r = docker(['inspect', '-f', '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}', `jeffi-test-${PREVIEW_SERVICE[app]}-1`])
+  return r.stdout.trim().split(/\s+/)[0]
+}
+
+async function freePort() {
+  const s = net.createServer()
+  await new Promise(r => s.listen(0, '127.0.0.1', r))
+  const p = s.address().port
+  await new Promise(r => s.close(r))
+  return p
+}
+
+async function cmdPreview(a) {
+  layout()
+  reapPreviews()
+  if (a[0] === '--list' || a[0] === 'list') {
+    for (const pv of previews()) log(`${pv.branch} ${pv.app} port ${pv.port} ${previewAlive(pv) ? 'running' : 'stopped'}, idle ${Math.round(pv.idleMin)} min`)
+    return 0
+  }
+  const branch = checkBranch(a[0])
+  const app = a[a.indexOf('--app') + 1]
+  if (!PREVIEW_SERVICE[app] || a.indexOf('--app') < 0) die(`--app is one of: ${Object.keys(PREVIEW_SERVICE).join(', ')}`)
+  const file = previewFile(branch, app)
+  const existing = readJson(file)
+  if (a.includes('--stop')) { if (existing) stopPreview({ ...existing, file }); else log('no such preview'); return 0 }
+  if (existing && previewAlive(existing) && !a.includes('--restart')) {
+    touchPreview({ file })
+    await sync(branch)
+    log(`preview of ${branch} (${app}) already up on 127.0.0.1:${existing.port}; synced, next dev picks the change up`)
+    log(`shots: --app ${app} --base preview:${branch}`)
+    return 0
+  }
+  if (existing) stopPreview({ ...existing, file })
+  const live = previews().filter(previewAlive)
+  if (live.length >= PREVIEW_MAX) die(`${PREVIEW_MAX} previews are running (${live.map(p => `${p.branch} ${p.app}`).join('; ')}); stop one with preview <branch> --app <app> --stop`, 1)
+  for (let i = 0; memAvailableGb() < 7; i++) {
+    if (i === 0) log(`… waiting for memory: ${memAvailableGb().toFixed(1)} GB free, a preview takes 5 to 8`)
+    if (i >= 60) die(`still only ${memAvailableGb().toFixed(1)} GB free after 5 minutes; try again later`, 1)
+    await sleep(5000)
+  }
+  const { wt, sha } = await sync(branch)
+  const envFile = storeEnvFile(app)
+  const network = storeNetwork(app)
+  if (!network) die('the test store is not running', 1)
+  const port = await freePort()
+  const name = previewName(branch, app)
+  docker(['rm', '-f', name])
+  if (!docker(['image', 'inspect', PREVIEW_IMAGE]).stdout?.trim()) {
+    log(`… pulling ${PREVIEW_IMAGE}`)
+    if (docker(['pull', '-q', PREVIEW_IMAGE]).status !== 0) die(`could not pull ${PREVIEW_IMAGE}`, 1)
+  }
+  const r = docker(['run', '-d', '--name', name, '--label', 'jeffi-runs=1', '--label', `jeffi-runs.branch=${branch}`,
+    '--network', network, '-p', `127.0.0.1:${port}:3000`, '-m', PREVIEW_MEM, '--cpus', '6', '--user', `${process.getuid()}:${process.getgid()}`,
+    '--security-opt', 'no-new-privileges:true', '--cap-drop', 'ALL', '--init', '--oom-score-adj', '1000', '--cgroup-parent', PREVIEW_SLICE,
+    '--env-file', envFile,
+    // The store's loader fetches the vault secrets as in its container (SM_ENV: NODE_ENV stays development), then starts next dev.
+    '-e', 'SM_ENV=production', '-e', 'SPAWN_APP=1', '-e', 'APP_ENTRY=node_modules/next/dist/bin/next', '-e', 'APP_CWD=.',
+    '-e', `APP_ARGS=dev --turbopack -H 0.0.0.0 -p 3000 ${app}-service`,
+    '-e', 'NODE_ENV=development', '-e', 'PORT=3000', '-e', 'HOSTNAME=0.0.0.0', '-e', 'HOME=/tmp', '-e', 'NEXT_TELEMETRY_DISABLED=1',
+    '-e', 'NODE_OPTIONS=--max-old-space-size=4096', '-e', 'IN_PROCESS_CRON=false', '-e', 'WEB_CONCURRENCY=1', '-e', 'JEFFI_PREVIEW=1', '-e', `NEXT_PUBLIC_GIT_SHA=${sha}`, '-e', 'NEXT_PUBLIC_APP_VERSION=preview',
+    '-v', `${wt}:/app`, '-v', '/etc/jeffi/test-store/tls/ca.pem:/run/test-store/ca.pem:ro', '-v', 'jeffi-test_tokens:/run/tokens:ro',
+    '-w', '/app', PREVIEW_IMAGE, 'node', 'deploy/load-secrets.mjs'])
+  if (r.status !== 0) die(`could not start the preview: ${r.stderr.trim()}`, 1)
+  // The slice exists once a container is in it; its cap is runtime-only (/run), gone after a reboot.
+  const cap = sh('sudo', ['-n', 'systemctl', 'set-property', '--runtime', PREVIEW_SLICE, `MemoryMax=${PREVIEW_TOTAL}`, 'MemorySwapMax=0'])
+  if (cap.status !== 0) log(`warning: could not cap the previews together at ${PREVIEW_TOTAL}: ${cap.stderr.trim()}`)
+  const pv = { branch, app, sha, port, container: name, startedAt: new Date().toISOString() }
+  writeJson(file, pv)
+  startReaper()
+  log(`… ${app} of ${branch} starting on 127.0.0.1:${port} (next dev)`)
+  const tail = () => { const l = docker(['logs', '--tail', '40', name]); return maskSecrets(`${l.stdout}${l.stderr}`, envFile) }
+  for (let i = 0; i < 180; i++) {
+    if (!previewAlive({ container: name })) { log(tail()); die('the preview stopped', 1) }
+    const code = await new Promise(res => http.get({ host: '127.0.0.1', port, path: '/api/ready', headers: { host: `${HOSTS[app]}.${ROOT_DOMAIN}`, 'x-forwarded-proto': 'https' }, timeout: 5000 }, x => { x.resume(); res(x.statusCode) }).on('error', () => res(0)).on('timeout', function () { this.destroy(); res(0) }))
+    if (code && code < 500) { log(`preview ready: 127.0.0.1:${port} (/api/ready ${code}); stops after ${PREVIEW_IDLE_MIN} idle minutes`); log(`shots: --app ${app} --base preview:${branch}`); return 0 }
+    await sleep(2000)
+  }
+  log(tail())
+  die('the preview did not answer in 6 minutes', 1)
+}
+
+function startReaper() {
+  const pidFile = `${ROOT}/previews/.reaper.pid`
+  const pid = Number(fs.existsSync(pidFile) ? fs.readFileSync(pidFile, 'utf8') : 0)
+  if (pid) { try { process.kill(pid, 0); return } catch {} }
+  const c = spawn(process.execPath, [process.argv[1], Buffer.from(JSON.stringify(['_reaper'])).toString('base64')], { detached: true, stdio: 'ignore' })
+  fs.writeFileSync(pidFile, String(c.pid))
+  c.unref()
+}
+async function reaper() {
+  for (;;) {
+    await sleep(60000)
+    reapPreviews()
+    if (!previews().length) { fs.rmSync(`${ROOT}/previews/.reaper.pid`, { force: true }); process.exit(0) }
+  }
+}
+
+// ── status / clean ────────────────────────────────────────────────────────────────────────────────────────────────
+function cmdStatus() {
+  layout()
+  reapPreviews()
+  const df = p => sh('df', ['-h', '--output=avail,pcent', p]).stdout.trim().split('\n')[1]?.trim()
+  log(`box: ${memAvailableGb().toFixed(1)} GB free memory, load ${os.loadavg().map(x => x.toFixed(1)).join(' ')}; / ${df('/')}, /data ${df('/data')}`)
+  const busy = [...Array(SLOTS).keys()].filter(i => sh('flock', ['-n', '-E', '75', `${ROOT}/locks/slot-${i}.lock`, 'true']).status === 75).length
+  log(`heavy slots in use: ${busy}/${SLOTS}`)
+  for (const f of fs.readdirSync(`${ROOT}/state`).filter(f => f.endsWith('.json'))) {
+    const s = readJson(`${ROOT}/state/${f}`, {})
+    log(`copy  ${String(s.branch ?? f.slice(0, -5)).padEnd(44)} ${s.sha ? `${s.sha.slice(0, 12)}  synced ${s.syncedAt?.slice(0, 16).replace('T', ' ')}` : 'first sync running'}`)
+  }
+  for (const pv of previews()) log(`preview ${pv.branch} ${pv.app} :${pv.port} ${previewAlive(pv) ? 'running' : 'stopped'}, idle ${Math.round(pv.idleMin)} min`)
+  for (const c of [PG.name, REDIS.name]) log(`${c}: ${docker(['inspect', '-f', '{{.State.Status}}', c]).stdout?.trim() || 'not created'}`)
+  return 0
+}
+
+async function cmdClean(a) {
+  const branch = checkBranch(a[0])
+  const release = await lockOrSay(`w-${slugOf(branch)}`, {}, `… waiting for ${branch}'s jobs to finish`)
+  try {
+    for (const app of Object.keys(PREVIEW_SERVICE)) { const pv = readJson(previewFile(branch, app)); if (pv) stopPreview({ ...pv, file: previewFile(branch, app) }) }
+    const m = await lockOrSay('mirror', {}, '… waiting for the mirror')
+    try { sh('git', ['-C', MIRROR, 'worktree', 'remove', '--force', wtOf(branch)]); sh('git', ['-C', MIRROR, 'worktree', 'prune']) } finally { m() }
+    fs.rmSync(wtOf(branch), { recursive: true, force: true })
+    fs.rmSync(stateFile(branch), { force: true })
+    fs.rmSync(`${ROOT}/logs/${slugOf(branch)}`, { recursive: true, force: true })
+    log(`removed ${branch}'s copy`)
+  } finally { release() }
+  return 0
+}
+
+function cmdLog(a) {
+  const f = path.resolve(a[0] || '')
+  if (!f.startsWith(`${ROOT}/logs/`) || !fs.existsSync(f)) die(`not a runner log: ${a[0]}`)
+  let lines = fs.readFileSync(f, 'utf8').split('\n')
+  const g = a.indexOf('--grep')
+  if (g >= 0) { const re = new RegExp(a[g + 1]); lines = lines.filter(l => re.test(l)) }
+  const t = a.indexOf('--tail')
+  if (t >= 0) lines = lines.slice(-Number(a[t + 1]))
+  process.stdout.write(lines.join('\n') + '\n')
+  return 0
+}
+
+// ── main ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+const argv = JSON.parse(Buffer.from(process.argv[2] || 'W10=', 'base64').toString())
+const [cmd, ...rest] = argv
+if (cmd !== '_reaper') watchLaptop()
+// Our jobs go first if the box runs out of memory, never the founder's.
+try { fs.writeFileSync('/proc/self/oom_score_adj', '1000') } catch {}
+const commands = {
+  sync: async a => { await sync(checkBranch(a[0])); return 0 },
+  run: cmdRun,
+  check: cmdCheck,
+  shots: cmdShots,
+  preview: cmdPreview,
+  status: cmdStatus,
+  clean: cmdClean,
+  log: cmdLog,
+  _reaper: reaper,
+}
+if (!commands[cmd]) die(`unknown command ${cmd}`)
+Promise.resolve().then(() => commands[cmd](rest)).then(code => process.exit(code ?? 0), e => { log(String(e?.stack || e)); process.exit(1) })

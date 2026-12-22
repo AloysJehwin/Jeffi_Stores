@@ -35,7 +35,9 @@ const url = (host: string) => `${SCHEME}://${host}`
 const CONTROLLER_HOST = `controller-${SLUG}.${ROOT}`
 const OWNER_EMAIL = process.env.OWNER_EMAIL || 'owner@example.com'
 // The team's own sign-in here, beside the made-up owner: an owner of the store, and the controller's administrator.
-const TEAM = ['admin@jeffistores.in']
+// runner@example.com is the Razer runner's made-up member (scripts/razer), also an approved business buyer (provision.ts).
+// The first is the one the owner's certificate signs in to the controller.
+const TEAM = ['admin@jeffistores.in', 'runner@example.com']
 
 const cloud = {
   role: need('AWS_ROLE_ARN'), media: need('MEDIA_BUCKET'), private: need('PRIVATE_BUCKET'), cdn: need('CDN_URL'), vault: need('AZURE_KEY_VAULT_NAME'),

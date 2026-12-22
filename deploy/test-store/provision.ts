@@ -135,6 +135,22 @@ async function teamAdmins(pool: Pool) {
   }
 }
 
+/** The Razer runner's made-up member (settings.ts TEAM) is an approved business buyer too, for the business app's pages. */
+const RUNNER = 'runner@example.com'
+async function runnerBuyer(pool: Pool) {
+  if (!team().includes(RUNNER)) return
+  const added = await pool.query(
+    `WITH u AS (
+       INSERT INTO users (email, first_name, last_name, is_active, user_type) VALUES ($1, 'Test', 'Buyer', true, 'business')
+       ON CONFLICT (email, user_type) DO UPDATE SET email = EXCLUDED.email RETURNING id)
+     INSERT INTO business_profiles (user_id, company_name, gst_number, business_address, industry, approval_status, approved_at)
+     SELECT id, 'Test Buyer Trading', '29AAAPB1234B1ZQ', '2 Test Street, Bengaluru, Karnataka 560001', 'Retail', 'approved', now() FROM u
+     ON CONFLICT (user_id) DO NOTHING`,
+    [RUNNER]
+  )
+  if (added.rowCount) console.log(`business: ${RUNNER} buys as an approved business`)
+}
+
 // A browser on an SSH tunnel has no TLS to present a certificate with, so there the box's edge, which only SSH reaches,
 // adds the owner's where live's passes on the browser's. The app checks it in full.
 async function ownerCertificateRoute(tenantId: string) {
@@ -145,6 +161,7 @@ async function ownerCertificateRoute(tenantId: string) {
   const target = { endpoint: nodeDbHost(slug), dbName: TENANT_DB_NAME, iamAuth: false, dbSecretRef: tenantDbSecretRef(slug) }
   const row = await withTenantAdminPool(target, async pool => {
     await teamAdmins(pool)
+    await runnerBuyer(pool)
     return (await pool.query('SELECT serial_number, expires_at, p12_data, p12_password FROM admin_certificates WHERE upper(serial_number) = upper($1)', [r.serial])).rows[0]
   })
   if (!row) throw new Error(`owner certificate ${r.serial} is not in the store's database`)

@@ -81,6 +81,8 @@ next-env.d.ts
 !/scripts/site-themes/
 # The landing page's product films: record, narrate, render (outputs and .local/ stay ignored inside).
 !/scripts/demo-films/
+# The laptop's command for running checks, screenshots and previews on the Razer box (scripts/razer/README.md).
+!/scripts/razer/
 !/scripts/demo-films/**/*.sh
 # Test ratchets and CI planning scripts (per-service tests plan).
 !/scripts/check-component-tests.mjs
