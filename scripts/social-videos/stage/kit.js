@@ -156,7 +156,8 @@ export function captions(ctx, L, texts, sl, { pips = true } = {}) {
     tl.fromTo(inner, { yPercent: 110 }, { yPercent: 0, duration: 0.6, ease: 'expo.out', stagger: 0.03 }, s.at + 0.1)
     if (pipEls[i]) tl.fromTo(pipEls[i], { width: 1.1 * u, opacity: 0.2 }, { width: 4.2 * u, opacity: 0.85, duration: 0.5, ease: 'expo.out' }, s.at + 0.1)
     if (i < lines.length - 1) {
-      tl.to(c, { yPercent: -35, opacity: 0, duration: 0.35, ease: 'power2.in' }, sl[i + 1].at - 0.12)
+      // Gone before the next line rises, so two lines never share the frame.
+      tl.to(c, { yPercent: -35, opacity: 0, duration: 0.25, ease: 'power2.in' }, sl[i + 1].at - 0.3)
       if (pipEls[i]) tl.to(pipEls[i], { width: 1.1 * u, opacity: 0.35, duration: 0.4, ease: 'power2.inOut' }, sl[i + 1].at)
     }
   })
@@ -225,14 +226,15 @@ export function outro(ctx) {
   tl.fromTo(o, { clipPath: 'circle(0% at 50% 62%)' }, { clipPath: 'circle(150% at 50% 62%)', duration: 0.8, ease: 'expo.inOut' }, oa)
   tl.fromTo(b1, { scale: 0.7, rotation: -10 }, { scale: 1.05, rotation: 12, duration: ctx.D - oa, ease: 'sine.out' }, oa)
   tl.fromTo(ring, { scale: 0.6, rotation: 0, opacity: 0 }, { scale: 1, rotation: 60, opacity: 1, duration: ctx.D - oa, ease: 'expo.out' }, oa + 0.2)
-  tl.fromTo(eb, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, oa + 0.4)
-  tl.fromTo(ctaWords, { yPercent: 115 }, { yPercent: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07 }, oa + 0.5)
-  tl.fromTo(chars, { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.5, ease: 'expo.out', stagger: 0.022 }, oa + 1.0)
-  tl.fromTo(zari, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: 'power3.inOut' }, oa + 1.35)
-  tl.fromTo(sh, { left: '-20%' }, { left: '100%', duration: 1.1, ease: 'power2.inOut' }, oa + 1.9)
-  tl.fromTo(chipEls, { opacity: 0, y: 18, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'back.out(1.6)', stagger: 0.1 }, oa + 1.4)
+  // The text rises inside the growing circle, so no frame shows the band without it.
+  tl.fromTo(eb, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, oa + 0.05)
+  tl.fromTo(ctaWords, { yPercent: 115 }, { yPercent: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07 }, oa + 0.15)
+  tl.fromTo(chars, { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.5, ease: 'expo.out', stagger: 0.022 }, oa + 0.65)
+  tl.fromTo(zari, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: 'power3.inOut' }, oa + 1.0)
+  tl.fromTo(sh, { left: '-20%' }, { left: '100%', duration: 1.1, ease: 'power2.inOut' }, oa + 1.55)
+  tl.fromTo(chipEls, { opacity: 0, y: 18, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'back.out(1.6)', stagger: 0.1 }, oa + 1.05)
   ctx.cue(oa - 0.7, 'riser')
   ctx.cue(oa, 'whoosh')
-  ctx.cue(oa + 1.25, 'ding')
-  chipEls.forEach((_, i) => ctx.cue(oa + 1.8 + i * 0.12, 'pop', 0.5))
+  ctx.cue(oa + 0.9, 'ding')
+  chipEls.forEach((_, i) => ctx.cue(oa + 1.45 + i * 0.12, 'pop', 0.5))
 }
