@@ -78,8 +78,9 @@ export default function SubscriptionActions({
     router.refresh()
   }
 
+  // contents: the buttons join the header's action corner, which wraps them.
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="contents">
       {buttons
         .filter(b => b.show)
         .map(b => (
