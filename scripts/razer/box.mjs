@@ -8,7 +8,7 @@ import https from 'node:https'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive, LARGE_PREVIEW } from './box-lib.mjs'
+import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews, BG, BG_SLICE, bgJobs, bgLive, LARGE_PREVIEW, exitFlushed } from './box-lib.mjs'
 import { cmdRun, cmdCheck } from './box-check.mjs'
 import { bgLines, superviseBackground } from './box-bg.mjs'
 import { cmdShots } from './box-shots.mjs'
@@ -224,4 +224,4 @@ const commands = {
   _bg: superviseBackground,
 }
 if (!commands[cmd]) die(`unknown command ${cmd}`)
-Promise.resolve().then(() => commands[cmd](rest)).then(code => process.exit(code ?? 0), e => { log(String(e?.stack || e)); process.exit(1) })
+Promise.resolve().then(() => commands[cmd](rest)).then(code => exitFlushed(code ?? 0), e => { log(String(e?.stack || e)); exitFlushed(1) })

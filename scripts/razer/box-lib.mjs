@@ -67,6 +67,13 @@ export const JOB_ENV = {
 
 // ── small helpers ──────────────────────────────────────────────────────────────────────────────────────────────────
 export const log = (...a) => console.error(...a)
+// process.exit drops what a pipe has not taken yet (a 3 MB `git diff` came back cut): exit once both streams are flushed.
+export function exitFlushed(code) {
+  let n = 2
+  const done = () => { if (--n === 0) process.exit(code) }
+  process.stdout.write('', done)
+  process.stderr.write('', done)
+}
 export const die = (msg, code = 2) => { log(msg); process.exit(code) }
 export const sleep = ms => new Promise(r => setTimeout(r, ms))
 export const sh = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: 'utf8', ...opts })
