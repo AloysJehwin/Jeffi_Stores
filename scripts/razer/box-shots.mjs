@@ -325,8 +325,10 @@ const DETAIL = {
 }
 const detailOf = app => (app === 'admin' ? DETAIL.admin : app === 'storefront' || app === 'business' ? DETAIL.shop : {})
 const LIST_API = new RegExp(`^/api/(?:admin/|business/)?(${ENTITIES})/?$`)
+// A path without the app's own prefix (/admin/orders → /orders); string work, so --app never becomes a pattern.
+const unprefixed = (app, p) => (p.startsWith(`/${app}/`) ? p.slice(app.length + 1) : p)
 function linkDetail(app, href) {
-  const p = href.replace(/[?#].*$/, '').replace(new RegExp(`^/${app}(?=/)`), '')
+  const p = unprefixed(app, href.replace(/[?#].*$/, ''))
   let m
   if (app === 'admin') return (m = p.match(new RegExp(`^/(${ENTITIES})/(${UUID})(?:/view)?$`))) ? [m[1], DETAIL.admin[m[1]]({ id: m[2] })] : null
   if ((m = p.match(/^\/products\/([^/]+)$/))) return detailOf(app).products && ['products', `/products/${m[1]}`]
@@ -530,7 +532,8 @@ export async function cmdShots(a) {
     freeSlot()
     await Promise.allSettled(reading)
     const found = Object.fromEntries(Object.entries(details).map(([e, s]) => [e, [...s]]))
-    const lists = paths.some(p => new RegExp(`^/(?:${app}/)?(${ENTITIES}|catalog|account)\\b`).test(p) && !linkDetail(app, p))
+    const listPath = new RegExp(`^/(${ENTITIES}|catalog|account)\\b`)
+    const lists = paths.some(p => listPath.test(unprefixed(app, p)) && !linkDetail(app, p))
     if (Object.keys(found).length) log(`detail pages: ${Object.entries(found).map(([e, p]) => `${e} ${p.length}`).join(', ')} (shots.json "details"; next: --paths-from <this --out>#<entity>)`)
     else if (lists) log('detail pages: none on these pages (an admin list shows its links at 1280, on its ?tab=list)')
     writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] && !o.guest ? email : undefined, at: new Date().toISOString(), results, details: found, links: Object.fromEntries(Object.entries(links).map(([k, v]) => [k, [...v].sort()])) })
