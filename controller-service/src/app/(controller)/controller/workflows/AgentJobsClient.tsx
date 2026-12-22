@@ -98,7 +98,7 @@ export default function AgentJobsClient({
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={tx('outreach.agentJobs.filterStatus')}>
             <SegmentedControl ariaLabel={tx('outreach.agentJobs.jobStatus')} value={status || null} onChange={pick} options={JOB_STATUSES.map(s => ({ value: s, label: text.jobStatus(s) }))} />
             {!!status && (
-              <button type="button" className="px-2 text-xs text-foreground-muted underline" onClick={() => pick('')}>
+              <button type="button" className="px-2 text-xs text-foreground-muted underline max-md:min-h-11" onClick={() => pick('')}>
                 {tc('actions.clear')}
               </button>
             )}

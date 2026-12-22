@@ -47,7 +47,22 @@ export default async function ReferPage() {
           {rows.length === 0 ? (
             <EmptyState bare icon={Gift} title={t('refer.emptyTitle')}>{t('refer.emptyBody')}</EmptyState>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ul className="divide-y divide-border-default sm:hidden">
+              {rows.map((r, i) => (
+                <li key={i} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="break-all text-sm font-medium">{r.label}</p>
+                    <p className="mt-0.5 text-xs text-foreground-muted">{fmtDate(r.signedUpAt, locale)}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <Badge tone={r.status === 'rewarded' ? 'sage' : 'muted'}>{t(`refer.status.${r.status}`)}</Badge>
+                    <span className="text-sm font-semibold tabular-nums">{r.rewardInr != null ? fmtWhole(r.rewardInr) : '-'}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default text-left text-xs uppercase tracking-widest text-foreground-muted">
@@ -69,6 +84,7 @@ export default async function ReferPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </Card>
       </div>

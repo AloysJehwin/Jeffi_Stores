@@ -237,7 +237,7 @@ export default function WorkflowsClient() {
                 </li>
               ))}
             </ul>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Link href={`${BASE}/${imported.id}`} className={btnPrimary}>
                 {tx('openDraft')}
               </Link>
@@ -294,7 +294,7 @@ export default function WorkflowsClient() {
                 </button>
               ))}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button type="button" className={btnPrimary} disabled={!name.trim() || busy === 'new'} onClick={create}>
                 {busy === 'new' ? tx('creating') : tx('create')}
               </button>
@@ -391,7 +391,7 @@ export default function WorkflowsClient() {
                       <span className="block">{tx('folder')}</span>
                       <TextInput aria-label={tx('folderAria')} value={draftFolder} onChange={e => setDraftFolder(e.target.value)} placeholder={tx('folderPlaceholder')} />
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button type="button" className={btnPrimary} disabled={busy === w.id} onClick={() => void saveLabels(w)}>
                         {tx('save')}
                       </button>

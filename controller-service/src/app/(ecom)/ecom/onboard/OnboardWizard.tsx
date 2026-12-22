@@ -925,6 +925,8 @@ export default function OnboardWizard({
                     <input
                       id="wh-pincode"
                       className={inp}
+                      inputMode="numeric"
+                      autoComplete="postal-code"
                       maxLength={6}
                       value={wh.originPincode}
                       onChange={e => setWh({ ...wh, originPincode: e.target.value.replace(/\D/g, '') })}

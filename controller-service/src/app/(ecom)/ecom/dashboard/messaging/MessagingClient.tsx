@@ -21,6 +21,7 @@ import PageHeader from '../_components/PageHeader'
 import LivePrices from './LivePrices'
 import MessagingHero from './MessagingHero'
 import { DeliveryTimeline, MessagingStats } from './DeliveryOverview'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 interface ListItem { id: string; slug: string; channel: Channel; name: string; category?: string | null; approval_status?: string | null; aws_approval_status?: string | null; source?: 'tenant' | 'platform'; review_status?: string | null }
 interface Msg { id: string; channel: string; to: string; template: string | null; status: string; price_inr: number; charged_inr: number; error: string | null; created_at: string }
@@ -38,6 +39,7 @@ const WA_TONE: Record<string, string> = { approved: 'org-sage org-sage-text', re
 
 export default function MessagingClient({ storeName, ...props }: { prices: Record<string, number>; balance: number; storeName?: string }) {
   const t = useTranslations('controller.ecom')
+  const phone = useIsMobile()
   const locale = useLocale()
   const [tab, setTab] = useState<'log' | 'templates' | 'bulk'>('log')
   const { showToast } = useToast()
@@ -175,8 +177,28 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
               {t('messaging.emptyBody')}
             </EmptyState>
           ) : (
+            phone ? (
+            <ul className="-m-6 divide-y divide-border-default">
+              {msgs.map(m => (
+                <li key={m.id} className="px-6 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs [overflow-wrap:anywhere]">{m.to}</p>
+                      <p className="mt-0.5 text-xs text-foreground-muted [overflow-wrap:anywhere]"><span className="capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</span> · {fmtDate(m.created_at, locale)}{m.template && ` · ${m.template}`}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span>
+                      <span className="text-sm tabular-nums">{fmt(m.charged_inr)}</span>
+                    </div>
+                  </div>
+                  {m.error && <p className="mt-1 text-[11px] text-[var(--org-burgundy-deep)] [overflow-wrap:anywhere]">{m.error}</p>}
+                </li>
+              ))}
+            </ul>
+            ) : (
             <div className="-m-6 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-left text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id} className="ecom-hover"><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[16rem] truncate" title={m.to}>{m.to}</span></td><td className="px-6 py-2.5 text-xs"><span className="block max-w-[14rem] truncate" title={m.template ?? undefined}>{m.template ?? '—'}</span></td><td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
+            )
           )}
         </Card>
         <Pager page={logPage} hasNext={logNext} onPage={logGo} />

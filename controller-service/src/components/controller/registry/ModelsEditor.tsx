@@ -66,7 +66,7 @@ function Chips({ all, on, label, onChange }: { all: readonly AiCapability[]; on:
             type="button"
             aria-pressed={pressed}
             onClick={() => onChange(pressed ? on.filter(x => x !== c) : [...on, c])}
-            className={`h-7 rounded-md border px-2 text-xs ${pressed ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
+            className={`h-7 max-md:h-11 rounded-md border px-2 text-xs ${pressed ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
           >
             {t(`providers.registry.caps.${c}`)}
           </button>
@@ -98,7 +98,7 @@ export default function ModelsEditor({ models, onChange, custom }: { models: Mod
               </div>
               <div className="flex items-center gap-1 pt-6">
                 <Toggle size="sm" checked={m.enabled} ariaLabel={t('providers.registry.models.enabled', { name: m.modelId })} onChange={v => set(i, { enabled: v })} />
-                <button type="button" className={iconBtn} aria-label={t('providers.registry.models.remove', { name: m.modelId })} onClick={() => onChange(models.filter((_, j) => j !== i))}>
+                <button type="button" className={`${iconBtn} relative max-md:hit-44`} aria-label={t('providers.registry.models.remove', { name: m.modelId })} onClick={() => onChange(models.filter((_, j) => j !== i))}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>

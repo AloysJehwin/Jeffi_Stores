@@ -50,7 +50,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
       <Card title={t('claim.failedTitle')}>
         {/* i18n-keys: controller.ecom.claim.errors.* */}
         <p>{r ? t(`claim.errors.${r.code}`) : t('claim.tryAgain')}</p>
-        <Link href="/dashboard" className="inline-block font-semibold text-foreground underline underline-offset-2">
+        <Link href="/dashboard" className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-2">
           {t('claim.toDashboard')}
         </Link>
       </Card>

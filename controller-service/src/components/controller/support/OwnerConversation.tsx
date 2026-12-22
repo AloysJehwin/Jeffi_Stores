@@ -257,7 +257,7 @@ export default function OwnerConversation({
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col">
         <div className="border-b border-border-default bg-surface-elevated p-2 lg:hidden">
-          <button type="button" onClick={onClose} className="inline-flex h-9 items-center gap-1 whitespace-nowrap px-2 text-xs text-foreground-muted">
+          <button type="button" onClick={onClose} className="inline-flex h-9 max-md:h-11 items-center gap-1 whitespace-nowrap px-2 text-xs text-foreground-muted">
             <ArrowLeft className="w-4 h-4" /> {t('support.inboxBack')}
           </button>
         </div>
@@ -409,7 +409,7 @@ export default function OwnerConversation({
                     <p className="font-medium">{t('support.conversation.couldNotSend')}</p>
                     {m.error && <p>{m.error}</p>}
                     {retryError[m.id] && <p>{retryError[m.id]}</p>}
-                    <button type="button" onClick={() => retry(m)} className="mt-1 control-xs border border-red-500/40 hover:bg-red-500/10">
+                    <button type="button" onClick={() => retry(m)} className="mt-1 control-xs max-md:h-11 max-md:px-3 border border-red-500/40 hover:bg-red-500/10">
                       {t('support.conversation.retry')}
                     </button>
                   </div>

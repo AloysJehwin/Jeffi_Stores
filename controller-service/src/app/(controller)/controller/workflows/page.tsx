@@ -27,9 +27,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
   return (
     <PageBody>
       <PageHeader title={tx('title')} description={tx('description')} />
-      <div className="mb-5">
-        <TabLinks tabs={TABS.map(t => ({ ...t, label: tx.has(`tabs.${t.id}`) ? tx(`tabs.${t.id}`) : t.label, href: t.id === 'workflows' ? BASE : `${BASE}?tab=${t.id}` }))} value={tab} />
-      </div>
+      <TabLinks tabs={TABS.map(t => ({ ...t, label: tx.has(`tabs.${t.id}`) ? tx(`tabs.${t.id}`) : t.label, href: t.id === 'workflows' ? BASE : `${BASE}?tab=${t.id}` }))} value={tab} />
       {tab === 'workflows' && <WorkflowsClient />}
       {tab === 'executions' && <ExecutionsClient />}
       {tab === 'runs' && <RunsSearchClient />}

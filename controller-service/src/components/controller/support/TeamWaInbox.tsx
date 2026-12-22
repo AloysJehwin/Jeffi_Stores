@@ -173,7 +173,7 @@ export default function TeamWaInbox({ me, meName, initialId }: { me: string | nu
             className="h-9 w-full rounded-lg bg-surface-secondary pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500/40"
           />
           {q && (
-            <button type="button" aria-label={t('teamWa.inbox.clearSearch')} onClick={() => setQ('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+            <button type="button" aria-label={t('teamWa.inbox.clearSearch')} onClick={() => setQ('')} className="max-md:hit-44 absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
               <X className="h-3.5 w-3.5" />
             </button>
           )}

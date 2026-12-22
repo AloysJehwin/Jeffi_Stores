@@ -8,6 +8,7 @@ import IconButton from '@/components/ui/IconButton'
 import { formatCid, money } from '@/lib/google-ads/format'
 import type { ManagedAccount } from '@controller/lib/google-ads/manager-view'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
+import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { GADS_COLUMNS, GADS_NUMERIC, gadsColumns } from './columns'
 
 // Client accounts under the Jeffi manager account: the store each belongs to, status, spend over
@@ -59,18 +60,14 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
 
   const total = (accounts ?? []).reduce((s, a) => s + (a.spend30d ?? 0), 0)
   return (
-    <div className="p-4 sm:p-6 w-full space-y-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">{t('nav.googleAds')}</h1>
-          <p className="text-sm text-foreground-muted mt-1">
-            {accounts
-              ? t('googleAds.subtitleCounts', { id: managerId ? formatCid(managerId) : '', count: accounts.length, spent: money(total, 'INR') })
-              : t('googleAds.subtitle', { id: managerId ? formatCid(managerId) : '' })}
-          </p>
-        </div>
-        {configured && <IconButton icon={RefreshCw} label={t('googleAds.refresh')} busy={busy === 'load'} onClick={() => load()} />}
-      </div>
+    <PageBody>
+      <PageHeader
+        title={t('nav.googleAds')}
+        meta={accounts
+          ? t('googleAds.subtitleCounts', { id: managerId ? formatCid(managerId) : '', count: accounts.length, spent: money(total, 'INR') })
+          : t('googleAds.subtitle', { id: managerId ? formatCid(managerId) : '' })}
+        actions={configured && <IconButton icon={RefreshCw} label={t('googleAds.refresh')} busy={busy === 'load'} onClick={() => load()} />}
+      />
       {!configured && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
           {t('googleAds.setup')}
@@ -109,12 +106,12 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
               </div>
               <div className="flex justify-end pt-1">
                 {confirm === a.customerId ? (
-                  <span className="inline-flex items-center gap-2 text-xs">
+                  <span className="flex flex-wrap items-center justify-end gap-2 text-xs">
                     {t(a.stores.length ? 'googleAds.confirmUnlinkStore' : 'googleAds.confirmUnlink')}
-                    <button type="button" className="control-xs bg-red-600 text-white hover:bg-red-700" disabled={!!busy} onClick={() => unlink(a.customerId)}>
+                    <button type="button" className="control-xs h-11 px-3 bg-red-600 text-white hover:bg-red-700" disabled={!!busy} onClick={() => unlink(a.customerId)}>
                       {t('googleAds.unlink')}
                     </button>
-                    <button type="button" className="text-foreground-muted" onClick={() => setConfirm(null)}>
+                    <button type="button" className="h-11 px-2 text-foreground-muted" onClick={() => setConfirm(null)}>
                       {tc('actions.cancel')}
                     </button>
                   </span>
@@ -185,6 +182,6 @@ export default function ManagedAccountsClient({ managerId, configured }: { manag
           </table>
         </div>
       )}
-    </div>
+    </PageBody>
   )
 }

@@ -74,11 +74,11 @@ export default function TenantActions({
       )}
 
       {canResume && (
-        <ActionButton variant="primary" action={{ label: jobStep != null ? t('tenantDetail.actions.retryFrom', { step: codeLabel(t, 'provisioningSteps', jobStep) }) : t('tenantDetail.actions.retryFromLast'), icon: RotateCcw, onClick: call(`${base}/retry`), disabled: !!locked }} />
+        <ActionButton variant="primary" action={{ label: jobStep != null ? t('tenantDetail.actions.retryFrom', { step: codeLabel(t, 'provisioningSteps', jobStep) }) : t('tenantDetail.actions.retryFromLast'), icon: RotateCcw, onClick: call(`${base}/retry`), disabled: !!locked, compact: true }} />
       )}
 
       {(status === 'provisioning' || (status === 'suspended' && rolledBack)) && !inFlight && (
-        <ActionButton variant="primary" action={{ label: failed ? t('tenantDetail.actions.startFresh') : t('tenantDetail.actions.provision'), icon: Play, onClick: call(`${base}/provision`), disabled: !!locked }} />
+        <ActionButton variant="primary" action={{ label: failed ? t('tenantDetail.actions.startFresh') : t('tenantDetail.actions.provision'), icon: Play, onClick: call(`${base}/provision`), disabled: !!locked, compact: true }} />
       )}
 
       {isTest && status === 'active' && (
@@ -89,13 +89,14 @@ export default function TenantActions({
             onClick: call(`${base}/disable-instance`, { action: stopped ? 'enable' : 'disable' }),
             disabled: !!locked,
             confirm: stopped ? undefined : t('tenantDetail.actions.disableConfirm'),
+            compact: true,
           }}
         />
       )}
 
       {canDeprovision && (
         <>
-          <ActionButton action={{ label: inFlight ? t('tenantDetail.actions.stopAndDeprovision') : t('tenantDetail.actions.deprovision'), icon: inFlight ? Square : Server, danger: true, onClick: () => setDeprovisionOpen(true), disabled: !!locked }} />
+          <ActionButton action={{ label: inFlight ? t('tenantDetail.actions.stopAndDeprovision') : t('tenantDetail.actions.deprovision'), icon: inFlight ? Square : Server, danger: true, onClick: () => setDeprovisionOpen(true), disabled: !!locked, compact: true }} />
           <DeprovisionDialog
             open={deprovisionOpen}
             slug={slug}

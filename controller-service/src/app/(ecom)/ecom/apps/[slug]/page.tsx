@@ -86,9 +86,9 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
               <p className="mt-4 break-words font-display text-xl sm:text-2xl font-bold leading-snug org-burgundy-text">{t(`apps.items.${key}.headline`)}</p>
               <p className="mt-3 break-words text-base sm:text-lg text-foreground-secondary">{t(`apps.items.${key}.blurb`)}</p>
               {planNote && (
-                <p className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full org-sage px-4 py-1.5 text-sm font-semibold org-sage-text">
+                <p className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full org-sage px-4 py-1.5 text-sm font-semibold org-sage-text max-sm:rounded-2xl">
                   <Check aria-hidden className="h-4 w-4 shrink-0" />
-                  <span className="min-w-0 truncate" title={planNote}>{planNote}</span>
+                  <span className="min-w-0 break-words sm:truncate" title={planNote}>{planNote}</span>
                 </p>
               )}
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

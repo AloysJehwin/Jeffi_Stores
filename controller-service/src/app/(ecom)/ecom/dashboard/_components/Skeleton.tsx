@@ -82,10 +82,29 @@ export function FieldLoading({ label, className = '' }: { label: string; classNa
   )
 }
 
-/** A table inside a Card (sand heading row) with its real column names; `edge` undoes the card padding. */
+/** Phone stand-in for a loading table: one two-line card a row with a figure on the right. */
+function CardRowsLoading({ rows, className }: { rows: number; className: string }) {
+  return (
+    <ul className={`divide-y divide-border-default sm:hidden ${className}`} aria-busy="true">
+      {Array.from({ length: rows }).map((_, r) => (
+        <li key={r} className="flex items-start justify-between gap-3 px-6 py-3">
+          <div className="min-w-0 flex-1 space-y-2">
+            <Sk className={`h-3.5 ${widths[r % widths.length]}`} />
+            <Sk className="h-3 w-24" />
+          </div>
+          <Sk className="h-3.5 w-14" />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A table inside a Card (sand heading row) with its real column names; `edge` undoes the card padding. Phones get card rows. */
 export function SandTableLoading({ columns, rows = 5, minWidth = 'min-w-[640px]', edge = '-mx-6 -mb-6' }: { columns: string[]; rows?: number; minWidth?: string; edge?: string }) {
   return (
-    <div className={`${edge} overflow-x-auto`} aria-busy="true">
+    <>
+    <CardRowsLoading rows={rows} className={edge} />
+    <div className={`${edge} overflow-x-auto max-sm:hidden`} aria-busy="true">
       <table className={`w-full text-sm ${minWidth}`}>
         <thead className="org-sand text-foreground-secondary">
           <tr>{columns.map((h, i) => <th key={h || i} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr>
@@ -103,13 +122,16 @@ export function SandTableLoading({ columns, rows = 5, minWidth = 'min-w-[640px]'
         </tbody>
       </table>
     </div>
+    </>
   )
 }
 
 /** The finance tables (bordered card, uppercase headings). */
 export function FinanceTableLoading({ columns, rows = 8, minWidth = 'min-w-[700px]' }: { columns: string[]; rows?: number; minWidth?: string }) {
   return (
-    <div className="rounded-2xl border border-border-default bg-surface-elevated overflow-x-auto">
+    <>
+    <CardRowsLoading rows={rows} className="overflow-hidden rounded-[1.5rem] border border-border-default bg-surface-elevated" />
+    <div className="rounded-2xl border border-border-default bg-surface-elevated overflow-x-auto max-sm:hidden">
       <table className={`w-full text-sm ${minWidth}`}>
         <thead>
           <tr className="bg-surface-secondary text-left">
@@ -129,6 +151,7 @@ export function FinanceTableLoading({ columns, rows = 8, minWidth = 'min-w-[700p
         </tbody>
       </table>
     </div>
+    </>
   )
 }
 

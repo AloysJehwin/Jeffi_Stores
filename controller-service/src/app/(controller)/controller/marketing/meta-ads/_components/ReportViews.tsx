@@ -96,19 +96,19 @@ export function CampaignsView({ rows, currency, canWrite, onChanged }: { rows: E
       key: 'actions',
       label: t('metaAds.campaigns.cols.actions'),
       render: r => (
-        <span className="flex gap-2">
+        <span className="flex flex-wrap gap-x-3 gap-y-0">
           {r.status === 'ACTIVE' ? (
-            <button type="button" className="text-xs text-accent-700 hover:underline" disabled={busy} onClick={() => act(r.campaignId, { action: 'pause' })}>
+            <button type="button" className="text-xs text-accent-700 hover:underline max-md:min-h-11" disabled={busy} onClick={() => act(r.campaignId, { action: 'pause' })}>
               {t('metaAds.campaigns.pause')}
             </button>
           ) : (
-            <button type="button" className="text-xs text-accent-700 hover:underline" disabled={busy} onClick={() => launch(r)}>
+            <button type="button" className="text-xs text-accent-700 hover:underline max-md:min-h-11" disabled={busy} onClick={() => launch(r)}>
               {t(r.spend ? 'metaAds.campaigns.resume' : 'metaAds.campaigns.launch')}
             </button>
           )}
           <button
             type="button"
-            className="text-xs text-accent-700 hover:underline"
+            className="text-xs text-accent-700 hover:underline max-md:min-h-11"
             onClick={() => {
               setBudget(r.dailyBudget == null ? '' : String(r.dailyBudget))
               setEditing(r.campaignId)
@@ -116,7 +116,7 @@ export function CampaignsView({ rows, currency, canWrite, onChanged }: { rows: E
           >
             {t('metaAds.campaigns.budget')}
           </button>
-          <button type="button" className="text-xs text-red-600 hover:underline" disabled={busy} onClick={() => archive(r)}>
+          <button type="button" className="text-xs text-red-600 hover:underline max-md:min-h-11" disabled={busy} onClick={() => archive(r)}>
             {t('metaAds.campaigns.archive')}
           </button>
         </span>

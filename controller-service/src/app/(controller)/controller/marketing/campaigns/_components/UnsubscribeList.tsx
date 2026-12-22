@@ -50,7 +50,7 @@ export default function UnsubscribeList({ canWrite }: { canWrite: boolean }) {
       label: '',
       render: r =>
         canWrite ? (
-          <button type="button" onClick={() => remove(r)} aria-label={t('campaigns.unsub.remove')} title={t('campaigns.unsub.remove')} className="text-foreground-muted hover:text-red-600">
+          <button type="button" onClick={() => remove(r)} aria-label={t('campaigns.unsub.remove')} title={t('campaigns.unsub.remove')} className="inline-flex items-center justify-center max-md:h-11 max-md:w-11 text-foreground-muted hover:text-red-600">
             <Trash2 className="h-4 w-4" />
           </button>
         ) : null,

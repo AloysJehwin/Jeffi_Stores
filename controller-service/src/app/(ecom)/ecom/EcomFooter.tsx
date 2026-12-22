@@ -30,7 +30,7 @@ export default async function EcomFooter() {
   const phone = phoneParts((await getStoreIdentity().catch(() => null))?.phone)
   const t = await getTranslations('controller.ecom')
   const tChrome = await getTranslations('storefront.chrome')
-  const link = 'hover:text-white hover:underline'
+  const link = 'hover:text-white hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center'
   const social = socialProfiles()
   const head = 'text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]'
   return (
@@ -40,7 +40,7 @@ export default async function EcomFooter() {
         <div className="min-w-0">
           <div className="font-display font-black text-lg text-white">Jeffi Commerce</div>
           <p className="mt-2 max-w-xs opacity-80">{t('site.footer.tagline', { operator: OPERATOR })}</p>
-          <nav aria-label={t('site.footer.productAria')} className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+          <nav aria-label={t('site.footer.productAria')} className="mt-4 flex flex-wrap gap-x-4 gap-y-0 sm:gap-y-2">
             <Link href="/pricing" className={link}>{t('site.nav.pricing')}</Link>
             <Link href="/apps" className={link}>{t('site.footer.apps')}</Link>
             <Link href="/tools" className={link}>{t('site.footer.tools')}</Link>
@@ -48,7 +48,7 @@ export default async function EcomFooter() {
             <Link href="/signup" className={link}>{t('site.footer.startStore')}</Link>
           </nav>
           {social.length > 0 && (
-            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-0 sm:gap-y-2">
               {social.map(p => (
                 <li key={p.key}>
                   <a href={p.url} target="_blank" rel="noopener noreferrer me" aria-label={p.label} className={link}>{p.label}</a>
@@ -59,7 +59,7 @@ export default async function EcomFooter() {
         </div>
         <div>
           <div className={head}>{t('site.footer.contact')}</div>
-          <ul className="mt-3 space-y-2 opacity-90">
+          <ul className="mt-3 space-y-0 opacity-90 sm:space-y-2">
             <li className="min-w-0 break-words"><a href={`mailto:${SUPPORT_EMAIL}`} className={link}>{SUPPORT_EMAIL}</a></li>
             {phone && <li className="min-w-0 break-words"><a href={`tel:${phone.tel}`} className={link}>{phone.label}</a></li>}
             <li className="min-w-0 break-words">{OPERATOR}, {ADDRESS}</li>
@@ -67,7 +67,7 @@ export default async function EcomFooter() {
         </div>
         <div>
           <div className={head}>{t('site.footer.policies')}</div>
-          <ul className="mt-3 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-1">
+          <ul className="mt-3 grid grid-cols-1 gap-x-2 gap-y-0 min-[400px]:grid-cols-2 sm:gap-y-2 lg:grid-cols-1">
             {LEGAL.map(([key, href]) => (
               <li key={href} className="min-w-0 break-words"><a href={href} className={link}>{t(`site.footer.${key}`)}</a></li>
             ))}
