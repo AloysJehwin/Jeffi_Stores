@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Copy, Pencil, Plus, Share2, Trash2 } from 'lucide-react'
+import { Copy, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api } from '@/components/admin/kit/core'
 import { PageHeader } from '@/components/admin/kit/layout'
@@ -110,7 +110,7 @@ export default function AnalyticsClient() {
         actions={
           <div className="flex items-center gap-1.5">
             {current?.canEdit && icon(t('rename'), Pencil, () => setDialog('rename'))}
-            {current?.mine && canShare && icon(t('share'), Share2, () => setDialog('share'))}
+            {current?.mine && canShare && icon(t('share'), Users, () => setDialog('share'))}
             {current && icon(t('duplicate'), Copy, duplicate)}
             {current?.mine && icon(t('delete'), Trash2, remove, true)}
             {icon(t('newDashboard'), Plus, () => setDialog('new'))}
