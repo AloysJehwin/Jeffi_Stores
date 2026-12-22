@@ -563,7 +563,7 @@
       "pricingQ": "How does pricing work?",
       "pricingA": "We offer plans from Basic to Enterprise, so you can start small and move up as you grow. Every plan includes the storefront and admin — you only step up for more capacity and advanced features. {note}",
       "paymentsQ": "Which payment methods are supported?",
-      "paymentsA": "Online payments run through Razorpay — cards, UPI, netbanking and wallets — and Cash on Delivery is built in. Both are settled and reconciled for you automatically.",
+      "paymentsA": "Online payments run through your own Razorpay account — cards, UPI, netbanking and wallets — and Cash on Delivery is built in.",
       "invoicesQ": "Are the invoices GST compliant?",
       "invoicesA": "Yes. Orders generate GST-ready invoices with your details filled in, so your billing stays compliant without any manual work.",
       "deliveryQ": "How is delivery handled?",
@@ -625,7 +625,7 @@
     "home": {
       "heroLine1": "Sell anything.",
       "heroLine2": "We run the store.",
-      "heroBody": "A complete online store on your own subdomain — storefront, admin, payments, delivery and GST, managed for you.",
+      "heroBody": "A complete online store on your own subdomain — storefront, admin, payments, delivery and GST, built in.",
       "startStore": "Start your store",
       "tryDemo": "Try the live demo",
       "seeDemo": "See the demo",
@@ -665,7 +665,7 @@
   "auth": {
     "split": {
       "storefront": "Your own branded storefront + admin",
-      "payments": "Online & COD payments, settled for you",
+      "payments": "Online & COD payments, built in",
       "delivery": "Delhivery delivery + GST invoicing built in",
       "live": "Live in minutes — no servers, no code",
       "title": "Everything you need to sell online — in one place.",
@@ -3753,7 +3753,7 @@
       "optionThemeDesc": "Recommended. A pre-built site, ready at once with your details: pick one of five styles in five colour palettes, or keep our default. Free, and your free AI generation stays for later.",
       "optionAi": "Design it with AI",
       "optionAiOffline": "Not available right now: AI site generation is offline.",
-      "optionAiDesc": "Describe your store and pick a look. The AI designs every page, on desktop and phone, once your plan is paid. Free for new stores.",
+      "optionAiDesc": "Describe your store and pick a look. The AI designs every page, on desktop and phone, once your plan is paid. Your first AI design is free.",
       "optionSelf": "I’ll design it myself",
       "optionSelfDesc": "Start from our standard pages and change them later in Site Builder, where your first full AI generation is free.",
       "offlineWithThemes": "<b>AI site generation isn’t available right now.</b> You can carry on: pick a ready-made theme, or start from our standard pages and design them with AI later in Site Builder, where your first full generation is free.",
