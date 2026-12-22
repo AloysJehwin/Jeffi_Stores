@@ -211,6 +211,7 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'amazon/console/price': () => import('@admin/app/api/(admin)/admin/amazon/console/price/route') as any,
   'amazon/console/refresh': () => import('@admin/app/api/(admin)/admin/amazon/console/refresh/route') as any,
   'amazon/orders/import': () => import('@admin/app/api/(admin)/admin/amazon/orders/import/route') as any,
+  'analytics/dashboards/[id]/shares': () => import('@admin/app/api/(admin)/admin/analytics/dashboards/[id]/shares/route') as any,
   'audit': () => import('@admin/app/api/(admin)/admin/audit/route') as any,
   'audit/overview': () => import('@admin/app/api/(admin)/admin/audit/overview/route') as any,
   'brands/[id]/publish': () => import('@admin/app/api/(admin)/admin/brands/[id]/publish/route') as any,
