@@ -151,13 +151,15 @@ the store's own traffic keeps going to the release.
 
 Under Turbopack, the admin's API routes fail with "resolveSession is not a function" (and `requireAdminScope`), even
 from a fresh `.next` (22 Dec), so its lists show "Failed to load"; its pages render, and the deployed store's build is
-fine. What worked for admin (22 Dec): webpack, the deployed API, one page per start, at 375 and 768:
+fine. What works for admin (22 Dec): Turbopack with the deployed API, the preview running alone (admin previews do). 13
+shots across 3 runs all returned 200, 5 to 21 seconds each:
 
-    preview <branch> --app admin --restart --webpack
-    shots --app admin --base preview:<branch> --deployed-api --wait 30000 --paths '/setup' --widths 375,768 --out <dir>
+    preview <branch> --app admin
+    shots --app admin --base preview:<branch> --deployed-api --paths '/products?tab=list,/setup' --widths 375,768 --out <dir>
 
-Each page took 1 to 2 minutes; 1280 timed out once on a fresh start. Under Turbopack, even with `--deployed-api`, pages
-timed out or answered "An unexpected Turbopack error occurred".
+Earlier, with a second preview beside it in the previews' 8 GB, the same pages timed out or answered "An unexpected
+Turbopack error occurred". When the branch changes an admin API route, use webpack instead, one page per start (1 to 2
+minutes a page): `preview <branch> --app admin --restart --webpack`, then `shots … --wait 30000` for one page.
 
 - `shots --deployed-api` keeps the preview's pages and sends the app's `/api/` calls to the deployed store (same host,
   same database). Right for layout work; an API the branch changes still comes from the deployed version. A business
