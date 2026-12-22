@@ -56,7 +56,7 @@ export default {
     el('span', 'pill brand', top, esc(data.doc || 'Tax invoice'))
     const invNo = `INV-${String(400 + Math.floor(ctx.rand() * 500)).padStart(4, '0')}`
     el('div', 'iv-meta', doc, `<div><small>Invoice</small><b>${invNo}</b></div><div><small>Bill to</small><b>${esc(data.buyer)}</b></div>`)
-    el('div', 'iv-row hd', doc, '<span>Item</span><span>HSN</span><span>Qty</span><span class="r">Amount</span>')
+    const hd = el('div', 'iv-row hd', doc, '<span>Item</span><span>HSN</span><span>Qty</span><span class="r">Amount</span>')
     const items = data.items || []
     const rows = items.map(it => {
       const r = el('div', 'iv-row', doc, `<span>${esc(it.name)}</span><span class="hsn">${esc(it.hsn)}</span><span>${it.qty}</span><span class="r"></span>`)
@@ -107,6 +107,9 @@ export default {
     cam.set(300)
 
     const yOf = n => offset(n, doc).cy
+    const bottom = n => offset(n, doc).y + n.offsetHeight
+    // Keep the column header clear of the top fade, unless that would push `low` under the bottom one.
+    const keep = (y, low) => Math.max(Math.min(y, offset(hd, doc).y + cam.view * 0.4), low - cam.view * 0.4)
     const kn = tog && tog.querySelector('.knob'), sp = tog && tog.querySelectorAll('span')
     if (kn) { kn.style.width = sp[0].offsetWidth + 'px'; sp[0].style.color = '#f9f2e6' }
 
@@ -115,7 +118,7 @@ export default {
     phases.forEach((p, i) => {
       const { at, dur } = sl[i]
       if (p === 'lines') {
-        cam.to(yOf(rows[Math.floor(rows.length / 2)].r), at - 0.2)
+        cam.to(keep(yOf(rows[Math.floor(rows.length / 2)].r), bottom(subRow.s)), at - 0.2)
         rows.forEach((r, j) => {
           const t = at + 0.15 + j * Math.min(0.45, (dur - 1) / rows.length)
           tl.to(r.r, { opacity: 1, x: 0, duration: 0.6, ease: 'expo.out' }, t)
@@ -131,7 +134,7 @@ export default {
         }
       }
       if (p === 'split') {
-        cam.to(yOf(sums), at - 0.2)
+        cam.to(keep(yOf(sums), bottom(total)), at - 0.2)
         tl.to([cg.s, sg.s], { opacity: 1, duration: 0.45, stagger: 0.15 }, at + 0.25)
         tl.to([cg.hl, sg.hl], { scaleX: 1, duration: 0.6, stagger: 0.15, ease: 'power3.inOut' }, at + 0.3)
         countUp(ctx, cg.b, { to: tax / 2, at: at + 0.35, dur: 0.9, fmt: money })

@@ -102,8 +102,8 @@ function limit(L, R, ceil) {
 }
 
 // Gain to the target, limit to the ceiling, then correct the gain for what the limiter took off.
-// The ceiling sits 0.5 dB under the -1 dBTP spec to leave room for the AAC encoder's overshoot.
-export function master(L, R, { target = -14, ceiling = -1.5 } = {}) {
+// The ceiling sits 1.5 dB under the -1 dBTP spec: AAC at 192k overshot a -1.5 dBTP master by up to 0.8 dB.
+export function master(L, R, { target = -14, ceiling = -2.5 } = {}) {
   const c = 10 ** (ceiling / 20)
   let gain = 10 ** ((target - lufs(L, R)) / 20)
   let oL, oR, I

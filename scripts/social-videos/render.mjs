@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { loadLibrary, FORMATS } from './content/library.mjs'
 import { REPO } from './content/i18n.mjs'
 import { serve } from './lib/server.mjs'
-import { encoder, contactSheet, hasFfmpeg } from './lib/ffmpeg.mjs'
+import { encoder, contactSheet, hasFfmpeg, measureLoudness } from './lib/ffmpeg.mjs'
 import { synth, MUSIC } from './audio/synth.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -101,6 +101,7 @@ async function renderJob(browser, base, video, fmt, args) {
       throw e
     }
     fs.renameSync(part, mp4)
+    if (wavPath) loudness = measureLoudness(mp4) || loudness
     if (errors.length) throw new Error(errors.join('\n'))
     const cover = path.join(dir, `${video.id}-${fmt}-cover.jpg`)
     await page.evaluate(t => window.__seek(t), info.cover)

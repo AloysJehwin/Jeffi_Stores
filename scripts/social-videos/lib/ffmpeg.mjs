@@ -52,3 +52,11 @@ export function contactSheet(mp4, out, frames) {
   const { done } = run(['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-i', mp4, '-vf', `select=not(mod(n\\,${step})),scale=270:-1,tile=6x2:padding=6:color=0x2a1016`, '-frames:v', '1', '-q:v', '3', out])
   return done
 }
+
+// Integrated loudness and true peak of the encoded file, measured the way the platforms do (EBU R128).
+export function measureLoudness(file) {
+  const r = spawnSync('ffmpeg', ['-nostats', '-hide_banner', '-i', file, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' })
+  const s = (r.stderr || '').slice((r.stderr || '').lastIndexOf('Summary:'))
+  const I = s.match(/I:\s+(-?[\d.]+) LUFS/), P = s.match(/Peak:\s+(-?[\d.]+) dBFS/)
+  return I && P ? { lufs: +I[1], truePeak: +P[1] } : null
+}

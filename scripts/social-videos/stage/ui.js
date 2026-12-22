@@ -35,6 +35,7 @@ export function camera(ctx, f) {
   const ty = y => -f.h / 2 + Math.max(-range, Math.min(range, f.h / 2 - y)) * f.s
   return {
     range,
+    view: f.host.clientHeight / f.s,
     set: y => ctx.tl.set(f.wrap, { y: ty(y) }, 0),
     to: (y, at, dur = 0.9) => ctx.tl.to(f.wrap, { y: ty(y), duration: dur, ease: 'expo.inOut' }, at),
   }
