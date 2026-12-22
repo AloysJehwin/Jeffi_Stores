@@ -127,6 +127,7 @@ export function StoreConfigProvider({ children, initialConfig }: { children: Rea
             storefront: { ...prev.storefront, ...(data.storefront || {}) },
             chrome: prev.chrome,
             ecomOrigin: prev.ecomOrigin,
+            storefrontOrigin: prev.storefrontOrigin,
           }
           // Only replace state if something actually changed — avoids a needless
           // re-render (and any flicker) when SSR and the API agree.
