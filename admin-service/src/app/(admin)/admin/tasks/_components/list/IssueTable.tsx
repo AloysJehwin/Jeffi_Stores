@@ -64,7 +64,7 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-xl border border-border-default bg-surface-elevated md:block">
+      <div className="relative hidden overflow-x-auto rounded-xl border border-border-default bg-surface-elevated md:block">
         <table className="w-full text-sm">
           <thead className="border-b border-border-default">
             <tr>

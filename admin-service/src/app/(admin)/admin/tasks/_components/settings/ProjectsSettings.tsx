@@ -51,7 +51,7 @@ export default function ProjectsSettings({ projects, people, onChanged }: { proj
         </button>
       }
     >
-      <div className="md:overflow-x-auto">
+      <div className="relative md:overflow-x-auto">
         <table className="table-stack w-full text-sm md:min-w-[40rem]">
           <thead>
             <tr className="border-b border-border-default text-left text-xs text-foreground-secondary">
