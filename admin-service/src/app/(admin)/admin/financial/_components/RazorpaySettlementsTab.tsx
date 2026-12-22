@@ -81,7 +81,7 @@ function Settlements() {
       <RazorpayAccountCard />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FinancePeriodBar onRefresh={() => (overview.reload(), awaiting.reload())} busy={overview.loading} actions={<ExportButton exportKey="financial.razorpay-settlements" range={range} />} />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {d && (
             <span className="text-xs text-foreground-muted">
               {d.sync.last_at ? t('financial.rzp.lastSynced', { time: fmtTime(d.sync.last_at) }) : t('financial.rzp.notSynced')}

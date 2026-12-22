@@ -11,6 +11,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Dialog, FormField, Kpi, KpiGrid, NumberInput, Section, Table, TextInput, useActionToast, type Col, SplitRow } from '@/components/admin/kit'
 import { useOverviewData } from '@/components/admin/kit/period'
+import { CardTable } from '@/components/admin/kit/card-table'
 import { PayablesTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard, type TrendPoint } from '@/components/admin/kit/charts'
 import { delta } from '@/lib/overview/period'
@@ -22,7 +23,7 @@ import {
   type AgingDonutRow,
 } from './finance'
 import { PayablesPayModal } from './PayablesPayModal'
-import { StatusBadge, formatINR, pinLastCol } from './shared'
+import { StatusBadge, formatINR } from './shared'
 
 // Client-side mirror of the server contract (see api/.../payables/summary.ts). Narrowed once here.
 
@@ -219,7 +220,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
             <button
               type="button"
               onClick={() => onPay(r)}
-              className="control-sm rounded-md bg-accent-500 px-2 text-xs font-medium text-white hover:bg-accent-600"
+              className="control-sm relative hit-44 rounded-md bg-accent-500 px-2 text-xs font-medium text-white hover:bg-accent-600"
             >
               {t('financial.payables.pay')}
             </button>
@@ -301,9 +302,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
       />
 
       <Section title={t('financial.section.openBills')}>
-        <div className={pinLastCol}>
-          <Table rows={d.top} cols={billCols} rowKey={r => r.id} empty={t('financial.payables.noOpenBills')} />
-        </div>
+        <CardTable rows={d.top} cols={billCols} rowKey={r => r.id} empty={t('financial.payables.noOpenBills')} />
       </Section>
 
       <Section title={t('financial.section.topSuppliers')}>

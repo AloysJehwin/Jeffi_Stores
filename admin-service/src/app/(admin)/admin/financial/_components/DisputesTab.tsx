@@ -7,12 +7,13 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { RefreshCw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Kpi, KpiGrid, Section, Table, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
+import { Banner, Kpi, KpiGrid, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
+import { CardTable } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { DisputesTabSkeleton } from './FinanceSkeletons'
-import { badgeCls, useActionToast } from '@/components/admin/kit'
+import { SegmentedControl, badgeCls, useActionToast } from '@/components/admin/kit'
 import type { DisputeListRow, DisputesResponse } from '@admin/app/api/(admin)/admin/financial/disputes/route'
-import { pinLastCol, type T } from './shared'
+import type { T } from './shared'
 
 type Filter = 'open' | 'closed' | 'all'
 const statuses = (t: T): Record<DisputeListRow['status'], { label: string; tone: Tone }> => ({
@@ -83,7 +84,7 @@ export function DisputesTab() {
       key: 'link',
       label: '',
       render: r => (
-        <div className="text-right max-md:ml-auto max-md:w-24 max-md:whitespace-normal">
+        <div className="text-right">
           {data?.respondOnRazorpay === false ? (
             <span className="text-xs text-foreground-muted">{t('financial.disputes.handledByPlatform')}</span>
           ) : (
@@ -91,7 +92,7 @@ export function DisputesTab() {
               href={`https://dashboard.razorpay.com/app/disputes/${r.razorpay_dispute_id}`}
               target="_blank"
               rel="noreferrer"
-              className="text-xs text-accent-500 hover:underline"
+              className="relative hit-44 text-xs text-accent-500 hover:underline"
             >
               {r.status === 'open' ? t('financial.disputes.respondOnRazorpay') : t('financial.disputes.viewOnRazorpay')}
             </a>
@@ -106,18 +107,7 @@ export function DisputesTab() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex h-control max-w-full overflow-x-auto rounded-lg border border-border-default text-sm [scrollbar-width:none]">
-          {filters.map(f => (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => setFilter(f.value)}
-              className={`h-full shrink-0 whitespace-nowrap px-4 font-medium transition-colors ${filter === f.value ? 'bg-accent-500 text-white' : 'bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary'}`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl value={filter} onChange={setFilter} options={filters} />
         <div className="flex items-center gap-3">
           {canWrite && (
             <button
@@ -147,9 +137,7 @@ export function DisputesTab() {
               <Kpi label={t('financial.kpi.won')} value={count(totals.won_count)} sub={t('financial.disputes.disputesWord')} />
             </KpiGrid>
             <Section title={t('financial.section.chargebacks')}>
-              <div className={pinLastCol}>
-                <Table rows={data.rows} cols={cols} rowKey={r => r.id} empty={t('financial.disputes.noDisputes')} />
-              </div>
+              <CardTable rows={data.rows} cols={cols} rowKey={r => r.id} empty={t('financial.disputes.noDisputes')} />
             </Section>
           </>
         )

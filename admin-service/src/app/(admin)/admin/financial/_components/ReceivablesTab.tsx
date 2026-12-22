@@ -18,6 +18,7 @@ import {
   money,
   type Col,
 } from '@/components/admin/channels/ui'
+import { CardTable } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { ReceivablesTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard } from '@/components/admin/kit/charts'
@@ -29,7 +30,7 @@ import {
   useFinancePeriod,
   type FinanceOverviewContract,
 } from './finance'
-import { pinLastCol, type T } from './shared'
+import type { T } from './shared'
 
 // Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
 // each row deep-links into orders/customers and the mark-paid button hits the existing write route.
@@ -239,9 +240,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       </Section>
 
       <Section title={t('financial.section.overdueInvoices')}>
-        <div className={pinLastCol}>
-          <Table rows={d.overdue} cols={overdueCols} rowKey={r => r.order_id} empty={t('financial.receivables.nothingOverdue')} />
-        </div>
+        <CardTable rows={d.overdue} cols={overdueCols} rowKey={r => r.order_id} empty={t('financial.receivables.nothingOverdue')} />
       </Section>
     </div>
   )

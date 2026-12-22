@@ -100,7 +100,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
       </div>
 
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="table-stack w-full text-left text-sm">
           <thead className="text-xs text-foreground-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.field')}</th>
@@ -113,16 +113,16 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
             {rows.map(r => {
               const check = read && proof.checks ? CHECK[proof.checks[r.key]] : null
               return (
-                <tr key={r.key} className="align-top">
+                <tr key={r.key} className="align-top max-md:py-1.5">
                   {/* i18n-keys: admin.commerce.financial.bankProofs.fields.* */}
-                  <td className="py-1.5 pr-3 text-foreground-secondary">{t(`financial.bankProofs.fields.${r.key}`)}</td>
-                  <td className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">
+                  <td className="py-1.5 pr-3 text-foreground-secondary max-md:font-medium max-md:text-foreground">{t(`financial.bankProofs.fields.${r.key}`)}</td>
+                  <td data-label={t('financial.bankProofs.expected')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">
                     {r.expected}
                     {r.key === 'utr' && <CopyValue value={proof.utr} label={t('financial.upi.copyUtr')} />}
                   </td>
-                  <td className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">{r.seen ?? '-'}</td>
+                  <td data-label={t('financial.bankProofs.onReceipt')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">{r.seen ?? '-'}</td>
                   {/* i18n-keys: admin.commerce.financial.bankProofs.check.* */}
-                  <td className="py-1.5">{check ? <Badge tone={check.tone}>{t(`financial.bankProofs.check.${check.key}`)}</Badge> : '-'}</td>
+                  <td data-label={t('financial.bankProofs.result')} className="py-1.5">{check ? <Badge tone={check.tone}>{t(`financial.bankProofs.check.${check.key}`)}</Badge> : '-'}</td>
                 </tr>
               )
             })}
