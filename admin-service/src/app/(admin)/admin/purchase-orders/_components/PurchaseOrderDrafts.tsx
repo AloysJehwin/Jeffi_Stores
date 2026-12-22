@@ -55,7 +55,7 @@ export default function PurchaseOrderDrafts() {
             </div>
             <Link
               href={ap(`/admin/purchase-orders/new?draftId=${d.id}`)}
-              className="control-sm inline-flex shrink-0 items-center border border-accent-500/40 bg-accent-500/10 text-xs font-semibold text-accent-500 hover:bg-accent-500/20"
+              className="control-sm relative hit-44 inline-flex shrink-0 items-center border border-accent-500/40 bg-accent-500/10 text-xs font-semibold text-accent-500 hover:bg-accent-500/20"
             >
               {t('purchaseOrders.drafts.resume')}
             </Link>
