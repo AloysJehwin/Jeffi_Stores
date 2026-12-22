@@ -8,13 +8,13 @@ import { useAuth } from '@/contexts/AuthContext'
 import { businessBackLink, useBusinessNavItems } from '@/components/business/AccountSidebar'
 import { bp } from '@/lib/shared/business-path'
 
-/** The account sections as phone tabs; labels wrap rather than overflow (six tabs, long translations). */
+/** The account sections as phone tabs: two rows of three under sm (six in a row leaves ~56 px a label), one row above. */
 function MobileTabs() {
   const pathname = usePathname()
   const items = useBusinessNavItems()
   return (
     <div className="ui-card bg-surface-elevated rounded-xl shadow-md border border-border-default overflow-hidden">
-      <nav className="flex">
+      <nav className="grid grid-cols-3 sm:flex">
         {items.map(item => {
           const isActive = item.exact ? pathname === bp(item.href) : pathname.startsWith(bp(item.href))
           return (
@@ -29,7 +29,7 @@ function MobileTabs() {
               }`}
             >
               <span className={isActive ? 'text-accent-500' : 'text-foreground-muted'}>{item.icon}</span>
-              <span className="max-w-full text-[11px] leading-tight text-center [overflow-wrap:anywhere]">{item.label}</span>
+              <span className="max-w-full text-xs leading-tight text-center [overflow-wrap:anywhere]">{item.label}</span>
             </Link>
           )
         })}
