@@ -25,7 +25,7 @@ import PurchaseOrdersMobileList from './PurchaseOrdersMobileList'
 import { poDaysLate, poReceivedShare } from '@/lib/purchasing/po-status'
 import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
 import { Ban, ChevronLeft, Copy, FilePen, FileText, PackageCheck, ScanBarcode } from 'lucide-react'
-import { Kpi, KpiGrid } from '@/components/admin/kit/core'
+import { Kpi } from '@/components/admin/kit/core'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -43,6 +43,7 @@ import { useExportRows } from '@/components/admin/export/export-rows'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { resnapshotPoReceiveSession } from './receive-actions'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type T = ReturnType<typeof useTranslations>
 
@@ -1257,11 +1258,11 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           </>
           }
         />
-        <KpiGrid>
+        <WidgetArea area="purchase_orders.list.kpis">
           <Kpi label={t('purchaseOrders.detail.subtotal')} value={formatINR(parseFloat(viewPO.po.subtotal))} />
           <Kpi label={t('purchaseOrders.detail.tax')} value={formatINR(parseFloat(viewPO.po.tax_amount))} />
           <Kpi label={t('purchaseOrders.mobile.total')} value={formatINR(parseFloat(viewPO.po.total_amount))} highlight />
-        </KpiGrid>
+        </WidgetArea>
         <POProgress items={viewPO.items} />
         {['draft', 'sent', 'partial'].includes(viewPO.po.status) && (
           <RequireWrite scope="inventory">
@@ -1500,10 +1501,10 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           </button>
         </div>
       )}
-      <KpiGrid>
+      <WidgetArea area="purchase_orders.list.kpis_2">
         <Kpi label={t('purchaseOrders.overview.kpi.openPos')} value={String(openCount)} sub={t('purchaseOrders.list.openSub')} />
         <Kpi label={t('purchaseOrders.list.pendingValue')} value={formatINR(pendingValue)} highlight />
-      </KpiGrid>
+      </WidgetArea>
 
       <div data-tour="purchaseOrders.filters">
       <ListFilters

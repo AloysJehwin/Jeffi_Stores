@@ -3,7 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Banner, Kpi, KpiGrid, Section, count, money, pct, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, money, pct, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { MessagingTabSkeleton } from './FinanceSkeletons'
@@ -13,6 +13,7 @@ import { KeyedTrendCard, MixDonutCard } from '@/components/admin/kit/charts'
 import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from './finance'
 import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Finance → Messaging. Spend across SMS / WhatsApp / email with the trend + mix split, plus four
 // breakdowns (channel, direction, template, campaign) and a top-recipient list. Rows deep-link to
@@ -163,7 +164,7 @@ function Body({ d }: { d: Payload }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.messaging.kpis">
         <Kpi
           label={t('financial.kpi.totalSpend')}
           value={money(c.total, 2)}
@@ -180,7 +181,7 @@ function Body({ d }: { d: Payload }) {
           value={count(c.failed)}
           sub={failRate != null ? t('financial.messaging.bounced', { rate: pct(failRate, 1) }) : t('financial.messaging.noBounces')}
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <SplitRow
         at="xl"

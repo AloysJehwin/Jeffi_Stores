@@ -12,7 +12,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, KpiGrid, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
 import type { CampaignRowStats, CampaignStats, CampaignTotals } from '@/lib/overviews/campaigns'
@@ -20,6 +20,7 @@ import { ap } from '@/lib/shared/admin-path'
 import CampaignsOverviewLoading from './CampaignsOverviewLoading'
 import { SplitRow } from '@/components/admin/kit'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Data {
   bucket: Bucket
@@ -66,7 +67,7 @@ export default function CampaignsOverview() {
         !error && <CampaignsOverviewLoading />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="campaigns.overview.kpis">
             <Kpi
               label={t('campaigns.overview.kpi.sends')}
               value={count(c.sends)}
@@ -105,7 +106,7 @@ export default function CampaignsOverview() {
               invert
               sub={t('campaigns.overview.kpi.bounced', { count: c.bounced, n: count(c.bounced) })}
             />
-          </KpiGrid>
+          </WidgetArea>
 
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 

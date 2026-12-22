@@ -3,12 +3,13 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
-import { Badge, Kpi, KpiGrid, Section, count, money, when, type Col } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, count, money, when, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { RealtimeData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
 import { BarSeries, HBars } from '@/components/admin/traffic/charts'
 import { Note, useChannelLabel, useValueLabel } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Sess = RealtimeData['sessions'][number]
 type Order = RealtimeData['orders'][number]
@@ -45,12 +46,12 @@ export default function RealtimeTab({ data }: { data: RealtimeData }) {
   ]
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="traffic.realtime.kpis">
         <Kpi label={t('traffic.sections.activeSessions')} value={count(data.activeSessions)} sub={t('traffic.realtime.last30')} highlight />
         <Kpi label={t('traffic.kpi.pageviews')} value={count(data.pageviews)} sub={t('traffic.realtime.last30')} />
         <Kpi label={t('traffic.columns.orders')} value={count(data.orders.length)} sub={t('traffic.realtime.lastHour')} />
         <Kpi label={t('traffic.kpi.orderValue')} value={money(data.orders.reduce((s, o) => s + o.total, 0))} sub={t('traffic.realtime.lastHour')} />
-      </KpiGrid>
+      </WidgetArea>
 
       <Section title={t('traffic.sections.pageViewsPerMinute')}>
         <BarSeries rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('traffic.columns.views'), color: '#84cc16' }]} height={100} />

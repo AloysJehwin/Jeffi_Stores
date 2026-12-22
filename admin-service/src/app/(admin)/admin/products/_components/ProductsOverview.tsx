@@ -10,13 +10,14 @@ import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { AttentionList } from '@/components/admin/overview/kit'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
 import { delta, ratio } from '@/lib/overview/period'
 import { Bars, OverviewFrame, withAp } from './catalog-overview'
 import { PageInsights } from '@/components/admin/insights'
 import { useProductsInsights } from './products-insights'
 import ProductsOverviewLoading, { useIssues, type Issue } from './ProductsOverviewLoading'
 import type { AttentionItem } from '@/components/admin/overview/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Stats {
   sales: number
@@ -120,7 +121,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
   const complete = ratio(h.complete, h.active)
   return (
     <div className="space-y-4">
-      <KpiGrid>
+      <WidgetArea area="products.overview.kpis">
         <Kpi
           label={t('products.overview.productSales')}
           value={money(c.sales)}
@@ -156,7 +157,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
           delta={delta(c.productsRepriced, p.productsRepriced)}
           sub={t('products.overview.addedCount', { shown: count(c.added) })}
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} />

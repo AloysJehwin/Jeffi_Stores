@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { filterScope, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl } from '@/lib/admin/filter-url'
-import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
+import { Kpi, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { getAdminSubscriptionStats, queryAdminSubscriptions } from '@/lib/queries/subscriptions'
 import { SUBSCRIPTIONS_ENTITY } from '@/lib/filters/entities/subscriptions'
@@ -15,6 +15,7 @@ import SubscriptionsTabBar from './_components/SubscriptionsTabBar'
 import SubscriptionsOverview from './_components/SubscriptionsOverview'
 import SubscriptionsOverviewSkeleton from './_components/SubscriptionsOverviewSkeleton'
 import { requireListAccess } from '@/lib/admin/list-access'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -75,13 +76,13 @@ async function SubscriptionStats({ q }: { q: FilterQuery }) {
   const { inr } = formatters(await getLocale())
   return (
     <div className="animate-fade-in" data-tour="subscriptions.kpis">
-      <KpiGrid>
+      <WidgetArea area="subscriptions.list.kpis">
         <Kpi label={t('subscriptions.status.active')} value={String(s.active)} highlight />
         <Kpi label={t('subscriptions.status.paused')} value={String(s.paused)} />
         <Kpi label={t('subscriptions.status.halted')} value={String(s.halted)} />
         <Kpi label={t('subscriptions.status.cancelled')} value={String(s.cancelled)} />
         <Kpi label="MRR" value={inr(s.mrr)} />
-      </KpiGrid>
+      </WidgetArea>
     </div>
   )
 }

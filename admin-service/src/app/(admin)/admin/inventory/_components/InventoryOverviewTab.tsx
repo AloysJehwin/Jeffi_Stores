@@ -16,7 +16,6 @@ import {
   Badge,
   Banner,
   Kpi,
-  KpiGrid,
   Section,
   Table,
   api,
@@ -44,6 +43,7 @@ import {
   type PresetId,
   type Range,
 } from './inventoryOverviewPeriod'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const CATEGORY_PALETTE = [
   'rgb(59 130 246)',
@@ -703,7 +703,7 @@ export default function InventoryOverviewTab() {
       </Section>
 
       <div className="space-y-3">
-        <KpiGrid>
+        <WidgetArea area="inventory.overview.kpis">
           <Kpi
             label={t('inventory.overview.stockAtCost')}
             value={money(stock.valueCost)}
@@ -735,8 +735,8 @@ export default function InventoryOverviewTab() {
             value={count(po.overdueCount)}
             sub={po.overdueCount ? t('inventory.overview.late', { value: money(po.overdueValue) }) : t('inventory.overview.onSchedule')}
           />
-        </KpiGrid>
-        <KpiGrid>
+        </WidgetArea>
+        <WidgetArea area="inventory.overview.kpis_2">
           <Kpi
             label={t('inventory.overview.unitsSold')}
             value={qtyFmt(sales.units)}
@@ -769,7 +769,7 @@ export default function InventoryOverviewTab() {
             delta={change(mv.out, mv.outPrev)}
             sub={t('inventory.overview.ledgerEntries', { count: count(mv.events) })}
           />
-        </KpiGrid>
+        </WidgetArea>
       </div>
 
       <div id="reorder" className="scroll-mt-20">

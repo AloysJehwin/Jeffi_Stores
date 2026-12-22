@@ -22,7 +22,6 @@ import {
   Badge,
   Empty,
   Kpi,
-  KpiGrid,
   RangePresets,
   TabActionsHost,
   TabActionsPortal,
@@ -49,6 +48,7 @@ import { ChangeImageDialog, NewAdDialog } from './AdCreativeDialogs'
 import { NewCampaignButton } from './CampaignWizard'
 import ManageControls from './ManageControls'
 import { MetaAdsBodyLoading, MetaAdsTabLoading } from './skeletons'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // 'brands' and 'drafts' are rendered here, not loaded from the console API.
 type Tab = MadsTab | 'brands' | 'drafts'
@@ -505,7 +505,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
       const p = d.previous
       return (
         <div className="space-y-5">
-          <KpiGrid>
+          <WidgetArea area="meta_ads.console.kpis">
             <Kpi label={t('metaAds.cols.spend')} value={money(k.spend)} delta={change(k.spend, p.spend)} invert />
             <Kpi
               label={t('metaAds.overview.purchasesMeta')}
@@ -522,7 +522,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
             />
             <Kpi label={t('metaAds.overview.reach')} value={count(k.reach)} sub={t('metaAds.overview.impressionsSub', { impressions: count(k.impressions) })} />
             <Kpi label={t('metaAds.cols.costPerPurchase')} value={money(k.cpa)} sub={t('metaAds.overview.cpcSub', { cpc: money(k.cpc, 2) })} />
-          </KpiGrid>
+          </WidgetArea>
           <Section title={t('metaAds.overview.byDay')}>
             {d.daily.length ? (
               <TrendChart
@@ -680,7 +680,7 @@ function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: ()
   const sent = Number(c.sent ?? 0)
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="meta_ads.console.kpis_2">
         <Kpi label={t('metaAds.capi.sent30')} value={count(sent)} highlight />
         <Kpi label={t('metaAds.capi.failed')} value={count(Number(c.failed ?? 0))} />
         <Kpi
@@ -695,7 +695,7 @@ function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: ()
         />
         <Kpi label={t('metaAds.capi.withClickId')} value={pct(sent ? (keys.fbc ?? 0) / sent : null, 0)} />
         <Kpi label={t('metaAds.capi.lastSent')} value={c.last_sent ? when(c.last_sent) : '-'} />
-      </KpiGrid>
+      </WidgetArea>
       <Section title={t('metaAds.capi.setup')}>
         <p className="text-xs text-foreground-muted mb-3">{t('metaAds.capi.setupNote')}</p>
         {canWrite ? (

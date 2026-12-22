@@ -9,7 +9,7 @@ import { Plus } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Dialog, FormField, Kpi, KpiGrid, NumberInput, Section, Table, TextInput, useActionToast, type Col, SplitRow } from '@/components/admin/kit'
+import { Banner, Dialog, FormField, Kpi, NumberInput, Section, Table, TextInput, useActionToast, type Col, SplitRow } from '@/components/admin/kit'
 import { useOverviewData } from '@/components/admin/kit/period'
 import { PayablesTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard, type TrendPoint } from '@/components/admin/kit/charts'
@@ -23,6 +23,7 @@ import {
 } from './finance'
 import { PayablesPayModal } from './PayablesPayModal'
 import { StatusBadge, formatINR, pinLastCol } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Client-side mirror of the server contract (see api/.../payables/summary.ts). Narrowed once here.
 
@@ -252,7 +253,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.payables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}
           value={formatINR(c.outstanding)}
@@ -269,7 +270,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
           delta={delta(c.bills_open, p.bills_open)}
           invert
         />
-      </KpiGrid>
+      </WidgetArea>
 
       {c.overdue > 0 && (
         <Banner ok={false}>

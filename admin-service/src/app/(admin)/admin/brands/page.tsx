@@ -13,7 +13,7 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
 import { BRANDS_ENTITY } from '@/lib/filters/entities/brands'
 import { BRAND_ALIASES, BRAND_FIELDS, BRAND_SEARCH } from '@/lib/filters/fields/brands'
-import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
+import { Kpi, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import BrochureButton from '@/components/admin/BrochureButton'
 import DraftRowActions from '@/components/admin/DraftRowActions'
 import { draftLockChips } from '@/lib/admin/draft-locks'
@@ -23,6 +23,7 @@ import { TabMemory } from '../products/_components/catalog-overview'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { requireListAccess } from '@/lib/admin/list-access'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -76,11 +77,11 @@ async function BrandsStats({ q }: { q: FilterQuery }) {
 
   return (
     <div className="animate-fade-in space-y-4">
-      <KpiGrid>
+      <WidgetArea area="brands.list.kpis">
         <Kpi label={t('brands.stats.total')} value={f.number(totalBrands)} highlight />
         <Kpi label={tc('status.active')} value={f.number(activeBrands)} />
         <Kpi label={tc('status.inactive')} value={f.number(inactiveBrands)} />
-      </KpiGrid>
+      </WidgetArea>
     </div>
   )
 }

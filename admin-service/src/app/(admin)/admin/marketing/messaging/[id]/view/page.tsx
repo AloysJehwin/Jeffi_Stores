@@ -11,12 +11,13 @@ import Tooltip from '@/components/ui/Tooltip'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { TONE_CLS, type Tone } from '@/components/admin/kit/tones'
-import { Card, DetailHeader, Field, Fields, Kpi, KpiGrid, ListBusy, PageBody, badgeCls } from '@/components/admin/kit'
+import { Card, DetailHeader, Field, Fields, Kpi, ListBusy, PageBody, badgeCls } from '@/components/admin/kit'
 import { campaignPushReport } from '@/lib/push/broadcast'
 import { pushReady } from '@/lib/push/send'
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -173,7 +174,7 @@ export default async function CampaignDetailPage({
       <RecordTabs
         translations={['draft', 'scheduled', 'sending'].includes(campaign.status) && <TranslationsPanel entity="broadcast" id={id} />}
       >
-        <KpiGrid>
+        <WidgetArea area="marketing.messaging.detail.kpis">
           {[
             {
               label: campaign.template_key === 'library' ? t('messaging.columns.channels') : t('messaging.columns.template'),
@@ -198,7 +199,7 @@ export default async function CampaignDetailPage({
           ].map(stat => (
             <Kpi key={stat.label} label={stat.label} value={String(stat.value)} />
           ))}
-        </KpiGrid>
+        </WidgetArea>
 
         {push && (
           <Card
@@ -210,7 +211,7 @@ export default async function CampaignDetailPage({
                 {t('messaging.view.pushNotReady')}
               </p>
             )}
-            <KpiGrid>
+            <WidgetArea area="marketing.messaging.detail.kpis_2">
               <Kpi label={t('messaging.columns.sent')} value={formatNumber(push.sent)} sub={push.signedOut ? t('messaging.view.signedOutInstalls', { shown: formatNumber(push.signedOut) }) : undefined} />
               <Kpi label={t('messaging.columns.failed')} value={formatNumber(push.failed)} />
               <Kpi
@@ -221,7 +222,7 @@ export default async function CampaignDetailPage({
               <Kpi label={t('messaging.view.waiting')} value={formatNumber(push.waiting)} sub={t('messaging.view.waitingSub')} />
               <Kpi label={t('messaging.view.opened')} value={formatNumber(push.opened)} />
               <Kpi label={t('messaging.view.converted')} value={formatNumber(push.converted)} sub={t('messaging.view.convertedSub')} highlight />
-            </KpiGrid>
+            </WidgetArea>
           </Card>
         )}
 

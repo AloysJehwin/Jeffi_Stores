@@ -3,7 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
-import { Banner, Kpi, KpiGrid, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { RoutePayoutsTabSkeleton } from './FinanceSkeletons'
@@ -12,6 +12,7 @@ import type { RouteOverview, RoutePayoutRow, RoutePendingRow } from '@/lib/payme
 import RazorpayAccountCard from '@/components/admin/RazorpayAccountCard'
 import { FinancePeriodBar, useFinancePeriod } from './finance'
 import type { T } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const stages = (t: T): Record<RoutePendingRow['stage'], { label: string; tone: 'amber' | 'blue' | 'red' }> => ({
   awaiting: { label: t('financial.route.stage.awaiting'), tone: 'amber' },
@@ -72,7 +73,7 @@ function Body({ d }: { d: RouteOverview }) {
       {!d.payoutTarget.linked && (
         <Banner ok={false}>{t('financial.route.noBank')}</Banner>
       )}
-      <KpiGrid>
+      <WidgetArea area="financial.route_payouts.kpis">
         <Kpi label={t('financial.kpi.onlineSales')} value={money(totals.gross)} sub={t('financial.counts.payments', { count: count(totals.payments) })} />
         <Kpi label={t('financial.kpi.platformCommission')} value={money(totals.commission)} />
         <Kpi label={t('financial.kpi.gatewayFees')} value={money(totals.fees)} sub={t('financial.route.razorpayInclGst')} />
@@ -83,7 +84,7 @@ function Body({ d }: { d: RouteOverview }) {
           value={money(due)}
           sub={d.payoutTarget.dailyPayout ? t('financial.route.paidDaily') : t('financial.route.paidWeekly')}
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <Section title={t('financial.section.payoutsToBank')}>
         <Table rows={d.payouts} cols={payoutCols} rowKey={r => r.id} empty={t('financial.route.noPayouts')} />

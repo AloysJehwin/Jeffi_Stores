@@ -5,13 +5,14 @@ import { useTranslations } from 'next-intl'
 import { RefreshCw, Upload } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import { Badge, Banner, Kpi, KpiGrid, Section, api, btnGhost, count, inputCls, money, when, type Col } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, api, btnGhost, count, inputCls, money, when, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { InventoryRow, InventoryView } from '@/lib/marketplace/stock'
 import AjioStockFile from './AjioStockFile'
 import { InventoryLoading } from './skeletons'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Channel = 'myntra' | 'ajio' | 'flipkart'
 const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
@@ -150,7 +151,7 @@ export default function InventoryPanel({ channel, byFile = false }: { channel: C
   return (
     <div className="space-y-5">
       {error && <Banner ok={false}>{error}</Banner>}
-      <KpiGrid>
+      <WidgetArea area={`marketplace.${channel}.inventory.kpis`}>
         <Kpi
           label={t('marketplace.inventory.kpi.withStock')}
           value={count(totals.rows)}
@@ -172,7 +173,7 @@ export default function InventoryPanel({ channel, byFile = false }: { channel: C
         )}
         {!byFile && <Kpi label={t('marketplace.inventory.kpi.pushErrors')} value={count(totals.errors)} />}
         <Kpi label={t('marketplace.inventory.kpi.priceDiffers')} value={count(totals.drift)} sub={t('marketplace.inventory.kpi.priceDiffersSub')} />
-      </KpiGrid>
+      </WidgetArea>
 
       {byFile && <AjioStockFile />}
 

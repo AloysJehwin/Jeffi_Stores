@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import Popover from '@/components/ui/Popover'
-import { Badge, Kpi, KpiGrid, api, btnGhost, inputCls } from '@/components/admin/kit/core'
+import { Badge, Kpi, api, btnGhost, inputCls } from '@/components/admin/kit/core'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { ErrorState } from '@/components/admin/kit/states'
 import { ap } from '@/lib/shared/admin-path'
 import type { ProductPreview, Readiness } from '@/lib/channel-standard/report'
 import type { StandardChannel, StandardIssue } from '@/lib/channel-standard/types'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 export interface PickedProduct {
@@ -153,12 +154,12 @@ function Preview({ channel, product, t }: { channel: StandardChannel; product: P
 function ReadinessView({ r, t }: { r: Readiness; t: T }) {
   return (
     <div className="space-y-3">
-      <KpiGrid>
+      <WidgetArea area="channels.conversions.readiness.kpis">
         <Kpi label={t('channels.conversions.readiness.ready')} value={formatNumber(r.ready)} sub={t('channels.conversions.readiness.ofProducts', { total: formatNumber(r.products) })} />
         <Kpi label={t('channels.conversions.readiness.warnings')} value={formatNumber(r.withWarnings)} />
         <Kpi label={t('channels.conversions.readiness.blocked')} value={formatNumber(r.blocked)} highlight={r.blocked > 0} sub={t('channels.conversions.readiness.unitsBlocked', { count: formatNumber(r.unitsBlocked) })} />
         <Kpi label={t('channels.conversions.readiness.excluded')} value={formatNumber(r.excluded)} />
-      </KpiGrid>
+      </WidgetArea>
       {r.gaps.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

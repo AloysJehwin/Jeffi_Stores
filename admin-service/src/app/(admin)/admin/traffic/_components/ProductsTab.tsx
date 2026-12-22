@@ -3,11 +3,12 @@
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
-import { Empty, Kpi, KpiGrid, Section, count, inputCls, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, count, inputCls, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { ProductRow, ProductsData } from '@/lib/traffic/types'
 import { HBars } from '@/components/admin/traffic/charts'
 import { Note, rateText, ratio } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const name = (id: string, n: string) => (
   <ProductLink productId={id} name={n} className="hover:text-accent-600">
@@ -46,14 +47,14 @@ export default function ProductsTab({ data }: { data: ProductsData }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="traffic.products.kpis">
         <Kpi label={t('traffic.kpi.productsViewed')} value={count(data.products.filter(p => p.views > 0).length)} />
         <Kpi label={t('traffic.kpi.productViews')} value={count(views)} />
         <Kpi label={t('traffic.columns.cartAdds')} value={count(adds)} sub={t('traffic.products.ofViews', { share: rateText(adds, views) })} />
         <Kpi label={t('traffic.kpi.productOrders')} value={count(orders)} sub={t('traffic.products.ofViews', { share: rateText(orders, views, 2) })} />
         <Kpi label={t('traffic.columns.revenue')} value={money(sum(p => p.revenue))} />
         <Kpi label={t('traffic.columns.units')} value={count(sum(p => p.units))} />
-      </KpiGrid>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('traffic.sections.opportunities')}>

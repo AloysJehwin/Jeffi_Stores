@@ -10,7 +10,6 @@ import { useActionToast, SplitRow } from '@/components/admin/kit'
 import {
   Banner,
   Kpi,
-  KpiGrid,
   Section,
   Table,
   btnGhost,
@@ -30,6 +29,7 @@ import {
   type FinanceOverviewContract,
 } from './finance'
 import { pinLastCol, type T } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
 // each row deep-links into orders/customers and the mark-paid button hits the existing write route.
@@ -183,7 +183,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.receivables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}
           value={money(c.outstanding, 2)}
@@ -205,7 +205,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
           delta={delta(c.invoice_count, p.invoice_count)}
           invert
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <SplitRow
         at="xl"

@@ -7,12 +7,13 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { RefreshCw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Kpi, KpiGrid, Section, Table, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, Table, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { DisputesTabSkeleton } from './FinanceSkeletons'
 import { badgeCls, useActionToast } from '@/components/admin/kit'
 import type { DisputeListRow, DisputesResponse } from '@admin/app/api/(admin)/admin/financial/disputes/route'
 import { pinLastCol, type T } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Filter = 'open' | 'closed' | 'all'
 const statuses = (t: T): Record<DisputeListRow['status'], { label: string; tone: Tone }> => ({
@@ -140,12 +141,12 @@ export function DisputesTab() {
         data &&
         totals && (
           <>
-            <KpiGrid>
+            <WidgetArea area="financial.disputes.kpis">
               <Kpi label={t('financial.kpi.open')} value={money(totals.open_amount)} sub={t('financial.counts.disputes', { count: count(totals.open_count) })} highlight={totals.open_count > 0} />
               <Kpi label={t('financial.kpi.dueIn3')} value={count(totals.due_soon)} sub={data.respondOnRazorpay ? t('financial.disputes.respondHint') : t('financial.disputes.platformResponds')} />
               <Kpi label={t('financial.kpi.lost')} value={money(totals.lost_amount)} sub={t('financial.disputes.takenBack')} />
               <Kpi label={t('financial.kpi.won')} value={count(totals.won_count)} sub={t('financial.disputes.disputesWord')} />
-            </KpiGrid>
+            </WidgetArea>
             <Section title={t('financial.section.chargebacks')}>
               <div className={pinLastCol}>
                 <Table rows={data.rows} cols={cols} rowKey={r => r.id} empty={t('financial.disputes.noDisputes')} />

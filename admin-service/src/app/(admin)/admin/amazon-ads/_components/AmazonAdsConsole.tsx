@@ -23,7 +23,6 @@ import {
   Badge,
   Empty,
   Kpi,
-  KpiGrid,
   RangePresets,
   TabActionsHost,
   TabActionsPortal,
@@ -42,6 +41,7 @@ import {
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AadsTab } from '@/lib/amazon-ads/console'
 import { AmazonAdsBodyLoading, AmazonAdsTabLoading } from './skeletons'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type T = ReturnType<typeof useTranslations>
 
@@ -435,7 +435,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
       const p = d.previous
       return (
         <div className="space-y-5">
-          <KpiGrid>
+          <WidgetArea area="amazon_ads.console.kpis">
             <Kpi label={t('amazonAds.cols.spend')} value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
             <Kpi label={t('amazonAds.overview.adSales')} value={money(k.sales)} delta={change(k.sales, p.sales)} />
             <Kpi label={t('amazonAds.cols.acos')} value={pct(k.acos)} sub={t('amazonAds.overview.acosSub')} highlight />
@@ -446,7 +446,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
             />
             <Kpi label={t('amazonAds.cols.roas')} value={k.roas == null ? '-' : `${k.roas.toFixed(2)}x`} />
             <Kpi label={t('amazonAds.cols.orders')} value={count(k.orders)} sub={t('amazonAds.overview.ordersSub', { clicks: count(k.clicks), cpc: money(k.cpc, 2) })} />
-          </KpiGrid>
+          </WidgetArea>
           <Section title={t('amazonAds.overview.byDay')}>
             {d.daily.length ? (
               <TrendChart

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { PageInsights } from '@/components/admin/insights'
 import { useCashSaleInsights } from './cash-sale-insights'
-import { Kpi, KpiGrid, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
@@ -12,6 +12,7 @@ import type { CashSaleOverview as Data } from '@/lib/overviews/cash-sale'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/filters/fields/cash-sale'
 import CashSaleOverviewSkeleton from './CashSaleOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const MODE_COLORS = ['rgb(16 185 129)', 'rgb(59 130 246)', 'rgb(168 85 247)', 'rgb(234 179 8)', 'rgb(236 72 153)']
 
@@ -59,7 +60,7 @@ function Body({ d }: { d: Data }) {
   )
   return (
     <>
-      <KpiGrid>
+      <WidgetArea area="cash_sale.overview.kpis">
         <Kpi
           label={t('cashSale.overview.salesToday')}
           value={money(d.today.sales)}
@@ -89,7 +90,7 @@ function Body({ d }: { d: Data }) {
           delta={delta(c.cancelled, p.cancelled)}
           sub={t('cashSale.overview.cancelledSub', { value: money(c.cancelledValue), rate: pct(c.cancelRate) })}
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />

@@ -2,11 +2,12 @@
 
 import { useTranslations } from 'next-intl'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
-import { Kpi, KpiGrid, Section, change, count, money, pct, Empty } from '@/components/admin/channels/ui'
+import { Kpi, Section, change, count, money, pct, Empty } from '@/components/admin/channels/ui'
 import { AttentionList } from '@/components/admin/overview/kit'
 import type { OverviewData } from '@/lib/traffic/types'
 import { BarSeries, HBars } from '@/components/admin/traffic/charts'
 import { rateText, ratio, toAttention, useBucketLabel, useChannelLabel } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export default function OverviewTab({ data }: { data: OverviewData }) {
   const t = useTranslations('admin.marketing')
@@ -29,7 +30,7 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="traffic.overview.kpis">
         <Kpi label={t('traffic.kpi.visitors')} value={count(c.visitors)} delta={change(c.visitors, p.visitors)} sub={t('traffic.overview.visitorsSub')} />
         <Kpi label={t('traffic.columns.sessions')} value={count(c.sessions)} delta={change(c.sessions, p.sessions)} />
         <Kpi label={t('traffic.kpi.pageviews')} value={count(c.pageviews)} delta={change(c.pageviews, p.pageviews)} />
@@ -39,7 +40,7 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
         <Kpi label={t('traffic.columns.conversion')} value={pct(conv, 2)} delta={d(conv, prevConv)} highlight sub={t('traffic.overview.conversionSub')} />
         <Kpi label={t('traffic.columns.revenue')} value={money(c.revenue)} delta={change(c.revenue, p.revenue)} sub={t('traffic.kpi.onlineOrders')} />
         <Kpi label={t('traffic.kpi.revenuePerSession')} value={money(rps, 2)} delta={d(rps, prevRps)} />
-      </KpiGrid>
+      </WidgetArea>
 
       <AttentionList items={toAttention(data.attention)} />
 

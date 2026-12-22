@@ -8,11 +8,12 @@ import { Loader2 } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
-import { Card, DataTable, EmptyState, Field, Fields, FormField, Kpi, KpiGrid, PageBody, PageHeader, StatusBadge, Tabs, badgeCls, useActionToast, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { Card, DataTable, EmptyState, Field, Fields, FormField, Kpi, PageBody, PageHeader, StatusBadge, Tabs, badgeCls, useActionToast, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { fmtQty } from '@/lib/shared/number-display'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import TaxCredentialsGear from './_components/TaxCredentialsGear'
 import { GstKpisSkeleton, GstTabSkeleton } from './_components/GstSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Tab = 'gstr1' | 'gstr3b' | 'irn' | 'itc'
 
@@ -399,14 +400,14 @@ export default function GSTPage() {
 
       {gstr1Summary && !loading && (
         <div data-tour="gst.summary">
-        <KpiGrid>
+        <WidgetArea area="gst.returns.kpis">
           <Kpi label={t('gst.kpi.invoices')} value={String(gstr1Summary.totalInvoices)} sub={t('gst.kpi.b2bB2c', { b2b: gstr1Summary.b2bCount, b2c: gstr1Summary.b2cCount })} highlight />
           <Kpi label={t('gst.kpi.taxableValue')} value={INR(gstr1Summary.totalTaxable)} />
           <Kpi label="CGST" value={INR(gstr1Summary.totalCgst)} />
           <Kpi label="SGST" value={INR(gstr1Summary.totalSgst)} />
           <Kpi label="IGST" value={INR(gstr1Summary.totalIgst)} />
           <Kpi label={t('gst.kpi.totalTax')} value={INR(gstr1Summary.totalTax)} />
-        </KpiGrid>
+        </WidgetArea>
         </div>
       )}
 
@@ -447,23 +448,23 @@ export default function GSTPage() {
                 </Fields>
               </Card>
               <Card title={t('gst.outwardSupplies')}>
-                <KpiGrid>
+                <WidgetArea area="gst.returns.kpis_2">
                   <Kpi label={t('gst.kpi.taxableValue')} value={INR(gstr3b.table31.outwardTaxable.taxableValue)} />
                   <Kpi label={t('gst.kpi.integratedTax')} value={INR(gstr3b.table31.outwardTaxable.integratedTax)} />
                   <Kpi label={t('gst.kpi.centralTax')} value={INR(gstr3b.table31.outwardTaxable.centralTax)} />
                   <Kpi label={t('gst.kpi.stateTax')} value={INR(gstr3b.table31.outwardTaxable.stateTax)} />
-                </KpiGrid>
+                </WidgetArea>
               </Card>
               <Card title={t('gst.byRate')} flush>
                 <DataTable bare paged autoCards sortNs="rate" rows={keyed(gstr3b.summary.byGstRate)} cols={rateCols(t)} rowKey={kk} empty={t('gst.noTaxLines')} />
               </Card>
               <Card title={t('gst.paymentOfTax')}>
-                <KpiGrid>
+                <WidgetArea area="gst.returns.kpis_3">
                   <Kpi label={t('gst.kpi.igstPayable')} value={INR(gstr3b.summary.totalIgst)} />
                   <Kpi label={t('gst.kpi.cgstPayable')} value={INR(gstr3b.summary.totalCgst)} />
                   <Kpi label={t('gst.kpi.sgstPayable')} value={INR(gstr3b.summary.totalSgst)} />
                   <Kpi label={t('gst.kpi.totalPayable')} value={INR(gstr3b.summary.totalTax)} highlight />
-                </KpiGrid>
+                </WidgetArea>
               </Card>
               <Note>
                 <span className="font-semibold">{t('gst.table4NoteLabel')} </span>
@@ -510,11 +511,11 @@ export default function GSTPage() {
           {itcData ? (
             <>
               <Card title={t('gst.itcLedger')}>
-                <KpiGrid>
+                <WidgetArea area="gst.returns.kpis_4">
                   <Kpi label={t('gst.kpi.poLineItems')} value={String(itcData.summary.lineCount)} sub={t('gst.kpi.fromReceivedPos')} />
                   <Kpi label={t('gst.kpi.totalTaxablePurchases')} value={INR(itcData.summary.totalTaxable)} />
                   <Kpi label={t('gst.kpi.totalItc')} value={INR(itcData.summary.totalTax)} sub={t('gst.kpi.verifySupplier')} highlight />
-                </KpiGrid>
+                </WidgetArea>
               </Card>
               <Card title={t('gst.bySupplier')} flush>
                 <DataTable bare paged autoCards sortNs="itcsup" rows={keyed(itcData.supplierSummary)} cols={supplierCols(t)} rowKey={kk} empty={t('gst.noSuppliers')} />

@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { financeInsights } from './financial-insights'
 import { payoutStatusLabel, type T } from './shared'
 import Link from 'next/link'
-import { Badge, Banner, Kpi, KpiGrid, Section, count, money, pct, type Tone } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, count, money, pct, type Tone } from '@/components/admin/channels/ui'
 import { MixDonutCard } from '@/components/admin/kit/charts'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { OverviewTabSkeleton } from './FinanceSkeletons'
@@ -32,6 +32,7 @@ import {
   type FinanceOverviewContract,
 } from './finance'
 import { SplitRow } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Totals = {
   revenue: number; orders: number; refunds: number; net_sales: number; cogs: number
@@ -133,7 +134,7 @@ function Body({ d }: { d: Overview }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.overview.kpis">
         <Kpi label={t('financial.kpi.netSales')} value={money(c.net_sales)} delta={delta(c.net_sales, p.net_sales)} sub={t('financial.overview.salesReversed', { orders: count(c.orders), amount: money(c.refunds) })} highlight />
         <Kpi label={t('financial.kpi.grossMargin')} value={c.gross_margin == null ? '-' : pct(c.gross_margin)} delta={c.gross_margin == null ? null : delta(c.gross_profit, p.gross_profit)} sub={c.gross_margin == null ? t('financial.overview.noCostPrices') : t('financial.overview.grossProfitAmount', { amount: money(c.gross_profit) })} />
         <Kpi label={t('financial.kpi.inflow')} value={money(c.inflow)} delta={delta(c.inflow, p.inflow)} sub={t('financial.overview.paidSales')} />
@@ -149,7 +150,7 @@ function Body({ d }: { d: Overview }) {
         <Kpi label={t('financial.tabs.receivables')} value={money(d.receivables.total)} sub={t('financial.overview.unpaidOver30', { count: count(d.receivables.count), amount: money(over30) })} href={ap('/admin/financial?tab=receivables')} />
         <Kpi label={t('financial.kpi.payablesDue7')} value={money(d.payables.due_7d)} sub={d.payables.overdue > 0 ? t('financial.overview.amountOverdue', { amount: money(d.payables.overdue) }) : t('financial.overview.amountOpen', { amount: money(d.payables.total) })} href={ap('/admin/financial?tab=payables')} />
         <Kpi label={t('financial.kpi.codAwaiting')} value={money(d.cod.awaiting_remittance)} sub={t('financial.overview.deliveredCount', { count: count(d.cod.awaiting_remittance_count) })} href={ap('/admin/financial?tab=cod_remittance')} />
-      </KpiGrid>
+      </WidgetArea>
 
       <NeedsAttention d={d} />
 

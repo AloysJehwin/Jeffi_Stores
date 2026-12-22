@@ -10,7 +10,7 @@ import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
-import { Card, DetailHeader, Dialog, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge, TextArea, badgeCls, fieldInputCls, useActionToast } from '@/components/admin/kit'
+import { Card, DetailHeader, Dialog, EmptyState, EntityPage, Field, Fields, Kpi, StatusBadge, TextArea, badgeCls, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { rfqStatus, fmtDay } from '../../_status'
 import { round2 } from '@/lib/catalog/gst'
@@ -26,6 +26,7 @@ import TranslatableText from '@/components/shared/TranslatableText'
 import { OlderHistory } from '@/components/chat/OlderHistory'
 import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { historyParams, prependOlder } from '@/lib/shared/chat-history'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface RFQMessage {
   id: string
@@ -563,12 +564,12 @@ export default function RFQDetailClient({ id }: { id: string }) {
         />
       }
       kpis={
-        <KpiGrid>
+        <WidgetArea area="business.rfqs.detail.kpis">
           <Kpi label={t('business.col.items')} value={String(items.length)} />
           <Kpi label={t('business.rfqs.detail.customerPriceTotal')} value={totalCatalog > 0 ? `₹${fmt2(totalCatalog)}` : '-'} />
           <Kpi label={t('business.rfqs.detail.requestedValue')} value={totalRequested > 0 ? `₹${fmt2(totalRequested)}` : '-'} highlight={totalRequested > 0} />
           <Kpi label={t('business.gstNumber')} value={rfq.gst_number || '-'} />
-        </KpiGrid>
+        </WidgetArea>
       }
       notices={
         <>

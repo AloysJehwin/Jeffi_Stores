@@ -4,7 +4,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
-import { Banner, Kpi, KpiGrid, Section, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { CashflowTabSkeleton } from './FinanceSkeletons'
@@ -12,6 +12,7 @@ import { delta } from '@/lib/overview/period'
 import { CashflowTrendCard, MixDonutCard, type TrendPoint } from './OverviewCharts'
 import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from './finance'
 import { SplitRow } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Totals = {
   cash_in: number
@@ -144,13 +145,13 @@ function Body({ d }: { d: Cashflow }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.cashflow.kpis">
         <Kpi label={t('financial.kpi.cashIn')} value={money(c.cash_in)} delta={delta(c.cash_in, p.cash_in)} highlight />
         <Kpi label={t('financial.kpi.cashOut')} value={money(c.cash_out)} delta={delta(c.cash_out, p.cash_out)} invert />
         <Kpi label={t('financial.kpi.net')} value={money(c.net)} delta={delta(c.net, p.net)} />
         <Kpi label={t('financial.kpi.openingBalance')} value={money(c.opening_balance)} sub={t('financial.cashflow.atPeriodStart')} />
         <Kpi label={t('financial.kpi.closingBalance')} value={money(c.closing_balance)} sub={t('financial.cashflow.atPeriodEnd')} />
-      </KpiGrid>
+      </WidgetArea>
 
       <SplitRow
         at="xl"

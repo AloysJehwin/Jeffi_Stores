@@ -16,7 +16,7 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Badge, money, count, btnGhost } from '@/components/admin/channels/ui'
+import { Kpi, Section, Badge, money, count, btnGhost } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -24,6 +24,7 @@ import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import type { OpenPo, ReorderGroup } from '@/lib/overviews/purchase-orders'
 import { ap } from '@/lib/shared/admin-path'
 import PurchaseOrdersOverviewSkeleton from './PurchaseOrdersOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Data {
   kpis: OverviewKpi[]
@@ -97,7 +98,7 @@ export default function PurchaseOrdersOverview() {
         !error && <PurchaseOrdersOverviewSkeleton />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="purchase_orders.overview.kpis">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -108,7 +109,7 @@ export default function PurchaseOrdersOverview() {
                 sub={k.sub}
               />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
           <Section title={t('purchaseOrders.overview.raisedVsReceived')}>
             <TrendChart

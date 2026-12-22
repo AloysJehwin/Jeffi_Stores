@@ -14,10 +14,11 @@ import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import ChannelOrders from '@/components/admin/marketplace/ChannelOrders'
-import { Badge, Empty, Kpi, KpiGrid, Section, api, btnPrimary, count, inputCls, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, api, btnPrimary, count, inputCls, money, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { AmazonOrdersLoading } from './skeletons'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const PRICE = '/api/admin/amazon/console/price'
 const useCanPrice = () => useCanWrite('amazon_pricing')
@@ -33,14 +34,14 @@ export function OverviewView({ d }: { d: any }) {
   const winRate = d.buybox.priced ? d.buybox.ours / d.buybox.priced : null
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="amazon.kpis">
         <Kpi label={t('amazon.overview.listings')} value={count(d.listings.total)} sub={t('amazon.overview.buyable', { count: count(d.listings.approved) })} />
         <Kpi label={t('amazon.overview.suppressed')} value={count(d.listings.suppressed)} highlight={d.listings.suppressed > 0} />
         <Kpi label={t('amazon.overview.buyboxWon')} value={pct(winRate, 0)} sub={t('amazon.overview.pricedSkus', { won: count(d.buybox.ours), priced: count(d.buybox.priced) })} highlight />
         <Kpi label={t('amazon.overview.buyboxLost')} value={count(d.buybox.lost)} />
         <Kpi label={t('amazon.overview.avgMargin')} value={money(d.margin.average)} sub={t('amazon.overview.skusWithCost', { count: count(d.margin.known) })} />
         <Kpi label={t('amazon.overview.sellingAtLoss')} value={count(d.margin.negative)} highlight={d.margin.negative > 0} />
-      </KpiGrid>
+      </WidgetArea>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Section title={t('amazon.overview.lastPushTitle')}>
           {d.lastPush ? (
@@ -359,11 +360,11 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
   const s = d.orders.summary ?? {}
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="amazon.kpis_2">
         <Kpi label={t('amazon.orders.kpiOrders')} value={count(Number(s.orders_30d ?? 0))} />
         <Kpi label={t('amazon.orders.kpiSales')} value={money(Number(s.revenue_30d ?? 0))} highlight />
         <Kpi label={t('amazon.orders.kpiAttention')} value={count(Number(s.needs_attention ?? 0))} sub={t('amazon.orders.attentionSub')} />
-      </KpiGrid>
+      </WidgetArea>
       <Section title={t('amazon.orders.settingsTitle')}>
         <div className="space-y-2 text-sm">
           <label className="flex items-start gap-2">
@@ -473,14 +474,14 @@ export function SalesView({ d }: { d: any }) {
   const p = d.profit
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="amazon.kpis_3">
         <Kpi label={t('amazon.sales.orderedSales')} value={money(sum('ordered_sales'))} sub={t('amazon.sales.last45')} highlight />
         <Kpi label={t('amazon.cols.units')} value={count(units)} />
         <Kpi label={t('amazon.cols.sessions')} value={count(sessions)} />
         <Kpi label={t('amazon.sales.conversion')} value={pct(sessions ? units / sessions : null)} sub={t('amazon.sales.unitsPerSession')} />
         <Kpi label={t('amazon.sales.estProfit')} value={money(p.profit)} sub={t('amazon.sales.profitSub', { revenue: money(p.revenue), cost: money(p.cost), fees: money(p.fees) })} />
         <Kpi label={t('amazon.sales.linesWithoutCost')} value={count(p.linesWithoutCost)} sub={t('amazon.sales.linesSub', { total: count(p.lines) })} />
-      </KpiGrid>
+      </WidgetArea>
       <Section title={t('amazon.sales.byDayTitle')}>
         {days.length ? (
           <TrendChart points={days.map((x: any) => ({ label: String(x.date).slice(0, 10), sales: Number(x.ordered_sales), sessions: Number(x.sessions), units: Number(x.units_ordered) }))} series={salesSeries(t)} ariaLabel={t('amazon.sales.chartLabel')} />

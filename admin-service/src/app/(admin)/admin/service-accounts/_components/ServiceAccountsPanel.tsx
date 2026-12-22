@@ -6,12 +6,13 @@ import { ADMIN_SCOPES, assignableScopes, hasScope } from '@/lib/auth/scopes'
 import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { Plus } from 'lucide-react'
-import { Kpi, KpiGrid, TabAction } from '@/components/admin/kit/core'
+import { Kpi, TabAction } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { EmptyState } from '@/components/admin/kit/states'
 import { badgeCls } from '@/components/admin/kit/tones'
 import ServiceAccountsTable from './ServiceAccountsTable'
 import SettingsHub from '@/components/admin/SettingsHub'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 /** Service accounts tab of the Settings hub. */
 export default async function ServiceAccountsPanel() {
@@ -48,12 +49,12 @@ export default async function ServiceAccountsPanel() {
     <>
       <SettingsHub active="service-accounts" actions={createLink} />
       <div className="p-4 sm:p-6 space-y-5">
-        <KpiGrid>
+        <WidgetArea area="service_accounts.list.kpis">
           <Kpi label={t('serviceAccounts.kpis.total')} value={String(accounts.length)} />
           <Kpi label={tc('status.active')} value={String(active)} />
           <Kpi label={t('serviceAccounts.revoked')} value={String(revoked)} />
           <Kpi label={t('serviceAccounts.kpis.neverUsed')} value={String(neverUsed)} sub={neverUsed > 0 ? t('serviceAccounts.kpis.neverCalled') : undefined} />
-        </KpiGrid>
+        </WidgetArea>
 
         <Card
           title={t('serviceAccounts.all.title')}

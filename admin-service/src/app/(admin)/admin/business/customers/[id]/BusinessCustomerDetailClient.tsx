@@ -11,10 +11,11 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import IconButton from '@/components/ui/IconButton'
 import { ACTION_ICONS } from '@/components/admin/action-icons'
-import { Card, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge, TextArea, fieldInputCls, useActionToast } from '@/components/admin/kit'
+import { Card, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, StatusBadge, TextArea, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { approvalStatus, fmtDay } from '../../_status'
 import { ChangeLog } from '@/components/admin/change-log'
 import DetailLoading from './view/loading'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Customer {
   id: string
@@ -231,12 +232,12 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
         />
       }
       kpis={
-        <KpiGrid>
+        <WidgetArea area="business.customers.detail.kpis">
           <Kpi label={t('business.gstNumber')} value={customer.gst_number || '-'} />
           <Kpi label={t('business.col.industry')} value={customer.industry || '-'} />
           <Kpi label={t('business.col.contact')} value={contact || '-'} />
           <Kpi label={t('business.customers.detail.discountsSet')} value={String(discounts.length)} highlight={discounts.length > 0} />
-        </KpiGrid>
+        </WidgetArea>
       }
       main={
         <>

@@ -12,7 +12,6 @@ import {
   Field,
   Fields,
   Kpi,
-  KpiGrid,
   StatusBadge,
   ACTIVE_STATUS,
   badgeCls,
@@ -27,6 +26,7 @@ import { couponDrafts } from '@/lib/catalog/coupon-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startCouponDraft } from './actions'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 
@@ -201,7 +201,7 @@ export default async function CouponViewPage({
         </RequireWrite>
       )}
       kpis={
-        <KpiGrid>
+        <WidgetArea area="coupons.detail.kpis">
           <Kpi label={t('coupons.view.timesUsed')} value={`${coupon.times_used}${coupon.usage_limit ? `/${coupon.usage_limit}` : ''}`} />
           <Kpi
             label={t('coupons.view.totalDiscount')}
@@ -213,7 +213,7 @@ export default async function CouponViewPage({
             value={coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : `₹${coupon.discount_value}`}
             highlight
           />
-        </KpiGrid>
+        </WidgetArea>
       }
       aside={
         <>
