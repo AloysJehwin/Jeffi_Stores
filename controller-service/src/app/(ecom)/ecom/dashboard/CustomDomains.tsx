@@ -30,7 +30,7 @@ const STATUS_KEY: Record<string, string> = {
   failed: 'failed',
   expired: 'expired',
 }
-const rowBtn = `inline-flex h-9 items-center rounded-xl border border-border-default px-3 text-xs text-foreground-secondary hover:bg-surface-secondary ${disabledBtn}`
+const rowBtn = `inline-flex h-9 max-sm:h-11 items-center rounded-xl border border-border-default px-3 text-xs text-foreground-secondary hover:bg-surface-secondary ${disabledBtn}`
 // Checks passed per status, on the rail ownership → pointing record → HTTPS → live.
 const RAIL_AT: Record<string, number> = { pending: 0, verifying: 0, 'dns-verified': 1, 'cert-pending': 2, verified: 4 }
 const STATUS_COLOR: Record<string, string> = {

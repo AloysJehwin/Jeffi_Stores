@@ -242,7 +242,7 @@ export default function ShowcaseStudio({
               {t('showcase.studio.addMoney')}
             </a>
           )}
-          <button type="button" onClick={() => setWalletLow(null)} className="ecom-focus min-h-9 text-xs font-medium text-foreground-muted hover:text-foreground">
+          <button type="button" onClick={() => setWalletLow(null)} className="ecom-focus min-h-11 text-xs font-medium text-foreground-muted hover:text-foreground sm:min-h-9">
             {t('showcase.studio.dismiss')}
           </button>
         </div>
