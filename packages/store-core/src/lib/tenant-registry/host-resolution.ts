@@ -1,7 +1,7 @@
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
 import { controlPlanePool, RESERVED_LABELS, ROOT_DOMAIN } from './shared'
 import { TENANT_HOST_PREFIXES } from './host-prefixes'
-import { customHostApp } from '@/lib/tenancy/admin-host'
+import { customHostApp, publicControllerHost } from '@/lib/tenancy/admin-host'
 
 const APP_PREFIXED = new RegExp(`^(${TENANT_HOST_PREFIXES.join('|')})-(.+)$`)
 
@@ -61,6 +61,10 @@ export function slugFromHost(hostname: string): { slug: string | null; isCustomD
     return { slug: null, isCustomDomain: false }
   }
   if (host === root) return { slug: null, isCustomDomain: false } // apex = platform
+  // The controller's own public host (CONTROLLER_PUBLIC_URL) is the platform's even when it looks like a store's
+  // (the test store's controller-teststore.<root>).
+  const ctl = publicControllerHost()
+  if (ctl && host === ctl) return { slug: null, isCustomDomain: false }
   const label = host.slice(0, host.length - root.length - 1) // strip ".<root>"
   // App subdomains like admin-{tenant} / invoice-{tenant}, plus {tenant}.business.
   const businessScoped = label.match(/^(.+)\.business$/)
