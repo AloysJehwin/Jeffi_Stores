@@ -47,7 +47,7 @@ describe('SetupGuideClient', () => {
     render(asAdmin(<SetupGuideClient initial={payload()} />, ['setup_guide:write']))
     expect(screen.getByText('1 of 4 done')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
-    expect(screen.getByText('1 need attention ·', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('1 need attention').closest('p')).toHaveTextContent(/^1 need attention · 1 waiting$/)
     expect(screen.getByText('Add your logo')).toBeInTheDocument()
     expect(screen.getByText('Key rejected')).toBeInTheDocument()
     expect(screen.getByText('Optional')).toBeInTheDocument()
