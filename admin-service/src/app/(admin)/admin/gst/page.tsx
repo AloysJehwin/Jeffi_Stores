@@ -13,6 +13,7 @@ import { fmtQty } from '@/lib/shared/number-display'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import TaxCredentialsGear from './_components/TaxCredentialsGear'
 import { GstKpisSkeleton, GstTabSkeleton } from './_components/GstSkeleton'
+import { istToday } from '@/lib/overview/period'
 
 type Tab = 'gstr1' | 'gstr3b' | 'irn' | 'itc'
 
@@ -92,7 +93,9 @@ type FmtDate = (s: string) => string
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 function getPresetRange(preset: string): { from: string; to: string } {
-  const now = new Date()
+  // The store's day (IST), so the server render and the browser seed the same range.
+  const [ty, tm, td] = istToday().split('-').map(Number)
+  const now = new Date(ty, tm - 1, td)
   const y = now.getFullYear(),
     m = now.getMonth()
   if (preset === 'this_month') {
