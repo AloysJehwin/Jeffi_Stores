@@ -11,6 +11,7 @@ import { RISE, rise } from './rise'
 import { useToast } from '@/contexts/ToastContext'
 import { Segmented } from '../../_ui'
 import { ListBusy } from '@/components/admin/kit/list-busy'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 export interface BulkJob {
   id: string; status: string; total: number; succeeded: number; failed: number; skipped: number; pending: number
@@ -61,6 +62,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
   const { showToast } = useToast()
+  const phone = useIsMobile()
   const [jobs, setJobs] = useState<BulkJob[] | null>(null)
   const [open, setOpen] = useState<BulkJob | null>(null)
 
@@ -107,8 +109,8 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
         {jobs === null ? <SandTableLoading columns={headers} rows={4} edge="-m-6" minWidth="min-w-[720px]" /> : jobs.length === 0 ? (
           <p className="text-sm text-foreground-secondary">{t('bulkJobs.empty')}</p>
         ) : (
-          <>
-          <ul className="-m-6 divide-y divide-border-default overflow-hidden rounded-2xl sm:hidden">
+          phone ? (
+          <ul className="-m-6 divide-y divide-border-default overflow-hidden rounded-2xl">
             {jobs.map((j, i) => (
               <li key={j.id} className={RISE} style={rise(Math.min(i, 10) * 40)}>
                 <button type="button" onClick={() => setOpen(j)} className="block w-full px-6 py-3 text-left ecom-hover ecom-focus">
@@ -125,7 +127,8 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
               </li>
             ))}
           </ul>
-          <div className="-m-6 overflow-x-auto rounded-2xl max-sm:hidden">
+          ) : (
+          <div className="-m-6 overflow-x-auto rounded-2xl">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="org-sand text-foreground-secondary"><tr>{headers.map(h => <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
@@ -145,7 +148,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
               </tbody>
             </table>
           </div>
-          </>
+          )
         )}
       </Card>
       </div>
@@ -159,6 +162,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
 }) {
   const t = useTranslations('controller.ecom')
   const tc = useTranslations('common')
+  const phone = useIsMobile()
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [cursors, setCursors] = useState<Array<string | null>>([null])
@@ -214,8 +218,8 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
       <Card>
         <ListBusy nav={false} busy={loadedKey !== reqKey} dim={data !== null}>
         {data === null ? <SandTableLoading columns={['#', ...columns, t('bulkJobs.columns.status')]} rows={6} edge="-m-6" minWidth="min-w-[720px]" /> : data.items.length === 0 ? <p className="text-sm text-foreground-secondary">{t('bulkJobs.nothing')}</p> : (
-          <>
-          <ul className="-m-6 divide-y divide-border-default sm:hidden">
+          phone ? (
+          <ul className="-m-6 divide-y divide-border-default">
             {data.items.map(it => (
               <li key={it.seq} className="px-6 py-3">
                 <div className="flex items-center justify-between gap-3">
@@ -234,7 +238,8 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
               </li>
             ))}
           </ul>
-          <div className="-m-6 overflow-x-auto max-sm:hidden">
+          ) : (
+          <div className="-m-6 overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="org-sand text-foreground-secondary"><tr>{['#', ...columns, t('bulkJobs.columns.status')].map(h => <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
@@ -248,7 +253,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
               </tbody>
             </table>
           </div>
-          </>
+          )
         )}
         </ListBusy>
       </Card>
