@@ -185,7 +185,7 @@ export default function OrdersPage() {
       <div className="container mx-auto px-4 pt-4 pb-8">
         {/* Search */}
         {orders.length > 0 && (
-          <div className="mb-4 hidden sm:block max-w-xs">
+          <div className="mb-4 sm:max-w-xs">
             <AccountSearch
               placeholder={t('orders.list.searchPlaceholder')}
               suggestions={suggestions}
@@ -197,7 +197,7 @@ export default function OrdersPage() {
 
         <div>
           {orders.length === 0 && !loading ? (
-            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
+            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
               <svg
                 className="w-16 h-16 text-foreground-muted mx-auto mb-4"
                 fill="none"
@@ -257,7 +257,7 @@ export default function OrdersPage() {
                             {getStatusLabel(order.status)}
                           </span>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-foreground-secondary">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-secondary">
                           <span>{orderDate}</span>
                           <span className="w-px h-3 bg-border-default" />
                           <span className="font-semibold text-foreground">₹{fmt(order.total_amount)}</span>
@@ -312,7 +312,7 @@ export default function OrdersPage() {
                         <div className="mt-3 pt-3 border-t border-border-default flex items-center justify-between gap-2">
                           <Link
                             href={bp(`/business/account/orders/${order.id}`)}
-                            className="inline-flex items-center text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
+                            className="inline-flex items-center min-h-11 text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
                             {t('orders.list.viewDetails')}
                             <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -324,7 +324,7 @@ export default function OrdersPage() {
                               type="button"
                               onClick={() => handleCancelOrder(order.id)}
                               disabled={cancellingOrderId === order.id}
-                              className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
+                              className="min-h-11 -mr-2 px-2 text-right text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
                             >
                               {cancellingOrderId === order.id ? t('order.submitting') : t('order.requestCancellation')}
                             </button>
@@ -399,7 +399,7 @@ export default function OrdersPage() {
                                 <div className="flex-1 min-w-0">
                                   <Link
                                     href={bp(`/business/products/${item.products?.slug}`)}
-                                    className="font-medium text-foreground hover:text-accent-600 dark:hover:text-accent-400 mb-1 block"
+                                    className="font-medium text-foreground hover:text-accent-600 dark:hover:text-accent-400 mb-1 block break-words"
                                   >
                                     {item.product_name}
                                   </Link>
@@ -426,7 +426,7 @@ export default function OrdersPage() {
                         {order.addresses && (
                           <div className="mt-6 pt-6 border-t border-border-default">
                             <h4 className="text-sm font-semibold text-foreground mb-2">{t('order.shippingAddress')}</h4>
-                            <div className="text-sm text-foreground-secondary">
+                            <div className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">
                               <p>{order.addresses.address_line1}</p>
                               {order.addresses.address_line2 && <p>{order.addresses.address_line2}</p>}
                               <p>
@@ -435,10 +435,10 @@ export default function OrdersPage() {
                             </div>
                           </div>
                         )}
-                        <div className="mt-4 pt-4 border-t border-border-default flex items-center justify-between">
+                        <div className="mt-4 pt-4 border-t border-border-default flex flex-wrap items-center justify-between gap-3">
                           <Link
                             href={bp(`/business/account/orders/${order.id}`)}
-                            className="inline-flex items-center text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
+                            className="inline-flex items-center min-h-11 lg:min-h-0 text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
                             {t('orders.list.viewOrderDetails')}
                             <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -450,7 +450,7 @@ export default function OrdersPage() {
                               type="button"
                               onClick={() => handleCancelOrder(order.id)}
                               disabled={cancellingOrderId === order.id}
-                              className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-sm font-medium disabled:opacity-50"
+                              className="min-h-11 lg:min-h-0 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-sm font-medium disabled:opacity-50"
                             >
                               {cancellingOrderId === order.id ? t('order.submitting') : t('order.requestCancellation')}
                             </button>
