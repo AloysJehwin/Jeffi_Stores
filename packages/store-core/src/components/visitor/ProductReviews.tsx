@@ -98,7 +98,9 @@ function StarRow({
           onClick={() => interactive && onRate?.(star)}
           onMouseEnter={() => interactive && onHover?.(star)}
           className={
-            interactive ? 'cursor-pointer hover:scale-110 transition-transform' : 'cursor-default pointer-events-none'
+            interactive
+              ? 'inline-flex items-center justify-center min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 cursor-pointer hover:scale-110 transition-transform'
+              : 'cursor-default pointer-events-none'
           }
           tabIndex={interactive ? 0 : -1}
           aria-label={interactive ? t('starAria', { count: star }) : undefined}
@@ -137,7 +139,7 @@ function TranslatedNote({ review, original, onToggle }: { review: Review; origin
   return (
     <p className="text-xs text-foreground-muted mt-1">
       {t('translatedFrom', { language: languageName(review.translated_from, locale) })} ·{' '}
-      <button type="button" onClick={onToggle} className="text-accent-600 dark:text-accent-400 hover:underline font-medium">
+      <button type="button" onClick={onToggle} className="relative hit-44 text-accent-600 dark:text-accent-400 hover:underline font-medium">
         {original ? t('showTranslation') : t('showOriginal')}
       </button>
     </p>
@@ -162,7 +164,7 @@ function RatingBar({
     <button
       type="button"
       onClick={onClick}
-      className={`ui-btn w-full flex items-center gap-2 text-xs px-1 py-0.5 rounded transition-colors ${isActive ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'} ${count === 0 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+      className={`ui-btn w-full flex items-center gap-2 text-xs px-1 py-0.5 min-h-9 sm:min-h-0 rounded transition-colors ${isActive ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'} ${count === 0 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       disabled={count === 0}
     >
       <span
@@ -842,7 +844,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                               <button
                                 type="button"
                                 onClick={() => openEdit(review)}
-                                className="inline-flex items-center gap-1 text-xs text-accent-600 dark:text-accent-400 hover:underline font-medium shrink-0"
+                                className="relative hit-44 inline-flex items-center gap-1 text-xs text-accent-600 dark:text-accent-400 hover:underline font-medium shrink-0"
                               >
                                 <svg
                                   className="w-3 h-3"
@@ -874,7 +876,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                             <button
                               type="button"
                               onClick={() => setExpandedReview(review)}
-                              className="text-xs text-accent-600 dark:text-accent-400 hover:underline mt-0.5 font-medium"
+                              className="relative hit-44 text-xs text-accent-600 dark:text-accent-400 hover:underline mt-0.5 font-medium"
                             >
                               {t('readMore')}
                             </button>
@@ -1023,7 +1025,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                         key={tag}
                         type="button"
                         onClick={() => toggleTag(tag)}
-                        className={`ui-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                        className={`ui-btn px-3 py-1.5 min-h-11 sm:min-h-0 rounded-full text-xs font-medium border transition-all ${
                           selectedTags.includes(tag)
                             ? 'bg-accent-500 text-white border-accent-500'
                             : 'bg-surface text-foreground-secondary border-border-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400'
@@ -1109,7 +1111,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           <button
                             type="button"
                             onClick={() => removeEditExistingImage(idx)}
-                            className="ui-btn absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1125,7 +1127,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           <button
                             type="button"
                             onClick={() => removeEditNewImage(idx)}
-                            className="ui-btn absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1187,7 +1189,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           <button
                             type="button"
                             onClick={() => removeImage(idx)}
-                            className="ui-btn absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1263,7 +1265,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
               <button
                 type="button"
                 onClick={() => setExpandedReview(null)}
-                className="ui-btn p-1 text-foreground-muted hover:text-foreground rounded-lg transition-colors shrink-0 ml-3"
+                className="ui-btn relative hit-44 p-1 text-foreground-muted hover:text-foreground rounded-lg transition-colors shrink-0 ml-3"
                 aria-label={tCommon('close')}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -1328,7 +1330,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
           <button
             type="button"
             onClick={() => setLightboxUrl(null)}
-            className="ui-btn absolute top-4 right-4 w-9 h-9 flex items-center justify-center bg-black/60 text-white rounded-full hover:bg-black/80 text-xl leading-none"
+            className="ui-btn hit-44 absolute top-4 right-4 w-9 h-9 flex items-center justify-center bg-black/60 text-white rounded-full hover:bg-black/80 text-xl leading-none"
             aria-label={tCommon('close')}
           >
             ×

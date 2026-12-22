@@ -187,7 +187,7 @@ export function BrandWarrantyService({ brand }: { brand: BrandProfile }) {
         {email && (
           <div>
             <dt className="text-xs text-foreground-muted">{t('serviceEmail')}</dt>
-            <dd><a href={`mailto:${email}`} className="text-accent-500 hover:text-accent-600">{email}</a></dd>
+            <dd><a href={`mailto:${email}`} className="text-accent-500 hover:text-accent-600 break-all">{email}</a></dd>
           </div>
         )}
         {url && (

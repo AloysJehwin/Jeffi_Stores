@@ -773,7 +773,7 @@ function OptionChoices({
         <button
           type="button"
           onClick={() => setShowAll(s => !s)}
-          className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
+          className="mt-2 inline-flex items-center gap-1 min-h-11 sm:min-h-0 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
         >
           {showAll ? t('showFewer') : t('showAll', { count: items.length })}
           <svg
