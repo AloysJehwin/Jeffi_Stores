@@ -1,7 +1,7 @@
 'use client'
 
 import ShareMenu from '@/components/admin/share/ShareMenu'
-import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
+import { DetailHeader } from '@/components/admin/kit/actions'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -12,7 +12,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { ap } from '@/lib/shared/admin-path'
 import IconButton from '@/components/ui/IconButton'
-import { Pencil } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { badgeCls } from '@/components/admin/kit/tones'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DurationField from '@/components/admin/campaigns/DurationField'
@@ -144,43 +144,29 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2 text-sm">
-        <Link
-          href={ap('/admin/campaigns/scenarios')}
-          className="text-foreground-muted hover:text-foreground transition-colors"
-        >
-          {t('scenarios.crumb')}
-        </Link>
-        <span className="text-foreground-muted">/</span>
-        <span className="min-w-0 [overflow-wrap:anywhere] text-foreground font-medium">{scenario.name}</span>
-      </div>
+      <DetailHeader
+        back={{ href: ap('/admin/campaigns/scenarios'), label: t('scenarios.crumb') }}
+        title={scenario.name}
+        status={<span className="px-2 py-0.5 text-xs font-mono rounded bg-surface-secondary text-foreground [overflow-wrap:anywhere]">{scenario.kind}</span>}
+        subtitle={scenario.description || undefined}
+        actions={
+          <>
+            <ShareMenu title={scenario.name} task />
+            <RequireWrite scope="campaigns:write">
+              {/* Campaign editing is desktop-only (MobileEditBlock). */}
+              <Link
+                href={ap(`/admin/campaigns/new?scenario=${scenario.kind}`)}
+                className="hidden md:inline-flex control-md shrink-0 bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-all active:scale-95"
+              >
+                <Plus className="h-4 w-4" /> {t('scenarios.detail.newCampaign')}
+              </Link>
+            </RequireWrite>
+          </>
+        }
+      />
 
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-3 flex-wrap">
-              <CurrentPageIcon />
-              <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{scenario.name}</h1>
-              <span className="px-2 py-0.5 text-xs font-mono rounded bg-surface-secondary text-foreground [overflow-wrap:anywhere]">
-                {scenario.kind}
-              </span>
-            </div>
-            <p className="text-sm text-foreground-secondary mt-1 max-md:hidden">{scenario.description}</p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-          <ShareMenu title={scenario.name} task />
-          <RequireWrite scope="campaigns:write">
-            <Link
-              href={ap(`/admin/campaigns/new?scenario=${scenario.kind}`)}
-              className="hidden md:inline-flex control-md shrink-0 bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-all active:scale-95"
-            >
-              {t('scenarios.detail.newCampaign')}
-            </Link>
-          </RequireWrite>
-          </div>
-        </div>
-
-        <div className="mt-4 p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
+        <div className="p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
           <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">{t('scenarios.whenFires')}</p>
           <p className="text-sm text-foreground-secondary leading-relaxed">{scenario.trigger}</p>
         </div>

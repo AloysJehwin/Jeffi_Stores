@@ -25,6 +25,8 @@ import { reviewFormDrafts } from '@/lib/catalog/review-form-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startReviewFormDraft } from './actions'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { Pencil } from 'lucide-react'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 
 export const dynamic = 'force-dynamic'
 
@@ -109,15 +111,16 @@ export default async function ReviewFormViewPage({
             {form.is_draft ? (
               <Link
                 href={ap(`/admin/review-forms/${id}/edit?back=${encodeURIComponent(backUrl)}`, host)}
-                className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600"
+                title={t('reviewForms.view.edit')}
+                className={`control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 ${phoneIcon}`}
               >
-                {t('reviewForms.view.edit')}
+                <Pencil className="h-4 w-4" /> {t('reviewForms.view.edit')}
               </Link>
             ) : (
               <form action={startReviewFormDraft.bind(null, id)}>
                 <input type="hidden" name="_back" value={backUrl} />
-                <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                  {myDraft ? t('reviewForms.view.editMyDraft') : t('reviewForms.view.edit')}
+                <button type="submit" title={myDraft ? t('reviewForms.view.editMyDraft') : t('reviewForms.view.edit')} className={`control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 ${phoneIcon}`}>
+                  <Pencil className="h-4 w-4" /> {myDraft ? t('reviewForms.view.editMyDraft') : t('reviewForms.view.edit')}
                 </button>
               </form>
             )}
