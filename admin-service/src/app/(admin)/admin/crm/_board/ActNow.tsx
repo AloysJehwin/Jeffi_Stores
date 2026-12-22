@@ -66,14 +66,14 @@ export default function ActNow({ trends, people, tasks }: { trends: OverviewAtte
                     </span>
                     <span className="block truncate text-[11px] text-foreground-muted" title={r.sub}>{r.sub}</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-foreground-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-foreground-muted transition-opacity md:opacity-0 md:group-hover:opacity-100" />
                 </AdminLink>
               </li>
             ))}
           </ul>
         )}
         {rows.length > SHOWN && (
-          <button type="button" onClick={() => setAll(a => !a)} className="mt-1 text-xs font-medium text-accent-600 hover:text-accent-500">
+          <button type="button" onClick={() => setAll(a => !a)} className="relative hit-44 mt-1 text-xs font-medium text-accent-600 hover:text-accent-500">
             {all ? t('crmBoard.attention.less') : t('crm.common.more', { n: rows.length - SHOWN })}
           </button>
         )}
