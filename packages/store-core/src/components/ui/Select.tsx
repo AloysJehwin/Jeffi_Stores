@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import Popover from '@/components/ui/Popover'
+import { Check, ChevronDown } from 'lucide-react'
 
 // Shared Select / MultiSelect — trigger matches DatePicker (same height, border, radius, focus
 // ring, dark tokens) and the popup portals through the same root so themed scopes style it.
@@ -52,15 +53,7 @@ function defaultTriggerCls(open: boolean, disabled: boolean | undefined, size: '
 
 function Chevron({ open, tone = 'text-foreground-muted' }: { open: boolean; tone?: string }) {
   return (
-    <svg
-      className={`w-4 h-4 ${tone} shrink-0 ml-2 transition-transform ${open ? 'rotate-180' : ''}`}
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={2}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-    </svg>
+    <ChevronDown aria-hidden className={`w-4 h-4 ${tone} shrink-0 ml-2 transition-transform ${open ? 'rotate-180' : ''}`} />
   )
 }
 
@@ -227,9 +220,7 @@ export default function Select<T extends string | number>({
                       {opt.hint && <span className="block text-[10px] text-foreground-muted truncate">{opt.hint}</span>}
                     </span>
                     {sel && (
-                      <svg className="w-4 h-4 text-accent-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
+                      <Check aria-hidden className="w-4 h-4 text-accent-500 shrink-0 mt-0.5" />
                     )}
                   </li>
                 )
@@ -391,9 +382,7 @@ export function MultiSelect<T extends string | number>({
                       aria-hidden
                     >
                       {sel && (
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} className="w-3 h-3">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
+                        <Check aria-hidden className="w-3 h-3" />
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
