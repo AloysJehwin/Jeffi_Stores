@@ -67,12 +67,15 @@ recorded pages, one per kind unless `:n` says more, added to `--paths`.
   shopper's own).
 
 ```bash
-node scripts/razer/run.mjs shots --app admin --paths '/products?tab=list,/customers?tab=list' --widths 1280 --out <dir>/lists
-node scripts/razer/run.mjs shots --app admin --paths-from '<dir>/lists#products,customers' --widths 375,768 --out <dir>/details
+node scripts/razer/run.mjs shots --app admin --paths '/orders?tab=list,/quotations?tab=list' --widths 1280 --out <dir>/lists
+node scripts/razer/run.mjs shots --app admin --paths-from '<dir>/lists#orders:2,quotations:1' --widths 375,768 --out <dir>/details
 ```
 
-On 22 Dec the test store had products and customers, but no orders and no quotations. The business test buyer had no
-catalog ("coming soon") and no orders.
+Each test-store release seeds made-up data for `runner@example.com` (`deploy/test-store/runner-data.ts`; only what is
+missing, nothing is sent): as a shopper, ORD-TEST-RUNNER-1…4 (pending COD, shipped, delivered, cancelled); as the
+business buyer, ORD-TEST-BUYER-1 (confirmed) and -2 (delivered); and quotation QT/TEST/RUNNER/1 from request
+RFQ-TEST-RUNNER-1. The admin lists record their ids (`/orders?tab=list`, `/quotations?tab=list` at 1280), and so do
+`/account/orders` in the storefront (`--as runner@example.com`) and in business. The business catalog says "coming soon".
 
 ## Limits
 
