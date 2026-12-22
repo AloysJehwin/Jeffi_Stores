@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Menu, ShoppingCart, X } from 'lucide-react'
 import SearchBar from '@/components/visitor/SearchBar'
 import Popover from '@/components/ui/Popover'
 import ThemeToggle from '@/components/ThemeToggle'
@@ -41,6 +42,18 @@ export default function BusinessHeader() {
     setUserMenuOpen(false)
   }, [pathname])
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileMenuOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [mobileMenuOpen])
+
   const NAV = [
     { href: '/business', label: t('home') },
     { href: '/business/products', label: t('products') },
@@ -57,13 +70,13 @@ export default function BusinessHeader() {
         <div className="container mx-auto px-3 sm:px-4 relative">
           <div className="flex items-center justify-between h-16 sm:h-16 lg:h-20 gap-3">
             {/* Logo */}
-            <Link href={bp('/business')} className="flex items-center shrink-0">
-              <div className="flex items-center gap-2 sm:gap-3">
+            <Link href={bp('/business')} className="flex items-center min-w-0 lg:shrink-0">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 {identity.logoUrl && (
-                  <img src={identity.logoUrl} alt={t('logoAlt', { name: identity.name })} className="h-8 sm:h-10 lg:h-12 w-auto" />
+                  <img src={identity.logoUrl} alt={t('logoAlt', { name: identity.name })} className="h-8 sm:h-10 lg:h-12 w-auto shrink-0" />
                 )}
-                <div>
-                  <div className="text-base sm:text-lg lg:text-xl font-bold text-secondary-500 dark:text-primary-400 leading-tight">
+                <div className="min-w-0">
+                  <div className="text-base sm:text-lg lg:text-xl font-bold text-secondary-500 dark:text-primary-400 leading-tight truncate">
                     {identity.name}
                   </div>
                   <div className="text-[10px] sm:text-xs text-accent-500 font-semibold leading-tight">{t('portal')}</div>
@@ -96,7 +109,7 @@ export default function BusinessHeader() {
             </nav>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-4 shrink-0">
               <SearchBar
                 isOpen={searchOpen}
                 onOpen={() => setSearchOpen(true)}
@@ -107,21 +120,10 @@ export default function BusinessHeader() {
               {/* Cart */}
               <Link
                 href={bp('/business/cart')}
+                aria-label={t('cart')}
                 className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-all active:scale-95 relative group"
               >
-                <svg
-                  className="w-6 h-6 transition-transform group-hover:scale-110"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                  />
-                </svg>
+                <ShoppingCart className="w-6 h-6 transition-transform group-hover:scale-110" aria-hidden />
                 {cartCount > 0 && (
                   <span
                     className={`ui-badge absolute top-0.5 right-0.5 bg-accent-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center transition-transform duration-300 ${pulseBadge ? 'animate-cart-pulse' : ''}`}
@@ -134,8 +136,12 @@ export default function BusinessHeader() {
               {/* User menu */}
               <div className="hidden sm:block relative" ref={userMenuRef}>
                 <button
+                  type="button"
                   onClick={() => setUserMenuOpen(o => !o)}
-                  className="ui-btn flex items-center gap-2 p-1.5 rounded-lg hover:bg-surface-secondary transition-colors"
+                  aria-label={t('account')}
+                  aria-haspopup="menu"
+                  aria-expanded={userMenuOpen}
+                  className="ui-btn flex items-center gap-2 p-1.5 min-h-[44px] rounded-lg hover:bg-surface-secondary transition-colors"
                 >
                   <div className="w-8 h-8 rounded-full bg-accent-500 flex items-center justify-center text-white text-sm font-bold">
                     {user?.firstName?.[0]?.toUpperCase() || 'B'}
@@ -183,10 +189,9 @@ export default function BusinessHeader() {
                 className="lg:hidden p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-all active:scale-90"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label={t('openMenu')}
+                aria-expanded={mobileMenuOpen}
               >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
+                <Menu className="w-6 h-6" aria-hidden />
               </button>
             </div>
           </div>
@@ -201,24 +206,26 @@ export default function BusinessHeader() {
             onClick={() => setMobileMenuOpen(false)}
           />
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('menu')}
             className={`ui-raised fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
           >
             <div className="flex items-center justify-between p-4 border-b border-border-default">
-              <Link href={bp('/business')} className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
-                {identity.logoUrl && <img src={identity.logoUrl} alt={identity.name} className="h-10 w-auto" />}
-                <div>
-                  <span className="font-bold text-secondary-500 dark:text-primary-400">{identity.name}</span>
+              <Link href={bp('/business')} className="flex items-center gap-2 min-w-0" onClick={() => setMobileMenuOpen(false)}>
+                {identity.logoUrl && <img src={identity.logoUrl} alt={identity.name} className="h-10 w-auto shrink-0" />}
+                <div className="min-w-0">
+                  <span className="block truncate font-bold text-secondary-500 dark:text-primary-400">{identity.name}</span>
                   <p className="text-xs text-accent-500 font-semibold">{t('portal')}</p>
                 </div>
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="ui-btn p-2 text-foreground-muted hover:text-foreground rounded-lg"
+                aria-label={t('closeMenu')}
+                className="ui-btn shrink-0 w-11 h-11 flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
               >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="w-6 h-6" aria-hidden />
               </button>
             </div>
 
