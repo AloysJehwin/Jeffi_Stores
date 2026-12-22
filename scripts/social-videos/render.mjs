@@ -79,10 +79,12 @@ async function renderJob(browser, base, video, fmt, args) {
       if (errors.length) throw new Error(errors.join('\n'))
       return { fmt, stills: times.length, ms: Date.now() - t0 }
     }
-    let wavPath = null
+    let wavPath = null, loudness = null
     if (args.audio === 'synth') {
       wavPath = path.join(dir, `.audio-${fmt}.wav`)
-      fs.writeFileSync(wavPath, synth({ seed: video.id, duration: info.duration, cues: info.cues }))
+      const a = synth({ seed: video.id, duration: info.duration, cues: info.cues })
+      fs.writeFileSync(wavPath, a.wav)
+      loudness = { lufs: a.lufs, truePeak: a.truePeak }
     }
     const part = mp4.replace(/\.mp4$/, '.part.mp4')
     const enc = encoder({ out: part, fps: args.fps, audio: wavPath, png: !!args.png })
@@ -105,7 +107,7 @@ async function renderJob(browser, base, video, fmt, args) {
     await shot(page, { path: cover, type: 'jpeg', quality: 92 })
     if (wavPath) fs.rmSync(wavPath, { force: true })
     if (fmt === '9x16') await contactSheet(mp4, path.join(dir, `${video.id}-sheet.jpg`), frames)
-    return { fmt, file: path.basename(mp4), cover: path.basename(cover), width: FORMATS[fmt].w, height: FORMATS[fmt].h, frames, duration: info.duration, bytes: fs.statSync(mp4).size, cues: info.cues.length, ms: Date.now() - t0 }
+    return { fmt, file: path.basename(mp4), cover: path.basename(cover), width: FORMATS[fmt].w, height: FORMATS[fmt].h, frames, duration: info.duration, bytes: fs.statSync(mp4).size, cues: info.cues.length, loudness, ms: Date.now() - t0 }
   } finally {
     await context.close()
   }

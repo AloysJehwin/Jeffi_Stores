@@ -38,6 +38,7 @@ const rows = loadLibrary().map(v => {
     hindi: cap.hindi?.text || null,
     facts: v.facts,
     music: meta ? meta.music : MUSIC,
+    loudness: meta?.formats?.['9x16']?.loudness || null,
     batch: v.batch || null,
   }
 })
@@ -47,14 +48,14 @@ fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({ generatedAt: 
 
 const csvCell = s => `"${String(s ?? '').replace(/"/g, '""')}"`
 const head = ['id', 'series', 'title', 'duration', 'formats', 'rendered', ...['9x16', '4x5', '1x1', '16x9'].map(f => `file_${f}`), 'cover_9x16',
-  ...PLATFORMS.flatMap(p => [`${p}_file`, `${p}_text`]), 'youtube_title', 'hindi', 'music_source', 'music_licence', 'facts']
+  ...PLATFORMS.flatMap(p => [`${p}_file`, `${p}_text`]), 'youtube_title', 'hindi', 'music_source', 'music_licence', 'lufs', 'true_peak', 'facts']
 const lines = [head.join(',')]
 for (const r of rows) {
   lines.push([
     r.id, r.series, r.title, r.duration, r.formats.join(' '), r.rendered ? 'yes' : 'no',
     ...['9x16', '4x5', '1x1', '16x9'].map(f => r.files[f]?.video || ''), r.files['9x16']?.cover || '',
     ...PLATFORMS.flatMap(p => [r.platforms[p].file || '', r.platforms[p].text]), r.platforms.youtube.title, r.hindi || '',
-    r.music?.source || '', r.music?.licence || '', r.facts.join(' '),
+    r.music?.source || '', r.music?.licence || '', r.loudness?.lufs ?? '', r.loudness?.truePeak ?? '', r.facts.join(' '),
   ].map(csvCell).join(','))
 }
 fs.writeFileSync(path.join(OUT, 'manifest.csv'), lines.join('\n') + '\n')

@@ -1,5 +1,7 @@
 // Original music and sound effects, synthesized from a seed: no samples, no third-party audio.
 // A short loop-based bed (pad, plucked arpeggio, soft drums, sub bass) plus one effect per stage cue.
+import { master } from './loudness.mjs'
+
 const SR = 48000
 
 export const MUSIC = {
@@ -78,19 +80,17 @@ export function synth({ seed, duration, cues = [], music = true }) {
 
   for (const c of cues) sfx(c, L, R, rand)
 
-  // Fades, soft limiter, normalise to -1 dBFS.
+  // Fades and a soft clip, then loudness to -14 LUFS with true peaks under -1 dBTP.
   const fin = 0.12 * SR, fout = 1.0 * SR
-  let peak = 0
   for (let i = 0; i < N; i++) {
     let g = 1
     if (i < fin) g = i / fin
     if (i > N - fout) g = Math.max(0, (N - i) / fout) ** 1.5
     L[i] = Math.tanh(L[i] * g * 1.3)
     R[i] = Math.tanh(R[i] * g * 1.3)
-    peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]))
   }
-  const norm = peak > 0 ? 0.89 / peak : 1
-  return wav(L, R, norm)
+  const m = master(L, R)
+  return { wav: wav(m.L, m.R, 1), lufs: m.lufs, truePeak: m.truePeak }
 }
 
 function pad(L, R, t, dur, f, amp, pan) {
