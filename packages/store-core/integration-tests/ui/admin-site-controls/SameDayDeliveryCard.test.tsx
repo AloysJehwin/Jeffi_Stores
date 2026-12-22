@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 // SameDayDeliveryCard: loads GET /api/admin/same-day-settings, edits the fast-delivery settings, saves with PUT.
+// The times are kit TimeSelect comboboxes: they show the time as text, not an input value.
 
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({
@@ -50,7 +51,7 @@ describe('SameDayDeliveryCard', () => {
   it('renders the loaded settings', async () => {
     vi.stubGlobal('fetch', routedFetch())
     render(<SameDayDeliveryCard />)
-    await waitFor(() => expect(screen.getByLabelText('Order cut-off')).toHaveValue('13:00'))
+    await waitFor(() => expect(screen.getByLabelText('Order cut-off')).toHaveTextContent('13:00'))
     expect(screen.getByDisplayValue('492001, 492004')).toBeInTheDocument()
     expect(screen.getByText('Example: a ₹100 Delhivery rate is charged ₹140 at checkout.')).toBeInTheDocument()
     expect(screen.queryByText(/Connect your Delhivery account/)).not.toBeInTheDocument()
