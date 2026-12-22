@@ -1145,7 +1145,13 @@
       "attachFile": "ফাইল সংযুক্ত করুন",
       "attachHint": "ছবি বা PDF সংযুক্ত করুন (সর্বাধিক 5MB)",
       "stop": "থামান",
-      "send": "পাঠান"
+      "send": "পাঠান",
+      "queue": "সারিতে রাখুন",
+      "queued": "সারিতে · এই উত্তর শেষ হলেই পাঠানো হবে",
+      "notSent": "পাঠানো হয়নি",
+      "sendNow": "এখনই পাঠান",
+      "editQueued": "সম্পাদনা",
+      "removeQueued": "সরান"
     },
     "suggest": {
       "yesterdayOrders": {

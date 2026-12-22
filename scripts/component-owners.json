@@ -567,6 +567,7 @@
   "packages/store-core/src/components/chat/TypingIndicator.tsx": ["storefront","admin","business"],
   "packages/store-core/src/components/chat/VoiceRecorder.tsx": ["controller","storefront","admin","business"],
   "packages/store-core/src/components/chat/format.ts": ["controller","storefront","admin","business"],
+  "packages/store-core/src/components/chat/useChatEnter.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/components/chat/useNearView.ts": ["admin"],
   "packages/store-core/src/components/chat/useOlderHistory.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/components/chat/useSupportChat.ts": ["storefront","admin","business"],

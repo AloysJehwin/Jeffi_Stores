@@ -1145,7 +1145,13 @@
       "attachFile": "फाइल जोडा",
       "attachHint": "इमेज किंवा PDF जोडा (कमाल 5MB)",
       "stop": "थांबवा",
-      "send": "पाठवा"
+      "send": "पाठवा",
+      "queue": "रांगेत ठेवा",
+      "queued": "रांगेत · हे उत्तर पूर्ण होताच पाठवले जाईल",
+      "notSent": "पाठवले नाही",
+      "sendNow": "आता पाठवा",
+      "editQueued": "बदला",
+      "removeQueued": "काढा"
     },
     "suggest": {
       "yesterdayOrders": {

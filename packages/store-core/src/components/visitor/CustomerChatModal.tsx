@@ -6,6 +6,7 @@ import Link from '@/components/i18n/LocaleLink'
 import { Send, ThumbsUp, ThumbsDown, X, Bot, User } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import AutoGrowTextarea from '@/components/ui/AutoGrowTextarea'
+import { useChatEnter } from '@/components/chat/useChatEnter'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
 
 interface SearchHit {
@@ -228,6 +229,8 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
   const [loading, setLoading] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({})
+  // Typing stays open while an answer loads; it sends once the answer is in.
+  const enter = useChatEnter(() => submit())
 
   useEffect(() => {
     if (!isOpen) return
@@ -483,17 +486,11 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                 value={input}
                 maxRows={6}
                 onChange={e => setInput(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    submit()
-                  }
-                }}
+                {...enter}
                 placeholder={t('placeholder')}
                 aria-label={t('placeholder')}
                 maxLength={2000}
-                disabled={loading}
-                className="flex-1 text-sm leading-5 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none py-1.5"
+                className="flex-1 min-w-0 text-sm leading-5 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none py-1.5"
               />
               <button
                 type="submit"

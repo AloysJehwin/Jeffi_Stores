@@ -14,6 +14,7 @@ import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 // <apiBase>/chat (default /api/admin/agent) over SSE: text deltas, tool steps, ui blocks and actions stream in,
 // then a 'done' event carries the persisted turn. Approving or rejecting action cards sends the agent an
 // action update (lib/admin-agent/action-update.ts) through the same path, after any turn still streaming.
+// Messages sent while a turn streams wait in a queue and go as one turn when it ends; "send now" stops it first.
 
 export type ActionStatus = 'proposed' | 'approving' | 'approved' | 'rejected' | 'failed'
 
@@ -107,6 +108,19 @@ export interface ConversationInfo {
   shared: boolean
   readOnly: boolean
   ownerName: string | null
+}
+
+/** A message written while the agent was answering, sent when the answer ends. */
+export interface QueuedMessage {
+  id: string
+  text: string
+  file?: { name: string; size: number; type: string; attachmentId: string }
+}
+
+/** What the agent receives for a message: its text (or the attachment prompt) and the attachment note. */
+function messageText(m: QueuedMessage): string {
+  const note = m.file ? ` [attachment_id=${m.file.attachmentId} filename="${m.file.name}" mime=${resolveMime(m.file.name, m.file.type) ?? m.file.type}]` : ''
+  return (m.text || (m.file ? ATTACHMENT_PROMPT : '')) + note
 }
 
 const NEW_CHAT: ConversationInfo = { title: null, shared: false, readOnly: false, ownerName: null }
@@ -225,7 +239,15 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
   // A turn is streaming; action updates wait for it (state lags a render behind).
   const busyRef = useRef(false)
   const updatesRef = useRef<{ conv: string; items: ActionUpdateItem[] } | null>(null)
-  const flushRef = useRef<() => void>(() => {})
+  const drainRef = useRef<() => void>(() => {})
+  const [queued, setQueued] = useState<QueuedMessage[]>([])
+  const queueRef = useRef<QueuedMessage[]>([])
+  // The admin pressed Stop: what is queued waits for them instead of going when the turn ends.
+  const heldRef = useRef(false)
+  const setQueue = (next: QueuedMessage[]) => {
+    queueRef.current = next
+    setQueued(next)
+  }
   const readOnlyRef = useRef(false)
   convRef.current = conversationId
   readOnlyRef.current = info.readOnly
@@ -323,6 +345,8 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
   async function loadConversation(id: string, opts: { quiet?: boolean } = {}): Promise<boolean> {
     // Before the abort: the stopped turn's finally would send another chat's update.
     if (updatesRef.current?.conv !== id) updatesRef.current = null
+    setQueue([])
+    heldRef.current = false
     abortRef.current?.abort()
     setLoading(true)
     try {
@@ -363,8 +387,10 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
   }
 
   function reset() {
-    abortRef.current?.abort()
     updatesRef.current = null
+    setQueue([])
+    heldRef.current = false
+    abortRef.current?.abort()
     setTurns([])
     setOlder({ hasMore: false, cursor: null })
     setConversationId(null)
@@ -404,7 +430,32 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
   }
 
   function stop() {
+    if (!busyRef.current) return
+    heldRef.current = true
     abortRef.current?.abort()
+  }
+
+  /** Sends what is queued at once, stopping the turn that is streaming (its end sends the queue). */
+  function sendNow() {
+    heldRef.current = false
+    if (busyRef.current) abortRef.current?.abort()
+    else drainRef.current()
+  }
+
+  /** A queued message back in the box to change; its attachment too when the box has none. */
+  function editQueued(id: string) {
+    const m = queueRef.current.find(q => q.id === id)
+    if (!m) return
+    setQueue(queueRef.current.filter(q => q.id !== id))
+    setInput(prev => [prev.trim(), m.text].filter(Boolean).join('\n'))
+    if (m.file && !pendingFile) {
+      setPendingFile({ name: m.file.name, size: m.file.size, type: m.file.type })
+      setAttachmentId(m.file.attachmentId)
+    }
+  }
+
+  function removeQueued(id: string) {
+    setQueue(queueRef.current.filter(q => q.id !== id))
   }
 
   async function run(userText: string, assistantId: string, retry: boolean) {
@@ -547,36 +598,46 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
       busyRef.current = false
       setLoading(false)
       if (isNew && convRef.current) loadConversations()
-      flushRef.current()
+      drainRef.current()
     }
   }
 
+  /** A user turn and the assistant's streaming answer. */
+  async function startTurn(text: string, title?: string) {
+    const assistantId = uid()
+    if (!convRef.current && title) setInfo({ ...NEW_CHAT, title: title.slice(0, 160) })
+    setTurns(t => [
+      ...t,
+      { id: uid(), role: 'user', content: text },
+      { id: assistantId, role: 'assistant', content: '', streaming: true, timeline: [] },
+    ])
+    await run(text, assistantId, false)
+  }
+
+  // While a turn streams the message is queued; otherwise it goes now, after anything still queued.
   async function sendMessage(text: string) {
     const trimmed = text.trim()
     const hasFile = !!pendingFile
-    if ((!trimmed && !hasFile) || loading || info.readOnly) return
+    if ((!trimmed && !hasFile) || info.readOnly) return
+    if (loading && !busyRef.current) return // a chat is opening
 
     let attId = attachmentId
     if (hasFile && !attId) {
       attId = await uploadPendingFile()
       if (!attId) return
     }
-
-    const fileNote = pendingFile
-      ? ` [attachment_id=${attId} filename="${pendingFile.name}" mime=${resolveMime(pendingFile.name, pendingFile.type) ?? pendingFile.type}]`
-      : ''
-    const finalUserText = (trimmed || (hasFile ? ATTACHMENT_PROMPT : '')) + fileNote
-
-    const assistantId = uid()
-    if (!convRef.current) setInfo({ ...NEW_CHAT, title: (trimmed || pendingFile?.name || 'Attachment').slice(0, 160) })
-    setTurns(t => [
-      ...t,
-      { id: uid(), role: 'user', content: finalUserText },
-      { id: assistantId, role: 'assistant', content: '', streaming: true, timeline: [] },
-    ])
+    const file = pendingFile && attId ? { name: pendingFile.name, size: pendingFile.size, type: pendingFile.type, attachmentId: attId } : undefined
+    const msg: QueuedMessage = { id: uid(), text: trimmed, file }
     setInput('')
     clearAttachment()
-    await run(finalUserText, assistantId, false)
+    heldRef.current = false
+    if (busyRef.current) {
+      setQueue([...queueRef.current, msg])
+      return
+    }
+    const all = [...queueRef.current, msg]
+    setQueue([])
+    await startTurn(all.map(messageText).join('\n\n'), all[0].text || all[0].file?.name || 'Attachment')
   }
 
   async function retry(turnId: string) {
@@ -600,29 +661,32 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
     sendMessage(`Use ${kind} id ${option.id} (${option.label}) for the previous request.`)
   }
 
-  /** Sends the queued action update as the next turn, unless one is streaming (that turn's end flushes it). */
-  function flushUpdates() {
+  /** Sends the queued action update as the next turn; false when there was none for this chat. */
+  function flushUpdates(): boolean {
     const q = updatesRef.current
-    if (!q || busyRef.current) return
+    if (!q || busyRef.current) return false
     updatesRef.current = null
-    if (q.conv !== convRef.current || readOnlyRef.current) return
-    const text = encodeActionUpdate(q.items)
-    const assistantId = uid()
-    setTurns(t => [
-      ...t,
-      { id: uid(), role: 'user', content: text },
-      { id: assistantId, role: 'assistant', content: '', streaming: true, timeline: [] },
-    ])
-    void run(text, assistantId, false)
+    if (q.conv !== convRef.current || readOnlyRef.current) return false
+    void startTurn(encodeActionUpdate(q.items))
+    return true
   }
-  flushRef.current = flushUpdates
+
+  /** After a turn: action updates first, then the queued messages as one turn (unless the admin stopped). */
+  function drain() {
+    if (busyRef.current || flushUpdates()) return
+    const q = queueRef.current
+    if (!q.length || heldRef.current || readOnlyRef.current) return
+    setQueue([])
+    void startTurn(q.map(messageText).join('\n\n'))
+  }
+  drainRef.current = drain
 
   // Only the admin's own clicks get here, never a load or replay. `conv` is the chat the click was in.
   function queueUpdate(conv: string | null, items: ActionUpdateItem[]) {
     if (!items.length || !conv || conv !== convRef.current) return
     const q = updatesRef.current
     updatesRef.current = q?.conv === conv ? { conv, items: [...q.items, ...items] } : { conv, items }
-    flushRef.current()
+    drainRef.current()
   }
 
   /** One decision and what came of it, for the action update; null when nothing was sent. */
@@ -732,6 +796,10 @@ export function useAdminAgentChat(opts: AgentChatOptions = {}) {
     reset,
     stop,
     sendMessage,
+    queued,
+    sendNow,
+    editQueued,
+    removeQueued,
     retry,
     pick,
     decideAction,

@@ -1145,7 +1145,13 @@
       "attachFile": "ఫైల్ జత చేయండి",
       "attachHint": "చిత్రం లేదా PDF జత చేయండి (గరిష్ఠం 5MB)",
       "stop": "ఆపండి",
-      "send": "పంపండి"
+      "send": "పంపండి",
+      "queue": "వరుసలో చేర్చు",
+      "queued": "వరుసలో ఉంది · ఈ సమాధానం పూర్తయ్యాక పంపబడుతుంది",
+      "notSent": "పంపబడలేదు",
+      "sendNow": "ఇప్పుడే పంపు",
+      "editQueued": "సవరించు",
+      "removeQueued": "తొలగించు"
     },
     "suggest": {
       "yesterdayOrders": {

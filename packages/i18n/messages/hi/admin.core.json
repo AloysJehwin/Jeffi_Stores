@@ -1145,7 +1145,13 @@
       "attachFile": "फ़ाइल जोड़ें",
       "attachHint": "इमेज या PDF जोड़ें (अधिकतम 5MB)",
       "stop": "रोकें",
-      "send": "भेजें"
+      "send": "भेजें",
+      "queue": "कतार में जोड़ें",
+      "queued": "कतार में · यह जवाब पूरा होते ही भेजा जाएगा",
+      "notSent": "भेजा नहीं गया",
+      "sendNow": "अभी भेजें",
+      "editQueued": "बदलें",
+      "removeQueued": "हटाएँ"
     },
     "suggest": {
       "yesterdayOrders": {

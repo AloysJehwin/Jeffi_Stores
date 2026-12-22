@@ -1154,7 +1154,13 @@
       "attachFile": "Attach file",
       "attachHint": "Attach image or PDF (max 5MB)",
       "stop": "Stop",
-      "send": "Send"
+      "send": "Send",
+      "queue": "Queue message",
+      "queued": "Queued · sends when this answer finishes",
+      "notSent": "Not sent",
+      "sendNow": "Send now",
+      "editQueued": "Edit",
+      "removeQueued": "Remove"
     },
     "suggest": {
       "yesterdayOrders": {

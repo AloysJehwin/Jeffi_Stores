@@ -1145,7 +1145,13 @@
       "attachFile": "ફાઇલ જોડો",
       "attachHint": "ઇમેજ અથવા PDF જોડો (વધુમાં વધુ 5MB)",
       "stop": "રોકો",
-      "send": "મોકલો"
+      "send": "મોકલો",
+      "queue": "કતારમાં ઉમેરો",
+      "queued": "કતારમાં · આ જવાબ પૂરો થતાં જ મોકલાશે",
+      "notSent": "મોકલ્યું નથી",
+      "sendNow": "હમણાં મોકલો",
+      "editQueued": "ફેરફાર કરો",
+      "removeQueued": "દૂર કરો"
     },
     "suggest": {
       "yesterdayOrders": {

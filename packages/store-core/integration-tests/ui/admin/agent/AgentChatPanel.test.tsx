@@ -44,7 +44,8 @@ function mkChat(o: any = {}): any {
     setInput: vi.fn(), setTurns: vi.fn(), sendMessage: vi.fn(), stop: vi.fn(), reset: vi.fn(), retry: vi.fn(),
     pick: vi.fn(), decideAction: vi.fn(), decideAll: vi.fn().mockResolvedValue(undefined),
     loadConversation: vi.fn().mockResolvedValue(true), loadConversations: vi.fn(), patchConversation: vi.fn().mockResolvedValue(true),
-    deleteConversation: vi.fn(), attachFromDrive: vi.fn(), clearAttachment: vi.fn(), onPickFile: vi.fn(), ...o,
+    deleteConversation: vi.fn(), attachFromDrive: vi.fn(), clearAttachment: vi.fn(), onPickFile: vi.fn(),
+    queued: [], sendNow: vi.fn(), editQueued: vi.fn(), removeQueued: vi.fn(), ...o,
   }
 }
 const panel = (chat: any, p: any = {}) => render(<AgentChatPanel chat={chat} variant="dock" showHistory={false} empty={<p>Nothing yet</p>} {...p} />)
@@ -205,12 +206,46 @@ describe('composer', () => {
     expect(chat.setInput).toHaveBeenCalledWith('ab')
   })
 
-  it('shows Stop while loading and disables the box', () => {
+  it('keeps the box open while loading: Stop stops, a written message queues', () => {
     const chat = mkChat({ loading: true })
-    panel(chat)
-    expect(screen.getByPlaceholderText('Ask anything about the store')).toBeDisabled()
+    const { rerender } = panel(chat)
+    expect(screen.getByPlaceholderText('Ask anything about the store')).not.toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Queue message' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(chat.stop).toHaveBeenCalledTimes(1)
+    const typed = { ...chat, input: 'and the M12 too' }
+    rerender(<AgentChatPanel chat={typed} variant="dock" showHistory={false} empty={<p>Nothing yet</p>} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Queue message' }))
+    expect(chat.sendMessage).toHaveBeenCalledWith('and the M12 too')
+  })
+
+  it('lists queued messages to send now, edit or remove', () => {
+    const chat = mkChat({ loading: true, queued: [{ id: 'q1', text: 'check stock https://example.com/a-very-long-link' }] })
+    panel(chat)
+    expect(screen.getByText('Queued · sends when this answer finishes')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }))
+    expect(chat.sendNow).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(chat.editQueued).toHaveBeenCalledWith('q1')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(chat.removeQueued).toHaveBeenCalledWith('q1')
+  })
+
+  it('on a touch keyboard Enter is a new line and only Send sends', () => {
+    const mm = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as any
+    try {
+      const chat = mkChat({ input: 'hello there' })
+      panel(chat)
+      const box = screen.getByPlaceholderText('Ask anything about the store')
+      expect(box).toHaveAttribute('enterkeyhint', 'enter')
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(chat.sendMessage).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+      expect(chat.sendMessage).toHaveBeenCalledWith('hello there')
+    } finally {
+      window.matchMedia = mm
+    }
   })
 
   it('shows the pending attachment with its size and lets you remove it', () => {

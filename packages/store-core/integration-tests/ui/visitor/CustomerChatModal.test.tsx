@@ -119,13 +119,16 @@ describe('CustomerChatModal', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('shows a typing indicator while waiting and locks the composer', async () => {
+  it('shows a typing indicator while waiting; the box stays open to type but Send waits', async () => {
     let resolve!: (v: any) => void
     fetchMock.mockImplementation(() => new Promise(r => (resolve = r)))
     const { container } = setup()
     ask('hi')
     await waitFor(() => expect(container.querySelectorAll('.animate-bounce')).toHaveLength(3))
-    expect(screen.getByPlaceholderText(PLACEHOLDER)).toBeDisabled()
+    const box = screen.getByPlaceholderText(PLACEHOLDER)
+    expect(box).toBeEnabled()
+    fireEvent.change(box, { target: { value: 'and blue?' } })
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
     resolve({ ok: true, status: 200, json: async () => ({ message: 'done' }) })
     await screen.findByText('done')
     expect(container.querySelectorAll('.animate-bounce')).toHaveLength(0)
