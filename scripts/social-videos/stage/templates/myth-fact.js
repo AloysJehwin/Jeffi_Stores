@@ -13,7 +13,9 @@ const css = `
 .mf-fact { margin-top: 22px; font: 650 50px/1.1 var(--display); font-variation-settings: "SOFT" 100; letter-spacing: -.015em; }
 .mf-fact .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
 .mf-fact .wi { display: inline-block; }
-.mf-rows { margin-top: 30px; display: grid; gap: 16px; }
+.mf-slot { overflow: hidden; }
+.mf-slot .mf-row { margin-top: 16px; }
+.mf-slot:first-child .mf-row { margin-top: 30px; }
 .mf-row { display: flex; align-items: center; gap: 18px; padding: 16px 18px; border-radius: 20px; background: #f7f0e3; font: 560 26px/1.3 var(--sans); }
 .mf-row .ri { width: 54px; height: 54px; border-radius: 16px; background: var(--burgundy); color: var(--gold-light); display: flex; align-items: center; justify-content: center; flex: none; }
 .mf-row .ri .ic { width: 28px; height: 28px; }
@@ -44,7 +46,9 @@ export default {
     tl.fromTo(bars, { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: 'power3.inOut', stagger: 0.18 }, tS)
     ctx.cue(tS, 'scratch')
     tl.to(L.head, { opacity: 0.55, duration: 0.5 }, tS + 0.5)
-    stamp(ctx, L.grp, 'Myth', tS + 0.55, { x: Math.max(0, L.grp.offsetWidth - 170), y: -46, rot: -9 })
+    // Over the end of the myth's lines, so it never reaches into the visual beside it (16:9).
+    const right = L.head.offsetLeft + Math.max(...[...lines.values()].map(l => l.right))
+    stamp(ctx, L.grp, 'Myth', tS + 0.55, { x: Math.max(0, Math.min(L.grp.offsetWidth - 170, right - 150)), y: -46, rot: -9 })
 
     const f = fit(L.visual, 860, 600, { max: 1.2 })
     const cardEl = el('div', 'mf-card shadow', f.design)
@@ -52,8 +56,10 @@ export default {
     const fact = el('div', 'mf-fact', cardEl)
     const fw = words(fact, beats[0].text, { mark: false })
     const rowsEl = el('div', 'mf-rows', cardEl)
-    const rows = beats.slice(1).map(b => el('div', 'mf-row', rowsEl, `<span class="ri">${icon(b.icon || 'check')}</span><span>${esc(b.text)}</span>`))
+    const rows = beats.slice(1).map(b => el('div', 'mf-row', el('div', 'mf-slot', rowsEl), `<span class="ri">${icon(b.icon || 'check')}</span><span>${esc(b.text)}</span>`))
     refit(f, cardEl.offsetHeight, { max: 1.2 })
+    // The card grows with each row instead of holding empty space for rows still to come.
+    const slotsEl = rows.map(r => r.parentNode), hs = slotsEl.map(x => x.offsetHeight)
 
     const sl = slots(start + 1.25, ctx.oa - 0.1, beats.length)
     const a0 = sl[0].at
@@ -63,8 +69,10 @@ export default {
     ctx.cue(a0 + 0.55, 'stamp', 0.7)
     tl.fromTo(fw, { yPercent: 110 }, { yPercent: 0, duration: 0.7, ease: 'expo.out', stagger: 0.05 }, a0 + 0.6)
     tl.set(rows, { opacity: 0 }, 0)
+    tl.set(slotsEl, { height: 0 }, 0)
     rows.forEach((r, i) => {
       const at = sl[i + 1].at
+      tl.to(slotsEl[i], { height: hs[i], duration: 0.6, ease: 'expo.out' }, at)
       tl.fromTo(r, { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out' }, at)
       tl.fromTo(r.querySelector('.ri'), { scale: 0, rotation: -30 }, { scale: 1, rotation: 0, duration: 0.55, ease: 'back.out(2.2)' }, at + 0.1)
       ctx.cue(at, 'pop')

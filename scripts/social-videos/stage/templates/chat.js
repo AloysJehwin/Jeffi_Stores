@@ -85,13 +85,15 @@ export default {
     tl.set(list.map(x => x.b), { opacity: 0 }, 0)
     if (label) tl.fromTo(label, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2.5)' }, (sl[1] || sl[0]).at + 0.3)
 
-    const t0 = start + 0.45, t1 = ctx.oa - 0.7
+    // The first message lands as the phone settles, so the chat is never empty on screen.
+    const t0 = 2.85, t1 = ctx.oa - 0.7
     const gap = (t1 - t0) / Math.max(1, list.length)
     list.forEach(({ m, b, tk }, k) => {
-      const t = t0 + k * gap + (m.from === 'them' ? 0.55 : 0)
+      const t = t0 + k * gap + (k && m.from === 'them' ? 0.55 : 0)
       if (m.from === 'them') {
-        tl.to(online, { opacity: 0, duration: 0.15 }, t - 0.6)
-        tl.to(typing, { opacity: 1, duration: 0.15 }, t - 0.6)
+        const ty = Math.max(2.4, t - 0.6)
+        tl.to(online, { opacity: 0, duration: 0.15 }, ty)
+        tl.to(typing, { opacity: 1, duration: 0.15 }, ty)
         tl.to(typing, { opacity: 0, duration: 0.15 }, t)
         tl.to(online, { opacity: 1, duration: 0.15 }, t)
       }
