@@ -31,7 +31,7 @@ export default function ChannelOrders({ channel, base }: { channel: OrderChannel
   }
 
   const testOrder = canWrite && !live && (
-    <ActionButton action={{ key: 'test-order', label: t('marketplace.channelOrders.createTestOrder'), icon: FlaskConical, scope: `${channel}_orders:write`, onClick: createTestOrder }} />
+    <ActionButton action={{ key: 'test-order', label: t('marketplace.channelOrders.createTestOrder'), icon: FlaskConical, scope: `${channel}_orders:write`, onClick: createTestOrder, compact: true }} />
   )
   return <OrdersQueue key={refresh} channel={channel} base={base} onLoaded={onLoaded} actions={testOrder || undefined} />
 }

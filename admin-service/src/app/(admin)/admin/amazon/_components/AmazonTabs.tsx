@@ -79,7 +79,7 @@ export function SuppressedView({ d }: { d: any }) {
             key: 'issues',
             label: t('amazon.cols.issues'),
             render: (r: any) => (
-              <ul className="min-w-[16rem] max-w-md space-y-0.5 whitespace-normal text-xs">
+              <ul className="max-w-md space-y-0.5 whitespace-normal text-xs md:min-w-[16rem]">
                 {(r.issues ?? []).slice(0, 4).map((i: any, n: number) => (
                   <li key={n}>
                     <Badge tone={String(i.severity).toUpperCase() === 'ERROR' ? 'red' : 'amber'}>{codeLabel(t, 'amazon.severity', i.severity)}</Badge> {i.message}

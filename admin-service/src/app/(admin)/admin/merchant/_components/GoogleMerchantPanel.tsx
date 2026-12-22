@@ -276,7 +276,7 @@ export default function GoogleMerchantPanel() {
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1">
+          <div className="flex w-full items-center gap-1 sm:w-auto">
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -284,7 +284,8 @@ export default function GoogleMerchantPanel() {
                 if (e.key === 'Enter') doSearch()
               }}
               placeholder={t('merchant.products.searchPlaceholder')}
-              className={`${fieldInputCls} !w-64 min-w-0 max-w-full`}
+              aria-label={t('merchant.products.searchPlaceholder')}
+              className={`${fieldInputCls} min-w-0 flex-1 sm:!w-64 sm:flex-none`}
             />
             <button onClick={doSearch} className={btn}>
               {tc('actions.search')}

@@ -736,7 +736,7 @@ function NumberEdit({
       </button>
     )
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex flex-wrap items-center gap-1">
       <input
         className={`${inputCls} !w-24`}
         type="number"

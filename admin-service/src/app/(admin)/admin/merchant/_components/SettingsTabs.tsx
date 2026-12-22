@@ -288,7 +288,7 @@ export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }
           ))}
         </div>
         {canEdit && (
-          <div className="flex gap-2 justify-end mt-3">
+          <div className="flex flex-wrap gap-2 justify-end mt-3">
             <button
               type="button"
               className={btnGhost}

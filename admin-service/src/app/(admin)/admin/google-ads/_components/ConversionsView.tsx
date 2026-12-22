@@ -756,7 +756,7 @@ function UploadLogSection({
                 label: t('googleAds.columns.detail'),
                 sortParam: 'detail',
                 render: r => (
-                  <span className={`block min-w-[12rem] max-w-[24rem] whitespace-normal text-xs [overflow-wrap:anywhere] ${r.status === 'failed' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
+                  <span className={`block max-w-[24rem] whitespace-normal md:min-w-[12rem] text-xs [overflow-wrap:anywhere] ${r.status === 'failed' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
                     {r.error ||
                       googleVerdict(r, t, locale) ||
                       (r.status === 'uploaded'

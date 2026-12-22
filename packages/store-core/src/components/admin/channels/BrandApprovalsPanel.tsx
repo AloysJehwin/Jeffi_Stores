@@ -191,7 +191,7 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
       key: 'action',
       label: '',
       render: b => (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canWrite && (
             <AdminSelect
               xs

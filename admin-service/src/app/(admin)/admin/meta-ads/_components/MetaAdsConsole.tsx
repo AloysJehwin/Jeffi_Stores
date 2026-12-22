@@ -601,7 +601,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                       key: 'act',
                       label: '',
                       render: (r: any) => (
-                        <span className="flex items-center justify-end gap-1 text-xs">
+                        <span className="flex flex-wrap items-center justify-end gap-1 text-xs">
                           <IconButton
                             icon={r.status === 'ACTIVE' ? Pause : Play}
                             label={r.status === 'ACTIVE' ? t('metaAds.actions.pause') : t('metaAds.actions.activate')}
@@ -764,7 +764,7 @@ function BudgetEdit({ current, onSubmit }: { current: number; onSubmit: (v: numb
     return <IconButton icon={Wallet} label={t('metaAds.budget.change')} size="sm" onClick={() => { setV(String(current)); setEditing(true) }} />
   }
   return (
-    <span className="inline-flex gap-1 items-center">
+    <span className="inline-flex flex-wrap gap-1 items-center">
       <input
         className={`${inputCls} !w-24`}
         type="number"

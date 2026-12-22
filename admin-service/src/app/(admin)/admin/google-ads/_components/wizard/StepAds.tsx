@@ -113,7 +113,7 @@ function KeywordPicker({
             ))}
           </div>
           {ideas.ideas.length > 0 && (
-            <table className="w-full text-xs">
+            <table className="table-stack w-full text-xs">
               <thead>
                 <tr className="text-foreground-muted text-left">
                   <th className="py-1">{t('googleAds.wizard.ads.columns.idea')}</th>
@@ -130,9 +130,9 @@ function KeywordPicker({
                         + {i.text}
                       </button>
                     </td>
-                    <td className="py-1 text-right tabular-nums">{i.avgMonthlySearches != null ? formatNumber(i.avgMonthlySearches) : '-'}</td>
-                    <td className="py-1">{competition(i.competition)}</td>
-                    <td className="py-1 text-right tabular-nums">
+                    <td data-label={t('googleAds.wizard.ads.columns.searches')} className="py-1 text-right tabular-nums">{i.avgMonthlySearches != null ? formatNumber(i.avgMonthlySearches) : '-'}</td>
+                    <td data-label={t('googleAds.wizard.ads.columns.competition')} className="py-1">{competition(i.competition)}</td>
+                    <td data-label={t('googleAds.wizard.ads.columns.topBid')} className="py-1 text-right tabular-nums">
                       {i.lowBid != null && i.highBid != null ? `₹${i.lowBid.toFixed(0)} - ₹${i.highBid.toFixed(0)}` : '-'}
                     </td>
                   </tr>

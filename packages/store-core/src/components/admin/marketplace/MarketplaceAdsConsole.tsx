@@ -81,7 +81,7 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
   }, [key, tab, range, info.api, t])
 
   const portalLink = (
-    <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" className={`${btnGhost} ${phoneIcon}`}>
+    <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" title={portalName(t, channel)} className={`${btnGhost} ${phoneIcon}`}>
       <ExternalLink className="w-4 h-4" /> {t.rich('marketplace.adsConsole.openPortal', { open: chunks => <span className="hidden sm:inline">{chunks}</span>, portal: portalName(t, channel) })}
     </a>
   )
@@ -96,7 +96,7 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
           channel === 'flipkart_ads' ? (
             <div className="flex flex-wrap items-center gap-2">
               <span data-tour="marketplaceAds.portal" className="inline-flex">{portalLink}</span>
-              <a data-tour="marketplaceAds.create" href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} ${phoneIcon}`}>
+              <a data-tour="marketplaceAds.create" href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" title={t('marketplace.adsConsole.flipkartCreate')} className={`${btnPrimary} ${phoneIcon}`}>
                 <ExternalLink className="w-4 h-4 max-md:hidden" />
                 <Plus aria-hidden className="w-4 h-4 md:hidden" /> {t('marketplace.adsConsole.flipkartCreate')}
               </a>
@@ -370,7 +370,7 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
           title={t('marketplace.adsConsole.importReport')}
           action={
             file && (
-              <button type="button" className={btnGhost} onClick={reset} aria-label={t('marketplace.adsConsole.startOver')}>
+              <button type="button" className={btnGhost} onClick={reset} aria-label={t('marketplace.adsConsole.startOver')} title={t('marketplace.adsConsole.startOver')}>
                 <X className="w-4 h-4" /> <span className="hidden sm:inline">{t('marketplace.adsConsole.startOver')}</span>
               </button>
             )

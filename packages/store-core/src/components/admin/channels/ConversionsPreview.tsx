@@ -160,8 +160,8 @@ function ReadinessView({ r, t }: { r: Readiness; t: T }) {
         <Kpi label={t('channels.conversions.readiness.excluded')} value={formatNumber(r.excluded)} />
       </KpiGrid>
       {r.gaps.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="md:overflow-x-auto">
+          <table className="table-stack w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-foreground-muted">
                 <th className="py-1 pr-3 font-medium">{t('channels.conversions.readiness.col.gap')}</th>
@@ -178,8 +178,8 @@ function ReadinessView({ r, t }: { r: Readiness; t: T }) {
                     </span>
                     <span className="[overflow-wrap:anywhere] text-foreground-secondary">{g.example}</span>
                   </td>
-                  <td className="py-1.5 pr-3 text-xs text-foreground-muted">{placeLabel(t, g.place)}</td>
-                  <td className="py-1.5 text-right tabular-nums">{formatNumber(g.products)}</td>
+                  <td data-label={t('channels.conversions.readiness.col.where')} className="py-1.5 pr-3 text-xs text-foreground-muted">{placeLabel(t, g.place)}</td>
+                  <td data-label={t('channels.conversions.readiness.col.products')} className="py-1.5 text-right tabular-nums">{formatNumber(g.products)}</td>
                 </tr>
               ))}
             </tbody>

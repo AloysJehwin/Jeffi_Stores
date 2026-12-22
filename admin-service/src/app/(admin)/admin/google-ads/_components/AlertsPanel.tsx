@@ -81,8 +81,8 @@ export default function AlertsPanel() {
 
   return (
     <div className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-      <div className="flex items-center justify-between mb-3 gap-3">
-        <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
+        <h2 className="min-w-0 text-sm font-semibold text-foreground uppercase tracking-wide flex items-center gap-2">
           <BellRing className="w-4 h-4" /> {t('googleAds.sections.alerts')} {open.length > 0 && <span className="text-accent-500">({open.length})</span>}
         </h2>
         {canWrite && (
@@ -122,9 +122,10 @@ export default function AlertsPanel() {
                 <button
                   type="button"
                   aria-label={t('googleAds.alerts.dismiss')}
+                  title={t('googleAds.alerts.dismiss')}
                   disabled={busy === `d:${a.id}`}
                   onClick={() => send('POST', { op: 'dismiss', id: a.id }, `d:${a.id}`)}
-                  className="shrink-0 text-foreground-muted hover:text-foreground"
+                  className="relative hit-44 shrink-0 text-foreground-muted hover:text-foreground"
                 >
                   <X className="w-4 h-4" />
                 </button>
