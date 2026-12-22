@@ -1,0 +1,802 @@
+{
+  "title": "एनालिटिक्स",
+  "description": "आपके अपने डैशबोर्ड, एडमिन में ट्रैक होने वाले हर आँकड़े से बने।",
+  "customize": "कस्टमाइज़ करें",
+  "customizeArea": "यह सेक्शन कस्टमाइज़ करें",
+  "customizeDashboard": "डैशबोर्ड कस्टमाइज़ करें",
+  "editorHint": "विजेट का क्रम बदलें, जोड़ें या हटाएँ। जब तक आप पब्लिश नहीं करते, बदलाव सिर्फ़ आपके लिए हैं।",
+  "newWidget": "नया विजेट",
+  "pageItem": "पेज का डिफ़ॉल्ट",
+  "moveUp": "ऊपर ले जाएँ",
+  "moveDown": "नीचे ले जाएँ",
+  "edit": "बदलें",
+  "remove": "हटाएँ",
+  "addWidget": "विजेट जोड़ें",
+  "hiddenDefaults": "पेज के डिफ़ॉल्ट जो आपने हटाए",
+  "emptyArea": "कोई विजेट नहीं। नीचे से एक जोड़ें।",
+  "done": "हो गया",
+  "back": "वापस",
+  "resetDefault": "डिफ़ॉल्ट पर रीसेट करें",
+  "saveForMe": "सेव करें",
+  "publish": "टीम के लिए पब्लिश करें",
+  "publishConfirm": "टीम में जिसने भी यह सेक्शन कस्टमाइज़ नहीं किया है, उसे यह लेआउट दिखेगा।",
+  "unpublish": "टीम डिफ़ॉल्ट हटाएँ",
+  "unpublishConfirm": "टीम फिर से बिल्ट-इन लेआउट पर लौट जाएगी, सिवाय उनके जिन्होंने इसे खुद कस्टमाइज़ किया है।",
+  "vsCompare": "{value} के मुकाबले",
+  "ofTarget": "{target} का {pct}%",
+  "noTarget": "प्रगति ट्रैक करने के लिए टारगेट सेट करें।",
+  "noData": "इन तारीखों के लिए कोई डेटा नहीं।",
+  "previousOf": "{name} (तुलना)",
+  "byDim": "{dim} के हिसाब से {measure}",
+  "pickMetric": "एक मेट्रिक चुनें।",
+  "period": "अवधि",
+  "metric": "मेट्रिक",
+  "searchMetrics": "मेट्रिक खोजें",
+  "noMetrics": "कोई मेट्रिक मेल नहीं खाता।",
+  "now": "अभी",
+  "yes": "हाँ",
+  "no": "नहीं",
+  "choose": "चुनें",
+  "valuesHint": "कॉमा से अलग की गई वैल्यू",
+  "filterField": "फ़ील्ड",
+  "filterOp": "शर्त",
+  "filterValue": "वैल्यू",
+  "removeFilter": "फ़िल्टर हटाएँ",
+  "addFilter": "फ़िल्टर जोड़ें",
+  "ops": {
+    "is": "है",
+    "is_not": "नहीं है",
+    "gt": "इससे ज़्यादा",
+    "gte": "कम से कम",
+    "lt": "इससे कम",
+    "lte": "ज़्यादा से ज़्यादा",
+    "contains": "इसमें शामिल है"
+  },
+  "weekdays": {
+    "1": "सोमवार",
+    "2": "मंगलवार",
+    "3": "बुधवार",
+    "4": "गुरुवार",
+    "5": "शुक्रवार",
+    "6": "शनिवार",
+    "7": "रविवार"
+  },
+  "types": {
+    "tile": "KPI कार्ड",
+    "number": "बड़ा नंबर",
+    "line": "लाइन चार्ट",
+    "area": "एरिया चार्ट",
+    "bar": "बार चार्ट",
+    "hbar": "रैंक वाले बार",
+    "pie": "पाई चार्ट",
+    "donut": "डोनट चार्ट",
+    "funnel": "फ़नल",
+    "table": "टेबल",
+    "progress": "टारगेट की ओर प्रगति"
+  },
+  "grains": {
+    "auto": "अपने आप",
+    "hour": "घंटा",
+    "day": "दिन",
+    "week": "हफ़्ता",
+    "month": "महीना",
+    "quarter": "तिमाही",
+    "year": "साल",
+    "weekday": "हफ़्ते का दिन",
+    "hour_of_day": "दिन का घंटा"
+  },
+  "presets": {
+    "today": "आज",
+    "yesterday": "कल",
+    "7d": "पिछले 7 दिन",
+    "30d": "पिछले 30 दिन",
+    "month": "इस महीने",
+    "last_month": "पिछले महीने",
+    "90d": "पिछले 90 दिन",
+    "quarter": "इस तिमाही",
+    "fy": "इस वित्त वर्ष",
+    "12m": "पिछले 12 महीने"
+  },
+  "range": {
+    "page": "पेज के जैसा",
+    "dashboard": "डैशबोर्ड के जैसा",
+    "custom": "अपनी तारीखें"
+  },
+  "compare": {
+    "default": "डिफ़ॉल्ट",
+    "none": "कोई नहीं",
+    "previous": "पिछली अवधि",
+    "year": "पिछला साल"
+  },
+  "widths": {
+    "1": "चौथाई",
+    "2": "आधा",
+    "3": "तीन-चौथाई",
+    "4": "पूरा"
+  },
+  "heights": {
+    "1": "छोटा",
+    "2": "मध्यम",
+    "3": "लंबा"
+  },
+  "colors": {
+    "emerald": "हरा",
+    "orange": "नारंगी",
+    "blue": "नीला",
+    "violet": "बैंगनी",
+    "amber": "एम्बर",
+    "pink": "गुलाबी",
+    "teal": "टील",
+    "slate": "स्लेटी",
+    "red": "लाल",
+    "indigo": "इंडिगो"
+  },
+  "form": {
+    "width": "चौड़ाई",
+    "height": "ऊँचाई",
+    "builtinNote": "यह पेज का अपना “{name}” है। आप इसका नाम बदल सकते हैं, साइज़ बदल सकते हैं या इसकी जगह अपनी पसंद का मेट्रिक लगा सकते हैं।",
+    "title": "टाइटल",
+    "sub": "वैल्यू के नीचे नोट",
+    "blankKeeps": "पेज का नाम रखने के लिए खाली छोड़ें।",
+    "blankNames": "मेट्रिक का नाम रखने के लिए खाली छोड़ें।",
+    "useOwnMetric": "इसके बजाय अपनी पसंद का मेट्रिक इस्तेमाल करें",
+    "type": "विजेट का प्रकार",
+    "metric": "मेट्रिक",
+    "metrics": "मेट्रिक",
+    "removeMetric": "मेट्रिक हटाएँ",
+    "seriesLabel": "लेजेंड में लेबल",
+    "addMetric": "एक और मेट्रिक जोड़ें",
+    "splitBy": "इसके हिसाब से बाँटें",
+    "groupBy": "इसके हिसाब से ग्रुप करें",
+    "none": "कोई नहीं",
+    "grain": "समय का अंतराल",
+    "totalsOnly": "सिर्फ़ कुल",
+    "dates": "तारीखें",
+    "from": "कब से",
+    "to": "कब तक",
+    "compare": "इससे तुलना करें",
+    "filters": "फ़िल्टर",
+    "target": "टारगेट",
+    "limit": "कितने दिखाएँ",
+    "color": "रंग"
+  },
+  "dashboard": "डैशबोर्ड",
+  "sharedBy": "{name} · {owner} ने शेयर किया",
+  "teamMember": "टीम सदस्य",
+  "rename": "नाम बदलें",
+  "share": "शेयर करें",
+  "duplicate": "कॉपी बनाएँ",
+  "delete": "डिलीट करें",
+  "newDashboard": "नया डैशबोर्ड",
+  "copyName": "{name} (कॉपी)",
+  "deleteTitle": "डैशबोर्ड डिलीट करें",
+  "deleteConfirm": "“{name}” डिलीट करें? जिनके साथ यह शेयर है, उनके पास से भी यह हट जाएगा।",
+  "noDashboards": "अभी कोई डैशबोर्ड नहीं",
+  "noDashboardsHint": "किसी टेम्पलेट या खाली पेज से शुरू करें, फिर वे आँकड़े जोड़ें जिन पर आप नज़र रखते हैं।",
+  "emptyDashboard": "यह डैशबोर्ड खाली है। विजेट जोड़ने के लिए “डैशबोर्ड कस्टमाइज़ करें” इस्तेमाल करें।",
+  "emptyShared": "इस डैशबोर्ड में अभी कोई विजेट नहीं है।",
+  "filtersHint": "फ़िल्टर हर उस विजेट पर लागू होते हैं जिसके डेटा में वह फ़ील्ड है।",
+  "clearFilters": "साफ़ करें",
+  "apply": "लागू करें",
+  "create": "बनाएँ",
+  "name": "नाम",
+  "startFrom": "यहाँ से शुरू करें",
+  "save": "सेव करें",
+  "dashDescription": "विवरण",
+  "shareTitle": "“{name}” शेयर करें",
+  "teamAccess": "पूरी टीम",
+  "teamAccessHint": "डैशबोर्ड का एक्सेस रखने वाले सभी लोग। नीचे दिए गए लोगों को ज़्यादा एक्सेस मिल सकता है।",
+  "people": "लोग",
+  "addPerson": "टीम सदस्य जोड़ें",
+  "accessFor": "{name} के लिए एक्सेस",
+  "access": {
+    "none": "कोई एक्सेस नहीं",
+    "view": "देख सकते हैं",
+    "edit": "संपादित कर सकते हैं"
+  },
+  "api": {
+    "badRequest": "यह अनुरोध मान्य नहीं है।",
+    "forbidden": "इनमें से एक मेट्रिक का एक्सेस आपके पास नहीं है।",
+    "tooSlow": "इसमें बहुत ज़्यादा समय लगा। छोटी तारीख सीमा या कम मेट्रिक आज़माएँ।",
+    "queryFailed": "यह विजेट लोड नहीं हो सका।",
+    "loadFailed": "लोड नहीं हो सका। फिर से कोशिश करें।",
+    "saveFailed": "सेव नहीं हो सका। फिर से कोशिश करें।",
+    "noPublish": "सिर्फ़ ओनर ही टीम के लिए लेआउट पब्लिश कर सकते हैं।",
+    "nameLength": "ज़्यादा से ज़्यादा 80 अक्षरों का नाम दें।",
+    "limit": "आप ज़्यादा से ज़्यादा {count} डैशबोर्ड रख सकते हैं।",
+    "notFound": "डैशबोर्ड नहीं मिला।",
+    "noShare": "आप डैशबोर्ड शेयर नहीं कर सकते।"
+  },
+  "m": {
+    "orders": {
+      "placed": "आए ऑर्डर",
+      "live": "खुले ऑर्डर",
+      "value": "ऑर्डर राशि",
+      "paid_value": "पेड ऑर्डर राशि",
+      "aov": "औसत ऑर्डर राशि",
+      "subtotal": "उप-योग",
+      "discounts": "छूट",
+      "shipping_fees": "लिया गया शिपिंग शुल्क",
+      "tax": "ऑर्डर पर टैक्स",
+      "cancelled": "रद्द ऑर्डर",
+      "cancel_rate": "रद्द होने की दर",
+      "cancelled_value": "रद्द ऑर्डर की राशि",
+      "cod": "COD ऑर्डर",
+      "prepaid": "प्रीपेड ऑर्डर",
+      "cod_share": "COD का हिस्सा",
+      "cod_value": "COD राशि",
+      "cod_remitted": "जमा हुआ COD",
+      "cod_outstanding": "बकाया COD",
+      "shipped": "शिप हुए ऑर्डर",
+      "dispatch_hours": "डिस्पैच में लगे घंटे",
+      "rto": "RTO ऑर्डर",
+      "rto_rate": "RTO दर",
+      "delivered": "डिलीवर हुए ऑर्डर",
+      "transit_days": "ट्रांज़िट में दिन",
+      "order_to_door_days": "ऑर्डर से डिलीवरी तक दिन",
+      "on_time_rate": "समय पर डिलीवरी की दर",
+      "to_confirm": "कन्फ़र्म करने बाकी ऑर्डर",
+      "to_ship": "शिप करने बाकी ऑर्डर",
+      "in_transit": "ट्रांज़िट में ऑर्डर",
+      "courier_cost": "कूरियर लागत",
+      "buyers": "खरीदार",
+      "new_buyers": "नए खरीदार",
+      "returning_buyers": "दोबारा आने वाले खरीदार",
+      "repeat_rate": "दोबारा खरीदने वालों की दर",
+      "orders_per_buyer": "प्रति खरीदार ऑर्डर",
+      "invoices": "बनाए गए इनवॉइस",
+      "invoiced_value": "इनवॉइस राशि",
+      "taxable": "टैक्स योग्य राशि",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "gst_total": "कुल GST"
+    },
+    "lines": {
+      "units": "बिकी यूनिट",
+      "revenue": "प्रोडक्ट से कमाई",
+      "orders": "प्रोडक्ट वाले ऑर्डर",
+      "avg_price": "औसत बिक्री कीमत",
+      "line_discounts": "लाइन छूट",
+      "line_tax": "लाइन टैक्स",
+      "cost": "माल की लागत",
+      "gross_profit": "ग्रॉस प्रॉफिट",
+      "margin": "ग्रॉस मार्जिन"
+    },
+    "marketplace": {
+      "orders": "मार्केटप्लेस ऑर्डर",
+      "value": "मार्केटप्लेस ऑर्डर राशि",
+      "cancelled": "मार्केटप्लेस पर रद्द",
+      "returned": "मार्केटप्लेस रिटर्न",
+      "to_dispatch": "डिस्पैच करने बाकी मार्केटप्लेस ऑर्डर",
+      "late_dispatch": "देर से हुए मार्केटप्लेस डिस्पैच"
+    },
+    "products": {
+      "total": "प्रोडक्ट",
+      "active": "सक्रिय प्रोडक्ट",
+      "added": "जोड़े गए प्रोडक्ट",
+      "out_of_stock": "स्टॉक खत्म",
+      "low_stock": "कम स्टॉक",
+      "stock_units": "स्टॉक में यूनिट",
+      "stock_value_cost": "लागत पर स्टॉक मूल्य",
+      "stock_value_price": "कीमत पर स्टॉक मूल्य",
+      "avg_price": "औसत लिस्ट कीमत",
+      "sales_count": "बिके प्रोडक्ट"
+    },
+    "views": {
+      "views": "प्रोडक्ट व्यू",
+      "viewers": "प्रोडक्ट देखने वाले",
+      "products_viewed": "देखे गए प्रोडक्ट"
+    },
+    "carts": {
+      "adds": "कार्ट में जोड़े गए",
+      "open_carts": "खुले कार्ट",
+      "open_value": "खुले कार्ट की राशि"
+    },
+    "wishlist": {
+      "adds": "विशलिस्ट में जोड़े गए",
+      "saved": "बाद के लिए सेव किए गए"
+    },
+    "moves": {
+      "stock_in": "स्टॉक आया",
+      "stock_out": "स्टॉक गया",
+      "net": "स्टॉक में कुल बदलाव",
+      "count": "स्टॉक मूवमेंट"
+    },
+    "purchases": {
+      "count": "परचेज़ ऑर्डर",
+      "value": "खरीद राशि",
+      "tax": "खरीद पर टैक्स",
+      "avg_value": "औसत खरीद",
+      "due": "बकाया परचेज़ ऑर्डर"
+    },
+    "receipts": {
+      "count": "माल प्राप्ति"
+    },
+    "suppliers": {
+      "active": "सक्रिय सप्लायर",
+      "added": "जोड़े गए सप्लायर"
+    },
+    "returns": {
+      "requests": "रिटर्न अनुरोध",
+      "resolved": "निपटाए गए रिटर्न",
+      "approved": "मंज़ूर रिटर्न",
+      "resolution_days": "रिटर्न निपटाने में दिन",
+      "open": "खुले रिटर्न"
+    },
+    "replacements": {
+      "requests": "रिप्लेसमेंट अनुरोध",
+      "resolved": "निपटाए गए रिप्लेसमेंट",
+      "approved": "मंज़ूर रिप्लेसमेंट",
+      "resolution_days": "रिप्लेसमेंट निपटाने में दिन",
+      "open": "खुले रिप्लेसमेंट"
+    },
+    "payments": {
+      "count": "पेमेंट",
+      "collected": "मिले पेमेंट",
+      "failed": "फ़ेल पेमेंट",
+      "success_rate": "पेमेंट सफलता दर",
+      "fees": "गेटवे शुल्क",
+      "fee_tax": "गेटवे शुल्क पर टैक्स"
+    },
+    "refunds": {
+      "count": "रिफ़ंड",
+      "amount": "रिफ़ंड राशि",
+      "pending": "लंबित रिफ़ंड",
+      "failed": "फ़ेल रिफ़ंड"
+    },
+    "disputes": {
+      "count": "विवाद",
+      "amount": "विवादित राशि",
+      "deducted": "विवादों के लिए कटौती",
+      "open": "खुले विवाद"
+    },
+    "settlements": {
+      "count": "सेटलमेंट",
+      "amount": "सेटल हुई राशि",
+      "fees": "सेटलमेंट शुल्क",
+      "tax": "सेटलमेंट शुल्क पर टैक्स"
+    },
+    "channel_payouts": {
+      "gross": "मार्केटप्लेस ग्रॉस बिक्री",
+      "commission": "मार्केटप्लेस कमीशन",
+      "fees": "मार्केटप्लेस शुल्क",
+      "refunds": "मार्केटप्लेस रिफ़ंड",
+      "net": "मार्केटप्लेस नेट पेआउट"
+    },
+    "expenses": {
+      "count": "खर्च",
+      "amount": "खर्च राशि",
+      "tax": "खर्च पर टैक्स",
+      "due": "बकाया खर्च"
+    },
+    "cash_sales": {
+      "count": "नकद बिक्री",
+      "value": "नकद बिक्री राशि",
+      "tax": "नकद बिक्री पर टैक्स",
+      "avg_value": "औसत नकद बिक्री"
+    },
+    "ai": {
+      "calls": "AI कॉल",
+      "spend": "AI खर्च",
+      "latency": "AI जवाब का समय (ms)"
+    },
+    "customers": {
+      "new": "नए ग्राहक",
+      "total": "ग्राहक",
+      "signed_in": "साइन इन करने वाले ग्राहक",
+      "reachable": "संपर्क योग्य ग्राहक",
+      "health": "ग्राहक हेल्थ स्कोर",
+      "at_risk": "जोखिम वाले ग्राहक"
+    },
+    "traffic": {
+      "pageviews": "पेज व्यू",
+      "sessions": "सेशन",
+      "visitors": "विज़िटर",
+      "pages_per_session": "प्रति सेशन पेज",
+      "product_sessions": "प्रोडक्ट देखने वाले सेशन",
+      "cart_sessions": "कार्ट में जोड़ने वाले सेशन",
+      "checkout_sessions": "चेकआउट तक पहुँचे सेशन",
+      "order_sessions": "ऑर्डर करने वाले सेशन",
+      "conversion": "कन्वर्ज़न रेट"
+    },
+    "search": {
+      "searches": "सर्च",
+      "searchers": "सर्च करने वाले लोग",
+      "no_results": "बिना नतीजे वाली सर्च",
+      "no_result_rate": "बिना नतीजे की दर"
+    },
+    "coupons": {
+      "redemptions": "कूपन इस्तेमाल",
+      "discount": "कूपन छूट",
+      "users": "कूपन इस्तेमाल करने वाले",
+      "avg_discount": "औसत कूपन छूट"
+    },
+    "emails": {
+      "sent": "भेजे गए ईमेल",
+      "failed": "फ़ेल ईमेल",
+      "recipients": "ईमेल पाने वाले"
+    },
+    "texts": {
+      "sent": "भेजे गए SMS और WhatsApp",
+      "failed": "फ़ेल SMS और WhatsApp",
+      "cost": "मैसेजिंग लागत"
+    },
+    "loyalty": {
+      "earned": "कमाए गए पॉइंट",
+      "redeemed": "रिडीम किए गए पॉइंट",
+      "members": "लॉयल्टी सदस्य"
+    },
+    "referrals": {
+      "invites": "रेफ़रल इनवाइट",
+      "converted": "सफल रेफ़रल"
+    },
+    "reviews": {
+      "count": "रिव्यू",
+      "rating": "औसत रेटिंग",
+      "five_star_share": "फ़ाइव-स्टार का हिस्सा",
+      "low_rated": "कम रेटिंग वाले रिव्यू",
+      "awaiting": "मंज़ूरी के इंतज़ार में रिव्यू"
+    },
+    "subscriptions": {
+      "new": "नए सब्सक्रिप्शन",
+      "active": "सक्रिय सब्सक्रिप्शन",
+      "cancelled": "रद्द सब्सक्रिप्शन",
+      "active_value": "सक्रिय सब्सक्रिप्शन राशि"
+    },
+    "support": {
+      "chats": "सहायता चैट",
+      "closed": "बंद चैट",
+      "handoffs": "किसी व्यक्ति को सौंपी गई चैट",
+      "handoff_rate": "हैंडऑफ़ दर",
+      "resolution_hours": "चैट निपटाने में घंटे",
+      "open": "खुली चैट"
+    },
+    "tasks": {
+      "created": "बनाए गए टास्क",
+      "completed": "पूरे हुए टास्क",
+      "open": "खुले टास्क",
+      "overdue": "समय निकल चुके टास्क",
+      "cycle_days": "टास्क पूरा करने में दिन",
+      "hours_logged": "दर्ज घंटे"
+    },
+    "quotations": {
+      "count": "कोटेशन",
+      "value": "कोट की गई राशि",
+      "avg_value": "औसत कोटेशन",
+      "converted": "जीते गए कोटेशन",
+      "win_rate": "कोटेशन जीत दर",
+      "converted_value": "जीते गए कोटेशन की राशि"
+    },
+    "rfqs": {
+      "count": "बिज़नेस RFQ",
+      "quoted": "कोट किए गए RFQ",
+      "review_hours": "RFQ रिव्यू में घंटे",
+      "waiting": "इंतज़ार में RFQ"
+    },
+    "google_ads": {
+      "impressions": "Google Ads इंप्रेशन",
+      "clicks": "Google Ads क्लिक",
+      "spend": "Google Ads खर्च",
+      "conversions": "Google Ads कन्वर्ज़न",
+      "conversion_value": "Google Ads कन्वर्ज़न वैल्यू",
+      "ctr": "Google Ads क्लिक-थ्रू रेट",
+      "cpc": "Google Ads प्रति क्लिक लागत",
+      "roas": "Google Ads ROAS"
+    },
+    "meta_ads": {
+      "impressions": "Meta Ads इंप्रेशन",
+      "clicks": "Meta Ads क्लिक",
+      "spend": "Meta Ads खर्च",
+      "conversions": "Meta Ads कन्वर्ज़न",
+      "conversion_value": "Meta Ads कन्वर्ज़न वैल्यू",
+      "ctr": "Meta Ads क्लिक-थ्रू रेट",
+      "cpc": "Meta Ads प्रति क्लिक लागत",
+      "roas": "Meta Ads ROAS",
+      "reach": "Meta Ads पहुँच",
+      "link_clicks": "Meta Ads लिंक क्लिक"
+    },
+    "amazon_ads": {
+      "impressions": "Amazon Ads इंप्रेशन",
+      "clicks": "Amazon Ads क्लिक",
+      "spend": "Amazon Ads खर्च",
+      "conversions": "Amazon Ads कन्वर्ज़न",
+      "conversion_value": "Amazon Ads कन्वर्ज़न वैल्यू",
+      "ctr": "Amazon Ads क्लिक-थ्रू रेट",
+      "cpc": "Amazon Ads प्रति क्लिक लागत",
+      "roas": "Amazon Ads ROAS",
+      "acos": "Amazon Ads ACoS",
+      "units": "Amazon Ads से बिकी यूनिट"
+    },
+    "myntra_ads": {
+      "impressions": "Myntra Ads इंप्रेशन",
+      "clicks": "Myntra Ads क्लिक",
+      "spend": "Myntra Ads खर्च",
+      "conversions": "Myntra Ads कन्वर्ज़न",
+      "conversion_value": "Myntra Ads कन्वर्ज़न वैल्यू",
+      "ctr": "Myntra Ads क्लिक-थ्रू रेट",
+      "cpc": "Myntra Ads प्रति क्लिक लागत",
+      "roas": "Myntra Ads ROAS",
+      "acos": "Myntra Ads ACoS"
+    },
+    "ajio_ads": {
+      "impressions": "AJIO Ads इंप्रेशन",
+      "clicks": "AJIO Ads क्लिक",
+      "spend": "AJIO Ads खर्च",
+      "conversions": "AJIO Ads कन्वर्ज़न",
+      "conversion_value": "AJIO Ads कन्वर्ज़न वैल्यू",
+      "ctr": "AJIO Ads क्लिक-थ्रू रेट",
+      "cpc": "AJIO Ads प्रति क्लिक लागत",
+      "roas": "AJIO Ads ROAS",
+      "acos": "AJIO Ads ACoS"
+    },
+    "flipkart_ads": {
+      "impressions": "Flipkart Ads इंप्रेशन",
+      "clicks": "Flipkart Ads क्लिक",
+      "spend": "Flipkart Ads खर्च",
+      "conversions": "Flipkart Ads कन्वर्ज़न",
+      "conversion_value": "Flipkart Ads कन्वर्ज़न वैल्यू",
+      "ctr": "Flipkart Ads क्लिक-थ्रू रेट",
+      "cpc": "Flipkart Ads प्रति क्लिक लागत",
+      "roas": "Flipkart Ads ROAS",
+      "acos": "Flipkart Ads ACoS"
+    }
+  },
+  "groups": {
+    "orders": "ऑर्डर",
+    "revenue": "कमाई",
+    "buyers": "खरीदार",
+    "fulfilment": "फ़ुलफ़िलमेंट",
+    "cod": "कैश ऑन डिलीवरी",
+    "profit": "मुनाफ़ा",
+    "products": "प्रोडक्ट",
+    "stock": "स्टॉक",
+    "purchasing": "खरीद",
+    "returns": "रिटर्न",
+    "payments": "पेमेंट",
+    "refunds": "रिफ़ंड",
+    "settlements": "सेटलमेंट",
+    "expenses": "खर्च",
+    "invoices": "इनवॉइस",
+    "gst": "GST",
+    "marketplaces": "मार्केटप्लेस",
+    "customers": "ग्राहक",
+    "traffic": "ट्रैफ़िक",
+    "funnel": "फ़नल",
+    "coupons": "कूपन",
+    "programs": "लॉयल्टी और रेफ़रल",
+    "messages": "मैसेज",
+    "reviews": "रिव्यू",
+    "subscriptions": "सब्सक्रिप्शन",
+    "ads": "विज्ञापन",
+    "support": "सहायता",
+    "tasks": "टास्क",
+    "quotes": "कोटेशन और RFQ",
+    "ai": "AI"
+  },
+  "dims": {
+    "account": "अकाउंट",
+    "active": "सक्रिय",
+    "adClick": "विज्ञापन से आए",
+    "adGroup": "ऐड ग्रुप",
+    "adSet": "ऐड सेट",
+    "approved": "मंज़ूर",
+    "assignee": "जिसे सौंपा गया",
+    "automatic": "अपने आप",
+    "bank": "बैंक",
+    "brand": "ब्रांड",
+    "buyerType": "खरीदार का प्रकार",
+    "callStatus": "कॉल स्टेटस",
+    "campaign": "कैंपेन",
+    "capability": "क्षमता",
+    "cardNetwork": "कार्ड नेटवर्क",
+    "category": "कैटेगरी",
+    "channel": "चैनल",
+    "chatStatus": "चैट स्टेटस",
+    "churnRisk": "छोड़कर जाने का जोखिम",
+    "city": "शहर",
+    "cohort": "पहले ऑर्डर का महीना",
+    "condition": "स्थिति",
+    "converted": "कन्वर्ट हुआ",
+    "coupon": "कूपन",
+    "courier": "कूरियर",
+    "customer": "ग्राहक",
+    "customerResponse": "ग्राहक का जवाब",
+    "customerType": "ग्राहक का प्रकार",
+    "dataSource": "डेटा स्रोत",
+    "deliverySpeed": "डिलीवरी की स्पीड",
+    "deliveryStatus": "डिलीवरी स्टेटस",
+    "device": "डिवाइस",
+    "digital": "डिजिटल",
+    "direction": "दिशा",
+    "discountType": "छूट का प्रकार",
+    "disputeStatus": "विवाद स्टेटस",
+    "expenseStatus": "खर्च स्टेटस",
+    "feature": "फ़ीचर",
+    "gateway": "गेटवे",
+    "gstRate": "GST दर",
+    "hadResults": "नतीजे मिले",
+    "handedOff": "किसी व्यक्ति को सौंपा गया",
+    "handler": "किसने संभाला",
+    "hasVariants": "वैरिएंट हैं",
+    "interstate": "अंतरराज्यीय",
+    "interval": "बिलिंग अंतराल",
+    "language": "भाषा",
+    "marketplaceStatus": "मार्केटप्लेस स्टेटस",
+    "messageChannel": "मैसेज चैनल",
+    "messageKind": "मैसेज का प्रकार",
+    "movementType": "मूवमेंट का प्रकार",
+    "network": "नेटवर्क",
+    "optedOut": "ऑप्ट आउट किया",
+    "orderStatus": "ऑर्डर स्टेटस",
+    "pageType": "पेज का प्रकार",
+    "path": "पेज",
+    "paymentMethod": "पेमेंट का तरीका",
+    "paymentMode": "पेमेंट मोड",
+    "paymentResult": "पेमेंट का नतीजा",
+    "paymentStatus": "पेमेंट स्टेटस",
+    "phase": "चरण",
+    "phoneVerified": "फ़ोन वेरिफ़ाइड",
+    "poStatus": "परचेज़ ऑर्डर स्टेटस",
+    "priority": "प्राथमिकता",
+    "product": "प्रोडक्ट",
+    "purpose": "उद्देश्य",
+    "quoteStatus": "कोटेशन स्टेटस",
+    "rating": "रेटिंग",
+    "reason": "कारण",
+    "reference": "रेफ़रेंस",
+    "referralStatus": "रेफ़रल स्टेटस",
+    "referrer": "रेफ़रर",
+    "refundStatus": "रिफ़ंड स्टेटस",
+    "returnStatus": "रिटर्न स्टेटस",
+    "rfqStatus": "RFQ स्टेटस",
+    "savedForLater": "बाद के लिए सेव",
+    "searchTerm": "सर्च शब्द",
+    "settlementStatus": "सेटलमेंट स्टेटस",
+    "shipmentStatus": "शिपमेंट स्टेटस",
+    "signInMethod": "साइन-इन का तरीका",
+    "signedIn": "साइन इन किया",
+    "source": "स्रोत",
+    "speed": "स्पीड",
+    "state": "राज्य",
+    "stockStatus": "स्टॉक स्टेटस",
+    "subscriptionStatus": "सब्सक्रिप्शन स्टेटस",
+    "supplier": "सप्लायर",
+    "taskStatus": "टास्क स्टेटस",
+    "taskType": "टास्क का प्रकार",
+    "template": "टेम्पलेट",
+    "utmCampaign": "UTM कैंपेन",
+    "utmMedium": "UTM मीडियम",
+    "utmSource": "UTM सोर्स",
+    "valueBand": "ऑर्डर राशि की रेंज",
+    "variant": "वैरिएंट",
+    "verifiedPurchase": "वेरिफ़ाइड खरीद",
+    "wallet": "वॉलेट",
+    "warehouse": "वेयरहाउस",
+    "withDiscount": "छूट के साथ",
+    "withGstin": "GSTIN के साथ"
+  },
+  "values": {
+    "orderStatus": {
+      "cancel_rejected": "रद्द करने का अनुरोध नामंज़ूर",
+      "cancel_requested": "रद्द करने का अनुरोध",
+      "cancelled": "रद्द",
+      "confirmed": "कन्फ़र्म",
+      "delivered": "डिलीवर हुआ",
+      "granted": "मंज़ूर",
+      "out_for_delivery": "डिलीवरी के लिए निकला",
+      "pending": "लंबित",
+      "processing": "प्रोसेस हो रहा",
+      "return_approved": "रिटर्न मंज़ूर",
+      "return_received": "रिटर्न मिला",
+      "return_rejected": "रिटर्न नामंज़ूर",
+      "return_requested": "रिटर्न का अनुरोध",
+      "returned": "रिटर्न हुआ",
+      "shipped": "शिप हुआ"
+    },
+    "paymentStatus": {
+      "cod_collected": "COD राशि मिली",
+      "cod_pending": "COD बाकी",
+      "failed": "फ़ेल",
+      "paid": "पेड",
+      "pending": "लंबित",
+      "refunded": "रिफ़ंड हुआ",
+      "unpaid": "बकाया"
+    },
+    "source": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "business": "बिज़नेस",
+      "cash_sale": "नकद बिक्री",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra",
+      "offline": "ऑफ़लाइन",
+      "online": "ऑनलाइन स्टोर"
+    },
+    "deliverySpeed": {
+      "next_day": "अगले दिन",
+      "same_day": "उसी दिन",
+      "standard": "स्टैंडर्ड"
+    },
+    "buyerType": {
+      "new": "नए",
+      "returning": "दोबारा आने वाले"
+    },
+    "valueBand": {
+      "a": "₹500 से कम",
+      "b": "₹500 से ₹999",
+      "c": "₹1,000 से ₹2,499",
+      "d": "₹2,500 से ₹4,999",
+      "e": "₹5,000 से ₹9,999",
+      "f": "₹10,000 और उससे ज़्यादा"
+    },
+    "channel": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra"
+    },
+    "marketplaceStatus": {
+      "accepted": "स्वीकार हुआ",
+      "cancelled": "रद्द",
+      "created": "बना",
+      "delivered": "डिलीवर हुआ",
+      "packed": "पैक हुआ",
+      "ready_to_dispatch": "डिस्पैच के लिए तैयार",
+      "rejected": "अस्वीकृत",
+      "returned": "रिटर्न हुआ",
+      "shipped": "शिप हुआ"
+    },
+    "refundStatus": {
+      "failed": "फ़ेल",
+      "pending": "लंबित",
+      "processed": "प्रोसेस हुआ"
+    },
+    "device": {
+      "desktop": "डेस्कटॉप",
+      "mobile": "मोबाइल",
+      "tablet": "टैबलेट"
+    },
+    "rating": {
+      "1": "1 स्टार",
+      "2": "2 स्टार",
+      "3": "3 स्टार",
+      "4": "4 स्टार",
+      "5": "5 स्टार"
+    }
+  },
+  "templates": {
+    "blank": {
+      "name": "खाली डैशबोर्ड",
+      "description": "खाली से शुरू करें और अपने विजेट जोड़ें।"
+    },
+    "sales": {
+      "name": "बिक्री",
+      "description": "ऑर्डर, कमाई, औसत ऑर्डर राशि और सबसे ज़्यादा बिकने वाले प्रोडक्ट।"
+    },
+    "fulfilment": {
+      "name": "फ़ुलफ़िलमेंट",
+      "description": "शिप करने बाकी ऑर्डर, डिस्पैच का समय, डिलीवरी और RTO।"
+    },
+    "customers": {
+      "name": "ग्राहक",
+      "description": "नए और दोबारा आने वाले खरीदार, रिपीट दर और ग्राहक हेल्थ।"
+    },
+    "traffic": {
+      "name": "ट्रैफ़िक",
+      "description": "विज़िटर, सेशन, शॉपिंग फ़नल और लोग कहाँ से आते हैं।"
+    },
+    "marketing": {
+      "name": "मार्केटिंग",
+      "description": "विज्ञापन खर्च और उससे हुई कमाई, कूपन और मैसेज।"
+    },
+    "finance": {
+      "name": "फ़ाइनेंस",
+      "description": "पेमेंट, रिफ़ंड, सेटलमेंट, खर्च और GST।"
+    },
+    "inventory": {
+      "name": "इन्वेंटरी",
+      "description": "स्टॉक लेवल, स्टॉक मूल्य और स्टॉक मूवमेंट।"
+    }
+  }
+}
