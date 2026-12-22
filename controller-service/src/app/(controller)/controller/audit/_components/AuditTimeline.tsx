@@ -270,7 +270,7 @@ function EventDetail({ row, detail, fmt, onRetry }: { row: AuditRow; detail: Det
     return (
       <div role="alert" className="flex items-center gap-3 text-sm text-red-600 dark:text-red-400">
         <span className="min-w-0 break-words">{detail.error}</span>
-        <button type="button" onClick={onRetry} className="control-xs border border-red-500/40 hover:bg-red-500/10">
+        <button type="button" onClick={onRetry} className="control-xs max-md:h-11 max-md:px-3 border border-red-500/40 hover:bg-red-500/10">
           {t('audit.retry')}
         </button>
       </div>

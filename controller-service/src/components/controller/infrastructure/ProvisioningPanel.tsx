@@ -72,7 +72,7 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
   return (
     <li className="min-w-0">
       <div className="flex flex-wrap items-start gap-3 px-4 py-3">
-        <button type="button" onClick={onToggle} aria-expanded={open} aria-label={t(open ? 'infrastructure.jobs.hideSteps' : 'infrastructure.jobs.showSteps', { slug: job.slug })} className="mt-0.5 rounded p-0.5 text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-label={t(open ? 'infrastructure.jobs.hideSteps' : 'infrastructure.jobs.showSteps', { slug: job.slug })} className="relative max-md:hit-44 mt-0.5 rounded p-0.5 text-foreground-muted hover:bg-surface-secondary">
           <ChevronRight className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`} />
         </button>
         <div className="min-w-0 flex-1">
