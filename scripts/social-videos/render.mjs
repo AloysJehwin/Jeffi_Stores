@@ -81,12 +81,12 @@ async function renderJob(browser, base, video, fmt, args) {
     }
     let wavPath = null, loudness = null
     if (args.audio === 'synth') {
-      wavPath = path.join(dir, `.audio-${fmt}.wav`)
+      wavPath = path.join(dir, `.audio-${fmt}-${process.pid}.wav`)
       const a = synth({ seed: video.id, duration: info.duration, cues: info.cues })
       fs.writeFileSync(wavPath, a.wav)
       loudness = { lufs: a.lufs, truePeak: a.truePeak }
     }
-    const part = mp4.replace(/\.mp4$/, '.part.mp4')
+    const part = mp4.replace(/\.mp4$/, `.part-${process.pid}.mp4`)
     const enc = encoder({ out: part, fps: args.fps, audio: wavPath, png: !!args.png })
     const frames = Math.round(info.duration * args.fps)
     try {

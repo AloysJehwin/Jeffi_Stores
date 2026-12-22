@@ -4,7 +4,7 @@
 // Usage: node check-content.mjs [--ids a,b] [--quiet]
 import fs from 'node:fs'
 import path from 'node:path'
-import { FACTS } from './content/facts.mjs'
+import { FACTS, TOOL_PATHS } from './content/facts.mjs'
 import { loadLibrary, TEMPLATES, THEMES, FORMATS, SERIES_INFO, byIds } from './content/library.mjs'
 import { captions, plain, beatLine } from './content/captions.mjs'
 import { REPO, readJson, pick } from './content/i18n.mjs'
@@ -51,6 +51,7 @@ for (const v of videos) {
   if (v.theme && !THEMES.includes(v.theme)) err(at, `unknown theme ${v.theme}`)
   for (const f of v.formats) if (!FORMATS[f]) err(at, `unknown format ${f}`)
   if (!v.formats.includes('9x16')) err(at, 'every video has the 9x16 master')
+  if (v.path && !['/tools', ...Object.values(TOOL_PATHS)].includes(v.path)) err(at, `path ${v.path} is not a free tool page`)
   if (!(v.duration >= 15 && v.duration <= 20)) err(at, 'duration must be 15 to 20 seconds')
   if (!v.title || plain(v.title).length > 80) err(at, 'title is required, at most 80 characters')
 

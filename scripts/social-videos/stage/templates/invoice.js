@@ -1,4 +1,4 @@
-// A GST invoice building line by line: lines, the CGST/SGST split, IGST across states, share.
+// A GST document building line by line (invoice, quote, receipt or packing slip): lines, the CGST/SGST split, IGST across states, share.
 import { el, esc, icon, inr, slots, hook, captions, countUp, offset } from '../kit.js'
 import { fit, camera, qr, tap, press } from '../ui.js'
 
@@ -37,6 +37,14 @@ const css = `
 
 const money = v => inr(v, 2)
 
+// How each document names itself. Only the invoice PDF carries a pay QR; quotations, receipts and slips have none.
+const KINDS = {
+  invoice: { label: 'Invoice', no: 'INV', send: 'Email invoice', qr: true },
+  Quotation: { label: 'Quote', no: 'QT', send: 'Email quote' },
+  Receipt: { label: 'Receipt', no: 'CS', send: 'Email receipt' },
+  'Packing slip': { label: 'Packing slip', no: 'PS', to: 'For', send: 'Email slip' },
+}
+
 export default {
   css,
   build(ctx, L) {
@@ -54,8 +62,9 @@ export default {
     const top = el('div', 'iv-top', doc)
     el('div', '', top, `<div class="iv-seller">${esc(data.seller)}</div><div class="iv-sub"><i></i><i style="width:160px"></i></div>`)
     el('span', 'pill brand', top, esc(data.doc || 'Tax invoice'))
-    const invNo = `INV-${String(400 + Math.floor(ctx.rand() * 500)).padStart(4, '0')}`
-    el('div', 'iv-meta', doc, `<div><small>Invoice</small><b>${invNo}</b></div><div><small>Bill to</small><b>${esc(data.buyer)}</b></div>`)
+    const kind = KINDS[data.doc] || KINDS.invoice
+    const docNo = `${kind.no}-${String(400 + Math.floor(ctx.rand() * 500)).padStart(4, '0')}`
+    el('div', 'iv-meta', doc, `<div><small>${kind.label}</small><b>${docNo}</b></div><div><small>${kind.to || 'Bill to'}</small><b>${esc(data.buyer)}</b></div>`)
     const hd = el('div', 'iv-row hd', doc, '<span>Item</span><span>HSN</span><span>Qty</span><span class="r">Amount</span>')
     const items = data.items || []
     const rows = items.map(it => {
@@ -85,8 +94,9 @@ export default {
     const foot = el('div', 'iv-foot', doc)
     const acts = el('div', 'iv-acts', foot)
     const pdf = el('div', 'btn', acts, `${icon('download')}<span>Download PDF</span>`)
-    const mail = el('div', 'btn ghost', acts, `${icon('mail')}<span>Email invoice</span>`)
-    const qrBox = el('div', 'iv-qr', foot, `<div class="qrbox">${qr(ctx.rand)}</div>Scan to pay with UPI`)
+    const mail = el('div', 'btn ghost', acts, `${icon('mail')}<span>${kind.send}</span>`)
+    const qrBox = kind.qr ? el('div', 'iv-qr', foot, `<div class="qrbox">${qr(ctx.rand)}</div>Scan to pay with UPI`) : null
+    const shareIn = [pdf, mail, qrBox].filter(Boolean)
 
     let tog = null
     if (data.interstate) {
@@ -101,7 +111,7 @@ export default {
     tl.set([subRow.s, cg.s, sg.s, total, ...(disc ? [disc.s] : [])], { opacity: 0 }, 0)
     tl.set(ig.s, { height: 0, opacity: 0 }, 0)
     tl.set([cg.hl, sg.hl, ig.hl, subRow.hl], { scaleX: 0 }, 0)
-    tl.set([pdf, mail, qrBox], { opacity: 0, y: 24 }, 0)
+    tl.set(shareIn, { opacity: 0, y: 24 }, 0)
     if (tog) tl.set(tog, { opacity: 0 }, 0)
     rows.forEach(r => { r.amt.textContent = money(0) })
     cam.set(300)
@@ -152,7 +162,7 @@ export default {
       }
       if (p === 'share') {
         cam.to(H - 140, at - 0.2)
-        tl.to([pdf, mail, qrBox], { opacity: 1, y: 0, duration: 0.6, stagger: 0.12, ease: 'expo.out' }, at + 0.2)
+        tl.to(shareIn, { opacity: 1, y: 0, duration: 0.6, stagger: 0.12, ease: 'expo.out' }, at + 0.2)
         const b = offset(pdf, doc)
         tap(ctx, doc, b.cx, b.cy, at + dur * 0.55)
         press(ctx, pdf, at + dur * 0.55)

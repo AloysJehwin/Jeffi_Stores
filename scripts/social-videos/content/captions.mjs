@@ -14,7 +14,7 @@ export function beatLine(b) {
 }
 
 export function link(v, platform) {
-  return `${SITE}/?utm_source=${platform}&utm_medium=social&utm_campaign=product-videos&utm_content=${v.id}`
+  return `${SITE}${v.path || '/'}?utm_source=${platform}&utm_medium=social&utm_campaign=product-videos&utm_content=${v.id}`
 }
 
 function hashtags(v, n) {
@@ -47,7 +47,7 @@ export function captions(v) {
   const file = p => PREFER[p].find(f => v.formats.includes(f)) || v.formats[0]
 
   const ig = hashtags(v, 5)
-  out.instagram = { format: file('instagram'), hashtags: ig, link: link(v, 'instagram'), text: `${hook}\n\n${v.caption}\n\n${bullets}\n\n${cta} at ${URL} (link in bio)\n\n${ig.join(' ')}` }
+  out.instagram = { format: file('instagram'), hashtags: ig, link: link(v, 'instagram'), text: `${hook}\n\n${v.caption}\n\n${bullets}\n\n${cta} at ${URL}${v.path || ''} (link in bio)\n\n${ig.join(' ')}` }
 
   const fb = hashtags(v, 3)
   out.facebook = { format: file('facebook'), hashtags: fb, link: link(v, 'facebook'), text: `${hook}\n\n${v.caption}\n\n${bullets}\n\n${cta}: ${link(v, 'facebook')}\n\n${fb.join(' ')}` }
@@ -68,6 +68,6 @@ export function captions(v) {
   const room = 280 - X_URL_LEN - 1 - xt.join(' ').length - 1
   out.x = { format: file('x'), hashtags: xt, link: link(v, 'x'), text: `${clip(`${lead} ${v.caption}`, room)} ${link(v, 'x')} ${xt.join(' ')}` }
 
-  if (v.captionHi) out.hindi = { text: `${v.captionHi}\n\n${URL}` }
+  if (v.captionHi) out.hindi = { text: `${v.captionHi}\n\n${URL}${v.path || ''}` }
   return out
 }

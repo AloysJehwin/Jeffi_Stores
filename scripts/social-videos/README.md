@@ -17,6 +17,7 @@ Nothing here records the real app. The phones, invoices, chats and dashboards ar
 | `audio/synth.mjs` | Original music and effects, synthesized per video |
 | `render.mjs` | The renderer |
 | `manifest.mjs` | `out/manifest.json` and `out/manifest.csv` for the posting step |
+| `verify-out.mjs` | Checks every rendered file (streams, length, full decode, loudness, cover); `--fix` deletes bad ones so `--skip-existing` renders them again |
 | `run-batch.sh` | The render-box entry point |
 
 ## Running it
@@ -28,6 +29,8 @@ scripts/social-videos/run-batch.sh --batch 1 --smoke
 scripts/social-videos/run-batch.sh --batch 1
 scripts/social-videos/run-batch.sh --all --skip-existing --jobs 4
 ```
+
+After a run that was stopped or failed, `node scripts/social-videos/verify-out.mjs --fix` (on the box, with no render writing to the same `out/`) removes broken files and repairs `meta.json` before the next `--skip-existing` run.
 
 `--smoke` writes five stills per video and format to `out/<id>/stills/` without encoding, for a quick look. Other options: `--ids a,b`, `--series tip`, `--formats 9x16,1x1`, `--audio none`, `--png` (lossless frames), `--fps`, `--out`.
 
