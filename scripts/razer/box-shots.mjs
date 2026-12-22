@@ -289,6 +289,32 @@ export async function businessSignIn(page, base, email) {
 export const SIGN_IN = { admin: adminSignIn, controller: controllerSignIn, business: businessSignIn, storefront: storefrontSignIn }
 export const LOGIN_PATH = { admin: /^\/login/, controller: /^\/(login|controller-login)/, business: /^\/(business\/)?signin/, storefront: /^\/([a-z]{2}\/)?login/ }
 
+// Detail pages a list leads to, recorded in shots.json for `run.mjs shots --paths-from`: from the list's own links (the
+// admin's orders, products and customers render theirs, as tables at 1280) or the JSON rows it loads (quotations, the
+// shopper apps). The test store's database is never read for them.
+const ENTITIES = 'orders|products|customers|quotations'
+const UUID = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
+const DETAIL = {
+  admin: { orders: r => `/orders/${r.id}/view`, products: r => `/products/${r.id}/view`, customers: r => `/customers/${r.id}/view`, quotations: r => `/quotations/${r.id}/view` },
+  shop: { orders: r => `/account/orders/${r.id}`, products: r => r.slug && `/products/${r.slug}` },
+}
+const detailOf = app => (app === 'admin' ? DETAIL.admin : app === 'storefront' || app === 'business' ? DETAIL.shop : {})
+const LIST_API = new RegExp(`^/api/(?:admin/|business/)?(${ENTITIES})/?$`)
+function linkDetail(app, href) {
+  const p = href.replace(/[?#].*$/, '').replace(new RegExp(`^/${app}(?=/)`), '')
+  let m
+  if (app === 'admin') return (m = p.match(new RegExp(`^/(${ENTITIES})/(${UUID})(?:/view)?$`))) ? [m[1], DETAIL.admin[m[1]]({ id: m[2] })] : null
+  if ((m = p.match(/^\/products\/([^/]+)$/))) return detailOf(app).products && ['products', `/products/${m[1]}`]
+  if ((m = p.match(/^\/account\/orders\/([^/]+)$/))) return detailOf(app).orders && ['orders', `/account/orders/${m[1]}`]
+  return null
+}
+function rowsOf(v, depth = 0) {
+  if (Array.isArray(v)) return v.filter(r => r && typeof r === 'object' && ['string', 'number'].includes(typeof r.id))
+  if (!v || typeof v !== 'object' || depth > 2) return []
+  for (const x of Object.values(v)) { const r = rowsOf(x, depth + 1); if (r.length) return r }
+  return []
+}
+
 export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
   for (let i = 0; i < a.length; i++) {
@@ -333,6 +359,13 @@ export async function cmdShots(a) {
   const fresh = new Set()
   const results = []
   const links = {} // path → the app's own links on it, for detail pages' ids
+  const details = {}, reading = [] // entity → its detail pages; the JSON bodies still being read
+  const addDetail = (e, p) => { if (p && (details[e] ??= new Set()).size < 5) details[e].add(p) }
+  const watchJson = page => page.on('response', r => {
+    const m = new URL(r.url()).pathname.match(LIST_API), make = m && detailOf(app)[m[1]]
+    if (!make || r.request().method() !== 'GET' || !/json/.test(r.headers()['content-type'] || '')) return
+    reading.push(r.json().then(b => { for (const row of rowsOf(b)) addDetail(m[1], make(row)) }, () => {}))
+  })
   try {
     const signedIn = async w => {
       if (!SIGN_IN[app] || o.guest) return undefined
@@ -366,6 +399,7 @@ export async function cmdShots(a) {
     for (const w of widths) {
       const ctx = await browser.newContext({ ...device(w), storageState: await signedIn(w) })
       const page = await ctx.newPage()
+      watchJson(page)
       for (const p of paths) {
         const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}.png`
         const t = Date.now()
@@ -414,7 +448,7 @@ export async function cmdShots(a) {
           await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
           const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped }
           results.push(r)
-          for (const l of info.links) (links[p] ??= new Set()).add(l)
+          for (const l of info.links) { (links[p] ??= new Set()).add(l); const d = linkDetail(app, l); if (d) addDetail(...d) }
           log(`${String(r.status).padEnd(4)} ${name.padEnd(46)} ${mins(r.ms).padStart(6)}${r.overflowX ? `  overflow-x ${r.overflowX}: ${info.wide.slice(0, 3).join(', ')}` : ''}${r.url !== base + p ? `  → ${r.url}` : ''}`)
         } catch (e) {
           results.push({ file: null, path: p, width: w, error: String(e.message || e).split('\n')[0] })
@@ -427,7 +461,12 @@ export async function cmdShots(a) {
     await browser.close().catch(() => {})
     edge.close()
     freeSlot()
-    writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] && !o.guest ? email : undefined, at: new Date().toISOString(), results, links: Object.fromEntries(Object.entries(links).map(([k, v]) => [k, [...v].sort()])) })
+    await Promise.allSettled(reading)
+    const found = Object.fromEntries(Object.entries(details).map(([e, s]) => [e, [...s]]))
+    const lists = paths.some(p => new RegExp(`^/(?:${app}/)?(${ENTITIES}|catalog|account)\\b`).test(p) && !linkDetail(app, p))
+    if (Object.keys(found).length) log(`detail pages: ${Object.entries(found).map(([e, p]) => `${e} ${p.length}`).join(', ')} (shots.json "details"; next: --paths-from <this --out>#<entity>)`)
+    else if (lists) log('detail pages: none on these pages (an admin list shows its links at 1280, on its ?tab=list)')
+    writeJson(`${dir}/shots.json`, { app, base, as: SIGN_IN[app] && !o.guest ? email : undefined, at: new Date().toISOString(), results, details: found, links: Object.fromEntries(Object.entries(links).map(([k, v]) => [k, [...v].sort()])) })
     const pv = o.base?.startsWith('preview:') && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`)
     if (pv && !previewAlive(pv)) log(`the preview of ${pv.branch} stopped during the shots${previewDied(pv)}; start it again`)
   }

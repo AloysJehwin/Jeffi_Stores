@@ -52,8 +52,25 @@ controller or business, default `runner@example.com`; the storefront stays signe
 `--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
 status, final URL, and, when the page scrolls sideways, the elements that stick out. A page that scrolls inside an element
 (the admin's `<main>`) is unclipped first, so the full-page shot holds all of it. Its `links` lists, for each path, the app's own links
-found on the page (`<a href>`, every width). Shoot a list page (`/orders`) to get real ids for its detail routes. Rows
-that navigate on click without a link don't show up there.
+found on the page (`<a href>`, every width).
+
+**Detail pages.** A list shot records up to 5 detail pages per kind in `shots.json` `details`. It takes them from the
+list's own links, or from the JSON rows the list loads (`/api/admin/quotations`, the shopper's `/api/orders`). The
+test store's database is never read for them. Then shoot them with `--paths-from '<that --out>#orders:2,products'`: the
+recorded pages, one per kind unless `:n` says more, added to `--paths`.
+
+- admin: `orders`, `products`, `customers`, `quotations` → `/<kind>/<id>/view`. The admin lists render their links as
+  tables at 1280 on their `?tab=list` (phone cards navigate without one), so shoot the list at 1280.
+- storefront and business: `products` → `/products/<slug>`, `orders` → `/account/orders/<id>` (the signed-in
+  shopper's own).
+
+```bash
+node scripts/razer/run.mjs shots --app admin --paths '/products?tab=list,/customers?tab=list' --widths 1280 --out <dir>/lists
+node scripts/razer/run.mjs shots --app admin --paths-from '<dir>/lists#products,customers' --widths 375,768 --out <dir>/details
+```
+
+On 22 Dec the test store had products and customers, but no orders and no quotations. The business test buyer had no
+catalog ("coming soon") and no orders.
 
 ## Limits
 
