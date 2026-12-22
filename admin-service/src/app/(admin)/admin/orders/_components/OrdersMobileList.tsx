@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { Eye, FileText, Printer, Truck } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
@@ -36,7 +35,6 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default function OrdersMobileList({ orders, backUrl }: Props) {
-  const router = useRouter()
   const t = useTranslations('admin.commerce')
   const f = createFormatters(useLocale())
   const guest = t('orders.guest')
@@ -53,7 +51,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
         key: 'view',
         label: t('orders.mobile.viewFull'),
         icon: <Eye className="w-4 h-4" />,
-        onSelect: () => router.push(ap(`/admin/orders/${order.id}/view?back=${encodeURIComponent(backUrl)}`)),
+        href: ap(`/admin/orders/${order.id}/view?back=${encodeURIComponent(backUrl)}`),
       },
     ]
     if (canPackingSlips && order.status !== 'granted') {
@@ -91,6 +89,8 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
             <MobileListCard
               key={order.id}
               ariaLabel={t('orders.mobile.openOrder', { number: String(order.order_number || order.id.slice(0, 8)) })}
+              href={ap(`/admin/orders/${order.id}/view?back=${encodeURIComponent(backUrl)}`)}
+              name={`#${order.order_number || order.id.slice(0, 8)}`}
               onTap={() => setSelected(order)}
             >
               <div className="flex items-center justify-between gap-2 mb-2">

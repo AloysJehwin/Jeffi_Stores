@@ -257,7 +257,9 @@
       "revoke": "रद्दबातल करा",
       "document": "दस्तऐवज"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "आणखी क्रिया",
+    "moreFor": "आणखी क्रिया: {name}"
   },
   "table": {
     "all": "सर्व",

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Check, ClipboardList, Download, FileText, Tag, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 export type DocKey = 'invoice' | 'packing_slip' | 'label'
@@ -26,19 +27,13 @@ export interface DocOrder {
 /** Page order within an order's set. */
 export const DOC_ORDER: DocKey[] = ['invoice', 'packing_slip', 'label']
 
-export const DOC_META: Record<DocKey, { icon: string }> = {
-  invoice: {
-    icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-  },
-  packing_slip: {
-    icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01',
-  },
-  label: {
-    icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
-  },
+export const DOC_META: Record<DocKey, { icon: LucideIcon }> = {
+  invoice: { icon: FileText },
+  packing_slip: { icon: ClipboardList },
+  label: { icon: Tag },
 }
 
-export const DOWNLOAD_ICON = 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'
+export const DOWNLOAD_ICON: LucideIcon = Download
 
 export function docAvailable(order: DocOrder, doc: DocKey): boolean {
   if (doc === 'invoice') return !!order.invoice_number && !order.ajio_invoice
@@ -80,12 +75,8 @@ export function useDocumentSet(canOrders: boolean): [DocumentSet, (next: Documen
   return [{ ...set, docs: docs.length ? docs : ['packing_slip'] }, update]
 }
 
-export function Icon({ d, className = 'w-4 h-4' }: { d: string; className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
-    </svg>
-  )
+export function Icon({ d: Glyph, className = 'w-4 h-4' }: { d: LucideIcon; className?: string }) {
+  return <Glyph aria-hidden className={className} />
 }
 
 export function DocumentSetPicker({
@@ -122,7 +113,7 @@ export function DocumentSetPicker({
                 : 'border-border-default text-foreground-muted hover:text-foreground hover:bg-surface-secondary'
             }`}
           >
-            <Icon d={on ? 'M5 13l4 4L19 7' : DOC_META[doc].icon} className="w-3.5 h-3.5" />
+            <Icon d={on ? Check : DOC_META[doc].icon} className="w-3.5 h-3.5" />
             {/* i18n-keys: admin.commerce.packingSlips.docs.* */}
             {t(`packingSlips.docs.${doc}`)}
           </button>

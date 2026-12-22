@@ -69,9 +69,7 @@ export default function PackingSlipsMobileList({
       {
         key: 'order',
         label: t('packingSlips.mobile.viewOrder'),
-        onSelect: () => {
-          window.location.href = ap(`/admin/orders/${order.id}/view`)
-        },
+        href: ap(`/admin/orders/${order.id}/view`),
       },
       {
         key: 'select',
@@ -88,6 +86,8 @@ export default function PackingSlipsMobileList({
           key={order.id}
           accent={selectedIds.has(order.id)}
           ariaLabel={t('packingSlips.mobile.openOrder', { number: order.order_number })}
+          href={ap(`/admin/orders/${order.id}/view`)}
+          name={`#${order.order_number}`}
           onTap={() => setSelected(order)}
         >
           <div className="flex items-start gap-2">

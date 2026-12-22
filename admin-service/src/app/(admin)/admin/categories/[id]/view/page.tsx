@@ -172,7 +172,7 @@ export default async function CategoryViewPage({
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
                       <th className={`${th} pl-4 sm:pl-5`}>{t('categories.view.name')}</th>
-                      <th className={th}>{t('categories.labels.slug')}</th>
+                      <th className={`${th} hidden sm:table-cell`}>{t('categories.labels.slug')}</th>
                       <th className={`${th} text-right`}>{t('categories.labels.order')}</th>
                       <th className={`${th} pr-4 sm:pr-5`}>{t('categories.labels.status')}</th>
                     </tr>
@@ -185,7 +185,7 @@ export default async function CategoryViewPage({
                             {s.name}
                           </Link>
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-xs text-foreground-muted">{s.slug}</td>
+                        <td className="hidden px-3 py-2.5 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere] sm:table-cell">{s.slug}</td>
                         <td className="px-3 py-2.5 text-right text-foreground-muted tabular-nums">{s.display_order}</td>
                         <td className="py-2.5 pl-3 pr-4 sm:pr-5">{statusChip(s.is_active)}</td>
                       </tr>

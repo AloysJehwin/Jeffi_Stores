@@ -4,7 +4,7 @@ import { createFormatters } from '@jeffi/i18n'
 import { canonicalQuery, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { pageUrls } from '@/lib/admin/page-urls'
-import { Languages, Plus } from 'lucide-react'
+import { ChevronRight, Languages, Plus } from 'lucide-react'
 import { TabAction } from '@/components/admin/channels/ui'
 import { cookies, headers } from 'next/headers'
 import { ap } from '@/lib/shared/admin-path'
@@ -201,14 +201,7 @@ async function ProductPendingDrafts() {
             <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
               <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 py-1 min-h-11">
                 <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
-                  <svg
-                    className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  <ChevronRight aria-hidden className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90" />
                   {t('products.drafts.readyToPublish', { count: pendingDraftsCount })}
                 </span>
                 <span className="text-xs text-foreground-muted">{t('products.drafts.notPublished')}</span>

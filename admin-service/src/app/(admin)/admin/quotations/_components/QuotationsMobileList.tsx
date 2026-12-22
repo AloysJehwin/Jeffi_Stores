@@ -28,9 +28,9 @@ function fmt2(n: number | string) {
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-xs text-foreground-muted">{label}</p>
-      <p className="text-sm text-foreground font-medium break-words">{value}</p>
+      <p className="text-sm text-foreground font-medium [overflow-wrap:anywhere]">{value}</p>
     </div>
   )
 }
@@ -64,7 +64,7 @@ export default function QuotationsMobileList({
         key: 'view',
         label: t('quotations.mobile.viewDetail'),
         icon: <ExternalLink className="w-4 h-4" />,
-        onSelect: () => window.open(ap(`/admin/quotations/${q.id}/view`), '_self'),
+        href: ap(`/admin/quotations/${q.id}/view`),
       },
       {
         key: 'pdf',
@@ -95,7 +95,7 @@ export default function QuotationsMobileList({
         key: 'invoiced',
         label: t('quotations.mobile.viewInvoice'),
         icon: <ExternalLink className="w-4 h-4" />,
-        onSelect: () => window.open(ap(`/admin/invoices/${q.converted_order_id}/view`), '_self'),
+        href: ap(`/admin/invoices/${q.converted_order_id}/view`),
       })
     }
     if (q.status === 'draft' && canWrite) {
@@ -114,7 +114,7 @@ export default function QuotationsMobileList({
     <div className="md:hidden divide-y divide-border-default">
       {quotations.map(q => (
         <div key={q.id} className="py-3 first:pt-0 last:pb-0">
-          <MobileListCard ariaLabel={t('quotations.mobile.open', { number: q.quote_number })} onTap={() => setSelected(q)}>
+          <MobileListCard ariaLabel={t('quotations.mobile.open', { number: q.quote_number })} href={ap(`/admin/quotations/${q.id}/view`)} name={q.quote_number} onTap={() => setSelected(q)}>
             <div className="flex items-start justify-between gap-2">
               <div className="font-mono font-semibold text-sm text-foreground truncate">{q.quote_number}</div>
               <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">₹{fmt2(Number(q.total_amount))}</span>

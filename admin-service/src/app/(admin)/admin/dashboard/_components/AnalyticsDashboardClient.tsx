@@ -232,7 +232,7 @@ export default function AnalyticsDashboardClient({
           <CurrentPageIcon />
           <div className="min-w-0">
             <p className="text-xs text-foreground-muted">{t('dashboard.welcome', { name: username })}</p>
-            <h1 className="mt-0.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground">{t('dashboard.title')}</h1>
+            <h1 className="mt-0.5 break-words text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground max-md:text-xl max-md:leading-7">{t('dashboard.title')}</h1>
             <p className="mt-1 text-sm text-foreground-muted max-md:hidden">{t('dashboard.subtitle', { range: rangeName.toLowerCase() })}</p>
           </div>
         </div>

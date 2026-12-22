@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Popover from '@/components/ui/Popover'
+import { ChevronRight, Search } from 'lucide-react'
 
 interface SuggestItem {
   id: string
@@ -270,14 +271,7 @@ export default function AdminTypeahead({
           {loading ? (
             <span className="w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full animate-spin block" />
           ) : (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+            <Search aria-hidden className="w-4 h-4" />
           )}
         </span>
       </div>
@@ -313,14 +307,7 @@ export default function AdminTypeahead({
                   </p>
                 )}
               </div>
-              <svg
-                className="w-3.5 h-3.5 text-foreground-muted flex-shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
+              <ChevronRight aria-hidden className="w-3.5 h-3.5 text-foreground-muted flex-shrink-0" />
             </button>
           ))}
           {loadingMore && (

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import Popover from '@/components/ui/Popover'
+import { Plus, X } from 'lucide-react'
 
 interface Tag {
   id: string
@@ -124,9 +125,7 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
                     aria-label={t('customers.tags.remove', { tag: row.tag })}
                     className="ml-0.5 shrink-0 opacity-60 hover:opacity-100 disabled:opacity-30 transition-opacity"
                   >
-                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <X aria-hidden className="w-3 h-3" />
                   </button>
                 )}
               </span>
@@ -144,9 +143,7 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
             disabled={busy || available.length === 0}
             className="flex items-center gap-1.5 px-2.5 h-control-sm text-xs font-medium text-foreground-muted border border-dashed border-border-secondary rounded-lg hover:border-border-default hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
+            <Plus aria-hidden className="w-3.5 h-3.5" />
             {available.length === 0 ? t('customers.tags.allAssigned') : t('customers.tags.add')}
           </button>
 

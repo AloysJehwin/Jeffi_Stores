@@ -104,14 +104,14 @@ export default function HeldBills() {
                   type="button"
                   onClick={() => discard(b)}
                   disabled={busyId === b.id}
-                  className="control-sm inline-flex items-center border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                  className="control-sm relative hit-44 inline-flex items-center border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
                   {t('cashSale.discard.confirm')}
                 </button>
               )}
               <Link
                 href={ap(`/admin/cash-sale?draft=${b.id}`)}
-                className="control-sm inline-flex items-center border border-accent-500/40 bg-accent-500/10 text-xs font-semibold text-accent-500 hover:bg-accent-500/20"
+                className="control-sm relative hit-44 inline-flex items-center border border-accent-500/40 bg-accent-500/10 text-xs font-semibold text-accent-500 hover:bg-accent-500/20"
               >
                 {t('cashSale.held.resume')}
               </Link>

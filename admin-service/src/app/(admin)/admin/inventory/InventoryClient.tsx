@@ -33,6 +33,7 @@ import InventoryOverviewTab from './_components/InventoryOverviewTab'
 import { STOCK_PAGE_SIZE, VALUATION_PAGE_SIZE, SummaryCard, TYPE_BADGE } from '@/components/admin/purchasing/shared'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
+import { ChevronDown, ChevronRight, ExternalLink, Loader2, SquarePen, X } from 'lucide-react'
 
 type StockTransaction = {
   id: string
@@ -651,9 +652,7 @@ function StockTab({ view }: { view: StockView }) {
                     aria-label={t('inventory.valuation.cancelAdjust')}
                     className="control-xs control-icon rounded-lg hover:bg-surface-secondary text-foreground-secondary transition-colors"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <X aria-hidden className="w-4 h-4" />
                   </button>
                 </>
               ) : (
@@ -664,13 +663,7 @@ function StockTab({ view }: { view: StockView }) {
                     title={t('inventory.valuation.viewProduct')}
                     className="p-1.5 rounded-lg hover:bg-surface-secondary text-accent-500 hover:text-accent-600 transition-colors"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                      />
-                    </svg>
+                    <ExternalLink aria-hidden className="w-4 h-4" />
                   </ProductLink>
                   <button
                     onClick={() => !(p.perishable || p.serialized) && startEdit(p)}
@@ -684,13 +677,7 @@ function StockTab({ view }: { view: StockView }) {
                     className={`p-1.5 rounded-lg transition-colors ${p.perishable || p.serialized ? 'opacity-30 cursor-not-allowed text-foreground-muted' : 'hover:bg-surface-secondary text-foreground-secondary hover:text-accent-500'}`}
                     hidden={!canWrite}
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                      />
-                    </svg>
+                    <SquarePen aria-hidden className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => toggleValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null)}
@@ -699,20 +686,9 @@ function StockTab({ view }: { view: StockView }) {
                     className={`p-1.5 rounded-lg hover:bg-surface-secondary transition-colors ${expandedValRows[rowId] !== undefined ? 'text-secondary-500' : 'text-foreground-secondary hover:text-secondary-500'}`}
                   >
                     {loadingBatchRow === rowId ? (
-                      <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                      </svg>
+                      <Loader2 aria-hidden className="w-4 h-4 animate-spin" />
                     ) : (
-                      <svg
-                        className={`w-4 h-4 transition-transform ${expandedValRows[rowId] !== undefined ? 'rotate-180' : ''}`}
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
+                      <ChevronDown aria-hidden className={`w-4 h-4 transition-transform ${expandedValRows[rowId] !== undefined ? 'rotate-180' : ''}`} />
                     )}
                   </button>
                 </>
@@ -771,7 +747,7 @@ function StockTab({ view }: { view: StockView }) {
                   {t('inventory.valuation.noBatches')}
                 </p>
               ) : (
-                <table className="w-full text-xs">
+                <table className="w-full text-xs max-sm:[&_td]:pr-2 max-sm:[&_th]:pr-2">
                   <thead>
                     <tr className="text-foreground-secondary">
                       <th className="pb-1.5 text-left font-medium pr-4">{t('inventory.valuation.lotBatch')}</th>
@@ -910,7 +886,7 @@ function StockTab({ view }: { view: StockView }) {
           ) : (
             <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="inventory.table">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="table-stack w-full text-sm">
                   <thead className="bg-surface-secondary border-b border-border-default">
                     <tr>
                       <SortTh col={LEDGER_SORT_COLS[0]} className={SORT_TH} />
@@ -1131,14 +1107,14 @@ function StockTab({ view }: { view: StockView }) {
                                 </p>
                               )}
                             </td>
-                            <td className="px-4 py-3">
+                            <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-3">
                               <span
                                 className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${TYPE_BADGE[tx.transaction_type] || ''}`}
                               >
                                 {typeWord(tx.transaction_type)}
                               </span>
                             </td>
-                            <td
+                            <td data-label={LEDGER_SORT_COLS[3].label}
                               className={`px-4 py-3 text-right font-mono font-semibold ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                             >
                               {fmtChange(chg)}
@@ -1149,11 +1125,11 @@ function StockTab({ view }: { view: StockView }) {
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-foreground font-medium">
+                            <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-3 text-right font-mono text-foreground font-medium">
                               {Number(tx.quantity_after)}
                             </td>
-                            <td className="px-4 py-3 text-xs hidden md:table-cell">{refLink}</td>
-                            <td className="px-4 py-3 text-xs hidden md:table-cell">
+                            <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-3 text-xs hidden md:table-cell">{refLink}</td>
+                            <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-3 text-xs hidden md:table-cell">
                               <BatchCell tx={tx} />
                             </td>
                           </tr>
@@ -1172,14 +1148,7 @@ function StockTab({ view }: { view: StockView }) {
                             </td>
                             <td className="px-4 py-2.5">
                               <div className="flex items-center gap-2">
-                                <svg
-                                  className={`w-3.5 h-3.5 text-foreground-secondary shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`}
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                </svg>
+                                <ChevronRight aria-hidden className={`w-3.5 h-3.5 text-foreground-secondary shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`} />
                                 <span className="text-sm font-medium text-foreground">
                                   {productCount === 1 ? (
                                     <>
@@ -1200,22 +1169,22 @@ function StockTab({ view }: { view: StockView }) {
                                 </span>
                               </div>
                             </td>
-                            <td className="px-4 py-2.5">
+                            <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2.5">
                               <span
                                 className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${TYPE_BADGE[txType] || ''}`}
                               >
                                 {typeWord(txType)}
                               </span>
                             </td>
-                            <td
+                            <td data-label={LEDGER_SORT_COLS[3].label}
                               className={`px-4 py-2.5 text-right font-mono font-semibold ${totalChange > 0 ? 'text-green-600 dark:text-green-400' : totalChange < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                             >
                               {fmtChange(totalChange)}
                               <span className="block text-xs font-normal text-foreground-muted">{t('inventory.ledger.netTotal')}</span>
                             </td>
-                            <td className="px-4 py-2.5 text-right text-foreground-muted text-xs font-mono">—</td>
-                            <td className="px-4 py-2.5 text-xs hidden md:table-cell">{refLink}</td>
-                            <td className="px-4 py-2.5 hidden md:table-cell" />
+                            <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2.5 text-right text-foreground-muted text-xs font-mono">—</td>
+                            <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2.5 text-xs hidden md:table-cell">{refLink}</td>
+                            <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-2.5 hidden md:table-cell" />
                           </tr>
 
                           {/* Level-2: per-product rows (shown when level-1 expanded) */}
@@ -1242,19 +1211,7 @@ function StockTab({ view }: { view: StockView }) {
                                     <td className="px-4 py-2.5 pl-8 text-foreground">
                                       <div className="flex items-center gap-2">
                                         {isExpandable && (
-                                          <svg
-                                            className={`w-3 h-3 text-foreground-secondary shrink-0 transition-transform ${serialExpanded ? 'rotate-90' : ''}`}
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                          >
-                                            <path
-                                              strokeLinecap="round"
-                                              strokeLinejoin="round"
-                                              strokeWidth={2}
-                                              d="M9 5l7 7-7 7"
-                                            />
-                                          </svg>
+                                          <ChevronRight aria-hidden className={`w-3 h-3 text-foreground-secondary shrink-0 transition-transform ${serialExpanded ? 'rotate-90' : ''}`} />
                                         )}
                                         <div>
                                           <ProductLink
@@ -1293,8 +1250,8 @@ function StockTab({ view }: { view: StockView }) {
                                         </div>
                                       </div>
                                     </td>
-                                    <td className="px-4 py-2.5" />
-                                    <td
+                                    <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2.5" />
+                                    <td data-label={LEDGER_SORT_COLS[3].label}
                                       className={`px-4 py-2.5 text-right font-mono font-semibold text-sm ${pgTotalChange > 0 ? 'text-green-600 dark:text-green-400' : pgTotalChange < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                     >
                                       {fmtChange(pgTotalChange)}
@@ -1304,11 +1261,11 @@ function StockTab({ view }: { view: StockView }) {
                                         </span>
                                       )}
                                     </td>
-                                    <td className="px-4 py-2.5 text-right font-mono text-foreground font-medium text-sm">
+                                    <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2.5 text-right font-mono text-foreground font-medium text-sm">
                                       {isExpandable ? '—' : Number(repTx.quantity_after)}
                                     </td>
-                                    <td className="px-4 py-2.5 text-xs hidden md:table-cell" />
-                                    <td className="px-4 py-2.5 text-xs hidden md:table-cell">
+                                    <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2.5 text-xs hidden md:table-cell" />
+                                    <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-2.5 text-xs hidden md:table-cell">
                                       {isSerialPg ? (
                                         <span className="font-mono text-xs text-foreground-secondary">
                                           {pg.txs
@@ -1353,17 +1310,17 @@ function StockTab({ view }: { view: StockView }) {
                                               </span>
                                             )}
                                           </td>
-                                          <td className="px-4 py-2" />
-                                          <td
+                                          <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2" />
+                                          <td data-label={LEDGER_SORT_COLS[3].label}
                                             className={`px-4 py-2 text-right font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                           >
                                             {fmtChange(chg)}
                                           </td>
-                                          <td className="px-4 py-2 text-right font-mono text-foreground text-sm">
+                                          <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-right font-mono text-foreground text-sm">
                                             {Number(tx.quantity_after)}
                                           </td>
-                                          <td className="px-4 py-2 hidden md:table-cell" />
-                                          <td className="px-4 py-2 text-xs hidden md:table-cell">
+                                          <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2 hidden md:table-cell" />
+                                          <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-2 text-xs hidden md:table-cell">
                                             {tx.expiry_date &&
                                               (() => {
                                                 const d = new Date(tx.expiry_date)
@@ -1404,17 +1361,17 @@ function StockTab({ view }: { view: StockView }) {
                                               {tx.lot_number || '—'}
                                             </span>
                                           </td>
-                                          <td className="px-4 py-2" />
-                                          <td
+                                          <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2" />
+                                          <td data-label={LEDGER_SORT_COLS[3].label}
                                             className={`px-4 py-2 text-right font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                           >
                                             {fmtChange(chg)}
                                           </td>
-                                          <td className="px-4 py-2 text-right font-mono text-foreground text-sm">
+                                          <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-right font-mono text-foreground text-sm">
                                             {Number(tx.quantity_after)}
                                           </td>
-                                          <td className="px-4 py-2 hidden md:table-cell" />
-                                          <td className="px-4 py-2 text-xs hidden md:table-cell">
+                                          <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2 hidden md:table-cell" />
+                                          <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-2 text-xs hidden md:table-cell">
                                             {tx.expiry_date &&
                                               (() => {
                                                 const d = new Date(tx.expiry_date)
@@ -1529,15 +1486,7 @@ function StockTab({ view }: { view: StockView }) {
                       {valTree.map(prod => {
                         const productExpanded = expandedValProducts.has(prod.productId)
                         const chevron = (expanded: boolean) => (
-                          <svg
-                            className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth={2}
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                          </svg>
+                          <ChevronRight aria-hidden className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`} />
                         )
 
                         if (prod.simpleLeaf && prod.variants.length === 0) {

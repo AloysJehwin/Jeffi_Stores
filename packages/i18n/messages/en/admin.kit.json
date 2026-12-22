@@ -257,7 +257,9 @@
       "revoke": "Revoke",
       "document": "Document"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "More actions",
+    "moreFor": "More actions: {name}"
   },
   "table": {
     "all": "All",

@@ -257,7 +257,9 @@
       "revoke": "రద్దు చేయండి",
       "document": "పత్రం"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "మరిన్ని చర్యలు",
+    "moreFor": "మరిన్ని చర్యలు: {name}"
   },
   "table": {
     "all": "అన్నీ",

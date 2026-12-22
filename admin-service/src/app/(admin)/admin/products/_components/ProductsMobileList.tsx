@@ -120,7 +120,7 @@ export default function ProductsMobileList({
         key: 'view',
         label: t('products.mobile.viewFull'),
         icon: <Eye className="w-4 h-4" />,
-        onSelect: () => router.push(ap(`/admin/products/${product.id}`)),
+        href: ap(`/admin/products/${product.id}/view`),
       },
     ]
     if (canWrite) {
@@ -171,6 +171,8 @@ export default function ProductsMobileList({
             key={product.id}
             accent={product.is_featured}
             ariaLabel={t('products.mobile.openProduct', { name: product.name })}
+            href={ap(`/admin/products/${product.id}/view`)}
+            name={product.name}
             onTap={() => setSelected(product)}
           >
             <ProductMobileCardBody product={product} />

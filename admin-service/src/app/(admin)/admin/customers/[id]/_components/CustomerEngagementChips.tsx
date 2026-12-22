@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Phone } from 'lucide-react'
+import { ChevronRight, Headset, Phone, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import AdminSupportChat from '@/components/admin/AdminSupportChat'
 import WhatsAppEngagement from '@/components/admin/WhatsAppEngagement'
@@ -54,9 +54,7 @@ function Modal({
             aria-label={t('customers.engagement.close')}
           >
             {/* X */}
-            <svg viewBox="0 0 20 20" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path d="M4 4l12 12M16 4L4 16" strokeLinecap="round" />
-            </svg>
+            <X aria-hidden className="w-5 h-5" />
           </button>
         </div>
         {/* content — fills remaining height, inner component scrolls */}
@@ -69,20 +67,7 @@ function Modal({
 // Geometric headset icon (no emoji)
 function HeadsetIcon({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 20 20"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 11V9a7 7 0 0 1 14 0v2" />
-      <rect x="3" y="11" width="3" height="4" rx="1.5" />
-      <rect x="14" y="11" width="3" height="4" rx="1.5" />
-      <path d="M17 15v1a3 3 0 0 1-3 3h-2" />
-    </svg>
+    <Headset aria-hidden className={className} />
   )
 }
 
@@ -125,15 +110,7 @@ function SupportChatChip({ customerId, autoOpen }: { customerId: string; autoOpe
             <HeadsetIcon className="w-4 h-4 text-foreground-secondary group-hover:text-foreground transition-colors" />
             <span className="text-xs font-semibold text-foreground">{t('customers.engagement.supportChat')}</span>
           </div>
-          <svg
-            viewBox="0 0 16 16"
-            className="w-3 h-3 text-foreground-muted"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path d="M6 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ChevronRight aria-hidden className="w-3 h-3 text-foreground-muted" />
         </div>
         <div className="flex items-center gap-1.5">
           <span
@@ -179,15 +156,7 @@ function WhatsAppChip({
             {/* i18n-ignore */}
             <span className="text-xs font-semibold text-foreground">WhatsApp</span>
           </div>
-          <svg
-            viewBox="0 0 16 16"
-            className="w-3 h-3 text-foreground-muted"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path d="M6 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ChevronRight aria-hidden className="w-3 h-3 text-foreground-muted" />
         </div>
         <div className="flex items-center gap-1.5">
           <span

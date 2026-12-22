@@ -257,7 +257,9 @@
       "revoke": "திரும்பப்பெறு",
       "document": "ஆவணம்"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "மேலும் செயல்கள்",
+    "moreFor": "மேலும் செயல்கள்: {name}"
   },
   "table": {
     "all": "அனைத்தும்",

@@ -111,7 +111,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
   if (!open || typeof document === 'undefined') return null
   return createPortal(
     <div
-      className={`fixed inset-0 ${zIndex} flex items-center justify-center p-4${portalScope()}`}
+      className={`fixed inset-0 ${zIndex} flex items-center justify-center p-3 sm:p-4${portalScope()}`}
       style={portalStyle}
       role="dialog"
       aria-modal="true"

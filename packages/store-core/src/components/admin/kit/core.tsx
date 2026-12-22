@@ -1,11 +1,11 @@
 'use client'
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, CheckCircle2, TrendingDown, TrendingUp } from 'lucide-react'
+import { AlertCircle, CheckCircle2, MoreHorizontal, TrendingDown, TrendingUp } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { badgeCls, type Tone } from './tones'
@@ -114,7 +114,7 @@ export function KpiGrid({ children, fill }: { children: React.ReactNode; fill?: 
 export type { Tone }
 
 export function Badge({ children, tone = 'muted' }: { children: React.ReactNode; tone?: Tone }) {
-  return <span className={badgeCls(tone)}>{children}</span>
+  return <span className={badgeCls(tone)} title={typeof children === 'string' ? children : undefined}>{children}</span>
 }
 
 export function Banner({ ok, children }: { ok: boolean; children: React.ReactNode }) {
@@ -148,7 +148,8 @@ export function TabActionsPortal({ children }: { children: React.ReactNode }) {
 
 /** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) on the same line. Tabs
  * scroll sideways when they overflow (no scrollbar, edge fades show there is more; a mouse wheel scrolls
- * them too); actions stay pinned on the right and only drop above the tabs when they alone fill the line. */
+ * them too); actions stay pinned on the right and only drop above the tabs when they alone fill the line.
+ * Phones: the tabs keep their own width, so actions that would squeeze them drop above instead. */
 export function TabStrip({ selected, actions, children }: { selected: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ left: false, right: false })
@@ -201,7 +202,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
   }, [selected])
   return (
     <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:gap-x-2">
-      <div className="relative min-w-[min(100%,7rem)] flex-1">
+      <div className="relative min-w-[min(100%,7rem)] flex-1 max-md:min-w-0 max-md:max-w-full max-md:flex-auto">
         <div
           ref={ref}
           onScroll={measure}
@@ -329,6 +330,110 @@ const onCorner = (f: () => void) => {
 const corner = () => corners[corners.length - 1] ?? null
 const cornersChanged = () => cornerSubs.forEach(f => f())
 
+const PHONE = '(max-width: 767.98px)'
+const FOLDED = 'data-folded'
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+/** Below md, the corner's actions that would start a second line are folded behind a More toggle, which shows them all in
+ * place. Folded first: [data-action-low] (Share), then from the end; never [data-action-primary] (TabAction). Nothing is
+ * moved in the DOM; folded children only get an attribute the corner's CSS hides. */
+function useFold(box: React.RefObject<HTMLElement | null>, more: React.RefObject<HTMLElement | null>, open: boolean) {
+  const [over, setOver] = useState(false)
+  const measure = useCallback(() => {
+    const el = box.current
+    if (!el) return
+    const m = more.current
+    // A display:contents wrapper (a component's group of buttons) lends its children to the row.
+    const kids = (k: Element): HTMLElement[] => (getComputedStyle(k).display === 'contents' ? Array.from(k.children).flatMap(kids) : [k as HTMLElement])
+    const items = Array.from(el.children).filter(k => k !== m).flatMap(kids)
+    items.forEach(i => i.removeAttribute(FOLDED))
+    if (!window.matchMedia(PHONE).matches) return setOver(false)
+    const shown = () => items.filter(i => !i.hasAttribute(FOLDED) && i.getClientRects().length > 0)
+    const wraps = (withMore: boolean) => {
+      const boxes = withMore && m ? [...shown(), m] : shown()
+      if (boxes.length < 2) return false
+      const top = Math.min(...boxes.map(b => b.offsetTop))
+      return boxes.some(b => b.offsetTop > top + 4)
+    }
+    if (m) m.style.display = 'none'
+    const needs = wraps(false)
+    if (m) m.style.display = ''
+    setOver(needs)
+    if (!needs || open || !m) return
+    const low = shown().filter(i => i.matches('[data-action-low]'))
+    const rest = shown().filter(i => !i.matches('[data-action-low],[data-action-primary]')).reverse()
+    for (const i of [...low, ...rest]) {
+      if (!wraps(true)) break
+      i.setAttribute(FOLDED, '')
+    }
+  }, [box, more, open])
+  useIsoLayoutEffect(measure, [measure, over])
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let raf = 0
+    const later = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(measure)
+    }
+    let width = -1
+    const ro = new ResizeObserver(entries => {
+      const w = Math.round(entries[0]?.contentRect.width ?? 0)
+      if (w !== width) {
+        width = w
+        later()
+      }
+    })
+    ro.observe(el.parentElement ?? el)
+    // Portalled TabActions and client buttons that change their label.
+    const mo = new MutationObserver(later)
+    mo.observe(el, { childList: true, subtree: true, characterData: true })
+    const mq = window.matchMedia(PHONE)
+    mq.addEventListener('change', later)
+    return () => {
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      mo.disconnect()
+      mq.removeEventListener('change', later)
+    }
+  }, [box, measure])
+  return over
+}
+
+/** An action row that folds on phones (useFold); `action-corner` grows its buttons' tap areas to 44px tall. */
+export function ActionCorner({ children, className, register }: { children?: React.ReactNode; className: string; register?: (node: HTMLDivElement | null) => void }) {
+  const t = useTranslations('admin.kit')
+  const box = useRef<HTMLDivElement | null>(null)
+  const more = useRef<HTMLButtonElement | null>(null)
+  const [open, setOpen] = useState(false)
+  const over = useFold(box, more, open)
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => {
+      box.current = node
+      register?.(node)
+    },
+    [register]
+  )
+  return (
+    <div ref={ref} className={`action-corner [&_[data-folded]]:hidden ${className}`}>
+      {children}
+      {over && (
+        <button
+          ref={more}
+          type="button"
+          aria-expanded={open}
+          aria-label={t('actions.more')}
+          title={t('actions.more')}
+          onClick={() => setOpen(o => !o)}
+          className={`control-md control-icon order-last border border-border-default text-foreground-muted hover:bg-surface-secondary hover:text-foreground md:hidden ${open ? 'bg-surface-secondary text-foreground' : 'bg-surface-elevated'}`}
+        >
+          <MoreHorizontal className="h-4 w-4" aria-hidden />
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** The page header's action corner: every TabAction on the page renders here. PageHeader passes its layout (header-layout.ts);
  * the default keeps it beside the title, at most 60% of the row on phones. */
 export function PageActionsTarget({
@@ -347,9 +452,9 @@ export function PageActionsTarget({
     cornersChanged()
   }, [])
   return (
-    <div ref={ref} className={className}>
+    <ActionCorner register={ref} className={className}>
       {children}
-    </div>
+    </ActionCorner>
   )
 }
 
@@ -386,11 +491,11 @@ export function TabAction({
     </>
   )
   const el = href ? (
-    <Link href={href} aria-label={label} title={label} className={cls} data-tour={tour}>
+    <Link href={href} aria-label={label} title={label} className={cls} data-tour={tour} data-action-primary="">
       {inner}
     </Link>
   ) : (
-    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className={cls} data-tour={tour}>
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className={cls} data-tour={tour} data-action-primary="">
       {inner}
     </button>
   )
@@ -418,7 +523,8 @@ const HIDE_UNDER = {
   md: 'hidden [@container_(min-width:36rem)]:table-cell',
   lg: 'hidden [@container_(min-width:48rem)]:table-cell',
 }
-const colCls = <T,>(c: Col<T>) => `${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.wrap ? 'min-w-[8rem] whitespace-normal break-words' : 'whitespace-nowrap'}`
+// overflow-wrap:anywhere, not break-words: it also lets an unbroken token (a URL, an SKU) shrink the column.
+const colCls = <T,>(c: Col<T>) => `${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'}`
 
 // A table inside a section: a fixed page of rows with ‹ › arrows, never an endless list.
 export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_SIZE, noun }: { rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; empty?: string; pageSize?: number; noun?: string }) {

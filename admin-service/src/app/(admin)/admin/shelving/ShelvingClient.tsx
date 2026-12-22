@@ -22,6 +22,7 @@ import { ErrorState, badgeCls, fieldInputCls } from '@/components/admin/kit'
 import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { ChevronRight, FileDown, Loader2, Plus, SquarePen, Tag, Trash2 } from 'lucide-react'
 
 type Tab = 'locations' | 'labels'
 type LoadError = '' | 'loadWarehouses' | 'loadLocations' | 'loadStock'
@@ -414,9 +415,7 @@ export default function ShelvingClient() {
                     }}
                     className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs"
                   >
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                    </svg>
+                    <Plus aria-hidden className="w-3 h-3" />
                     {tc('actions.add')}
                   </button>
                 )}
@@ -497,9 +496,7 @@ export default function ShelvingClient() {
                               }}
                               className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs"
                             >
-                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                              </svg>
+                              <Plus aria-hidden className="w-3 h-3" />
                               {tc('actions.add')}
                             </button>
                           )}
@@ -512,14 +509,7 @@ export default function ShelvingClient() {
                   {selectedAisle && (racksForAisle.length > 0 || selectedWarehouse) && (
                     <div className="flex items-center gap-3 flex-wrap min-h-[28px]">
                       <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide w-20 shrink-0 leading-7 self-center flex items-center gap-1">
-                        <svg
-                          className="w-3 h-3 text-foreground-muted/50"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
+                        <ChevronRight aria-hidden className="w-3 h-3 text-foreground-muted/50" />
                         {t('shelving.chips.rack')}
                       </span>
                       <div className="flex items-center gap-1.5 flex-wrap flex-1">
@@ -546,9 +536,7 @@ export default function ShelvingClient() {
                             }}
                             className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs"
                           >
-                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                            </svg>
+                            <Plus aria-hidden className="w-3 h-3" />
                             {tc('actions.add')}
                           </button>
                         )}
@@ -560,14 +548,7 @@ export default function ShelvingClient() {
                   {selectedAisle && selectedRack && (
                     <div className="flex items-center gap-3 flex-wrap min-h-[28px]">
                       <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide w-20 shrink-0 leading-7 self-center flex items-center gap-1">
-                        <svg
-                          className="w-3 h-3 text-foreground-muted/50"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
+                        <ChevronRight aria-hidden className="w-3 h-3 text-foreground-muted/50" />
                         {t('shelving.chips.shelf')}
                       </span>
                       <div className="flex items-center gap-1.5 flex-wrap flex-1">
@@ -594,9 +575,7 @@ export default function ShelvingClient() {
                             }}
                             className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs"
                           >
-                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                            </svg>
+                            <Plus aria-hidden className="w-3 h-3" />
                             {tc('actions.add')}
                           </button>
                         )}
@@ -688,28 +667,14 @@ export default function ShelvingClient() {
                           title={t('shelving.stock.editLocation')}
                           className={btnSecondary + ' !px-2 !py-1'}
                         >
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
-                          </svg>
+                          <SquarePen aria-hidden className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => deleteLocation(selectedLocation)}
                           title={t('shelving.stock.deleteLocation')}
                           className="px-2 h-control-sm rounded-lg text-sm border border-border-default bg-surface hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
                         >
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
+                          <Trash2 aria-hidden className="w-3.5 h-3.5" />
                         </button>
                         <div className="w-px h-5 bg-border-default" />
                       </>
@@ -817,7 +782,7 @@ function LevelChip({ label, selected, onSelect }: { label: string; selected: boo
   return (
     <button
       onClick={onSelect}
-      className={`flex items-center h-7 whitespace-nowrap px-3 rounded-full text-xs font-mono font-semibold transition-colors ${
+      className={`relative hit-44 flex items-center h-7 max-md:h-9 whitespace-nowrap px-3 rounded-full text-xs font-mono font-semibold transition-colors ${
         selected
           ? 'bg-accent-500 text-white'
           : 'bg-surface-secondary border border-border-default text-foreground hover:bg-accent-500/10 hover:border-accent-500/40'
@@ -881,14 +846,7 @@ function WarehouseChip({
             aria-label={t('shelving.chips.editWarehouse')}
             className="flex items-center justify-center w-6 h-6 max-md:w-8 max-md:h-8 rounded hover:bg-surface-secondary text-foreground-muted hover:text-accent-500 transition-colors"
           >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-              />
-            </svg>
+            <SquarePen aria-hidden className="w-3 h-3" />
           </button>
         )}
         {canWrite && (
@@ -901,14 +859,7 @@ function WarehouseChip({
             aria-label={t('shelving.chips.deleteWarehouse')}
             className="flex items-center justify-center w-6 h-6 max-md:w-8 max-md:h-8 rounded hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
           >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-              />
-            </svg>
+            <Trash2 aria-hidden className="w-3 h-3" />
           </button>
         )}
       </div>
@@ -1168,14 +1119,7 @@ function LabelsTab({
                 disabled={generating}
                 className="px-4 h-control-sm rounded-lg text-sm font-medium border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-50 flex items-center gap-2"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
+                <FileDown aria-hidden className="w-4 h-4" />
                 {t('shelving.labels.allCount', { count: locations.length })}
               </button>
             )}
@@ -1192,22 +1136,12 @@ function LabelsTab({
             >
               {generating ? (
                 <>
-                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={4} />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                  </svg>
+                  <Loader2 aria-hidden className="w-4 h-4 animate-spin" />
                   {t('shelving.stock.generating')}
                 </>
               ) : (
                 <>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                  </svg>
+                  <FileDown aria-hidden className="w-4 h-4" />
                   {t('shelving.labels.downloadPdf')}
                 </>
               )}
@@ -1218,19 +1152,7 @@ function LabelsTab({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {selectedLocs.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center">
-              <svg
-                className="w-10 h-10 text-foreground-muted/40 mb-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M7 7h.01M7 3h5l4.586 4.586a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-4-4a2 2 0 010-2.828L7 3z"
-                />
-              </svg>
+              <Tag aria-hidden className="w-10 h-10 text-foreground-muted/40 mb-3" />
               <p className="text-sm font-medium text-foreground-secondary">{t('shelving.labels.noneSelected')}</p>
               <p className="text-xs text-foreground-muted mt-1">{t('shelving.labels.checkHint')}</p>
             </div>

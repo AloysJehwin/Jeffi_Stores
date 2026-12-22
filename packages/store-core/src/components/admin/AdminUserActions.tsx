@@ -8,7 +8,7 @@ import { assignableScopes, isPlatformOwner, roleMayHold } from '@/lib/auth/scope
 import ScopeGrid from '@/components/admin/ScopeGrid'
 import ScopePresets from '@/components/admin/ScopePresets'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { KeyRound } from 'lucide-react'
+import { Ban, CircleAlert, CircleCheck, KeyRound, Lock, Mail, Smartphone, SquarePen, Trash2, X } from 'lucide-react'
 import AdminCertificatesDialog, { type MemberCert } from '@/components/admin/AdminCertificatesDialog'
 
 interface AdminUser {
@@ -297,13 +297,7 @@ export default function AdminUserActions({
                   title={t('team.actions.editScopes')}
                   className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-accent-500 hover:bg-surface-secondary transition-colors"
                 >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                    />
-                  </svg>
+                  <SquarePen aria-hidden className="w-4 h-4" />
                 </button>
 
                 {certsButton}
@@ -322,13 +316,7 @@ export default function AdminUserActions({
                         : 'text-foreground-secondary hover:text-blue-500 hover:bg-surface-secondary'
                   }`}
                 >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                    />
-                  </svg>
+                  <Mail aria-hidden className="w-4 h-4" />
                 </button>
 
                 {admin.mfa_enabled && (
@@ -339,13 +327,7 @@ export default function AdminUserActions({
                     title={t('team.actions.resetMfa')}
                     className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                      />
-                    </svg>
+                    <Lock aria-hidden className="w-4 h-4" />
                   </button>
                 )}
 
@@ -357,9 +339,7 @@ export default function AdminUserActions({
                     title={t('team.actions.resetMobile')}
                     className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5h3a2.25 2.25 0 012.25 2.25v16.5a2.25 2.25 0 01-2.25 2.25h-3a2.25 2.25 0 01-2.25-2.25V3.75A2.25 2.25 0 0110.5 1.5zM12 18.75h.008" />
-                    </svg>
+                    <Smartphone aria-hidden className="w-4 h-4" />
                   </button>
                 )}
 
@@ -376,21 +356,9 @@ export default function AdminUserActions({
                   }`}
                 >
                   {admin.is_active ? (
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
-                      />
-                    </svg>
+                    <Ban aria-hidden className="w-4 h-4" />
                   ) : (
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
+                    <CircleCheck aria-hidden className="w-4 h-4" />
                   )}
                 </button>
 
@@ -402,13 +370,7 @@ export default function AdminUserActions({
                   title={tc('actions.delete')}
                   className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-red-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                 >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                    />
-                  </svg>
+                  <Trash2 aria-hidden className="w-4 h-4" />
                 </button>
               </>
             )}
@@ -451,9 +413,7 @@ export default function AdminUserActions({
                   onClick={() => setEditing(false)}
                   className="shrink-0 text-foreground-muted hover:text-foreground p-1.5 max-md:p-3.5 rounded-lg hover:bg-surface-secondary"
                 >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X aria-hidden className="w-4 h-4" />
                 </button>
               </div>
 
@@ -516,19 +476,7 @@ export default function AdminUserActions({
 
                 {error && (
                   <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-                    <svg
-                      className="w-4 h-4 text-red-500 shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
+                    <CircleAlert aria-hidden className="w-4 h-4 text-red-500 shrink-0" />
                     <p className="text-xs text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>
                   </div>
                 )}

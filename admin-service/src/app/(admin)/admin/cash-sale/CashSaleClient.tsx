@@ -10,7 +10,7 @@ import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { FileText, ExternalLink, Plus, X } from 'lucide-react'
+import { ArrowLeft, FileText, ExternalLink, Plus, X } from 'lucide-react'
 import { Badge, Dialog, EmptyState, Field, Fields, InfiniteFooter, ListBusy, ListFilters, SortTh, badgeCls, fetchJson, useActionToast, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
 import { TabAction, TabActionsPortal } from '@/components/admin/channels/ui'
 import LineItemsSection, { newLineItem, fetchSeedLineItem, isBlankLine, validateDraftLines, type LineItem } from '@/components/admin/LineItemsSection'
@@ -677,11 +677,9 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             }}
             aria-label={t('cashSale.editor.backToList')}
             title={t('cashSale.editor.backToList')}
-            className="p-2 text-foreground-secondary hover:text-foreground transition-colors"
+            className="relative hit-44 shrink-0 p-2 text-foreground-secondary hover:text-foreground transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
+            <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
             <h1 className="text-xl font-bold text-foreground">{t('cashSale.receipt.title')}</h1>
@@ -691,7 +689,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-border-default flex items-start justify-between gap-3">
+            <div className="px-4 sm:px-5 py-4 border-b border-border-default flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs text-foreground-muted uppercase tracking-wide">{t('cashSale.columns.receiptNo')}</p>
                 <p className="text-xl font-bold text-foreground font-mono mt-0.5 [overflow-wrap:anywhere]">
@@ -701,7 +699,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               <div className="text-right">
                 <p className="text-xs text-foreground-muted uppercase tracking-wide">{t('cashSale.columns.customer')}</p>
                 <p className="text-sm font-semibold text-foreground mt-0.5">{t('cashSale.walkInCustomer')}</p>
-                <div className="flex gap-1.5 justify-end mt-1.5">
+                <div className="flex flex-wrap gap-1.5 justify-end mt-1.5">
                   <Badge tone="green">{t('cashSale.receipt.paid')}</Badge>
                   <span className={`${badgeCls('muted')} capitalize`}>
                     {modeWord(receipt.paymentMode)}
@@ -711,7 +709,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="table-stack w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
                     <th className="px-5 py-2.5 text-left font-medium">{t('cashSale.detail.item')}</th>
@@ -727,15 +725,15 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                     return (
                       <tr key={i} className="border-b border-border-default last:border-0">
                         <td className="px-5 py-3">
-                          <p className="font-medium text-foreground">{item.product_name}</p>
+                          <p className="font-medium text-foreground break-words">{item.product_name}</p>
                           {item.variant_name && (
                             <p className="text-xs text-foreground-muted mt-0.5">{variantLabel(item)}</p>
                           )}
                           {item.hsn_code && <p className="text-xs text-foreground-muted">HSN: {item.hsn_code}</p>}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{qty}</td>
-                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">₹{fmt(price)}</td>
-                        <td className="px-5 py-3 text-right font-semibold tabular-nums text-foreground">₹{fmt(qty * price)}</td>
+                        <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{qty}</td>
+                        <td data-label={t('cashSale.receipt.rate')} className="px-4 py-3 text-right tabular-nums text-foreground-secondary">₹{fmt(price)}</td>
+                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-right font-semibold tabular-nums text-foreground">₹{fmt(qty * price)}</td>
                       </tr>
                     )
                   })}
@@ -882,11 +880,9 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             onClick={backFromEditor}
             aria-label={heldId ? t('cashSale.editor.backToHeld') : t('cashSale.editor.backToList')}
             title={heldId ? t('cashSale.editor.backToHeld') : t('cashSale.editor.backToList')}
-            className="p-2 text-foreground-secondary hover:text-foreground transition-colors"
+            className="relative hit-44 shrink-0 p-2 text-foreground-secondary hover:text-foreground transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
+            <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="text-xl font-bold text-foreground">{!heldId ? t('cashSale.newCashSale') : billLabel.trim() ? t('cashSale.editor.heldNamed', { name: billLabel.trim() }) : t('cashSale.held.fallbackName')}</h1>
@@ -1035,7 +1031,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                           type="button"
                           onClick={discardBill}
                           disabled={submitting || holding}
-                          className="mt-2 w-full py-1.5 text-xs font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
+                          className="mt-2 w-full py-1.5 max-md:py-3 text-xs font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
                         >
                           {t('cashSale.editor.discardBill')}
                         </button>

@@ -244,11 +244,11 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">
           {t('financial.pl.monthTitle', { month: monthLong(month) })}
         </h2>
-        <Link href={backHref} className="text-xs text-accent-500 hover:underline">
+        <Link href={backHref} className="relative hit-44 text-xs text-accent-500 hover:underline">
           {t('financial.pl.backToPl')}
         </Link>
       </div>

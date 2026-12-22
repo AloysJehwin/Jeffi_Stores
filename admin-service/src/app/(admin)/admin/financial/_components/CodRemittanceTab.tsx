@@ -11,7 +11,7 @@ import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { CodRemittanceTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admin/kit/charts'
-import { badgeCls, useActionToast, SplitRow } from '@/components/admin/kit'
+import { SegmentedControl, badgeCls, useActionToast, SplitRow } from '@/components/admin/kit'
 import { delta } from '@/lib/overview/period'
 import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from './finance'
 import type { T } from './shared'
@@ -105,20 +105,7 @@ function StatusPills({ value, onChange }: { value: StatusFilter; onChange: (v: S
     { value: 'cod_pending', label: t('financial.kpi.pending') },
     { value: 'paid', label: t('financial.kpi.remitted') },
   ]
-  return (
-    <div className="flex h-control max-w-full overflow-x-auto rounded-lg border border-border-default text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {filters.map(f => (
-        <button
-          key={f.value}
-          type="button"
-          onClick={() => onChange(f.value)}
-          className={`h-full shrink-0 whitespace-nowrap px-4 transition-colors font-medium ${value === f.value ? 'bg-accent-500 text-white' : 'bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary'}`}
-        >
-          {f.label}
-        </button>
-      ))}
-    </div>
-  )
+  return <SegmentedControl value={value} onChange={onChange} options={filters} />
 }
 
 function Body({
@@ -169,12 +156,14 @@ function Body({
           label: '',
           render: (r: TopRow) =>
             canSelect(r) ? (
-              <input
-                type="checkbox"
-                aria-label={t('financial.cod.selectOrder', { number: r.order_number })}
-                checked={selected.has(r.id)}
-                onChange={e => toggle(r.id, e.target.checked)}
-              />
+              <label className="relative hit-44 inline-flex items-center">
+                <input
+                  type="checkbox"
+                  aria-label={t('financial.cod.selectOrder', { number: r.order_number })}
+                  checked={selected.has(r.id)}
+                  onChange={e => toggle(r.id, e.target.checked)}
+                />
+              </label>
             ) : null,
         } satisfies Col<TopRow>]
       : []),
@@ -204,7 +193,7 @@ function Body({
   const sectionActions = canWrite ? (
     <div className="flex flex-wrap items-center gap-3">
       {eligible.length > 0 && (
-        <label className="flex items-center gap-1.5 text-xs text-foreground-muted">
+        <label className="flex items-center gap-1.5 text-xs text-foreground-muted max-md:min-h-11">
           <input type="checkbox" checked={allChecked} onChange={e => toggleAll(e.target.checked)} />
           {t('financial.cod.selectAll')}
         </label>
@@ -214,7 +203,7 @@ function Body({
           type="button"
           onClick={() => markRemitted(Array.from(selected))}
           disabled={marking}
-          className="control-sm bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50 rounded-md"
+          className="control-sm relative hit-44 bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50 rounded-md"
         >
           {marking ? t('financial.cod.marking') : t('financial.cod.markCount', { count: selected.size })}
         </button>

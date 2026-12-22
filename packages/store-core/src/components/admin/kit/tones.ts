@@ -9,4 +9,5 @@ export const TONE_CLS: Record<Tone, string> = {
   muted: 'bg-surface-secondary text-foreground-muted',
 }
 
-export const badgeCls = (tone: Tone = 'muted') => `inline-block rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${TONE_CLS[tone]}`
+// One line, cut to its box: a long tag or status never widens a card or a table cell.
+export const badgeCls = (tone: Tone = 'muted') => `inline-block max-w-full truncate rounded px-1.5 py-0.5 align-middle text-[11px] font-medium ${TONE_CLS[tone]}`
