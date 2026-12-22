@@ -50,7 +50,10 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 touch), `--base <url>` (default: the deployed test store's host for the app), `--as <email>` (who signs in to admin,
 controller or business, default `runner@example.com`; the storefront stays signed out unless `--as` names a shopper),
 `--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
-status, final URL, and, when the page scrolls sideways, the elements that stick out. A page that scrolls inside an element
+status, final URL, and, when the page scrolls sideways, `wide`: the outermost elements that stick out (up to 12, each with
+two ancestors and its left→right edges), found after the unclip, so what only the admin's `<main>` held in is listed too. A
+scroller holds in only what is laid out inside it: an absolute element placed against a box further out (an `sr-only`
+label in a scrolling table) escapes it and is listed. A page that scrolls inside an element
 (the admin's `<main>`, inside its fixed shell) is unclipped first, so the full-page shot holds all of it; `height` gives
 the page's full height (CSS px), and `console` the page's console errors and uncaught errors (up to 20, 4,000 characters each, with their `%s` arguments
 filled in, as devtools shows them, and the script's path). A saved sign-in whose session refresh is due is replaced by a
