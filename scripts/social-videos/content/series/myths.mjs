@@ -39,6 +39,7 @@ export default [
   },
   {
     id: 'myth-give-up-whatsapp',
+    hold: 'Keeping the WhatsApp Business app (coexistence) waits on Meta Tech Provider review',
     series: 'myth',
     title: 'Myth: you have to give up your WhatsApp number',
     template: 'myth-fact',

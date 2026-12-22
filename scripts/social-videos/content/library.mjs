@@ -31,6 +31,7 @@ export function loadLibrary() {
   const all = []
   for (const [file, entries] of Object.entries(SERIES)) {
     for (const v of entries) {
+      if (v.hold) continue
       const info = SERIES_INFO[v.series] || {}
       all.push(resolveI18n({
         theme: undefined,

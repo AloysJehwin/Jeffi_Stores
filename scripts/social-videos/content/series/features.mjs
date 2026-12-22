@@ -10,10 +10,10 @@ export default [
     eyebrow: 'WhatsApp inbox',
     hook: 'Your WhatsApp, *inside your admin*',
     beats: [
-      { text: 'Link your own number in about a minute' },
+      { text: 'Connect a new WhatsApp number' },
       { text: 'Labels, assignment and reminders on every chat' },
       { text: 'Share invoices and payment links' },
-      { text: 'Approved templates after 24 hours' },
+      { text: 'Approved templates once the 24-hour window closes' },
     ],
     data: {
       title: 'Kesar & Co.',
@@ -26,10 +26,10 @@ export default [
         { from: 'me', card: { kind: 'invoice', title: 'INV-2087.pdf', sub: 'GST invoice', button: 'Open' } },
       ],
     },
-    caption: 'Keep your WhatsApp Business app or use a new number, and answer customers from the admin with their orders, quotations and payments beside the chat.',
-    captionHi: 'अपना WhatsApp Business नंबर रखें और एडमिन से ही ग्राहकों को जवाब दें, ऑर्डर, कोटेशन और पेमेंट चैट के बगल में।',
+    caption: 'Connect a new WhatsApp number and answer customers from the admin, with their orders, quotations and payments beside the chat.',
+    captionHi: 'नया WhatsApp नंबर जोड़ें और एडमिन से ही ग्राहकों को जवाब दें, ऑर्डर, कोटेशन और पेमेंट चैट के बगल में।',
     hashtags: ['#WhatsAppBusiness', '#CustomerSupport'],
-    facts: ['wa.inbox', 'wa.send', 'wa.keep'],
+    facts: ['wa.inbox', 'wa.send'],
   },
   {
     id: 'feat-delivery-tracking',
