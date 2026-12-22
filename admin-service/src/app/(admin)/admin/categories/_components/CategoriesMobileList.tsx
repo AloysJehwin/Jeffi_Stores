@@ -7,6 +7,7 @@ import { Power, Trash2, ChevronRight } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
+import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -122,6 +123,8 @@ export default function CategoriesMobileList({
     return (
       <MobileListCard
         ariaLabel={t('categories.mobile.open', { name: current.name })}
+        href={ap(`/admin/categories/${current.id}/view`)}
+        name={current.name}
         onTap={() => setSelected(current)}
       >
         <CategoryMobileCardBody category={current} isSubcat={isSubcat} subCount={subCount} />
@@ -156,7 +159,7 @@ export default function CategoriesMobileList({
                         type="button"
                         aria-label={isCollapsed ? t('categories.mobile.expand') : t('categories.mobile.collapse')}
                         onClick={() => onToggleCollapse(cat.id)}
-                        className="absolute left-1 top-1 p-1 text-foreground-muted"
+                        className="hit-44 absolute left-1 top-1 z-10 p-1 text-foreground-muted"
                       >
                         <ChevronRight className={`w-4 h-4 transition-transform ${isCollapsed ? '' : 'rotate-90'}`} />
                       </button>

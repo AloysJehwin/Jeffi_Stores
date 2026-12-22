@@ -60,9 +60,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
       {
         key: 'detail',
         label: t('cashSale.mobile.viewDetail'),
-        onSelect: () => {
-          window.location.href = ap(`/admin/cash-sale/${sale.id}/view`)
-        },
+        href: ap(`/admin/cash-sale/${sale.id}/view`),
       },
     ]
     if (sale.status !== 'cancelled' && canWrite) {
@@ -86,6 +84,8 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
         <MobileListCard
           key={sale.id}
           ariaLabel={t('cashSale.mobile.openSale', { number: sale.invoice_number || sale.order_number })}
+          href={ap(`/admin/cash-sale/${sale.id}/view`)}
+          name={sale.invoice_number || sale.order_number}
           onTap={() => setActive(sale)}
         >
           <div className="min-w-0 space-y-1.5">

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { Eye } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
@@ -42,7 +41,6 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const nameOf = (c: any) => fullName(c, t('customers.unknown'))
-  const router = useRouter()
   const [selected, setSelected] = useState<any>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
@@ -52,7 +50,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
         key: 'view',
         label: t('customers.list.viewProfile'),
         icon: <Eye className="w-4 h-4" />,
-        onSelect: () => router.push(ap(`/admin/customers/${customer.id}/view?back=${encodeURIComponent(backUrl)}`)),
+        href: ap(`/admin/customers/${customer.id}/view?back=${encodeURIComponent(backUrl)}`),
       },
     ]
   }
@@ -69,6 +67,8 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
               <MobileListCard
                 key={customer.id}
                 ariaLabel={t('customers.list.open', { name: nameOf(customer) })}
+                href={ap(`/admin/customers/${customer.id}/view?back=${encodeURIComponent(backUrl)}`)}
+                name={nameOf(customer)}
                 onTap={() => setSelected(customer)}
                 className="relative pl-5 overflow-hidden"
               >
