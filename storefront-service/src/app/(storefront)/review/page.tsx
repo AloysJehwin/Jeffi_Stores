@@ -149,7 +149,7 @@ export default function ReviewPage() {
           <p className="text-sm text-gray-500 mb-6">{tokenError}</p>
           <Link
             href="/"
-            className="inline-block px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
+            className="inline-flex items-center justify-center min-h-11 sm:min-h-0 px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
           >
             {t('reviewPage.goToStore')}
           </Link>
@@ -171,7 +171,7 @@ export default function ReviewPage() {
           </p>
           <Link
             href="/"
-            className="inline-block px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
+            className="inline-flex items-center justify-center min-h-11 sm:min-h-0 px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
           >
             {t('reviewPage.shopMore')}
           </Link>
@@ -193,7 +193,7 @@ export default function ReviewPage() {
           <p className="text-sm text-gray-500 mb-6">{t('reviewPage.thanksBody')}</p>
           <Link
             href="/"
-            className="inline-block px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
+            className="inline-flex items-center justify-center min-h-11 sm:min-h-0 px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
           >
             {t('reviewPage.continueShopping')}
           </Link>
@@ -211,7 +211,7 @@ export default function ReviewPage() {
           </Link>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-6">
           <div>
             <h1 className="text-xl font-bold text-gray-800">{t('reviewPage.title')}</h1>
             <p className="text-sm text-gray-500 mt-1">{t('reviewPage.subtitle')}</p>
@@ -227,7 +227,7 @@ export default function ReviewPage() {
                   className="w-14 h-14 rounded-lg object-cover border border-gray-100 flex-shrink-0"
                 />
               )}
-              <p className="text-sm font-semibold text-gray-800 line-clamp-2">{product.productName}</p>
+              <p className="min-w-0 text-sm font-semibold text-gray-800 line-clamp-2">{product.productName}</p>
             </div>
           )}
 
@@ -244,9 +244,11 @@ export default function ReviewPage() {
                   onClick={() => setRating(n)}
                   onMouseEnter={() => setHoverRating(n)}
                   onMouseLeave={() => setHoverRating(0)}
-                  className="text-4xl leading-none transition-transform hover:scale-110"
+                  aria-label={t('reviews.starAria', { count: n })}
+                  aria-pressed={rating === n}
+                  className="inline-flex items-center justify-center min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 text-4xl leading-none transition-transform hover:scale-110"
                 >
-                  <span className={(hoverRating || rating) >= n ? 'text-yellow-400' : 'text-gray-200'}>★</span>
+                  <span aria-hidden="true" className={(hoverRating || rating) >= n ? 'text-yellow-400' : 'text-gray-200'}>★</span>
                 </button>
               ))}
             </div>
@@ -263,7 +265,8 @@ export default function ReviewPage() {
                   key={value}
                   type="button"
                   onClick={() => toggleTag(value)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                  aria-pressed={selectedTags.includes(value)}
+                  className={`inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                     selectedTags.includes(value)
                       ? 'bg-[#e07b3f] text-white border-[#e07b3f]'
                       : 'bg-gray-50 text-gray-600 border-gray-200 hover:border-[#e07b3f]'
@@ -281,7 +284,7 @@ export default function ReviewPage() {
               type="button"
               onClick={handleGenerate}
               disabled={!rating || isGenerating}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-[#e07b3f] text-[#e07b3f] text-sm font-medium hover:bg-orange-50 disabled:opacity-40 transition-colors"
+              className="w-full flex items-center justify-center gap-2 min-h-11 sm:min-h-0 py-2.5 px-4 rounded-lg border border-[#e07b3f] text-[#e07b3f] text-sm font-medium hover:bg-orange-50 disabled:opacity-40 transition-colors"
             >
               {isGenerating ? (
                 <>
@@ -312,6 +315,7 @@ export default function ReviewPage() {
               value={title}
               onChange={e => setTitle(e.target.value)}
               maxLength={120}
+              enterKeyHint="next"
               placeholder={t('reviews.form.titlePlaceholder')}
               className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#e07b3f]/40 focus:border-[#e07b3f]"
             />

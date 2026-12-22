@@ -78,7 +78,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
     <div ref={containerRef} className="relative">
       <button
         onClick={() => setOpen(v => !v)}
-        className="ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default bg-surface hover:border-accent-400 hover:text-accent-500 text-sm font-medium text-foreground-muted transition-colors"
+        className="ui-btn inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-border-default bg-surface hover:border-accent-400 hover:text-accent-500 text-sm font-medium text-foreground-muted transition-colors"
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -105,6 +105,12 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
               value={query}
               onChange={handleInput}
               placeholder={t('searchToAdd')}
+              aria-label={t('searchToAdd')}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="search"
               className="ui-input flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-foreground-muted"
             />
             {loading && (
@@ -151,7 +157,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
                     </p>
                   </div>
                   {r.category_id === categoryId && (
-                    <span className="ui-badge text-[10px] text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-1.5 py-0.5 rounded font-medium flex-shrink-0">
+                    <span className="ui-badge text-[11px] text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-1.5 py-0.5 rounded font-medium flex-shrink-0">
                       {t('sameCategory')}
                     </span>
                   )}
