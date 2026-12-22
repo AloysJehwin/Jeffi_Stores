@@ -45,7 +45,7 @@ export function CheckoutGate({ children }: { children: ReactNode }) {
           </p>
           <button
             type="button"
-            className="text-sm text-accent-600 hover:underline"
+            className="relative hit-44 text-sm text-accent-600 hover:underline"
             onClick={c.retryVerify}
           >
             {t('checkoutScreen.verifying.retry')}
