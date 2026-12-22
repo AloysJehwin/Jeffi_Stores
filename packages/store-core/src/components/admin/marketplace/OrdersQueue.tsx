@@ -299,7 +299,7 @@ export default function OrdersQueue({
     <div className="space-y-4">
       {/* Stage tabs on the left, search, export and extra actions on the right: one line that wraps on narrow screens. */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 gap-1 overflow-x-auto" role="tablist" aria-label={t('marketplace.queue.stages', { channel: name })}>
+        <div className="flex min-w-0 gap-1 overflow-x-auto max-md:py-1.5" role="tablist" aria-label={t('marketplace.queue.stages', { channel: name })}>
           {BUCKETS.map(id => {
             const active = id === bucket
             return (
@@ -309,7 +309,7 @@ export default function OrdersQueue({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setBucket(id)}
-                className={`control-sm shrink-0 border ${active ? 'border-accent-500 bg-accent-500/10 text-accent-600 dark:text-accent-400' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
+                className={`control-sm shrink-0 border max-md:relative max-md:hit-44 ${active ? 'border-accent-500 bg-accent-500/10 text-accent-600 dark:text-accent-400' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
               >
                 {/* i18n-keys: admin.marketing.marketplace.queue.buckets.* */}
                 {t(`marketplace.queue.buckets.${id}`)}
