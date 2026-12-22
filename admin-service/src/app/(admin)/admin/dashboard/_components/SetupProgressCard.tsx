@@ -42,7 +42,7 @@ export default function SetupProgressCard({ guide, host }: { guide: SetupGuideRe
       <ul className="divide-y divide-border-default">
         {next.map(s => (
           <li key={s.id}>
-            <Link href={ap('/admin/setup', host)} className="flex items-center gap-2 py-2 min-w-0 group">
+            <Link href={ap('/admin/setup', host)} className="flex min-h-11 items-center gap-2 py-2 min-w-0 group">
               <span className="w-28 shrink-0">
                 <span className={badgeCls(s.status === 'needs_attention' ? 'red' : s.status === 'in_progress' ? 'blue' : 'muted')}>
                   {s.status === 'needs_attention' ? t('setup.filters.needsAttention') : s.status === 'in_progress' ? t('setup.filters.waiting') : t('setup.filters.todo')}

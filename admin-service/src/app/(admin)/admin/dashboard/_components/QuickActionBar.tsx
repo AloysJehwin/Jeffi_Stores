@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { ChevronDown } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { NAV_ICONS } from '@/components/admin/AdminSidebarNav'
 
@@ -67,17 +68,10 @@ export default function QuickActionBar({ primary, more, host }: { primary: Actio
             onClick={() => setExpanded(e => !e)}
             aria-expanded={expanded}
             aria-label={expanded ? t('dashboard.quickBar.fewer') : t('dashboard.quickBar.more')}
-            className="flex items-center gap-1 px-3 py-1 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
+            title={expanded ? t('dashboard.quickBar.fewer') : t('dashboard.quickBar.more')}
+            className="relative hit-44 flex items-center gap-1 px-3 py-1 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
           >
-            <svg
-              className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
+            <ChevronDown aria-hidden className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
         </div>
       )}

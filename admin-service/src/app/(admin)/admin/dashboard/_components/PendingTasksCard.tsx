@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { ChevronDown } from 'lucide-react'
 import { formatDate } from '@jeffi/i18n'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 
@@ -54,19 +55,11 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
         <div className="flex items-center gap-3">
           <Link
             href={viewAllHref}
-            className="relative text-xs font-medium text-accent-600 hover:text-accent-500 transition-colors"
+            className="relative hit-44 text-xs font-medium text-accent-600 hover:text-accent-500 transition-colors"
           >
             {tc('actions.viewAll')}
           </Link>
-          <svg
-            className={`w-4 h-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronDown aria-hidden className={`w-4 h-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </div>
       </div>
 
