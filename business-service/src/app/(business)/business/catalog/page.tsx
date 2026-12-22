@@ -17,7 +17,13 @@ const cards = (rows: any[], gstEnabled: boolean, eager = 0) =>
 export default async function BusinessCatalogPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | undefined }> }) {
   const sp = await searchParams
   const { site, code } = await renderPartsPage({ audience: 'business', page: 'catalog' }, { preview: sp.preview, layout: sp.layout }, 'catalog_main', <BusinessCatalogClient />, ['ProductResults'])
-  if (!site) return <BusinessCatalogClient />
+  // Bare page: the portal layout gives no side padding, so it brings its own.
+  if (!site)
+    return (
+      <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
+        <BusinessCatalogClient />
+      </div>
+    )
   if (!code) return site
 
   const host = await getHost()

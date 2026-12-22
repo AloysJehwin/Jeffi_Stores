@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { ChevronRight } from 'lucide-react'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
@@ -40,7 +41,7 @@ export default async function BusinessCategoriesPage() {
     <div className="bg-surface min-h-screen">
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
             {t('title')}
           </h1>
           <p className="text-foreground-secondary">{t('subtitle')}</p>
@@ -62,16 +63,16 @@ export default async function BusinessCategoriesPage() {
               >
                 <Link href={bp('/business/categories/' + category.slug, host)} className="block p-4 sm:p-6 group">
                   <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 bg-accent-100 rounded-lg flex items-center justify-center group-hover:bg-accent-200 transition-colors">
+                    <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                      <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 bg-accent-100 rounded-lg flex items-center justify-center group-hover:bg-accent-200 transition-colors">
                         <CategoryIcon
                           iconName={category.icon_name}
                           categoryName={category.name}
                           className="w-8 h-8 text-accent-600 group-hover:text-accent-700"
                         />
                       </div>
-                      <div>
-                        <h2 className="text-xl font-bold text-foreground group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
+                      <div className="min-w-0">
+                        <h2 className="text-lg sm:text-xl font-bold text-foreground group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors [overflow-wrap:anywhere]">
                           {category.name}
                         </h2>
                         <p className="text-sm text-foreground-muted mt-1">
@@ -92,7 +93,7 @@ export default async function BusinessCategoriesPage() {
                         {subcategories.slice(0, 5).map(sub => (
                           <span
                             key={sub.id}
-                            className="text-xs bg-surface-secondary text-foreground-secondary px-2 py-1 rounded"
+                            className="max-w-full text-xs bg-surface-secondary text-foreground-secondary px-2 py-1 rounded [overflow-wrap:anywhere]"
                           >
                             {sub.name}
                           </span>
@@ -108,14 +109,7 @@ export default async function BusinessCategoriesPage() {
 
                   <div className="mt-4 flex items-center text-accent-500 group-hover:text-accent-600 font-semibold text-sm">
                     {t('browseProducts')}
-                    <svg
-                      className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
+                    <ChevronRight className="w-4 h-4 ml-1 shrink-0 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </Link>
               </div>
