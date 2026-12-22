@@ -66,7 +66,7 @@ function WhatsAppPageLink() {
       href={ap('/admin/whatsapp')}
       aria-label={t('support.inbox.openWhatsApp')}
       title={t('support.inbox.openWhatsAppTitle')}
-      className="flex h-control w-8 shrink-0 items-center justify-center rounded-full text-primary-600 hover:bg-surface-secondary dark:text-primary-400"
+      className="flex h-control w-8 shrink-0 items-center justify-center rounded-full text-primary-600 hover:bg-surface-secondary max-md:relative max-md:hit-44 dark:text-primary-400"
     >
       <MessageCircle className="h-5 w-5" />
     </a>
@@ -233,7 +233,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                 aria-label={t('support.newChat.title')}
                 title={t('support.newChat.title')}
                 data-tour="support.newChat"
-                className={`flex h-control w-8 shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
+                className={`flex h-control w-8 shrink-0 items-center justify-center rounded-full max-md:relative max-md:hit-44 ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
               >
                 <Plus className="h-5 w-5" />
               </button>
@@ -254,7 +254,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               className="h-9 w-full rounded-lg bg-surface-secondary pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
             {q && (
-              <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+              <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="hit-44 absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}

@@ -135,7 +135,7 @@ export default function AgentDock() {
           ref={dialogRef}
           role="dialog"
           aria-label={t('agent.assistant')}
-          className="fixed z-50 inset-0 sm:inset-auto sm:right-4 sm:bottom-4 sm:w-[420px] sm:h-[min(640px,calc(100vh-5rem))] flex flex-col bg-surface-elevated sm:rounded-2xl border border-border-default shadow-2xl overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0"
+          className="fixed z-50 inset-0 sm:inset-auto sm:right-4 sm:bottom-4 sm:w-[420px] sm:h-[min(640px,calc(100dvh-5rem))] flex flex-col bg-surface-elevated sm:rounded-2xl border border-border-default shadow-2xl overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0"
         >
           <Suspense fallback={null}>
             <FilterCount onChange={setFilters} />
@@ -153,6 +153,7 @@ export default function AgentDock() {
               className={showHistory ? 'p-1.5 max-sm:p-3 rounded-lg bg-surface-secondary text-foreground' : btn}
               title={t('agent.yourChats')}
               aria-label={t('agent.yourChats')}
+              aria-pressed={showHistory}
             >
               <History className="w-4 h-4" />
             </button>
