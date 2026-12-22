@@ -217,7 +217,7 @@ function OrderConfirmationPage() {
                 <p>
                   {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}
                 </p>
-                <p className="mt-2">{t('confirmation.phone', { phone: order.shippingAddress.phone })}</p>
+                {order.shippingAddress.phone && <p className="mt-2">{t('confirmation.phone', { phone: order.shippingAddress.phone })}</p>}
               </div>
             </div>
 

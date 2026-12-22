@@ -69,7 +69,7 @@ function AddressLines({ a }: { a: AddressLike }) {
       <p className="text-sm">
         {a.city}, {a.state} {a.postal_code}
       </p>
-      <p className="text-sm">{t('phoneLine', { phone: a.phone })}</p>
+      {a.phone && <p className="text-sm">{t('phoneLine', { phone: a.phone })}</p>}
     </>
   )
 }

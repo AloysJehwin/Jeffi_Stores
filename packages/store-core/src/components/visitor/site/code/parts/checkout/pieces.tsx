@@ -324,7 +324,7 @@ export function DeliveryAddress({ c }: P) {
         <p className="text-foreground-secondary">
           {address.city}, {address.state} {address.postal_code}
         </p>
-        <p className="text-foreground-secondary mt-2">{t('parts.phone', { phone: address.phone })}</p>
+        {address.phone && <p className="text-foreground-secondary mt-2">{t('parts.phone', { phone: address.phone })}</p>}
       </div>
     </>
   )
