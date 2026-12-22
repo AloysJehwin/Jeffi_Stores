@@ -15,7 +15,8 @@ const GROUPS = {
   ord: 'Orders', inv: 'Inventory', cpn: 'Coupons and offers', lang: 'Languages', mkt: 'Marketplaces', ai: 'AI', shw: 'Showcase',
   cat: 'Catalogue', cust: 'Customers', rev: 'Reviews', cmp: 'Campaigns', api: 'Messaging and Documents API', prt: 'Partners', ref: 'Referrals',
 }
-const esc = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ')
+// Backslashes first, so the escapes added after them stay single.
+const esc = s => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ')
 const srcLink = s => {
   const [file, rest] = s.includes('#') ? s.split('#') : s.split('~')
   const rel = path.relative(path.join(HERE, 'content'), path.join(HERE, '../..', file))

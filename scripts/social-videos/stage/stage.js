@@ -92,4 +92,9 @@ async function preview() {
     loop()
   }
 }
-preview().catch(e => { document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f88">${e.stack}</pre>`) })
+preview().catch(e => {
+  const pre = document.createElement('pre')
+  pre.style.color = '#f88'
+  pre.textContent = e.stack
+  document.body.append(pre)
+})
