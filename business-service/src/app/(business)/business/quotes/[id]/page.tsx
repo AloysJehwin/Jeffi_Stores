@@ -723,21 +723,14 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             </p>
                             {shownCatalogPrice != null ? (
                               <p className="text-sm font-bold text-foreground leading-none">
-                                ₹
-                                {(Number(shownCatalogPrice) * item.quantity).toLocaleString('en-IN', {
-                                  maximumFractionDigits: 0,
-                                })}
+                                ₹{fmt(Number(shownCatalogPrice) * item.quantity)}
                               </p>
                             ) : (
                               <p className="text-sm text-foreground-muted leading-none">—</p>
                             )}
                             {targetPrice != null && (
                               <p className="text-[10px] text-foreground-muted mt-1">
-                                {t('quote.item.target', {
-                                  amount: (Number(targetPrice) * item.quantity).toLocaleString('en-IN', {
-                                    maximumFractionDigits: 0,
-                                  }),
-                                })}
+                                {t('quote.item.target', { amount: fmt(Number(targetPrice) * item.quantity) })}
                               </p>
                             )}
                           </div>

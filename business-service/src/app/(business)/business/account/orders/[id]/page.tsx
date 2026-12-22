@@ -1032,7 +1032,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 <p>
                   {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
                 </p>
-                <p className="mt-2">{t('order.detail.phone', { phone: order.shippingAddress.phone })}</p>
+                {order.shippingAddress.phone && (
+                  <p className="mt-2">{t('order.detail.phone', { phone: order.shippingAddress.phone })}</p>
+                )}
               </div>
               <OrderAddressChange
                 orderId={order.id}
