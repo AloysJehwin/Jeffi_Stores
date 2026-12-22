@@ -363,7 +363,7 @@ function ImportDialog({ channel, file, onClose, onDone }: { channel: Channel; fi
                       <span key={c} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border-default bg-surface px-2 py-0.5 text-xs">
                         <span className="truncate">{c}</span>
                         {i > 0 && (
-                          <button type="button" aria-label={t('marketplace.settlements.removeColumn', { column: c })} className="text-foreground-muted hover:text-foreground" onClick={() => extra(f.key, l => l.filter(x => x !== c))}>
+                          <button type="button" aria-label={t('marketplace.settlements.removeColumn', { column: c })} title={t('marketplace.settlements.removeColumn', { column: c })} className="relative hit-44 shrink-0 text-foreground-muted hover:text-foreground" onClick={() => extra(f.key, l => l.filter(x => x !== c))}>
                             <X className="h-3 w-3" />
                           </button>
                         )}

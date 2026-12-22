@@ -81,6 +81,7 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
                 <button
                   type="button"
                   aria-label={t('channels.alerts.dismiss')}
+                  title={t('channels.alerts.dismiss')}
                   disabled={busy === a.id}
                   onClick={async () => {
                     setBusy(a.id)
@@ -88,7 +89,7 @@ export function ChannelAlerts({ channel, params }: { channel: Channel; params?: 
                     setBusy(null)
                     load()
                   }}
-                  className="text-foreground-muted hover:text-foreground"
+                  className="relative hit-44 shrink-0 text-foreground-muted hover:text-foreground"
                 >
                   <X className="w-4 h-4" />
                 </button>

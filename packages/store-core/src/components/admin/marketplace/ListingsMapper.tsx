@@ -144,7 +144,7 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
       <Section
         title={t('marketplace.listings.title', { count: String(data.units.length) })}
         action={
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <ExportButton exportKey={`${channel}.listings`} query={`q=${encodeURIComponent(q.trim())}`} filters={{ statuses: filter === 'all' ? Object.keys(STATUS_TONE) : [filter] }} />
             {canWrite && (
               <>

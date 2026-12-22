@@ -27,6 +27,8 @@ import { couponDrafts } from '@/lib/catalog/coupon-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startCouponDraft } from './actions'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { Pencil } from 'lucide-react'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 
 export const dynamic = 'force-dynamic'
 
@@ -186,8 +188,8 @@ export default async function CouponViewPage({
             <RequireWrite scope="coupons">
             <form action={startCouponDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
-              <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                {myDraft ? t('coupons.view.editMyDraft') : tc('actions.edit')}
+              <button type="submit" title={myDraft ? t('coupons.view.editMyDraft') : tc('actions.edit')} className={`control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 ${phoneIcon}`}>
+                <Pencil className="h-4 w-4" /> {myDraft ? t('coupons.view.editMyDraft') : tc('actions.edit')}
               </button>
             </form>
             </RequireWrite>

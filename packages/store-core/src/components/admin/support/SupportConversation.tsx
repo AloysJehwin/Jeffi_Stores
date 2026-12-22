@@ -310,7 +310,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             onClick={() => act('handback')}
             title={t('support.conversation.handBack')}
             aria-label={t('support.conversation.handBack')}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 max-md:relative max-md:hit-44"
           >
             <Undo2 className="h-4 w-4" />
           </button>
@@ -332,7 +332,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             aria-pressed={infoOpen}
             title={infoOpen ? t('support.conversation.hidePanel') : t('support.conversation.showPanel')}
             aria-label={infoOpen ? t('support.conversation.hidePanel') : t('support.conversation.showPanel')}
-            className={`flex h-8 w-8 items-center justify-center rounded-full ${infoOpen ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+            className={`flex h-8 w-8 items-center justify-center rounded-full max-md:relative max-md:hit-44 ${infoOpen ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
           >
             <PanelRight className="h-4 w-4" />
           </button>

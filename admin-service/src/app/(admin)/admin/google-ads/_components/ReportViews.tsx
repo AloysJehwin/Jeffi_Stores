@@ -497,7 +497,7 @@ export function SyncView({ rows }: { rows: any[] }) {
             label: t('googleAds.columns.errors'),
             render: r =>
               (r.errors ?? []).length ? (
-                <ul className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400 space-y-1 min-w-[14rem] max-w-md whitespace-normal">
+                <ul className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400 space-y-1 md:min-w-[14rem] max-w-md whitespace-normal">
                   {(r.errors as any[]).map((e, i) => (
                     <li key={i}>
                       <b>{e.step}</b>: {e.message}

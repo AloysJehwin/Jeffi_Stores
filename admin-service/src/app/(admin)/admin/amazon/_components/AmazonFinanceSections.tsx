@@ -1,7 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Badge, Kpi, KpiGrid, Section, Table, money, when } from '@/components/admin/channels/ui'
+import { Badge, Kpi, KpiGrid, Section, money, when } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 
 const day = (v: unknown) => (v ? when(String(v)) : '-')
 const amount = (v: unknown) => (v == null ? '-' : money(Number(v), 2))

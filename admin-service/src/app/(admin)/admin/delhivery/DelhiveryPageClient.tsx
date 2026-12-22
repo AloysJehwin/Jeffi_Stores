@@ -525,7 +525,7 @@ export default function DelhiveryPageClient({
                       />
                     </th>
                     {ORDER_COLS.map(c => (
-                      <SortTh key={c.key} ns="eligible" col={c} className="px-4 py-3 font-medium text-foreground-secondary" />
+                      <SortTh key={c.key} ns="eligible" col={c} className={`px-4 py-3 font-medium text-foreground-secondary ${c.key === 'placed' ? 'hidden lg:table-cell' : ''}`} />
                     ))}
                   </tr>
                 </thead>
@@ -556,7 +556,7 @@ export default function DelhiveryPageClient({
                       <td className="px-4 py-3 text-foreground-secondary">
                         {[order.city, order.state, order.postal_code].filter(Boolean).join(', ')}
                       </td>
-                      <td className="px-4 py-3 text-foreground-secondary">
+                      <td className="hidden px-4 py-3 text-foreground-secondary lg:table-cell">
                         {dayTime(order.created_at)}
                       </td>
                       <td className="px-4 py-3">
@@ -663,7 +663,7 @@ export default function DelhiveryPageClient({
               <thead>
                 <tr className="border-b border-border-default bg-surface-secondary">
                   {PICKUP_COLS.map(c => (
-                    <SortTh key={c.key} ns="pickups" col={c} className="px-4 py-3 font-medium text-foreground-secondary" />
+                    <SortTh key={c.key} ns="pickups" col={c} className={`px-4 py-3 font-medium text-foreground-secondary ${c.key === 'created_at' ? 'hidden lg:table-cell' : ''}`} />
                   ))}
                   <th className="px-4 py-3 text-right font-medium text-foreground-secondary">{t('delhivery.history.actions')}</th>
                 </tr>
@@ -694,7 +694,7 @@ export default function DelhiveryPageClient({
                             <span className="text-xs text-foreground-secondary self-center">({req.awb_count})</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">
+                        <td className="hidden px-4 py-3 text-foreground-secondary whitespace-nowrap lg:table-cell">
                           {dayTime(req.created_at)}
                         </td>
                         <td className="px-4 py-3">

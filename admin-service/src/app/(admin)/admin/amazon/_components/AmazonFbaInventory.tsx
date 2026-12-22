@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Section, Table, api, count, when } from '@/components/admin/channels/ui'
+import { Section, api, count, when } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TableSectionLoading } from '@/components/admin/channels/skeletons'
 import { ErrorState } from '@/components/admin/kit/states'
 

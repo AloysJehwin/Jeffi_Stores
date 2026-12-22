@@ -98,7 +98,7 @@ export interface MessageBubbleProps {
   highlight?: boolean
 }
 
-const tool = 'flex h-7 w-7 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary'
+const tool = 'flex h-7 w-7 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary [@media(hover:none)]:h-11 [@media(hover:none)]:w-11'
 const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-foreground hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none'
 
 /** The "More" menu of a message: pin, forward, make task, edit, delete. */
@@ -163,6 +163,19 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
   const [menuOpen, setMenuOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(m.body)
+  // Touch has no hover: a long press shows the action bar, a tap outside the bubble hides it.
+  const [touched, setTouched] = useState(false)
+  const press = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!touched) return
+    const off = (e: TouchEvent) => {
+      if (!box.current?.contains(e.target as Node)) setTouched(false)
+    }
+    document.addEventListener('touchstart', off)
+    return () => document.removeEventListener('touchstart', off)
+  }, [touched])
+  const endPress = () => press.current && clearTimeout(press.current)
   const reactions = Object.entries(m.reactions).filter(([, who]) => who.length)
   const side = mine ? 'justify-end' : 'justify-start'
   const tail = first ? (mine ? 'rounded-tr-md' : 'rounded-tl-md') : ''
@@ -200,8 +213,17 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
   return (
     <div data-message-id={m.id} data-history-key={m.id} className={`group flex ${side} ${first ? 'mt-2' : 'mt-0.5'}`}>
       <div tabIndex={-1} className={`flex min-w-0 max-w-[82%] flex-col outline-none sm:max-w-[70%] ${mine ? 'items-end' : 'items-start'}`}>
-      <div className={`relative min-w-0 max-w-full ${reactions.length ? 'mb-3' : ''}`}>
-        <div className={`absolute -top-8 z-10 flex items-center gap-0.5 rounded-full border border-border-default bg-surface-elevated px-1 py-0.5 shadow-md transition-opacity focus-within:opacity-100 group-hover:opacity-100 ${menuOpen ? 'opacity-100' : 'opacity-0'} ${mine ? 'right-2' : 'left-2'}`}>
+      <div
+        ref={box}
+        className={`relative min-w-0 max-w-full ${reactions.length ? 'mb-3' : ''}`}
+        onTouchStart={() => {
+          press.current = setTimeout(() => setTouched(true), 450)
+        }}
+        onTouchEnd={endPress}
+        onTouchMove={endPress}
+      >
+        {/* Hidden, it sits over the message above: it takes no taps until shown. */}
+        <div className={`absolute -top-8 z-10 flex items-center gap-0.5 rounded-full border border-border-default bg-surface-elevated px-1 py-0.5 shadow-md transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:-top-14 ${menuOpen || touched ? 'opacity-100' : 'pointer-events-none opacity-0 focus-within:pointer-events-auto group-hover:pointer-events-auto'} ${mine ? 'right-2' : 'left-2'}`}>
           {QUICK.map(e => (
             <button key={e} type="button" aria-label={`React ${e}`} className={`${tool} text-sm`} onClick={() => onReact(m.id, e)}>
               {e}

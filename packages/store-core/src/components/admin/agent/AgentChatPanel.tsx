@@ -231,7 +231,7 @@ function HistoryItem({
     if (ok) await chat.deleteConversation(c.id)
   }
 
-  const action = 'p-1 max-md:p-2 rounded text-foreground-muted hover:text-foreground hover:bg-surface'
+  const action = 'p-1 max-md:p-2 max-md:relative max-md:hit-44 rounded text-foreground-muted hover:text-foreground hover:bg-surface'
   return (
     <div
       className={`group/item relative rounded transition-colors ${
@@ -252,13 +252,13 @@ function HistoryItem({
         </p>
       </button>
       <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center rounded bg-surface-elevated/95 shadow-sm opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none transition-opacity">
-        <button onClick={share} className={action} title={c.shared ? t('agent.chat.stopSharing') : t('agent.chat.share')}>
+        <button onClick={share} className={action} aria-label={c.shared ? t('agent.chat.stopSharing') : t('agent.chat.share')} title={c.shared ? t('agent.chat.stopSharing') : t('agent.chat.share')}>
           <Link2 className={`w-3.5 h-3.5 ${c.shared ? 'text-accent-500' : ''}`} />
         </button>
-        <button onClick={rename} className={action} title={t('agent.chat.rename')}>
+        <button onClick={rename} className={action} aria-label={t('agent.chat.rename')} title={t('agent.chat.rename')}>
           <Pencil className="w-3.5 h-3.5" />
         </button>
-        <button onClick={remove} className={action} title={tc('actions.delete')}>
+        <button onClick={remove} className={action} aria-label={tc('actions.delete')} title={tc('actions.delete')}>
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>

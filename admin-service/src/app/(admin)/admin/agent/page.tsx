@@ -675,6 +675,7 @@ export default function AdminAgentPage() {
               t('agent.privacy')
             )
           }
+          meta={chat.conversationId ? <span title={chatTitle(chat.info.title)} className="block truncate md:hidden">{chatTitle(chat.info.title)}</span> : undefined}
           media={
             <div className="w-9 h-9 rounded-xl bg-accent-500 flex items-center justify-center shrink-0">
               <Bot className="w-5 h-5 text-white" />
@@ -700,7 +701,8 @@ export default function AdminAgentPage() {
               <button
                 onClick={newChat}
                 data-tour="agent.newChat"
-                className="control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                className="max-md:relative max-md:hit-44 control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                aria-label={t('agent.newChat')}
                 title={t('agent.newChat')}
               >
                 <Plus className="w-4 h-4" />
@@ -708,7 +710,9 @@ export default function AdminAgentPage() {
               <button
                 onClick={() => setShowHistory(s => !s)}
                 data-tour="agent.history"
-                className={`control-md control-icon transition-colors ${showHistory ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
+                aria-label={t('agent.history')}
+                aria-pressed={showHistory}
+                className={`max-md:relative max-md:hit-44 control-md control-icon transition-colors ${showHistory ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
                 title={t('agent.history')}
               >
                 <History className="w-4 h-4" />
