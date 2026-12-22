@@ -8,7 +8,7 @@ import { Loader2 } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
-import { Card, DataTable, EmptyState, Field, Fields, FormField, Kpi, KpiGrid, PageBody, PageHeader, StatusBadge, Tabs, badgeCls, useActionToast, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { Card, DataTable, EmptyState, Field, Fields, FormField, Kpi, KpiGrid, PageBody, PageHeader, SegmentedControl, StatusBadge, Tabs, badgeCls, useActionToast, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { fmtQty } from '@/lib/shared/number-display'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import TaxCredentialsGear from './_components/TaxCredentialsGear'
@@ -328,23 +328,16 @@ export default function GSTPage() {
       />
 
       <div data-tour="gst.periods" className="flex flex-wrap items-end gap-3">
-        <div className="inline-flex h-control max-w-full items-center overflow-x-auto rounded-lg border border-border-default bg-surface-elevated p-0.5">
-          {[
-            { key: 'this_month', label: t('gst.preset.thisMonth') },
-            { key: 'last_month', label: t('gst.preset.lastMonth') },
-            { key: 'this_quarter', label: t('gst.preset.thisQuarter') },
-            { key: 'custom', label: t('gst.preset.custom') },
-          ].map(p => (
-            <button
-              key={p.key}
-              type="button"
-              onClick={() => applyPreset(p.key)}
-              className={`h-full shrink-0 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors ${preset === p.key ? 'bg-accent-500 text-white' : 'text-foreground-secondary hover:text-foreground'}`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          value={preset}
+          onChange={applyPreset}
+          options={[
+            { value: 'this_month', label: t('gst.preset.thisMonth') },
+            { value: 'last_month', label: t('gst.preset.lastMonth') },
+            { value: 'this_quarter', label: t('gst.preset.thisQuarter') },
+            { value: 'custom', label: t('gst.preset.custom') },
+          ]}
+        />
         <FormField label={t('gst.from')}>
           <DatePicker
             value={from}
@@ -381,14 +374,14 @@ export default function GSTPage() {
                 aria-pressed={on}
                 disabled={loading}
                 onClick={() => toggleSource(b.source)}
-                className={`rounded-full border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${on ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted line-through'}`}
+                className={`relative hit-44 rounded-full border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${on ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted line-through'}`}
               >
                 {b.label} · {b.invoices}
               </button>
             )
           })}
           {sources && (
-            <button type="button" disabled={loading} onClick={() => { setSources(null); fetchAll(applied.from, applied.to, null) }} className="text-xs text-accent-600 hover:underline">
+            <button type="button" disabled={loading} onClick={() => { setSources(null); fetchAll(applied.from, applied.to, null) }} className="relative hit-44 text-xs text-accent-600 hover:underline">
               {t('gst.allSources')}
             </button>
           )}
@@ -495,7 +488,7 @@ export default function GSTPage() {
                   <span className="min-w-0 break-words font-medium text-foreground">{r.invoice_number}</span>
                   <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-foreground">{money(r.total_amount)}</span>
                 </div>
-                <div className="flex items-center justify-between text-xs text-foreground-secondary">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-foreground-secondary">
                   <span>{fmtDate(r.invoice_date)}</span>
                   <StatusBadge status={r.irn_status} map={statuses} label={r.irn_status && statuses[r.irn_status] ? undefined : t('gst.noIrn')} />
                 </div>
@@ -532,12 +525,12 @@ export default function GSTPage() {
                     <div className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="font-medium text-foreground">{r.po_number}</div>
+                          <div className="font-medium text-foreground [overflow-wrap:anywhere]">{r.po_number}</div>
                           <div className="truncate text-xs text-foreground-secondary" title={r.supplier_name}>{r.supplier_name}</div>
                         </div>
                         <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-green-700 dark:text-green-400">{money(r.tax_amount)}</span>
                       </div>
-                      <div className="text-xs text-foreground-muted">{r.product_name}</div>
+                      <div className="text-xs text-foreground-muted break-words">{r.product_name}</div>
                     </div>
                   )}
                 />
