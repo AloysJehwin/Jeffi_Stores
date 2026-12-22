@@ -25,7 +25,7 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 | `run <branch> [--no-sync] [--db] [--redis] [--light] -- <command…>` | Syncs, then runs the command in the copy, as ssh would (`bash -c` of the words). `--db`: a fresh `jeffi_test` in `DATABASE_URL`; `--redis`: an empty Redis in `REDIS_URL`; `--light`: no heavy slot. |
 | `check <branch> <steps…> [--verbose]` | CI's own commands (`.github/workflows/ci.yml`). Prints a PASS/FAIL summary and the last 120 lines of each failure; `--verbose` streams everything. |
 | `shots --app <app> --paths /a,/b --out <dir>` | Phone screenshots on the box, copied back to `<dir>` with `shots.json`. |
-| `preview <branch> --app <app>` | The branch's own app (`next dev`) on the test store's data; `shots --base preview:<branch>` points at it. `--restart`, `--stop`; `preview --list`. |
+| `preview <branch> --app <app>` | The branch's own app (`next dev`) on the test store's data; `shots --base preview:<branch>` points at it. `--restart`, `--stop`, `--webpack`; `preview --list`. |
 | `status` | The runner's memory against its budget, jobs and shots running, copies, previews, the runner's databases, free memory and disk. |
 | `log <path> [--tail N] [--grep re]` | A check's full log (the path a failed step prints). |
 | `clean <branch>` | Removes the branch's copy, its logs and previews. |
@@ -69,7 +69,7 @@ that navigate on click without a link don't show up there.
   |---|---|---|
   | Heavy jobs (tests, tsc, lint) | 1 | 8 GB each (`jeffi-runs-jobs.slice`) |
   | Shots runs | 2 | none of their own |
-  | Previews (started one at a time) | 2 | 8 GB together (`jeffi-runs-previews.slice`) |
+  | Previews (started one at a time) | 2 | 8 GB together (`jeffi-runs-previews.slice`); a new one also waits for 3 GB of it |
 
   Heavy jobs run `nice`d with `NODE_OPTIONS=--max-old-space-size=6144` and `VITEST_MAX_WORKERS=4`.
 - **The memory guard.** A box short of memory thrashes swap and stops answering long before the kernel kills anything
@@ -106,12 +106,18 @@ certificate registered to the member, which the runner's account has none of: sh
 
 ## Preview
 
-`preview <branch> --app <app>` runs `next dev` (Turbopack) of that branch's copy in a `node:22` container on the test
+`preview <branch> --app <app>` runs `next dev` (Turbopack) of that branch's copy, from a fresh `.next` each start, in a
+`node:22` container on the test
 store's Docker network, on a free `127.0.0.1` port. It starts the way the store's own container does: with the env file
 that container uses (read on the box by path, never printed or copied) and through `deploy/load-secrets.mjs`, which
 fetches the same vault secrets with the store's identity, so it reads and writes the test store's made-up data like the
 real app. `NODE_ENV` is development and in-process cron is off. It never takes the real container's network names, so
 the store's own traffic keeps going to the release.
+
+Under Turbopack, the admin's API routes fail with "resolveSession is not a function" (and `requireAdminScope`), even
+from a fresh `.next` (22 Dec); the deployed store's build is fine. `--webpack` serves them, with a 6 GB heap, but an
+admin page under webpack is about 22,000 modules: the first page fits the 8 GB cap and the second goes over it. So for
+those pages, start the admin with `--restart --webpack` before each one.
 
 `shots --base preview:<branch>` sends that app's host to the preview; the first visit to each page compiles it (10 to 30
 seconds). Running `preview` again on a branch that has one syncs the copy, and `next dev` picks the change up; `--restart`

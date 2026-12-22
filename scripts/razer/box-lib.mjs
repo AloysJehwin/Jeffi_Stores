@@ -32,7 +32,8 @@ export const CMD_SLICE = 'jeffi-runs-cmd.slice' // box.mjs itself: sync, npm ci,
 export const JOBS_SLICE = 'jeffi-runs-jobs.slice'
 export const SERVICES_SLICE = 'jeffi-runs-services.slice' // Postgres, Redis
 export const PREVIEW_SLICE = 'jeffi-runs-previews.slice'
-export const PREVIEW_TOTAL = '8G' // all previews together
+export const PREVIEW_TOTAL_GB = 8 // all previews together; a new one starts with 3 of it free
+export const PREVIEW_TOTAL = `${PREVIEW_TOTAL_GB}G`
 export const PREVIEW_MEM = '8g' // each; next dev (Turbopack) took 4.7 GB for the storefront's home, 8 for the admin
 export const PREVIEW_MAX = 2
 // What queues for what: n at once, each starting only with gb left in the budget (and gb + GUARD_MIN_GB free on the box).

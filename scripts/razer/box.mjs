@@ -8,7 +8,7 @@ import https from 'node:https'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews } from './box-lib.mjs'
+import { ROOT, MIRROR, SECRET, PG, REDIS, ROOT_DOMAIN, HOSTS, PREVIEW_IDLE_MIN, PREVIEW_MAX, PREVIEW_MEM, PREVIEW_IMAGE, PREVIEW_SLICE, PREVIEW_TOTAL, PREVIEW_TOTAL_GB, BUDGET_GB, CMD_SLICE, KINDS, usedGb, applyBudget, inBudget, canSudo, scopeArgs, noRoom, waitFor, slotsBusy, guardMemory, tombOf, log, die, sleep, sh, git, docker, slugOf, wtOf, stateFile, readJson, writeJson, memAvailableGb, checkBranch, layout, lockOrSay, watchLaptop, sync, PREVIEW_SERVICE, previewFile, previewName, previewAlive, touchPreview, previews, stopPreview, reapPreviews } from './box-lib.mjs'
 import { cmdRun, cmdCheck } from './box-check.mjs'
 import { cmdShots } from './box-shots.mjs'
 
@@ -66,10 +66,20 @@ async function cmdPreview(a) {
   const starting = await lockOrSay('preview-start', { wait: 86400 }, '… queued: another preview is starting')
   await waitFor(() => {
     const live = previews().filter(previewAlive)
-    if (live.length >= PREVIEW_MAX) return `${PREVIEW_MAX} previews are running (${live.map(p => `${p.branch} ${p.app}`).join('; ')}); yours starts when one stops (--stop, or ${PREVIEW_IDLE_MIN} min idle)`
+    const running = `(${live.map(p => `${p.branch} ${p.app}`).join('; ')}); yours starts when one stops (--stop, or ${PREVIEW_IDLE_MIN} min idle)`
+    if (live.length >= PREVIEW_MAX) return `${PREVIEW_MAX} previews are running ${running}`
+    // Two previews share PREVIEW_TOTAL; past it the kernel stops the larger, so a new one waits for 3 GB of it.
+    const left = PREVIEW_TOTAL_GB - usedGb(PREVIEW_SLICE)
+    if (left < 3) return `the previews' ${PREVIEW_TOTAL_GB} GB has ${left.toFixed(1)} GB left ${running}`
     return noRoom(KINDS.preview.gb)
   })
   const { wt, sha } = await sync(branch)
+  // Turbopack dev can hold a stale module ("resolveSession is not a function"), so every start compiles from a fresh
+  // .next. If that still fails, --webpack runs webpack dev (Next 15: no --turbopack).
+  const copy = await lockOrSay(`w-${slugOf(branch)}`, { wait: 3600 }, `… waiting: a job is running in ${branch}'s copy`)
+  fs.rmSync(`${wt}/${app}-service/.next`, { recursive: true, force: true })
+  copy()
+  const bundler = a.includes('--webpack') ? 'webpack' : 'turbopack'
   const envFile = storeEnvFile(app)
   const network = storeNetwork(app)
   if (!network) die('the test store is not running', 1)
@@ -86,20 +96,20 @@ async function cmdPreview(a) {
     '--env-file', envFile,
     // The store's loader fetches the vault secrets as in its container (SM_ENV: NODE_ENV stays development), then starts next dev.
     '-e', 'SM_ENV=production', '-e', 'SPAWN_APP=1', '-e', 'APP_ENTRY=node_modules/next/dist/bin/next', '-e', 'APP_CWD=.',
-    '-e', `APP_ARGS=dev --turbopack -H 0.0.0.0 -p 3000 ${app}-service`,
+    '-e', `APP_ARGS=dev${bundler === 'turbopack' ? ' --turbopack' : ''} -H 0.0.0.0 -p 3000 ${app}-service`,
     '-e', 'NODE_ENV=development', '-e', 'PORT=3000', '-e', 'HOSTNAME=0.0.0.0', '-e', 'HOME=/tmp', '-e', 'NEXT_TELEMETRY_DISABLED=1',
-    '-e', 'NODE_OPTIONS=--max-old-space-size=4096', '-e', 'IN_PROCESS_CRON=false', '-e', 'WEB_CONCURRENCY=1', '-e', 'JEFFI_PREVIEW=1', '-e', `NEXT_PUBLIC_GIT_SHA=${sha}`, '-e', 'NEXT_PUBLIC_APP_VERSION=preview',
+    '-e', `NODE_OPTIONS=--max-old-space-size=${bundler === 'webpack' ? 6144 : 4096}`, // webpack restarts itself near its heap cap; an admin page is 22k modules '-e', 'IN_PROCESS_CRON=false', '-e', 'WEB_CONCURRENCY=1', '-e', 'JEFFI_PREVIEW=1', '-e', `NEXT_PUBLIC_GIT_SHA=${sha}`, '-e', 'NEXT_PUBLIC_APP_VERSION=preview',
     '-v', `${wt}:/app`, '-v', '/etc/jeffi/test-store/tls/ca.pem:/run/test-store/ca.pem:ro', '-v', 'jeffi-test_tokens:/run/tokens:ro',
     '-w', '/app', PREVIEW_IMAGE, 'node', 'deploy/load-secrets.mjs'])
   if (r.status !== 0) die(`could not start the preview: ${r.stderr.trim()}`, 1)
   // The slice exists once a container is in it; its cap is runtime-only (/run), gone after a reboot.
   const cap = sh('sudo', ['-n', 'systemctl', 'set-property', '--runtime', PREVIEW_SLICE, `MemoryMax=${PREVIEW_TOTAL}`, 'MemorySwapMax=0'])
   if (cap.status !== 0) log(`warning: could not cap the previews together at ${PREVIEW_TOTAL}: ${cap.stderr.trim()}`)
-  const pv = { branch, app, sha, port, container: name, startedAt: new Date().toISOString() }
+  const pv = { branch, app, sha, port, bundler, container: name, startedAt: new Date().toISOString() }
   writeJson(file, pv)
   starting()
   startReaper()
-  log(`… ${app} of ${branch} starting on 127.0.0.1:${port} (next dev)`)
+  log(`… ${app} of ${branch} starting on 127.0.0.1:${port} (next dev, ${bundler}, fresh .next)`)
   const tail = () => { const l = docker(['logs', '--tail', '40', name]); return maskSecrets(`${l.stdout}${l.stderr}`, envFile) }
   for (let i = 0; i < 180; i++) {
     if (!previewAlive({ container: name })) { log(tail()); die('the preview stopped', 1) }
