@@ -118,11 +118,13 @@ export function hook(ctx, L, { mode = 'title', size, lines = 3 } = {}) {
   const dx = ctx.W / 2 - (r.left + r.width / 2)
   const dy = ctx.H * 0.46 - (r.top + r.height / 2)
   if (mode !== 'keep') tl.fromTo(L.grp, { x: dx, y: dy, scale: s0 }, { x: dx, y: dy, scale: s0, duration: 0.01 }, 0)
-  if (L.eyebrow) tl.fromTo(L.eyebrow, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 0.05)
-  tl.fromTo(inner, { yPercent: 115 }, { yPercent: 0, duration: 0.8, ease: 'expo.out', stagger: 0.075 }, 0.15)
+  // Frame 0 is the finished poster (feeds use it as the thumbnail); the motion starts on the next beat.
+  const T = 0.3
+  if (mode !== 'keep') tl.fromTo(L.grp, { scale: s0 }, { scale: s0 * 1.05, duration: 2.0 - T, ease: 'power2.out' }, T)
+  tl.fromTo(inner.map(i => i.parentNode), { yPercent: 0 }, { yPercent: -10, duration: 0.22, ease: 'power2.out', yoyo: true, repeat: 1, stagger: 0.045 }, T)
   const marks = L.head.querySelectorAll('.mk')
-  if (marks.length) tl.fromTo(marks, { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: 'power3.inOut', stagger: 0.08 }, 0.15 + inner.length * 0.075 + 0.25)
-  ctx.cue(0.12, 'swell')
+  if (marks.length) tl.fromTo(marks, { scaleY: 1 }, { scaleY: 1.35, duration: 0.25, ease: 'power2.out', yoyo: true, repeat: 1, stagger: 0.08 }, T + inner.length * 0.045)
+  ctx.cue(T - 0.05, 'swell')
   if (mode === 'title') {
     tl.to(L.grp, { x: 0, y: 0, scale: 1, duration: 0.8, ease: 'expo.inOut' }, 2.0)
     ctx.cue(1.98, 'whoosh')
@@ -228,7 +230,7 @@ export function outro(ctx) {
   tl.fromTo(chars, { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.5, ease: 'expo.out', stagger: 0.022 }, oa + 1.0)
   tl.fromTo(zari, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: 'power3.inOut' }, oa + 1.35)
   tl.fromTo(sh, { left: '-20%' }, { left: '100%', duration: 1.1, ease: 'power2.inOut' }, oa + 1.9)
-  tl.fromTo(chipEls, { opacity: 0, y: 18, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'back.out(1.6)', stagger: 0.12 }, oa + 1.75)
+  tl.fromTo(chipEls, { opacity: 0, y: 18, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'back.out(1.6)', stagger: 0.1 }, oa + 1.4)
   ctx.cue(oa - 0.7, 'riser')
   ctx.cue(oa, 'whoosh')
   ctx.cue(oa + 1.25, 'ding')
