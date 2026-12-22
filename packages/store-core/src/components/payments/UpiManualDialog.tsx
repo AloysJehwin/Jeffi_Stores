@@ -87,7 +87,7 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
             onClick={onClose}
             disabled={busy}
             aria-label={t('upi.close')}
-            className="ui-btn -mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-50"
+            className="ui-btn relative hit-44 -mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -102,7 +102,7 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
             <dl className="min-w-0 flex-1 space-y-2 text-sm">
               <div>
                 <dt className="text-xs text-foreground-muted">{t('upi.payTo')}</dt>
-                <dd className="font-medium text-foreground">{manual.payeeName}</dd>
+                <dd className="break-words font-medium text-foreground">{manual.payeeName}</dd>
               </div>
               <div>
                 <dt className="text-xs text-foreground-muted">{t('upi.upiId')}</dt>
@@ -112,7 +112,7 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
                     type="button"
                     onClick={copy}
                     aria-label={copied ? t('upi.copied') : t('upi.copyUpiId')}
-                    className="ui-btn inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+                    className="ui-btn relative hit-44 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
                   </button>
@@ -124,12 +124,12 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
               </div>
               <div>
                 <dt className="text-xs text-foreground-muted">{t('upi.reference')}</dt>
-                <dd className="font-mono text-xs text-foreground">{manual.reference}</dd>
+                <dd className="break-all font-mono text-xs text-foreground">{manual.reference}</dd>
               </div>
               {manual.upiUri && (
                 <a
                   href={manual.upiUri}
-                  className="ui-btn inline-flex h-9 whitespace-nowrap items-center justify-center rounded-lg border border-accent-500 px-3 text-sm font-semibold text-accent-600 hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-900/30 sm:hidden"
+                  className="ui-btn inline-flex h-11 whitespace-nowrap items-center justify-center rounded-lg border border-accent-500 px-3 text-sm font-semibold text-accent-600 hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-900/30 sm:hidden"
                 >
                   {t('upi.openApp')}
                 </a>
@@ -148,12 +148,12 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
               onBlur={() => setTouched(true)}
               autoFocus
               autoComplete="off"
-              inputMode="text"
+              inputMode="text" autoCapitalize="characters" spellCheck={false} enterKeyHint="done"
               maxLength={22}
               placeholder={t('upi.utrPlaceholder')}
               aria-invalid={touched && !valid ? true : undefined}
               aria-describedby={`${titleId}-utr-hint`}
-              className="ui-input h-10 w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
+              className="ui-input h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
             <p id={`${titleId}-utr-hint`} className={`mt-1 text-xs ${touched && !valid ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
               {touched && !valid ? t('upi.utrInvalid') : t('upi.utrHint')}
@@ -167,14 +167,14 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
           )}
         </div>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-border-default px-4 py-3 sm:flex-row sm:justify-end sm:px-5">
-          <button type="button" onClick={onClose} disabled={busy} className="ui-btn h-10 whitespace-nowrap rounded-lg px-4 text-sm font-medium text-foreground-secondary hover:text-foreground disabled:opacity-50">
+        <div className="flex flex-col-reverse gap-2 border-t border-border-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:flex-row sm:justify-end sm:px-5 sm:pb-3">
+          <button type="button" onClick={onClose} disabled={busy} className="ui-btn h-11 whitespace-nowrap rounded-lg px-4 text-sm font-medium text-foreground-secondary hover:text-foreground disabled:opacity-50">
             {t('upi.cancel')}
           </button>
           <button
             type="submit"
             disabled={busy || (touched && !valid)}
-            className="ui-btn inline-flex h-10 whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="ui-btn inline-flex h-11 whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {busy ? t('upi.recording') : t('upi.havePaid')}

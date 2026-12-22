@@ -27,9 +27,9 @@ export interface BankTransferView {
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
 const btnPrimary = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'ui-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
+const btnGhost = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
 const frame = 'ui-card mx-auto w-full max-w-lg rounded-xl border border-border-default bg-surface-elevated'
-const field = 'ui-input h-10 w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
+const field = 'ui-input h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
 const label = 'mb-1 block text-sm font-medium text-foreground-secondary'
 
 const todayInIndia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
@@ -157,7 +157,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
             type="button"
             onClick={() => copy(key, raw)}
             aria-label={copied === key ? t('bankTransfer.copied') : t('bankTransfer.copy', { label: name })}
-            className="ui-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+            className="ui-btn relative hit-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
           >
             {copied === key ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
@@ -273,7 +273,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
                       type="button"
                       onClick={() => setFiles(files.filter((_, n) => n !== i))}
                       aria-label={t('bankTransfer.removeFile', { name: file.name })}
-                      className="shrink-0 text-foreground-muted hover:text-foreground"
+                      className="relative hit-44 inline-flex h-8 w-8 shrink-0 items-center justify-center text-foreground-muted hover:text-foreground"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -287,10 +287,10 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
             <label htmlFor={`${uid}-utr`} className={label}>
               {t('bankTransfer.utrLabel')}
             </label>
-            <input id={`${uid}-utr`} value={utr} onChange={e => setUtr(e.target.value.replace(/\s+/g, ''))} maxLength={35} autoComplete="off" aria-describedby={`${uid}-utr-hint`} className={`ui-input ${field} font-mono`} />
+            <input id={`${uid}-utr`} value={utr} onChange={e => setUtr(e.target.value.replace(/\s+/g, ''))} maxLength={35} autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-describedby={`${uid}-utr-hint`} className={`ui-input ${field} font-mono`} />
             <p id={`${uid}-utr-hint`} className="mt-1 text-xs text-foreground-muted">{t('bankTransfer.utrHint')}</p>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <div>
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('bankTransfer.amountField')}
@@ -346,8 +346,8 @@ export function BankTransferLoading() {
       <div className="space-y-5 p-4 sm:p-6">
         <div className={`${bar} mx-auto h-9 w-36`} />
         <div className={`${bar} h-56 w-full rounded-lg`} />
-        <div className={`${bar} h-10 w-full rounded-lg`} />
-        <div className={`${bar} h-10 w-full rounded-lg`} />
+        <div className={`${bar} h-11 w-full rounded-lg`} />
+        <div className={`${bar} h-11 w-full rounded-lg`} />
         <div className={`${bar} h-11 w-full rounded-lg`} />
       </div>
     </div>
