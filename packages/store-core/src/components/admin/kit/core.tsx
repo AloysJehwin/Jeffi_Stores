@@ -148,7 +148,8 @@ export function TabActionsPortal({ children }: { children: React.ReactNode }) {
 
 /** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) on the same line. Tabs
  * scroll sideways when they overflow (no scrollbar, edge fades show there is more; a mouse wheel scrolls
- * them too); actions stay pinned on the right and only drop above the tabs when they alone fill the line. */
+ * them too); actions stay pinned on the right and only drop above the tabs when they alone fill the line.
+ * Phones: the tabs keep their own width, so actions that would squeeze them drop above instead. */
 export function TabStrip({ selected, actions, children }: { selected: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ left: false, right: false })
@@ -201,7 +202,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
   }, [selected])
   return (
     <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:gap-x-2">
-      <div className="relative min-w-[min(100%,7rem)] flex-1">
+      <div className="relative min-w-[min(100%,7rem)] flex-1 max-md:min-w-0 max-md:max-w-full max-md:flex-auto">
         <div
           ref={ref}
           onScroll={measure}
