@@ -36,10 +36,8 @@ const WEEK_CHANNELS = ['all', 'online', 'cod', 'business']
 
 const RANGE_NAMES: Record<AnalyticsRange, string> = { today: 'today', '7d': 'week', '30d': 'month', '90d': 'quarter', month: 'thisMonth', year: 'year' }
 
-const localDay = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+// The store's day (IST, as the activity queries count it), so the server render and the browser agree.
+const localDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 
 async function fetchActivity(query: string): Promise<DashboardActivity | null> {
   try {
