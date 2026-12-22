@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ChevronDown } from 'lucide-react'
+import { AlignLeft, ChevronDown } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { NAV_ICONS } from '@/components/admin/AdminSidebarNav'
 
@@ -21,9 +21,7 @@ function isCreatePath(path: string) {
 
 function fallbackIcon() {
   return (
-    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h7" />
-    </svg>
+    <AlignLeft aria-hidden className="w-4 h-4" />
   )
 }
 

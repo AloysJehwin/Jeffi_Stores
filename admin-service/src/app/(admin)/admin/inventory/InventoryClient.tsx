@@ -33,6 +33,7 @@ import InventoryOverviewTab from './_components/InventoryOverviewTab'
 import { STOCK_PAGE_SIZE, VALUATION_PAGE_SIZE, SummaryCard, TYPE_BADGE } from '@/components/admin/purchasing/shared'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
+import { ChevronDown, ChevronRight, ExternalLink, Loader2, SquarePen, X } from 'lucide-react'
 
 type StockTransaction = {
   id: string
@@ -651,9 +652,7 @@ function StockTab({ view }: { view: StockView }) {
                     aria-label={t('inventory.valuation.cancelAdjust')}
                     className="control-xs control-icon rounded-lg hover:bg-surface-secondary text-foreground-secondary transition-colors"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <X aria-hidden className="w-4 h-4" />
                   </button>
                 </>
               ) : (
@@ -664,13 +663,7 @@ function StockTab({ view }: { view: StockView }) {
                     title={t('inventory.valuation.viewProduct')}
                     className="p-1.5 rounded-lg hover:bg-surface-secondary text-accent-500 hover:text-accent-600 transition-colors"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                      />
-                    </svg>
+                    <ExternalLink aria-hidden className="w-4 h-4" />
                   </ProductLink>
                   <button
                     onClick={() => !(p.perishable || p.serialized) && startEdit(p)}
@@ -684,13 +677,7 @@ function StockTab({ view }: { view: StockView }) {
                     className={`p-1.5 rounded-lg transition-colors ${p.perishable || p.serialized ? 'opacity-30 cursor-not-allowed text-foreground-muted' : 'hover:bg-surface-secondary text-foreground-secondary hover:text-accent-500'}`}
                     hidden={!canWrite}
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                      />
-                    </svg>
+                    <SquarePen aria-hidden className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => toggleValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null)}
@@ -699,20 +686,9 @@ function StockTab({ view }: { view: StockView }) {
                     className={`p-1.5 rounded-lg hover:bg-surface-secondary transition-colors ${expandedValRows[rowId] !== undefined ? 'text-secondary-500' : 'text-foreground-secondary hover:text-secondary-500'}`}
                   >
                     {loadingBatchRow === rowId ? (
-                      <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                      </svg>
+                      <Loader2 aria-hidden className="w-4 h-4 animate-spin" />
                     ) : (
-                      <svg
-                        className={`w-4 h-4 transition-transform ${expandedValRows[rowId] !== undefined ? 'rotate-180' : ''}`}
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
+                      <ChevronDown aria-hidden className={`w-4 h-4 transition-transform ${expandedValRows[rowId] !== undefined ? 'rotate-180' : ''}`} />
                     )}
                   </button>
                 </>
@@ -1172,14 +1148,7 @@ function StockTab({ view }: { view: StockView }) {
                             </td>
                             <td className="px-4 py-2.5">
                               <div className="flex items-center gap-2">
-                                <svg
-                                  className={`w-3.5 h-3.5 text-foreground-secondary shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`}
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                </svg>
+                                <ChevronRight aria-hidden className={`w-3.5 h-3.5 text-foreground-secondary shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`} />
                                 <span className="text-sm font-medium text-foreground">
                                   {productCount === 1 ? (
                                     <>
@@ -1242,19 +1211,7 @@ function StockTab({ view }: { view: StockView }) {
                                     <td className="px-4 py-2.5 pl-8 text-foreground">
                                       <div className="flex items-center gap-2">
                                         {isExpandable && (
-                                          <svg
-                                            className={`w-3 h-3 text-foreground-secondary shrink-0 transition-transform ${serialExpanded ? 'rotate-90' : ''}`}
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                          >
-                                            <path
-                                              strokeLinecap="round"
-                                              strokeLinejoin="round"
-                                              strokeWidth={2}
-                                              d="M9 5l7 7-7 7"
-                                            />
-                                          </svg>
+                                          <ChevronRight aria-hidden className={`w-3 h-3 text-foreground-secondary shrink-0 transition-transform ${serialExpanded ? 'rotate-90' : ''}`} />
                                         )}
                                         <div>
                                           <ProductLink
@@ -1529,15 +1486,7 @@ function StockTab({ view }: { view: StockView }) {
                       {valTree.map(prod => {
                         const productExpanded = expandedValProducts.has(prod.productId)
                         const chevron = (expanded: boolean) => (
-                          <svg
-                            className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth={2}
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                          </svg>
+                          <ChevronRight aria-hidden className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`} />
                         )
 
                         if (prod.simpleLeaf && prod.variants.length === 0) {

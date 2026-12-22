@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
-import { Undo2 } from 'lucide-react'
+import { ChevronRight, ExternalLink, GripVertical, Info, Loader2, Undo2 } from 'lucide-react'
 import RowActions from '@/components/admin/RowActions'
 import {
   DndContext,
@@ -199,14 +199,7 @@ function PolicyExpandRow({
           {isSubcat && isInherited && !overriding ? (
             <div className="flex items-center gap-3 flex-1">
               <span className="inline-flex items-center gap-1.5 text-xs bg-surface-elevated border border-border-secondary text-foreground-secondary px-2.5 py-1 rounded-full">
-                <svg className="w-3 h-3 text-accent-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
+                <Info aria-hidden className="w-3 h-3 text-accent-500" />
                 {parentCategory?.name != null ? t('categories.policy.inheritedFromName', { name: parentCategory.name }) : t('categories.policy.inheritedFromParent')}
                 {' — '}
                 {effectiveReturnAllowed ? t('categories.policy.returnsShort', { days: effectiveReturnDays }) : t('categories.policy.noReturns')}
@@ -367,9 +360,7 @@ function SortableRow({
               title={t('categories.row.drag')}
               onClick={e => e.stopPropagation()}
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
-              </svg>
+              <GripVertical aria-hidden className="w-4 h-4" />
             </button>
           </RequireWrite>
           {!isSubcat && (
@@ -381,14 +372,7 @@ function SortableRow({
               className="text-foreground-muted hover:text-foreground p-0.5 rounded transition-transform"
               title={collapsed ? t('categories.row.expand') : t('categories.row.collapse')}
             >
-              <svg
-                className={`w-4 h-4 transition-transform ${collapsed ? '' : 'rotate-90'}`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
+              <ChevronRight aria-hidden className={`w-4 h-4 transition-transform ${collapsed ? '' : 'rotate-90'}`} />
             </button>
           )}
           {isSubcat && <span className="text-foreground-muted text-sm mr-1">└</span>}
@@ -480,14 +464,7 @@ function SortableRow({
                 onClick={e => e.stopPropagation()}
               >
                 {t('categories.row.viewOnStore')}
-                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                  />
-                </svg>
+                <ExternalLink aria-hidden className="w-3 h-3" />
               </a>
             </div>
           </HoverCard>
@@ -787,10 +764,7 @@ export default function CategoriesClient({
     <div className="relative">
       {saving && (
         <div className="fixed bottom-4 right-4 z-50 control-md bg-surface-elevated border border-border-default text-foreground shadow-lg">
-          <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-          </svg>
+          <Loader2 aria-hidden className="w-4 h-4 animate-spin" />
           {t('categories.list.savingOrder')}
         </div>
       )}
