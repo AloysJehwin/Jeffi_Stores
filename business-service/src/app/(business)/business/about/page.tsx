@@ -50,14 +50,14 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
     <div className="bg-surface">
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
+          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2 break-words">
             {t('title', { store: identity.name })}
           </h1>
           <p className="text-foreground-secondary">{t('subtitle')}</p>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-4 py-8 md:py-12">
         <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default overflow-hidden mb-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4 sm:p-6 lg:p-8">
             <div>
@@ -159,7 +159,7 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
         </div>
 
         <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 lg:p-8 mb-8">
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
             <h2 className="text-2xl font-bold text-foreground">{t('offer')}</h2>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400">
               {t('categoryCount', { count: categories.length })}
