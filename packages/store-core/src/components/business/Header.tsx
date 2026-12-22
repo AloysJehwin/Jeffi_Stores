@@ -153,26 +153,27 @@ export default function BusinessHeader() {
                 <Popover open={userMenuOpen} anchor={userMenuRef} placement="bottom-end" onDismiss={() => setUserMenuOpen(false)} className="ui-raised w-48 bg-surface-elevated border border-border-default rounded-xl shadow-lg py-1">
                     <Link
                       href={bp('/business/account')}
-                      className="block px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
+                      className="flex items-center min-h-11 lg:min-h-0 px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
                     >
                       {t('profile')}
                     </Link>
                     <Link
                       href={bp('/business/account/orders')}
-                      className="block px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
+                      className="flex items-center min-h-11 lg:min-h-0 px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
                     >
                       {t('orders')}
                     </Link>
                     <Link
                       href={bp('/business/quotes')}
-                      className="block px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
+                      className="flex items-center min-h-11 lg:min-h-0 px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
                     >
                       {t('quotes')}
                     </Link>
                     <div className="border-t border-border-default my-1" />
                     <button
+                      type="button"
                       onClick={logout}
-                      className="block w-full text-left px-4 py-2.5 text-sm text-red-500 hover:bg-surface-secondary transition-colors"
+                      className="flex items-center w-full min-h-11 lg:min-h-0 text-left px-4 py-2.5 text-sm text-red-500 hover:bg-surface-secondary transition-colors"
                     >
                       {t('signOut')}
                     </button>

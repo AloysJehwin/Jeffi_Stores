@@ -109,28 +109,28 @@ function PriceBreakdown({
   const overLimit = derived != null && derived < minAllowed
 
   return (
-    <div className="ui-card rounded-xl border border-accent-200 dark:border-accent-800 bg-accent-50/50 dark:bg-accent-900/20 overflow-hidden">
+    <div className="ui-card rounded-xl border border-accent-200 dark:border-accent-800 bg-accent-50 dark:bg-accent-900/20 overflow-hidden">
       <div className="px-3 py-2.5 grid grid-cols-3 divide-x divide-accent-200 dark:divide-accent-800">
-        <div className="pr-2 text-center">
-          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('current')}</p>
-          <p className="text-xs font-bold text-foreground">
+        <div className="min-w-0 pr-2 text-center">
+          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('current')}</p>
+          <p className="text-xs font-bold text-foreground tabular-nums [overflow-wrap:anywhere]">
             ₹{currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
-        <div className="px-2 text-center">
-          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('yourTarget')}</p>
+        <div className="min-w-0 px-2 text-center">
+          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('yourTarget')}</p>
           <p
-            className={`text-xs font-bold ${overLimit ? 'text-red-500' : derived != null ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}`}
+            className={`text-xs font-bold tabular-nums [overflow-wrap:anywhere] ${overLimit ? 'text-red-500' : derived != null ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}`}
           >
             {derived != null
               ? `₹${derived.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
               : '—'}
           </p>
         </div>
-        <div className="pl-2 text-center">
-          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('discount')}</p>
+        <div className="min-w-0 pl-2 text-center">
+          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('discount')}</p>
           <p
-            className={`text-xs font-bold ${overLimit ? 'text-red-500' : effectivePct != null && effectivePct > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}
+            className={`text-xs font-bold [overflow-wrap:anywhere] ${overLimit ? 'text-red-500' : effectivePct != null && effectivePct > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}
           >
             {effectivePct != null && effectivePct > 0 ? t('percentOff', { percent: effectivePct }) : '—'}
           </p>
@@ -520,7 +520,7 @@ export default function RequestQuoteButton({
                                 <div className="flex items-center gap-1.5 mt-1">
                                   {resolved.stockStatus != null && (
                                     <span
-                                      className={`flex items-center gap-0.5 text-[9px] font-medium ${resolved.stockStatus === 'in' ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}
+                                      className={`flex items-center gap-0.5 text-[10px] font-medium ${resolved.stockStatus === 'in' ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}
                                     >
                                       <span
                                         className={`w-1 h-1 rounded-full ${resolved.stockStatus === 'in' ? 'bg-green-500' : 'bg-red-500'}`}

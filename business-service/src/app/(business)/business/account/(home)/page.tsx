@@ -671,7 +671,7 @@ export default function AccountPage() {
                   <p className="text-xs text-foreground-muted mb-2">{t('account.home.noAddress')}</p>
                   <Link
                     href={bp('/business/account/addresses')}
-                    className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium underline underline-offset-2"
+                    className="inline-flex items-center min-h-11 lg:min-h-0 text-sm lg:text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium underline underline-offset-2"
                   >
                     {t('account.home.addAddress')}
                   </Link>
@@ -702,7 +702,7 @@ export default function AccountPage() {
                 <p className="text-sm text-foreground-muted mb-3">{t('account.home.noOrders')}</p>
                 <Link
                   href={bp('/business/products')}
-                  className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium underline underline-offset-2"
+                  className="inline-flex items-center min-h-11 lg:min-h-0 text-sm lg:text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium underline underline-offset-2"
                 >
                   {t('account.home.startShopping')}
                 </Link>
