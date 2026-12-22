@@ -559,7 +559,7 @@ export default function AccountClient() {
                           {user.firstName?.[0]?.toUpperCase() || 'U'}
                         </div>
                       )}
-                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-xl">
+                      <div className={`absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity rounded-xl ${avatarUploading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
                         {avatarUploading ? (
                           <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                         ) : (
