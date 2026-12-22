@@ -1,0 +1,5 @@
+# Renders, their audio and the pipeline's own packages.
+out/
+node_modules/
+package-lock.json
+.cache/
