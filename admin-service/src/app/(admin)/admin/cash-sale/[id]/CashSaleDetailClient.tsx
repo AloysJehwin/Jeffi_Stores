@@ -68,7 +68,7 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
       header={
         <DetailHeader
           back={{ href: ap('/admin/invoices'), label: t('cashSale.detail.back') }}
-          title={<span className="font-mono">{s.invoice_number || s.sale_number}</span>}
+          title={<span className="font-mono [overflow-wrap:anywhere]">{s.invoice_number || s.sale_number}</span>}
           status={
             <>
               <Badge tone="amber">{t('cashSale.badge')}</Badge>
@@ -90,7 +90,7 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
         <>
           <Card title={t('cashSale.detail.lineItems')} flush>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="table-stack w-full text-sm">
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50 text-foreground-muted">
                     <th className={`${th} text-left`}>{t('cashSale.detail.item')}</th>
@@ -106,17 +106,17 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                   {items.map((item: any, idx: number) => (
                     <tr key={idx} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
                       <td className="px-4 py-3">
-                        <div className="font-medium text-foreground">{item.product_name}</div>
+                        <div className="font-medium text-foreground break-words">{item.product_name}</div>
                         {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
                       </td>
-                      <td className="hidden px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary xl:table-cell">{Number(item.gst_rate)}%</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
-                      <td className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary sm:table-cell">{money(item.taxable_amount)}</td>
-                      <td className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary xl:table-cell">
+                      <td data-label={t('cashSale.detail.gstPercent')} className="hidden px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary xl:table-cell">{Number(item.gst_rate)}%</td>
+                      <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
+                      <td data-label={t('cashSale.detail.unitPrice')} className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
+                      <td data-label={t('cashSale.detail.taxable')} className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary sm:table-cell">{money(item.taxable_amount)}</td>
+                      <td data-label={t('cashSale.detail.tax')} className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary xl:table-cell">
                         {f.money(parseFloat(item.cgst_amount || '0') + parseFloat(item.sgst_amount || '0') + parseFloat(item.igst_amount || '0'))}
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</td>
+                      <td data-label={t('cashSale.detail.total')} className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</td>
                     </tr>
                   ))}
                 </tbody>
