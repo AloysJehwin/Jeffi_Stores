@@ -9,18 +9,6 @@ import { queryMany } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
 
-const CATEGORY_BRANDS: Record<string, string> = {
-  'Bolts & Nuts': 'TVS, UNBRAKO',
-  Screws: 'LandMark',
-  'Drill Bits': 'Miranda, Totem',
-  Tools: 'Taparia, Forves Kento',
-  'V Belts': 'IPON VEE Grip, Fenner, Nickson, PIX',
-  'Timing Belts': 'Gates, Fenner, Contitech',
-  'SS Fasteners': 'APL, Unbrako, TVS, LPS',
-  'Welding Rods': 'Ador, Esab, Mangalam',
-  Valves: 'Spirax, Forves Marshall, Exxon',
-}
-
 const CATEGORY_COLORS: Record<string, string> = {
   'Bolts & Nuts': 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
   Screws: 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400',
@@ -40,8 +28,8 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
   const [hdrs, identity, categories] = await Promise.all([
     headers(),
     getStoreIdentity(),
-    queryMany<{ id: string; name: string; icon_name: string | null }>(
-      `SELECT id, name, icon_name FROM categories WHERE is_active = true AND parent_category_id IS NULL ORDER BY display_order ASC`
+    queryMany<{ id: string; name: string; icon_name: string | null; description: string | null }>(
+      `SELECT id, name, icon_name, description FROM categories WHERE is_active = true AND parent_category_id IS NULL ORDER BY display_order ASC`
     ).catch(() => []),
   ])
   const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? ''
@@ -50,14 +38,14 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
     <div className="bg-surface">
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
+          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2 break-words">
             {t('title', { store: identity.name })}
           </h1>
           <p className="text-foreground-secondary">{t('subtitle')}</p>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-4 py-8 md:py-12">
         <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default overflow-hidden mb-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4 sm:p-6 lg:p-8">
             <div>
@@ -159,7 +147,7 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
         </div>
 
         <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 lg:p-8 mb-8">
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
             <h2 className="text-2xl font-bold text-foreground">{t('offer')}</h2>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400">
               {t('categoryCount', { count: categories.length })}
@@ -181,7 +169,9 @@ export default async function BusinessAboutPage({ searchParams }: { searchParams
                   <h3 className="font-semibold text-foreground mb-1 group-hover:text-accent-600 transition-colors">
                     {cat.name}
                   </h3>
-                  <p className="text-xs text-foreground-muted leading-relaxed">{CATEGORY_BRANDS[cat.name] ?? ''}</p>
+                  {cat.description && (
+                    <p className="text-xs text-foreground-muted leading-relaxed line-clamp-2">{cat.description}</p>
+                  )}
                 </div>
               </div>
             ))}

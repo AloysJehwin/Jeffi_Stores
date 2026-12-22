@@ -37,7 +37,7 @@ export function QuoteCardsSkeleton({ count = 4 }: { count?: number }) {
           <Sk className="h-4 w-40 mb-1.5" />
           <Sk className="h-3 w-48 mb-3" />
           <div className="flex flex-col sm:flex-row gap-2">
-            <span className="inline-flex items-center justify-center px-3 py-2 rounded-lg border border-border-default text-foreground-secondary text-xs font-medium">
+            <span className="inline-flex items-center justify-center min-h-11 sm:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary text-xs font-medium">
               {t('quotes.viewDetails')}
             </span>
           </div>
@@ -51,16 +51,19 @@ export function QuotesListSkeleton() {
   const t = useTranslations('business')
   return (
     <Frame label={t('quotes.loading')} className="pt-4 pb-8">
-      <div className="flex items-center gap-1.5 flex-wrap mb-4">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="min-w-0 flex-1 flex items-center gap-2 overflow-hidden sm:flex-wrap">
         {['all', 'pending', 'reviewed', 'negotiating', 'converted', 'rejected'].map((s, i) => (
           <span
             key={s}
-            className={`px-3 py-1 rounded-full text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'bg-surface-elevated border border-border-default text-foreground-secondary'}`}
+            className={`shrink-0 whitespace-nowrap inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1 rounded-full text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'bg-surface-elevated border border-border-default text-foreground-secondary'}`}
           >
             {/* i18n-keys: business.quotes.status.* */}
             {s === 'all' ? t('quotes.filterAll') : t(`quotes.status.${s}`)}
           </span>
         ))}
+        </div>
+        <Sk className="shrink-0 h-11 w-11 sm:h-9 sm:w-24 rounded-lg" />
       </div>
       <QuoteCardsSkeleton />
     </Frame>
@@ -70,14 +73,14 @@ export function QuotesListSkeleton() {
 export function QuoteDetailSkeleton() {
   const t = useTranslations('business')
   return (
-    <Frame label={t('quote.loading')} className="py-6 pb-32">
-      <div className="flex items-center gap-2 text-sm text-foreground-secondary mb-5">
+    <Frame label={t('quote.loading')} className="py-4 sm:py-6 pb-32">
+      <div className="hidden lg:flex items-center gap-2 text-sm text-foreground-secondary mb-5">
         <span className="text-accent-500">{t('quote.myQuotes')}</span>
         <span>/</span>
         <Sk className="h-4 w-28" />
       </div>
 
-      <div className="bg-zinc-800 rounded-2xl p-5 text-white border border-zinc-700 mb-5">
+      <div className="bg-zinc-800 rounded-2xl p-4 sm:p-5 text-white border border-zinc-700 mb-5">
         <div className="flex flex-wrap items-center gap-2">
           <span aria-hidden className="sk block rounded bg-zinc-700 h-7 w-40" />
           <span aria-hidden className="sk block rounded-full bg-zinc-700 h-5 w-24" />

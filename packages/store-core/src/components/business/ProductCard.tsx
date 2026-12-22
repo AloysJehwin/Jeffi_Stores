@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { ImageIcon, Share2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
@@ -172,19 +173,7 @@ export default function ProductCard({
                 </>
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
-                  <svg
-                    className="w-20 h-20 text-foreground-muted"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1}
-                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
+                  <ImageIcon className="w-12 h-12 sm:w-20 sm:h-20 text-foreground-muted" strokeWidth={1} />
                 </div>
               )}
               {/* The corners on the right are the buttons'; offer and digital labels stack on the left. */}
@@ -219,13 +208,7 @@ export default function ProductCard({
                 aria-label={t('share')}
                 className="ui-btn hit-44 relative w-8 h-8 rounded-full bg-surface-elevated border border-border-default shadow-sm flex items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
               >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-                  />
-                </svg>
+                <Share2 className="w-3.5 h-3.5" />
               </button>
             </div>
             <div className="absolute bottom-2 right-2">
@@ -258,7 +241,7 @@ export default function ProductCard({
             </div>
             <div className="mt-auto">
               <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2 mb-0.5 sm:mb-1">
-                <span className="text-base sm:text-xl font-bold text-primary-600 dark:text-primary-400 leading-tight">
+                <span className="min-w-0 text-base sm:text-xl font-bold text-primary-600 dark:text-primary-400 leading-tight [overflow-wrap:anywhere]">
                   {priceText}
                 </span>
                 {businessPrice ? (
@@ -318,35 +301,23 @@ export default function ProductCard({
             onTouchMove={e => e.preventDefault()}
             onClick={() => setShowQuickView(false)}
           />
-          <div className="ui-raised relative bg-surface-elevated rounded-t-2xl shadow-2xl p-5 pb-8 animate-slide-up">
+          <div className="ui-raised relative bg-surface-elevated rounded-t-2xl shadow-2xl p-5 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] max-h-[90dvh] overflow-y-auto overscroll-contain animate-slide-up">
             <div className="w-10 h-1 bg-border-default rounded-full mx-auto mb-4" />
 
-            <div className="flex gap-4 mb-4">
+            <div className="flex gap-3 sm:gap-4 mb-4">
               <div className="w-20 h-20 rounded-xl border border-border-default bg-surface-secondary flex-shrink-0 overflow-hidden">
                 {primaryImage ? (
                   <img src={primaryImage.image_url} alt={name} className="w-full h-full object-contain p-1" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <svg
-                      className="w-8 h-8 text-foreground-muted"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1}
-                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                      />
-                    </svg>
+                    <ImageIcon className="w-8 h-8 text-foreground-muted" strokeWidth={1} />
                   </div>
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="ui-heading font-semibold text-base text-foreground leading-snug mb-1">{name}</h3>
-                {brandName && <p className="text-xs text-foreground-muted">{brandName}</p>}
-                {categoryName && <p className="text-xs text-foreground-muted">{categoryName}</p>}
+                <h3 className="ui-heading font-semibold text-base text-foreground leading-snug mb-1 [overflow-wrap:anywhere]">{name}</h3>
+                {brandName && <p className="text-xs text-foreground-muted truncate">{brandName}</p>}
+                {categoryName && <p className="text-xs text-foreground-muted truncate">{categoryName}</p>}
               </div>
               <QuickAddHeaderActions
                 productId={id}
@@ -359,8 +330,8 @@ export default function ProductCard({
               />
             </div>
 
-            <div className="flex items-center gap-3 mb-4">
-              <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4">
+              <span className="min-w-0 text-2xl font-bold text-primary-600 dark:text-primary-400 [overflow-wrap:anywhere]">
                 {priceText}
               </span>
               {businessPrice ? (
@@ -388,7 +359,7 @@ export default function ProductCard({
               ) : null}
             </div>
 
-            <div className="flex items-center gap-2 mb-5">
+            <div className="flex flex-wrap items-center gap-2 mb-5">
               <span
                 className={`ui-badge inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1 rounded-full ${
                   inStock

@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { Suspense } from 'react'
 import { useTranslations } from 'next-intl'
+import { Loader2 } from 'lucide-react'
 
 function PaymentCallbackInner() {
   const t = useTranslations('business.checkout')
@@ -43,12 +44,9 @@ function PaymentCallbackInner() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center">
+    <div className="min-h-screen bg-surface flex items-center justify-center px-4">
       <div className="text-center space-y-3">
-        <svg className="w-8 h-8 text-accent-500 animate-spin mx-auto" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-        </svg>
+        <Loader2 className="w-8 h-8 text-accent-500 animate-spin mx-auto" />
         <p className="text-sm text-foreground-secondary">{t('confirming.title')}</p>
       </div>
     </div>

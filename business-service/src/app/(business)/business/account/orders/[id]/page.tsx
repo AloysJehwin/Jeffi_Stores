@@ -22,6 +22,7 @@ import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConf
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useToast } from '@/contexts/ToastContext'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
+import { FileText, Vault, X } from 'lucide-react'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const PH = { 'X-Auth-Portal': 'business' }
@@ -470,7 +471,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
         <BusinessAccountMobileHeader />
         <div className="container mx-auto px-4">
           <div className="py-4">
-            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
+            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
               <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">{t('order.detail.notFound')}</h3>
               <p className="text-foreground-secondary mb-6">{error || t('order.detail.loadError')}</p>
               <Link
@@ -493,9 +494,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
         <div className="py-4 sm:py-6 space-y-4 sm:space-y-6">
           {/* Order Header */}
           <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h2 className="ui-heading text-xl font-bold text-foreground">{t('order.detail.heading', { number: order.orderNumber })}</h2>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="ui-heading text-xl font-bold text-foreground break-words">{t('order.detail.heading', { number: order.orderNumber })}</h2>
                 {order.originalOrderId && order.originalOrderNumber && (
                   <p className="text-sm text-blue-600 dark:text-blue-400 mt-0.5">
                     {t.rich('order.detail.replacementFor', {
@@ -518,45 +519,19 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                   })}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`ui-badge inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}
-                >
-                  {statusLabel(order.status)}
-                </span>
-                <span
-                  className={`ui-badge inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getPaymentStatusColor(order.paymentStatus)}`}
-                >
-                  {/* i18n-keys: business.order.paymentStatus.* */}
-                  {t('order.detail.payment', {
-                    status: KNOWN_PAYMENT_STATUSES.includes(order.paymentStatus)
-                      ? t(`order.paymentStatus.${order.paymentStatus}`)
-                      : order.paymentStatus,
-                  })}
-                </span>
-                {CANCELLABLE_STATUSES.includes(order.status) && !order.hasDigital && (
-                  <button
-                    type="button"
-                    onClick={handleCancelOrder}
-                    disabled={isCancelling}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
-                  >
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                    {order.status === 'pending' && order.paymentStatus === 'unpaid'
-                      ? t('order.detail.cancelOrder')
-                      : t('order.requestCancellation')}
-                  </button>
-                )}
+              {/* Page actions: icons on phones, labelled from sm */}
+              <div className="flex shrink-0 items-center gap-2">
                 {order.hasDigital && order.vaultUrl && (
                   <a
                     href={order.vaultUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white shadow-sm transition-colors"
+                    aria-label={t('order.detail.openMyVault')}
+                    title={t('order.detail.openMyVault')}
+                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:px-3 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white shadow-sm transition-colors"
                   >
-                    {t('order.detail.openMyVault')}
+                    <Vault className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
+                    <span className="hidden sm:inline">{t('order.detail.openMyVault')}</span>
                   </a>
                 )}
                 {order.invoiceNumber && !order.originalOrderId && order.viewToken && (
@@ -564,27 +539,46 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     href={documentUrlForLocation('invoice', window.location, order.viewToken)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white shadow-sm transition-colors"
+                    aria-label={t('order.detail.viewInvoice')}
+                    title={t('order.detail.viewInvoice')}
+                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:px-3 rounded-lg text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white shadow-sm transition-colors"
                   >
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                      />
-                    </svg>
-                    {t('order.detail.viewInvoice')}
+                    <FileText className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
+                    <span className="hidden sm:inline">{t('order.detail.viewInvoice')}</span>
                   </a>
                 )}
               </div>
             </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span
+                className={`ui-badge inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}
+              >
+                {statusLabel(order.status)}
+              </span>
+              <span
+                className={`ui-badge inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getPaymentStatusColor(order.paymentStatus)}`}
+              >
+                {/* i18n-keys: business.order.paymentStatus.* */}
+                {t('order.detail.payment', {
+                  status: KNOWN_PAYMENT_STATUSES.includes(order.paymentStatus)
+                    ? t(`order.paymentStatus.${order.paymentStatus}`)
+                    : order.paymentStatus,
+                })}
+              </span>
+            </div>
+            {CANCELLABLE_STATUSES.includes(order.status) && !order.hasDigital && (
+              <button
+                type="button"
+                onClick={handleCancelOrder}
+                disabled={isCancelling}
+                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
+              >
+                <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden />
+                {order.status === 'pending' && order.paymentStatus === 'unpaid'
+                  ? t('order.detail.cancelOrder')
+                  : t('order.requestCancellation')}
+              </button>
+            )}
           </div>
 
           {/* Status banners */}
@@ -611,6 +605,201 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
             </div>
           )}
 
+          {/* Payment banners */}
+          {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && (
+            <BankTransferCard orderId={order.id} headers={PH} href={bp(`/business/pay/bank/${order.id}`)} />
+          )}
+          {order.paymentStatus === 'paid' && (
+            <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-4">
+              <div className="flex gap-3">
+                <svg
+                  className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <p className="text-green-800 dark:text-green-300 text-sm font-medium">
+                  {t('order.pay.received')}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {order.paymentStatus === 'unpaid' &&
+            canPayOnline &&
+            order.status !== 'cancelled' &&
+            order.status !== 'cancel_requested' && (
+              <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex gap-3 flex-1 min-w-0">
+                    <svg
+                      className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-blue-800 dark:text-blue-300 text-sm">
+                        {t('order.pay.pending')}
+                      </p>
+                      {timeLeft !== null && timeLeft > 0 && (
+                        <p className="text-blue-900 dark:text-blue-200 text-sm font-bold mt-2">
+                          {t('order.pay.timeRemaining', {
+                            time: `${Math.floor(timeLeft / 60000)}:${String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}`,
+                          })}
+                        </p>
+                      )}
+                      {isAutoCancelling && (
+                        <p className="text-blue-800 dark:text-blue-300 text-sm mt-2">
+                          {t('order.pay.expired')}
+                        </p>
+                      )}
+                      {upiEnabled && !isAutoCancelling && (
+                        <div className="mt-3 max-w-md">
+                          <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {!isAutoCancelling && (
+                    <button
+                      type="button"
+                      onClick={handlePayNow}
+                      disabled={isPayingNow}
+                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+                    >
+                      {isPayingNow ? (
+                        <>
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                          {t('order.pay.processing')}
+                        </>
+                      ) : (
+                        t('order.pay.payAmount', { amount: order.totalAmount.toLocaleString('en-IN') })
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+          {order.paymentStatus === 'unpaid' &&
+            !canPayOnline &&
+            order.status !== 'cancelled' &&
+            order.status !== 'cancel_requested' && (
+              <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                <div className="flex gap-3">
+                  <svg
+                    className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                  <p className="text-blue-800 dark:text-blue-300 text-sm">
+                    {t('order.pay.contact')}
+                  </p>
+                </div>
+              </div>
+            )}
+
+          {order.paymentStatus === 'failed' &&
+            canPayOnline &&
+            order.status !== 'cancelled' &&
+            order.status !== 'cancel_requested' && (
+              <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex gap-3 flex-1 min-w-0">
+                    <svg
+                      className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-red-800 dark:text-red-300 text-sm">
+                        {t('order.pay.failed')}
+                      </p>
+                      {timeLeft !== null && timeLeft > 0 && (
+                        <p className="text-red-900 dark:text-red-200 text-sm font-bold mt-2">
+                          {t('order.pay.timeRemaining', {
+                            time: `${Math.floor(timeLeft / 60000)}:${String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}`,
+                          })}
+                        </p>
+                      )}
+                      {isAutoCancelling && (
+                        <p className="text-red-800 dark:text-red-300 text-sm mt-2">{t('order.pay.expired')}</p>
+                      )}
+                      {upiEnabled && !isAutoCancelling && (
+                        <div className="mt-3 max-w-md">
+                          <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {!isAutoCancelling && (
+                    <button
+                      type="button"
+                      onClick={handlePayNow}
+                      disabled={isPayingNow}
+                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
+                    >
+                      {isPayingNow ? (
+                        <>
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                          {t('order.pay.processing')}
+                        </>
+                      ) : (
+                        t('order.pay.retry')
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+          {(paymentError || (upi.error && !upi.manual)) && (
+            <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-4">
+              <p className="text-red-800 dark:text-red-300 text-sm">{paymentError || upi.error}</p>
+            </div>
+          )}
+          <UpiManualDialog
+            manual={upi.manual}
+            busy={upi.busy}
+            error={upi.error}
+            onConfirm={upi.confirmUtr}
+            onClose={() => {
+              upi.dismissManual()
+              setIsPayingNow(false)
+            }}
+          />
+
           {/* Estimated Delivery */}
           {!['cancelled', 'returned'].includes(order.status) &&
             !order.isAllDigital &&
@@ -633,7 +822,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
                     />
                   </svg>
-                  <div>
+                  <div className="min-w-0">
                     <p className={`text-sm font-semibold ${color}`}>{label}</p>
                     <p className="text-xs text-foreground-muted">{sub}</p>
                     {order.status !== 'delivered' && (
@@ -677,8 +866,8 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 const primaryImage =
                   item.products?.product_images?.find(img => img.is_primary) || item.products?.product_images?.[0]
                 return (
-                  <div key={item.id} className="flex gap-4 pb-4 border-b border-border-default last:border-b-0">
-                    <div className="relative w-20 h-20 flex-shrink-0 bg-surface-elevated rounded-lg overflow-hidden border border-border-default">
+                  <div key={item.id} className="flex gap-3 sm:gap-4 pb-4 border-b border-border-default last:border-b-0">
+                    <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 bg-surface-elevated rounded-lg overflow-hidden border border-border-default">
                       {primaryImage ? (
                         <img
                           src={primaryImage.thumbnail_url || primaryImage.image_url}
@@ -707,12 +896,12 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       {item.products?.slug ? (
                         <Link
                           href={bp(`/business/products/${item.products.slug}`)}
-                          className="font-medium text-foreground hover:text-accent-600 dark:hover:text-accent-400 block"
+                          className="font-medium text-foreground hover:text-accent-600 dark:hover:text-accent-400 block break-words"
                         >
                           {item.productName}
                         </Link>
                       ) : (
-                        <p className="font-medium text-foreground">{item.productName}</p>
+                        <p className="font-medium text-foreground break-words">{item.productName}</p>
                       )}
                       {item.variantName && (
                         <span className="ui-badge inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
@@ -781,24 +970,24 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
 
             {/* Totals */}
             <div className="mt-6 pt-4 border-t-2 border-border-default space-y-2">
-              <div className="flex justify-between text-sm text-foreground-secondary">
+              <div className="flex justify-between gap-3 text-sm text-foreground-secondary">
                 <span>{t('order.totals.subtotal')}</span>
                 <span>{order.subtotal.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
               </div>
               {order.taxAmount > 0 && (
-                <div className="flex justify-between text-sm text-foreground-muted">
+                <div className="flex justify-between gap-3 text-sm text-foreground-muted">
                   <span>{t('order.totals.inclGst')}</span>
                   <span>{order.taxAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
                 </div>
               )}
               {order.discountAmount > 0 && (
-                <div className="flex justify-between text-sm text-green-600 dark:text-green-400 font-medium">
+                <div className="flex justify-between gap-3 text-sm text-green-600 dark:text-green-400 font-medium">
                   <span>{t('order.totals.discount')}</span>
                   <span>−{order.discountAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
                 </div>
               )}
               {order.businessDiscountAmount > 0 && (
-                <div className="flex justify-between text-sm text-green-600 dark:text-green-400 font-medium">
+                <div className="flex justify-between gap-3 text-sm text-green-600 dark:text-green-400 font-medium">
                   <span>{t('order.totals.businessDiscount')}</span>
                   <span>
                     −{order.businessDiscountAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
@@ -806,20 +995,20 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 </div>
               )}
               {(order.addonsAmount ?? 0) > 0 && (
-                <div className="flex justify-between text-sm text-foreground-secondary">
+                <div className="flex justify-between gap-3 text-sm text-foreground-secondary">
                   <span>{tAddons('summary')}</span>
                   <span>{(order.addonsAmount ?? 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
                 </div>
               )}
               {order.shippingAmount > 0 && (
-                <div className="flex justify-between text-sm text-foreground-secondary">
+                <div className="flex justify-between gap-3 text-sm text-foreground-secondary">
                   <span>{t('order.totals.delivery')}</span>
                   <span>{order.shippingAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
                 </div>
               )}
-              <div className="flex justify-between items-center pt-2">
+              <div className="flex justify-between items-center gap-3 pt-2">
                 <span className="text-lg font-bold text-foreground">{t('order.total')}</span>
-                <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
+                <span className="text-xl sm:text-2xl font-bold text-primary-600 dark:text-primary-400 whitespace-nowrap">
                   {order.totalAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                 </span>
               </div>
@@ -833,7 +1022,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
               <h3 className="ui-heading text-lg font-bold text-foreground mb-4">
                 {order.isAllDigital ? t('order.detail.billingAddress') : t('order.shippingAddress')}
               </h3>
-              <div className="text-foreground-secondary">
+              <div className="text-foreground-secondary [overflow-wrap:anywhere]">
                 <p className="font-semibold">{order.shippingAddress.full_name}</p>
                 <p className="mt-2">{order.shippingAddress.address_line1}</p>
                 {order.shippingAddress.address_line2 && <p>{order.shippingAddress.address_line2}</p>}
@@ -860,204 +1049,11 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           {order.notes && (
             <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
               <h3 className="ui-heading text-lg font-bold text-foreground mb-2">{t('order.detail.notes')}</h3>
-              <p className="text-foreground-secondary">{order.notes}</p>
+              <p className="text-foreground-secondary whitespace-pre-wrap [overflow-wrap:anywhere]">{order.notes}</p>
             </div>
           )}
 
-          {/* Payment banners */}
-          {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && (
-            <BankTransferCard orderId={order.id} headers={PH} href={bp(`/business/pay/bank/${order.id}`)} />
-          )}
-          {order.paymentStatus === 'paid' && (
-            <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-4">
-              <div className="flex gap-3">
-                <svg
-                  className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-                <p className="text-green-800 dark:text-green-300 text-sm font-medium">
-                  {t('order.pay.received')}
-                </p>
-              </div>
-            </div>
-          )}
 
-          {order.paymentStatus === 'unpaid' &&
-            canPayOnline &&
-            order.status !== 'cancelled' &&
-            order.status !== 'cancel_requested' && (
-              <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex gap-3 flex-1">
-                    <svg
-                      className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <div>
-                      <p className="text-blue-800 dark:text-blue-300 text-sm">
-                        {t('order.pay.pending')}
-                      </p>
-                      {timeLeft !== null && timeLeft > 0 && (
-                        <p className="text-blue-900 dark:text-blue-200 text-sm font-bold mt-2">
-                          {t('order.pay.timeRemaining', {
-                            time: `${Math.floor(timeLeft / 60000)}:${String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}`,
-                          })}
-                        </p>
-                      )}
-                      {isAutoCancelling && (
-                        <p className="text-blue-800 dark:text-blue-300 text-sm mt-2">
-                          {t('order.pay.expired')}
-                        </p>
-                      )}
-                      {upiEnabled && !isAutoCancelling && (
-                        <div className="mt-3 max-w-md">
-                          <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {!isAutoCancelling && (
-                    <button
-                      type="button"
-                      onClick={handlePayNow}
-                      disabled={isPayingNow}
-                      className="ui-btn flex-shrink-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
-                    >
-                      {isPayingNow ? (
-                        <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                          {t('order.pay.processing')}
-                        </>
-                      ) : (
-                        t('order.pay.payAmount', { amount: order.totalAmount.toLocaleString('en-IN') })
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-          {order.paymentStatus === 'unpaid' &&
-            !canPayOnline &&
-            order.status !== 'cancelled' &&
-            order.status !== 'cancel_requested' && (
-              <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                <div className="flex gap-3">
-                  <svg
-                    className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <p className="text-blue-800 dark:text-blue-300 text-sm">
-                    {t('order.pay.contact')}
-                  </p>
-                </div>
-              </div>
-            )}
-
-          {order.paymentStatus === 'failed' &&
-            canPayOnline &&
-            order.status !== 'cancelled' &&
-            order.status !== 'cancel_requested' && (
-              <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex gap-3 flex-1">
-                    <svg
-                      className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <div>
-                      <p className="text-red-800 dark:text-red-300 text-sm">
-                        {t('order.pay.failed')}
-                      </p>
-                      {timeLeft !== null && timeLeft > 0 && (
-                        <p className="text-red-900 dark:text-red-200 text-sm font-bold mt-2">
-                          {t('order.pay.timeRemaining', {
-                            time: `${Math.floor(timeLeft / 60000)}:${String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}`,
-                          })}
-                        </p>
-                      )}
-                      {isAutoCancelling && (
-                        <p className="text-red-800 dark:text-red-300 text-sm mt-2">{t('order.pay.expired')}</p>
-                      )}
-                      {upiEnabled && !isAutoCancelling && (
-                        <div className="mt-3 max-w-md">
-                          <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {!isAutoCancelling && (
-                    <button
-                      type="button"
-                      onClick={handlePayNow}
-                      disabled={isPayingNow}
-                      className="ui-btn flex-shrink-0 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
-                    >
-                      {isPayingNow ? (
-                        <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                          {t('order.pay.processing')}
-                        </>
-                      ) : (
-                        t('order.pay.retry')
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-          {(paymentError || (upi.error && !upi.manual)) && (
-            <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-4">
-              <p className="text-red-800 dark:text-red-300 text-sm">{paymentError || upi.error}</p>
-            </div>
-          )}
-          <UpiManualDialog
-            manual={upi.manual}
-            busy={upi.busy}
-            error={upi.error}
-            onConfirm={upi.confirmUtr}
-            onClose={() => {
-              upi.dismissManual()
-              setIsPayingNow(false)
-            }}
-          />
 
           {/* Actions */}
           <div className="flex flex-col sm:flex-row gap-4">

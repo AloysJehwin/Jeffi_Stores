@@ -109,10 +109,16 @@ export function useBusinessNavItems() {
   return items.map(item => ({ ...item, label: t(item.labelKey) }))
 }
 
+// On the business subdomain paths have no /business prefix.
 const backLinkMap: Array<{ pattern: RegExp; labelKey: string; href: string }> = [
-  { pattern: /^\/business\/account\/orders\/.+/, labelKey: 'myOrders', href: '/business/account/orders' },
-  { pattern: /^\/business\/quotes\/.+/, labelKey: 'myQuotes', href: '/business/quotes' },
+  { pattern: /^(?:\/business)?\/account\/orders\/.+/, labelKey: 'myOrders', href: '/business/account/orders' },
+  { pattern: /^(?:\/business)?\/quotes\/.+/, labelKey: 'myQuotes', href: '/business/quotes' },
 ]
+
+/** The list a detail page belongs to (one order, one quote), for its back link. */
+export function businessBackLink(pathname: string) {
+  return backLinkMap.find(b => b.pattern.test(pathname)) ?? null
+}
 
 export function BusinessAccountNavBar() {
   const t = useTranslations('ui.accountNav')
@@ -127,7 +133,7 @@ export function BusinessAccountNavBar() {
     return match?.label ?? t('myAccount')
   })()
 
-  const backLink = backLinkMap.find(b => b.pattern.test(pathname))
+  const backLink = businessBackLink(pathname)
 
   return (
     <div className="hidden lg:block sticky top-0 z-20 bg-surface shadow-sm pt-4">

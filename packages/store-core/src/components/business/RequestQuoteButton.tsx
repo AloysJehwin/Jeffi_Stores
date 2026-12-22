@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
+import { FileText, Package, X } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useRouter } from 'next/navigation'
@@ -108,28 +109,28 @@ function PriceBreakdown({
   const overLimit = derived != null && derived < minAllowed
 
   return (
-    <div className="ui-card rounded-xl border border-accent-200 dark:border-accent-800 bg-accent-50/50 dark:bg-accent-900/20 overflow-hidden">
+    <div className="ui-card rounded-xl border border-accent-200 dark:border-accent-800 bg-accent-50 dark:bg-accent-900/20 overflow-hidden">
       <div className="px-3 py-2.5 grid grid-cols-3 divide-x divide-accent-200 dark:divide-accent-800">
-        <div className="pr-2 text-center">
-          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('current')}</p>
-          <p className="text-xs font-bold text-foreground">
+        <div className="min-w-0 pr-2 text-center">
+          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('current')}</p>
+          <p className="text-xs font-bold text-foreground tabular-nums [overflow-wrap:anywhere]">
             ₹{currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
-        <div className="px-2 text-center">
-          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('yourTarget')}</p>
+        <div className="min-w-0 px-2 text-center">
+          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('yourTarget')}</p>
           <p
-            className={`text-xs font-bold ${overLimit ? 'text-red-500' : derived != null ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}`}
+            className={`text-xs font-bold tabular-nums [overflow-wrap:anywhere] ${overLimit ? 'text-red-500' : derived != null ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}`}
           >
             {derived != null
               ? `₹${derived.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
               : '—'}
           </p>
         </div>
-        <div className="pl-2 text-center">
-          <p className="text-[9px] uppercase tracking-wide text-foreground-muted mb-0.5">{t('discount')}</p>
+        <div className="min-w-0 pl-2 text-center">
+          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('discount')}</p>
           <p
-            className={`text-xs font-bold ${overLimit ? 'text-red-500' : effectivePct != null && effectivePct > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}
+            className={`text-xs font-bold [overflow-wrap:anywhere] ${overLimit ? 'text-red-500' : effectivePct != null && effectivePct > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}
           >
             {effectivePct != null && effectivePct > 0 ? t('percentOff', { percent: effectivePct }) : '—'}
           </p>
@@ -434,13 +435,7 @@ export default function RequestQuoteButton({
           'ui-btn w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors'
         }
       >
-        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"
-          />
-        </svg>
+        <FileText className="w-4 h-4 shrink-0" />
         {label ?? t('trigger')}
       </button>
 
@@ -455,8 +450,8 @@ export default function RequestQuoteButton({
             <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 pointer-events-none">
               <div className="ui-raised bg-surface-elevated border border-border-default rounded-2xl shadow-2xl w-full max-w-4xl pointer-events-auto flex flex-col max-h-[94dvh]">
                 {/* Header */}
-                <div className="flex items-center justify-between px-5 py-4 border-b border-border-default shrink-0">
-                  <div>
+                <div className="flex items-center justify-between gap-3 pl-4 pr-2 sm:pl-5 sm:pr-3 py-2 sm:py-3 border-b border-border-default shrink-0">
+                  <div className="min-w-0">
                     <h2 className="ui-heading text-base font-semibold text-foreground">{t('title')}</h2>
                     {multiItem && (
                       <p className="text-xs text-foreground-muted mt-0.5">
@@ -465,20 +460,20 @@ export default function RequestQuoteButton({
                     )}
                   </div>
                   <button
+                    type="button"
                     onClick={() => !loading && setOpen(false)}
-                    className="ui-btn p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                    aria-label={tc('actions.close')}
+                    className="ui-btn shrink-0 w-11 h-11 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
                   >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
 
-                {/* Body — stacks on mobile, side-by-side on sm+ */}
-                <div className="flex flex-col sm:flex-row flex-1 min-h-0">
+                {/* Body — stacks on mobile (one scroll, sticky footer), side-by-side on sm+ */}
+                <div className="flex flex-col sm:flex-row flex-1 min-h-0 overflow-y-auto overscroll-contain sm:overflow-visible">
                   {/* LEFT — product info / item list */}
                   <div
-                    className={`flex flex-col border-b sm:border-b-0 sm:border-r border-border-default sm:shrink-0 ${multiItem ? 'sm:w-64 max-h-40 sm:max-h-none' : 'sm:w-72 max-h-44 sm:max-h-none'}`}
+                    className={`flex flex-col shrink-0 border-b sm:border-b-0 sm:border-r border-border-default ${multiItem ? 'sm:w-64 max-h-40 sm:max-h-none' : 'sm:w-72'}`}
                   >
                     {multiItem ? (
                       /* Cart: scrollable item list */
@@ -507,19 +502,7 @@ export default function RequestQuoteButton({
                                   />
                                 ) : (
                                   <div className="w-full h-full flex items-center justify-center">
-                                    <svg
-                                      className="w-5 h-5 text-foreground-muted"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      stroke="currentColor"
-                                      strokeWidth={1.5}
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                                      />
-                                    </svg>
+                                    <Package className="w-5 h-5 text-foreground-muted" strokeWidth={1.5} />
                                   </div>
                                 )}
                               </div>
@@ -537,7 +520,7 @@ export default function RequestQuoteButton({
                                 <div className="flex items-center gap-1.5 mt-1">
                                   {resolved.stockStatus != null && (
                                     <span
-                                      className={`flex items-center gap-0.5 text-[9px] font-medium ${resolved.stockStatus === 'in' ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}
+                                      className={`flex items-center gap-0.5 text-[10px] font-medium ${resolved.stockStatus === 'in' ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}
                                     >
                                       <span
                                         className={`w-1 h-1 rounded-full ${resolved.stockStatus === 'in' ? 'bg-green-500' : 'bg-red-500'}`}
@@ -559,57 +542,47 @@ export default function RequestQuoteButton({
                       </div>
                     ) : (
                       /* Single product: full product info panel */
-                      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                        {/* Product image */}
-                        <div className="h-28 sm:aspect-square sm:h-auto w-full rounded-xl border border-border-default bg-surface overflow-hidden">
-                          {activeItem.imageUrl ? (
-                            <img
-                              src={activeItem.imageUrl}
-                              alt={activeItem.description}
-                              className="w-full h-full object-contain p-3"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <svg
-                                className="w-16 h-16 text-accent-300"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={1}
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                                />
-                              </svg>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Product meta */}
-                        <div>
-                          <p className="text-sm font-semibold text-foreground leading-snug">
-                            {activeItem.description.split(' — ')[0]}
-                          </p>
-                          <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1.5">
-                            {activeItem.brandName && (
-                              <span className="text-xs text-foreground-muted">{activeItem.brandName}</span>
-                            )}
-                            {activeItem.categoryName && (
-                              <span className="text-xs text-foreground-muted">{activeItem.categoryName}</span>
+                      <div className="sm:flex-1 sm:overflow-y-auto p-4 space-y-4">
+                        {/* Phones: picture beside the name; sm+: picture above */}
+                        <div className="flex gap-3 sm:block sm:space-y-4">
+                          <div className="w-24 h-24 shrink-0 sm:aspect-square sm:h-auto sm:w-full rounded-xl border border-border-default bg-surface overflow-hidden">
+                            {activeItem.imageUrl ? (
+                              <img
+                                src={activeItem.imageUrl}
+                                alt={activeItem.description}
+                                className="w-full h-full object-contain p-3"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <Package className="w-10 h-10 sm:w-16 sm:h-16 text-accent-300" strokeWidth={1} />
+                              </div>
                             )}
                           </div>
-                          {activeResolved.stockStatus != null && (
-                            <span
-                              className={`inline-flex items-center gap-1 mt-2 text-xs font-medium ${activeResolved.stockStatus === 'in' ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}
-                            >
+
+                          {/* Product meta */}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-foreground leading-snug [overflow-wrap:anywhere]">
+                              {activeItem.description.split(' — ')[0]}
+                            </p>
+                            <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1.5">
+                              {activeItem.brandName && (
+                                <span className="text-xs text-foreground-muted">{activeItem.brandName}</span>
+                              )}
+                              {activeItem.categoryName && (
+                                <span className="text-xs text-foreground-muted">{activeItem.categoryName}</span>
+                              )}
+                            </div>
+                            {activeResolved.stockStatus != null && (
                               <span
-                                className={`w-1.5 h-1.5 rounded-full ${activeResolved.stockStatus === 'in' ? 'bg-green-500' : 'bg-red-500'}`}
-                              />
-                              {activeResolved.stockStatus === 'in' ? t('inStock') : t('outOfStock')}
-                            </span>
-                          )}
+                                className={`inline-flex items-center gap-1 mt-2 text-xs font-medium ${activeResolved.stockStatus === 'in' ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${activeResolved.stockStatus === 'in' ? 'bg-green-500' : 'bg-red-500'}`}
+                                />
+                                {activeResolved.stockStatus === 'in' ? t('inStock') : t('outOfStock')}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         {/* Variant selector */}
@@ -669,8 +642,8 @@ export default function RequestQuoteButton({
                   </div>
 
                   {/* RIGHT — form for active item */}
-                  <div className="flex-1 flex flex-col min-w-0 min-h-0">
-                    <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+                  <div className="flex flex-col min-w-0 sm:flex-1 sm:min-h-0">
+                    <div className="sm:flex-1 sm:overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
                       {/* For multi-item: show compact product info at top of form */}
                       {multiItem && (
                         <div className="flex items-start gap-3 p-3 bg-surface-secondary rounded-xl">
@@ -683,19 +656,7 @@ export default function RequestQuoteButton({
                               />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
-                                <svg
-                                  className="w-6 h-6 text-foreground-muted"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                  strokeWidth={1.5}
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                                  />
-                                </svg>
+                                <Package className="w-6 h-6 text-foreground-muted" strokeWidth={1.5} />
                               </div>
                             )}
                           </div>
@@ -708,7 +669,7 @@ export default function RequestQuoteButton({
                                 <span className="text-xs text-foreground-muted">{activeItem.brandName}</span>
                               )}
                             </div>
-                            <div className="flex items-center gap-3 mt-1">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1">
                               {activeResolved.stockStatus != null && (
                                 <span
                                   className={`flex items-center gap-1 text-[10px] font-medium ${activeResolved.stockStatus === 'in' ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}
@@ -836,11 +797,11 @@ export default function RequestQuoteButton({
 
                       {/* Multi-item navigation hint */}
                       {multiItem && (
-                        <div className="flex items-center justify-between pt-1">
+                        <div className="flex items-center justify-between gap-2">
                           <button
                             onClick={() => setActiveIdx(i => Math.max(0, i - 1))}
                             disabled={activeIdx === 0}
-                            className="text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
+                            className="min-h-11 px-2 -ml-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
                           >
                             {t('previousItem')}
                           </button>
@@ -850,7 +811,7 @@ export default function RequestQuoteButton({
                           <button
                             onClick={() => setActiveIdx(i => Math.min(items.length - 1, i + 1))}
                             disabled={activeIdx === items.length - 1}
-                            className="text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
+                            className="min-h-11 px-2 -mr-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
                           >
                             {t('nextItem')}
                           </button>
@@ -875,8 +836,8 @@ export default function RequestQuoteButton({
                       </div>
                     </div>
 
-                    {/* Footer inside right panel */}
-                    <div className="px-5 py-4 border-t border-border-default shrink-0 space-y-2">
+                    {/* Footer inside right panel; sticks to the bottom of the phone scroll */}
+                    <div className="sticky bottom-0 sm:static bg-surface-elevated rounded-b-2xl sm:rounded-none px-4 sm:px-5 py-3 sm:py-4 border-t border-border-default shrink-0 space-y-2">
                       {hasOverLimit && (
                         <p className="text-xs text-red-500 dark:text-red-400 text-center">
                           {t('overLimit', { percent: MAX_DISCOUNT_PCT })}
@@ -886,7 +847,7 @@ export default function RequestQuoteButton({
                         <button
                           onClick={handleSubmit}
                           disabled={loading || !fields.some(itemHasInput) || hasOverLimit}
-                          className="ui-btn flex-1 flex items-center justify-center gap-2 px-5 py-2.5 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="ui-btn flex-1 min-w-0 min-h-11 flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {loading && (
                             <span className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -896,7 +857,7 @@ export default function RequestQuoteButton({
                         <button
                           onClick={() => setOpen(false)}
                           disabled={loading}
-                          className="ui-btn px-5 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors disabled:opacity-60"
+                          className="ui-btn shrink-0 min-h-11 px-4 sm:px-5 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors disabled:opacity-60"
                         >
                           {tc('actions.cancel')}
                         </button>

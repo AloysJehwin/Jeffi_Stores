@@ -434,7 +434,7 @@ export default async function ProductDetailPage({
       {/* Breadcrumb */}
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
-          <nav className="flex items-center gap-2 text-sm">
+          <nav className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <Link
               href={bp('/business', host)}
               className="text-foreground-muted hover:text-accent-500 whitespace-nowrap"
@@ -461,7 +461,7 @@ export default async function ProductDetailPage({
               </>
             )}
             <span className="text-foreground-muted hidden sm:inline">/</span>
-            <span className="text-foreground font-medium truncate hidden sm:inline">{product.name}</span>
+            <span className="min-w-0 text-foreground font-medium truncate hidden sm:inline">{product.name}</span>
           </nav>
         </div>
       </div>
@@ -474,6 +474,7 @@ export default async function ProductDetailPage({
               product={product}
               initialSkuParam={skuParam}
               freeShippingThreshold={freeShippingThreshold}
+              deliveryChargesEnabled={deliverySettings.enabled}
             />
           </div>
         </div>
@@ -496,15 +497,15 @@ export default async function ProductDetailPage({
           if (!hasFeatures && !hasUseCases && !hasWhoUses && !hasApplication) return null
 
           return (
-            <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
-              <h2 className="text-xl font-bold text-foreground mb-6">{t('featuresTitle')}</h2>
+            <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-8 mb-4 sm:mb-8">
+              <h2 className="text-xl font-bold text-foreground mb-4 sm:mb-6">{t('featuresTitle')}</h2>
               <div className="space-y-6">
                 {hasFeatures && (
                   <div>
                     <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('keyFeatures')}</p>
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-1.5">
                       {(p.ai_features as string[]).map((f: string, i: number) => (
-                        <li key={i} className="flex items-start gap-2 text-sm text-foreground">
+                        <li key={i} className="flex items-start gap-2 text-sm text-foreground [overflow-wrap:anywhere]">
                           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500" />
                           {f}
                         </li>
@@ -519,7 +520,7 @@ export default async function ProductDetailPage({
                       <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('useCases')}</p>
                       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-1.5">
                         {(p.ai_use_cases as string[]).map((u: string, i: number) => (
-                          <li key={i} className="flex items-start gap-2 text-sm text-foreground">
+                          <li key={i} className="flex items-start gap-2 text-sm text-foreground [overflow-wrap:anywhere]">
                             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500" />
                             {u}
                           </li>
@@ -649,9 +650,9 @@ export default async function ProductDetailPage({
 
         {/* Description */}
         {product.description ? (
-          <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
-            <h2 className="text-2xl font-bold text-foreground mb-4">{t('description')}</h2>
-            <p className="text-foreground-secondary leading-relaxed whitespace-pre-line">{product.description}</p>
+          <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-8 mb-4 sm:mb-8">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-3 sm:mb-4">{t('description')}</h2>
+            <p className="text-foreground-secondary leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">{product.description}</p>
             <ProductPitchLine
               productName={product.name}
               brand={product.brands?.name || null}
@@ -679,9 +680,9 @@ export default async function ProductDetailPage({
 
         {/* Related Products */}
         {relatedProducts.length >= 4 && (
-          <div className="mt-10">
-            <h2 className="text-2xl font-bold text-foreground mb-6">{t('related')}</h2>
-            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="mt-8 sm:mt-10">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-4 sm:mb-6">{t('related')}</h2>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {relatedProducts.map((relatedProduct: any) => {
                 const relatedPrimaryImage =
                   relatedProduct.product_images?.find((img: any) => img.is_primary) ||
