@@ -16,6 +16,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
 import { useStoreFlag } from '@/hooks/useStoreFlags'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { Camera, LogOut } from 'lucide-react'
 import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
 // AccountNavBar is rendered by layout.tsx for all /account/* pages
 
@@ -318,7 +319,12 @@ export default function AccountClient() {
                 {user.firstName?.[0]?.toUpperCase() || 'U'}
               </div>
             )}
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity">
+            {!avatarUploading && (
+              <span aria-hidden className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-white">
+                <Camera className="h-3 w-3" />
+              </span>
+            )}
+            <div className={`absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity ${avatarUploading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
               {avatarUploading ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
@@ -346,30 +352,20 @@ export default function AccountClient() {
             <p className="text-sm text-white/70 truncate">{user.email}</p>
           </div>
           <button
+            type="button"
             onClick={logout}
-            className="flex-shrink-0 p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
+            className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
             title={t('home.signOutTitle')}
+            aria-label={t('home.signOutTitle')}
           >
-            <svg
-              className="w-4 h-4 text-white/80"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-              />
-            </svg>
+            <LogOut className="w-4 h-4 text-white/80" aria-hidden />
           </button>
         </div>
         {/* Inline stats */}
         <div className="grid grid-cols-3 gap-2 mt-5">
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-lg font-bold text-white">{dashLoaded ? (dashboard?.stats.total_orders ?? '—') : heroSk}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">{t('home.stats.totalOrders')}</p>
+            <p className="text-xs leading-tight text-white/70 mt-0.5">{t('home.stats.totalOrders')}</p>
           </div>
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-sm font-bold text-white leading-tight">
@@ -379,11 +375,11 @@ export default function AccountClient() {
                 ? formatMoney(Number(dashboard.stats.total_spent), { fractionDigits: 0 })
                 : '—'}
             </p>
-            <p className="text-[10px] text-white/70 mt-0.5">{t('home.stats.totalSpent')}</p>
+            <p className="text-xs leading-tight text-white/70 mt-0.5">{t('home.stats.totalSpent')}</p>
           </div>
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-lg font-bold text-white">{dashLoaded ? (dashboard?.stats.active_orders ?? '—') : heroSk}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">{t('home.stats.active')}</p>
+            <p className="text-xs leading-tight text-white/70 mt-0.5">{t('home.stats.active')}</p>
           </div>
         </div>
       </div>
@@ -477,7 +473,7 @@ export default function AccountClient() {
                     fetch('/api/user/search-history', { method: 'DELETE', credentials: 'include' }).catch(() => {})
                     setSearchHistory([])
                   }}
-                  className="text-xs text-foreground-muted hover:text-foreground transition-colors"
+                  className="relative hit-44 text-xs text-foreground-muted hover:text-foreground transition-colors"
                 >
                   {t('home.searches.clear')}
                 </button>
@@ -487,7 +483,7 @@ export default function AccountClient() {
                   <LocaleLink
                     key={q}
                     href={`/products?search=${encodeURIComponent(q)}`}
-                    className="ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
+                    className="ui-btn inline-flex min-h-11 sm:min-h-0 max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
                   >
                     <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path
@@ -497,7 +493,7 @@ export default function AccountClient() {
                         d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                       />
                     </svg>
-                    {q}
+                    <span className="truncate">{q}</span>
                   </LocaleLink>
                 ))}
               </div>
@@ -512,7 +508,7 @@ export default function AccountClient() {
                 {!isEditing && (
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="ui-btn relative hit-44 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {tCommon('actions.edit')}
                   </button>
@@ -532,7 +528,7 @@ export default function AccountClient() {
                       } catch {}
                     }}
                     aria-label={t('home.profile.dismiss')}
-                    className="text-accent-500 hover:text-accent-700 font-medium shrink-0"
+                    className="relative hit-44 text-accent-500 hover:text-accent-700 font-medium shrink-0"
                   >
                     {t('home.profile.dismiss')}
                   </button>
@@ -585,7 +581,7 @@ export default function AccountClient() {
                       </div>
                     </button>
                     <div className="min-w-0">
-                      <p className="font-semibold text-foreground text-sm">
+                      <p className="font-semibold text-foreground text-sm truncate">
                         {user.firstName} {user.lastName}
                       </p>
                       <p className="text-xs text-foreground-muted truncate">{user.email}</p>
@@ -627,6 +623,7 @@ export default function AccountClient() {
                       <input
                         type="text"
                         required
+                        autoComplete="given-name"
                         value={formData.firstName}
                         onChange={e => setFormData({ ...formData, firstName: e.target.value })}
                         className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
@@ -636,6 +633,7 @@ export default function AccountClient() {
                       <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('home.profile.lastName')}</label>
                       <input
                         type="text"
+                        autoComplete="family-name"
                         value={formData.lastName}
                         onChange={e => setFormData({ ...formData, lastName: e.target.value })}
                         className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
@@ -651,6 +649,7 @@ export default function AccountClient() {
                       <input
                         type="tel"
                         inputMode="numeric"
+                        autoComplete="tel-national"
                         maxLength={10}
                         value={formData.phone}
                         onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
@@ -676,7 +675,7 @@ export default function AccountClient() {
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="ui-btn flex-1 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                      className="ui-btn flex-1 min-h-11 sm:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSaving ? (
                         <>
@@ -699,7 +698,7 @@ export default function AccountClient() {
                           dob: user.dateOfBirth || '',
                         })
                       }}
-                      className="flex-1 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
+                      className="ui-btn flex-1 min-h-11 sm:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-sm sm:text-xs transition-colors disabled:opacity-50"
                     >
                       {tCommon('actions.cancel')}
                     </button>
@@ -716,7 +715,7 @@ export default function AccountClient() {
                 <h2 className="ui-heading text-sm font-semibold text-foreground">{t('home.address.title')}</h2>
                 <LocaleLink
                   href="/account/addresses"
-                  className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                  className="ui-btn relative hit-44 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                 >
                   {t('home.address.manage')}
                 </LocaleLink>
@@ -759,7 +758,7 @@ export default function AccountClient() {
               <h2 className="ui-heading text-sm font-semibold text-foreground">{t('home.orders.title')}</h2>
               <LocaleLink
                 href="/account/orders"
-                className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
+                className="relative hit-44 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
               >
                 {tCommon('actions.viewAll')}
               </LocaleLink>
@@ -792,7 +791,7 @@ export default function AccountClient() {
                       {order.items.slice(0, 3).map((item, i) => (
                         <div
                           key={i}
-                          className="w-10 h-10 rounded-lg border-2 border-border-default overflow-hidden bg-surface flex items-center justify-center flex-shrink-0"
+                          className={`w-10 h-10 rounded-lg border-2 border-border-default overflow-hidden bg-surface items-center justify-center flex-shrink-0 ${i > 0 ? 'hidden sm:flex' : 'flex'}`}
                         >
                           {item.thumbnail_url ? (
                             <img src={item.thumbnail_url} alt="" aria-hidden className="w-full h-full object-cover" />
@@ -837,7 +836,7 @@ export default function AccountClient() {
                         })}
                       </span>
                       <span
-                        className={`ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${getStatusColor(order.status)}`}
+                        className={`ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${getStatusColor(order.status)}`}
                       >
                         {getStatusLabel(order.status)}
                       </span>
@@ -886,7 +885,7 @@ export default function AccountClient() {
                   setCropSrc(null)
                   document.body.style.overflow = ''
                 }}
-                className="text-foreground-muted hover:text-foreground transition-colors"
+                className="relative hit-44 text-foreground-muted hover:text-foreground transition-colors"
                 aria-label={tCommon('actions.cancel')}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

@@ -66,6 +66,7 @@ export default function AccountAddressForm({
               {t('form.fullName')}
             </label>
             <input
+              autoComplete="name"
               id="full_name"
               type="text"
               value={formData.full_name}
@@ -85,6 +86,7 @@ export default function AccountAddressForm({
               +91
             </span>
             <input
+              autoComplete="tel-national"
               id="phone"
               type="tel"
               inputMode="numeric"
@@ -106,6 +108,7 @@ export default function AccountAddressForm({
             {t('form.line1')}
           </label>
           <input
+            autoComplete="address-line1"
             id="address_line1"
             type="text"
             value={formData.address_line1}
@@ -122,6 +125,7 @@ export default function AccountAddressForm({
           </label>
           <div className="relative">
             <input
+              autoComplete="postal-code"
               id="postal_code"
               type="text"
               inputMode="numeric"
@@ -167,6 +171,7 @@ export default function AccountAddressForm({
               {t('form.city')}
             </label>
             <input
+              autoComplete="address-level2"
               id="city"
               type="text"
               value={formData.city}
@@ -184,6 +189,7 @@ export default function AccountAddressForm({
               {t('form.state')}
             </label>
             <input
+              autoComplete="address-level1"
               id="state"
               type="text"
               value={formData.state}
@@ -213,6 +219,7 @@ export default function AccountAddressForm({
               {t('form.locality')}
             </label>
             <input
+              autoComplete="address-line2"
               id="address_line2"
               type="text"
               value={formData.address_line2}
@@ -237,7 +244,7 @@ export default function AccountAddressForm({
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
             id="is_default"
@@ -250,11 +257,11 @@ export default function AccountAddressForm({
           </label>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-3 sm:gap-4">
           <button
             type="submit"
             disabled={isSaving}
-            className="ui-btn px-6 py-3 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+            className="ui-btn flex-1 sm:flex-none justify-center px-6 py-3 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
           >
             {isSaving ? (
               <>
@@ -271,7 +278,7 @@ export default function AccountAddressForm({
             type="button"
             disabled={isSaving}
             onClick={onCancel}
-            className="ui-btn px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
+            className="ui-btn flex-1 sm:flex-none px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
           >
             {tc('actions.cancel')}
           </button>
