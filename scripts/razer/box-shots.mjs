@@ -437,7 +437,8 @@ export async function cmdShots(a) {
             // Pages that scroll inside an element (the admin's <main>) are unclipped so a full-page shot has all of it.
             let unclipped = false
             if (document.documentElement.scrollHeight <= innerHeight + 2) {
-              const inner = [...document.querySelectorAll('body *')].filter(el => { const s = getComputedStyle(el); return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 20 && el.clientHeight > innerHeight * 0.4 })
+              // Only what is on screen: a closed drawer (the admin's phone menu, off to the left) would land on top of the page.
+              const inner = [...document.querySelectorAll('body *')].filter(el => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 20 && el.clientHeight > innerHeight * 0.4 && r.right > 1 && r.left < innerWidth - 1 && s.visibility !== 'hidden' })
               for (const el of inner) {
                 for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
                   Object.assign(n.style, { overflow: 'visible', height: 'auto', maxHeight: 'none' })
