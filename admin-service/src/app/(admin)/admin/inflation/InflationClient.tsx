@@ -501,8 +501,8 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                   {t('inflation.onMrp', { percentage })}
                 </span>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+              <div className="md:overflow-x-auto">
+                <table className="table-stack w-full text-sm">
                   <thead className="bg-surface-secondary/50 border-b border-border-default">
                     <tr>
                       <th className="text-left py-2.5 px-4 font-medium text-xs text-foreground-muted">{t('inflation.productVariant')}</th>
@@ -522,7 +522,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                         <tr key={p.id} className="bg-surface-elevated/50">
                           <td className="py-2.5 px-4 font-medium text-foreground">{p.name}</td>
                           {PREVIEW_COLS.map(c => (
-                            <td key={c.key} className="py-2.5 px-3 text-right tabular-nums">
+                            <td key={c.key} data-label={c.label} className="py-2.5 px-3 text-right tabular-nums">
                               {p.has_variants && p.variants.length > 0 ? (
                                 <span className="text-foreground-muted text-xs">{t('inflation.seeVariants')}</span>
                               ) : (
@@ -543,7 +543,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                             <tr key={v.id} className="bg-surface">
                               <td className="py-2 px-4 pl-8 text-foreground-secondary text-xs">{v.variant_name}</td>
                               {PREVIEW_COLS.map(c => (
-                                <td key={c.key} className="py-2 px-3 text-right text-xs tabular-nums">
+                                <td key={c.key} data-label={c.label} className="py-2 px-3 text-right text-xs tabular-nums">
                                   <span className="text-foreground-muted line-through mr-1.5">
                                     {fmt(v.current[c.key])}
                                   </span>

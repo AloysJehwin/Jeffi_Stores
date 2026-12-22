@@ -6,9 +6,10 @@ import { formatMoney } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
+import TimeSelect from '@/components/admin/TimeSelect'
 import Toggle from '@/components/ui/Toggle'
 import { Sk } from '@/components/admin/kit/skeleton'
-import { FormButton, FormField, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
+import { FormButton, FormField, NumberInput, TextArea } from '@/components/admin/kit/form'
 import { SectionCard, FullSpan } from '@/components/admin/site-controls/controls'
 import { sameDayPrice, type SameDaySettings } from '@/lib/shipping/same-day-settings'
 
@@ -129,12 +130,8 @@ export default function SameDayDeliveryCard() {
               onChange={v => set({ warehouseId: v === DEFAULT ? null : v })}
             />
           </FullSpan>
-          <FormField label={t('siteControls.sameDay.cutoff')} hint={t('siteControls.sameDay.cutoffHint')} htmlFor="sd-cutoff">
-            <TextInput id="sd-cutoff" type="time" value={settings.cutoff} disabled={!canWrite} onChange={e => set({ cutoff: e.target.value })} />
-          </FormField>
-          <FormField label={t('siteControls.sameDay.deliverBy')} hint={t('siteControls.sameDay.deliverByHint')} htmlFor="sd-by">
-            <TextInput id="sd-by" type="time" value={settings.deliverBy} disabled={!canWrite} onChange={e => set({ deliverBy: e.target.value })} />
-          </FormField>
+          <TimeSelect id="sd-cutoff" label={t('siteControls.sameDay.cutoff')} hint={t('siteControls.sameDay.cutoffHint')} step={15} value={settings.cutoff} disabled={!canWrite} onChange={v => set({ cutoff: v })} />
+          <TimeSelect id="sd-by" label={t('siteControls.sameDay.deliverBy')} hint={t('siteControls.sameDay.deliverByHint')} step={15} value={settings.deliverBy} disabled={!canWrite} onChange={v => set({ deliverBy: v })} />
           <FormField label={t('siteControls.sameDay.markupFlat')} hint={t('siteControls.sameDay.markupFlatHint')} htmlFor="sd-flat">
             <NumberInput id="sd-flat" min={0} step="1" value={settings.markupFlat} disabled={!canWrite} onChange={e => set({ markupFlat: num(e.target.value) })} />
           </FormField>
