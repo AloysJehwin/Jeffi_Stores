@@ -25,7 +25,7 @@ export default function CartInsightPanel({ items }: { items: CartLine[] }) {
         <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
       </svg>
       <p className="text-sm text-foreground leading-relaxed flex-1">{text}</p>
-      <span className="text-[9px] text-foreground-muted self-start mt-0.5 flex-shrink-0">AI</span>
+      <span className="text-[10px] font-medium text-foreground-muted self-start mt-0.5 flex-shrink-0">AI</span>
     </div>
   )
 }
