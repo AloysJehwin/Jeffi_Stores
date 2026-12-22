@@ -55,10 +55,10 @@ export default function PartnersClient({ initial, terms }: { initial: AdminPartn
   const appCols: Col<ApplicationRow>[] = [
     { key: 'applicant', label: t('partners.cols.applicant'), wrap: true, sort: r => r.name, render: r => (<span className="flex flex-col"><span className="font-medium">{r.name}</span><span className="text-xs text-foreground-muted break-all">{r.email} · {r.phone}</span></span>) },
     { key: 'firm', label: t('partners.cols.firm'), wrap: true, sort: r => r.firm, render: r => (<span className="flex flex-col"><span>{r.firm}</span><span className="text-xs text-foreground-muted">{type(r.partnerType)} · {r.city}, {r.state}</span></span>) },
-    { key: 'clients', label: t('partners.cols.clients'), num: true, sort: r => r.clientCount, render: r => count(r.clientCount) },
+    { key: 'clients', label: t('partners.cols.clients'), num: true, hideUnder: 'md', sort: r => r.clientCount, render: r => count(r.clientCount) },
     { key: 'about', label: t('partners.cols.about'), wrap: true, hideUnder: 'md', render: r => (<span className="flex flex-col gap-0.5 text-xs">{r.website && <span className="break-all">{r.website}</span>}{r.message && <span className="text-foreground-muted">{r.message}</span>}</span>) },
     { key: 'status', label: t('partners.cols.status'), sort: r => r.status, render: r => <Badge tone={TONE[r.status] ?? 'muted'}>{t(`partners.status.${r.status}`)}</Badge> },
-    { key: 'applied', label: t('partners.cols.applied'), sort: r => r.createdAt, render: r => day(r.createdAt) },
+    { key: 'applied', label: t('partners.cols.applied'), hideUnder: 'md', sort: r => r.createdAt, render: r => day(r.createdAt) },
     {
       key: 'actions',
       label: '',
@@ -73,11 +73,11 @@ export default function PartnersClient({ initial, terms }: { initial: AdminPartn
   ]
   const partnerCols: Col<AdminPartnerRow>[] = [
     { key: 'partner', label: t('partners.cols.partner'), wrap: true, sort: r => r.email, render: r => (<span className="flex flex-col"><span className="font-medium">{r.firm ?? r.email}</span><span className="text-xs text-foreground-muted break-all">{r.email}{r.ownerId ? '' : ` · ${t('partners.notLinked')}`}</span></span>) },
-    { key: 'type', label: t('partners.cols.type'), sort: r => r.partnerType, render: r => type(r.partnerType) },
-    { key: 'terms', label: t('partners.cols.terms'), render: r => t('partners.termsValue', { pct: r.commissionPct, months: r.commissionMonths }) },
-    { key: 'merchants', label: t('partners.cols.merchants'), num: true, sort: r => r.merchants, render: r => count(r.merchants) },
-    { key: 'accrued', label: t('partners.cols.accrued'), num: true, sort: r => r.accruedPaise, render: r => inr(r.accruedPaise) },
-    { key: 'paid', label: t('partners.cols.paid'), num: true, sort: r => r.paidPaise, render: r => inr(r.paidPaise) },
+    { key: 'type', label: t('partners.cols.type'), hideUnder: 'md', sort: r => r.partnerType, render: r => type(r.partnerType) },
+    { key: 'terms', label: t('partners.cols.terms'), hideUnder: 'md', render: r => t('partners.termsValue', { pct: r.commissionPct, months: r.commissionMonths }) },
+    { key: 'merchants', label: t('partners.cols.merchants'), num: true, hideUnder: 'md', sort: r => r.merchants, render: r => count(r.merchants) },
+    { key: 'accrued', label: t('partners.cols.accrued'), num: true, hideUnder: 'md', sort: r => r.accruedPaise, render: r => inr(r.accruedPaise) },
+    { key: 'paid', label: t('partners.cols.paid'), num: true, hideUnder: 'md', sort: r => r.paidPaise, render: r => inr(r.paidPaise) },
     { key: 'outstanding', label: t('partners.cols.outstanding'), num: true, sort: r => r.outstandingPaise, render: r => <span className="font-semibold">{inr(r.outstandingPaise)}</span> },
     { key: 'status', label: t('partners.cols.status'), render: r => <Badge tone={TONE[r.status] ?? 'muted'}>{t(`partners.status.${r.status}`)}</Badge> },
     { key: 'actions', label: '', render: r => (canWrite && r.outstandingPaise > 0 ? <button type="button" className={btnGhost} onClick={() => setPayFor(r)}>{t('partners.recordPayout')}</button> : null) },
