@@ -127,6 +127,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
         </Section>
       </div>
 
+      <WidgetArea area="subscriptions.overview.trend" kind="blocks" cols={1}>
       <Section title={t('subscriptions.overview.overTime')}>
         <TrendChart
           points={d.series}
@@ -135,8 +136,9 @@ function Body({ d }: { d: SubscriptionOverview }) {
           ariaLabel={t('subscriptions.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <WidgetArea area="subscriptions.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Section title={t('subscriptions.overview.dueSoon')}>
           <Table
             rows={d.dueSoon}
@@ -164,7 +166,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
             barClass="bg-blue-500"
           />
         </Section>
-      </div>
+      </WidgetArea>
     </>
   )
 }

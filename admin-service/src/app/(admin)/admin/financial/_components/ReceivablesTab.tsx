@@ -207,6 +207,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
         />
       </WidgetArea>
 
+      <WidgetArea area="financial.receivables.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -228,6 +229,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.topDebtors')}>
         <Table

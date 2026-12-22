@@ -204,6 +204,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
         </Section>
       </div>
 
+      <WidgetArea area="orders.overview.trend" kind="blocks" cols={1}>
       <Section title={t('orders.overview.ordersOverTime')}>
         <TrendChart
           points={d.series}
@@ -213,8 +214,9 @@ function Body({ d, filters }: { d: Data; filters: string }) {
           ariaLabel={t('orders.overview.chartLabel')}
         />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <WidgetArea area="orders.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Section title={t('orders.overview.paymentMix')}>
           {c.cod + c.prepaid ? (
             <DonutSplit
@@ -239,7 +241,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
         <Section title={t('orders.overview.cancellationsByReason')}>
           <BreakdownBars rows={d.cancellations.map(r => ({ label: r.label, value: r.count, sub: money(r.value) }))} />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Section title={t('orders.overview.topStates')}>
         <Table

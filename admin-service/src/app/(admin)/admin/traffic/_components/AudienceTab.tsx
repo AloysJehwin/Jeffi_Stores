@@ -6,6 +6,7 @@ import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AudienceData, ShareRow } from '@/lib/traffic/types'
 import { Donut, HBars, PALETTE } from '@/components/admin/traffic/charts'
 import { Note, rateText, ratio, useValueLabel } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const DEVICE_COLORS: Record<string, string> = { Mobile: '#3b82f6', Tablet: '#8b5cf6', Desktop: '#22c55e', Bot: '#6b7280' }
 
@@ -39,15 +40,15 @@ export default function AudienceTab({ data }: { data: AudienceData }) {
   if (!sessions && !data.states.length) return <Empty msg={t('traffic.emptySessionsOrders')} />
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      <WidgetArea area="traffic.audience.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         <ShareCard title={t('traffic.columns.device')} rows={data.devices} colors={DEVICE_COLORS} />
         <ShareCard title={t('traffic.columns.browser')} rows={data.browsers} />
         <ShareCard title={t('traffic.columns.operatingSystem')} rows={data.os} />
         <ShareCard title={t('traffic.sections.newReturning')} rows={data.newReturning} colors={{ New: '#84cc16', Returning: '#3b82f6' }} />
         <ShareCard title={t('traffic.sections.loggedIn')} rows={data.loggedIn} colors={{ 'Signed in': '#a855f7', Guest: '#94a3b8' }} />
-      </div>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.audience.places" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('traffic.sections.topStates')}>
           <HBars
             empty={t('traffic.audience.noStates')}
@@ -61,7 +62,7 @@ export default function AudienceTab({ data }: { data: AudienceData }) {
             rows={data.cities.map(s => ({ key: s.key, label: s.key, value: s.orders, right: `${count(s.orders)} · ${money(s.revenue)}` }))}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Note>
         {t('traffic.audience.note')}

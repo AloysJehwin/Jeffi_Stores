@@ -143,6 +143,7 @@ function Body({ data }: { data: Data }) {
 
       <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
+      <WidgetArea area="customer_programs.overview.charts" kind="blocks" cols={1}>
       <SplitRow
         wide={
           <Section title={t('programs.overview.chartTitle')}>
@@ -165,6 +166,7 @@ function Body({ data }: { data: Data }) {
           </Section>
         }
       />
+      </WidgetArea>
 
       <Section
         title={t('programs.overview.topEarners')}

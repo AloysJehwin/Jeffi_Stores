@@ -119,6 +119,7 @@ export default function MessagingOverview() {
 
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
+          <WidgetArea area="marketing.messaging.overview.charts" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
             wide={
@@ -158,6 +159,7 @@ export default function MessagingOverview() {
               </Section>
             }
           />
+          </WidgetArea>
 
           <Section title={t('messaging.overview.byChannelStatus')}>
             <Table

@@ -482,6 +482,7 @@ export function SalesView({ d }: { d: any }) {
         <Kpi label={t('amazon.sales.estProfit')} value={money(p.profit)} sub={t('amazon.sales.profitSub', { revenue: money(p.revenue), cost: money(p.cost), fees: money(p.fees) })} />
         <Kpi label={t('amazon.sales.linesWithoutCost')} value={count(p.linesWithoutCost)} sub={t('amazon.sales.linesSub', { total: count(p.lines) })} />
       </WidgetArea>
+      <WidgetArea area="amazon.sales.trend" kind="blocks" cols={1}>
       <Section title={t('amazon.sales.byDayTitle')}>
         {days.length ? (
           <TrendChart points={days.map((x: any) => ({ label: String(x.date).slice(0, 10), sales: Number(x.ordered_sales), sessions: Number(x.sessions), units: Number(x.units_ordered) }))} series={salesSeries(t)} ariaLabel={t('amazon.sales.chartLabel')} />
@@ -489,6 +490,7 @@ export function SalesView({ d }: { d: any }) {
           <Empty msg={t('amazon.sales.noReport')} />
         )}
       </Section>
+      </WidgetArea>
       <Section title={t('amazon.sales.byProductTitle')}>
         <Table
           rows={d.asins ?? []}

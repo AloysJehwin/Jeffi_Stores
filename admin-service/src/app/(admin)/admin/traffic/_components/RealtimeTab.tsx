@@ -53,18 +53,20 @@ export default function RealtimeTab({ data }: { data: RealtimeData }) {
         <Kpi label={t('traffic.kpi.orderValue')} value={money(data.orders.reduce((s, o) => s + o.total, 0))} sub={t('traffic.realtime.lastHour')} />
       </WidgetArea>
 
+      <WidgetArea area="traffic.realtime.trend" kind="blocks" cols={1}>
       <Section title={t('traffic.sections.pageViewsPerMinute')}>
         <BarSeries rows={data.perMinute} label={r => r.minute} series={[{ key: 'views', label: t('traffic.columns.views'), color: '#84cc16' }]} height={100} />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.realtime.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('traffic.sections.pagesBeingViewed')}>
           <HBars empty={t('traffic.realtime.noBrowsing')} rows={data.pages.map(p => ({ key: p.path, label: p.path, value: p.sessions }))} />
         </Section>
         <Section title={t('traffic.sections.cameFrom')}>
           <HBars empty={t('traffic.realtime.noBrowsing')} color="rgba(148,163,184,0.7)" rows={data.sources.map(s => ({ key: s.key, label: s.key, value: s.sessions }))} />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Section title={t('traffic.sections.activeSessions')}>
         <Table rows={data.sessions} cols={sessCols} rowKey={r => r.sessionId} empty={t('traffic.realtime.noActive')} />

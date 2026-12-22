@@ -46,9 +46,11 @@ export function OverviewView({ d }: { d: any }) {
           sub={s ? t('merchant.overview.disapprovedPending', { disapproved: count(s.disapproved), pending: count(s.pending) }) : t('merchant.overview.refreshStatus')}
         />
       </WidgetArea>
+      <WidgetArea area="merchant.reports.trend" kind="blocks" cols={1}>
       <Section title={t('merchant.overview.clicksByDay')}>
         {d.daily.length ? <TrendChart points={d.daily.map((x: any) => ({ label: x.date, organic: x.organic, ads: x.ads, impressions: x.impressions }))} series={series(t)} ariaLabel={t('merchant.overview.chartLabel')} /> : <Empty msg={t('merchant.overview.noPerformance')} />}
       </Section>
+      </WidgetArea>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         <Section title={t('merchant.tabs.account')}>
           <p className="text-sm">

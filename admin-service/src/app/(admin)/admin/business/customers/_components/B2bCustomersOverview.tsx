@@ -94,9 +94,11 @@ export default function B2bCustomersOverview() {
             ))}
           </WidgetArea>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          <WidgetArea area="business.customers.overview.trend" kind="blocks" cols={1}>
           <Section title={t('business.customers.kpi.sales')}>
             <TrendChart points={data.series} bucket={data.bucket} series={series} ariaLabel={t('business.customers.overview.salesAndOrders')} />
           </Section>
+          </WidgetArea>
           <SplitRow
             scroll="narrow"
             wide={

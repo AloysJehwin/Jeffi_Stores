@@ -235,6 +235,7 @@ function Body({
         <Kpi label={t('financial.kpi.remitted')} value={money(c.remitted_amount)} sub={t('financial.counts.orders', { count: count(c.remitted_count) })} delta={delta(c.remitted_amount, p.remitted_amount)} />
       </WidgetArea>
 
+      <WidgetArea area="financial.cod_remittance.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -257,6 +258,7 @@ function Body({
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.orders')} action={sectionActions}>
         <Table

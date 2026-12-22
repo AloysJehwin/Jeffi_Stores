@@ -153,6 +153,7 @@ function Body({ d }: { d: Cashflow }) {
         <Kpi label={t('financial.kpi.closingBalance')} value={money(c.closing_balance)} sub={t('financial.cashflow.atPeriodEnd')} />
       </WidgetArea>
 
+      <WidgetArea area="financial.cashflow.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -167,6 +168,7 @@ function Body({ d }: { d: Cashflow }) {
           />
         }
       />
+      </WidgetArea>
 
       {outRows.length > 0 && (
         <Section title={t('financial.cashflow.cashOutBreakdown')}>

@@ -58,6 +58,7 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
         <Kpi label={t('traffic.kpi.abandonedValue')} value={money(data.abandoned.value)} />
       </WidgetArea>
 
+      <WidgetArea area="traffic.funnel.chart" kind="blocks" cols={1}>
       <Section title={t('traffic.sections.funnel')}>
         <div className="space-y-1">
           {data.steps.map((s, i) => (
@@ -101,15 +102,16 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
           </Note>
         </div>
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.funnel.split" kind="blocks" cols={2} className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <Section title={t('traffic.sections.byDevice')}>
           <Table rows={data.byDevice} cols={bdCols(t('traffic.columns.device'), valueLabel)} rowKey={r => r.key} empty={t('traffic.funnel.noSessions')} />
         </Section>
         <Section title={t('traffic.sections.byChannel')}>
           <Table rows={data.byChannel} cols={bdCols(t('traffic.columns.channel'), key => channelLabel(key))} rowKey={r => r.key} empty={t('traffic.funnel.noSessions')} />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Section title={t('traffic.sections.abandonedCarts')}>
         <Table rows={data.abandoned.rows} cols={cartCols} rowKey={r => r.userId} empty={t('traffic.funnel.noAbandoned')} />

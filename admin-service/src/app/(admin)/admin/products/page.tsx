@@ -157,12 +157,14 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
         </WidgetArea>
       }
       narrow={
-        <ProductBreakdownChart
-          byCategory={stats.byCategory}
-          byBrand={stats.byBrand}
-          byStock={stats.byStock}
-          byInventoryValue={stats.byInventoryValue}
-        />
+        <WidgetArea area="products.list.breakdown" kind="blocks" cols={1}>
+          <ProductBreakdownChart
+            byCategory={stats.byCategory}
+            byBrand={stats.byBrand}
+            byStock={stats.byStock}
+            byInventoryValue={stats.byInventoryValue}
+          />
+        </WidgetArea>
       }
     />
   )

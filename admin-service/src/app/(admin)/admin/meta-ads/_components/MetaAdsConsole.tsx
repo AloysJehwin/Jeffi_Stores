@@ -523,6 +523,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
             <Kpi label={t('metaAds.overview.reach')} value={count(k.reach)} sub={t('metaAds.overview.impressionsSub', { impressions: count(k.impressions) })} />
             <Kpi label={t('metaAds.cols.costPerPurchase')} value={money(k.cpa)} sub={t('metaAds.overview.cpcSub', { cpc: money(k.cpc, 2) })} />
           </WidgetArea>
+          <WidgetArea area="meta_ads.console.trend" kind="blocks" cols={1}>
           <Section title={t('metaAds.overview.byDay')}>
             {d.daily.length ? (
               <TrendChart
@@ -539,6 +540,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
               <Empty msg={t('metaAds.overview.noData')} />
             )}
           </Section>
+          </WidgetArea>
           <p className="text-xs text-foreground-muted">{t('metaAds.overview.trueRoasNote')}</p>
         </div>
       )

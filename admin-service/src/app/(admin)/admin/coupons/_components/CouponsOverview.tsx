@@ -115,6 +115,7 @@ export default function CouponsOverview() {
 
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
+          <WidgetArea area="coupons.overview.charts" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
             wide={
@@ -145,6 +146,7 @@ export default function CouponsOverview() {
               </Section>
             }
           />
+          </WidgetArea>
 
           <Section
             title={t('coupons.overview.topCoupons')}

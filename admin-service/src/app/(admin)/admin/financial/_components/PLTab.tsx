@@ -169,6 +169,7 @@ function Body({ d }: { d: PL }) {
         <Kpi label={t('financial.kpi.orders')} value={count(c.order_count)} delta={delta(c.order_count, p.order_count)} />
       </WidgetArea>
 
+      <WidgetArea area="financial.pl.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -195,6 +196,7 @@ function Body({ d }: { d: PL }) {
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.monthlyPl')}>
         <Table

@@ -790,7 +790,7 @@ export default function InventoryOverviewTab() {
         </Section>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <WidgetArea area="inventory.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {segments.length ? (
           <StockValueDonutCard segments={segments} total={money(stock.valueCost)} />
         ) : (
@@ -805,9 +805,9 @@ export default function InventoryOverviewTab() {
             <p className="text-sm text-foreground-muted text-center py-8">{t('inventory.overview.noStock')}</p>
           </Section>
         )}
-      </div>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <WidgetArea area="inventory.overview.trends" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-3">
           <MovementTrendCard data={mv.daily} hint={t('inventory.overview.unitsPerDay')} />
           {mv.byType.length > 0 && (
@@ -839,7 +839,7 @@ export default function InventoryOverviewTab() {
               : t('inventory.overview.poSummary', { orders: count(po.orderedCount), value: money(po.orderedValue), suppliers: count(po.activeSuppliers) })}
           </p>
         </div>
-      </div>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div id="dead-stock" className="scroll-mt-20">

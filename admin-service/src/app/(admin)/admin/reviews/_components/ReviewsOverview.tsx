@@ -436,6 +436,7 @@ export default function ReviewsOverview() {
         </p>
       </Section>
 
+      <WidgetArea area="reviews.overview.charts" kind="blocks" cols={1}>
       <SplitRow
         scroll="narrow"
         wide={
@@ -453,7 +454,9 @@ export default function ReviewsOverview() {
           </Section>
         }
       />
+      </WidgetArea>
 
+      <WidgetArea area="reviews.overview.rating_trend" kind="blocks" cols={1}>
       <Section title={t('reviews.overview.ratingTrend')}>
         {cur.reviews ? (
           <TrendChart
@@ -466,6 +469,7 @@ export default function ReviewsOverview() {
           <Empty msg={t('reviews.overview.noReviews')} />
         )}
       </Section>
+      </WidgetArea>
 
       <Section
         title={t('reviews.overview.requests')}

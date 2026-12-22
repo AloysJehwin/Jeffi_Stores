@@ -183,6 +183,7 @@ function Body({ d }: { d: Payload }) {
         />
       </WidgetArea>
 
+      <WidgetArea area="financial.messaging.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -207,6 +208,7 @@ function Body({ d }: { d: Payload }) {
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.byDirection')}>
         <Table rows={d.by_direction} cols={dirCols} rowKey={r => r.key} empty={t('financial.messaging.noSends')} />

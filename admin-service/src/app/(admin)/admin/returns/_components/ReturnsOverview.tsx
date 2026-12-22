@@ -179,6 +179,7 @@ function Body({ d }: { d: ReturnsData }) {
         </Section>
       </div>
 
+      <WidgetArea area="returns.overview.trend" kind="blocks" cols={1}>
       <Section title={t('returns.overview.overTime')}>
         <TrendChart
           points={d.series}
@@ -188,8 +189,9 @@ function Body({ d }: { d: ReturnsData }) {
           ariaLabel={t('returns.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="returns.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title={t('returns.overview.byReason')}>
           <BreakdownBars rows={d.byReason.map(r => ({ label: reasonText(r.reason, r.label), value: r.count, sub: money(r.value) }))} />
         </Section>
@@ -208,7 +210,7 @@ function Body({ d }: { d: ReturnsData }) {
             <p className="text-sm text-foreground-muted py-4 text-center">{t('returns.overview.nothingInspected')}</p>
           )}
         </Section>
-      </div>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title={t('returns.overview.mostReturned')}>

@@ -92,7 +92,7 @@ function Body({ d }: { d: Data }) {
         />
       </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="cash_sale.overview.mix" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         <Section title={t('cashSale.overview.byPaymentMode')}>
           {d.byMode.length ? (
@@ -109,13 +109,15 @@ function Body({ d }: { d: Data }) {
             <p className="text-sm text-foreground-muted">{t('cashSale.overview.noSales')}</p>
           )}
         </Section>
-      </div>
+      </WidgetArea>
 
+      <WidgetArea area="cash_sale.overview.trend" kind="blocks" cols={1}>
       <Section title={t('cashSale.overview.salesOverTime')}>
         <TrendChart points={d.series} bucket={d.bucket} series={series} ariaLabel={t('cashSale.overview.chartAria')} />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="cash_sale.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('cashSale.overview.byHour')}>
           <div className="flex items-end gap-0.5 h-32" role="img" aria-label={t('cashSale.overview.hourAria')}>
             {d.byHour.map(h => (
@@ -157,7 +159,7 @@ function Body({ d }: { d: Data }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
       <p className="text-[11px] text-foreground-muted">
         {t('cashSale.overview.noCashier')}
       </p>

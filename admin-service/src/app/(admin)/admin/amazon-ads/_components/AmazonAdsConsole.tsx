@@ -447,6 +447,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
             <Kpi label={t('amazonAds.cols.roas')} value={k.roas == null ? '-' : `${k.roas.toFixed(2)}x`} />
             <Kpi label={t('amazonAds.cols.orders')} value={count(k.orders)} sub={t('amazonAds.overview.ordersSub', { clicks: count(k.clicks), cpc: money(k.cpc, 2) })} />
           </WidgetArea>
+          <WidgetArea area="amazon_ads.console.trend" kind="blocks" cols={1}>
           <Section title={t('amazonAds.overview.byDay')}>
             {d.daily.length ? (
               <TrendChart
@@ -458,6 +459,7 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
               <Empty msg={t('amazonAds.overview.noReport')} />
             )}
           </Section>
+          </WidgetArea>
         </div>
       )
     }

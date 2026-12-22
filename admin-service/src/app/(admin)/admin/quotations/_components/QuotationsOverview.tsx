@@ -156,6 +156,7 @@ function Body({ d }: { d: QuotationOverview }) {
         </Section>
       </div>
 
+      <WidgetArea area="quotations.overview.trend" kind="blocks" cols={1}>
       <Section title={t('quotations.overview.overTime')}>
         <TrendChart
           points={d.series}
@@ -164,6 +165,7 @@ function Body({ d }: { d: QuotationOverview }) {
           ariaLabel={t('quotations.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
       <Section title={t('quotations.overview.topCustomers')}>
         <Table

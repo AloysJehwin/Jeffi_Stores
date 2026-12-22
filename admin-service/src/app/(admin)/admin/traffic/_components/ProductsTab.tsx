@@ -56,7 +56,7 @@ export default function ProductsTab({ data }: { data: ProductsData }) {
         <Kpi label={t('traffic.columns.units')} value={count(sum(p => p.units))} />
       </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.products.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('traffic.sections.opportunities')}>
           <HBars
             color="rgba(249,115,22,0.6)"
@@ -85,7 +85,7 @@ export default function ProductsTab({ data }: { data: ProductsData }) {
             rows={data.backInStock.map(p => ({ key: p.productId, label: name(p.productId, p.name), value: p.count }))}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Section
         title={t('traffic.sections.allProducts')}

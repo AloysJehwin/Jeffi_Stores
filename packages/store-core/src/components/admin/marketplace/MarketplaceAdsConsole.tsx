@@ -188,6 +188,7 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
             <Kpi label="CPC" value={money(k.cpc, 2)} />
             <Kpi label={t('marketplace.adsConsole.cols.orders')} value={count(k.orders)} sub={t('marketplace.adsConsole.unitsSub', { count: count(k.units) })} />
           </WidgetArea>
+          <WidgetArea area={`marketplace.${channel}.ads.trend`} kind="blocks" cols={1}>
           <Section title={t('marketplace.adsConsole.byDay')}>
             {d.daily.length ? (
               <TrendChart points={d.daily.map((x: any) => ({ label: x.date, cost: x.cost, sales: x.sales, clicks: x.clicks }))} series={series(t)} ariaLabel={t('marketplace.adsConsole.chartLabel', { channel: info.title })} />
@@ -195,6 +196,7 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
               <Empty msg={t('marketplace.adsConsole.noRows')} />
             )}
           </Section>
+          </WidgetArea>
           <p className="text-xs text-foreground-muted">
             {t('marketplace.adsConsole.coverage', { from: d.coverage.from, to: d.coverage.to })}
             {d.lastImport &&

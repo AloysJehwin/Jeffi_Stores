@@ -142,6 +142,7 @@ function Body({ d }: { d: InvoiceOverview }) {
         </Section>
       </div>
 
+      <WidgetArea area="invoices.overview.trend" kind="blocks" cols={1}>
       <Section title={t('invoices.overview.overTime')}>
         <TrendChart
           points={d.series}
@@ -150,8 +151,9 @@ function Body({ d }: { d: InvoiceOverview }) {
           ariaLabel={t('invoices.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <WidgetArea area="invoices.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Section title={t('invoices.overview.paidVsUnpaid')}>
           <DonutSplit
             segments={[
@@ -189,7 +191,7 @@ function Body({ d }: { d: InvoiceOverview }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('invoices.overview.oldestUnpaid')}>

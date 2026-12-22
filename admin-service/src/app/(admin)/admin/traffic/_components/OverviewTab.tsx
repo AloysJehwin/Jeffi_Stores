@@ -44,6 +44,7 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
 
       <AttentionList items={toAttention(data.attention)} />
 
+      <WidgetArea area="traffic.overview.trend" kind="blocks" cols={1}>
       <Section title={t(data.period.bucket === 'week' ? 'traffic.sections.sessionsOrdersByWeek' : 'traffic.sections.sessionsOrdersByDay')}>
         <BarSeries
           rows={data.trend}
@@ -54,8 +55,9 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
           ]}
         />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <WidgetArea area="traffic.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <Section title={t('traffic.sections.topSources')}>
           <HBars
             empty={t('traffic.noSessionsYet')}
@@ -95,7 +97,7 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
             }))}
           />
         </Section>
-      </div>
+      </WidgetArea>
       <p className="text-xs text-foreground-muted">
         {t('traffic.overview.note')}
       </p>

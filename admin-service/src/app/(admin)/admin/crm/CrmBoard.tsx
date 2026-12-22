@@ -19,6 +19,7 @@ import { HealthCard, TopCustomers, ValueSpread } from './_board/Value'
 import { ChannelsCard, GeographyCard, SignupsCard } from './_board/Acquisition'
 import { B2bCard, IntentCard, ReachCard, ServiceCard } from './_board/Engagement'
 import { ActivityCard, SegmentsCard } from './_board/People'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 /** The CRM board: one period drives the overview; insight cards follow the nearest fixed window. */
 export default function CrmBoard({ initial, initialInsights, initialSnapshot }: { initial: CrmOverviewData; initialInsights: CrmInsights | null; initialSnapshot: CrmSnapshot }) {
@@ -100,14 +101,14 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
 
       <BoardSection title={t('crmBoard.sections.growth')} hint={periodText(data.period, locale, t)}>
         <div className={`space-y-3 ${fade}`}>
-          <div className="grid gap-3 xl:grid-cols-3">
+          <WidgetArea area="crm.growth" kind="blocks" cols={3} className="grid gap-3 xl:grid-cols-3">
             <RevenueCard data={data} className="xl:col-span-2" />
             <MixCard data={data} insights={insights} windowNote={windowNote} />
-          </div>
-          <div className="grid gap-3 lg:grid-cols-5">
+          </WidgetArea>
+          <WidgetArea area="crm.retention" kind="blocks" cols={2} className="grid gap-3 lg:grid-cols-5">
             <CohortHeatmap rows={data.cohorts} className="h-full lg:col-span-3" />
             <RfmGrid cells={data.rfm} className="h-full lg:col-span-2" />
-          </div>
+          </WidgetArea>
         </div>
       </BoardSection>
 
@@ -122,11 +123,11 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       </BoardSection>
 
       <BoardSection title={t('crmBoard.sections.sources')}>
-        <div className={`grid gap-3 md:grid-cols-2 xl:grid-cols-3 ${fade}`}>
+        <WidgetArea area="crm.sources" kind="blocks" cols={3} className={`grid gap-3 md:grid-cols-2 xl:grid-cols-3 ${fade}`}>
           <ChannelsCard rows={data.channels} />
           <SignupsCard rows={data.signupMethods} />
           {insights && <GeographyCard states={insights.geographyStates} cities={insights.geographyCities} windowNote={windowHint} />}
-        </div>
+        </WidgetArea>
       </BoardSection>
 
       {insights && (

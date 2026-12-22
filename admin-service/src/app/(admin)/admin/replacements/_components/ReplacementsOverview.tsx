@@ -66,13 +66,13 @@ export default function ReplacementsOverview() {
             <Kpi label={t('replacements.overview.closed')} value={count(c.completed)} delta={delta(c.completed, p.completed)} />
             <Kpi label={t('returns.overview.timeToClose')} value={fmtDays(c.closeDays, t)} delta={delta(c.closeDays, p.closeDays)} invert />
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <WidgetArea area="replacements.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <AttentionList items={withAp(data.attention)} title={t('returns.overview.needsAttention')} empty={t('returns.overview.nothingNeedsAttention')} />
             <Section title={t('returns.overview.byReason')}>
               {/* i18n-keys: admin.commerce.returns.reason.* */}
               <BreakdownBars rows={data.byReason.map(r => ({ label: REASON_KEYS[r.reason] ? t(`returns.reason.${REASON_KEYS[r.reason]}`) : r.label, value: r.count }))} />
             </Section>
-          </div>
+          </WidgetArea>
         </>
       ) : null}
     </div>

@@ -56,7 +56,11 @@ async function BusinessRFQsStats({ q }: { q: FilterQuery }) {
           ))}
         </WidgetArea>
       }
-      narrow={<RfqTrendChart data={buildMonthlyTrend(trendRows)} />}
+      narrow={
+        <WidgetArea area="business.rfqs.list.trend" kind="blocks" cols={1} className="xl:flex xl:flex-col xl:[&>*]:flex-1">
+          <RfqTrendChart data={buildMonthlyTrend(trendRows)} />
+        </WidgetArea>
+      }
     />
   )
 }

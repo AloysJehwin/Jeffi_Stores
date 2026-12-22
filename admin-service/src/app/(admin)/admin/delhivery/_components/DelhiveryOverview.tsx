@@ -206,6 +206,7 @@ function Body({ d }: { d: Data }) {
         </Section>
       </div>
 
+      <WidgetArea area="delhivery.overview.trend" kind="blocks" cols={1}>
       <Section title={t('delhivery.section.shippedDelivered')}>
         <TrendChart
           points={d.series}
@@ -215,6 +216,7 @@ function Body({ d }: { d: Data }) {
           ariaLabel={t('delhivery.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
       <Section title={t('delhivery.section.zoneTime')}>
         <Table

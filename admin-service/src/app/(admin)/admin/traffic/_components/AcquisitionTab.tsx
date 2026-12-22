@@ -91,10 +91,13 @@ export default function AcquisitionTab({ data }: { data: AcquisitionData }) {
         />
       </WidgetArea>
 
+      <WidgetArea area="traffic.acquisition.channels" kind="blocks" cols={1}>
       <Section title={t('traffic.sections.byChannel')}>
         <Table rows={data.channels} cols={channelCols} rowKey={r => r.channel} empty={t('traffic.acquisition.noChannelData')} />
       </Section>
+      </WidgetArea>
 
+      <WidgetArea area="traffic.acquisition.trend" kind="blocks" cols={1}>
       <Section title={t(data.period.bucket === 'week' ? 'traffic.sections.paidOrganicByWeek' : 'traffic.sections.paidOrganicByDay')}>
         <BarSeries
           stacked
@@ -106,6 +109,7 @@ export default function AcquisitionTab({ data }: { data: AcquisitionData }) {
           ]}
         />
       </Section>
+      </WidgetArea>
 
       <Section title={t('traffic.sections.drillDown')}>
         <div className="space-y-3">

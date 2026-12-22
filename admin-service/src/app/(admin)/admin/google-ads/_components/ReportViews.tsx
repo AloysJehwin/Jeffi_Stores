@@ -123,11 +123,13 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
         )}
       </Section>
 
+      <WidgetArea area="google_ads.reports.trend" kind="blocks" cols={1}>
       <Section title={t('googleAds.sections.trend')}>
         <TrendChart points={points} series={trendSeries(t)} ariaLabel={t('googleAds.reports.trendAria')} />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <WidgetArea area="google_ads.reports.charts" kind="blocks" cols={3} className="grid grid-cols-1 gap-5 md:grid-cols-3">
         <Section title={t('googleAds.sections.byNetwork')}>
           <DonutSplit
             segments={d.byNetwork.map((r, i) => ({ label: humanize(r.network), value: Math.round(r.cost), color: PALETTE[i % PALETTE.length] }))}
@@ -192,7 +194,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
             </li>
           </ul>
         </Section>
-      </div>
+      </WidgetArea>
     </div>
   )
 }

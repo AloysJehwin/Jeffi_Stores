@@ -278,6 +278,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
         </Banner>
       )}
 
+      <WidgetArea area="financial.payables.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -300,6 +301,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.openBills')}>
         <div className={pinLastCol}>

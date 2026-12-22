@@ -7,6 +7,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
 import { Section, RankedBars, CompactStat, MiniStat, rs, rsCompact, pctStr, numStr, Badge } from '@/components/admin/kit'
 import { SectionLink } from './SectionLink'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 function convTone(v: number | null): 'muted' | 'green' | 'amber' | 'red' {
   if (v == null) return 'muted'
@@ -24,7 +25,7 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
   const soldShare = c.activeProducts > 0 ? Math.round((c.productsSold / c.activeProducts) * 100) : 0
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+    <WidgetArea area="dashboard.product" kind="blocks" cols={4} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
       <Section title={t('dashboard.product.catalog')} action={<SectionLink href={ap('/admin/products', host)} label={t('dashboard.links.products')} />}>
         <div className="grid grid-cols-2 gap-2">
           <CompactStat label={t('dashboard.product.active')} value={numStr(c.activeProducts)} href={ap('/admin/products', host)} />
@@ -154,6 +155,6 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
           </div>
         )}
       </Section>
-    </div>
+    </WidgetArea>
   )
 }

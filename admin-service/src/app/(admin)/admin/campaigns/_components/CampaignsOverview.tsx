@@ -110,6 +110,7 @@ export default function CampaignsOverview() {
 
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
+          <WidgetArea area="campaigns.overview.charts" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
             wide={
@@ -156,6 +157,7 @@ export default function CampaignsOverview() {
               </Section>
             }
           />
+          </WidgetArea>
 
           <Section
             title={t('campaigns.overview.byCampaign')}

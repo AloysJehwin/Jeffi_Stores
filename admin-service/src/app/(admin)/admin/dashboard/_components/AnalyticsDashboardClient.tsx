@@ -275,7 +275,7 @@ export default function AnalyticsDashboardClient({
           <h2 className="text-sm font-semibold text-foreground">
             {t('dashboard.revenue.title')} <span className="text-[11px] font-normal text-foreground-muted">{data.range === 'today' ? t('dashboard.revenue.comparedYesterday') : t('dashboard.revenue.comparedPeriod')}</span>
           </h2>
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+          <WidgetArea area="dashboard.revenue" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 xl:grid-cols-3">
             <DashCard className="xl:col-span-2" title={t('dashboard.revenue.title')} action={<SectionLink href={canFinancial ? ap('/admin/financial', host) : undefined} label={t('dashboard.links.ledger')} />}>
               <p className="text-[32px] font-semibold leading-10 tracking-tight tabular-nums text-foreground sm:text-[40px] sm:leading-[48px]">{rs(k.revenue)}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-foreground-muted">
@@ -292,7 +292,7 @@ export default function AnalyticsDashboardClient({
             <DashCard title={t('dashboard.flow.title')} hint={t('dashboard.flow.hint')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.allOrders')} />}>
               <FlowStream flow={data.flow} />
             </DashCard>
-          </div>
+          </WidgetArea>
         </section>
 
         <section className="space-y-3">
@@ -300,7 +300,7 @@ export default function AnalyticsDashboardClient({
             {t('dashboard.fulfilment.title')} <span className="text-[11px] font-normal text-foreground-muted">{t('dashboard.fulfilment.openOrders', { count: numStr(metrics.funnel.pending + metrics.funnel.processing) })}</span>
             <NowTag />
           </h2>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <WidgetArea area="dashboard.fulfilment" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             <DashCard title={t('dashboard.fulfilment.week')} hint={t('dashboard.fulfilment.weekHint')}>
               {wd ? (
                 <WeekdayBars
@@ -347,10 +347,10 @@ export default function AnalyticsDashboardClient({
                 ]}
               />
             </DashCard>
-          </div>
+          </WidgetArea>
         </section>
 
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+        <WidgetArea area="dashboard.funnel" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 xl:grid-cols-3">
           <div className="xl:col-span-2 [&>section]:h-full">
           <DashCard title={t('dashboard.funnel')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.allOrders')} />}>
           <FunnelBar
@@ -394,12 +394,12 @@ export default function AnalyticsDashboardClient({
               </div>
             )}
           </DashCard>
-        </div>
+        </WidgetArea>
 
         <GroupLabel title={t('dashboard.groups.service.title')} hint={t('dashboard.groups.service.hint')} />
         <OpsInsights data={data} host={host} />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <WidgetArea area="dashboard.top" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           <DashCard title={t('dashboard.top.categories')} action={<SectionLink href={ap('/admin/categories', host)} label={t('dashboard.links.categories')} />}>
             <RankedBars items={data.topCategories.map(c => ({ name: c.name, value: c.revenue, sub: rs(c.revenue) }))} />
           </DashCard>
@@ -417,7 +417,7 @@ export default function AnalyticsDashboardClient({
               ]}
             />
           </DashCard>
-        </div>
+        </WidgetArea>
 
         <GroupLabel title={t('dashboard.groups.product.title')} hint={t('dashboard.groups.product.hint')} />
         <ProductInsights data={data} host={host} />
@@ -450,7 +450,7 @@ export default function AnalyticsDashboardClient({
         <GroupLabel title={t('dashboard.groups.growth.title')} hint={t('dashboard.groups.growth.hint')} />
         <GrowthInsights data={data} host={host} />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <WidgetArea area="dashboard.stock" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {canInventory && (
             <DashCard title={<>{t('dashboard.stock.title')}<NowTag /></>} action={<SectionLink href={ap('/admin/inventory', host)} label={t('dashboard.links.inventory')} />}>
               <div className="space-y-0.5">
@@ -481,7 +481,7 @@ export default function AnalyticsDashboardClient({
               </div>
             </DashCard>
           )}
-        </div>
+        </WidgetArea>
       </div>
 
       {footer}

@@ -154,6 +154,7 @@ function Body({ d }: { d: Overview }) {
 
       <NeedsAttention d={d} />
 
+      <WidgetArea area="financial.overview.trend" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -173,17 +174,18 @@ function Body({ d }: { d: Overview }) {
           )
         }
       />
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <WidgetArea area="financial.overview.aging" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <AgingDonutCard title={t('financial.section.receivablesAging')} hint={t('financial.overview.daysSinceInvoiceHint')} rows={toAgingRows(d.receivables.aging)} total={money(d.receivables.total)} centerLabel={t('financial.overview.unpaidCount', { count: count(d.receivables.count) })} />
         <AgingDonutCard title={t('financial.section.payablesAging')} hint={t('financial.overview.daysPastDue')} rows={toAgingRows(d.payables.aging)} total={money(d.payables.total)} centerLabel={t('financial.overview.openCount', { count: count(d.payables.count) })} />
-      </div>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <WidgetArea area="financial.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <MixDonutCard title={t('financial.section.salesByMethod')} segments={toSegments(d.by_method, methodMeta(t))} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
         <MixDonutCard title={t('financial.section.salesByChannel')} segments={toSegments(d.by_channel, channelMeta(t))} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
         <RevenueExpenseCard data={trend} granularity={bucket} />
-      </div>
+      </WidgetArea>
 
       {d.payables.top_suppliers.length > 0 && (
         <TopPayablesCard items={d.payables.top_suppliers.map(s => ({ name: s.name || t('financial.overview.unknownSupplier'), value: s.amount, sub: money(s.amount) }))} />

@@ -171,6 +171,7 @@ function Body({ d }: { d: TxnOverview }) {
         <Kpi label={t('financial.tabs.transactions')} value={count(c.count)} delta={delta(c.count, p.count)} />
       </WidgetArea>
 
+      <WidgetArea area="financial.transactions.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -193,6 +194,7 @@ function Body({ d }: { d: TxnOverview }) {
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.byMethod')}>
         <Table

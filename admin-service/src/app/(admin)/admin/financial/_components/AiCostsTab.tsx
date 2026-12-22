@@ -93,6 +93,7 @@ function Body({ d }: { d: AiCosts }) {
         </Banner>
       )}
 
+      <WidgetArea area="financial.ai_costs.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -117,6 +118,7 @@ function Body({ d }: { d: AiCosts }) {
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.byFeature')}>
         <Table rows={d.by_feature} cols={cols} rowKey={r => r.key} empty={t('financial.aiCosts.noUsage')} />

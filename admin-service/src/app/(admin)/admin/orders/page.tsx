@@ -64,7 +64,11 @@ async function OrdersStats({ q }: { q: FilterQuery }) {
           <Kpi label={tc('status.completed')} value={f.number(summary.completed)} />
         </WidgetArea>
       }
-      wide={<RevenueTrendChart data={revenueTrend} query={canonicalQuery(q, ORDER_FIELDS, { omit: ['from', 'to'] })} />}
+      wide={
+        <WidgetArea area="orders.list.trend" kind="blocks" cols={1} className="xl:flex xl:flex-col xl:[&>*]:flex-1">
+          <RevenueTrendChart data={revenueTrend} query={canonicalQuery(q, ORDER_FIELDS, { omit: ['from', 'to'] })} />
+        </WidgetArea>
+      }
     />
   )
 }

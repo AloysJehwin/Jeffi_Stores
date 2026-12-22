@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ChartCard } from '@/components/admin/kit'
 import { GRANULARITIES, aggregate, fmtLabel, type Granularity, type TrafficRow } from './analytics'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const SERIES = [
   { key: 'views', bar: 'bg-blue-500', count: 'text-foreground' },
@@ -27,6 +28,7 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
   const showAll = t(`products.analytics.showAll.${granularity}`, { count: aggregated.length })
 
   return (
+    <WidgetArea area="products.detail.analytics.traffic" kind="blocks" cols={1}>
     <ChartCard
       title={t('products.analytics.traffic')}
       action={
@@ -95,5 +97,6 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
         )}
       </div>
     </ChartCard>
+    </WidgetArea>
   )
 }

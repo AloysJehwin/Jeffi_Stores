@@ -44,7 +44,9 @@ async function CustomersStats({ q }: { q: FilterQuery }) {
         <Kpi label={t('customers.status.inactive')} value={formatNumber(stats.inactive)} />
         <Kpi label={t('customers.status.flagged')} value={formatNumber(stats.flagged)} />
       </WidgetArea>
-      <CustomerEngagementChart segments={segments} channelMix={channelMix} />
+      <WidgetArea area="customers.list.engagement" kind="blocks" cols={1}>
+        <CustomerEngagementChart segments={segments} channelMix={channelMix} />
+      </WidgetArea>
     </div>
   )
 }
