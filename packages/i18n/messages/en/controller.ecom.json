@@ -563,7 +563,7 @@
       "pricingQ": "How does pricing work?",
       "pricingA": "We offer plans from Basic to Enterprise, so you can start small and move up as you grow. Every plan includes the storefront and admin — you only step up for more capacity and advanced features. {note}",
       "paymentsQ": "Which payment methods are supported?",
-      "paymentsA": "Online payments run through your own Razorpay account — cards, UPI, netbanking and wallets — and Cash on Delivery is built in.",
+      "paymentsA": "Online payments run through Razorpay — cards, UPI, netbanking and wallets — and Cash on Delivery is built in.",
       "invoicesQ": "Are the invoices GST compliant?",
       "invoicesA": "Yes. Orders generate GST-ready invoices with your details filled in, so your billing stays compliant without any manual work.",
       "deliveryQ": "How is delivery handled?",

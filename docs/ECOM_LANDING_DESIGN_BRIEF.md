@@ -110,7 +110,7 @@ No props. State `const [open, setOpen] = useState<number | null>(0)`. `mx-auto m
 
 ### Hero
 H1: **Sell anything.** / **We run the store.** _(second line in brand accent)_
-Sub: `A complete online store on your own subdomain — storefront, admin, payments, delivery and GST, managed for you.`
+Sub: `A complete online store on your own subdomain — storefront, admin, payments, delivery and GST, built in.`
 CTA: `Start your store` → `/signup`
 
 ### Trust bar
@@ -163,7 +163,7 @@ Eyebrow: `Built for mobile commerce` · Heading: `Your store, in every pocket`
 Eyebrow: `Questions` · Heading: `Frequently asked questions`
 1. **Do I get my own domain?** — Every store launches on its own subdomain, ready to use straight away. You can also connect a custom domain you already own on the higher plans.
 2. **How does pricing work?** — We offer plans from Basic to Enterprise, so you can start small and move up as you grow. Every plan includes the storefront and admin — you only step up for more capacity and advanced features.
-3. **Which payment methods are supported?** — Online payments run through Razorpay — cards, UPI, netbanking and wallets — and Cash on Delivery is built in. Both are settled and reconciled for you automatically.
+3. **Which payment methods are supported?** — Online payments run through Razorpay — cards, UPI, netbanking and wallets — and Cash on Delivery is built in.
 4. **Are the invoices GST compliant?** — Yes. Orders generate GST-ready invoices with your details filled in, so your billing stays compliant without any manual work.
 5. **How is delivery handled?** — Delivery is powered by Delhivery. You can generate shipments from the admin and share live tracking with your customers end to end.
 6. **Can I move my existing catalogue over?** — Yes. You can bring your existing products across in bulk and pick up where you left off, rather than rebuilding your catalogue from scratch.
