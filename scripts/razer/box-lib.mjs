@@ -174,7 +174,7 @@ export const scopeArgs = (slice, mem) => ['sudo', '-n', '-E', 'systemd-run', '--
 export function heldGb() {
   const job = readJson(`${ROOT}/locks/${KINDS.job.lock}-0.json`)
   const jobs = job?.gb && pidAlive(job.pid) ? Math.max(0, job.gb - usedGb(JOBS_SLICE)) : 0
-  const pvs = previews().filter(previewAlive).reduce((s, p) => s + previewGb(p.app, p.bundler), 0)
+  const pvs = previews().filter(previewHeld).reduce((s, p) => s + previewGb(p.app, p.bundler), 0)
   return jobs + Math.max(0, pvs - usedGb(PREVIEW_SLICE))
 }
 export function noRoom(gb, { yieldBg = true } = {}) {
@@ -202,7 +202,7 @@ export function yieldBackground(why) {
 // After 10 minutes queued while a large preview runs, say whose it is, so the main session can nudge its session.
 export function behindLarge(since) {
   const min = (Date.now() - since) / 60000
-  const pv = min > 10 && previews().filter(previewAlive).find(p => LARGE_PREVIEW.has(p.app))
+  const pv = min > 10 && previews().filter(previewHeld).find(p => LARGE_PREVIEW.has(p.app))
   return pv ? `; queued ${Math.round(min)} min behind ${pv.branch}'s ${pv.app} preview (idle ${Math.round(pv.idleMin)} min; it stops at ${idleMinOf(pv.app)}, or on --stop)` : ''
 }
 export async function waitFor(check) {
@@ -378,6 +378,8 @@ export const PREVIEW_SERVICE = { storefront: 'storefront', admin: 'admin', busin
 export const previewFile = (branch, app) => `${ROOT}/previews/${slugOf(branch)}-${app}.json`
 export const previewName = (branch, app) => `jeffi-runs-pv-${slugOf(branch).slice(0, 40)}-${app}`.toLowerCase()
 export function previewAlive(pv) { return docker(['inspect', '-f', '{{.State.Running}}', pv.container]).stdout?.trim() === 'true' }
+/** Running, or being restarted by a live runner: it keeps its place and its share of the budget meanwhile. */
+export const previewHeld = pv => previewAlive(pv) || pidAlive(Number(pv.restarting))
 export function touchPreview(pv) { try { fs.utimesSync(pv.file, new Date(), new Date()) } catch {} }
 
 export function previews() {
@@ -418,7 +420,7 @@ export async function guardMemory() {
 export const previewDied = pv => (docker(['inspect', '-f', '{{.State.OOMKilled}}', pv.container]).stdout?.trim() === 'true' ? ` (out of memory: over its ${PREVIEW_MEM} cap)` : '')
 export function reapPreviews() {
   for (const pv of previews()) {
-    if (!previewAlive(pv)) { log(`preview ${pv.branch} ${pv.app} had stopped${previewDied(pv)}`); docker(['rm', '-f', pv.container]); fs.rmSync(pv.file, { force: true }); continue }
+    if (!previewHeld(pv)) { log(`preview ${pv.branch} ${pv.app} had stopped${previewDied(pv)}`); docker(['rm', '-f', pv.container]); fs.rmSync(pv.file, { force: true }); continue }
     if (pv.idleMin > idleMinOf(pv.app)) stopPreview(pv, `idle ${Math.round(pv.idleMin)} min`)
   }
 }
