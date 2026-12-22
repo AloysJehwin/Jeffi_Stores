@@ -454,17 +454,6 @@ export async function cmdShots(a) {
             for (let y = 0; y < Math.min(document.documentElement.scrollHeight, 40000); y += step) { scrollTo(0, y); await new Promise(r => setTimeout(r, 60)) }
             scrollTo(0, 0)
             const vw = document.documentElement.clientWidth
-            const wide = []
-            // What sticks out past the viewport and is not clipped by an ancestor: the cause of a sideways scroll.
-            const clipped = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (/(hidden|clip|auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; return false }
-            for (const el of document.documentElement.scrollWidth > vw ? document.querySelectorAll('body *') : []) {
-              const r = el.getBoundingClientRect()
-              if (r.width && (r.right > vw + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed' && !clipped(el)) {
-                const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 3).join('.') : ''
-                wide.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls ? `.${cls}` : ''} (${Math.round(r.left)}→${Math.round(r.right)})`)
-                if (wide.length >= 8) break
-              }
-            }
             // Pages that scroll inside an element (the admin's <main>) are unclipped so a full-page shot has all of it.
             let unclipped = false
             if (document.documentElement.scrollHeight <= innerHeight + 2) {
@@ -479,6 +468,33 @@ export async function cmdShots(a) {
                 unclipped = true
               }
               if (unclipped) Object.assign(document.documentElement.style, { height: 'auto', overflow: 'visible' })
+            }
+            // What sticks out past the viewport, after the unclip (so what only <main> held in shows too): the cause of a
+            // sideways scroll. Outermost offenders only, each with a short path. A scroller clips only what is laid out
+            // inside it: an absolute element placed against a box further out (an sr-only label in a scrolling table)
+            // escapes it, and a layer fixed to the screen (a closed drawer) adds nothing to the page's width.
+            const wide = [], listed = new Set()
+            const ownsFixed = s => s.transform !== 'none' || s.filter !== 'none' || s.perspective !== 'none' || /paint|layout|strict|content/.test(s.contain) || /transform|perspective|filter/.test(s.willChange)
+            const held = el => {
+              let pos = getComputedStyle(el).position
+              for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+                const s = getComputedStyle(n)
+                if (listed.has(n)) return true
+                if (pos === 'absolute' ? s.position === 'static' && !ownsFixed(s) : pos === 'fixed' && !ownsFixed(s)) continue
+                if (/(hidden|clip|auto|scroll)/.test(s.overflowX)) return true
+                pos = s.position
+              }
+              return pos === 'fixed'
+            }
+            const name = el => { const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 4).join('.') : ''; return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls ? `.${cls}` : ''}` }
+            for (const el of document.documentElement.scrollWidth > vw ? document.querySelectorAll('body *') : []) {
+              const r = el.getBoundingClientRect()
+              if ((!r.width && !r.height) || !(r.right > vw + 1 || r.left < -1) || held(el)) continue
+              const up = []
+              for (let n = el.parentElement; n && n !== document.body && up.length < 2; n = n.parentElement) up.unshift(name(n))
+              wide.push(`${[...up, name(el)].join(' > ')} (${Math.round(r.left)}→${Math.round(r.right)})`)
+              listed.add(el)
+              if (wide.length >= 12) break
             }
             const own = [...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => h.startsWith(`${location.origin}/`)).map(h => { const u = new URL(h); return u.pathname + u.search })
             return { scrollWidth: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, vw, wide, unclipped, title: document.title, links: [...new Set(own)].slice(0, 400) }
