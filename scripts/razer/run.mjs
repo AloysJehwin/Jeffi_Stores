@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs work on the Razer box, one repo copy per branch (scripts/razer/README.md). The laptop half: ships box.mjs to
-// the box under its hash, runs it over ssh, streams its output and returns its exit code. RAZER_HOST picks the box.
+// Runs work on the Razer box, one repo copy per branch (scripts/razer/README.md). The laptop half: ships the box*.mjs
+// files to the box under their hash, runs box.mjs over ssh, streams its output and returns its exit code. RAZER_HOST picks the box.
 import { spawn, spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -9,8 +9,10 @@ import { fileURLToPath } from 'node:url'
 
 const HOST = process.env.RAZER_HOST || 'razer-gpu'
 const ROOT = '/data/jeffi-runs'
-const BOX = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'box.mjs'))
-const REMOTE = `${ROOT}/bin/box-${crypto.createHash('sha256').update(BOX).digest('hex').slice(0, 16)}.mjs`
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const BOX = Object.fromEntries(fs.readdirSync(HERE).filter(f => /^box.*\.mjs$/.test(f)).sort().map(f => [f, fs.readFileSync(path.join(HERE, f), 'utf8')]))
+const BUNDLE = JSON.stringify(BOX)
+const REMOTE = `${ROOT}/bin/${crypto.createHash('sha256').update(BUNDLE).digest('hex').slice(0, 16)}`
 const SSH = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=10']
 const MISSING = 'RUNNER-MISSING'
 
@@ -56,15 +58,17 @@ if (args[0] === 'shots') {
   args.push('--dest', dest)
 }
 
+// Written to a side folder and renamed, so a runner never starts from half a copy.
+const UNPACK = 'const fs=require("fs"),d=process.argv[1],t=d+"."+process.pid;let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{fs.mkdirSync(t,{recursive:true});for(const[n,c]of Object.entries(JSON.parse(s)))fs.writeFileSync(t+"/"+n,c);try{fs.renameSync(t,d)}catch{fs.rmSync(t,{recursive:true,force:true})}})'
 function upload() {
-  const r = spawnSync('ssh', [...SSH, HOST, `mkdir -p ${ROOT}/bin && cat > ${REMOTE}.$$ && mv ${REMOTE}.$$ ${REMOTE}`], { input: BOX, stdio: ['pipe', 'inherit', 'inherit'] })
+  const r = spawnSync('ssh', [...SSH, HOST, `node -e '${UNPACK}' ${REMOTE}`], { input: BUNDLE, stdio: ['pipe', 'inherit', 'inherit'] })
   if (r.status !== 0) { console.error(`could not reach ${HOST} (is Tailscale up?)`); process.exit(255) }
 }
 
 // stdin stays open: when this process (or its ssh) goes away, the box sees EOF and stops the job.
 function remote() {
   const payload = Buffer.from(JSON.stringify(args)).toString('base64')
-  const child = spawn('ssh', [...SSH, HOST, `[ -s ${REMOTE} ] || { echo ${MISSING} >&2; exit 199; }; exec node ${REMOTE} ${payload}`], { stdio: ['pipe', 'inherit', 'pipe'] })
+  const child = spawn('ssh', [...SSH, HOST, `[ -s ${REMOTE}/box.mjs ] || { echo ${MISSING} >&2; exit 199; }; exec node ${REMOTE}/box.mjs ${payload}`], { stdio: ['pipe', 'inherit', 'pipe'] })
   let head = ''
   let decided = false
   child.stderr.on('data', d => {

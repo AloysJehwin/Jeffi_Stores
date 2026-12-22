@@ -1,8 +1,8 @@
 # Razer runner
 
 The laptop writes code; anything that runs (tests, type checks, lint, browsers, dev servers) runs on the Razer box, in one
-repo copy per branch. `run.mjs` is the laptop's command: it ships `box.mjs` to the box under its hash (so the laptop's copy
-is always the one that runs), runs it over ssh, streams its output and returns its exit code. `RAZER_HOST` picks the box
+repo copy per branch. `run.mjs` is the laptop's command: it ships the `box*.mjs` files to the box under their hash (so the
+laptop's copy is always the one that runs), runs `box.mjs` over ssh, streams its output and returns its exit code. `RAZER_HOST` picks the box
 (default `razer-gpu`, an ssh alias); the box needs Tailscale up on the laptop.
 
 The box only sees what is on GitHub: push your branch first. Give the branch by name, or `.` for the one checked out here
@@ -54,12 +54,16 @@ status, final URL, and, when the page scrolls sideways, the elements that stick 
 ## Limits
 
 - Heavy jobs (tests, tsc, lint, npm ci aside) run `nice`d, at most 3 at once across every session, and only while the box
-  has 5 GB free; a job waits for a slot and says so. `NODE_OPTIONS=--max-old-space-size=6144`, `VITEST_MAX_WORKERS=4`.
+  has 6 GB free; a job waits for a slot and says so. `NODE_OPTIONS=--max-old-space-size=6144`, `VITEST_MAX_WORKERS=4`.
+- Each heavy job runs in its own cgroup capped at 8 GB (`systemd-run --user --scope`), and everything the runner starts
+  has `oom_score_adj` 1000: if the box runs out of memory, the kernel stops our jobs first, never the founder's.
 - A branch's copy is synced only when no job runs in it, and the other way round.
 - The real-DB tests insist on a database named `jeffi_test`, so `--db` runs take turns. Each run gets it fresh from a
   template of the branch's schema (`scripts/db-files.mjs` order, then `seed-test-db.sql`), built once per schema.
 - Stopping the laptop's command (Ctrl-C, a tool timeout) stops the job on the box.
-- At most 3 previews, 5 GB each; one with no screenshots for 30 minutes stops by itself.
+- At most 4 previews, 8 GB each and 16 GB together (one systemd slice, `jeffi-runs-previews.slice`, its cap set at
+  runtime only); a new one waits until the box has 7 GB free. One with no screenshots for 30 minutes stops by itself, and
+  a `sync` that has to run `npm ci` stops the branch's previews first.
 - Everything is under `/data/jeffi-runs`: never the box's root disk, which is near kubelet's image-cleanup line.
 
 ## How shots reach the test store
@@ -78,12 +82,17 @@ form offers its other ways. The signed-in session is kept there too and reused u
 
 ## Preview
 
-`preview <branch> --app <app>` runs `next dev` of that branch's copy in a `node:22` container on the test store's
-Docker network, with the env file the test store's own container for that app uses (read on the box by path, never
-printed or copied), on a free `127.0.0.1` port. It reads and writes the test store's made-up data like the real app,
-and it never takes the real container's network names, so the store's own traffic keeps going to the release.
-`shots --base preview:<branch>` sends that app's host to the preview; the first visit to each page compiles it (up to a
-few minutes). A new `sync` of the branch is picked up by `next dev` on its own.
+`preview <branch> --app <app>` runs `next dev` (Turbopack) of that branch's copy in a `node:22` container on the test
+store's Docker network, on a free `127.0.0.1` port. It starts the way the store's own container does: with the env file
+that container uses (read on the box by path, never printed or copied) and through `deploy/load-secrets.mjs`, which
+fetches the same vault secrets with the store's identity, so it reads and writes the test store's made-up data like the
+real app. `NODE_ENV` is development and in-process cron is off. It never takes the real container's network names, so
+the store's own traffic keeps going to the release.
+
+`shots --base preview:<branch>` sends that app's host to the preview; the first visit to each page compiles it (10 to 30
+seconds). Running `preview` again on a branch that has one syncs the copy, and `next dev` picks the change up; `--restart`
+starts it afresh. A preview that dies (most often out of memory: the storefront's home alone takes about 5 GB) is
+reported by `shots`, `status` and `preview --list`, with the reason.
 
 ## Box layout
 
@@ -98,8 +107,11 @@ few minutes). A new `sync` of the branch is picked up by `next dev` on its own.
   shots/            a run's screenshots until the laptop takes them
   previews/         running previews and their idle clocks
   secret/           (700) the local edge's key, the certificate's public part, TOTP secrets, signed-in sessions
-  locks/ bin/       flock files; box-<hash>.mjs
+  locks/ bin/       flock files; <hash>/box*.mjs, one folder per version of the runner
 ```
+
+`box.mjs` holds the commands' entry, `preview`, `status` and `clean`; `box-lib.mjs` paths, locks, jobs, the copies and the
+previews' state; `box-check.mjs` `run` and `check`; `box-shots.mjs` the local edge, sign-in and `shots`.
 
 The runner never touches the test store's containers, databases or settings (it reads the certificate and a preview's
 env file through the box's own commands), nor live's k3s services, nor anything it did not start.
