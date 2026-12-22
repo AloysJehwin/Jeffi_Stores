@@ -210,7 +210,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                 <th className="px-3 py-2.5 font-medium">{t('audit.columns.actor')}</th>
                 <th className="px-3 py-2.5 font-medium">{t('audit.columns.action')}</th>
                 <th className="px-3 py-2.5 font-medium">{t('audit.columns.summary')}</th>
-                <th className="hidden px-3 py-2.5 font-medium md:table-cell">{t('audit.columns.store')}</th>
+                <th className="hidden px-3 py-2.5 font-medium lg:table-cell">{t('audit.columns.store')}</th>
                 <th className="hidden px-3 py-2.5 font-medium xl:table-cell">{t('audit.columns.ip')}</th>
               </tr>
             </thead>
@@ -247,12 +247,14 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                           {r.actor !== PLATFORM_AUDIT_ACTOR_KINDS[r.actor_kind] && <ActorKind kind={r.actor_kind} />}
                         </div>
                         {r.actor_email && r.actor_email !== r.actor && <div className="truncate text-xs text-foreground-muted" title={r.actor_email}>{r.actor_email}</div>}
+                        {/* Tablets: the store column is hidden, so the store sits under the actor. */}
+                        <div className="truncate text-xs text-foreground-secondary lg:hidden" title={r.tenant_name ?? undefined}>{storeLabel(t, r)}</div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <span className={badgeCls(actionTone(r.action))}>{actionText(t, r.action)}</span>
                       </td>
                       <td className="min-w-[16rem] px-3 py-2.5">{summary(r)}</td>
-                      <td className="hidden whitespace-nowrap px-3 py-2.5 md:table-cell" title={r.tenant_name ?? undefined}>
+                      <td className="hidden whitespace-nowrap px-3 py-2.5 lg:table-cell" title={r.tenant_name ?? undefined}>
                         <span className="text-foreground-secondary">{storeLabel(t, r)}</span>
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-xs text-foreground-muted xl:table-cell">{r.ip_masked ?? '—'}</td>
