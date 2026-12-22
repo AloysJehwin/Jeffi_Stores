@@ -572,6 +572,7 @@ export default async function ProductDetailPage({
             const mrp = !gstEnabled && rawMrp != null && gstRate > 0 ? round2(rawMrp / (1 + gstRate / 100)) : rawMrp
             return (
               <PdpCompareSection
+                fullComparison={false}
                 currentProduct={{
                   id: product.id,
                   name: product.name,

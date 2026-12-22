@@ -95,9 +95,11 @@ interface FullProduct extends CompareProduct {
 interface PdpCompareSectionFullProps {
   currentProduct: FullProduct
   relatedProducts: FullProduct[]
+  // Off where the app has no /compare page (the business portal).
+  fullComparison?: boolean
 }
 
-export default function PdpCompareSection({ currentProduct, relatedProducts }: PdpCompareSectionFullProps) {
+export default function PdpCompareSection({ currentProduct, relatedProducts, fullComparison = true }: PdpCompareSectionFullProps) {
   const t = useTranslations('storefront')
   // Start with current product + up to 2 related products
   const initialSlots: FullProduct[] = [currentProduct, ...relatedProducts.slice(0, 2)]
@@ -119,6 +121,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
     <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
       <div className="flex items-center justify-between mb-5">
         <h2 className="ui-heading text-xl font-bold text-foreground">{t('compare.similarTitle')}</h2>
+        {fullComparison && (
         <Link
           href={compareUrl}
           className="min-h-11 -my-3 text-sm text-accent-500 hover:text-accent-600 font-medium flex items-center gap-1.5 group"
@@ -133,6 +136,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>
         </Link>
+        )}
       </div>
 
       <div className="overflow-x-auto -mx-2 px-2">
@@ -261,6 +265,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
         </table>
       </div>
 
+      {fullComparison && (
       <div className="mt-4 text-center">
         <Link
           href={compareUrl}
@@ -276,6 +281,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
           {t('compare.viewFullComparison')}
         </Link>
       </div>
+      )}
     </div>
   )
 }
