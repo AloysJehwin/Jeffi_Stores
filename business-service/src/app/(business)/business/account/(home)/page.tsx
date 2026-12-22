@@ -11,6 +11,7 @@ import { BusinessAccountMobileTabBar } from '@/components/business/AccountMobile
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
+import { LogOut, X } from 'lucide-react'
 // BusinessAccountNavBar is rendered by layout.tsx for all /business/account/* pages
 
 interface DashboardData {
@@ -327,44 +328,34 @@ export default function AccountPage() {
             <p className="text-sm text-white/70 truncate">{user.email}</p>
           </div>
           <button
+            type="button"
             onClick={logout}
-            className="flex-shrink-0 p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
+            className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
             title={t('account.home.signOutTitle')}
+            aria-label={t('account.home.signOutTitle')}
           >
-            <svg
-              className="w-4 h-4 text-white/80"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-              />
-            </svg>
+            <LogOut className="w-5 h-5 text-white/80" aria-hidden />
           </button>
         </div>
         {/* Inline stats */}
         <div className="grid grid-cols-3 gap-2 mt-5">
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-lg font-bold text-white">{dashLoaded ? (dashboard?.stats?.total_orders ?? '—') : heroSk}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">{t('account.home.totalOrders')}</p>
+            <p className="text-xs leading-tight text-white/70 mt-0.5">{t('account.home.totalOrders')}</p>
           </div>
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
-            <p className="text-sm font-bold text-white leading-tight">
+            <p className="text-sm font-bold text-white leading-tight [overflow-wrap:anywhere]">
               {!dashLoaded
                 ? heroSk
                 : dashboard
                 ? `₹${Number(dashboard.stats?.total_spent ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
                 : '—'}
             </p>
-            <p className="text-[10px] text-white/70 mt-0.5">{t('account.home.totalSpent')}</p>
+            <p className="text-xs leading-tight text-white/70 mt-0.5">{t('account.home.totalSpent')}</p>
           </div>
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-lg font-bold text-white">{dashLoaded ? (dashboard?.stats?.active_orders ?? '—') : heroSk}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">{tc('status.active')}</p>
+            <p className="text-xs leading-tight text-white/70 mt-0.5">{tc('status.active')}</p>
           </div>
         </div>
       </div>
@@ -378,7 +369,7 @@ export default function AccountPage() {
           {/* Desktop stats row */}
           <div className="hidden lg:grid grid-cols-3 gap-3">
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-accent-500/10 flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-accent-100 dark:bg-surface-secondary flex items-center justify-center flex-shrink-0">
                 <svg
                   className="w-4 h-4 text-accent-500"
                   fill="none"
@@ -397,7 +388,7 @@ export default function AccountPage() {
               </div>
             </div>
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
                 <svg
                   className="w-4 h-4 text-green-500"
                   fill="none"
@@ -424,7 +415,7 @@ export default function AccountPage() {
               </div>
             </div>
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
                 <svg
                   className="w-4 h-4 text-blue-500"
                   fill="none"
@@ -460,7 +451,7 @@ export default function AccountPage() {
                     )
                     setSearchHistory([])
                   }}
-                  className="text-xs text-foreground-muted hover:text-foreground transition-colors"
+                  className="min-h-11 -mr-2 px-2 lg:min-h-0 text-xs text-foreground-muted hover:text-foreground transition-colors"
                 >
                   {t('account.home.clearAll')}
                 </button>
@@ -470,7 +461,7 @@ export default function AccountPage() {
                   <Link
                     key={q}
                     href={bp(`/business/products?search=${encodeURIComponent(q)}`)}
-                    className="ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
+                    className="ui-btn inline-flex items-center gap-1.5 max-w-full min-h-11 lg:min-h-0 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
                   >
                     <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path
@@ -480,7 +471,7 @@ export default function AccountPage() {
                         d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                       />
                     </svg>
-                    {q}
+                    <span className="truncate">{q}</span>
                   </Link>
                 ))}
               </div>
@@ -495,7 +486,7 @@ export default function AccountPage() {
                 {!isEditing && (
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {tc('actions.edit')}
                   </button>
@@ -548,20 +539,20 @@ export default function AccountPage() {
                       </div>
                     </button>
                     <div className="min-w-0">
-                      <p className="font-semibold text-foreground text-sm">
+                      <p className="font-semibold text-foreground text-sm truncate">
                         {user.firstName} {user.lastName}
                       </p>
                       <p className="text-xs text-foreground-muted truncate">{user.email}</p>
                     </div>
                   </div>
                   <div className="pt-2 border-t border-border-default space-y-2">
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-3">
                       <span className="text-xs text-foreground-muted">{t('account.home.phone')}</span>
                       <span className="text-xs font-medium text-foreground">
                         {user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'}
                       </span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-3">
                       <span className="text-xs text-foreground-muted">{t('account.home.memberSince')}</span>
                       <span className="text-xs font-medium text-foreground">
                         {formatDate(user.createdAt, locale, { month: 'short', year: 'numeric' })}
@@ -613,7 +604,7 @@ export default function AccountPage() {
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="ui-btn flex-1 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                      className="ui-btn flex-1 min-h-11 lg:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSaving ? (
                         <>
@@ -635,7 +626,7 @@ export default function AccountPage() {
                           phone: (user.phone || '').replace(/^\+91/, ''),
                         })
                       }}
-                      className="flex-1 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
+                      className="flex-1 min-h-11 lg:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
                     >
                       {tc('actions.cancel')}
                     </button>
@@ -652,7 +643,7 @@ export default function AccountPage() {
                 <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.defaultAddress')}</h2>
                 <Link
                   href={bp('/business/account/addresses')}
-                  className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                  className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                 >
                   {t('account.home.manage')}
                 </Link>
@@ -660,7 +651,7 @@ export default function AccountPage() {
               {!dashLoaded ? (
                 <DefaultAddressSkeleton />
               ) : dashboard?.defaultAddress ? (
-                <div className="space-y-1 text-sm text-foreground-secondary">
+                <div className="space-y-1 text-sm text-foreground-secondary [overflow-wrap:anywhere]">
                   <p className="font-semibold text-foreground text-sm">{dashboard.defaultAddress.full_name}</p>
                   <p className="text-xs">{dashboard.defaultAddress.address_line1}</p>
                   {dashboard.defaultAddress.address_line2 && (
@@ -695,7 +686,7 @@ export default function AccountPage() {
               <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.recentOrders')}</h2>
               <Link
                 href={bp('/business/account/orders')}
-                className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
+                className="inline-flex items-center min-h-11 -mr-2 px-2 lg:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
               >
                 {tc('actions.viewAll')}
               </Link>
@@ -728,7 +719,7 @@ export default function AccountPage() {
                       {order.items.slice(0, 3).map((item, i) => (
                         <div
                           key={i}
-                          className="w-10 h-10 rounded-lg border-2 border-surface-elevated overflow-hidden bg-surface flex items-center justify-center flex-shrink-0"
+                          className={`w-10 h-10 rounded-lg border-2 border-surface-elevated overflow-hidden bg-surface items-center justify-center flex-shrink-0 ${i > 0 ? 'hidden sm:flex' : 'flex'}`}
                         >
                           {item.thumbnail_url ? (
                             <img src={item.thumbnail_url} alt="" aria-hidden className="w-full h-full object-cover" />
@@ -767,11 +758,11 @@ export default function AccountPage() {
                       </p>
                     </div>
                     <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="text-sm font-semibold text-foreground whitespace-nowrap">
                         ₹{Number(order.total_amount).toLocaleString('en-IN')}
                       </span>
                       <span
-                        className={`ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${getStatusColor(order.status)}`}
+                        className={`ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${getStatusColor(order.status)}`}
                       >
                         {getStatusLabel(order.status)}
                       </span>
@@ -812,24 +803,22 @@ export default function AccountPage() {
       {cropSrc && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="ui-raised bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-sm flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-border-default">
+            <div className="flex items-center justify-between gap-2 px-2 py-2 border-b border-border-default">
               <button
                 onClick={() => {
                   setCropSrc(null)
                   document.body.style.overflow = ''
                 }}
-                className="text-foreground-muted hover:text-foreground transition-colors"
+                className="w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground transition-colors"
                 aria-label={tc('actions.cancel')}
               >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="w-5 h-5" aria-hidden />
               </button>
-              <span className="font-semibold text-foreground text-sm">{t('account.home.adjustPhoto')}</span>
+              <span className="min-w-0 truncate font-semibold text-foreground text-sm">{t('account.home.adjustPhoto')}</span>
               <button
                 onClick={handleCropConfirm}
                 disabled={avatarUploading}
-                className="ui-btn bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white text-sm font-semibold px-4 py-1.5 rounded-lg transition-colors flex items-center gap-1.5"
+                className="ui-btn bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white text-sm font-semibold min-h-11 px-4 rounded-lg transition-colors flex shrink-0 items-center gap-1.5"
               >
                 {avatarUploading ? (
                   <>
