@@ -13,9 +13,10 @@ ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { echo "this ffmp
 
 [ -d node_modules/gsap ] || npm install --no-audit --no-fund --loglevel=error
 
-# Playwright comes from the repo root (@playwright/test); its Chromium must be installed once.
-if ! node -e "const r=require('module').createRequire(require('path').resolve('../../package.json'));let p;try{p=r('playwright')}catch{p=r('@playwright/test')};require('fs').accessSync(p.chromium.executablePath())" 2>/dev/null; then
-  (cd ../.. && npx playwright install chromium)
+# Playwright comes from the repo root (@playwright/test). It uses the system Chrome when there is one, else its own Chromium.
+if ! command -v google-chrome >/dev/null && ! command -v google-chrome-stable >/dev/null; then
+  node -e "const r=require('module').createRequire(require('path').resolve('../../package.json'));let p;try{p=r('playwright')}catch{p=r('@playwright/test')};require('fs').accessSync(p.chromium.executablePath())" 2>/dev/null \
+    || (cd ../.. && npx playwright install chromium)
 fi
 
 node build-icons.mjs

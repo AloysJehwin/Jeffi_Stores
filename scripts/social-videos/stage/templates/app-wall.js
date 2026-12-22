@@ -10,10 +10,10 @@ const css = `
 .aw-t .ic { width: 42px; height: 42px; color: var(--burgundy); }
 .aw-t span { font: 620 14px/1.15 var(--sans); color: var(--band); max-height: 2.3em; overflow: hidden; }
 .aw-t .ring { position: absolute; inset: -3px; border-radius: 24px; border: 4px solid var(--gold); opacity: 0; }
-.aw-lbl { position: absolute; left: 50%; top: 10px; padding: 14px 24px; border-radius: 99px; background: var(--burgundy); color: var(--gold-light); font: 700 26px/1 var(--sans); white-space: nowrap; }
-.aw-count { position: absolute; left: 50%; top: 50%; padding: 34px 50px; border-radius: 36px; background: var(--band); color: var(--band-text); text-align: center; white-space: nowrap; z-index: 5; }
-.aw-count b { font: 700 96px/1 var(--display); font-variation-settings: "SOFT" 100; color: var(--gold-light); }
-.aw-count span { display: block; margin-top: 10px; font: 600 28px/1 var(--sans); }
+.aw-lbl { position: absolute; left: 50%; top: 10px; padding: calc(14px * var(--k)) calc(24px * var(--k)); border-radius: 99px; background: var(--burgundy); color: var(--gold-light); font: 700 calc(26px * var(--k))/1 var(--sans); white-space: nowrap; z-index: 5; }
+.aw-count { position: absolute; left: 50%; top: 50%; padding: calc(34px * var(--k)) calc(50px * var(--k)); border-radius: 36px; background: var(--band); color: var(--band-text); text-align: center; white-space: nowrap; z-index: 5; }
+.aw-count b { font: 700 calc(96px * var(--k))/1 var(--display); font-variation-settings: "SOFT" 100; color: var(--gold-light); }
+.aw-count span { display: block; margin-top: 10px; font: 600 calc(28px * var(--k))/1 var(--sans); }
 `
 
 export default {
@@ -25,12 +25,14 @@ export default {
     captions(ctx, L, beats.map(b => b.text), sl)
     const groups = data.groups || []
     const apps = groups.flatMap(g => g.apps.map(a => ({ ...a, group: g.key })))
-    const cols = ctx.fmt === '16x9' ? 10 : 6
+    const cols = { '9x16': 6, '4x5': 8, '1x1': 9, '16x9': 10 }[ctx.fmt]
     const rows = Math.ceil(apps.length / cols)
     const TW = 128, gap = 12
     const W = cols * TW + (cols - 1) * gap, H = rows * 128 + (rows - 1) * gap + 100
-    const { design } = fit(L.visual, W, H, { max: 1.2 })
-    const aw = el('div', 'aw', design)
+    const f = fit(L.visual, W, H, { max: 1.2 })
+    const aw = el('div', 'aw', f.design)
+    // Label and count stay readable however small the wall is scaled.
+    aw.style.setProperty('--k', Math.max(1, 0.75 / f.s))
     const grid = el('div', 'aw-grid', aw)
     grid.style.gridTemplateColumns = `repeat(${cols}, ${TW}px)`
     grid.style.marginTop = '100px'

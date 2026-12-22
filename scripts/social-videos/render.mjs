@@ -132,7 +132,9 @@ async function main() {
 
   const { server, port } = await serve(HERE)
   const { chromium } = loadPlaywright()
-  const browser = await chromium.launch({ args: ['--font-render-hinting=none', '--disable-lcd-text', '--force-color-profile=srgb', '--hide-scrollbars'] })
+  // The system Chrome when there is one (the render box has it), else Playwright's own Chromium.
+  const launch = { args: ['--font-render-hinting=none', '--disable-lcd-text', '--force-color-profile=srgb', '--hide-scrollbars'] }
+  const browser = await chromium.launch({ ...launch, channel: 'chrome' }).catch(() => chromium.launch(launch))
   const results = new Map(videos.map(v => [v.id, []]))
   const failures = []
   let next = 0, doneCount = 0
