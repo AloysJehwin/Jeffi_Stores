@@ -70,7 +70,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   const pTo = period?.to ?? sp?.get('to')
   const ctx: WidgetContext = useMemo(() => ({ period: parsePeriod(pFrom, pTo), compare }), [pFrom, pTo, compare])
 
-  const defaults: WidgetConfig[] = items.map((it) => ({ id: it.id, builtin: it.id, type: it.kpi ? 'tile' : 'number', w: kind === 'kpis' ? 1 : ((4 / cols) as WidgetConfig['w']), h: 2 }))
+  const defaults: WidgetConfig[] = items.map((it) => ({ id: it.id, builtin: it.id, type: it.kpi ? 'tile' : 'number', w: kind === 'kpis' ? 1 : (Math.max(1, Math.round(4 / cols)) as WidgetConfig['w']), h: 2 }))
   const builtin = (w: WidgetConfig) => {
     const it = items.find((x) => x.id === w.builtin)
     if (!it) return null
