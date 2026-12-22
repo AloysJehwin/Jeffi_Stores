@@ -148,6 +148,8 @@ interface ProductDetailClientProps {
   }
   initialSkuParam?: string
   freeShippingThreshold?: number
+  /** false: the store charges no delivery at all. */
+  deliveryChargesEnabled?: boolean
 }
 
 interface PolicyProps {
@@ -157,6 +159,7 @@ interface PolicyProps {
   replacementDays: number
   isCodAllowed?: boolean
   freeShippingThreshold?: number
+  deliveryChargesEnabled?: boolean
 }
 
 const DeliveryInfo = ({
@@ -166,18 +169,27 @@ const DeliveryInfo = ({
   replacementDays,
   isCodAllowed,
   freeShippingThreshold = 500,
+  deliveryChargesEnabled = true,
 }: PolicyProps) => {
   const t = useTranslations('business.product')
+  // Same rule as checkout: no charges at all → free on every order; a threshold of 0 → no free-delivery offer.
+  const freeSub = !deliveryChargesEnabled
+    ? t('delivery.freeAllSub')
+    : freeShippingThreshold > 0
+      ? t('delivery.freeSub', { amount: formatNumber(freeShippingThreshold) })
+      : null
   const items = [
-    {
-      icon: (
-        <Truck className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={1.5} />
-      ),
-      label: t('delivery.freeTitle'),
-      sub: t('delivery.freeSub', { amount: formatNumber(freeShippingThreshold) }),
-      color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400',
-      href: '/legal/shipping-policy',
-    },
+    ...(freeSub
+      ? [
+          {
+            icon: <Truck className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={1.5} />,
+            label: t('delivery.freeTitle'),
+            sub: freeSub,
+            color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400',
+            href: '/legal/shipping-policy',
+          },
+        ]
+      : []),
     {
       icon: (
         <RefreshCw className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={1.5} />
@@ -270,6 +282,7 @@ export default function ProductDetailClient({
   product,
   initialSkuParam,
   freeShippingThreshold = 500,
+  deliveryChargesEnabled = true,
 }: ProductDetailClientProps) {
   const t = useTranslations('business.product')
   const [variantImages, setVariantImages] = useState<ProductImage[] | undefined>(undefined)
@@ -359,6 +372,7 @@ export default function ProductDetailClient({
     replacementDays,
     isCodAllowed: product.is_cod_allowed ?? false,
     freeShippingThreshold,
+    deliveryChargesEnabled,
   }
 
   const handleShare = useCallback(async () => {

@@ -40,6 +40,7 @@
     "delivery": {
       "freeTitle": "મફત ડિલિવરી",
       "freeSub": "₹{amount} થી વધુના ઑર્ડર પર",
+      "freeAllSub": "દરેક ઑર્ડર પર",
       "returnsTitle": "સરળ રિટર્ન",
       "nonReturnableTitle": "પરત ન કરી શકાય",
       "returnsSub": "{days} દિવસની રિટર્ન નીતિ",
@@ -73,7 +74,7 @@
     "showAll": "{count, plural, one {{count} વિકલ્પ બતાવો} other {બધા {count} વિકલ્પો બતાવો}}",
     "total": "કુલ",
     "percentOff": "{percent}% છૂટ",
-    "youSave": "તમારી બચત Rs. {amount}",
+    "youSave": "તમારી બચત ₹{amount}",
     "discountBreakdown": "({mrp}% MRP છૂટ + {business}% બિઝનેસ છૂટ)",
     "inclusiveTaxes": "બધા કર સહિત",
     "inclusiveTaxesGst": "બધા કર સહિત ({percent}% GST)",
@@ -536,7 +537,7 @@
     "whyUs": "અમને કેમ પસંદ કરવા",
     "quality": {
       "title": "ગુણવત્તાવાળી પ્રોડક્ટ",
-      "body": "અમે ફક્ત TVS, UNBRAKO, Taparia જેવી ભરોસાપાત્ર બ્રાન્ડની અસલી, ઊંચી ગુણવત્તાવાળી પ્રોડક્ટ જ રાખીએ છીએ."
+      "body": "અમે ફક્ત ભરોસાપાત્ર બ્રાન્ડની અસલી, ઊંચી ગુણવત્તાવાળી પ્રોડક્ટ જ રાખીએ છીએ."
     },
     "support": {
       "title": "24/7 સહાય",
@@ -544,7 +545,7 @@
     },
     "range": {
       "title": "વિશાળ રેન્જ",
-      "body": "નટ-બોલ્ટથી લઈને પાવર ટૂલ અને બેલ્ટ સુધી, તમને જોઈતું બધું એક જ જગ્યાએ."
+      "body": "તમને જોઈતું બધું એક જ જગ્યાએ."
     },
     "team": {
       "title": "નિષ્ણાત ટીમ",

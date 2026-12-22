@@ -474,6 +474,7 @@ export default async function ProductDetailPage({
               product={product}
               initialSkuParam={skuParam}
               freeShippingThreshold={freeShippingThreshold}
+              deliveryChargesEnabled={deliverySettings.enabled}
             />
           </div>
         </div>

@@ -676,7 +676,7 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    Rs.&nbsp;
+                    ₹
                     {(effectivePrice * unitFactor).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -689,7 +689,7 @@ export default function ProductActions({
                   )}
                   {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      Rs.&nbsp;
+                      ₹
                       {(effectiveMrp * unitFactor).toLocaleString('en-IN', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -701,7 +701,7 @@ export default function ProductActions({
                   <div className="mb-1">
                     <span className="text-xs text-foreground-muted">
                       (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-                      <UnitLabel label={baseUnitLabel ?? 'pc'} /> · Rs.&nbsp;
+                      <UnitLabel label={baseUnitLabel ?? 'pc'} /> · ₹
                       {effectivePrice.toLocaleString('en-IN', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -716,7 +716,7 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground tabular-nums">
-                    Rs.&nbsp;
+                    ₹
                     {(effectivePrice * unitFactor * quantity).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -744,7 +744,7 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    Rs.&nbsp;
+                    ₹
                     {(effectivePrice * unitFactor).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -757,7 +757,7 @@ export default function ProductActions({
                   )}
                   {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      Rs.&nbsp;
+                      ₹
                       {(effectiveMrp * unitFactor).toLocaleString('en-IN', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -769,7 +769,7 @@ export default function ProductActions({
                   <div className="mb-1">
                     <span className="text-xs text-foreground-muted">
                       (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-                      <UnitLabel label={baseUnitLabel ?? 'pc'} /> · Rs.&nbsp;
+                      <UnitLabel label={baseUnitLabel ?? 'pc'} /> · ₹
                       {effectivePrice.toLocaleString('en-IN', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -784,7 +784,7 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground tabular-nums">
-                    Rs.&nbsp;
+                    ₹
                     {(effectivePrice * unitFactor * quantity).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -942,7 +942,7 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    Rs.&nbsp;
+                    ₹
                     {effectivePrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                   {showPerUnit && (
@@ -952,7 +952,7 @@ export default function ProductActions({
                   )}
                   {effectiveMrp && effectiveMrp > effectivePrice && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      Rs.&nbsp;
+                      ₹
                       {effectiveMrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   )}
@@ -960,7 +960,7 @@ export default function ProductActions({
                 {showPerBasePrice && (
                   <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
                     <span className="text-base font-semibold text-foreground">
-                      Rs.&nbsp;
+                      ₹
                       {(effectivePrice * unitFactor).toLocaleString('en-IN', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -969,7 +969,7 @@ export default function ProductActions({
                     </span>
                     <span className="text-xs text-foreground-muted">
                       (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-                      <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × Rs.&nbsp;
+                      <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × ₹
                       {effectivePrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                     </span>
                   </div>
@@ -980,7 +980,7 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
-                    Rs.&nbsp;
+                    ₹
                     {(effectivePrice * unitFactor * quantity).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -1008,7 +1008,7 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    Rs.&nbsp;
+                    ₹
                     {effectivePrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                   {showPerUnit && (
@@ -1018,7 +1018,7 @@ export default function ProductActions({
                   )}
                   {effectiveMrp && effectiveMrp > effectivePrice && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      Rs.&nbsp;
+                      ₹
                       {effectiveMrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   )}
@@ -1026,7 +1026,7 @@ export default function ProductActions({
                 {showPerBasePrice && (
                   <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
                     <span className="text-base font-semibold text-foreground">
-                      Rs.&nbsp;
+                      ₹
                       {(effectivePrice * unitFactor).toLocaleString('en-IN', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -1035,7 +1035,7 @@ export default function ProductActions({
                     </span>
                     <span className="text-xs text-foreground-muted">
                       (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-                      <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × Rs.&nbsp;
+                      <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × ₹
                       {effectivePrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                     </span>
                   </div>
@@ -1046,7 +1046,7 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
-                    Rs.&nbsp;
+                    ₹
                     {(effectivePrice * unitFactor * quantity).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
