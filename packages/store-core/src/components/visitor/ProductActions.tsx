@@ -1024,14 +1024,14 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                   anchor={s.addressPickerRef}
                   placement="bottom-end"
                   onDismiss={() => s.setShowAddressPicker(false)}
-                  className="ui-raised w-64 bg-surface border border-border rounded-lg shadow-lg py-1"
+                  className="ui-raised w-64 max-w-[calc(100vw-1rem)] bg-surface-elevated border border-border-default rounded-lg shadow-lg py-1"
                 >
                     {addresses.map((a, i) => (
                       <button
                         key={i}
                         type="button"
                         onClick={() => s.pickAddress(a.postal_code)}
-                        className="w-full text-left px-3 py-2 hover:bg-surface-hover text-xs"
+                        className="w-full min-h-11 sm:min-h-0 text-left px-3 py-2 hover:bg-surface-secondary text-xs break-words"
                       >
                         <span className="font-medium block">{a.full_name}</span>
                         <span className="text-foreground-secondary">
