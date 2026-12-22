@@ -85,6 +85,12 @@ Storefront components read the theme, never fixed looks: colour tokens instead o
 
 Enforced by `npm run check:theme-classes` (shrink-only allowlist, CI "Test ratchets").
 
+## Unit labels
+
+A selling unit's label shows as typed ("Pack of 12"). Only a known area or volume code reads as a symbol (m2 → m², ft3 → ft³), through `unitSymbol()` in `@jeffi/api-contracts`: the web's `UnitLabel`/`useUnitWord`, documents and the app all use it. Never superscript a label by pattern.
+
+Enforced by `[unit-symbol]` (error).
+
 ## Secrets
 
 - No keys, tokens or passwords in code, files, tests, logs, commit messages or screenshots. Env files are never committed; `*.example` files hold names, not values.

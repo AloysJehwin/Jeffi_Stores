@@ -2,6 +2,7 @@
 
 import { useRef, useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { unitSide } from '@jeffi/api-contracts'
 import UnitLabel, { useUnitWord } from '@/components/shared/UnitLabel'
 
 /** Round to up to 6 decimal places, then strip trailing zeros. */
@@ -646,8 +647,8 @@ function AreaInput({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtySte
   const t = useTranslations('ui.quantity')
   const ceiling = Math.min(effectiveStock, qtyMax ?? effectiveStock)
 
-  // Strip trailing "2" or "²" to get the linear unit for width/height labels (e.g. "ft2" → "ft", "m²" → "m")
-  const linearUnit = unitLabel ? unitLabel.replace(/²$/, '').replace(/2$/, '') : ''
+  // ft2 → ft for the width and height labels; a label that isn't an area code gets none
+  const linearUnit = unitSide(unitLabel, 'area')
 
   function initDims(qty: number): [number, number] {
     const sqrtQ = Math.sqrt(Math.max(qty, qtyMin))
@@ -717,15 +718,7 @@ function AreaInput({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtySte
       <p className="text-sm text-foreground-secondary">
         {t('area')}{' '}
         <span className="font-semibold text-foreground">
-          {fmtQty(quantity)}{' '}
-          {linearUnit ? (
-            <>
-              {linearUnit}
-              <sup>2</sup>
-            </>
-          ) : (
-            unitLabel
-          )}
+          {fmtQty(quantity)} <UnitLabel label={unitLabel} dimension="area" />
         </span>
       </p>
       <QtyHint qtyMin={qtyMin} qtyMax={qtyMax} qtyStep={qtyStep} unitLabel={unitLabel} defaultStep={0.001} />

@@ -65,7 +65,7 @@ export default function StickyAddToCartBar({
 
   if (!action || !pastControls) return null
 
-  const unit = unitLabel ? word(unitLabel).replace(/^(.+?)2$/, '$1²') : null
+  const unit = unitLabel ? word(unitLabel) : null
   const showMrp = mrp != null && Number(mrp) > price
   const position = compareList.length >= 2 ? ABOVE_COMPARE_BAR : 'bottom-0 pb-[env(safe-area-inset-bottom)]'
 

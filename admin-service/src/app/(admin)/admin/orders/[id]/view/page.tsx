@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { createFormatters } from '@jeffi/i18n'
+import { unitSymbol } from '@jeffi/api-contracts'
 import CustomerNotes from '@/components/admin/CustomerNotes'
 import { listNotes } from '@/lib/shared/customer-notes'
 import Link from 'next/link'
@@ -73,16 +74,7 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
+  return label ? <>{unitSymbol(label)}</> : null
 }
 
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
