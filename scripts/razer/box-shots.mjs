@@ -246,24 +246,32 @@ export async function controllerSignIn(page, base, email) {
   throw new Error('controller sign-in did not finish')
 }
 
-// Business: the sign-in page's own calls, an email code from the box's mailbox; only an approved business gets in.
-export async function businessSignIn(page, base, email) {
-  await page.goto(`${base}/signin`, { waitUntil: 'load', timeout: 240000 })
+// Shopper and business: the sign-in page's own calls, with an email code from the box's mailbox.
+async function emailCodeSignIn(page, base, email, { path, userType, login, what }) {
+  await page.goto(`${base}${path}`, { waitUntil: 'load', timeout: 240000 })
   const post = (url, body) => page.evaluate(async ([url, body]) => {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) })
     return { status: r.status, body: await r.json().catch(() => ({})) }
   }, [url, body])
   const since = Date.now()
-  const sent = await post('/api/auth/send-otp', { email, channel: 'email', isSignup: false, userType: 'business' })
-  if (sent.status !== 200) throw new Error(`no code sent to ${email} (${sent.status}): ${sent.body.userNotFound ? 'no business account' : sent.body.error || ''}`)
+  const sent = await post('/api/auth/send-otp', { email, channel: 'email', isSignup: false, ...(userType && { userType }) })
+  if (sent.status !== 200) throw new Error(`no code sent to ${email} (${sent.status}): ${sent.body.userNotFound ? `no ${what} account` : sent.body.error || ''}`)
   const otp = await mailCode(email, since)
-  const in_ = await post('/api/business/login', { email, otp, policiesAccepted: sent.body.requiresPolicyAcceptance ? true : undefined })
-  if (in_.status !== 200) throw new Error(`business sign-in refused (${in_.status}): ${in_.body.error || ''}`)
-  if (in_.body.approvalStatus && in_.body.approvalStatus !== 'approved') throw new Error(`${email}'s business account is ${in_.body.approvalStatus}`)
+  const res = await post(login, { email, otp, policiesAccepted: sent.body.requiresPolicyAcceptance ? true : undefined })
+  if (res.status !== 200 || res.body.isNewUser) throw new Error(`${what} sign-in refused (${res.status}): ${res.body.isNewUser ? 'no account' : res.body.error || ''}`)
+  return res.body
 }
 
-export const SIGN_IN = { admin: adminSignIn, controller: controllerSignIn, business: businessSignIn }
-export const LOGIN_PATH = { admin: /^\/login/, controller: /^\/(login|controller-login)/, business: /^\/(business\/)?signin/ }
+export const storefrontSignIn = (page, base, email) => emailCodeSignIn(page, base, email, { path: '/login', login: '/api/auth/login', what: 'shopper' })
+
+// Only an approved business gets in.
+export async function businessSignIn(page, base, email) {
+  const r = await emailCodeSignIn(page, base, email, { path: '/signin', userType: 'business', login: '/api/business/login', what: 'business' })
+  if (r.approvalStatus && r.approvalStatus !== 'approved') throw new Error(`${email}'s business account is ${r.approvalStatus}`)
+}
+
+export const SIGN_IN = { admin: adminSignIn, controller: controllerSignIn, business: businessSignIn, storefront: storefrontSignIn }
+export const LOGIN_PATH = { admin: /^\/login/, controller: /^\/(login|controller-login)/, business: /^\/(business\/)?signin/, storefront: /^\/([a-z]{2}\/)?login/ }
 
 export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
@@ -278,6 +286,8 @@ export async function cmdShots(a) {
   const widths = o.widths.split(',').map(Number)
   const paths = o.paths.split(',').map(p => (p.startsWith('/') ? p : `/${p}`))
   const email = (o.as || RUNNER).toLowerCase()
+  // The storefront's pages are public: a shopper signs in only when --as names one.
+  if (app === 'storefront' && !o.as) o.guest = true
   let base = `https://${HOSTS[app]}.${ROOT_DOMAIN}`
   const routes = {}
   if (o.base?.startsWith('preview:')) {

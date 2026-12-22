@@ -47,7 +47,8 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 
 `shots` options: `--widths 375,360,412,768` (default; DPR 3 at 375 and 360, 2.625 at 412, 2 at 768, all with `isMobile` and
 touch), `--base <url>` (default: the deployed test store's host for the app), `--as <email>` (who signs in to admin,
-controller or business; default `runner@example.com`), `--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
+controller or business, default `runner@example.com`; the storefront stays signed out unless `--as` names a shopper),
+`--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
 status, final URL, and, when the page scrolls sideways, the elements that stick out. A page that scrolls inside an element
 (the admin's `<main>`) is unclipped first, so the full-page shot holds all of it.
 
@@ -75,10 +76,14 @@ live's edge adds, the owner's client certificate among them for the admin and co
 box, and the certificate never enters the browser. It is read with `sudo test-store certificate`; only its public part
 is kept, in `/data/jeffi-runs/secret` (mode 700), never printed or copied off the box.
 
-Admin and controller sign in through their own forms: the email code comes from the box's mailbox (mailpit,
-127.0.0.1:13025); a second factor the runner enrolled is a TOTP whose secret stays in `/data/jeffi-runs/secret`. The
-runner enrols a second factor only on its own made-up accounts (`@example.com`); a passkey prompt is cancelled so the
-form offers its other ways. The signed-in session is kept there too and reused until it expires.
+Sign-in is as `runner@example.com`, a made-up member of the test store (`deploy/test-store/settings.ts` `TEAM`): a store
+admin, a controller owner, an approved business buyer and a shopper. Admin and controller use their own forms, business
+and storefront their sign-in pages' calls; the email code comes from the box's mailbox (mailpit, 127.0.0.1:13025). A
+second factor is a TOTP whose secret stays in `/data/jeffi-runs/secret`; the runner enrols one only on
+`runner@example.com`, never on a real account. A passkey prompt is cancelled so the form offers its other ways. The
+signed-in session is kept there too and reused until it expires. The deployed controller also wants a client
+certificate registered to the member, which the runner's account has none of: shoot the controller on a preview
+(`--base preview:<branch>`), where development mode skips that check.
 
 ## Preview
 
