@@ -52,7 +52,9 @@ controller or business, default `runner@example.com`; the storefront stays signe
 `--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
 status, final URL, and, when the page scrolls sideways, the elements that stick out. A page that scrolls inside an element
 (the admin's `<main>`, inside its fixed shell) is unclipped first, so the full-page shot holds all of it; `height` gives
-the page's full height (CSS px). Only on-screen scroll areas are opened, so the closed phone menu stays out. The admin's
+the page's full height (CSS px), and `console` the page's console errors and uncaught errors (up to 20, 4,000 characters each, with their `%s` arguments
+filled in, as devtools shows them, and the script's path). A saved sign-in whose session refresh is due is replaced by a
+fresh one: its signing key lives in IndexedDB, which the saved state cannot hold, so the store would refuse the refresh. Only on-screen scroll areas are opened, so the closed phone menu stays out. The admin's
 first-visit tour is told not to start in the shots browser (nothing is saved); `--tour` shows it. Its `links` lists, for each path, the app's own links
 found on the page (`<a href>`, every width).
 
@@ -67,12 +69,15 @@ recorded pages, one per kind unless `:n` says more, added to `--paths`.
   shopper's own).
 
 ```bash
-node scripts/razer/run.mjs shots --app admin --paths '/products?tab=list,/customers?tab=list' --widths 1280 --out <dir>/lists
-node scripts/razer/run.mjs shots --app admin --paths-from '<dir>/lists#products,customers' --widths 375,768 --out <dir>/details
+node scripts/razer/run.mjs shots --app admin --paths '/orders?tab=list,/quotations?tab=list' --widths 1280 --out <dir>/lists
+node scripts/razer/run.mjs shots --app admin --paths-from '<dir>/lists#orders:2,quotations:1' --widths 375,768 --out <dir>/details
 ```
 
-On 22 Dec the test store had products and customers, but no orders and no quotations. The business test buyer had no
-catalog ("coming soon") and no orders.
+Each test-store release seeds made-up data for `runner@example.com` (`deploy/test-store/runner-data.ts`; only what is
+missing, nothing is sent): as a shopper, ORD-TEST-RUNNER-1…4 (pending COD, shipped, delivered, cancelled); as the
+business buyer, ORD-TEST-BUYER-1 (confirmed) and -2 (delivered); and quotation QT/TEST/RUNNER/1 from request
+RFQ-TEST-RUNNER-1. The admin lists record their ids (`/orders?tab=list`, `/quotations?tab=list` at 1280), and so do
+`/account/orders` in the storefront (`--as runner@example.com`) and in business. The business catalog says "coming soon".
 
 ## Limits
 
