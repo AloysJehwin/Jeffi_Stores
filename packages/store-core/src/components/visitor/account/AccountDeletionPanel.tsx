@@ -28,7 +28,7 @@ export default function AccountDeletionPanel() {
           link: chunks => (
             <LocaleLink
               href="/login?redirect=%2Flegal%2Faccount-deletion"
-              className="text-accent-600 hover:text-accent-700 dark:text-accent-400"
+              className="relative hit-44 text-accent-600 hover:text-accent-700 dark:text-accent-400"
             >
               {chunks}
             </LocaleLink>
@@ -79,7 +79,7 @@ export default function AccountDeletionPanel() {
   }
 
   return (
-    <div className="px-1 text-xs text-foreground-muted">
+    <div className="px-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">
       {blocked.length > 0 && (
         <ul className="mb-3 space-y-1 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-amber-700 dark:text-amber-400">
           {blocked.map(m => (
@@ -92,7 +92,7 @@ export default function AccountDeletionPanel() {
         type="button"
         onClick={start}
         disabled={busy}
-        className="font-medium text-red-600 underline-offset-2 hover:underline disabled:opacity-50 dark:text-red-400"
+        className="relative hit-44 font-medium text-red-600 underline-offset-2 hover:underline disabled:opacity-50 dark:text-red-400"
       >
         {busy ? t('deletion.checking') : t('deletion.button')}
       </button>

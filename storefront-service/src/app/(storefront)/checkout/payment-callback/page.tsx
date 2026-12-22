@@ -57,7 +57,7 @@ function PaymentCallbackInner() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center">
+    <div className="min-h-screen bg-surface flex items-center justify-center px-4" role="status">
       <div className="text-center space-y-3">
         <svg className="w-8 h-8 text-accent-500 animate-spin mx-auto" fill="none" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />

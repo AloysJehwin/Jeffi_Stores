@@ -30,7 +30,7 @@ export default function YourCoupons({
         {coupons.length > SHOWN && (
           <LocaleLink
             href="/account/rewards#coupons"
-            className="text-xs font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
+            className="relative hit-44 text-xs font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
           >
             {t('yourCoupons.seeAll')}
           </LocaleLink>
@@ -63,7 +63,7 @@ export default function YourCoupons({
                 onClick={() => onApply(coupon.code)}
                 disabled={applying || shortfall > 0}
                 aria-label={t('yourCoupons.applyCode', { code: coupon.code })}
-                className="shrink-0 text-xs font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="relative hit-44 shrink-0 text-xs font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {applying ? t('yourCoupons.applying') : t('yourCoupons.apply')}
               </button>

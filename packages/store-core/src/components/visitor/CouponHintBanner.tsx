@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { X } from 'lucide-react'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCouponTerms } from '@/components/visitor/coupons/useCouponTerms'
 import { useAuth } from '@/contexts/AuthContext'
@@ -17,6 +18,7 @@ interface Coupon {
 export default function CouponHintBanner() {
   const { user } = useAuth()
   const t = useTranslations('checkout')
+  const tCommon = useTranslations('common')
   const { couponOff } = useCouponTerms()
   const router = useLocaleRouter()
   const searchParams = useSearchParams()
@@ -52,7 +54,7 @@ export default function CouponHintBanner() {
 
   return (
     <div className="ui-card flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 text-sm">
-      <p className="text-amber-800">
+      <p className="min-w-0 text-amber-800">
         {t.rich('couponHint.earned', {
           c: chunks => <span className="font-mono font-bold">{chunks}</span>,
           code: coupon.code,
@@ -60,11 +62,16 @@ export default function CouponHintBanner() {
         })}
       </p>
       <div className="flex items-center gap-2 shrink-0">
-        <button onClick={apply} className="text-amber-700 font-semibold hover:text-amber-900 transition-colors">
+        <button type="button" onClick={apply} className="relative hit-44 text-amber-700 font-semibold hover:text-amber-900 transition-colors">
           {t('couponHint.apply')}
         </button>
-        <button onClick={() => setDismissed(true)} className="text-amber-400 hover:text-amber-600">
-          ×
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label={tCommon('actions.close')}
+          className="relative hit-44 -mr-2 inline-flex h-8 w-8 items-center justify-center text-amber-500 hover:text-amber-700"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
     </div>
