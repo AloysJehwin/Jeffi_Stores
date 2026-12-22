@@ -131,6 +131,28 @@ export function totp(secret, at = Date.now()) {
   const o = h[h.length - 1] & 15
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1000000).padStart(6, '0')
 }
+// The message with its %s/%o arguments filled in, as devtools shows it: React passes the component stack as arguments.
+export async function consoleText(m) {
+  const show = v => typeof v === 'string' ? v : JSON.stringify(v)
+  try {
+    const args = await Promise.all(m.args().map(a => a.jsonValue().catch(() => '?')))
+    if (typeof args[0] !== 'string') return m.text()
+    let i = 1
+    const text = args[0].replace(/%[sdifoOc]/g, t => i >= args.length ? t : t === '%c' ? (i++, '') : show(args[i++]))
+    return [text, ...args.slice(i).map(show)].join(' ')
+  } catch { return m.text() }
+}
+
+// A saved sign-in whose session-guard refresh is due would bind again with a new key: its signing key lives in
+// IndexedDB, which storageState does not keep, so the store refuses it (409 on /api/auth/rt, twice). Sign in afresh.
+export function bindDue(stateKey) {
+  try {
+    const items = readJson(stateKey, {}).origins?.flatMap(x => x.localStorage ?? []) ?? []
+    const u = JSON.parse(items.find(x => x.name === '_app_b')?.value || 'null')?.u
+    return typeof u === 'number' && u < Date.now() + 60000
+  } catch { return false }
+}
+
 export async function freshWindow() { const left = 30 - (Math.floor(Date.now() / 1000) % 30); if (left < 6) await sleep((left + 1) * 1000) }
 export const mfaFile = `${SECRET}/mfa.json`
 export const mfaGet = key => readJson(mfaFile, {})[key]
@@ -370,7 +392,7 @@ export async function cmdShots(a) {
     const signedIn = async w => {
       if (!SIGN_IN[app] || o.guest) return undefined
       const stateKey = stateFor(w)
-      if ((!o['fresh-login'] || fresh.has(stateKey)) && fs.existsSync(stateKey)) return stateKey
+      if ((!o['fresh-login'] || fresh.has(stateKey)) && fs.existsSync(stateKey) && !bindDue(stateKey)) return stateKey
       log(`… signing in to ${app} as ${email} (${w < 600 ? 'phone' : 'tablet'})`)
       const ctx = await browser.newContext(device(w))
       // No authenticator here: a passkey prompt is refused at once, as when a person cancels it.
@@ -405,8 +427,12 @@ export async function cmdShots(a) {
       watchJson(page)
       // The page's own console errors and uncaught errors, per shot: a dev overlay's "Issue" badge says only that one exists.
       let errors = []
-      page.on('console', m => { if (m.type() === 'error' && errors.length < 20) errors.push(`${m.text()}${m.location()?.url ? ` (${m.location().url.replace(base, '')})` : ''}`.slice(0, 400)) })
-      page.on('pageerror', e => { if (errors.length < 20) errors.push(`uncaught: ${String(e.message || e)}`.slice(0, 400)) })
+      page.on('console', async m => {
+        const list = errors, at = m.location()?.url ? ` (${m.location().url.replace(base, '')})` : ''
+        if (m.type() !== 'error' || list.length >= 20) return
+        list.push(`${await consoleText(m)}${at}`.slice(0, 4000))
+      })
+      page.on('pageerror', e => { if (errors.length < 20) errors.push(`uncaught: ${String(e.stack || e.message || e)}`.slice(0, 4000)) })
       for (const p of paths) {
         errors = []
         const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}.png`

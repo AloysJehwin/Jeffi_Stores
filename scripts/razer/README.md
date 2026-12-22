@@ -52,7 +52,9 @@ controller or business, default `runner@example.com`; the storefront stays signe
 `--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
 status, final URL, and, when the page scrolls sideways, the elements that stick out. A page that scrolls inside an element
 (the admin's `<main>`, inside its fixed shell) is unclipped first, so the full-page shot holds all of it; `height` gives
-the page's full height (CSS px), and `console` the page's console errors and uncaught errors (up to 20, with the script's path). Only on-screen scroll areas are opened, so the closed phone menu stays out. The admin's
+the page's full height (CSS px), and `console` the page's console errors and uncaught errors (up to 20, 4,000 characters each, with their `%s` arguments
+filled in, as devtools shows them, and the script's path). A saved sign-in whose session refresh is due is replaced by a
+fresh one: its signing key lives in IndexedDB, which the saved state cannot hold, so the store would refuse the refresh. Only on-screen scroll areas are opened, so the closed phone menu stays out. The admin's
 first-visit tour is told not to start in the shots browser (nothing is saved); `--tour` shows it. Its `links` lists, for each path, the app's own links
 found on the page (`<a href>`, every width).
 
