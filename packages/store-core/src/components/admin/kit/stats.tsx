@@ -70,8 +70,9 @@ export function CompactStat({
 }) {
   const inner = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <p title={label} className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium truncate">{label}</p>
+      {/* Up to two lines, so a long label in a narrow column stays readable; tiles in a grid row stretch to one height. */}
+      <div className="flex items-start justify-between gap-2">
+        <p title={label} className="min-w-0 line-clamp-2 break-words text-[11px] uppercase tracking-wide text-foreground-muted font-medium">{label}</p>
         {pct !== undefined && <PctBadge value={pct ?? null} invert={invert} />}
       </div>
       <p className={`text-lg font-bold tabular-nums leading-tight mt-1 [overflow-wrap:anywhere] ${tone || 'text-foreground'}`}>{value}</p>
