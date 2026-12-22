@@ -115,8 +115,8 @@ export default function AccountClient() {
         setDobNudgeDismissed(localStorage.getItem('dobNudgeDismissed') === '1')
       } catch {}
       fetch('/api/user/dashboard')
-        .then(r => r.json())
-        .then(setDashboard)
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => setDashboard(d?.stats ? d : null))
         .catch(() => {})
         .finally(() => setDashLoaded(true))
     }

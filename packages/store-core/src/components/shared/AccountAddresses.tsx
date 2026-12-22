@@ -254,7 +254,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                 setLocalities([])
                 setShowForm(!showForm)
               }}
-              className="ui-btn px-5 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold text-sm"
+              className="ui-btn min-h-11 sm:min-h-0 px-5 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold text-sm"
             >
               {showForm ? tc('actions.cancel') : t('addNewButton')}
             </button>
