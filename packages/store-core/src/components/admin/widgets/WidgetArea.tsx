@@ -17,12 +17,16 @@ import { layoutFor, publishLayout, resetMyLayout, saveMyLayout, useLayouts, useW
 export interface WidgetAreaProps {
   /** Stable name of this part: 'orders.overview.kpis'. */
   area: string
-  /** 'kpis': the children are KPI cards in a KpiGrid; 'blocks': charts, tables or sections. */
+  /** 'kpis': the children are KPI cards (a KpiGrid unless className is given); 'blocks': charts, tables or sections. */
   kind?: 'kpis' | 'blocks'
   /** KpiGrid fill. */
   fill?: boolean
-  /** Blocks: the page's container classes, kept while the area shows its defaults. */
+  /** The page's own container classes (a custom tile grid, a chart grid), kept while the area shows its defaults. */
   className?: string
+  /** The container styles its children by position (:last-child, nth-child): keep the button outside it. */
+  outside?: boolean
+  /** The container's data-tour name. */
+  tour?: string
   /** Blocks: columns of the page's grid on a wide screen; sets the defaults' widths in the editor. */
   cols?: 1 | 2 | 3 | 4
   /** The page's period, which widgets set to "follow the page" use; defaults to the URL's ?from&to (the kit's PeriodBar). */
@@ -47,12 +51,15 @@ function itemsOf(children: ReactNode): Item[] {
     const id = raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40)
     const p = c.props
     const kpi = typeof p.label === 'string'
-    out.push({ id, el: c, kpi, titled: typeof p.title === 'string', label: kpi ? (p.label as string) : typeof p.title === 'string' ? (p.title as string) : '' })
+    // A tile wrapped in a link: name it by the tile inside.
+    const inner = !kpi && isValidElement<Record<string, unknown>>(p.children) ? p.children.props : null
+    const label = kpi ? (p.label as string) : typeof p.title === 'string' ? (p.title as string) : typeof inner?.label === 'string' ? inner.label : ''
+    out.push({ id, el: c, kpi, titled: typeof p.title === 'string', label })
   })
   return out
 }
 
-export function WidgetArea({ area, kind = 'kpis', fill, className = '', cols = 2, period, compare, title, children }: WidgetAreaProps) {
+export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside, tour, cols = 2, period, compare, title, children }: WidgetAreaProps) {
   const state = useLayouts()
   const { t } = useWidgetText()
   const [open, setOpen] = useState(false)
@@ -79,7 +86,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', cols = 2
       onClick={() => setOpen(true)}
       aria-label={t('customize')}
       title={t('customize')}
-      className="absolute -top-2.5 -right-2.5 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm transition-opacity hover:text-foreground opacity-0 group-hover/wa:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 print:hidden"
+      className="absolute -top-2.5 -right-2.5 z-10 !m-0 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm transition-opacity hover:text-foreground opacity-0 group-hover/wa:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 print:hidden"
     >
       <SlidersHorizontal className="h-3.5 w-3.5" />
     </button>
@@ -100,7 +107,7 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', cols = 2
   )
 
   if (!layout) {
-    if (kind === 'kpis') {
+    if (kind === 'kpis' && !className) {
       return (
         <div className={`kpi-grid relative group/wa ${fill ? 'kpi-fill' : ''}`}>
           <div>{children}</div>
@@ -109,8 +116,17 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', cols = 2
         </div>
       )
     }
+    if (outside) {
+      return (
+        <div className="relative group/wa">
+          <div className={className || undefined} data-tour={tour}>{children}</div>
+          {button}
+          {editor}
+        </div>
+      )
+    }
     return (
-      <div className={`relative group/wa ${className}`}>
+      <div className={`relative group/wa ${className}`} data-tour={tour}>
         {children}
         {button}
         {editor}

@@ -150,6 +150,13 @@ export function checkSettings(raw: unknown): DashboardSettings {
 export const AREA_KEY_RE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,4}$/
 export const isAreaKey = (v: unknown): v is string => typeof v === 'string' && v.length <= 96 && AREA_KEY_RE.test(v)
 
+/** The area key of a shared overview shell, from its data route: '/api/admin/labels/overview' → 'labels.overview.kpis'. */
+export function areaFromEndpoint(endpoint: string, part = 'kpis'): string {
+  const segs = endpoint.split('?')[0].replace(/^\/api\/admin\//, '').split('/').filter(Boolean).map((s) => s.toLowerCase().replace(/[^a-z0-9_]/g, '_')).slice(-3)
+  if (!segs.length || !/^[a-z]/.test(segs[0])) segs.unshift('page')
+  return [...segs, part].join('.')
+}
+
 let n = 0
 /** A widget id unique enough within one layout. */
 export const newWidgetId = () => `w${Date.now().toString(36)}${(n++).toString(36)}`
