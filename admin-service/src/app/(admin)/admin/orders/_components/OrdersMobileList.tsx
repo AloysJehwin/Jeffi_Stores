@@ -98,7 +98,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                   <span className="text-sm font-semibold text-foreground truncate" title={`#${order.order_number || order.id.slice(0, 8)}`}>
                     #{order.order_number || order.id.slice(0, 8)}
                   </span>
-                  <Badge tone={sourceTone(order.source)}>{sourceLabel(order.source, t)}</Badge>
+                  <span className="shrink-0"><Badge tone={sourceTone(order.source)}>{sourceLabel(order.source, t)}</Badge></span>
                   <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
                 </div>
                 <span className="shrink-0">
