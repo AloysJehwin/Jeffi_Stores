@@ -10,10 +10,13 @@ function run(args) {
   const proc = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] })
   let err = ''
   proc.stderr.on('data', d => { err += d })
+  // A killed ffmpeg breaks the pipe; the close handler reports it, so neither may crash the run.
+  proc.stdin?.on('error', () => {})
   const done = new Promise((resolve, reject) => {
     proc.on('error', reject)
-    proc.on('close', code => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}: ${err.slice(-2000)}`))))
+    proc.on('close', code => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code ?? 'on a signal (out of memory?)'}: ${err.slice(-2000)}`))))
   })
+  done.catch(() => {})
   return { proc, done }
 }
 
@@ -26,7 +29,7 @@ export function encoder({ out, fps, audio, png = false, crf = 18 }) {
   if (audio) args.push('-map', '1:a:0')
   args.push(
     '-vf', 'scale=in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p',
-    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', String(crf), '-r', String(fps), '-g', String(fps * 2),
+    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-threads', '4', '-x264-params', 'rc-lookahead=20', '-crf', String(crf), '-r', String(fps), '-g', String(fps * 2),
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
   )
   if (audio) args.push('-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest')

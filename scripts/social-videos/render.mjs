@@ -84,7 +84,8 @@ async function renderJob(browser, base, video, fmt, args) {
       wavPath = path.join(dir, `.audio-${fmt}.wav`)
       fs.writeFileSync(wavPath, synth({ seed: video.id, duration: info.duration, cues: info.cues }))
     }
-    const enc = encoder({ out: mp4, fps: args.fps, audio: wavPath, png: !!args.png })
+    const part = mp4.replace(/\.mp4$/, '.part.mp4')
+    const enc = encoder({ out: part, fps: args.fps, audio: wavPath, png: !!args.png })
     const frames = Math.round(info.duration * args.fps)
     try {
       for (let f = 0; f < frames; f++) {
@@ -94,8 +95,10 @@ async function renderJob(browser, base, video, fmt, args) {
       await enc.end()
     } catch (e) {
       enc.kill()
+      fs.rmSync(part, { force: true })
       throw e
     }
+    fs.renameSync(part, mp4)
     if (errors.length) throw new Error(errors.join('\n'))
     const cover = path.join(dir, `${video.id}-${fmt}-cover.jpg`)
     await page.evaluate(t => window.__seek(t), info.cover)
@@ -136,15 +139,16 @@ async function main() {
   // The system Chrome when there is one (the render box has it), else Playwright's own Chromium.
   const launch = { args: ['--font-render-hinting=none', '--disable-lcd-text', '--force-color-profile=srgb', '--hide-scrollbars'] }
   const browser = await chromium.launch({ ...launch, channel: 'chrome' }).catch(() => chromium.launch(launch))
-  const results = new Map(videos.map(v => [v.id, []]))
   const failures = []
   let next = 0, doneCount = 0
   const worker = async () => {
     while (next < jobs.length) {
       const { v, fmt } = jobs[next++]
       try {
+        // One retry: on a busy box the kernel may stop a render to free memory.
         const r = await renderJob(browser, `http://127.0.0.1:${port}`, v, fmt, args)
-        results.get(v.id).push(r)
+          .catch(async e => { console.log(`  ${v.id} ${fmt} retrying: ${String(e.message || e).split('\n')[0]}`); await new Promise(r => setTimeout(r, 15000)); return renderJob(browser, `http://127.0.0.1:${port}`, v, fmt, args) })
+        if (r.file) writeMeta(args, v, [r])
         console.log(`[${++doneCount}/${jobs.length}] ${v.id} ${fmt} ${r.skipped ? 'skipped' : r.stills ? `${r.stills} stills` : `${(r.bytes / 1e6).toFixed(1)} MB`} ${r.ms ? `${(r.ms / 1000).toFixed(0)}s` : ''}`)
       } catch (e) {
         failures.push({ id: v.id, fmt, error: String(e.message || e).slice(0, 4000) })
@@ -155,7 +159,6 @@ async function main() {
   await Promise.all(Array.from({ length: Math.max(1, args.jobs) }, worker))
   await browser.close()
   server.close()
-  if (!args.smoke && !args.stills) for (const v of videos) writeMeta(args, v, results.get(v.id))
   fs.mkdirSync(args.out, { recursive: true })
   fs.writeFileSync(path.join(args.out, 'render-log.json'), JSON.stringify({ at: new Date().toISOString(), args, failures }, null, 2))
   console.log(failures.length ? `${failures.length} failed, see ${args.out}/render-log.json` : 'all done')
