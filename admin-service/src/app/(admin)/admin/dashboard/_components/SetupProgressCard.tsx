@@ -48,7 +48,7 @@ export default function SetupProgressCard({ guide, host }: { guide: SetupGuideRe
                   {s.status === 'needs_attention' ? t('setup.filters.needsAttention') : s.status === 'in_progress' ? t('setup.filters.waiting') : t('setup.filters.todo')}
                 </span>
               </span>
-              <span title={titleOf(s)} className="min-w-0 flex-1 truncate text-sm text-foreground group-hover:text-accent-600">{titleOf(s)}</span>
+              <span title={titleOf(s)} className="min-w-0 flex-1 text-sm text-foreground group-hover:text-accent-600 max-sm:line-clamp-2 max-sm:break-words sm:truncate">{titleOf(s)}</span>
               <ChevronRight className="w-4 h-4 shrink-0 text-foreground-muted" />
             </Link>
           </li>
