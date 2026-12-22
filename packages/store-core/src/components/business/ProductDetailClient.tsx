@@ -220,7 +220,7 @@ const DeliveryInfo = ({
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="ui-card flex items-start gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden"
+            className="ui-card flex flex-col sm:flex-row items-start gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden"
           >
             <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
               {item.icon}
