@@ -771,7 +771,7 @@ function StockTab({ view }: { view: StockView }) {
                   {t('inventory.valuation.noBatches')}
                 </p>
               ) : (
-                <table className="w-full text-xs">
+                <table className="w-full text-xs max-sm:[&_td]:pr-2 max-sm:[&_th]:pr-2">
                   <thead>
                     <tr className="text-foreground-secondary">
                       <th className="pb-1.5 text-left font-medium pr-4">{t('inventory.valuation.lotBatch')}</th>
@@ -910,7 +910,7 @@ function StockTab({ view }: { view: StockView }) {
           ) : (
             <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="inventory.table">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="table-stack w-full text-sm">
                   <thead className="bg-surface-secondary border-b border-border-default">
                     <tr>
                       <SortTh col={LEDGER_SORT_COLS[0]} className={SORT_TH} />
@@ -1131,14 +1131,14 @@ function StockTab({ view }: { view: StockView }) {
                                 </p>
                               )}
                             </td>
-                            <td className="px-4 py-3">
+                            <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-3">
                               <span
                                 className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${TYPE_BADGE[tx.transaction_type] || ''}`}
                               >
                                 {typeWord(tx.transaction_type)}
                               </span>
                             </td>
-                            <td
+                            <td data-label={LEDGER_SORT_COLS[3].label}
                               className={`px-4 py-3 text-right font-mono font-semibold ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                             >
                               {fmtChange(chg)}
@@ -1149,11 +1149,11 @@ function StockTab({ view }: { view: StockView }) {
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-foreground font-medium">
+                            <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-3 text-right font-mono text-foreground font-medium">
                               {Number(tx.quantity_after)}
                             </td>
-                            <td className="px-4 py-3 text-xs hidden md:table-cell">{refLink}</td>
-                            <td className="px-4 py-3 text-xs hidden md:table-cell">
+                            <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-3 text-xs hidden md:table-cell">{refLink}</td>
+                            <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-3 text-xs hidden md:table-cell">
                               <BatchCell tx={tx} />
                             </td>
                           </tr>
@@ -1200,22 +1200,22 @@ function StockTab({ view }: { view: StockView }) {
                                 </span>
                               </div>
                             </td>
-                            <td className="px-4 py-2.5">
+                            <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2.5">
                               <span
                                 className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${TYPE_BADGE[txType] || ''}`}
                               >
                                 {typeWord(txType)}
                               </span>
                             </td>
-                            <td
+                            <td data-label={LEDGER_SORT_COLS[3].label}
                               className={`px-4 py-2.5 text-right font-mono font-semibold ${totalChange > 0 ? 'text-green-600 dark:text-green-400' : totalChange < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                             >
                               {fmtChange(totalChange)}
                               <span className="block text-xs font-normal text-foreground-muted">{t('inventory.ledger.netTotal')}</span>
                             </td>
-                            <td className="px-4 py-2.5 text-right text-foreground-muted text-xs font-mono">—</td>
-                            <td className="px-4 py-2.5 text-xs hidden md:table-cell">{refLink}</td>
-                            <td className="px-4 py-2.5 hidden md:table-cell" />
+                            <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2.5 text-right text-foreground-muted text-xs font-mono">—</td>
+                            <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2.5 text-xs hidden md:table-cell">{refLink}</td>
+                            <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-2.5 hidden md:table-cell" />
                           </tr>
 
                           {/* Level-2: per-product rows (shown when level-1 expanded) */}
@@ -1293,8 +1293,8 @@ function StockTab({ view }: { view: StockView }) {
                                         </div>
                                       </div>
                                     </td>
-                                    <td className="px-4 py-2.5" />
-                                    <td
+                                    <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2.5" />
+                                    <td data-label={LEDGER_SORT_COLS[3].label}
                                       className={`px-4 py-2.5 text-right font-mono font-semibold text-sm ${pgTotalChange > 0 ? 'text-green-600 dark:text-green-400' : pgTotalChange < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                     >
                                       {fmtChange(pgTotalChange)}
@@ -1304,11 +1304,11 @@ function StockTab({ view }: { view: StockView }) {
                                         </span>
                                       )}
                                     </td>
-                                    <td className="px-4 py-2.5 text-right font-mono text-foreground font-medium text-sm">
+                                    <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2.5 text-right font-mono text-foreground font-medium text-sm">
                                       {isExpandable ? '—' : Number(repTx.quantity_after)}
                                     </td>
-                                    <td className="px-4 py-2.5 text-xs hidden md:table-cell" />
-                                    <td className="px-4 py-2.5 text-xs hidden md:table-cell">
+                                    <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2.5 text-xs hidden md:table-cell" />
+                                    <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-2.5 text-xs hidden md:table-cell">
                                       {isSerialPg ? (
                                         <span className="font-mono text-xs text-foreground-secondary">
                                           {pg.txs
@@ -1353,17 +1353,17 @@ function StockTab({ view }: { view: StockView }) {
                                               </span>
                                             )}
                                           </td>
-                                          <td className="px-4 py-2" />
-                                          <td
+                                          <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2" />
+                                          <td data-label={LEDGER_SORT_COLS[3].label}
                                             className={`px-4 py-2 text-right font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                           >
                                             {fmtChange(chg)}
                                           </td>
-                                          <td className="px-4 py-2 text-right font-mono text-foreground text-sm">
+                                          <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-right font-mono text-foreground text-sm">
                                             {Number(tx.quantity_after)}
                                           </td>
-                                          <td className="px-4 py-2 hidden md:table-cell" />
-                                          <td className="px-4 py-2 text-xs hidden md:table-cell">
+                                          <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2 hidden md:table-cell" />
+                                          <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-2 text-xs hidden md:table-cell">
                                             {tx.expiry_date &&
                                               (() => {
                                                 const d = new Date(tx.expiry_date)
@@ -1404,17 +1404,17 @@ function StockTab({ view }: { view: StockView }) {
                                               {tx.lot_number || '—'}
                                             </span>
                                           </td>
-                                          <td className="px-4 py-2" />
-                                          <td
+                                          <td data-label={LEDGER_SORT_COLS[2].label} className="px-4 py-2" />
+                                          <td data-label={LEDGER_SORT_COLS[3].label}
                                             className={`px-4 py-2 text-right font-mono text-sm ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                           >
                                             {fmtChange(chg)}
                                           </td>
-                                          <td className="px-4 py-2 text-right font-mono text-foreground text-sm">
+                                          <td data-label={LEDGER_SORT_COLS[4].label} className="px-4 py-2 text-right font-mono text-foreground text-sm">
                                             {Number(tx.quantity_after)}
                                           </td>
-                                          <td className="px-4 py-2 hidden md:table-cell" />
-                                          <td className="px-4 py-2 text-xs hidden md:table-cell">
+                                          <td data-label={LEDGER_SORT_COLS[5].label} className="px-4 py-2 hidden md:table-cell" />
+                                          <td data-label={LEDGER_SORT_COLS[6].label} className="px-4 py-2 text-xs hidden md:table-cell">
                                             {tx.expiry_date &&
                                               (() => {
                                                 const d = new Date(tx.expiry_date)
