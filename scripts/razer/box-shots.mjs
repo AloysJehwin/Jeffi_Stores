@@ -403,7 +403,12 @@ export async function cmdShots(a) {
         ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ progress: {}, autoStart: false }) }) : r.continue())
       const page = await ctx.newPage()
       watchJson(page)
+      // The page's own console errors and uncaught errors, per shot: a dev overlay's "Issue" badge says only that one exists.
+      let errors = []
+      page.on('console', m => { if (m.type() === 'error' && errors.length < 20) errors.push(`${m.text()}${m.location()?.url ? ` (${m.location().url.replace(base, '')})` : ''}`.slice(0, 400)) })
+      page.on('pageerror', e => { if (errors.length < 20) errors.push(`uncaught: ${String(e.message || e)}`.slice(0, 400)) })
       for (const p of paths) {
+        errors = []
         const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}.png`
         const t = Date.now()
         let res = null
@@ -454,12 +459,12 @@ export async function cmdShots(a) {
           })
           await sleep(Number(o.wait || 400))
           await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
-          const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped, height: info.height }
+          const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped, height: info.height, ...(errors.length ? { console: errors } : {}) }
           results.push(r)
           for (const l of info.links) { (links[p] ??= new Set()).add(l); const d = linkDetail(app, l); if (d) addDetail(...d) }
-          log(`${String(r.status).padEnd(4)} ${name.padEnd(46)} ${mins(r.ms).padStart(6)}${r.overflowX ? `  overflow-x ${r.overflowX}: ${info.wide.slice(0, 3).join(', ')}` : ''}${r.url !== base + p ? `  → ${r.url}` : ''}`)
+          log(`${String(r.status).padEnd(4)} ${name.padEnd(46)} ${mins(r.ms).padStart(6)}${r.overflowX ? `  overflow-x ${r.overflowX}: ${info.wide.slice(0, 3).join(', ')}` : ''}${r.url !== base + p ? `  → ${r.url}` : ''}${errors.length ? `  ${errors.length} console error${errors.length > 1 ? 's' : ''}` : ''}`)
         } catch (e) {
-          results.push({ file: null, path: p, width: w, error: String(e.message || e).split('\n')[0] })
+          results.push({ file: null, path: p, width: w, error: String(e.message || e).split('\n')[0], ...(errors.length ? { console: errors } : {}) })
           log(`ERR  ${name}: ${String(e.message || e).split('\n')[0]}`)
         }
       }
