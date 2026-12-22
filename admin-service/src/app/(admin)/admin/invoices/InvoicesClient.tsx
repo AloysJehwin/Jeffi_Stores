@@ -2010,7 +2010,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         ) : (
           <>
             <div data-tour="invoices.table" className="hidden overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:block">
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">

@@ -431,7 +431,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
         )}
         {(!(mobile || mobileCard) || wide !== false) && (
         <div className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
-          <div className="overflow-x-auto">
+          {/* relative: the header's sr-only labels are absolute, and only a positioned scroller clips them. */}
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
