@@ -49,7 +49,7 @@ describe('CouponHintBanner', () => {
     reply({ coupon: { id: 'c', code: 'FLAT50', discount_type: 'fixed', discount_value: 50 } })
     render(<CouponHintBanner />)
     expect(await screen.findByText(/₹50 off/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '×' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByText('FLAT50')).not.toBeInTheDocument()
   })
 
