@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import {
   AttentionList,
   OverviewSkeleton,
@@ -126,9 +127,10 @@ export function TabLinks({
   /** A list's filters, carried to every tab. */
   query?: string
 }) {
+  const hostAp = useAp()
   return (
     <SharedTabLinks
-      tabs={tabs.map(t => ({ ...t, href: ap(`${base}?tab=${t.id}${query ? `&${query}` : ''}`) }))}
+      tabs={tabs.map(t => ({ ...t, href: hostAp(`${base}?tab=${t.id}${query ? `&${query}` : ''}`) }))}
       value={active}
       actions={actions}
       scroll={false}
