@@ -88,7 +88,7 @@ export default function Loading() {
           <DashCard title={t('dashboard.payment.title')}>{donut}</DashCard>
         </div>
         <Group title={t('dashboard.groups.service.title')} hint={t('dashboard.groups.service.hint')} />
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:[&>*:last-child]:col-span-2 xl:grid-cols-3 xl:[&>*:last-child]:col-span-1">
           <LoadingSection title={t('dashboard.ops.speed')} lines={5} />
           <LoadingSection title={t('dashboard.ops.quality')} lines={5} />
           <LoadingSection title={t('dashboard.ops.service')} lines={5} />

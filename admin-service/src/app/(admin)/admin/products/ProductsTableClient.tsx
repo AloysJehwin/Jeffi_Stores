@@ -9,7 +9,7 @@ import { useHasScope } from '@/contexts/AdminScopesContext'
 import Link from 'next/link'
 import { Star } from 'lucide-react'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import FeaturedToggleButton from './_components/FeaturedToggleButton'
 import ProductImage from './_components/ProductImage'
 import ProductDetailModal from '@/components/admin/product-preview/ProductPreviewDialog'
@@ -135,6 +135,7 @@ export default function ProductsTableClient({
   isSuperAdmin = false,
   canWrite = false,
 }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const canLabels = useHasScope('labels:read')

@@ -160,7 +160,8 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
   const active = filters.some(f => sp.get(f.name)) || !!sp.get(param) || activeExtra > 0
   const clearAll = () => set(Object.fromEntries([param, ...filters.map(f => f.name), ...clear].map(k => [k, null])))
   return (
-    <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 max-md:flex-wrap">
+    // Wraps at every width: a tablet row of search + quick filters + actions otherwise ran past the edge.
+    <div className="flex flex-wrap items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1">
       {search &&
         (search.suggestType ? (
           <div className="min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] max-md:basis-0">
