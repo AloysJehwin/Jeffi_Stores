@@ -187,7 +187,8 @@
       "add": "Add",
       "uploading": "Uploading photos...",
       "submit": "Submit Request",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "removePhoto": "Remove photo"
     },
     "edd": {
       "delivered": "Delivered",
@@ -282,7 +283,10 @@
     "submit": "Submit Reviews",
     "ratingRequired": "Please select a star rating",
     "commentRequired": "Please write a comment",
-    "submitFailed": "Failed to submit review for {product}"
+    "submitFailed": "Failed to submit review for {product}",
+    "close": "Close",
+    "addPhoto": "Add photo",
+    "rateStars": "{count} of 5 stars"
   },
   "errors": {
     "orders": {

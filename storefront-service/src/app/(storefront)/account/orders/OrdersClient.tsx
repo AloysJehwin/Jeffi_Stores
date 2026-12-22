@@ -210,7 +210,7 @@ export default function OrdersPage() {
       <div className="container mx-auto px-4 pt-4 pb-8">
         <div>
           {filteredOrders.length === 0 && !loading ? (
-            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
+            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
               <svg
                 className="w-16 h-16 text-foreground-muted mx-auto mb-4"
                 fill="none"
@@ -270,7 +270,7 @@ export default function OrdersPage() {
                             {statusLabel(order.status)}
                           </span>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-foreground-secondary">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-secondary">
                           <span>{orderDate}</span>
                           <span className="w-px h-3 bg-border-default" />
                           <span className="font-semibold text-foreground">{fmt(order.total_amount)}</span>
@@ -333,10 +333,10 @@ export default function OrdersPage() {
                             </div>
                           </div>
                         )}
-                        <div className="mt-3 pt-3 border-t border-border-default flex items-center justify-between gap-2">
+                        <div className="mt-3 pt-1 border-t border-border-default flex items-center justify-between gap-2">
                           <LocaleLink
                             href={`/account/orders/${order.id}`}
-                            className="inline-flex items-center text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
+                            className="inline-flex min-h-11 items-center text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
                             {t('orders.viewDetails')}
                             <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -348,7 +348,7 @@ export default function OrdersPage() {
                               type="button"
                               onClick={() => handleCancelOrder(order.id)}
                               disabled={cancellingOrderId === order.id}
-                              className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
+                              className="inline-flex min-h-11 items-center text-right text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
                             >
                               {cancellingOrderId === order.id ? t('orders.submitting') : t('orders.requestCancellation')}
                             </button>
@@ -467,7 +467,7 @@ export default function OrdersPage() {
                                   const img =
                                     item.products?.product_images?.find(i => i.is_primary) ||
                                     item.products?.product_images?.[0]
-                                  const bgColors = ['bg-white', 'bg-zinc-800', 'bg-zinc-600']
+                                  const bgColors = ['bg-surface-elevated', 'bg-surface-secondary', 'bg-surface']
                                   return (
                                     <div
                                       key={item.id}

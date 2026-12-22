@@ -86,11 +86,11 @@ export default function AccountMobileHeader() {
               </div>
             )}
           </LocaleLink>
-          <div>
-            <p className="text-xl font-bold text-white">
+          <div className="min-w-0">
+            <p className="text-xl font-bold text-white truncate">
               {user.firstName} {user.lastName}
             </p>
-            <p className="text-sm text-white/70 mt-0.5">{user.email}</p>
+            <p className="text-sm text-white/70 mt-0.5 truncate">{user.email}</p>
           </div>
         </div>
       </div>
