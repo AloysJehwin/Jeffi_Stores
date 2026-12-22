@@ -172,6 +172,8 @@ const DeliveryInfo = ({
   deliveryChargesEnabled = true,
 }: PolicyProps) => {
   const t = useTranslations('business.product')
+  // The business host has no /legal pages; they live on the store's storefront.
+  const legal = `${useStoreConfig().storefrontOrigin ?? ''}/legal`
   // Same rule as checkout: no charges at all → free on every order; a threshold of 0 → no free-delivery offer.
   const freeSub = !deliveryChargesEnabled
     ? t('delivery.freeAllSub')
@@ -186,7 +188,7 @@ const DeliveryInfo = ({
             label: t('delivery.freeTitle'),
             sub: freeSub,
             color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400',
-            href: '/legal/shipping-policy',
+            href: `${legal}/shipping-policy`,
           },
         ]
       : []),
@@ -199,7 +201,7 @@ const DeliveryInfo = ({
       color: returnAllowed
         ? 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400'
         : 'bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400',
-      href: '/legal/return-refund-policy',
+      href: `${legal}/return-refund-policy`,
     },
     {
       icon: (
@@ -210,7 +212,7 @@ const DeliveryInfo = ({
       color: replacementAllowed
         ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400'
         : 'bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400',
-      href: '/legal/return-refund-policy',
+      href: `${legal}/return-refund-policy`,
     },
     {
       icon: (
@@ -219,7 +221,7 @@ const DeliveryInfo = ({
       label: t('delivery.genuineTitle'),
       sub: t('delivery.genuineSub'),
       color: 'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
-      href: '/legal/warranty-policy',
+      href: `${legal}/warranty-policy`,
     },
   ]
 
@@ -248,7 +250,7 @@ const DeliveryInfo = ({
       </div>
 
       <Link
-        href="/legal/faq"
+        href={`${legal}/faq`}
         target="_blank"
         rel="noopener noreferrer"
         className="ui-card flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group"

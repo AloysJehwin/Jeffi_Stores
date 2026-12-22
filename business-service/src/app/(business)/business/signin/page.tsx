@@ -34,6 +34,8 @@ function BusinessSignInPage() {
   const searchParams = useSearchParams()
   const { user, isLoading: authLoading } = useAuth()
   const config = useStoreConfig()
+  // Policy pages live on the store's storefront, not the business host.
+  const legal = `${config.storefrontOrigin ?? ''}/legal`
   const { leaving, go } = useLeaveTo()
   // Which button started the sign-in, so that one keeps its spinner until the next page opens.
   const via = useRef<'google' | 'form' | null>(null)
@@ -440,12 +442,12 @@ function BusinessSignInPage() {
 
   const agreement = t.rich('agree', {
     privacy: chunks => (
-      <a href="/legal/privacy-policy" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+      <a href={`${legal}/privacy-policy`} target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
         {chunks}
       </a>
     ),
     terms: chunks => (
-      <a href="/legal/terms-and-conditions" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+      <a href={`${legal}/terms-and-conditions`} target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
         {chunks}
       </a>
     ),

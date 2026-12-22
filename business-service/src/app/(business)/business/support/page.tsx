@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server'
 import { verifyBusinessToken } from '@/lib/auth/jwt'
 import { bp } from '@/lib/shared/business-path'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
-import { storeAddressLine } from '@/lib/catalog/brand'
+import { storeAddressLine, storeBaseUrlAsync } from '@/lib/catalog/brand'
 
 export async function generateMetadata() {
   const storeName = (await getStoreIdentity()).name
@@ -36,6 +36,8 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
   const storeIdentity = await getStoreIdentity()
   // The store's own address; none set → no address row, never another store's.
   const storeAddress = await storeAddressLine()
+  // Policy pages live on the store's storefront, not the business host.
+  const legal = `${await storeBaseUrlAsync().catch(() => '')}/legal`
   const user = await getAuthUser()
   const hdrs = await headers()
   const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? ''
@@ -130,14 +132,14 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
             <h2 className="font-bold text-foreground text-sm mb-3">{t('legalTitle')}</h2>
             <div className="divide-y divide-border-default">
               {[
-                { label: t('policies.privacy'), href: '/legal/privacy-policy' },
-                { label: t('policies.terms'), href: '/legal/terms-and-conditions' },
-                { label: t('policies.returns'), href: '/legal/return-refund-policy' },
-                { label: t('policies.shipping'), href: '/legal/shipping-policy' },
-                { label: t('policies.cancellation'), href: '/legal/cancellation-policy' },
-                { label: t('policies.warranty'), href: '/legal/warranty-policy' },
-                { label: tn('faq'), href: '/legal/faq' },
-                { label: t('policies.grievance'), href: '/legal/grievance-redressal' },
+                { label: t('policies.privacy'), href: `${legal}/privacy-policy` },
+                { label: t('policies.terms'), href: `${legal}/terms-and-conditions` },
+                { label: t('policies.returns'), href: `${legal}/return-refund-policy` },
+                { label: t('policies.shipping'), href: `${legal}/shipping-policy` },
+                { label: t('policies.cancellation'), href: `${legal}/cancellation-policy` },
+                { label: t('policies.warranty'), href: `${legal}/warranty-policy` },
+                { label: tn('faq'), href: `${legal}/faq` },
+                { label: t('policies.grievance'), href: `${legal}/grievance-redressal` },
               ].map(link => (
                 <a
                   key={link.href}

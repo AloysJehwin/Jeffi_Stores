@@ -37,6 +37,8 @@ export interface StoreConfig {
   }
   /** ecom origin for the footer link (a client component cannot read it). */
   ecomOrigin?: string
+  /** The store's storefront, set on the business app only: its policy pages live there. */
+  storefrontOrigin?: string
   orderAutoCancelMinutes: number
   storefront: {
     featuredLimit: number
@@ -125,6 +127,7 @@ export function StoreConfigProvider({ children, initialConfig }: { children: Rea
             storefront: { ...prev.storefront, ...(data.storefront || {}) },
             chrome: prev.chrome,
             ecomOrigin: prev.ecomOrigin,
+            storefrontOrigin: prev.storefrontOrigin,
           }
           // Only replace state if something actually changed — avoids a needless
           // re-render (and any flicker) when SSR and the API agree.
