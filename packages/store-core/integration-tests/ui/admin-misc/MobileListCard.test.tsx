@@ -55,4 +55,18 @@ describe('MobileListCard (render + tap)', () => {
     )
     expect(screen.getByRole('button', { name: 'r' }).className).toMatch(/my-extra/)
   })
+
+  it('with href, is a link to the page and moves onTap to a named More button', () => {
+    const onTap = vi.fn<(...a: any[]) => any>()
+    render(
+      <MobileListCard onTap={onTap} href="/admin/orders/42/view" name="Order #42" ariaLabel="Open order #42">
+        <span>Order #42</span>
+      </MobileListCard>
+    )
+    expect(screen.getByRole('link', { name: 'Open order #42' })).toHaveAttribute('href', '/admin/orders/42/view')
+    const more = screen.getByRole('button', { name: 'More actions: Order #42' })
+    expect(more).toHaveAttribute('aria-haspopup', 'dialog')
+    fireEvent.click(more)
+    expect(onTap).toHaveBeenCalledTimes(1)
+  })
 })

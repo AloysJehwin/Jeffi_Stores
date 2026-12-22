@@ -258,7 +258,8 @@
       "document": "పత్రం"
     },
     "confirmNamed": "{label}?",
-    "more": "మరిన్ని చర్యలు"
+    "more": "మరిన్ని చర్యలు",
+    "moreFor": "మరిన్ని చర్యలు: {name}"
   },
   "table": {
     "all": "అన్నీ",

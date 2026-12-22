@@ -258,7 +258,8 @@
       "document": "दस्तऐवज"
     },
     "confirmNamed": "{label}?",
-    "more": "आणखी क्रिया"
+    "more": "आणखी क्रिया",
+    "moreFor": "आणखी क्रिया: {name}"
   },
   "table": {
     "all": "सर्व",

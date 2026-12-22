@@ -40,6 +40,15 @@ describe('MobileActionSheet (render + branches + select)', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('renders an href action as a link that closes the sheet', () => {
+    const onClose = vi.fn<(...a: any[]) => any>()
+    render(<MobileActionSheet open onClose={onClose} actions={[{ key: 'view', label: 'View order', href: '/admin/orders/42/view' }]} />)
+    const link = screen.getByRole('link', { name: 'View order' })
+    expect(link).toHaveAttribute('href', '/admin/orders/42/view')
+    fireEvent.click(link)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('renders a danger action with the red text class and disables a disabled one', () => {
     render(<MobileActionSheet open onClose={() => {}} actions={actions} />)
     expect(screen.getByRole('button', { name: 'Delete' }).className).toMatch(/text-red-600/)

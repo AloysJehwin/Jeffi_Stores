@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
@@ -10,7 +11,9 @@ export interface MobileAction {
   key: string
   label: string
   icon?: ReactNode
-  onSelect: () => void
+  onSelect?: () => void
+  /** A page to open: rendered as a real link (long-press, new tab, screen readers). */
+  href?: string
   disabled?: boolean
   danger?: boolean
 }
@@ -63,25 +66,39 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
                 </div>
               )}
               <div className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border-default">
-                {actions.map(action => (
-                  <button
-                    key={action.key}
-                    type="button"
-                    disabled={action.disabled}
-                    onClick={() => {
-                      action.onSelect()
-                      onClose()
-                    }}
-                    className={`w-full flex items-center gap-3 px-4 py-3.5 text-left text-sm font-medium transition-colors disabled:opacity-40 ${
-                      action.danger
-                        ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
-                        : 'text-foreground hover:bg-surface-secondary'
-                    }`}
-                  >
-                    {action.icon && <span className="flex-shrink-0 w-5 h-5 flex items-center justify-center">{action.icon}</span>}
-                    <span className="truncate" title={action.label}>{action.label}</span>
-                  </button>
-                ))}
+                {actions.map(action => {
+                  const cls = `w-full flex items-center gap-3 px-4 py-3.5 text-left text-sm font-medium transition-colors disabled:opacity-40 ${
+                    action.danger
+                      ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
+                      : 'text-foreground hover:bg-surface-secondary'
+                  }`
+                  const body = (
+                    <>
+                      {action.icon && <span className="flex-shrink-0 w-5 h-5 flex items-center justify-center">{action.icon}</span>}
+                      <span className="truncate" title={action.label}>{action.label}</span>
+                    </>
+                  )
+                  if (action.href && !action.disabled)
+                    return (
+                      <Link key={action.key} href={action.href} onClick={onClose} className={cls}>
+                        {body}
+                      </Link>
+                    )
+                  return (
+                    <button
+                      key={action.key}
+                      type="button"
+                      disabled={action.disabled}
+                      onClick={() => {
+                        action.onSelect?.()
+                        onClose()
+                      }}
+                      className={cls}
+                    >
+                      {body}
+                    </button>
+                  )
+                })}
               </div>
             </div>
             <button

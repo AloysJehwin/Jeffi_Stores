@@ -258,7 +258,8 @@
       "document": "દસ્તાવેજ"
     },
     "confirmNamed": "{label}?",
-    "more": "વધુ ક્રિયાઓ"
+    "more": "વધુ ક્રિયાઓ",
+    "moreFor": "વધુ ક્રિયાઓ: {name}"
   },
   "table": {
     "all": "બધા",
