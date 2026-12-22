@@ -57,6 +57,7 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/setup': ['onboarding', 'getting started'],
   '/admin/home': ['home', 'start', 'today', 'assistant'],
   '/admin/dashboard': ['overview', 'analytics'],
+  '/admin/analytics': ['custom dashboards', 'reports', 'charts', 'kpi', 'metrics'],
   '/admin/drafts': ['draft requests', 'handover', 'approve', 'who is editing', 'locks'],
   '/admin/products': ['catalogue', 'catalog', 'items', 'sku'],
   '/admin/catalog-enrichment': ['ai', 'descriptions'],

@@ -54,6 +54,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/home', label: 'Home', scope: 'home:read' },
   { href: '/admin/setup', label: 'Setup guide', scope: 'setup_guide:read', bottom: true },
   { href: '/admin/dashboard', label: 'Dashboard', scope: 'dashboard:read', group: 'Overview' },
+  { href: '/admin/analytics', label: 'Analytics', scope: 'dashboard:read', group: 'Overview' },
   { href: '/admin/drafts', label: 'My drafts', scope: 'dashboard:read', group: 'Overview' },
   { href: '/admin/traffic', label: 'Traffic', scope: 'traffic:read', group: 'Overview' },
   { href: '/admin/orders', label: 'Orders', scope: 'orders:read', group: 'Orders & fulfilment' },
