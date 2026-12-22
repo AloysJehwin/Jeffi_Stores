@@ -135,7 +135,7 @@ export async function renderBrand(ctx: RenderCtx, props: Record<string, unknown>
         <ul className="mt-3 flex flex-wrap gap-2 text-sm">
           {links.map(l => (
             <li key={l.href}>
-              <a href={l.href} target="_blank" rel="noopener noreferrer" className="ui-badge inline-block rounded-full border border-border-default bg-surface-secondary px-3 py-1 text-foreground-secondary hover:border-accent-500 hover:text-accent-600">
+              <a href={l.href} target="_blank" rel="noopener noreferrer" className="ui-badge inline-flex min-h-11 sm:min-h-0 items-center rounded-full border border-border-default bg-surface-secondary px-3 py-1 text-foreground-secondary hover:border-accent-500 hover:text-accent-600">
                 {l.label}
               </a>
             </li>

@@ -233,7 +233,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                 <button
                   key={type}
                   onClick={() => setFilterType(type)}
-                  className={`ui-btn px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
+                  className={`ui-btn relative hit-44 px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
                     filterType === type
                       ? 'bg-accent-500 text-white'
                       : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -254,7 +254,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                 setLocalities([])
                 setShowForm(!showForm)
               }}
-              className="ui-btn px-5 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold text-sm"
+              className="ui-btn min-h-11 sm:min-h-0 px-5 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold text-sm"
             >
               {showForm ? tc('actions.cancel') : t('addNewButton')}
             </button>
@@ -278,7 +278,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
           )}
 
           {addresses.length === 0 ? (
-            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
+            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
               <svg
                 className="w-16 h-16 text-foreground-muted mx-auto mb-4"
                 fill="none"
@@ -307,7 +307,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                       {t('defaultTag')}
                     </span>
                   )}
-                  <div className="mb-4">
+                  <div className="mb-4 break-words">
                     <span className="ui-badge inline-block px-3 py-1 bg-surface-secondary text-foreground-secondary text-xs font-semibold rounded mb-3 capitalize">
                       {typeTag(address.address_type)}
                     </span>
@@ -325,14 +325,14 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                     <button
                       type="button"
                       onClick={() => handleEdit(address)}
-                      className="ui-btn px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors text-sm font-medium"
+                      className="ui-btn flex-1 sm:flex-none min-h-11 sm:min-h-0 px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors text-sm font-medium"
                     >
                       {tc('actions.edit')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(address.id)}
-                      className="ui-btn px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-sm font-medium"
+                      className="ui-btn flex-1 sm:flex-none min-h-11 sm:min-h-0 px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-sm font-medium"
                     >
                       {tc('actions.delete')}
                     </button>

@@ -157,7 +157,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
   if (isLoading || !user) return null
 
   const btn =
-    'ui-btn px-3 py-1.5 rounded-lg text-sm font-medium border border-border-secondary hover:bg-surface-secondary disabled:opacity-50'
+    'ui-btn inline-flex min-h-11 items-center justify-center px-3 py-1.5 rounded-lg text-sm font-medium border border-border-secondary hover:bg-surface-secondary disabled:opacity-50 lg:min-h-0'
 
   return (
     <div className="bg-surface min-h-screen">
@@ -171,7 +171,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
         ) : subs.length === 0 ? (
           <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-8 text-center">
             <p className="text-foreground-secondary mb-3">{t('subscriptions.empty')}</p>
-            <LocaleLink href={isBusiness ? bp('/business') : '/'} className="text-accent-600 font-medium">
+            <LocaleLink href={isBusiness ? bp('/business') : '/'} className="inline-flex min-h-11 items-center text-accent-600 font-medium">
               {t('subscriptions.browse')}
             </LocaleLink>
           </div>
@@ -193,10 +193,10 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                 className="ui-card bg-surface-elevated rounded-lg border border-border-default p-4 space-y-3"
               >
                 <div className="flex gap-3 items-start">
-                  {s.imageUrl && <img src={s.imageUrl} alt="" className="w-16 h-16 rounded object-cover" />}
+                  {s.imageUrl && <img src={s.imageUrl} alt="" className="w-16 h-16 shrink-0 rounded object-cover" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <LocaleLink href={p(`/products/${s.productSlug}`)} className="font-semibold text-foreground truncate">
+                      <LocaleLink href={p(`/products/${s.productSlug}`)} className="min-w-0 max-w-full font-semibold text-foreground truncate">
                         {s.productName}
                       </LocaleLink>
                       <span
@@ -226,7 +226,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                       </p>
                     )}
                     {s.address && (
-                      <p className="text-xs text-foreground-muted">
+                      <p className="break-words text-xs text-foreground-muted">
                         {s.address.name}, {s.address.line1}, {s.address.city}, {s.address.state} {s.address.pincode}
                       </p>
                     )}
@@ -284,13 +284,13 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                           type="button"
                           disabled={busy === s.id}
                           onClick={() => changeAddress(s.id, a.id)}
-                          className="ui-btn block w-full text-left text-sm px-3 py-2 rounded hover:bg-surface-secondary"
+                          className="ui-btn block min-h-11 w-full break-words text-left text-sm px-3 py-2 rounded hover:bg-surface-secondary"
                         >
                           {a.full_name} — {a.city} {a.postal_code}
                         </button>
                       ))
                     )}
-                    <button type="button" className="text-sm text-foreground-muted" onClick={() => setAddressFor(null)}>
+                    <button type="button" className="inline-flex min-h-11 items-center text-sm text-foreground-muted" onClick={() => setAddressFor(null)}>
                       {tCommon('actions.close')}
                     </button>
                   </div>
@@ -298,13 +298,13 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
 
                 {s.orders.length > 0 && (
                   <details className="text-sm">
-                    <summary className="cursor-pointer text-foreground-secondary">
+                    <summary className="cursor-pointer py-3 text-foreground-secondary lg:py-0">
                       {t('subscriptions.cycleOrders', { count: s.orders.length })}
                     </summary>
                     <ul className="mt-2 space-y-1">
                       {s.orders.map(o => (
-                        <li key={o.id} className="flex justify-between gap-2">
-                          <LocaleLink href={p(`/account/orders/${o.id}`)} className="text-accent-600">
+                        <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-3">
+                          <LocaleLink href={p(`/account/orders/${o.id}`)} className="inline-flex min-h-11 items-center text-accent-600 lg:min-h-0">
                             {t('subscriptions.cycleOrder', { cycle: o.cycle, orderNumber: o.orderNumber })}
                           </LocaleLink>
                           <span className="text-foreground-secondary">

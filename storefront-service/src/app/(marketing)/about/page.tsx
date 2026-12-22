@@ -89,14 +89,14 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
     <div className="bg-surface">
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
-          <h1 className="ui-heading text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
+          <h1 className="ui-heading text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2 [overflow-wrap:anywhere]">
             {t('title', { store: identity.name })}
           </h1>
           {tagline && <p className="text-foreground-secondary">{tagline}</p>}
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12 space-y-8">
+      <div className="container mx-auto px-4 py-6 sm:py-12 space-y-6 sm:space-y-8">
         {story && (
           <section className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 lg:p-8">
             <h2 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('whoWeAre')}</h2>
@@ -135,7 +135,7 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
                 <li key={b.id}>
                   <Link
                     href={`/brands/${b.slug}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-border-default bg-surface px-3 py-1.5 text-sm text-foreground hover:border-accent-500 transition-colors"
+                    className="inline-flex items-center gap-2 min-h-11 sm:min-h-0 rounded-full border border-border-default bg-surface px-3 py-1.5 text-sm text-foreground hover:border-accent-500 transition-colors"
                   >
                     {b.name}
                     <span className="text-foreground-muted">{count(Number(b.product_count))}</span>
@@ -175,19 +175,19 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
             <Link
               href="/support"
-              className="ui-btn inline-flex justify-center bg-accent-500 hover:bg-accent-600 text-white px-6 py-2.5 rounded-lg font-semibold transition-colors"
+              className="ui-btn inline-flex items-center justify-center min-h-11 sm:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-6 py-2.5 rounded-lg font-semibold transition-colors"
             >
               {t('contact')}
             </Link>
             <Link
               href="/legal"
-              className="ui-btn inline-flex justify-center border border-border-default bg-surface text-foreground hover:border-accent-500 px-6 py-2.5 rounded-lg font-semibold transition-colors"
+              className="ui-btn inline-flex items-center justify-center min-h-11 sm:min-h-0 border border-border-default bg-surface text-foreground hover:border-accent-500 px-6 py-2.5 rounded-lg font-semibold transition-colors"
             >
               {ts('legalTitle')}
             </Link>
             <Link
               href="/products"
-              className="ui-btn inline-flex justify-center border border-border-default bg-surface text-foreground hover:border-accent-500 px-6 py-2.5 rounded-lg font-semibold transition-colors"
+              className="ui-btn inline-flex items-center justify-center min-h-11 sm:min-h-0 border border-border-default bg-surface text-foreground hover:border-accent-500 px-6 py-2.5 rounded-lg font-semibold transition-colors"
             >
               {t('browse')}
             </Link>

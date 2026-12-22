@@ -116,7 +116,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: P
   const allOptions = [currentProduct, ...relatedProducts]
 
   return (
-    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-8 mb-8">
       <div className="flex items-center justify-between mb-5">
         <h2 className="ui-heading text-xl font-bold text-foreground">{t('compare.similarTitle')}</h2>
         <Link

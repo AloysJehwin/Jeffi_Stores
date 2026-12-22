@@ -16,7 +16,7 @@ export default function MultilingualFooter({ name, poweredBy }: { name: string; 
       </div>
       {poweredBy && (
         <p className="mx-auto mt-3 max-w-5xl text-xs text-foreground-muted opacity-70">
-          <a href={poweredBy.href} target="_blank" rel="nofollow noopener">
+          <a href={poweredBy.href} target="_blank" rel="nofollow noopener" className="inline-flex min-h-11 items-center">
             {poweredBy.text}
           </a>
         </p>

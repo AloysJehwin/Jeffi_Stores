@@ -16,7 +16,7 @@ import { poweredByHref } from '@/lib/branding/powered-by'
 import { brandContrastCss } from '@/lib/a11y/brand-css'
 import MultilingualFooter from './MultilingualFooter'
 import Paused from './Paused'
-import SiteSections, { siteSectionNodes } from './SiteSections'
+import SiteSections, { PHONE_FIELDS_CSS, siteSectionNodes } from './SiteSections'
 import Tracker from './Tracker'
 
 export const dynamic = 'force-dynamic'
@@ -56,7 +56,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
   const origin = await siteOrigin()
   const theme = normalizeTheme(site.theme)
   const data = showcaseSiteData(liveView(site))
-  const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}${brandContrastCss(theme, '.showcase-site.showcase-site')}.showcase-site{font-family:var(--font-body),var(--font-script,system-ui),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}`
+  const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}${brandContrastCss(theme, '.showcase-site.showcase-site')}.showcase-site{font-family:var(--font-body),var(--font-script,system-ui),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}${PHONE_FIELDS_CSS}`
   const doc = normalizeDoc(site.page)
   // Crawlers get every section in the HTML; visitors the first, and the rest as they scroll near them.
   async function loadSections(ids: string[]) {
@@ -91,7 +91,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
         <main id="main-content" tabIndex={-1}>{body}</main>
         <PhotoCredits credits={[...contentCredits(site.content), ...pageCredits(site.page)]} className="px-4 py-4 text-center text-xs text-foreground-muted" />
         <p className="px-4 pb-2 text-center text-xs">
-          <a href="/accessibility" className="inline-flex min-h-[24px] items-center text-foreground-secondary underline underline-offset-2">
+          <a href="/accessibility" className="inline-flex min-h-11 items-center text-foreground-secondary underline underline-offset-2">
             {tShowcase('accessibility.link')}
           </a>
         </p>
@@ -99,7 +99,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
           <MultilingualFooter name={site.business.name} poweredBy={poweredBy} />
         ) : (
           <p className="px-4 pb-4 text-center text-xs text-foreground-muted opacity-70" style={{ fontFamily: 'var(--font-body), system-ui, sans-serif' }}>
-            <a href={poweredBy.href} target="_blank" rel="nofollow noopener" className="hover:opacity-100">
+            <a href={poweredBy.href} target="_blank" rel="nofollow noopener" className="inline-flex min-h-11 items-center">
               {poweredBy.text}
             </a>
           </p>

@@ -27,12 +27,12 @@ export function CheckoutError({ c }: P) {
   if (!error) return null
   return (
     <div className="ui-card mb-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
-      <p>{error}</p>
+      <p className="break-words">{error}</p>
       {existingOrder && (
         <div className="flex flex-wrap gap-3 mt-3">
           <LocaleLink
             href={`/account/orders/${existingOrder.id}`}
-            className="ui-btn inline-flex items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
+            className="ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
           >
             {t('checkoutScreen.goToOrder', { number: existingOrder.orderNumber })}
           </LocaleLink>
@@ -40,7 +40,7 @@ export function CheckoutError({ c }: P) {
             type="button"
             onClick={handleCancelPreviousOrder}
             disabled={isCancellingPrevious}
-            className="ui-btn inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
+            className="ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
           >
             {isCancellingPrevious ? t('checkoutScreen.cancelling') : t('checkoutScreen.cancelPrevious')}
           </button>
@@ -87,7 +87,7 @@ export function OrderItemsList({ c }: P) {
             <h3 className="ui-heading font-semibold text-foreground">{buyNowItem.productName}</h3>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               {buyNowItem.brandName && (
-                <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
+                <span className="ui-badge text-[11px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                   {buyNowItem.brandName}
                 </span>
               )}
@@ -238,7 +238,7 @@ export function OrderItemsList({ c }: P) {
                 <h3 className="ui-heading font-semibold text-foreground">{item.products.name}</h3>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   {item.products.brand_name && (
-                    <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
+                    <span className="ui-badge text-[11px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                       {item.products.brand_name}
                     </span>
                   )}
@@ -305,11 +305,11 @@ export function DeliveryAddress({ c }: P) {
   const t = useTranslations('checkout')
   return (
     <>
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex justify-between items-center gap-3 mb-4">
         <h2 className="ui-heading text-xl font-bold text-foreground">{t('parts.deliveryAddress')}</h2>
         <LocaleLink
           href="/checkout/review"
-          className="text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
+          className="relative hit-44 shrink-0 text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
         >
           {t('parts.change')}
         </LocaleLink>
@@ -623,7 +623,7 @@ export function BackToReview() {
   return (
     <LocaleLink
       href="/checkout/review"
-      className="block w-full text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
+      className="flex w-full min-h-11 items-center justify-center text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
     >
       {t('checkoutScreen.backToReview')}
     </LocaleLink>

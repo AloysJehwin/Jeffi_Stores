@@ -107,6 +107,12 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
               value={query}
               onChange={handleInput}
               placeholder={t('searchProduct')}
+              aria-label={t('searchProduct')}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="search"
               className="ui-input flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-foreground-muted"
             />
             {loading && (
@@ -155,7 +161,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
                     </p>
                   </div>
                   {r.category_id === categoryId && (
-                    <span className="ui-badge text-[10px] text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-1.5 py-0.5 rounded font-medium flex-shrink-0">
+                    <span className="ui-badge text-[11px] text-accent-600 bg-accent-50 dark:bg-accent-900/20 px-1.5 py-0.5 rounded font-medium flex-shrink-0">
                       {t('sameCategory')}
                     </span>
                   )}

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { ShoppingCart, X } from 'lucide-react'
 import { formatMoney } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -229,7 +230,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
         </div>
         {cardMode ? <AccountMobileTabBar /> : <AccountMobileHeader />}
         <div className="container mx-auto px-4 py-4 sm:py-6">
-          <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
+          <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
             <svg
               className="w-16 h-16 text-foreground-muted mx-auto mb-4"
               fill="none"
@@ -266,7 +267,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
       {cardMode ? <AccountMobileTabBar /> : <AccountMobileHeader />}
       <div className="container mx-auto px-4 py-4 sm:py-6">
         {/* Stock filter */}
-        <div className="flex items-center gap-1.5 mb-4">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-1.5 mb-4">
           {(
             [
               ['all', t('wishlist.filterAll')],
@@ -276,8 +277,10 @@ function WishlistInner({ cards }: { cards?: Cards }) {
           ).map(([val, label]) => (
             <button
               key={val}
+              type="button"
               onClick={() => setFilterStock(val)}
-              className={`ui-btn px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+              aria-pressed={filterStock === val}
+              className={`ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-4 sm:px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                 filterStock === val
                   ? 'bg-accent-500 text-white'
                   : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -314,11 +317,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                         type="button"
                         onClick={() => handleRemove(item.product_id)}
                         aria-label={t('wishlist.removeNamed', { name: item.products.name })}
-                        className="ui-btn inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-foreground-secondary transition-colors hover:text-red-600 dark:hover:text-red-400"
+                        className="ui-btn inline-flex min-h-11 sm:min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-foreground-secondary transition-colors hover:text-red-600 dark:hover:text-red-400"
                       >
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
                         {tc('actions.remove')}
                       </button>
                     </div>
@@ -429,18 +430,12 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                 <div className="p-4 flex flex-col">
                   {/* Remove Button */}
                   <button
+                    type="button"
                     onClick={() => handleRemove(item.product_id)}
-                    className="self-end mb-1 p-1.5 rounded-full hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors"
-                    aria-label={t('product.wishlist.remove')}
+                    className="relative hit-44 self-end mb-1 p-1.5 rounded-full hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors"
+                    aria-label={t('wishlist.removeNamed', { name: item.products.name })}
                   >
-                    <svg
-                      className="w-4 h-4 text-red-500 dark:text-red-400"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <X className="w-4 h-4 text-red-500 dark:text-red-400" aria-hidden="true" />
                   </button>
 
                   <Link
@@ -478,7 +473,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                       </p>
                     )}
                     {((mrp && mrp > price) || mrpDiscount > 0 || badges.priceDrop) && <PriorPriceNote prior={priorOf(item.products)} className="mb-1" />}
-                    <p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
+                    <p className="text-[11px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
 
                     <div className="flex items-center justify-between mb-3">
                       <span className={`text-xs font-medium ${isInStock ? 'text-green-600' : 'text-red-600'}`}>
@@ -493,23 +488,16 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                           : handleAddToCart(item.product_id)
                       }
                       disabled={!isInStock || isAddingToCart}
-                      className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:bg-border-default disabled:text-foreground-muted disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
+                      className="ui-btn w-full min-h-11 sm:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:bg-border-default disabled:text-foreground-muted disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
                     >
                       {isAddingToCart ? (
                         <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                          <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full"></div>
                           {isDigital ? t('product.actions.processing') : t('product.actions.adding')}
                         </>
                       ) : (
                         <>
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                            />
-                          </svg>
+                          <ShoppingCart className="w-4 h-4" aria-hidden="true" />
                           {isDigital ? t('product.actions.buyNow') : t('product.actions.addToCart')}
                         </>
                       )}

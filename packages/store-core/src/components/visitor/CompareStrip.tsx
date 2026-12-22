@@ -23,7 +23,7 @@ export default function CompareStrip() {
         <span className="text-xs font-semibold text-accent-700 dark:text-accent-300 whitespace-nowrap hidden sm:block">
           {t('stripLabel')}
         </span>
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex items-center gap-1.5 overflow-x-auto py-1.5 -my-1.5 pr-1.5">
           {compareList.map(p => (
             <div key={p.id} className="relative flex-shrink-0 group">
               <div className="ui-media w-10 h-10 rounded-lg border border-accent-200 dark:border-accent-700 bg-surface overflow-hidden">
@@ -48,7 +48,7 @@ export default function CompareStrip() {
               </div>
               <button
                 onClick={() => removeFromCompare(p.id)}
-                className="ui-btn absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                className="ui-btn absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 transition-opacity shadow-sm before:absolute before:-inset-2.5 before:content-['']"
                 aria-label={t('remove', { name: p.name })}
               >
                 <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3} aria-hidden="true">
@@ -81,14 +81,14 @@ export default function CompareStrip() {
       <div className="flex items-center gap-2 flex-shrink-0">
         <button
           onClick={clearCompare}
-          className="text-xs text-accent-600 dark:text-accent-400 hover:text-foreground transition-colors px-2 py-1"
+          className="text-xs text-accent-600 dark:text-accent-400 hover:text-foreground transition-colors px-2 py-1 min-h-[44px] lg:min-h-0"
         >
           {tCommon('clear')}
         </button>
         <button
           onClick={handleCompare}
           disabled={compareList.length < 2}
-          className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+          className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold px-3 py-2 min-h-[44px] lg:min-h-0 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {compareList.length >= 2 ? t('compareCount', { count: compareList.length }) : t('compare')}
         </button>

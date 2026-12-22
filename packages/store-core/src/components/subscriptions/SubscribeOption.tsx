@@ -141,8 +141,8 @@ export default function SubscribeOption({
       role="tab"
       aria-selected={mode === m}
       onClick={() => onModeChange(m)}
-      className={`ui-btn flex-1 px-3 py-2 rounded-md text-sm font-semibold transition-colors ${
-        mode === m ? 'bg-primary-600 text-white' : 'text-foreground-secondary hover:bg-surface-hover'
+      className={`ui-btn relative hit-44 flex-1 px-3 py-2 rounded-md text-sm font-semibold transition-colors ${
+        mode === m ? 'bg-primary-600 text-white' : 'text-foreground-secondary hover:bg-surface-secondary'
       }`}
     >
       {label}
@@ -160,14 +160,14 @@ export default function SubscribeOption({
         <div className="space-y-3">
           <div>
             <p className="text-sm font-medium text-foreground-secondary mb-2">{t('subscribeOption.deliverRenew')}</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-x-2 gap-y-3">
               {allowed.map(iv => (
                 <button
                   key={iv}
                   type="button"
                   aria-pressed={interval === iv}
                   onClick={() => setCycle(iv)}
-                  className={`ui-btn px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                  className={`ui-btn relative hit-44 px-3 py-1.5 rounded-full text-sm border transition-colors ${
                     interval === iv
                       ? 'bg-primary-600 text-white border-primary-600'
                       : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'
@@ -192,7 +192,7 @@ export default function SubscribeOption({
                 aria-label={t('subscribeOption.qtyPerCycle')}
                 value={qty}
                 onChange={e => setQty(Number(e.target.value))}
-                className="ui-input border border-border-secondary rounded-md px-2 py-1 bg-surface-elevated text-foreground"
+                className="ui-input min-h-11 border border-border-secondary rounded-md px-2 py-1 bg-surface-elevated text-foreground lg:min-h-0"
               >
                 {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
                   <option key={n} value={n}>

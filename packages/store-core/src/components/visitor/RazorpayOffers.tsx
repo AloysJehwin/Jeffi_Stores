@@ -72,7 +72,7 @@ export default function RazorpayOffers() {
         ariaLabel={t('offers.ariaLabel')}
         itemLabel="offer"
         autoplay={AUTO_MS}
-        className="ui-card relative rounded-lg overflow-hidden h-10"
+        className="ui-card relative rounded-lg overflow-hidden h-11 sm:h-10"
         slideClassName="duration-500"
         dots={{ size: 'sm', label: i => t('offers.dot', { number: i + 1 }), className: 'absolute right-2 bottom-1.5 z-20' }}
       >

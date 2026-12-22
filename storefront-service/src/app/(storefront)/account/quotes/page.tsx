@@ -60,20 +60,20 @@ export default function MyQuotesPage() {
   if (isLoading || initialLoading) return <AccountQuotesSkeleton />
 
   return (
-    <div className="bg-surface min-h-screen py-6 lg:py-8">
-      <div className="container mx-auto px-4 pb-8">
-        <AccountMobileHeader />
+    <div className="bg-surface min-h-screen lg:py-8">
+      <AccountMobileHeader />
+      <div className="container mx-auto px-4 pt-4 lg:pt-0 pb-8">
         <div className="grid grid-cols-1 gap-6">
           <div>
             <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default">
-              <div className="px-6 py-4 border-b border-border-default">
+              <div className="px-4 sm:px-6 py-4 border-b border-border-default">
                 <p className="text-sm text-foreground-secondary">
                   {t('quotes.intro')}
                 </p>
               </div>
 
               {rfqs.length === 0 && !loading ? (
-                <div className="p-12 text-center">
+                <div className="p-6 sm:p-12 text-center">
                   <svg
                     className="w-16 h-16 mx-auto text-foreground-muted mb-4"
                     fill="none"
@@ -93,7 +93,7 @@ export default function MyQuotesPage() {
                   </p>
                   <LocaleLink
                     href="/products"
-                    className="mt-4 inline-block text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700"
+                    className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700"
                   >
                     {t('quotes.browse')}
                   </LocaleLink>
@@ -103,10 +103,10 @@ export default function MyQuotesPage() {
               ) : (
                 <div className="divide-y divide-border-default">
                   {rfqs.map(rfq => (
-                    <div key={rfq.id} className="p-5 flex items-start justify-between gap-4">
+                    <div key={rfq.id} className="p-4 sm:p-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-semibold text-foreground font-mono text-sm">{rfq.rfq_number}</span>
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <span className="font-semibold text-foreground font-mono text-sm [overflow-wrap:anywhere]">{rfq.rfq_number}</span>
                           <span
                             className={`ui-badge px-2 py-0.5 text-xs font-semibold rounded-full ${STATUS_STYLES[rfq.status] || STATUS_STYLES.pending}`}
                           >
@@ -133,7 +133,7 @@ export default function MyQuotesPage() {
                 </div>
               )}
 
-              <div className="px-6 py-3 border-t border-border-default">
+              <div className="px-4 sm:px-6 py-3 border-t border-border-default">
                 <InfiniteFooter shown={rfqs.length} control={list} noun={t('quotes.footerNoun')} />
               </div>
             </div>

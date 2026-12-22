@@ -190,12 +190,18 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="ui-raised relative w-full sm:max-w-lg bg-surface-elevated rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div className="ui-raised relative w-full sm:max-w-lg bg-surface-elevated rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
         <div className="sticky top-0 bg-surface-elevated border-b border-border-default px-5 py-4 flex items-center justify-between rounded-t-2xl sm:rounded-t-2xl z-10">
           <h2 className="ui-heading text-base font-bold text-foreground">
             {allAlreadyReviewed ? t('reviewModal.editTitle') : t('reviewModal.rateTitle')}
           </h2>
-          <button onClick={onClose} className="p-1 rounded-full hover:bg-surface-secondary text-foreground-muted">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('reviewModal.close')}
+            title={t('reviewModal.close')}
+            className="relative hit-44 p-1 rounded-full hover:bg-surface-secondary text-foreground-muted"
+          >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -227,17 +233,19 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                   <p className="text-sm font-medium text-foreground mb-2">
                     {t('reviewModal.rating')} <span className="text-red-600 dark:text-red-400">*</span>
                   </p>
-                  <div className="flex gap-1">
+                  <div className="flex -ml-1.5">
                     {[1, 2, 3, 4, 5].map(n => (
                       <button
                         key={n}
                         type="button"
+                        aria-label={t('reviewModal.rateStars', { count: n })}
+                        aria-pressed={s.rating === n}
                         onClick={() => update(i, { rating: n })}
                         onMouseEnter={() => update(i, { hoverRating: n })}
                         onMouseLeave={() => update(i, { hoverRating: 0 })}
-                        className="text-3xl leading-none transition-transform hover:scale-110"
+                        className="flex h-11 w-11 items-center justify-center text-3xl leading-none transition-transform hover:scale-110"
                       >
-                        <span className={(s.hoverRating || s.rating) >= n ? 'text-yellow-400' : 'text-gray-300'}>
+                        <span className={(s.hoverRating || s.rating) >= n ? 'text-yellow-400' : 'text-foreground-muted opacity-40'}>
                           ★
                         </span>
                       </button>
@@ -254,7 +262,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                         key={tag}
                         type="button"
                         onClick={() => toggleTag(i, tag)}
-                        className={`ui-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        className={`ui-btn min-h-11 sm:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                           s.selectedTags.includes(tag)
                             ? 'bg-accent-500 text-white border-accent-500'
                             : 'bg-surface-secondary text-foreground-secondary border-border-default hover:border-accent-400'
@@ -349,7 +357,9 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                               existingThumbUrls: s.existingThumbUrls.filter((_, idx) => idx !== j),
                             })
                           }
-                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
+                          aria-label={t('orderDetail.returnForm.removePhoto')}
+                          title={t('orderDetail.returnForm.removePhoto')}
+                          className="hit-44 absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
                         >
                           ×
                         </button>
@@ -364,7 +374,9 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                         <button
                           type="button"
                           onClick={() => update(i, { newImages: s.newImages.filter((_, idx) => idx !== j) })}
-                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
+                          aria-label={t('orderDetail.returnForm.removePhoto')}
+                          title={t('orderDetail.returnForm.removePhoto')}
+                          className="hit-44 absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
                         >
                           ×
                         </button>
@@ -374,6 +386,8 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                       <button
                         type="button"
                         onClick={() => fileRefs.current[i]?.click()}
+                        aria-label={t('reviewModal.addPhoto')}
+                        title={t('reviewModal.addPhoto')}
                         className="w-14 h-14 rounded-lg border-2 border-dashed border-border-default flex items-center justify-center text-foreground-muted hover:border-accent-400 transition-colors"
                       >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

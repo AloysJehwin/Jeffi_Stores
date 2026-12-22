@@ -156,7 +156,7 @@ export default function PhoneVerifyModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="pv-title" aria-describedby="pv-desc" className="ui-raised bg-surface-elevated rounded-lg shadow-xl p-6 w-full max-w-sm">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="pv-title" aria-describedby="pv-desc" className="ui-raised bg-surface-elevated rounded-lg shadow-xl p-6 w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain">
         <h3 id="pv-title" className="ui-heading text-lg font-semibold text-foreground mb-2">
           {title || (stage === 'otp' ? t('phone.titleVerify') : t('phone.titleAdd'))}
         </h3>
@@ -220,6 +220,8 @@ export default function PhoneVerifyModal({
                   // i18n-ignore: a date format
                   placeholder="dd/mm/yyyy"
                   className="w-full"
+                  aria-label={t('phone.dobLabel')}
+                  triggerClassName="ui-input h-control max-sm:h-12 px-4 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
                   <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
@@ -293,6 +295,7 @@ export default function PhoneVerifyModal({
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
+                enterKeyHint="done"
                 value={otp}
                 required
                 autoFocus
@@ -321,7 +324,7 @@ export default function PhoneVerifyModal({
               type="button"
               onClick={() => cooldown === 0 && sendOtp()}
               disabled={cooldown > 0 || loading}
-              className="w-full text-sm text-accent-600 hover:underline disabled:text-foreground-muted disabled:no-underline disabled:cursor-not-allowed"
+              className="w-full min-h-11 sm:min-h-0 text-sm text-accent-600 hover:underline disabled:text-foreground-muted disabled:no-underline disabled:cursor-not-allowed"
             >
               {cooldown > 0 ? t('phone.resendIn', { seconds: cooldown }) : t('phone.resend')}
             </button>
@@ -333,7 +336,7 @@ export default function PhoneVerifyModal({
                 setOtp('')
                 setError('')
               }}
-              className="w-full text-sm text-foreground-muted hover:text-foreground"
+              className="w-full min-h-11 sm:min-h-0 text-sm text-foreground-muted hover:text-foreground"
             >
               {t('phone.changeNumber')}
             </button>
@@ -344,7 +347,7 @@ export default function PhoneVerifyModal({
           type="button"
           onClick={handleCancel}
           disabled={loading}
-          className="w-full mt-4 text-sm text-foreground-muted hover:text-foreground"
+          className="w-full mt-4 min-h-11 sm:min-h-0 text-sm text-foreground-muted hover:text-foreground"
         >
           {t('phone.cancelSignOut')}
         </button>

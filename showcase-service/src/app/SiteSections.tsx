@@ -9,6 +9,11 @@ import type { SiteData } from '@/lib/site/data'
 // The most blocks one scroll-loader call draws; the browser asks for fewer.
 const MAX_LAZY_IDS = 12
 
+// 16px fields on phones so iOS Safari doesn't zoom into a lead form (text-base is under 16px there); the storefront's
+// [data-storefront] rule in globals.css does the same for store pages.
+export const PHONE_FIELDS_CSS =
+  "@media (max-width:639px){.showcase-site :is(input:not([type='checkbox'],[type='radio'],[type='range'],[type='file'],[type='color'],[type='button'],[type='submit'],[type='reset'],[type='image']),select,textarea){font-size:16px}}"
+
 async function drawable(doc: PageDoc, data: SiteData) {
   const now = Date.now()
   const blocks = topBlocks(doc).filter(b => b.type === 'code_section' && b.props.compiled && blockVisible(b, now))

@@ -10,7 +10,7 @@ import StaffNoteSaved from './StaffNoteSaved'
 import type { StaffNoteDraft } from '@storefront/app/(portal)/staff/notes/_lib/useStaffNoteDraft'
 
 const inputClass =
-  'w-full px-4 py-3 border border-border-secondary rounded-xl bg-surface text-foreground text-base placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent'
+  'w-full px-4 py-3 border border-border-secondary rounded-xl bg-surface text-foreground text-[16px] placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
 // Phone layout: one column, camera-first, sticky Save at the bottom.
 export default function StaffNotesFormMobile({
@@ -22,8 +22,9 @@ export default function StaffNotesFormMobile({
 }) {
   const t = useTranslations('portal.staffNotes')
   if (d.done) return <StaffNoteSaved d={d} />
+  // Room for the fixed Save bar's safe-area inset; PortalShell's pb-28 covers the bar itself.
   return (
-    <div>
+    <div className="pb-[env(safe-area-inset-bottom,0px)]">
       {d.scanning && <StaffQrScanner onResult={d.onScanResult} onClose={() => d.setScanning(false)} />}
       <h1 className="text-2xl font-bold">{t('title')}</h1>
       <p className="text-xs text-foreground-muted mt-1">{t('signedInAs', { name: staff.name || staff.email })}</p>
@@ -70,7 +71,7 @@ export default function StaffNotesFormMobile({
               key={tag}
               type="button"
               onClick={() => d.toggleTag(tag)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border ${d.tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
+              className={`min-h-11 px-3 py-1.5 rounded-full text-xs font-medium border ${d.tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
             >
               {d.tagLabel(tag)}
             </button>
@@ -81,11 +82,11 @@ export default function StaffNotesFormMobile({
             type="checkbox"
             checked={d.shared}
             onChange={e => d.setShared(e.target.checked)}
-            className="w-5 h-5 rounded"
+            className="w-5 h-5 shrink-0 rounded"
           />
           <span>
             {t('share')}{' '}
-            <span className="block text-[11px] text-foreground-muted">
+            <span className="block text-xs text-foreground-muted">
               {t('shareHint')}
             </span>
           </span>
@@ -94,7 +95,7 @@ export default function StaffNotesFormMobile({
 
       {d.error && <p className="mt-4 text-sm text-red-600">{d.error}</p>}
 
-      <div className="fixed bottom-0 inset-x-0 p-4 bg-surface/95 backdrop-blur border-t border-border-default">
+      <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] bg-surface border-t border-border-default">
         <button
           type="button"
           onClick={d.submit}

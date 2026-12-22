@@ -5,6 +5,7 @@ import { getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies
 import { shopperPolicies } from '@/lib/i18n/content/site-content'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import type { Metadata } from 'next'
+import { Download } from 'lucide-react'
 import SubscriptionsTerms from './SubscriptionsTerms'
 
 export const dynamic = 'force-dynamic'
@@ -136,15 +137,9 @@ export default async function LegalIndexPage({ searchParams }: { searchParams: P
                   download={policyPdfName(storeSlug, policy.slug)}
                   title={t('downloadPdf')}
                   aria-label={t('downloadNamed', { title: policy.title })}
-                  className="shrink-0 self-stretch flex items-center justify-center px-3 border-l border-border-default text-foreground-muted hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-colors rounded-r-xl"
+                  className="shrink-0 self-stretch flex items-center justify-center min-w-11 px-3 border-l border-border-default text-foreground-muted hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-colors rounded-r-xl"
                 >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
-                    />
-                  </svg>
+                  <Download className="w-4 h-4" aria-hidden="true" />
                 </a>
               </div>
             ))}
@@ -152,13 +147,13 @@ export default async function LegalIndexPage({ searchParams }: { searchParams: P
 
           <SubscriptionsTerms />
 
-          <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6 text-center">
+          <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-6 text-center">
             <p className="text-sm text-foreground-secondary mb-3">
               {t('cantFind')}
             </p>
             <Link
               href="/support"
-              className="ui-btn inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors"
+              className="ui-btn inline-flex items-center gap-2 min-h-11 sm:min-h-0 bg-primary-500 hover:bg-primary-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
               {t('contactSupport')}
             </Link>

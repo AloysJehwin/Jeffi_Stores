@@ -110,7 +110,7 @@ function OrderConfirmationPage() {
 
   if (error || !order) {
     return (
-      <div className="min-h-screen bg-surface flex items-center justify-center">
+      <div className="min-h-screen bg-surface flex items-center justify-center px-4">
         <div className="ui-card bg-surface-elevated p-4 sm:p-6 lg:p-8 rounded-lg shadow-md max-w-md w-full text-center">
           <div className="text-red-600 dark:text-red-400 text-5xl mb-4">!</div>
           <h1 className="ui-heading text-2xl font-bold text-foreground mb-2">{t('confirmation.notFound')}</h1>
@@ -127,7 +127,7 @@ function OrderConfirmationPage() {
   }
 
   return (
-    <div className="bg-surface min-h-screen py-12">
+    <div className="bg-surface min-h-screen py-6 sm:py-12">
       <div className="container mx-auto px-4">
         {/* Success Message */}
         <OrderCelebration orderId={order.id} orderNumber={order.orderNumber} />
@@ -154,10 +154,10 @@ function OrderConfirmationPage() {
                   return (
                     <div
                       key={item.id}
-                      className="flex justify-between items-center pb-4 border-b border-border-default last:border-b-0"
+                      className="flex justify-between items-start gap-3 pb-4 border-b border-border-default last:border-b-0"
                     >
-                      <div className="flex-1">
-                        <p className="font-medium text-foreground">{item.productName}</p>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-foreground break-words">{item.productName}</p>
                         <p className="text-sm text-foreground-secondary">
                           {t('confirmation.quantity', { quantity: qtyNum })}
                           {unitLabel ? (
@@ -190,7 +190,7 @@ function OrderConfirmationPage() {
                           )}
                         </p>
                       </div>
-                      <p className="font-semibold text-foreground">{formatMoney(item.unitPrice * item.quantity)}</p>
+                      <p className="font-semibold text-foreground shrink-0">{formatMoney(item.unitPrice * item.quantity)}</p>
                     </div>
                   )
                 })}
@@ -211,7 +211,7 @@ function OrderConfirmationPage() {
             {/* Shipping Address */}
             <div className="ui-card bg-surface-elevated rounded-lg shadow-md p-4 sm:p-6">
               <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('confirmation.shippingAddress')}</h2>
-              <div className="text-foreground-secondary">
+              <div className="text-foreground-secondary break-words">
                 <p>{order.shippingAddress.addressLine1}</p>
                 {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
                 <p>

@@ -187,7 +187,8 @@
       "add": "जोडा",
       "uploading": "फोटो अपलोड होत आहेत...",
       "submit": "विनंती सबमिट करा",
-      "cancel": "रद्द करा"
+      "cancel": "रद्द करा",
+      "removePhoto": "फोटो काढा"
     },
     "edd": {
       "delivered": "डिलिव्हर झाले",
@@ -282,7 +283,10 @@
     "submit": "रिव्ह्यू सबमिट करा",
     "ratingRequired": "कृपया स्टार रेटिंग निवडा",
     "commentRequired": "कृपया अभिप्राय लिहा",
-    "submitFailed": "{product} चा रिव्ह्यू सबमिट करता आला नाही"
+    "submitFailed": "{product} चा रिव्ह्यू सबमिट करता आला नाही",
+    "close": "बंद करा",
+    "addPhoto": "फोटो जोडा",
+    "rateStars": "5 पैकी {count} तारे"
   },
   "errors": {
     "orders": {

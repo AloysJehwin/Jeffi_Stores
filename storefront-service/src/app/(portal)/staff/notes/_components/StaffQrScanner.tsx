@@ -44,14 +44,14 @@ export default function StaffQrScanner({ onResult, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-[100] bg-black flex flex-col">
-      <div className="flex items-center justify-between px-4 py-3 text-white">
+      <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
         <p className="text-sm font-medium">{t('title')}</p>
-        <button type="button" onClick={onClose} className="text-sm px-3 py-1.5 rounded-lg bg-white/15">
+        <button type="button" onClick={onClose} className="min-h-11 shrink-0 text-sm px-4 py-1.5 rounded-lg bg-white/15">
           {tc('actions.close')}
         </button>
       </div>
-      <video ref={videoRef} className="flex-1 w-full object-cover" muted playsInline />
-      {failed && <p className="text-center text-sm text-red-300 py-3">{t('cameraError')}</p>}
+      <video ref={videoRef} className="min-h-0 flex-1 w-full object-cover" muted playsInline />
+      {failed && <p className="text-center text-sm text-red-300 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{t('cameraError')}</p>}
     </div>
   )
 }

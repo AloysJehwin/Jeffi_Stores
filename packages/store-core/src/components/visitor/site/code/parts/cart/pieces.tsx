@@ -204,6 +204,8 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
       <div className="flex items-center gap-2">
         <input
           type="number"
+          inputMode="decimal"
+          enterKeyHint="done"
           aria-label={t('parts.quantityLabel', { name: item.products.name })}
           min={qtyMin}
           max={qtyMax}
@@ -225,7 +227,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
           }}
           disabled={isUpdating}
-          className="ui-input w-24 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
+          className="ui-input w-24 min-h-11 sm:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
         />
         <span className="text-sm text-foreground-muted">
           <UnitLabel label={unitLabel || item.buy_unit || ''} />
@@ -243,7 +245,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) - qtyStep)}
         disabled={isUpdating || Number(item.quantity) <= qtyMin}
         aria-label={t('parts.decrease', { name: item.products.name })}
-        className="min-h-[24px] min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-[24px] sm:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
@@ -260,6 +262,8 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
       ) : (
         <input
           type="number"
+          inputMode="numeric"
+          enterKeyHint="done"
           aria-label={t('parts.quantityLabel', { name: item.products.name })}
           min={qtyMin}
           max={qtyMax}
@@ -286,7 +290,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) + qtyStep)}
         disabled={isUpdating || (qtyMax !== undefined && Number(item.quantity) >= qtyMax)}
         aria-label={t('parts.increase', { name: item.products.name })}
-        className="min-h-[24px] min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-[24px] sm:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -372,7 +376,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
               <button
                 onClick={() => c.handleSaveForLater(item.id)}
                 aria-label={t('parts.saveForLaterLabel', { name: item.products.name })}
-                className="text-foreground-secondary hover:text-accent-600 text-sm font-medium transition-colors"
+                className="relative hit-44 text-foreground-secondary hover:text-accent-600 text-sm font-medium transition-colors"
               >
                 {t('parts.saveForLater')}
               </button>
@@ -380,7 +384,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
               <button
                 onClick={() => c.handleRemove(item.id)}
                 aria-label={t('parts.removeLabel', { name: item.products.name })}
-                className="text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
+                className="relative hit-44 text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
               >
                 {tCommon('actions.remove')}
               </button>
@@ -435,14 +439,14 @@ export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
           <button
             onClick={() => c.handleSaveForLater(item.id)}
             aria-label={t('parts.saveForLaterLabel', { name: item.products.name })}
-            className="text-foreground-secondary hover:text-accent-600 text-sm font-medium transition-colors"
+            className="relative hit-44 text-foreground-secondary hover:text-accent-600 text-sm font-medium transition-colors"
           >
             {t('parts.save')}
           </button>
           <button
             onClick={() => c.handleRemove(item.id)}
             aria-label={t('parts.removeLabel', { name: item.products.name })}
-            className="text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
+            className="relative hit-44 text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
           >
             {tCommon('actions.remove')}
           </button>
@@ -512,7 +516,7 @@ export function SavedForLater({ c }: { c: CartParts }) {
                 </LocaleLink>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   {item.products.brand_name && (
-                    <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
+                    <span className="ui-badge text-[11px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                       {item.products.brand_name}
                     </span>
                   )}
@@ -529,11 +533,11 @@ export function SavedForLater({ c }: { c: CartParts }) {
                     ''
                   )}
                 </p>
-                <div className="flex items-center gap-3 mt-2">
+                <div className="flex items-center gap-5 mt-2">
                   <button
                     onClick={() => c.handleMoveToCart(item.id)}
                     disabled={isUpdating}
-                    className="text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 transition-colors disabled:opacity-50"
+                    className="relative hit-44 text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 transition-colors disabled:opacity-50"
                   >
                     {t('parts.moveToCart')}
                   </button>
@@ -541,7 +545,7 @@ export function SavedForLater({ c }: { c: CartParts }) {
                     onClick={() => c.handleRemove(item.id)}
                     disabled={isUpdating}
                     aria-label={t('parts.removeLabel', { name: item.products.name })}
-                    className="text-sm font-medium text-red-600 hover:text-red-700 transition-colors disabled:opacity-50"
+                    className="relative hit-44 text-sm font-medium text-red-600 hover:text-red-700 transition-colors disabled:opacity-50"
                   >
                     {tCommon('actions.remove')}
                   </button>
@@ -562,11 +566,11 @@ export function CouponInput({ c }: { c: CartParts }) {
   const tCommon = useTranslations('common')
   return appliedCoupon ? (
     <div className="ui-card flex items-center justify-between bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
-      <div>
+      <div className="min-w-0 break-words">
         <p className="text-sm font-semibold text-green-700 dark:text-green-400">{t('parts.couponApplied', { code: appliedCoupon.code })}</p>
         {appliedCoupon.description && <p className="text-xs text-green-600 dark:text-green-500">{appliedCoupon.description}</p>}
       </div>
-      <button type="button" onClick={c.handleRemoveCoupon} className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 font-medium ml-3">
+      <button type="button" onClick={c.handleRemoveCoupon} className="relative hit-44 shrink-0 text-xs text-red-600 dark:text-red-400 hover:text-red-700 font-medium ml-3">
         {tCommon('actions.remove')}
       </button>
     </div>
@@ -584,12 +588,15 @@ export function CouponInput({ c }: { c: CartParts }) {
           placeholder={t('parts.couponCode')}
           aria-label={t('parts.couponCode')}
           autoComplete="off"
-          className="ui-input min-w-0 flex-1 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+          autoCapitalize="characters"
+          spellCheck={false}
+          enterKeyHint="go"
+          className="ui-input min-w-0 flex-1 min-h-11 sm:min-h-0 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
         />
         <button
           onClick={() => c.handleApplyCoupon()}
           disabled={couponLoading || !couponCode.trim()}
-          className="ui-btn shrink-0 px-4 py-2 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="ui-btn shrink-0 min-h-11 sm:min-h-0 px-4 py-2 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {couponLoading ? '...' : t('parts.apply')}
         </button>

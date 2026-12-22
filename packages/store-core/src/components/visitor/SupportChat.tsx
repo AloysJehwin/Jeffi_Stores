@@ -144,7 +144,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
       {sessionId && !closed && <LanguagePicker tone="onPrimary" value={s?.customerLang ?? browserLang() ?? 'en'} onChange={chat.setLanguage} />}
       {sessionId && !closed && (
         // theme-exempt: white hover tint over the primary header
-        <button type="button" onClick={() => setConfirmEnd(true)} title={t('endChat')} aria-label={t('endChat')} className="ui-btn h-8 w-8 rounded-lg flex items-center justify-center text-white/85 hover:bg-white/15">
+        <button type="button" onClick={() => setConfirmEnd(true)} title={t('endChat')} aria-label={t('endChat')} className="ui-btn relative hit-44 h-8 w-8 rounded-lg flex items-center justify-center text-white/85 hover:bg-white/15">
           <LogOut className="w-4 h-4" />
         </button>
       )}
@@ -169,7 +169,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
             type="button"
             disabled={starting}
             onClick={() => say(t(`starters.${c}.text`))}
-            className="ui-btn px-3 py-1.5 text-xs font-medium rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 hover:bg-primary-100 dark:hover:bg-primary-900/40 disabled:opacity-60"
+            className="ui-btn px-3 py-1.5 min-h-11 sm:min-h-0 text-xs font-medium rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 hover:bg-primary-100 dark:hover:bg-primary-900/40 disabled:opacity-60"
           >
             {t(`starters.${c}.label`)}
           </button>
@@ -232,10 +232,10 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
             <p className="font-semibold text-foreground text-sm mb-1">{t('endTitle')}</p>
             <p className="text-foreground-muted text-sm mb-4">{t('endBody')}</p>
             <div className="flex gap-3">
-              <button type="button" onClick={endChat} className="ui-btn flex-1 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-semibold">
+              <button type="button" onClick={endChat} className="ui-btn flex-1 py-2 min-h-11 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-semibold">
                 {t('endChat')}
               </button>
-              <button type="button" onClick={() => setConfirmEnd(false)} className="ui-btn flex-1 py-2 border border-border-default text-foreground-secondary rounded-xl text-sm font-semibold hover:bg-surface-secondary">
+              <button type="button" onClick={() => setConfirmEnd(false)} className="ui-btn flex-1 py-2 min-h-11 border border-border-default text-foreground-secondary rounded-xl text-sm font-semibold hover:bg-surface-secondary">
                 {t('keepChatting')}
               </button>
             </div>

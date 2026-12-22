@@ -40,7 +40,7 @@ const clock = (ms: number) => {
 }
 
 const btnPrimary = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'ui-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
+const btnGhost = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
 const frame = 'ui-card mx-auto w-full max-w-md rounded-xl border border-border-default bg-surface-elevated'
 
 /** Deep links that open a UPI app with the payment filled in, from the status `upiUri`. */
@@ -330,7 +330,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
                   type="button"
                   onClick={() => copyVpa(vpa)}
                   aria-label={copied ? t('upi.copied') : t('upi.copyUpiId')}
-                  className="ui-btn inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+                  className="ui-btn relative hit-44 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
@@ -354,7 +354,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
                 ))}
               </div>
               {view.qrDataUrl && !showQr && (
-                <button type="button" onClick={() => setShowQr(true)} className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-accent-600 hover:underline dark:text-accent-400">
+                <button type="button" onClick={() => setShowQr(true)} className="relative hit-44 mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-accent-600 hover:underline dark:text-accent-400">
                   <QrCode className="h-3.5 w-3.5" aria-hidden /> {t('upi.showQr')}
                 </button>
               )}
@@ -469,12 +469,12 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
             onChange={e => setUtr(e.target.value.replace(/\s+/g, ''))}
             onBlur={() => setUtrTouched(true)}
             autoComplete="off"
-            inputMode="text"
+            inputMode="text" autoCapitalize="characters" spellCheck={false} enterKeyHint="go"
             maxLength={22}
             placeholder={t('upi.utrPlaceholder')}
             aria-invalid={utrTouched && !utrOk ? true : undefined}
             aria-describedby={`${uid}-utr-hint`}
-            className="ui-input h-10 w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="ui-input h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
           />
           <p id={`${uid}-utr-hint`} className={`text-xs ${utrTouched && !utrOk ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
             {utrTouched && !utrOk ? t('upi.utrInvalid') : t('upi.utrHint')}
@@ -523,7 +523,7 @@ export function UpiCheckoutLoading() {
         <div className={`${bar} mx-auto h-3 w-56`} />
         <div className="space-y-2">
           <div className={`${bar} h-11 w-full rounded-lg`} />
-          <div className={`${bar} h-10 w-full rounded-lg`} />
+          <div className={`${bar} h-11 w-full rounded-lg`} />
         </div>
       </div>
     </div>

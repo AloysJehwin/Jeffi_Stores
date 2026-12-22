@@ -34,7 +34,7 @@ export default function ProductPitchLine({ productName, brand, category }: Props
         />
       </svg>
       <p className="text-sm text-foreground-secondary leading-relaxed flex-1">{text}</p>
-      <span className="text-[9px] text-foreground-muted flex-shrink-0 mt-0.5">AI</span>
+      <span className="text-[10px] font-medium text-foreground-muted flex-shrink-0 mt-0.5">AI</span>
     </div>
   )
 }

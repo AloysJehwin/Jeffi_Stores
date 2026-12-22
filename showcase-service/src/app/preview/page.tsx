@@ -12,7 +12,7 @@ import { SHOWCASE_OWNER_HOME } from '@/lib/showcase/host'
 import { requestHost, siteOrigin } from '@showcase/lib/site'
 import { previewMetadata } from '@showcase/lib/seo'
 import { loadPreview, previewState, servedLive } from '@showcase/lib/preview'
-import SiteSections from '../SiteSections'
+import SiteSections, { PHONE_FIELDS_CSS } from '../SiteSections'
 import PreviewClient from './PreviewClient'
 
 export const dynamic = 'force-dynamic'
@@ -70,7 +70,7 @@ export default async function PreviewPage({ searchParams }: Props) {
 
   const theme = normalizeTheme(site.theme)
   const data = showcaseSiteData({ business: site.business, content: site.content, leadEndpoint: null })
-  const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}.showcase-site{font-family:var(--font-body),var(--font-script,system-ui),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}`
+  const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}.showcase-site{font-family:var(--font-body),var(--font-script,system-ui),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}${PHONE_FIELDS_CSS}`
   const doc = normalizeDoc(site.page)
   const body = await runWithSiteData(data, async () => <SiteSections doc={doc} data={data} />)
 

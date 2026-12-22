@@ -41,7 +41,7 @@ export default function VisitorSkeleton({ variant = 'page' }: VisitorSkeletonPro
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 animate-fade-in">
       <div className="h-9 w-64 bg-surface-secondary rounded animate-pulse mb-3" />
-      <div className="h-4 w-96 bg-surface-secondary rounded animate-pulse mb-8 opacity-60" />
+      <div className="h-4 w-96 max-w-full bg-surface-secondary rounded animate-pulse mb-8 opacity-60" />
       <div className="space-y-3 animate-pulse">
         {Array.from({ length: 8 }).map((_, i) => (
           <div

@@ -187,7 +187,8 @@
       "add": "ઉમેરો",
       "uploading": "ફોટા અપલોડ થઈ રહ્યા છે...",
       "submit": "વિનંતી સબમિટ કરો",
-      "cancel": "રદ કરો"
+      "cancel": "રદ કરો",
+      "removePhoto": "ફોટો દૂર કરો"
     },
     "edd": {
       "delivered": "ડિલિવર થયું",
@@ -282,7 +283,10 @@
     "submit": "રિવ્યૂ સબમિટ કરો",
     "ratingRequired": "કૃપા કરીને સ્ટાર રેટિંગ પસંદ કરો",
     "commentRequired": "કૃપા કરીને ટિપ્પણી લખો",
-    "submitFailed": "{product} નો રિવ્યૂ સબમિટ કરી શકાયો નહીં"
+    "submitFailed": "{product} નો રિવ્યૂ સબમિટ કરી શકાયો નહીં",
+    "close": "બંધ કરો",
+    "addPhoto": "ફોટો ઉમેરો",
+    "rateStars": "5 માંથી {count} સ્ટાર"
   },
   "errors": {
     "orders": {
