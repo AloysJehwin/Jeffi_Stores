@@ -19,7 +19,22 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.invoices.title')}</h2>
       <p className="text-sm text-foreground-secondary">{rows.length === 0 ? t('billing.invoices.empty') : t('billing.invoices.note')}</p>
       {rows.length > 0 && (
-        <div className="-mx-6 -mb-6 mt-4 overflow-x-auto">
+        <>
+        <ul className="-mx-6 -mb-6 mt-4 divide-y divide-border-default border-t border-border-default sm:hidden">
+          {rows.map((r, i) => (
+            <Rise as="li" key={r.id} i={i} className="flex items-start justify-between gap-3 px-6 py-3">
+              <div className="min-w-0">
+                <p className="font-mono text-xs text-foreground [overflow-wrap:anywhere]">{r.number}</p>
+                <p className="mt-0.5 text-xs text-foreground-muted">{day(r.issued_at)} · {KIND[r.kind] ? t(KIND[r.kind]) : r.kind}</p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end">
+                <span className="text-sm font-semibold tabular-nums text-foreground">{fmt(Number(r.total_inr))}</span>
+                {r.view_url && <a href={r.view_url} target="_blank" rel="noreferrer" className="ecom-focus inline-flex min-h-11 items-center rounded ecom-accent-text text-sm font-semibold underline">{t('billing.invoices.view')}</a>}
+              </div>
+            </Rise>
+          ))}
+        </ul>
+        <div className="-mx-6 -mb-6 mt-4 overflow-x-auto max-sm:hidden">
           <table className="w-full min-w-[520px] text-sm">
             <thead className="org-sand text-foreground-secondary">
               <tr>
@@ -45,6 +60,7 @@ export default function Invoices({ rows }: { rows: InvoiceRow[] }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </section>
   )

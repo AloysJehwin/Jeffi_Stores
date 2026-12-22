@@ -12,7 +12,7 @@ import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '..
 import Rise from '../wallet/Rise'
 import Meter from '../billing/Meter'
 import FilterChips from '../ledger/FilterChips'
-import MoneyTable, { ROW } from '../ledger/MoneyTable'
+import MoneyTable, { CardFigure, ROW } from '../ledger/MoneyTable'
 import { TXN_SHOW, loadTransactions } from './load'
 
 export const dynamic = 'force-dynamic'
@@ -84,6 +84,36 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               ) : (
                 <MoneyTable
                   minWidth="min-w-[900px]"
+                  cards={rows.map((tx, i) => (
+                    <Rise as="li" key={`${show}:${page}:${tx.id}`} i={i} className="px-4 py-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{tx.order_ref ?? <span className="font-mono text-xs text-foreground-secondary">{tx.id.slice(0, 8)}</span>}</p>
+                          <p className="text-xs text-foreground-muted">{fmtDate(tx.occurred_at, locale)} · {tx.is_cod ? 'COD' : tx.gateway ? GATEWAY[tx.gateway] ?? tx.gateway : '-'}</p>
+                        </div>
+                        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[tx.status]?.color ?? 'org-sand text-foreground-secondary'}`}>
+                          {STATUS[tx.status] ? t(STATUS[tx.status].key) : tx.status}
+                        </span>
+                      </div>
+                      <dl className="mt-2 space-y-1 text-sm">
+                        <CardFigure label={t('transactions.col.share')} className="font-semibold org-sage-text">{fmt(Number(tx.tenant_share))}</CardFigure>
+                        <CardFigure label={t('transactions.col.gross')} className="text-foreground">{fmt(Number(tx.gross_amount))}</CardFigure>
+                        <CardFigure label={t('transactions.col.commission')} className="org-burgundy-text">{fmt(Number(tx.platform_commission))}</CardFigure>
+                        <CardFigure label={t('transactions.col.gatewayFee')} className="org-burgundy-text">{fmt(Number(tx.gateway_fee))}</CardFigure>
+                        {tx.payout_at && (
+                          <CardFigure label={t('transactions.col.paidOut')} className="text-foreground-secondary">{fmtDate(tx.payout_at, locale)}</CardFigure>
+                        )}
+                      </dl>
+                      {tx.payout_utr && <p className="mt-1 font-mono text-[10px] text-foreground-muted break-all">UTR {tx.payout_utr}</p>}
+                    </Rise>
+                  ))}
+                  cardsTotal={
+                    <>
+                      <span className="font-semibold text-foreground-secondary">{t('transactions.totals')}</span>
+                      <span className="font-bold tabular-nums org-sage-text">{fmt(filtered.tenantShare)}</span>
+                      <span className="w-full text-xs text-foreground-muted tabular-nums">{t('transactions.col.gross')} {fmt(filtered.gross)} · {t('transactions.col.commission')} {fmt(filtered.commission)} · {t('transactions.col.gatewayFee')} {fmt(filtered.fees)}</span>
+                    </>
+                  }
                   // i18n-keys: controller.ecom.transactions.col.*
                   columns={['orderRef', 'date', 'gross', 'share', 'commission', 'gatewayFee', 'method', 'status', 'paidOut'].map(h => ({ label: t(`transactions.col.${h}`), right: ['gross', 'share', 'commission', 'gatewayFee'].includes(h) }))}
                   footer={

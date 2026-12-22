@@ -10,6 +10,7 @@ import { Card, StatTile } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import { fmt, fmtDate } from '../_components/finance'
 import ReferClient from '../refer/ReferClient'
+import { CardFigure } from '../ledger/MoneyTable'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata() {
@@ -51,7 +52,20 @@ export default async function PartnerPage() {
           {board.merchants.length === 0 ? (
             <EmptyState bare icon={Handshake} title={t('partnerConsole.emptyMerchantsTitle')}>{t('partnerConsole.emptyMerchantsBody')}</EmptyState>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ul className="divide-y divide-border-default sm:hidden">
+              {board.merchants.map((m, i) => (
+                <li key={i} className="py-3 first:pt-0 last:pb-0">
+                  <p className="break-all text-sm font-medium">{m.label}</p>
+                  <dl className="mt-1.5 space-y-1 text-sm">
+                    <CardFigure label={t('partnerConsole.col.signedUp')} className="text-foreground-secondary">{fmtDate(m.signedUpAt, locale)}</CardFigure>
+                    <CardFigure label={t('partnerConsole.col.firstPaid')} className="text-foreground-secondary">{m.firstPaidAt ? fmtDate(m.firstPaidAt, locale) : t('partnerConsole.notPaidYet')}</CardFigure>
+                    <CardFigure label={t('partnerConsole.col.monthsLeft')} className="font-semibold">{m.monthsLeft == null ? '-' : m.monthsLeft === 0 ? t('partnerConsole.ended') : m.monthsLeft}</CardFigure>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default text-left text-xs uppercase tracking-widest text-foreground-muted">
@@ -73,13 +87,26 @@ export default async function PartnerPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </Card>
         <Card title={t('partnerConsole.payoutsTitle')}>
           {board.payouts.length === 0 ? (
             <EmptyState bare icon={Wallet} title={t('partnerConsole.emptyPayoutsTitle')}>{t('partnerConsole.emptyPayoutsBody')}</EmptyState>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ul className="divide-y divide-border-default sm:hidden">
+              {board.payouts.map(p => (
+                <li key={p.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="text-sm text-foreground-secondary">{fmtDate(p.paidAt, locale)}</p>
+                    <p className="mt-0.5 break-all text-xs text-foreground-muted">{p.reference}</p>
+                  </div>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">{rupees(p.amountPaise)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default text-left text-xs uppercase tracking-widest text-foreground-muted">
@@ -99,6 +126,7 @@ export default async function PartnerPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </Card>
       </div>
