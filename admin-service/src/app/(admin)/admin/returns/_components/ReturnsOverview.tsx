@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { PageInsights } from '@/components/admin/insights'
 import { useReturnsInsights } from './returns-insights'
-import { Kpi, KpiGrid, Section, Banner, Table, Badge, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Kpi, Section, Banner, Table, Badge, count, money, pct, when } from '@/components/admin/channels/ui'
 import {
   AttentionList,
   PeriodBar,
@@ -20,6 +20,7 @@ import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { REQUEST_SEARCH, RETURN_FIELDS } from '@/lib/filters/fields/returns'
 import { BreakdownBars, fmtDays, withAp } from '../../orders/_components/overview-shared'
 import ReturnsOverviewSkeleton from './ReturnsOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export interface ReturnsKpis {
   requests: number
@@ -135,7 +136,7 @@ function Body({ d }: { d: ReturnsData }) {
 
   return (
     <>
-      <KpiGrid>
+      <WidgetArea area="returns.overview.kpis">
         <Kpi label={t('returns.overview.requests')} value={count(c.requests)} delta={delta(c.requests, p.requests)} invert highlight />
         <Kpi
           label={t('returns.overview.rate')}
@@ -160,7 +161,7 @@ function Body({ d }: { d: ReturnsData }) {
         />
         <Kpi label={t('returns.overview.timeToClose')} value={fmtDays(c.closeDays, t)} delta={delta(c.closeDays, p.closeDays)} invert />
         <Kpi label={t('returns.overview.openNow')} value={count(s.open)} sub={t('returns.overview.rejectedSub', { count: c.rejected, shown: count(c.rejected) })} />
-      </KpiGrid>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} title={t('returns.overview.needsAttention')} empty={t('returns.overview.nothingNeedsAttention')} />
@@ -178,6 +179,7 @@ function Body({ d }: { d: ReturnsData }) {
         </Section>
       </div>
 
+      <WidgetArea area="returns.overview.trend" kind="blocks" cols={1}>
       <Section title={t('returns.overview.overTime')}>
         <TrendChart
           points={d.series}
@@ -187,8 +189,9 @@ function Body({ d }: { d: ReturnsData }) {
           ariaLabel={t('returns.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="returns.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title={t('returns.overview.byReason')}>
           <BreakdownBars rows={d.byReason.map(r => ({ label: reasonText(r.reason, r.label), value: r.count, sub: money(r.value) }))} />
         </Section>
@@ -207,7 +210,7 @@ function Body({ d }: { d: ReturnsData }) {
             <p className="text-sm text-foreground-muted py-4 text-center">{t('returns.overview.nothingInspected')}</p>
           )}
         </Section>
-      </div>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title={t('returns.overview.mostReturned')}>

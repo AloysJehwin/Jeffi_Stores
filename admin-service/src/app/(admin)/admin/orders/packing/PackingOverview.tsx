@@ -1,13 +1,14 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Card, Kpi, KpiGrid } from '@/components/admin/kit'
+import { Card, Kpi } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import type { HoldRow } from '@/lib/packing/holds'
 import type { QueueRow } from '@/lib/packing/queue'
 import PackingOverviewSkeleton from './PackingOverviewSkeleton'
 import { ageLabel } from './packing-api'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Overview {
   counts: { toPack: number; onHold: number; packed: number; awaitingPickup: number; handedOver: number; cod: number }
@@ -30,11 +31,11 @@ export default function PackingOverview({ warehouseId, onOpen }: { warehouseId: 
       {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
       {data && (
         <>
-          <KpiGrid>
+          <WidgetArea area="orders.packing.overview.kpis">
             {KPIS.map(k => (
               <Kpi key={k} label={t(`overview.kpi.${k}`)} value={String(data.counts[k])} sub={t(`overview.sub.${k}`)} highlight={k === 'onHold' && data.counts.onHold > 0} />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <div className="grid gap-4 lg:grid-cols-2">
             <Card title={t('overview.waiting')} action={<button type="button" onClick={() => onOpen('bench')} className="text-xs font-medium text-accent-600 hover:underline">{t('overview.open')}</button>}>
               {data.queue.length === 0 ? (

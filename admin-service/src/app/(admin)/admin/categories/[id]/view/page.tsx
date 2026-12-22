@@ -10,7 +10,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { localizeForStaff, STAFF_PRODUCT_ROW } from '@/lib/i18n/content/staff'
 import { STAFF_CATEGORY_NAME, STAFF_CATEGORY_ROW } from '@/lib/i18n/content/staff-lists'
 import CopySku from '@/components/ui/CopySku'
-import { ACTIVE_STATUS, Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge } from '@/components/admin/kit'
+import { ACTIVE_STATUS, Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, StatusBadge } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { draftsForView } from '@/lib/admin/draft-branches'
@@ -18,6 +18,7 @@ import { categoryDrafts } from '@/lib/catalog/category-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startCategoryDraft } from './actions'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 
@@ -157,11 +158,11 @@ export default async function CategoryViewPage({
         </RequireWrite>
       )}
       kpis={
-        <KpiGrid>
+        <WidgetArea area="categories.detail.kpis">
           <Kpi label={t('categories.view.totalProducts')} value={f.number(totalProducts)} />
           <Kpi label={t('categories.labels.subcategories')} value={f.number(subcategories.length)} />
           <Kpi label={t('categories.view.displayOrder')} value={String(category.display_order)} />
-        </KpiGrid>
+        </WidgetArea>
       }
       main={
         <>

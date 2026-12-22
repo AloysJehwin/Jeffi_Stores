@@ -26,7 +26,7 @@ import CopySku from '@/components/ui/CopySku'
 import ProductsTableClient from './ProductsTableClient'
 import { BarcodesButton } from './_components/BarcodesToggle'
 import DraftRowActions from '@/components/admin/DraftRowActions'
-import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost } from '@/components/admin/kit'
+import { DraftLockBadge, Kpi, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost } from '@/components/admin/kit'
 import { draftLockChips } from '@/lib/admin/draft-locks'
 import ProductBreakdownChart from '@/components/admin/ProductBreakdownChart'
 import { adminCookieName } from '@/lib/auth/admin-cookie'
@@ -40,6 +40,7 @@ import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { requireListAccess } from '@/lib/admin/list-access'
 import { getContentLocales } from '@/lib/i18n/content/source'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -142,7 +143,7 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
       scroll="narrow"
       className="animate-fade-in"
       wide={
-        <KpiGrid>
+        <WidgetArea area="products.list.kpis">
           <Kpi
             label={t('products.stats.inventoryValue')}
             value={`Rs. ${f.number(stats.inventoryValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -153,15 +154,17 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
           <Kpi label={t('products.stats.featured')} value={`${featuredCount}/6`} sub={t('products.stats.featuredSub')} />
           <Kpi label={t('products.stats.categories')} value={f.number(categoryCount)} />
           <Kpi label={tc('status.inactive')} value={f.number(totalCount - activeCount)} />
-        </KpiGrid>
+        </WidgetArea>
       }
       narrow={
-        <ProductBreakdownChart
-          byCategory={stats.byCategory}
-          byBrand={stats.byBrand}
-          byStock={stats.byStock}
-          byInventoryValue={stats.byInventoryValue}
-        />
+        <WidgetArea area="products.list.breakdown" kind="blocks" cols={1}>
+          <ProductBreakdownChart
+            byCategory={stats.byCategory}
+            byBrand={stats.byBrand}
+            byStock={stats.byStock}
+            byInventoryValue={stats.byInventoryValue}
+          />
+        </WidgetArea>
       }
     />
   )

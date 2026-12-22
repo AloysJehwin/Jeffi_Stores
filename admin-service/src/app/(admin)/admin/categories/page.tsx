@@ -23,12 +23,13 @@ import CategoriesClient from './CategoriesClient'
 import BrochureButton from '@/components/admin/BrochureButton'
 import MisassignedProductsBanner from '@/components/admin/MisassignedProductsBanner'
 import DraftRowActions from '@/components/admin/DraftRowActions'
-import { DraftLockBadge, Kpi, KpiGrid, ListBusy, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
+import { DraftLockBadge, Kpi, ListBusy, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { draftLockChips } from '@/lib/admin/draft-locks'
 import GroupOverview from './_components/GroupOverview'
 import { TabMemory } from '../products/_components/catalog-overview'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type SP = { [key: string]: string | undefined }
 
@@ -57,11 +58,11 @@ async function CategoriesStats({ q }: { q: FilterQuery }) {
 
   return (
     <div className="animate-fade-in space-y-4">
-      <KpiGrid>
+      <WidgetArea area="categories.list.kpis">
         <Kpi label={t('categories.stats.total')} value={f.number(totalCategories)} highlight />
         <Kpi label={t('categories.stats.main')} value={f.number(mainCategoriesCount)} />
         <Kpi label={t('categories.labels.subcategories')} value={f.number(subCategoriesCount)} />
-      </KpiGrid>
+      </WidgetArea>
 
 
       {misassignedRows.length > 0 && (

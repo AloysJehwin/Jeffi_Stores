@@ -12,13 +12,14 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, count } from '@/components/admin/channels/ui'
+import { Kpi, Section, count } from '@/components/admin/channels/ui'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { AUDIT_FIELDS, AUDIT_SEARCH } from '@/lib/filters/fields/audit'
 import { AuditOverviewSkeleton } from './AuditLoadingParts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Data {
   kpis: OverviewKpi[]
@@ -59,7 +60,7 @@ export default function AuditOverview() {
       {loading && <AuditOverviewSkeleton />}
       {data && (
         <>
-          <KpiGrid>
+          <WidgetArea area="audit.overview.kpis">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -70,7 +71,7 @@ export default function AuditOverview() {
                 sub={k.sub}
               />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && href(a.href) }))} />
             <Section title={t('audit.overview.byMember')}>

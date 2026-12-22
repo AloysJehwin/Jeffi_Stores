@@ -5,10 +5,11 @@ import { RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit'
-import { Kpi, KpiGrid, Section, Table, api, btnGhost, count, money, when } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, api, btnGhost, count, money, when } from '@/components/admin/channels/ui'
 import { label } from './shared'
 import { InsightsLoading } from './loading-parts'
 import { useSocialSurface } from './surface-context'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Totals {
   posts: number
@@ -115,14 +116,14 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
         <InsightsLoading />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="social.insights.kpis">
             <Kpi label={t('socialPosts.insights.posts')} value={count(d.totals.posts)} />
             <Kpi label={t('socialPosts.insights.impressions')} value={count(d.totals.impressions)} />
             <Kpi label={t('socialPosts.insights.reach')} value={count(d.totals.reach)} />
             <Kpi label={t('socialPosts.insights.engagement')} value={count(d.totals.engagement)} sub={t('socialPosts.insights.engagementSub')} />
             <Kpi label={t('socialPosts.insights.clicks')} value={count(d.totals.clicks)} />
             {sales && <Kpi label={t('socialPosts.insights.revenue')} value={money(d.totals.revenue)} sub={t('socialPosts.insights.ordersSub', { count: count(d.totals.orders) })} highlight />}
-          </KpiGrid>
+          </WidgetArea>
           {sales && (
             <p className="text-xs text-foreground-muted">
               {t('socialPosts.insights.attribution')}

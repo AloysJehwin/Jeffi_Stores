@@ -13,12 +13,13 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, KpiGrid, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
 import { TrendChart, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
 import type { CouponState, CouponTotals } from '@/lib/overviews/coupons'
 import { ap } from '@/lib/shared/admin-path'
 import CouponsOverviewLoading from './CouponsOverviewLoading'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface TopCoupon {
   id: string
@@ -77,7 +78,7 @@ export default function CouponsOverview() {
         !error && <CouponsOverviewLoading />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="coupons.overview.kpis">
             <Kpi
               label={t('coupons.overview.redemptions')}
               value={count(c.redemptions)}
@@ -110,10 +111,11 @@ export default function CouponsOverview() {
               value={count(data.state.active)}
               sub={t('coupons.overview.expiringSub', { count: data.state.expiring, shown: count(data.state.expiring) })}
             />
-          </KpiGrid>
+          </WidgetArea>
 
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
+          <WidgetArea area="coupons.overview.charts" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
             wide={
@@ -144,6 +146,7 @@ export default function CouponsOverview() {
               </Section>
             }
           />
+          </WidgetArea>
 
           <Section
             title={t('coupons.overview.topCoupons')}

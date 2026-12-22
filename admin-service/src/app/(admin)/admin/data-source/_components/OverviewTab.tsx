@@ -3,9 +3,10 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { AttentionList, useOverviewData, type AttentionItem } from '@/components/admin/overview/kit'
-import { Banner, Kpi, KpiGrid, when } from '@/components/admin/kit/core'
+import { Banner, Kpi, when } from '@/components/admin/kit/core'
 import { duration, jobState, sheetUrl, sourceLabel, type GsheetStatus, type ImportJob } from './shared'
 import DataSourceOverviewSkeleton from './DataSourceOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface OverviewData {
   stats: {
@@ -96,7 +97,7 @@ export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number
 
   return (
     <div className="space-y-4">
-      <KpiGrid>
+      <WidgetArea area="data_source.overview.kpis">
         <Kpi label={t('dataSource.overview.kpi.products')} value={n(catalog?.total)} sub={catalog ? t('dataSource.overview.activeCount', { count: n(catalog.active) }) : undefined} />
         <Kpi label={t('dataSource.overview.kpi.changed')} value={n(stats.created + stats.updated)} sub={t('dataSource.overview.newUpdated', { created: n(stats.created), updated: n(stats.updated) })} />
         <Kpi label={t('dataSource.overview.kpi.lastImport')} value={lastImportTone} sub={stats.lastImport ? when(stats.lastImport.created_at) : undefined} />
@@ -108,7 +109,7 @@ export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number
           sub={gsheet.spreadsheetId ? t('dataSource.overview.linked') : gsheet.state === 'connected' ? t('dataSource.overview.noSheet') : undefined}
           highlight={gsheet.state === 'needs_reconnect'}
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <AttentionList items={items} empty={needsNudge ?? t('dataSource.overview.allGood')} />
 

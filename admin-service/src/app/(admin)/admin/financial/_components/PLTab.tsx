@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
-import { Banner, Kpi, KpiGrid, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { PLTabSkeleton } from './FinanceSkeletons'
@@ -20,6 +20,7 @@ import { FinancePeriodBar, useFinancePeriod, type FinanceBucket, type FinanceRan
 import type { PLMonth, PLTotals } from '@/lib/payments/financial'
 import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type SourceRow = { key: string; label: string; revenue: number }
 // Mirrors FinanceOverviewContract<PLTotals, PLMonth>, but by_dim2 carries source rows (not PLMonth).
@@ -126,7 +127,7 @@ function Body({ d }: { d: PL }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.pl.kpis">
         <Kpi
           label={t('financial.kpi.revenue')}
           value={money(c.revenue)}
@@ -166,8 +167,9 @@ function Body({ d }: { d: PL }) {
           sub={t('financial.pl.outputOnPaid')}
         />
         <Kpi label={t('financial.kpi.orders')} value={count(c.order_count)} delta={delta(c.order_count, p.order_count)} />
-      </KpiGrid>
+      </WidgetArea>
 
+      <WidgetArea area="financial.pl.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -194,6 +196,7 @@ function Body({ d }: { d: PL }) {
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.monthlyPl')}>
         <Table
@@ -252,7 +255,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
           {t('financial.pl.backToPl')}
         </Link>
       </div>
-      <KpiGrid>
+      <WidgetArea area="financial.pl.kpis_2">
         <Kpi label={t('financial.kpi.revenue')} value={money(m.revenue)} sub={t('financial.counts.orders', { count: count(m.order_count) })} highlight />
         <Kpi label={t('financial.col.refunds')} value={money(m.refunds)} />
         <Kpi label={t('financial.kpi.netRevenue')} value={money(m.net_revenue)} />
@@ -261,7 +264,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
         <Kpi label={t('financial.kpi.opExpenses')} value={money(m.operating_expenses)} />
         <Kpi label={t('financial.kpi.opProfit')} value={money(m.operating_profit)} />
         <Kpi label={t('financial.kpi.gstCollected')} value={money(m.tax_collected)} />
-      </KpiGrid>
+      </WidgetArea>
       {sources.length > 0 && (
         <MixDonutCard
           title={t('financial.section.revenueBySource')}

@@ -15,6 +15,7 @@ import { Kpi } from '@/components/admin/channels/ui'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import TeamOverviewSkeleton from './TeamOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Team overview: members, activity, sign-ins and MFA coverage.
 export default function TeamOverview() {
@@ -36,7 +37,7 @@ export default function TeamOverview() {
       {loading && <TeamOverviewSkeleton />}
       {data && (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <div className="grid grid-cols-2 gap-3">
+          <WidgetArea area="team.overview.kpis" className="grid grid-cols-2 gap-3">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -47,7 +48,7 @@ export default function TeamOverview() {
                 sub={k.sub}
               />
             ))}
-          </div>
+          </WidgetArea>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         </div>
       )}

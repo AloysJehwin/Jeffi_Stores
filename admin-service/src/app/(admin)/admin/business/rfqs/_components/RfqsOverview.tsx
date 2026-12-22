@@ -11,13 +11,14 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, Badge, money, count, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, Badge, money, count, pct } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery, SplitRow } from '@/components/admin/kit'
 import { RFQ_FIELDS, RFQ_SEARCH } from '@/lib/filters/fields/business-rfqs'
 import RfqsOverviewSkeleton from './RfqsOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Totals {
   received: number
@@ -79,7 +80,7 @@ export default function RfqsOverview() {
         !error && <RfqsOverviewSkeleton />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="business.rfqs.overview.kpis">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -90,8 +91,9 @@ export default function RfqsOverview() {
                 sub={k.sub}
               />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          <WidgetArea area="business.rfqs.overview.charts" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
             wide={
@@ -126,6 +128,7 @@ export default function RfqsOverview() {
               </Section>
             }
           />
+          </WidgetArea>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Section title={t('business.topCustomers')}>
               <Table

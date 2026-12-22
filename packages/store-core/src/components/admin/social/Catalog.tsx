@@ -7,7 +7,8 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
 import { useActionToast } from '@/components/admin/kit'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, api, btnGhost, btnPrimary, count, inputCls } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, Table, api, btnGhost, btnPrimary, count, inputCls } from '@/components/admin/channels/ui'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface CatalogRef {
   id: string
@@ -124,10 +125,10 @@ export default function Catalog() {
 
       {d.selected && (
         <>
-          <KpiGrid>
+          <WidgetArea area="social.catalog.kpis">
             <Kpi label={t('socialPosts.catalog.title')} value={d.summary?.name ?? d.selected.name} />
             <Kpi label={t('socialPosts.catalog.productsInCatalog')} value={count(d.summary?.productCount ?? 0)} />
-          </KpiGrid>
+          </WidgetArea>
 
           {canWrite && (
             <Section title={t('socialPosts.catalog.pushTitle')}>

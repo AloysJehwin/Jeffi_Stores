@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Kpi, KpiGrid, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { CodRemittanceTabSkeleton } from './FinanceSkeletons'
@@ -15,6 +15,7 @@ import { SegmentedControl, badgeCls, useActionToast, SplitRow } from '@/componen
 import { delta } from '@/lib/overview/period'
 import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from './finance'
 import type { T } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Totals = {
   collected_count: number; collected_amount: number
@@ -217,12 +218,13 @@ function Body({
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.cod_remittance.kpis">
         <Kpi label={t('financial.kpi.collected')} value={money(c.collected_amount)} sub={t('financial.counts.orders', { count: count(c.collected_count) })} delta={delta(c.collected_amount, p.collected_amount)} highlight />
         <Kpi label={t('financial.kpi.pending')} value={money(c.pending_amount)} sub={t('financial.counts.orders', { count: count(c.pending_count) })} delta={delta(c.pending_amount, p.pending_amount)} invert />
         <Kpi label={t('financial.kpi.remitted')} value={money(c.remitted_amount)} sub={t('financial.counts.orders', { count: count(c.remitted_count) })} delta={delta(c.remitted_amount, p.remitted_amount)} />
-      </KpiGrid>
+      </WidgetArea>
 
+      <WidgetArea area="financial.cod_remittance.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -245,6 +247,7 @@ function Body({
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.orders')} action={sectionActions}>
         <Table

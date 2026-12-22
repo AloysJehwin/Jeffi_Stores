@@ -6,6 +6,7 @@ import { formatNumber } from '@jeffi/i18n'
 import { Bell } from 'lucide-react'
 import { campaignChannels, type CampaignChannel } from '@/lib/campaigns/channels'
 import type { DraftLockChip } from '@/lib/client/draft-lock-client'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export interface CampaignRow {
   kind: string
@@ -126,7 +127,7 @@ export function CampaignStatsGrid({ c, onOpen }: { c: CampaignRow; onOpen?: Open
   const sent = Number(c.total_sent)
   const revenue = Math.round(Number(c.revenue_attributed))
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <WidgetArea area="campaigns.detail.stats" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
       <StatTile label={t('campaigns.stats.sent')} value={sent} metric="sent" onOpen={onOpen} />
       <StatTile label={t('campaigns.stats.opened')} value={Number(c.total_opened)} sub={rate(Number(c.total_opened), sent)} metric="opened" onOpen={onOpen} />
       <StatTile label={t('campaigns.stats.clicked')} value={Number(c.total_clicked)} sub={rate(Number(c.total_clicked), sent)} metric="clicked" onOpen={onOpen} />
@@ -147,7 +148,7 @@ export function CampaignStatsGrid({ c, onOpen }: { c: CampaignRow; onOpen?: Open
         metric="unsubscribed"
         onOpen={onOpen}
       />
-    </div>
+    </WidgetArea>
   )
 }
 
@@ -157,7 +158,7 @@ export function CampaignPushStats({ c, onOpen }: { c: CampaignRow; onOpen?: Open
   const n = (v: unknown) => Number(v ?? 0)
   const sent = n(c.push_sent)
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <WidgetArea area="campaigns.detail.push" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
       <StatTile label={t('campaigns.stats.sent')} value={sent} metric="push_sent" onOpen={onOpen} />
       <StatTile label={t('campaigns.stats.waiting')} value={n(c.push_waiting)} sub={t('campaigns.stats.quietHours')} metric="push_waiting" onOpen={onOpen} />
       <StatTile label={t('campaigns.stats.skipped')} value={n(c.push_skipped)} sub={t('campaigns.stats.skippedWhy')} metric="push_skipped" onOpen={onOpen} />
@@ -171,6 +172,6 @@ export function CampaignPushStats({ c, onOpen }: { c: CampaignRow; onOpen?: Open
         metric="push_converted"
         onOpen={onOpen}
       />
-    </div>
+    </WidgetArea>
   )
 }

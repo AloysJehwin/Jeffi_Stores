@@ -11,10 +11,11 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid } from '@/components/admin/channels/ui'
+import { Kpi } from '@/components/admin/channels/ui'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import ShelvingOverviewSkeleton from './ShelvingOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Shelving overview: locations, utilisation and unshelved stock.
 export default function ShelvingOverview() {
@@ -31,7 +32,7 @@ export default function ShelvingOverview() {
       {loading && !data && <ShelvingOverviewSkeleton />}
       {data && (
         <>
-          <KpiGrid>
+          <WidgetArea area="shelving.overview.kpis">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -42,7 +43,7 @@ export default function ShelvingOverview() {
                 sub={k.sub}
               />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         </>
       )}

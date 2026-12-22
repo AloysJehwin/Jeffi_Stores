@@ -12,7 +12,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, KpiGrid, Section, count, money, pct } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, count, money, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
@@ -22,6 +22,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { ProgramsOverviewLoading } from './ProgramsLoading'
 import { SplitRow } from '@/components/admin/kit'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Person {
   id: string
@@ -106,7 +107,7 @@ function Body({ data }: { data: Data }) {
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('programs.tabs.loyalty')}</h2>
         <Badge tone={l.enabled ? 'green' : 'muted'}>{l.enabled ? t('programs.on') : t('programs.off')}</Badge>
       </div>
-      <KpiGrid>
+      <WidgetArea area="customer_programs.overview.kpis">
         <Kpi
           label={t('programs.overview.pointsIssued')}
           value={count(lc.issued)}
@@ -138,10 +139,11 @@ function Body({ data }: { data: Data }) {
           delta={delta(lc.new_members, lp.new_members)}
           sub={t('programs.overview.canRedeem', { count: l.redeemable_members, n: count(l.redeemable_members) })}
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
+      <WidgetArea area="customer_programs.overview.charts" kind="blocks" cols={1}>
       <SplitRow
         wide={
           <Section title={t('programs.overview.chartTitle')}>
@@ -164,6 +166,7 @@ function Body({ data }: { data: Data }) {
           </Section>
         }
       />
+      </WidgetArea>
 
       <Section
         title={t('programs.overview.topEarners')}
@@ -194,7 +197,7 @@ function Body({ data }: { data: Data }) {
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('programs.tabs.referrals')}</h2>
         <Badge tone={r.enabled ? 'green' : 'muted'}>{r.enabled ? t('programs.on') : t('programs.off')}</Badge>
       </div>
-      <KpiGrid>
+      <WidgetArea area="customer_programs.overview.kpis_2">
         <Kpi label={t('programs.overview.invitesSent')} value={count(rc.invites)} delta={delta(rc.invites, rp.invites)} />
         <Kpi
           label={t('programs.signups')}
@@ -221,7 +224,7 @@ function Body({ data }: { data: Data }) {
           value={count(r.all_time.signups)}
           sub={t('programs.referrerCount', { count: r.all_time.referrers, n: count(r.all_time.referrers) })}
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <Section
         title={t('programs.overview.topReferrers')}

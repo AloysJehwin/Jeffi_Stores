@@ -1113,3 +1113,9 @@ ALTER TABLE ONLY public.task_activity ADD CONSTRAINT task_activity_actor_id_fkey
 ALTER TABLE ONLY public.task_reminders ADD CONSTRAINT task_reminders_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.task_reminders ADD CONSTRAINT task_reminders_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.task_preferences ADD CONSTRAINT task_preferences_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_dashboard_id_fkey FOREIGN KEY (dashboard_id) REFERENCES public.analytics_dashboards(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;

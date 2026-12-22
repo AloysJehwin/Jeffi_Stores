@@ -10,11 +10,12 @@ import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { SUBSCRIPTION_FIELDS, SUBSCRIPTION_SEARCH } from '@/lib/filters/fields/subscriptions'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import SubscriptionsOverviewSkeleton from './SubscriptionsOverviewSkeleton'
-import { Badge, Kpi, KpiGrid, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
 import { RankedBars, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
 import type { SubscriptionOverview } from '@/lib/overviews/subscriptions'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const seriesDefs = (t: (key: string) => string): SeriesDef[] => [
   { key: 'billed', label: t('subscriptions.overview.billed'), color: 'rgb(16 185 129)', kind: 'area', axis: 'money' },
@@ -62,7 +63,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
   )
   return (
     <>
-      <KpiGrid>
+      <WidgetArea area="subscriptions.overview.kpis">
         <Kpi label={t('subscriptions.status.active')} value={count(s.active)} sub={t('subscriptions.overview.pausedSub', { count: s.paused, shown: count(s.paused) })} highlight />
         <Kpi label="MRR" value={money(s.mrr)} sub={`ARR ${money(s.arr)}`} />
         <Kpi label={t('subscriptions.overview.new')} value={count(c.newSubs)} delta={delta(c.newSubs, p.newSubs)} sub={`+${money(c.newMrr)} MRR`} />
@@ -94,7 +95,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
           sub={t('subscriptions.overview.haltedSub', { halted: count(s.halted), retrying: count(s.retrying) })}
         />
         <Kpi label={t('subscriptions.overview.ending')} value={count(s.ending)} />
-      </KpiGrid>
+      </WidgetArea>
       <p className="text-[11px] text-foreground-muted -mt-2">{t('subscriptions.overview.note')}</p>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -126,6 +127,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
         </Section>
       </div>
 
+      <WidgetArea area="subscriptions.overview.trend" kind="blocks" cols={1}>
       <Section title={t('subscriptions.overview.overTime')}>
         <TrendChart
           points={d.series}
@@ -134,8 +136,9 @@ function Body({ d }: { d: SubscriptionOverview }) {
           ariaLabel={t('subscriptions.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <WidgetArea area="subscriptions.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Section title={t('subscriptions.overview.dueSoon')}>
           <Table
             rows={d.dueSoon}
@@ -163,7 +166,7 @@ function Body({ d }: { d: SubscriptionOverview }) {
             barClass="bg-blue-500"
           />
         </Section>
-      </div>
+      </WidgetArea>
     </>
   )
 }

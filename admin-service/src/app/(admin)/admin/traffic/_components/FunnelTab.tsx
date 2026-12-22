@@ -1,11 +1,12 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Kpi, KpiGrid, Section, count, money, pct, when, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, count, money, pct, when, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { FunnelBreakdownRow, FunnelData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
 import { Note, PointChange, rateText, ratio, useChannelLabel, useValueLabel } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const COLORS = ['#3b82f6', '#a855f7', '#f59e0b', '#f97316', '#22c55e', '#16a34a']
 
@@ -48,15 +49,16 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="traffic.funnel.kpis">
         <Kpi label={t('traffic.columns.sessions')} value={count(first.count)} />
         <Kpi label={t('traffic.columns.ordered')} value={pct(placed?.overallRate, 2)} sub={t('traffic.funnel.sessionsCount', { count: count(placed?.count) })} highlight />
         <Kpi label={t('traffic.columns.paid')} value={pct(paid?.overallRate, 2)} sub={t('traffic.funnel.sessionsCount', { count: count(paid?.count) })} />
         <Kpi label={t('traffic.kpi.paymentsStarted')} value={count(data.paymentIntents.started)} sub={t('traffic.funnel.completedOnline', { count: count(data.paymentIntents.committed) })} />
         <Kpi label={t('traffic.sections.abandonedCarts')} value={count(data.abandoned.carts)} sub={t('traffic.funnel.itemsCount', { count: count(data.abandoned.items) })} />
         <Kpi label={t('traffic.kpi.abandonedValue')} value={money(data.abandoned.value)} />
-      </KpiGrid>
+      </WidgetArea>
 
+      <WidgetArea area="traffic.funnel.chart" kind="blocks" cols={1}>
       <Section title={t('traffic.sections.funnel')}>
         <div className="space-y-1">
           {data.steps.map((s, i) => (
@@ -100,15 +102,16 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
           </Note>
         </div>
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.funnel.split" kind="blocks" cols={2} className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <Section title={t('traffic.sections.byDevice')}>
           <Table rows={data.byDevice} cols={bdCols(t('traffic.columns.device'), valueLabel)} rowKey={r => r.key} empty={t('traffic.funnel.noSessions')} />
         </Section>
         <Section title={t('traffic.sections.byChannel')}>
           <Table rows={data.byChannel} cols={bdCols(t('traffic.columns.channel'), key => channelLabel(key))} rowKey={r => r.key} empty={t('traffic.funnel.noSessions')} />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Section title={t('traffic.sections.abandonedCarts')}>
         <Table rows={data.abandoned.rows} cols={cartCols} rowKey={r => r.userId} empty={t('traffic.funnel.noAbandoned')} />

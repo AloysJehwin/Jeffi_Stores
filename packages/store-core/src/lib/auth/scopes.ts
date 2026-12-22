@@ -19,8 +19,25 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     label: 'Dashboard (Read)',
     description: 'View dashboard analytics and traffic reports',
     // /admin/drafts: the admin's own drafts of every type and their draft requests.
-    routes: ['/admin/dashboard', '/admin/drafts'],
+    routes: ['/admin/dashboard', '/admin/drafts', '/admin/analytics'],
     group: 'Dashboard',
+  },
+  {
+    key: 'dashboard:write',
+    label: 'Dashboard (Write)',
+    description: 'Share Analytics dashboards with the team or named members',
+    routes: ['/admin/analytics'],
+    group: 'Dashboard',
+    everyPlan: true,
+  },
+  {
+    key: 'page_defaults:write',
+    label: 'Page layouts (Write)',
+    description: 'Publish a customised set of KPIs and charts as the default every team member sees on a page',
+    routes: [],
+    group: 'Dashboard',
+    minRole: 'super_admin',
+    everyPlan: true,
   },
 
   {
@@ -1192,6 +1209,8 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/filters') || pathname.startsWith('/api/admin/saved-views')) return null
   // Page tours: each admin's own progress; the handlers act on the signed-in admin only.
   if (pathname.startsWith('/api/admin/tours')) return null
+  // Custom dashboards: own layouts and dashboards; the handlers check sharing, page defaults and each measure's scope.
+  if (pathname.startsWith('/api/admin/analytics/')) return null
   // Standard export: the handler checks the export's own scope.
   if (pathname.startsWith('/api/admin/export/')) return null
   // Customer replies on a record: the handlers check that record's own scope.

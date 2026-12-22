@@ -8,7 +8,7 @@ import { ordersInsights } from './orders-insights'
 import { useSearchParams } from 'next/navigation'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { ORDER_ALIASES, ORDER_FIELDS, ORDER_SEARCH } from '@/lib/filters/fields/orders'
-import { Kpi, KpiGrid, Section, Banner, Table, count, money, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Banner, Table, count, money, pct } from '@/components/admin/channels/ui'
 import {
   AttentionList,
   PeriodBar,
@@ -21,6 +21,7 @@ import { MAX_SPAN_DAYS, delta, type Bucket, type Period } from '@/lib/overview/p
 import { ap } from '@/lib/shared/admin-path'
 import { BreakdownBars, fmtDays, fmtHours, withAp } from './overview-shared'
 import OrdersOverviewSkeleton from './OrdersOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Kpis {
   placed: number
@@ -113,7 +114,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
 
   return (
     <>
-      <KpiGrid>
+      <WidgetArea area="orders.overview.kpis">
         <Kpi label={t('orders.overview.kpi.ordersPlaced')} value={count(c.placed)} delta={delta(c.placed, p.placed)} highlight />
         <Kpi label={t('orders.overview.kpi.orderValue')} value={money(c.value)} delta={delta(c.value, p.value)} sub={t('orders.overview.kpi.excludesCancelled')} />
         <Kpi label={t('orders.overview.kpi.averageOrder')} value={money(c.aov)} delta={delta(c.aov, p.aov)} />
@@ -160,7 +161,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
           invert
           sub={t('orders.overview.kpi.returnedToOrigin', { count: count(c.rto) })}
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} />
@@ -203,6 +204,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
         </Section>
       </div>
 
+      <WidgetArea area="orders.overview.trend" kind="blocks" cols={1}>
       <Section title={t('orders.overview.ordersOverTime')}>
         <TrendChart
           points={d.series}
@@ -212,8 +214,9 @@ function Body({ d, filters }: { d: Data; filters: string }) {
           ariaLabel={t('orders.overview.chartLabel')}
         />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <WidgetArea area="orders.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Section title={t('orders.overview.paymentMix')}>
           {c.cod + c.prepaid ? (
             <DonutSplit
@@ -238,7 +241,7 @@ function Body({ d, filters }: { d: Data; filters: string }) {
         <Section title={t('orders.overview.cancellationsByReason')}>
           <BreakdownBars rows={d.cancellations.map(r => ({ label: r.label, value: r.count, sub: money(r.value) }))} />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Section title={t('orders.overview.topStates')}>
         <Table

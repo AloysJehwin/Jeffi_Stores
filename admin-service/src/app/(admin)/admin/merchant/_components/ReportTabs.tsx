@@ -7,10 +7,11 @@ import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { Badge, Empty, Kpi, KpiGrid, Section, api, change, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, api, change, count, money, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type T = ReturnType<typeof useTranslations>
 
@@ -33,7 +34,7 @@ export function OverviewView({ d }: { d: any }) {
   const bs = d.bestsellers ?? {}
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="merchant.reports.kpis">
         <Kpi label={t('merchant.overview.clicks')} value={count(totals.clicks)} delta={change(totals.clicks, p.clicks)} />
         <Kpi label={t('merchant.overview.impressions')} value={count(totals.impressions)} delta={change(totals.impressions, p.impressions)} />
         <Kpi label={t('merchant.overview.ctr')} value={pct(ctr(totals.clicks, totals.impressions), 2)} />
@@ -44,10 +45,12 @@ export function OverviewView({ d }: { d: any }) {
           value={s ? `${count(s.approved)} / ${count(s.total)}` : '-'}
           sub={s ? t('merchant.overview.disapprovedPending', { disapproved: count(s.disapproved), pending: count(s.pending) }) : t('merchant.overview.refreshStatus')}
         />
-      </KpiGrid>
+      </WidgetArea>
+      <WidgetArea area="merchant.reports.trend" kind="blocks" cols={1}>
       <Section title={t('merchant.overview.clicksByDay')}>
         {d.daily.length ? <TrendChart points={d.daily.map((x: any) => ({ label: x.date, organic: x.organic, ads: x.ads, impressions: x.impressions }))} series={series(t)} ariaLabel={t('merchant.overview.chartLabel')} /> : <Empty msg={t('merchant.overview.noPerformance')} />}
       </Section>
+      </WidgetArea>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         <Section title={t('merchant.tabs.account')}>
           <p className="text-sm">

@@ -13,7 +13,6 @@ import {
   Field,
   Fields,
   Kpi,
-  KpiGrid,
   StatusBadge,
   badgeCls,
   type StatusMap,
@@ -43,6 +42,7 @@ import CustomerConversations from '@admin/app/(admin)/admin/customers/[id]/_comp
 import HealthScoreCard from '@admin/app/(admin)/admin/customers/[id]/_components/HealthScoreCard'
 import CustomerLoyaltyCard from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerLoyaltyCard'
 import CustomerReferralsCard from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerReferralsCard'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -482,7 +482,7 @@ export default async function CustomerDetailPage({
         </>
       }
       kpis={
-        <KpiGrid>
+        <WidgetArea area="customers.detail.kpis">
           <Kpi label={t('customers.detail.totalOrders')} value={formatNumber(totalOrders)} highlight />
           <Kpi label={t('customers.detail.lifetimeSpend')} value={`₹${formatNumber(lifetime, { maximumFractionDigits: 0 })}`} />
           <Kpi
@@ -490,7 +490,7 @@ export default async function CustomerDetailPage({
             value={totalOrders > 0 ? `₹${formatNumber(Math.round(lifetime / totalOrders))}` : '-'}
           />
           <Kpi label={t('customers.detail.memberSince')} value={day(customer.created_at)} />
-        </KpiGrid>
+        </WidgetArea>
       }
       main={main}
       aside={aside}

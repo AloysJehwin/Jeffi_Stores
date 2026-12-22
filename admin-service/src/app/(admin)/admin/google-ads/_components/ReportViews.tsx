@@ -24,6 +24,7 @@ import {
   RecommendationRowActions,
   SearchTermRowActions,
 } from './ManageActions'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // One component per console tab. Data shapes come from lib/google-ads/report.ts loaders.
 
@@ -85,7 +86,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
   }))
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <WidgetArea area="google_ads.reports.kpis" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <Kpi label={t('googleAds.kpi.spend')} value={money(k.cost, currency)} delta={change(k.cost, p.cost)} invert />
         <Kpi label={t('googleAds.kpi.impressions')} value={count(k.impressions)} delta={change(k.impressions, p.impressions)} />
         <Kpi label={t('googleAds.kpi.clicks')} value={count(k.clicks)} delta={change(k.clicks, p.clicks)} />
@@ -100,7 +101,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
           value={score == null ? '-' : `${Math.round(score * 100)}%`}
           sub={d.policyIssues ? t('googleAds.reports.policyAds', { count: d.policyIssues }) : t('googleAds.reports.noPolicy')}
         />
-      </div>
+      </WidgetArea>
 
       <AlertsPanel />
 
@@ -109,24 +110,26 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
           <p className="text-sm text-foreground-muted">{t('googleAds.reports.noClickTracking')}</p>
         ) : (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <WidgetArea area="google_ads.reports.orders.kpis" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <Kpi label={t('googleAds.kpi.orders')} value={count(d.orders.orders)} />
               <Kpi label={t('googleAds.kpi.netRevenue')} value={money(d.returns.netRevenue, currency)} sub={d.orders.refunds ? t('googleAds.reports.afterRefunds', { amount: money(d.orders.refunds, currency) }) : undefined} />
               <Kpi label={t('googleAds.kpi.trueRoas')} value={ratio(d.returns.trueRoas)} highlight sub={t('googleAds.reports.subTrueRoas')} />
               <Kpi label={t('googleAds.kpi.grossProfit')} value={money(d.returns.grossProfit, currency)} sub={t('googleAds.reports.subGrossProfit')} />
               <Kpi label={t('googleAds.kpi.poas')} value={ratio(d.returns.poas)} highlight sub={t('googleAds.reports.subPoas')} />
               <Kpi label={t('googleAds.kpi.profitAfterAds')} value={money(d.returns.profitAfterAds, currency)} />
-            </div>
+            </WidgetArea>
             <p className="text-xs text-foreground-muted">{t('googleAds.reports.ordersNote')}</p>
           </div>
         )}
       </Section>
 
+      <WidgetArea area="google_ads.reports.trend" kind="blocks" cols={1}>
       <Section title={t('googleAds.sections.trend')}>
         <TrendChart points={points} series={trendSeries(t)} ariaLabel={t('googleAds.reports.trendAria')} />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <WidgetArea area="google_ads.reports.charts" kind="blocks" cols={3} className="grid grid-cols-1 gap-5 md:grid-cols-3">
         <Section title={t('googleAds.sections.byNetwork')}>
           <DonutSplit
             segments={d.byNetwork.map((r, i) => ({ label: humanize(r.network), value: Math.round(r.cost), color: PALETTE[i % PALETTE.length] }))}
@@ -191,7 +194,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
             </li>
           </ul>
         </Section>
-      </div>
+      </WidgetArea>
     </div>
   )
 }

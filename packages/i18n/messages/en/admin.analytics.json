@@ -1,0 +1,803 @@
+{
+  "title": "Analytics",
+  "description": "Your own dashboards, built from every number the admin tracks.",
+  "customize": "Customise",
+  "customizeArea": "Customise this section",
+  "customizeDashboard": "Customise dashboard",
+  "editorHint": "Reorder, add or remove widgets. Changes are yours alone until you publish them.",
+  "newWidget": "New widget",
+  "pageItem": "Page default",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "edit": "Edit",
+  "remove": "Remove",
+  "addWidget": "Add widget",
+  "hiddenDefaults": "Page defaults you removed",
+  "emptyArea": "No widgets. Add one below.",
+  "done": "Done",
+  "back": "Back",
+  "resetDefault": "Reset to default",
+  "saveForMe": "Save",
+  "publish": "Publish for the team",
+  "publishConfirm": "Everyone on the team who has not customised this section will see this layout.",
+  "unpublish": "Remove team default",
+  "unpublishConfirm": "The team goes back to the built-in layout, except people who customised it themselves.",
+  "vsCompare": "Compared with {value}",
+  "ofTarget": "{pct}% of {target}",
+  "noTarget": "Set a target to track progress.",
+  "noData": "No data for these dates.",
+  "previousOf": "{name} (comparison)",
+  "byDim": "{measure} by {dim}",
+  "pickMetric": "Pick a metric.",
+  "period": "Period",
+  "metric": "Metric",
+  "searchMetrics": "Search metrics",
+  "noMetrics": "No metric matches.",
+  "now": "Now",
+  "yes": "Yes",
+  "no": "No",
+  "choose": "Choose",
+  "valuesHint": "Comma-separated values",
+  "filterField": "Field",
+  "filterOp": "Condition",
+  "filterValue": "Value",
+  "removeFilter": "Remove filter",
+  "addFilter": "Add filter",
+  "ops": {
+    "is": "is",
+    "is_not": "is not",
+    "gt": "more than",
+    "gte": "at least",
+    "lt": "less than",
+    "lte": "at most",
+    "contains": "contains"
+  },
+  "weekdays": {
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday",
+    "7": "Sunday"
+  },
+  "types": {
+    "tile": "KPI card",
+    "number": "Big number",
+    "line": "Line chart",
+    "area": "Area chart",
+    "bar": "Bar chart",
+    "hbar": "Ranked bars",
+    "pie": "Pie chart",
+    "donut": "Donut chart",
+    "funnel": "Funnel",
+    "table": "Table",
+    "progress": "Progress to target"
+  },
+  "grains": {
+    "auto": "Automatic",
+    "hour": "Hour",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "quarter": "Quarter",
+    "year": "Year",
+    "weekday": "Day of the week",
+    "hour_of_day": "Hour of the day"
+  },
+  "presets": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "7d": "Last 7 days",
+    "30d": "Last 30 days",
+    "month": "This month",
+    "last_month": "Last month",
+    "90d": "Last 90 days",
+    "quarter": "This quarter",
+    "fy": "This financial year",
+    "12m": "Last 12 months"
+  },
+  "range": {
+    "page": "Same as the page",
+    "dashboard": "Same as the dashboard",
+    "custom": "Custom dates"
+  },
+  "compare": {
+    "default": "Default",
+    "none": "None",
+    "previous": "Previous period",
+    "year": "Last year"
+  },
+  "widths": {
+    "1": "Quarter",
+    "2": "Half",
+    "3": "Three quarters",
+    "4": "Full"
+  },
+  "heights": {
+    "1": "Short",
+    "2": "Medium",
+    "3": "Tall"
+  },
+  "colors": {
+    "emerald": "Green",
+    "orange": "Orange",
+    "blue": "Blue",
+    "violet": "Violet",
+    "amber": "Amber",
+    "pink": "Pink",
+    "teal": "Teal",
+    "slate": "Slate",
+    "red": "Red",
+    "indigo": "Indigo"
+  },
+  "form": {
+    "width": "Width",
+    "height": "Height",
+    "builtinNote": "This is the page's own “{name}”. You can rename it, resize it or swap it for a metric of your choice.",
+    "title": "Title",
+    "sub": "Note under the value",
+    "blankKeeps": "Leave blank to keep the page's name.",
+    "blankNames": "Leave blank to name it after the metric.",
+    "useOwnMetric": "Use a metric of my choice instead",
+    "type": "Widget type",
+    "metric": "Metric",
+    "metrics": "Metrics",
+    "removeMetric": "Remove metric",
+    "seriesLabel": "Label in the legend",
+    "addMetric": "Add another metric",
+    "splitBy": "Split by",
+    "groupBy": "Group by",
+    "none": "None",
+    "grain": "Time step",
+    "totalsOnly": "Totals only",
+    "dates": "Dates",
+    "from": "From",
+    "to": "To",
+    "compare": "Compare with",
+    "filters": "Filters",
+    "target": "Target",
+    "limit": "How many to show",
+    "color": "Colour"
+  },
+  "dashboard": "Dashboard",
+  "sharedBy": "{name} · shared by {owner}",
+  "teamMember": "Team member",
+  "rename": "Rename",
+  "share": "Share",
+  "duplicate": "Duplicate",
+  "delete": "Delete",
+  "newDashboard": "New dashboard",
+  "copyName": "{name} (copy)",
+  "deleteTitle": "Delete dashboard",
+  "deleteConfirm": "Delete “{name}”? People it is shared with lose it too.",
+  "noDashboards": "No dashboards yet",
+  "noDashboardsHint": "Start from a template or a blank page, then add the numbers you watch.",
+  "emptyDashboard": "This dashboard is empty. Use Customise dashboard to add widgets.",
+  "emptyShared": "This dashboard has no widgets yet.",
+  "filtersHint": "Filters apply to every widget whose data has that field.",
+  "clearFilters": "Clear",
+  "apply": "Apply",
+  "create": "Create",
+  "name": "Name",
+  "startFrom": "Start from",
+  "save": "Save",
+  "dashDescription": "Description",
+  "shareTitle": "Share “{name}”",
+  "teamAccess": "Whole team",
+  "teamAccessHint": "Everyone with access to dashboards. Named people below can have more.",
+  "people": "People",
+  "addPerson": "Add a team member",
+  "accessFor": "Access for {name}",
+  "access": {
+    "none": "No access",
+    "view": "Can view",
+    "edit": "Can edit"
+  },
+  "api": {
+    "badRequest": "That request is not valid.",
+    "forbidden": "You do not have access to one of these metrics.",
+    "tooSlow": "This took too long. Try a shorter date range or fewer metrics.",
+    "queryFailed": "Could not load this widget.",
+    "loadFailed": "Could not load. Try again.",
+    "saveFailed": "Could not save. Try again.",
+    "noPublish": "Only owners can publish a layout for the team.",
+    "nameLength": "Give it a name of up to 80 characters.",
+    "limit": "You can have up to {count} dashboards.",
+    "notFound": "Dashboard not found.",
+    "noShare": "You cannot share dashboards."
+  },
+  "retry": "Retry",
+  "m": {
+    "orders": {
+      "placed": "Orders placed",
+      "live": "Open orders",
+      "value": "Order value",
+      "paid_value": "Paid order value",
+      "aov": "Average order value",
+      "subtotal": "Subtotal",
+      "discounts": "Discounts",
+      "shipping_fees": "Shipping charged",
+      "tax": "Tax on orders",
+      "cancelled": "Cancelled orders",
+      "cancel_rate": "Cancellation rate",
+      "cancelled_value": "Cancelled value",
+      "cod": "COD orders",
+      "prepaid": "Prepaid orders",
+      "cod_share": "COD share",
+      "cod_value": "COD value",
+      "cod_remitted": "COD remitted",
+      "cod_outstanding": "COD outstanding",
+      "shipped": "Orders shipped",
+      "dispatch_hours": "Hours to dispatch",
+      "rto": "RTO orders",
+      "rto_rate": "RTO rate",
+      "delivered": "Orders delivered",
+      "transit_days": "Days in transit",
+      "order_to_door_days": "Days order to door",
+      "on_time_rate": "On-time delivery rate",
+      "to_confirm": "Orders to confirm",
+      "to_ship": "Orders to ship",
+      "in_transit": "Orders in transit",
+      "courier_cost": "Courier cost",
+      "buyers": "Buyers",
+      "new_buyers": "New buyers",
+      "returning_buyers": "Returning buyers",
+      "repeat_rate": "Repeat buyer rate",
+      "orders_per_buyer": "Orders per buyer",
+      "invoices": "Invoices raised",
+      "invoiced_value": "Invoiced value",
+      "taxable": "Taxable value",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "gst_total": "GST total"
+    },
+    "lines": {
+      "units": "Units sold",
+      "revenue": "Product revenue",
+      "orders": "Orders with the product",
+      "avg_price": "Average selling price",
+      "line_discounts": "Line discounts",
+      "line_tax": "Line tax",
+      "cost": "Cost of goods",
+      "gross_profit": "Gross profit",
+      "margin": "Gross margin"
+    },
+    "marketplace": {
+      "orders": "Marketplace orders",
+      "value": "Marketplace order value",
+      "cancelled": "Marketplace cancellations",
+      "returned": "Marketplace returns",
+      "to_dispatch": "Marketplace orders to dispatch",
+      "late_dispatch": "Late marketplace dispatches"
+    },
+    "products": {
+      "total": "Products",
+      "active": "Active products",
+      "added": "Products added",
+      "out_of_stock": "Out of stock",
+      "low_stock": "Low stock",
+      "stock_units": "Units in stock",
+      "stock_value_cost": "Stock value at cost",
+      "stock_value_price": "Stock value at price",
+      "avg_price": "Average list price",
+      "sales_count": "Products sold"
+    },
+    "views": {
+      "views": "Product views",
+      "viewers": "Product viewers",
+      "products_viewed": "Products viewed"
+    },
+    "carts": {
+      "adds": "Add to carts",
+      "open_carts": "Open carts",
+      "open_value": "Open cart value"
+    },
+    "wishlist": {
+      "adds": "Wishlist adds",
+      "saved": "Saved for later"
+    },
+    "moves": {
+      "stock_in": "Stock in",
+      "stock_out": "Stock out",
+      "net": "Net stock change",
+      "count": "Stock movements"
+    },
+    "purchases": {
+      "count": "Purchase orders",
+      "value": "Purchase value",
+      "tax": "Purchase tax",
+      "avg_value": "Average purchase",
+      "due": "Purchase orders due"
+    },
+    "receipts": {
+      "count": "Goods receipts"
+    },
+    "suppliers": {
+      "active": "Active suppliers",
+      "added": "Suppliers added"
+    },
+    "returns": {
+      "requests": "Return requests",
+      "resolved": "Returns resolved",
+      "approved": "Returns approved",
+      "resolution_days": "Days to resolve a return",
+      "open": "Open returns"
+    },
+    "replacements": {
+      "requests": "Replacement requests",
+      "resolved": "Replacements resolved",
+      "approved": "Replacements approved",
+      "resolution_days": "Days to resolve a replacement",
+      "open": "Open replacements"
+    },
+    "payments": {
+      "count": "Payments",
+      "collected": "Payments collected",
+      "failed": "Failed payments",
+      "success_rate": "Payment success rate",
+      "fees": "Gateway fees",
+      "fee_tax": "Tax on gateway fees"
+    },
+    "refunds": {
+      "count": "Refunds",
+      "amount": "Refunded amount",
+      "pending": "Pending refunds",
+      "failed": "Failed refunds"
+    },
+    "disputes": {
+      "count": "Disputes",
+      "amount": "Disputed amount",
+      "deducted": "Deducted for disputes",
+      "open": "Open disputes"
+    },
+    "settlements": {
+      "count": "Settlements",
+      "amount": "Settled amount",
+      "fees": "Settlement fees",
+      "tax": "Tax on settlement fees"
+    },
+    "channel_payouts": {
+      "gross": "Marketplace gross sales",
+      "commission": "Marketplace commission",
+      "fees": "Marketplace fees",
+      "refunds": "Marketplace refunds",
+      "net": "Marketplace net payout"
+    },
+    "expenses": {
+      "count": "Expenses",
+      "amount": "Expense amount",
+      "tax": "Tax on expenses",
+      "due": "Expenses due"
+    },
+    "cash_sales": {
+      "count": "Cash sales",
+      "value": "Cash sales value",
+      "tax": "Tax on cash sales",
+      "avg_value": "Average cash sale"
+    },
+    "ai": {
+      "calls": "AI calls",
+      "spend": "AI spend",
+      "latency": "AI response time (ms)"
+    },
+    "customers": {
+      "new": "New customers",
+      "total": "Customers",
+      "signed_in": "Customers who signed in",
+      "reachable": "Reachable customers",
+      "health": "Customer health score",
+      "at_risk": "Customers at risk"
+    },
+    "traffic": {
+      "pageviews": "Page views",
+      "sessions": "Sessions",
+      "visitors": "Visitors",
+      "pages_per_session": "Pages per session",
+      "product_sessions": "Sessions that viewed a product",
+      "cart_sessions": "Sessions that added to cart",
+      "checkout_sessions": "Sessions that reached checkout",
+      "order_sessions": "Sessions that ordered",
+      "conversion": "Conversion rate"
+    },
+    "search": {
+      "searches": "Searches",
+      "searchers": "People searching",
+      "no_results": "Searches with no results",
+      "no_result_rate": "No-result rate"
+    },
+    "coupons": {
+      "redemptions": "Coupon uses",
+      "discount": "Coupon discount",
+      "users": "Coupon users",
+      "avg_discount": "Average coupon discount"
+    },
+    "emails": {
+      "sent": "Emails sent",
+      "failed": "Emails failed",
+      "recipients": "Email recipients"
+    },
+    "texts": {
+      "sent": "SMS and WhatsApp sent",
+      "failed": "SMS and WhatsApp failed",
+      "cost": "Messaging cost"
+    },
+    "loyalty": {
+      "earned": "Points earned",
+      "redeemed": "Points redeemed",
+      "members": "Loyalty members"
+    },
+    "referrals": {
+      "invites": "Referral invites",
+      "converted": "Referrals converted"
+    },
+    "reviews": {
+      "count": "Reviews",
+      "rating": "Average rating",
+      "five_star_share": "Five-star share",
+      "low_rated": "Low-rated reviews",
+      "awaiting": "Reviews awaiting approval"
+    },
+    "subscriptions": {
+      "new": "New subscriptions",
+      "active": "Active subscriptions",
+      "cancelled": "Cancelled subscriptions",
+      "active_value": "Active subscription value"
+    },
+    "support": {
+      "chats": "Support chats",
+      "closed": "Chats closed",
+      "handoffs": "Chats handed to a person",
+      "handoff_rate": "Handoff rate",
+      "resolution_hours": "Hours to resolve a chat",
+      "open": "Open chats"
+    },
+    "tasks": {
+      "created": "Tasks created",
+      "completed": "Tasks completed",
+      "open": "Open tasks",
+      "overdue": "Overdue tasks",
+      "cycle_days": "Days to complete a task",
+      "hours_logged": "Hours logged"
+    },
+    "quotations": {
+      "count": "Quotations",
+      "value": "Quoted value",
+      "avg_value": "Average quotation",
+      "converted": "Quotations won",
+      "win_rate": "Quotation win rate",
+      "converted_value": "Won quotation value"
+    },
+    "rfqs": {
+      "count": "Business RFQs",
+      "quoted": "RFQs quoted",
+      "review_hours": "Hours to review an RFQ",
+      "waiting": "RFQs waiting"
+    },
+    "google_ads": {
+      "impressions": "Google Ads impressions",
+      "clicks": "Google Ads clicks",
+      "spend": "Google Ads spend",
+      "conversions": "Google Ads conversions",
+      "conversion_value": "Google Ads conversion value",
+      "ctr": "Google Ads click-through rate",
+      "cpc": "Google Ads cost per click",
+      "roas": "Google Ads ROAS"
+    },
+    "meta_ads": {
+      "impressions": "Meta Ads impressions",
+      "clicks": "Meta Ads clicks",
+      "spend": "Meta Ads spend",
+      "conversions": "Meta Ads conversions",
+      "conversion_value": "Meta Ads conversion value",
+      "ctr": "Meta Ads click-through rate",
+      "cpc": "Meta Ads cost per click",
+      "roas": "Meta Ads ROAS",
+      "reach": "Meta Ads reach",
+      "link_clicks": "Meta Ads link clicks"
+    },
+    "amazon_ads": {
+      "impressions": "Amazon Ads impressions",
+      "clicks": "Amazon Ads clicks",
+      "spend": "Amazon Ads spend",
+      "conversions": "Amazon Ads conversions",
+      "conversion_value": "Amazon Ads conversion value",
+      "ctr": "Amazon Ads click-through rate",
+      "cpc": "Amazon Ads cost per click",
+      "roas": "Amazon Ads ROAS",
+      "acos": "Amazon Ads ACoS",
+      "units": "Amazon Ads units sold"
+    },
+    "myntra_ads": {
+      "impressions": "Myntra Ads impressions",
+      "clicks": "Myntra Ads clicks",
+      "spend": "Myntra Ads spend",
+      "conversions": "Myntra Ads conversions",
+      "conversion_value": "Myntra Ads conversion value",
+      "ctr": "Myntra Ads click-through rate",
+      "cpc": "Myntra Ads cost per click",
+      "roas": "Myntra Ads ROAS",
+      "acos": "Myntra Ads ACoS"
+    },
+    "ajio_ads": {
+      "impressions": "AJIO Ads impressions",
+      "clicks": "AJIO Ads clicks",
+      "spend": "AJIO Ads spend",
+      "conversions": "AJIO Ads conversions",
+      "conversion_value": "AJIO Ads conversion value",
+      "ctr": "AJIO Ads click-through rate",
+      "cpc": "AJIO Ads cost per click",
+      "roas": "AJIO Ads ROAS",
+      "acos": "AJIO Ads ACoS"
+    },
+    "flipkart_ads": {
+      "impressions": "Flipkart Ads impressions",
+      "clicks": "Flipkart Ads clicks",
+      "spend": "Flipkart Ads spend",
+      "conversions": "Flipkart Ads conversions",
+      "conversion_value": "Flipkart Ads conversion value",
+      "ctr": "Flipkart Ads click-through rate",
+      "cpc": "Flipkart Ads cost per click",
+      "roas": "Flipkart Ads ROAS",
+      "acos": "Flipkart Ads ACoS"
+    }
+  },
+  "groups": {
+    "orders": "Orders",
+    "revenue": "Revenue",
+    "buyers": "Buyers",
+    "fulfilment": "Fulfilment",
+    "cod": "Cash on delivery",
+    "profit": "Profit",
+    "products": "Products",
+    "stock": "Stock",
+    "purchasing": "Purchasing",
+    "returns": "Returns",
+    "payments": "Payments",
+    "refunds": "Refunds",
+    "settlements": "Settlements",
+    "expenses": "Expenses",
+    "invoices": "Invoices",
+    "gst": "GST",
+    "marketplaces": "Marketplaces",
+    "customers": "Customers",
+    "traffic": "Traffic",
+    "funnel": "Funnel",
+    "coupons": "Coupons",
+    "programs": "Loyalty and referrals",
+    "messages": "Messages",
+    "reviews": "Reviews",
+    "subscriptions": "Subscriptions",
+    "ads": "Advertising",
+    "support": "Support",
+    "tasks": "Tasks",
+    "quotes": "Quotes and RFQs",
+    "ai": "AI"
+  },
+  "dims": {
+    "account": "Account",
+    "active": "Active",
+    "adClick": "Came from an ad",
+    "adGroup": "Ad group",
+    "adSet": "Ad set",
+    "approved": "Approved",
+    "assignee": "Assignee",
+    "automatic": "Automatic",
+    "bank": "Bank",
+    "brand": "Brand",
+    "buyerType": "Buyer type",
+    "callStatus": "Call status",
+    "campaign": "Campaign",
+    "capability": "Capability",
+    "cardNetwork": "Card network",
+    "category": "Category",
+    "channel": "Channel",
+    "chatStatus": "Chat status",
+    "churnRisk": "Churn risk",
+    "city": "City",
+    "cohort": "First order month",
+    "condition": "Condition",
+    "converted": "Converted",
+    "coupon": "Coupon",
+    "courier": "Courier",
+    "customer": "Customer",
+    "customerResponse": "Customer response",
+    "customerType": "Customer type",
+    "dataSource": "Data source",
+    "deliverySpeed": "Delivery speed",
+    "deliveryStatus": "Delivery status",
+    "device": "Device",
+    "digital": "Digital",
+    "direction": "Direction",
+    "discountType": "Discount type",
+    "disputeStatus": "Dispute status",
+    "expenseStatus": "Expense status",
+    "feature": "Feature",
+    "gateway": "Gateway",
+    "gstRate": "GST rate",
+    "hadResults": "Had results",
+    "handedOff": "Handed to a person",
+    "handler": "Handled by",
+    "hasVariants": "Has variants",
+    "interstate": "Interstate",
+    "interval": "Billing interval",
+    "language": "Language",
+    "marketplaceStatus": "Marketplace status",
+    "messageChannel": "Message channel",
+    "messageKind": "Message kind",
+    "movementType": "Movement type",
+    "network": "Network",
+    "optedOut": "Opted out",
+    "orderStatus": "Order status",
+    "pageType": "Page type",
+    "path": "Page",
+    "paymentMethod": "Payment method",
+    "paymentMode": "Payment mode",
+    "paymentResult": "Payment result",
+    "paymentStatus": "Payment status",
+    "phase": "Phase",
+    "phoneVerified": "Phone verified",
+    "poStatus": "Purchase order status",
+    "priority": "Priority",
+    "product": "Product",
+    "purpose": "Purpose",
+    "quoteStatus": "Quotation status",
+    "rating": "Rating",
+    "reason": "Reason",
+    "reference": "Reference",
+    "referralStatus": "Referral status",
+    "referrer": "Referrer",
+    "refundStatus": "Refund status",
+    "returnStatus": "Return status",
+    "rfqStatus": "RFQ status",
+    "savedForLater": "Saved for later",
+    "searchTerm": "Search term",
+    "settlementStatus": "Settlement status",
+    "shipmentStatus": "Shipment status",
+    "signInMethod": "Sign-in method",
+    "signedIn": "Signed in",
+    "source": "Source",
+    "speed": "Speed",
+    "state": "State",
+    "stockStatus": "Stock status",
+    "subscriptionStatus": "Subscription status",
+    "supplier": "Supplier",
+    "taskStatus": "Task status",
+    "taskType": "Task type",
+    "template": "Template",
+    "utmCampaign": "UTM campaign",
+    "utmMedium": "UTM medium",
+    "utmSource": "UTM source",
+    "valueBand": "Order value band",
+    "variant": "Variant",
+    "verifiedPurchase": "Verified purchase",
+    "wallet": "Wallet",
+    "warehouse": "Warehouse",
+    "withDiscount": "With a discount",
+    "withGstin": "With a GSTIN"
+  },
+  "values": {
+    "orderStatus": {
+      "cancel_rejected": "Cancellation rejected",
+      "cancel_requested": "Cancellation requested",
+      "cancelled": "Cancelled",
+      "confirmed": "Confirmed",
+      "delivered": "Delivered",
+      "granted": "Granted",
+      "out_for_delivery": "Out for delivery",
+      "pending": "Pending",
+      "processing": "Processing",
+      "return_approved": "Return approved",
+      "return_received": "Return received",
+      "return_rejected": "Return rejected",
+      "return_requested": "Return requested",
+      "returned": "Returned",
+      "shipped": "Shipped"
+    },
+    "paymentStatus": {
+      "cod_collected": "COD collected",
+      "cod_pending": "COD pending",
+      "failed": "Failed",
+      "paid": "Paid",
+      "pending": "Pending",
+      "refunded": "Refunded",
+      "unpaid": "Unpaid"
+    },
+    "source": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "business": "Business",
+      "cash_sale": "Cash sale",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra",
+      "offline": "Offline",
+      "online": "Online store"
+    },
+    "deliverySpeed": {
+      "next_day": "Next day",
+      "same_day": "Same day",
+      "standard": "Standard"
+    },
+    "buyerType": {
+      "new": "New",
+      "returning": "Returning"
+    },
+    "valueBand": {
+      "a": "Under ₹500",
+      "b": "₹500 to ₹999",
+      "c": "₹1,000 to ₹2,499",
+      "d": "₹2,500 to ₹4,999",
+      "e": "₹5,000 to ₹9,999",
+      "f": "₹10,000 and above"
+    },
+    "channel": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra"
+    },
+    "marketplaceStatus": {
+      "accepted": "Accepted",
+      "cancelled": "Cancelled",
+      "created": "Created",
+      "delivered": "Delivered",
+      "packed": "Packed",
+      "ready_to_dispatch": "Ready to dispatch",
+      "rejected": "Rejected",
+      "returned": "Returned",
+      "shipped": "Shipped"
+    },
+    "refundStatus": {
+      "failed": "Failed",
+      "pending": "Pending",
+      "processed": "Processed"
+    },
+    "device": {
+      "desktop": "Desktop",
+      "mobile": "Mobile",
+      "tablet": "Tablet"
+    },
+    "rating": {
+      "1": "1 star",
+      "2": "2 stars",
+      "3": "3 stars",
+      "4": "4 stars",
+      "5": "5 stars"
+    }
+  },
+  "templates": {
+    "blank": {
+      "name": "Blank dashboard",
+      "description": "Start empty and add your own widgets."
+    },
+    "sales": {
+      "name": "Sales",
+      "description": "Orders, revenue, average order value and best sellers."
+    },
+    "fulfilment": {
+      "name": "Fulfilment",
+      "description": "Orders to ship, dispatch time, delivery and RTO."
+    },
+    "customers": {
+      "name": "Customers",
+      "description": "New and returning buyers, repeat rate and customer health."
+    },
+    "traffic": {
+      "name": "Traffic",
+      "description": "Visitors, sessions, the shopping funnel and where people come from."
+    },
+    "marketing": {
+      "name": "Marketing",
+      "description": "Ad spend and return, coupons and messages."
+    },
+    "finance": {
+      "name": "Finance",
+      "description": "Payments, refunds, settlements, expenses and GST."
+    },
+    "inventory": {
+      "name": "Inventory",
+      "description": "Stock levels, stock value and stock movements."
+    }
+  }
+}

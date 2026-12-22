@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Kpi, KpiGrid, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { useOverviewData } from '@/components/admin/overview/kit'
@@ -18,6 +18,7 @@ import type { AwaitingRow, AwaitingSettlement, SettlementDetail, SettlementLine,
 import { FinancePeriodBar, useFinancePeriod } from './finance'
 import { tableWrapCls, theadCls, thCls, thRight, type T } from './shared'
 import RazorpayAccountCard from '@/components/admin/RazorpayAccountCard'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 function useDates() {
   const f = createFormatters(useLocale())
@@ -105,12 +106,12 @@ function Body({ d, awaiting }: { d: SettlementOverview; awaiting: AwaitingSettle
   const othersAwaiting = awaiting?.stores.reduce((a, s) => a + s.amount, 0) ?? 0
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.razorpay_settlements.kpis">
         <Kpi label={t('financial.kpi.settledToBank')} value={money(totals.settled)} sub={t('financial.counts.settlements', { count: count(totals.count) })} highlight />
         <Kpi label={t('financial.kpi.rzpFees')} value={money(totals.fees)} sub={t('financial.rzp.inclGst', { amount: money(totals.tax) })} />
         <Kpi label={t('financial.kpi.awaitingSettlement')} value={money(awaiting?.total ?? 0)} sub={t('financial.counts.payments', { count: count(awaiting?.count ?? 0) })} />
         {flagship && <Kpi label={t('financial.rzp.transferredToStores')} value={money(totals.to_stores)} sub={t('financial.rzp.routeTransfers')} />}
-      </KpiGrid>
+      </WidgetArea>
 
       <Section title={t('financial.section.settlements')}>
         {d.settlements.length ? (

@@ -7,7 +7,7 @@ import { formatDate } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import { Badge, Banner, Kpi, KpiGrid, RangePresets, Section, api, btnGhost, btnPrimary, count, lastDays, money, when, type Col } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, RangePresets, Section, api, btnGhost, btnPrimary, count, lastDays, money, when, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -19,6 +19,7 @@ import { postForm } from './files'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { SettlementsLoading } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Channel = 'myntra' | 'ajio' | 'flipkart'
 const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
@@ -157,7 +158,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
 
       <ListBusy nav={false} busy={loading}>
       <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area={`marketplace.${channel}.settlements.kpis`}>
         <Kpi label={t('marketplace.settlements.kpi.toBank')} value={money(totals.net)} sub={t('marketplace.settlements.kpi.payouts', { count: count(totals.count) })} highlight />
         <Kpi
           label={t('marketplace.settlements.cols.charges')}
@@ -174,7 +175,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
               : t('marketplace.settlements.kpi.unsettled', { count: count(rec.unsettledOrders) })
           }
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <Section title={t('marketplace.settlements.payouts')}>
         <Table rows={data.settlements} cols={settlementCols(t, locale)} rowKey={r => r.id} empty={t('marketplace.settlements.noPayouts', { channel: name })} />

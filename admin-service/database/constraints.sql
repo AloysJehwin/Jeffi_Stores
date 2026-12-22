@@ -2175,3 +2175,12 @@ ALTER TABLE ONLY public.task_activity ADD CONSTRAINT task_activity_pkey PRIMARY 
 ALTER TABLE ONLY public.task_reminders ADD CONSTRAINT task_reminders_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.task_preferences ADD CONSTRAINT task_preferences_pkey PRIMARY KEY (admin_id);
 ALTER TABLE ONLY public.task_preferences ADD CONSTRAINT task_preferences_digest_hour_check CHECK (((digest_hour >= 0) AND (digest_hour <= 23)));
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_area_key_check CHECK (((area_key)::text ~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,4}$'::text));
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_layout_check CHECK (((jsonb_typeof(layout) = 'object'::text) AND (pg_column_size(layout) <= 65536)));
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_name_check CHECK ((char_length(btrim((name)::text)) >= 1));
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_team_access_check CHECK (((team_access)::text = ANY ((ARRAY['none'::character varying, 'view'::character varying, 'edit'::character varying])::text[])));
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_layout_check CHECK (((jsonb_typeof(layout) = 'object'::text) AND (pg_column_size(layout) <= 131072)));
+ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_pkey PRIMARY KEY (dashboard_id, admin_id);
+ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_access_check CHECK (((access)::text = ANY ((ARRAY['view'::character varying, 'edit'::character varying])::text[])));

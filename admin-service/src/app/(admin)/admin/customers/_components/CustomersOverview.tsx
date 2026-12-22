@@ -13,11 +13,12 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Banner, Kpi, KpiGrid, count, money, pct } from '@/components/admin/channels/ui'
+import { Banner, Kpi, count, money, pct } from '@/components/admin/channels/ui'
 import { delta } from '@/lib/overview/period'
 import type { CustomerState, CustomerTotals } from '@/lib/overviews/customers'
 import { ap } from '@/lib/shared/admin-path'
 import CustomersOverviewSkeleton from './CustomersOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Data {
   current: CustomerTotals
@@ -57,7 +58,7 @@ export default function CustomersOverview() {
         !error && <CustomersOverviewSkeleton />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="customers.overview.kpis">
             <Kpi
               label={t('customers.overview.newAccounts')}
               value={count(c.new_accounts)}
@@ -88,7 +89,7 @@ export default function CustomersOverview() {
               sub={t('customers.overview.shareOfOrders', { share: pct(c.guest_share) })}
             />
             <Kpi label={t('customers.overview.revenue')} value={money(c.revenue)} delta={delta(c.revenue, p.revenue)} />
-          </KpiGrid>
+          </WidgetArea>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4">

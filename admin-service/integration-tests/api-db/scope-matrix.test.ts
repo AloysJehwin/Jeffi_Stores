@@ -142,6 +142,7 @@ const WRITES: Array<[string, string, string, string]> = [
   ['credentials:write', 'PUT', 'settings/providers', 'credentials:read'],
   ['templates:write', 'POST', 'messaging-templates', 'templates:read'],
   ['team_hub:write', 'POST', 'team-hub/channels', 'team_hub:read'],
+  ['dashboard:write', 'PUT', 'analytics/dashboards/[id]/shares', 'dashboard:read'],
 ]
 
 // Scopes with no representative route here, and why.
@@ -153,6 +154,7 @@ const SKIPPED: Record<string, string> = {
   'templates:read': 'messaging-templates proxies to messaging-service, which is not running here',
   'tasks:write': 'no route checks it: the Tasks page edits tasks through customers/[id]/tasks, gated on customers:write',
   'merchant_sync:settings_write': 'merchant/console/actions chooses write vs settings_write from the action in the body',
+  'page_defaults:write': 'analytics/layouts checks it only when the body or query asks for the store-wide default (route tests cover it)',
 }
 
 // Endpoints of the top role: refused to the role below whatever it holds.

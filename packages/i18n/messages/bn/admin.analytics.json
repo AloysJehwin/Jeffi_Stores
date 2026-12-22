@@ -1,0 +1,803 @@
+{
+  "title": "অ্যানালিটিক্স",
+  "description": "আপনার নিজের ড্যাশবোর্ড, অ্যাডমিনে ট্র্যাক হওয়া প্রতিটি সংখ্যা দিয়ে তৈরি।",
+  "customize": "কাস্টমাইজ করুন",
+  "customizeArea": "এই অংশ কাস্টমাইজ করুন",
+  "customizeDashboard": "ড্যাশবোর্ড কাস্টমাইজ করুন",
+  "editorHint": "উইজেটের ক্রম বদলান, যোগ করুন বা সরান। পাবলিশ না করা পর্যন্ত পরিবর্তনগুলো শুধু আপনার।",
+  "newWidget": "নতুন উইজেট",
+  "pageItem": "পেজের ডিফল্ট",
+  "moveUp": "উপরে সরান",
+  "moveDown": "নিচে সরান",
+  "edit": "সম্পাদনা",
+  "remove": "সরান",
+  "addWidget": "উইজেট যোগ করুন",
+  "hiddenDefaults": "পেজের যে ডিফল্টগুলো আপনি সরিয়েছেন",
+  "emptyArea": "কোনও উইজেট নেই। নিচে একটি যোগ করুন।",
+  "done": "হয়ে গেছে",
+  "back": "ফিরুন",
+  "resetDefault": "ডিফল্টে ফেরান",
+  "saveForMe": "সেভ করুন",
+  "publish": "টিমের জন্য পাবলিশ করুন",
+  "publishConfirm": "টিমের যাঁরা এই অংশ কাস্টমাইজ করেননি, তাঁরা সবাই এই লেআউট দেখবেন।",
+  "unpublish": "টিমের ডিফল্ট সরান",
+  "unpublishConfirm": "টিম আবার বিল্ট-ইন লেআউটে ফিরে যাবে, শুধু যাঁরা নিজে কাস্টমাইজ করেছেন তাঁরা বাদে।",
+  "vsCompare": "{value}-এর তুলনায়",
+  "ofTarget": "{target}-এর {pct}%",
+  "noTarget": "অগ্রগতি ট্র্যাক করতে একটি লক্ষ্য সেট করুন।",
+  "noData": "এই তারিখগুলোর কোনও ডেটা নেই।",
+  "previousOf": "{name} (তুলনা)",
+  "byDim": "{dim} অনুযায়ী {measure}",
+  "pickMetric": "একটি মেট্রিক বাছুন।",
+  "period": "সময়কাল",
+  "metric": "মেট্রিক",
+  "searchMetrics": "মেট্রিক খুঁজুন",
+  "noMetrics": "কোনও মেট্রিক মেলেনি।",
+  "now": "এখন",
+  "yes": "হ্যাঁ",
+  "no": "না",
+  "choose": "বাছুন",
+  "valuesHint": "কমা দিয়ে আলাদা করা মান",
+  "filterField": "ফিল্ড",
+  "filterOp": "শর্ত",
+  "filterValue": "মান",
+  "removeFilter": "ফিল্টার সরান",
+  "addFilter": "ফিল্টার যোগ করুন",
+  "ops": {
+    "is": "হল",
+    "is_not": "নয়",
+    "gt": "এর বেশি",
+    "gte": "অন্তত",
+    "lt": "এর কম",
+    "lte": "সর্বোচ্চ",
+    "contains": "এতে আছে"
+  },
+  "weekdays": {
+    "1": "সোমবার",
+    "2": "মঙ্গলবার",
+    "3": "বুধবার",
+    "4": "বৃহস্পতিবার",
+    "5": "শুক্রবার",
+    "6": "শনিবার",
+    "7": "রবিবার"
+  },
+  "types": {
+    "tile": "KPI কার্ড",
+    "number": "বড় সংখ্যা",
+    "line": "লাইন চার্ট",
+    "area": "এরিয়া চার্ট",
+    "bar": "বার চার্ট",
+    "hbar": "র‍্যাঙ্ক করা বার",
+    "pie": "পাই চার্ট",
+    "donut": "ডোনাট চার্ট",
+    "funnel": "ফানেল",
+    "table": "টেবিল",
+    "progress": "লক্ষ্যের দিকে অগ্রগতি"
+  },
+  "grains": {
+    "auto": "স্বয়ংক্রিয়",
+    "hour": "ঘণ্টা",
+    "day": "দিন",
+    "week": "সপ্তাহ",
+    "month": "মাস",
+    "quarter": "ত্রৈমাসিক",
+    "year": "বছর",
+    "weekday": "সপ্তাহের দিন",
+    "hour_of_day": "দিনের ঘণ্টা"
+  },
+  "presets": {
+    "today": "আজ",
+    "yesterday": "গতকাল",
+    "7d": "গত 7 দিন",
+    "30d": "গত 30 দিন",
+    "month": "এই মাস",
+    "last_month": "গত মাস",
+    "90d": "গত 90 দিন",
+    "quarter": "এই ত্রৈমাসিক",
+    "fy": "এই অর্থবর্ষ",
+    "12m": "গত 12 মাস"
+  },
+  "range": {
+    "page": "পেজের মতোই",
+    "dashboard": "ড্যাশবোর্ডের মতোই",
+    "custom": "নিজের বাছাই করা তারিখ"
+  },
+  "compare": {
+    "default": "ডিফল্ট",
+    "none": "কিছু না",
+    "previous": "আগের সময়কাল",
+    "year": "গত বছর"
+  },
+  "widths": {
+    "1": "এক-চতুর্থাংশ",
+    "2": "অর্ধেক",
+    "3": "তিন-চতুর্থাংশ",
+    "4": "পুরো"
+  },
+  "heights": {
+    "1": "ছোট",
+    "2": "মাঝারি",
+    "3": "লম্বা"
+  },
+  "colors": {
+    "emerald": "সবুজ",
+    "orange": "কমলা",
+    "blue": "নীল",
+    "violet": "বেগুনি",
+    "amber": "অ্যাম্বার",
+    "pink": "গোলাপি",
+    "teal": "টিল",
+    "slate": "স্লেট",
+    "red": "লাল",
+    "indigo": "নীলচে বেগুনি"
+  },
+  "form": {
+    "width": "প্রস্থ",
+    "height": "উচ্চতা",
+    "builtinNote": "এটি পেজের নিজস্ব “{name}”। আপনি এর নাম বদলাতে, আকার বদলাতে বা এর জায়গায় নিজের পছন্দের মেট্রিক বসাতে পারেন।",
+    "title": "শিরোনাম",
+    "sub": "মানের নিচে নোট",
+    "blankKeeps": "পেজের নাম রাখতে ফাঁকা রাখুন।",
+    "blankNames": "মেট্রিকের নামে রাখতে ফাঁকা রাখুন।",
+    "useOwnMetric": "এর বদলে আমার পছন্দের মেট্রিক ব্যবহার করুন",
+    "type": "উইজেটের ধরন",
+    "metric": "মেট্রিক",
+    "metrics": "মেট্রিক",
+    "removeMetric": "মেট্রিক সরান",
+    "seriesLabel": "লেজেন্ডে লেবেল",
+    "addMetric": "আরেকটি মেট্রিক যোগ করুন",
+    "splitBy": "যা অনুযায়ী ভাগ করবেন",
+    "groupBy": "যা অনুযায়ী গ্রুপ করবেন",
+    "none": "কিছু না",
+    "grain": "সময়ের ধাপ",
+    "totalsOnly": "শুধু মোট",
+    "dates": "তারিখ",
+    "from": "থেকে",
+    "to": "পর্যন্ত",
+    "compare": "যার সঙ্গে তুলনা",
+    "filters": "ফিল্টার",
+    "target": "লক্ষ্য",
+    "limit": "কতগুলো দেখাবেন",
+    "color": "রং"
+  },
+  "dashboard": "ড্যাশবোর্ড",
+  "sharedBy": "{name} · শেয়ার করেছেন {owner}",
+  "teamMember": "টিম সদস্য",
+  "rename": "নাম বদলান",
+  "share": "শেয়ার করুন",
+  "duplicate": "ডুপ্লিকেট করুন",
+  "delete": "মুছুন",
+  "newDashboard": "নতুন ড্যাশবোর্ড",
+  "copyName": "{name} (কপি)",
+  "deleteTitle": "ড্যাশবোর্ড মুছুন",
+  "deleteConfirm": "“{name}” মুছবেন? যাঁদের সঙ্গে শেয়ার করা আছে, তাঁরাও এটি হারাবেন।",
+  "noDashboards": "এখনও কোনও ড্যাশবোর্ড নেই",
+  "noDashboardsHint": "একটি টেমপ্লেট বা ফাঁকা পেজ থেকে শুরু করুন, তারপর যে সংখ্যাগুলো দেখেন সেগুলো যোগ করুন।",
+  "emptyDashboard": "এই ড্যাশবোর্ড ফাঁকা। উইজেট যোগ করতে “ড্যাশবোর্ড কাস্টমাইজ করুন” ব্যবহার করুন।",
+  "emptyShared": "এই ড্যাশবোর্ডে এখনও কোনও উইজেট নেই।",
+  "filtersHint": "যে উইজেটের ডেটায় সেই ফিল্ড আছে, তার সবগুলোতে ফিল্টার প্রযোজ্য হয়।",
+  "clearFilters": "মুছুন",
+  "apply": "প্রয়োগ করুন",
+  "create": "তৈরি করুন",
+  "name": "নাম",
+  "startFrom": "যেখান থেকে শুরু",
+  "save": "সেভ করুন",
+  "dashDescription": "বিবরণ",
+  "shareTitle": "“{name}” শেয়ার করুন",
+  "teamAccess": "পুরো টিম",
+  "teamAccessHint": "ড্যাশবোর্ডে অ্যাক্সেস থাকা সবাই। নিচে নাম দেওয়া মানুষেরা বেশি অ্যাক্সেস পেতে পারেন।",
+  "people": "মানুষ",
+  "addPerson": "টিম সদস্য যোগ করুন",
+  "accessFor": "{name}-এর অ্যাক্সেস",
+  "access": {
+    "none": "কোনও অ্যাক্সেস নেই",
+    "view": "দেখতে পারেন",
+    "edit": "সম্পাদনা করতে পারেন"
+  },
+  "api": {
+    "badRequest": "এই অনুরোধটি বৈধ নয়।",
+    "forbidden": "এই মেট্রিকগুলোর একটিতে আপনার অ্যাক্সেস নেই।",
+    "tooSlow": "এতে খুব বেশি সময় লেগেছে। ছোট তারিখের পরিসর বা কম মেট্রিক দিয়ে চেষ্টা করুন।",
+    "queryFailed": "এই উইজেট লোড করা যায়নি।",
+    "loadFailed": "লোড করা যায়নি। আবার চেষ্টা করুন।",
+    "saveFailed": "সেভ করা যায়নি। আবার চেষ্টা করুন।",
+    "noPublish": "শুধু মালিকরাই টিমের জন্য লেআউট পাবলিশ করতে পারেন।",
+    "nameLength": "সর্বোচ্চ 80 অক্ষরের একটি নাম দিন।",
+    "limit": "আপনি সর্বোচ্চ {count}টি ড্যাশবোর্ড রাখতে পারেন।",
+    "notFound": "ড্যাশবোর্ড পাওয়া যায়নি।",
+    "noShare": "আপনি ড্যাশবোর্ড শেয়ার করতে পারবেন না।"
+  },
+  "retry": "আবার চেষ্টা করুন",
+  "m": {
+    "orders": {
+      "placed": "দেওয়া অর্ডার",
+      "live": "খোলা অর্ডার",
+      "value": "অর্ডারের মূল্য",
+      "paid_value": "পরিশোধিত অর্ডারের মূল্য",
+      "aov": "গড় অর্ডার মূল্য",
+      "subtotal": "উপমোট",
+      "discounts": "ছাড়",
+      "shipping_fees": "নেওয়া শিপিং চার্জ",
+      "tax": "অর্ডারে ট্যাক্স",
+      "cancelled": "বাতিল অর্ডার",
+      "cancel_rate": "বাতিলের হার",
+      "cancelled_value": "বাতিল অর্ডারের মূল্য",
+      "cod": "COD অর্ডার",
+      "prepaid": "প্রিপেড অর্ডার",
+      "cod_share": "COD-এর অংশ",
+      "cod_value": "COD মূল্য",
+      "cod_remitted": "জমা হওয়া COD",
+      "cod_outstanding": "বকেয়া COD",
+      "shipped": "শিপ হওয়া অর্ডার",
+      "dispatch_hours": "ডিসপ্যাচে লাগা ঘণ্টা",
+      "rto": "RTO অর্ডার",
+      "rto_rate": "RTO হার",
+      "delivered": "ডেলিভারি হওয়া অর্ডার",
+      "transit_days": "ট্রানজিটে দিন",
+      "order_to_door_days": "অর্ডার থেকে ডেলিভারি পর্যন্ত দিন",
+      "on_time_rate": "সময়মতো ডেলিভারির হার",
+      "to_confirm": "কনফার্ম করতে বাকি অর্ডার",
+      "to_ship": "শিপ করতে বাকি অর্ডার",
+      "in_transit": "ট্রানজিটে থাকা অর্ডার",
+      "courier_cost": "কুরিয়ার খরচ",
+      "buyers": "ক্রেতা",
+      "new_buyers": "নতুন ক্রেতা",
+      "returning_buyers": "ফিরে আসা ক্রেতা",
+      "repeat_rate": "আবার কেনা ক্রেতার হার",
+      "orders_per_buyer": "ক্রেতা প্রতি অর্ডার",
+      "invoices": "তৈরি ইনভয়েস",
+      "invoiced_value": "ইনভয়েস মূল্য",
+      "taxable": "করযোগ্য মূল্য",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "gst_total": "মোট GST"
+    },
+    "lines": {
+      "units": "বিক্রি হওয়া ইউনিট",
+      "revenue": "পণ্য থেকে আয়",
+      "orders": "পণ্যসহ অর্ডার",
+      "avg_price": "গড় বিক্রয় মূল্য",
+      "line_discounts": "লাইন ছাড়",
+      "line_tax": "লাইন ট্যাক্স",
+      "cost": "পণ্যের খরচ",
+      "gross_profit": "মোট লাভ",
+      "margin": "মোট মার্জিন"
+    },
+    "marketplace": {
+      "orders": "মার্কেটপ্লেস অর্ডার",
+      "value": "মার্কেটপ্লেস অর্ডারের মূল্য",
+      "cancelled": "মার্কেটপ্লেসে বাতিল",
+      "returned": "মার্কেটপ্লেসে রিটার্ন",
+      "to_dispatch": "ডিসপ্যাচ বাকি মার্কেটপ্লেস অর্ডার",
+      "late_dispatch": "দেরিতে হওয়া মার্কেটপ্লেস ডিসপ্যাচ"
+    },
+    "products": {
+      "total": "পণ্য",
+      "active": "সক্রিয় পণ্য",
+      "added": "যোগ করা পণ্য",
+      "out_of_stock": "স্টক নেই",
+      "low_stock": "স্টক কম",
+      "stock_units": "স্টকে ইউনিট",
+      "stock_value_cost": "খরচে স্টকের মূল্য",
+      "stock_value_price": "দামে স্টকের মূল্য",
+      "avg_price": "গড় তালিকা মূল্য",
+      "sales_count": "বিক্রি হওয়া পণ্য"
+    },
+    "views": {
+      "views": "পণ্য ভিউ",
+      "viewers": "পণ্য দেখেছেন যাঁরা",
+      "products_viewed": "দেখা পণ্য"
+    },
+    "carts": {
+      "adds": "কার্টে যোগ",
+      "open_carts": "খোলা কার্ট",
+      "open_value": "খোলা কার্টের মূল্য"
+    },
+    "wishlist": {
+      "adds": "উইশলিস্টে যোগ",
+      "saved": "পরে কেনার জন্য সেভ"
+    },
+    "moves": {
+      "stock_in": "স্টক এসেছে",
+      "stock_out": "স্টক গেছে",
+      "net": "স্টকের নিট পরিবর্তন",
+      "count": "স্টক মুভমেন্ট"
+    },
+    "purchases": {
+      "count": "পারচেজ অর্ডার",
+      "value": "কেনার মূল্য",
+      "tax": "কেনায় ট্যাক্স",
+      "avg_value": "গড় কেনা",
+      "due": "বকেয়া পারচেজ অর্ডার"
+    },
+    "receipts": {
+      "count": "মাল গ্রহণ রসিদ"
+    },
+    "suppliers": {
+      "active": "সক্রিয় সাপ্লায়ার",
+      "added": "যোগ করা সাপ্লায়ার"
+    },
+    "returns": {
+      "requests": "রিটার্নের অনুরোধ",
+      "resolved": "নিষ্পত্তি হওয়া রিটার্ন",
+      "approved": "অনুমোদিত রিটার্ন",
+      "resolution_days": "রিটার্ন নিষ্পত্তিতে দিন",
+      "open": "খোলা রিটার্ন"
+    },
+    "replacements": {
+      "requests": "রিপ্লেসমেন্টের অনুরোধ",
+      "resolved": "নিষ্পত্তি হওয়া রিপ্লেসমেন্ট",
+      "approved": "অনুমোদিত রিপ্লেসমেন্ট",
+      "resolution_days": "রিপ্লেসমেন্ট নিষ্পত্তিতে দিন",
+      "open": "খোলা রিপ্লেসমেন্ট"
+    },
+    "payments": {
+      "count": "পেমেন্ট",
+      "collected": "আদায় হওয়া পেমেন্ট",
+      "failed": "ব্যর্থ পেমেন্ট",
+      "success_rate": "পেমেন্ট সফলতার হার",
+      "fees": "গেটওয়ে ফি",
+      "fee_tax": "গেটওয়ে ফি-তে ট্যাক্স"
+    },
+    "refunds": {
+      "count": "রিফান্ড",
+      "amount": "রিফান্ডের পরিমাণ",
+      "pending": "অপেক্ষমাণ রিফান্ড",
+      "failed": "ব্যর্থ রিফান্ড"
+    },
+    "disputes": {
+      "count": "বিরোধ",
+      "amount": "বিরোধের পরিমাণ",
+      "deducted": "বিরোধের জন্য কাটা",
+      "open": "খোলা বিরোধ"
+    },
+    "settlements": {
+      "count": "সেটেলমেন্ট",
+      "amount": "সেটেল হওয়া পরিমাণ",
+      "fees": "সেটেলমেন্ট ফি",
+      "tax": "সেটেলমেন্ট ফি-তে ট্যাক্স"
+    },
+    "channel_payouts": {
+      "gross": "মার্কেটপ্লেসে মোট বিক্রি",
+      "commission": "মার্কেটপ্লেস কমিশন",
+      "fees": "মার্কেটপ্লেস ফি",
+      "refunds": "মার্কেটপ্লেস রিফান্ড",
+      "net": "মার্কেটপ্লেস নিট পেআউট"
+    },
+    "expenses": {
+      "count": "খরচ",
+      "amount": "খরচের পরিমাণ",
+      "tax": "খরচে ট্যাক্স",
+      "due": "বকেয়া খরচ"
+    },
+    "cash_sales": {
+      "count": "নগদ বিক্রি",
+      "value": "নগদ বিক্রির মূল্য",
+      "tax": "নগদ বিক্রিতে ট্যাক্স",
+      "avg_value": "গড় নগদ বিক্রি"
+    },
+    "ai": {
+      "calls": "AI কল",
+      "spend": "AI খরচ",
+      "latency": "AI উত্তরের সময় (ms)"
+    },
+    "customers": {
+      "new": "নতুন গ্রাহক",
+      "total": "গ্রাহক",
+      "signed_in": "সাইন ইন করা গ্রাহক",
+      "reachable": "যোগাযোগযোগ্য গ্রাহক",
+      "health": "গ্রাহক হেলথ স্কোর",
+      "at_risk": "ঝুঁকিতে থাকা গ্রাহক"
+    },
+    "traffic": {
+      "pageviews": "পেজ ভিউ",
+      "sessions": "সেশন",
+      "visitors": "ভিজিটর",
+      "pages_per_session": "সেশন প্রতি পেজ",
+      "product_sessions": "পণ্য দেখা সেশন",
+      "cart_sessions": "কার্টে যোগ করা সেশন",
+      "checkout_sessions": "চেকআউটে পৌঁছানো সেশন",
+      "order_sessions": "অর্ডার করা সেশন",
+      "conversion": "কনভার্সন হার"
+    },
+    "search": {
+      "searches": "সার্চ",
+      "searchers": "সার্চ করা মানুষ",
+      "no_results": "ফলাফলহীন সার্চ",
+      "no_result_rate": "ফলাফলহীন সার্চের হার"
+    },
+    "coupons": {
+      "redemptions": "কুপন ব্যবহার",
+      "discount": "কুপন ছাড়",
+      "users": "কুপন ব্যবহারকারী",
+      "avg_discount": "গড় কুপন ছাড়"
+    },
+    "emails": {
+      "sent": "পাঠানো ইমেল",
+      "failed": "ব্যর্থ ইমেল",
+      "recipients": "ইমেল প্রাপক"
+    },
+    "texts": {
+      "sent": "পাঠানো SMS ও WhatsApp",
+      "failed": "ব্যর্থ SMS ও WhatsApp",
+      "cost": "মেসেজিং খরচ"
+    },
+    "loyalty": {
+      "earned": "অর্জিত পয়েন্ট",
+      "redeemed": "রিডিম করা পয়েন্ট",
+      "members": "লয়্যালটি সদস্য"
+    },
+    "referrals": {
+      "invites": "রেফারেল আমন্ত্রণ",
+      "converted": "সফল রেফারেল"
+    },
+    "reviews": {
+      "count": "রিভিউ",
+      "rating": "গড় রেটিং",
+      "five_star_share": "ফাইভ-স্টারের অংশ",
+      "low_rated": "কম রেটিংয়ের রিভিউ",
+      "awaiting": "অনুমোদনের অপেক্ষায় রিভিউ"
+    },
+    "subscriptions": {
+      "new": "নতুন সাবস্ক্রিপশন",
+      "active": "সক্রিয় সাবস্ক্রিপশন",
+      "cancelled": "বাতিল সাবস্ক্রিপশন",
+      "active_value": "সক্রিয় সাবস্ক্রিপশনের মূল্য"
+    },
+    "support": {
+      "chats": "সহায়তা চ্যাট",
+      "closed": "বন্ধ চ্যাট",
+      "handoffs": "কোনও মানুষের হাতে দেওয়া চ্যাট",
+      "handoff_rate": "হ্যান্ডঅফের হার",
+      "resolution_hours": "চ্যাট নিষ্পত্তিতে ঘণ্টা",
+      "open": "খোলা চ্যাট"
+    },
+    "tasks": {
+      "created": "তৈরি টাস্ক",
+      "completed": "সম্পন্ন টাস্ক",
+      "open": "খোলা টাস্ক",
+      "overdue": "সময় পেরোনো টাস্ক",
+      "cycle_days": "টাস্ক শেষ করতে দিন",
+      "hours_logged": "লগ করা ঘণ্টা"
+    },
+    "quotations": {
+      "count": "কোটেশন",
+      "value": "কোট করা মূল্য",
+      "avg_value": "গড় কোটেশন",
+      "converted": "জেতা কোটেশন",
+      "win_rate": "কোটেশন জেতার হার",
+      "converted_value": "জেতা কোটেশনের মূল্য"
+    },
+    "rfqs": {
+      "count": "বিজনেস RFQ",
+      "quoted": "কোট করা RFQ",
+      "review_hours": "RFQ রিভিউয়ে ঘণ্টা",
+      "waiting": "অপেক্ষমাণ RFQ"
+    },
+    "google_ads": {
+      "impressions": "Google Ads ইম্প্রেশন",
+      "clicks": "Google Ads ক্লিক",
+      "spend": "Google Ads খরচ",
+      "conversions": "Google Ads কনভার্সন",
+      "conversion_value": "Google Ads কনভার্সন মূল্য",
+      "ctr": "Google Ads ক্লিক-থ্রু হার",
+      "cpc": "Google Ads প্রতি ক্লিকে খরচ",
+      "roas": "Google Ads ROAS"
+    },
+    "meta_ads": {
+      "impressions": "Meta Ads ইম্প্রেশন",
+      "clicks": "Meta Ads ক্লিক",
+      "spend": "Meta Ads খরচ",
+      "conversions": "Meta Ads কনভার্সন",
+      "conversion_value": "Meta Ads কনভার্সন মূল্য",
+      "ctr": "Meta Ads ক্লিক-থ্রু হার",
+      "cpc": "Meta Ads প্রতি ক্লিকে খরচ",
+      "roas": "Meta Ads ROAS",
+      "reach": "Meta Ads রিচ",
+      "link_clicks": "Meta Ads লিংক ক্লিক"
+    },
+    "amazon_ads": {
+      "impressions": "Amazon Ads ইম্প্রেশন",
+      "clicks": "Amazon Ads ক্লিক",
+      "spend": "Amazon Ads খরচ",
+      "conversions": "Amazon Ads কনভার্সন",
+      "conversion_value": "Amazon Ads কনভার্সন মূল্য",
+      "ctr": "Amazon Ads ক্লিক-থ্রু হার",
+      "cpc": "Amazon Ads প্রতি ক্লিকে খরচ",
+      "roas": "Amazon Ads ROAS",
+      "acos": "Amazon Ads ACoS",
+      "units": "Amazon Ads থেকে বিক্রি হওয়া ইউনিট"
+    },
+    "myntra_ads": {
+      "impressions": "Myntra Ads ইম্প্রেশন",
+      "clicks": "Myntra Ads ক্লিক",
+      "spend": "Myntra Ads খরচ",
+      "conversions": "Myntra Ads কনভার্সন",
+      "conversion_value": "Myntra Ads কনভার্সন মূল্য",
+      "ctr": "Myntra Ads ক্লিক-থ্রু হার",
+      "cpc": "Myntra Ads প্রতি ক্লিকে খরচ",
+      "roas": "Myntra Ads ROAS",
+      "acos": "Myntra Ads ACoS"
+    },
+    "ajio_ads": {
+      "impressions": "AJIO Ads ইম্প্রেশন",
+      "clicks": "AJIO Ads ক্লিক",
+      "spend": "AJIO Ads খরচ",
+      "conversions": "AJIO Ads কনভার্সন",
+      "conversion_value": "AJIO Ads কনভার্সন মূল্য",
+      "ctr": "AJIO Ads ক্লিক-থ্রু হার",
+      "cpc": "AJIO Ads প্রতি ক্লিকে খরচ",
+      "roas": "AJIO Ads ROAS",
+      "acos": "AJIO Ads ACoS"
+    },
+    "flipkart_ads": {
+      "impressions": "Flipkart Ads ইম্প্রেশন",
+      "clicks": "Flipkart Ads ক্লিক",
+      "spend": "Flipkart Ads খরচ",
+      "conversions": "Flipkart Ads কনভার্সন",
+      "conversion_value": "Flipkart Ads কনভার্সন মূল্য",
+      "ctr": "Flipkart Ads ক্লিক-থ্রু হার",
+      "cpc": "Flipkart Ads প্রতি ক্লিকে খরচ",
+      "roas": "Flipkart Ads ROAS",
+      "acos": "Flipkart Ads ACoS"
+    }
+  },
+  "groups": {
+    "orders": "অর্ডার",
+    "revenue": "আয়",
+    "buyers": "ক্রেতা",
+    "fulfilment": "ফুলফিলমেন্ট",
+    "cod": "ক্যাশ অন ডেলিভারি",
+    "profit": "লাভ",
+    "products": "পণ্য",
+    "stock": "স্টক",
+    "purchasing": "কেনাকাটা",
+    "returns": "রিটার্ন",
+    "payments": "পেমেন্ট",
+    "refunds": "রিফান্ড",
+    "settlements": "সেটেলমেন্ট",
+    "expenses": "খরচ",
+    "invoices": "ইনভয়েস",
+    "gst": "GST",
+    "marketplaces": "মার্কেটপ্লেস",
+    "customers": "গ্রাহক",
+    "traffic": "ট্র্যাফিক",
+    "funnel": "ফানেল",
+    "coupons": "কুপন",
+    "programs": "লয়্যালটি ও রেফারেল",
+    "messages": "মেসেজ",
+    "reviews": "রিভিউ",
+    "subscriptions": "সাবস্ক্রিপশন",
+    "ads": "বিজ্ঞাপন",
+    "support": "সহায়তা",
+    "tasks": "টাস্ক",
+    "quotes": "কোটেশন ও RFQ",
+    "ai": "AI"
+  },
+  "dims": {
+    "account": "অ্যাকাউন্ট",
+    "active": "সক্রিয়",
+    "adClick": "বিজ্ঞাপন থেকে এসেছেন",
+    "adGroup": "অ্যাড গ্রুপ",
+    "adSet": "অ্যাড সেট",
+    "approved": "অনুমোদিত",
+    "assignee": "দায়িত্বপ্রাপ্ত",
+    "automatic": "স্বয়ংক্রিয়",
+    "bank": "ব্যাংক",
+    "brand": "ব্র্যান্ড",
+    "buyerType": "ক্রেতার ধরন",
+    "callStatus": "কলের স্ট্যাটাস",
+    "campaign": "ক্যাম্পেইন",
+    "capability": "সক্ষমতা",
+    "cardNetwork": "কার্ড নেটওয়ার্ক",
+    "category": "ক্যাটেগরি",
+    "channel": "চ্যানেল",
+    "chatStatus": "চ্যাটের স্ট্যাটাস",
+    "churnRisk": "ছেড়ে যাওয়ার ঝুঁকি",
+    "city": "শহর",
+    "cohort": "প্রথম অর্ডারের মাস",
+    "condition": "অবস্থা",
+    "converted": "কনভার্ট হয়েছে",
+    "coupon": "কুপন",
+    "courier": "কুরিয়ার",
+    "customer": "গ্রাহক",
+    "customerResponse": "গ্রাহকের উত্তর",
+    "customerType": "গ্রাহকের ধরন",
+    "dataSource": "ডেটার উৎস",
+    "deliverySpeed": "ডেলিভারির গতি",
+    "deliveryStatus": "ডেলিভারির স্ট্যাটাস",
+    "device": "ডিভাইস",
+    "digital": "ডিজিটাল",
+    "direction": "দিক",
+    "discountType": "ছাড়ের ধরন",
+    "disputeStatus": "বিরোধের স্ট্যাটাস",
+    "expenseStatus": "খরচের স্ট্যাটাস",
+    "feature": "ফিচার",
+    "gateway": "গেটওয়ে",
+    "gstRate": "GST হার",
+    "hadResults": "ফলাফল ছিল",
+    "handedOff": "কোনও মানুষের হাতে দেওয়া",
+    "handler": "কে সামলেছেন",
+    "hasVariants": "ভ্যারিয়েন্ট আছে",
+    "interstate": "আন্তঃরাজ্য",
+    "interval": "বিলিংয়ের ব্যবধান",
+    "language": "ভাষা",
+    "marketplaceStatus": "মার্কেটপ্লেস স্ট্যাটাস",
+    "messageChannel": "মেসেজ চ্যানেল",
+    "messageKind": "মেসেজের ধরন",
+    "movementType": "মুভমেন্টের ধরন",
+    "network": "নেটওয়ার্ক",
+    "optedOut": "অপ্ট আউট করেছেন",
+    "orderStatus": "অর্ডারের স্ট্যাটাস",
+    "pageType": "পেজের ধরন",
+    "path": "পেজ",
+    "paymentMethod": "পেমেন্ট পদ্ধতি",
+    "paymentMode": "পেমেন্ট মোড",
+    "paymentResult": "পেমেন্টের ফলাফল",
+    "paymentStatus": "পেমেন্টের স্ট্যাটাস",
+    "phase": "পর্যায়",
+    "phoneVerified": "ফোন যাচাই হয়েছে",
+    "poStatus": "পারচেজ অর্ডারের স্ট্যাটাস",
+    "priority": "অগ্রাধিকার",
+    "product": "পণ্য",
+    "purpose": "উদ্দেশ্য",
+    "quoteStatus": "কোটেশনের স্ট্যাটাস",
+    "rating": "রেটিং",
+    "reason": "কারণ",
+    "reference": "রেফারেন্স",
+    "referralStatus": "রেফারেলের স্ট্যাটাস",
+    "referrer": "রেফারার",
+    "refundStatus": "রিফান্ডের স্ট্যাটাস",
+    "returnStatus": "রিটার্নের স্ট্যাটাস",
+    "rfqStatus": "RFQ স্ট্যাটাস",
+    "savedForLater": "পরে কেনার জন্য সেভ",
+    "searchTerm": "সার্চ শব্দ",
+    "settlementStatus": "সেটেলমেন্টের স্ট্যাটাস",
+    "shipmentStatus": "শিপমেন্টের স্ট্যাটাস",
+    "signInMethod": "সাইন-ইন পদ্ধতি",
+    "signedIn": "সাইন ইন করেছেন",
+    "source": "উৎস",
+    "speed": "গতি",
+    "state": "রাজ্য",
+    "stockStatus": "স্টকের স্ট্যাটাস",
+    "subscriptionStatus": "সাবস্ক্রিপশনের স্ট্যাটাস",
+    "supplier": "সাপ্লায়ার",
+    "taskStatus": "টাস্কের স্ট্যাটাস",
+    "taskType": "টাস্কের ধরন",
+    "template": "টেমপ্লেট",
+    "utmCampaign": "UTM ক্যাম্পেইন",
+    "utmMedium": "UTM মিডিয়াম",
+    "utmSource": "UTM সোর্স",
+    "valueBand": "অর্ডার মূল্যের সীমা",
+    "variant": "ভ্যারিয়েন্ট",
+    "verifiedPurchase": "যাচাই করা কেনা",
+    "wallet": "ওয়ালেট",
+    "warehouse": "ওয়্যারহাউস",
+    "withDiscount": "ছাড়সহ",
+    "withGstin": "GSTIN সহ"
+  },
+  "values": {
+    "orderStatus": {
+      "cancel_rejected": "বাতিলের অনুরোধ প্রত্যাখ্যাত",
+      "cancel_requested": "বাতিলের অনুরোধ",
+      "cancelled": "বাতিল",
+      "confirmed": "কনফার্ম হয়েছে",
+      "delivered": "ডেলিভারি হয়েছে",
+      "granted": "মঞ্জুর",
+      "out_for_delivery": "ডেলিভারির জন্য বেরিয়েছে",
+      "pending": "অপেক্ষমাণ",
+      "processing": "প্রক্রিয়া চলছে",
+      "return_approved": "রিটার্ন অনুমোদিত",
+      "return_received": "রিটার্ন পাওয়া গেছে",
+      "return_rejected": "রিটার্ন প্রত্যাখ্যাত",
+      "return_requested": "রিটার্নের অনুরোধ",
+      "returned": "রিটার্ন হয়েছে",
+      "shipped": "শিপ হয়েছে"
+    },
+    "paymentStatus": {
+      "cod_collected": "COD আদায় হয়েছে",
+      "cod_pending": "COD বাকি",
+      "failed": "ব্যর্থ",
+      "paid": "পরিশোধিত",
+      "pending": "অপেক্ষমাণ",
+      "refunded": "রিফান্ড হয়েছে",
+      "unpaid": "বকেয়া"
+    },
+    "source": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "business": "বিজনেস",
+      "cash_sale": "নগদ বিক্রি",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra",
+      "offline": "অফলাইন",
+      "online": "অনলাইন স্টোর"
+    },
+    "deliverySpeed": {
+      "next_day": "পরের দিন",
+      "same_day": "একই দিন",
+      "standard": "সাধারণ"
+    },
+    "buyerType": {
+      "new": "নতুন",
+      "returning": "ফিরে আসা"
+    },
+    "valueBand": {
+      "a": "₹500-এর কম",
+      "b": "₹500 থেকে ₹999",
+      "c": "₹1,000 থেকে ₹2,499",
+      "d": "₹2,500 থেকে ₹4,999",
+      "e": "₹5,000 থেকে ₹9,999",
+      "f": "₹10,000 ও তার বেশি"
+    },
+    "channel": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra"
+    },
+    "marketplaceStatus": {
+      "accepted": "গৃহীত",
+      "cancelled": "বাতিল",
+      "created": "তৈরি হয়েছে",
+      "delivered": "ডেলিভারি হয়েছে",
+      "packed": "প্যাক হয়েছে",
+      "ready_to_dispatch": "ডিসপ্যাচের জন্য প্রস্তুত",
+      "rejected": "প্রত্যাখ্যাত",
+      "returned": "রিটার্ন হয়েছে",
+      "shipped": "শিপ হয়েছে"
+    },
+    "refundStatus": {
+      "failed": "ব্যর্থ",
+      "pending": "অপেক্ষমাণ",
+      "processed": "প্রক্রিয়া সম্পন্ন"
+    },
+    "device": {
+      "desktop": "ডেস্কটপ",
+      "mobile": "মোবাইল",
+      "tablet": "ট্যাবলেট"
+    },
+    "rating": {
+      "1": "1 স্টার",
+      "2": "2 স্টার",
+      "3": "3 স্টার",
+      "4": "4 স্টার",
+      "5": "5 স্টার"
+    }
+  },
+  "templates": {
+    "blank": {
+      "name": "ফাঁকা ড্যাশবোর্ড",
+      "description": "ফাঁকা থেকে শুরু করে নিজের উইজেট যোগ করুন।"
+    },
+    "sales": {
+      "name": "বিক্রি",
+      "description": "অর্ডার, আয়, গড় অর্ডার মূল্য এবং সবচেয়ে বেশি বিক্রি হওয়া পণ্য।"
+    },
+    "fulfilment": {
+      "name": "ফুলফিলমেন্ট",
+      "description": "শিপ করতে বাকি অর্ডার, ডিসপ্যাচের সময়, ডেলিভারি এবং RTO।"
+    },
+    "customers": {
+      "name": "গ্রাহক",
+      "description": "নতুন ও ফিরে আসা ক্রেতা, আবার কেনার হার এবং গ্রাহক হেলথ।"
+    },
+    "traffic": {
+      "name": "ট্র্যাফিক",
+      "description": "ভিজিটর, সেশন, কেনাকাটার ফানেল এবং মানুষ কোথা থেকে আসছেন।"
+    },
+    "marketing": {
+      "name": "মার্কেটিং",
+      "description": "বিজ্ঞাপনের খরচ ও তা থেকে আয়, কুপন এবং মেসেজ।"
+    },
+    "finance": {
+      "name": "ফিন্যান্স",
+      "description": "পেমেন্ট, রিফান্ড, সেটেলমেন্ট, খরচ এবং GST।"
+    },
+    "inventory": {
+      "name": "ইনভেন্টরি",
+      "description": "স্টকের মাত্রা, স্টকের মূল্য এবং স্টক মুভমেন্ট।"
+    }
+  }
+}

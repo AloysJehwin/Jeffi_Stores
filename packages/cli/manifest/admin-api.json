@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "7d6705034a5da7d515e6e3972abdc7effa30d8399b594284333e04773cb383c4",
+ "manifestHash": "ee1d456d6c2be8a5e56f6a1f677b6fc87609a07de10c49db5dc78b0cbbd65a60",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -3525,6 +3525,558 @@
    "noBody": true,
    "summary": "Push (amazon stock)",
    "command": "amazon-stock push"
+  },
+  {
+   "id": "admin GET /api/admin/analytics/catalog",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/analytics/catalog",
+   "gatewayPath": "/v1/admin/analytics/catalog",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/catalog/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "dashboard:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "dashboard:write",
+    "page_defaults:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The measures and dimensions the caller may put on a widget: each measure's own scope decides.",
+   "command": "analytics catalog"
+  },
+  {
+   "id": "admin GET /api/admin/analytics/dashboards",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/analytics/dashboards",
+   "gatewayPath": "/v1/admin/analytics/dashboards",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/dashboards/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "dashboard:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "dashboard:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Analytics dashboards the caller owns or that were shared with them.",
+   "command": "analytics-dashboards list"
+  },
+  {
+   "id": "admin POST /api/admin/analytics/dashboards",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/analytics/dashboards",
+   "gatewayPath": "/v1/admin/analytics/dashboards",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/dashboards/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "dashboard:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "dashboard:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "layout": {
+      "type": "object",
+      "properties": {
+       "widgets": {
+        "description": "any JSON value (type not inferred)"
+       }
+      }
+     },
+     "settings": {
+      "type": "object",
+      "properties": {
+       "range": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "page",
+           "preset",
+           "custom"
+          ]
+         },
+         "preset": {
+          "description": "any JSON value (type not inferred)"
+         },
+         "from": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "to": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "compare": {
+        "type": "string",
+        "default": "previous"
+       },
+       "filters": {
+        "type": "object",
+        "description": "type assumed from the field name"
+       }
+      }
+     },
+     "copyOf": {
+      "type": "string"
+     },
+     "template": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "A new dashboard of the caller's own: blank, from a template, or a copy of one they can see.",
+   "command": "analytics-dashboards create"
+  },
+  {
+   "id": "admin GET /api/admin/analytics/dashboards/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/analytics/dashboards/{id}",
+   "gatewayPath": "/v1/admin/analytics/dashboards/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/dashboards/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "dashboard:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "dashboard:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get a dashboard (analytics)",
+   "command": "analytics-dashboards get"
+  },
+  {
+   "id": "admin PATCH /api/admin/analytics/dashboards/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/analytics/dashboards/{id}",
+   "gatewayPath": "/v1/admin/analytics/dashboards/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/dashboards/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "dashboard:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "dashboard:read",
+    "dashboard:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "layout": {
+      "type": "object",
+      "properties": {
+       "widgets": {
+        "description": "any JSON value (type not inferred)"
+       }
+      }
+     },
+     "settings": {
+      "type": "object",
+      "properties": {
+       "range": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "page",
+           "preset",
+           "custom"
+          ]
+         },
+         "preset": {
+          "description": "any JSON value (type not inferred)"
+         },
+         "from": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "to": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "compare": {
+        "type": "string",
+        "default": "previous"
+       },
+       "filters": {
+        "type": "object",
+        "description": "type assumed from the field name"
+       }
+      }
+     },
+     "teamAccess": {
+      "type": "string",
+      "enum": [
+       "none",
+       "view",
+       "edit"
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Owners and editors change content; team access needs the owner and dashboard:write.",
+   "command": "analytics-dashboards update"
+  },
+  {
+   "id": "admin DELETE /api/admin/analytics/dashboards/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/analytics/dashboards/{id}",
+   "gatewayPath": "/v1/admin/analytics/dashboards/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/dashboards/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "dashboard:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "dashboard:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a dashboard (analytics)",
+   "command": "analytics-dashboards delete"
+  },
+  {
+   "id": "admin GET /api/admin/analytics/dashboards/{id}/shares",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/analytics/dashboards/{id}/shares",
+   "gatewayPath": "/v1/admin/analytics/dashboards/{id}/shares",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/dashboards/[id]/shares/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "dashboard:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "dashboard:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Who a dashboard is shared with by name, and the team members it could be shared with. Owner only.",
+   "command": "analytics-dashboards shares"
+  },
+  {
+   "id": "admin PUT /api/admin/analytics/dashboards/{id}/shares",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/analytics/dashboards/{id}/shares",
+   "gatewayPath": "/v1/admin/analytics/dashboards/{id}/shares",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/dashboards/[id]/shares/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "dashboard:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "dashboard:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "shares": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "adminId": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "access": {
+         "type": "string",
+         "enum": [
+          "view",
+          "edit"
+         ]
+        }
+       },
+       "required": [
+        "adminId"
+       ]
+      }
+     }
+    },
+    "required": [
+     "shares"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update shares for a dashboard",
+   "command": "analytics-dashboards shares-update"
+  },
+  {
+   "id": "admin GET /api/admin/analytics/layouts",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/analytics/layouts",
+   "gatewayPath": "/v1/admin/analytics/layouts",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/layouts/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "page_defaults:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "page_defaults:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Page-area layouts: each admin's own, plus the store defaults an owner publishes (page_defaults:write).",
+   "command": "analytics layouts"
+  },
+  {
+   "id": "admin PUT /api/admin/analytics/layouts",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/analytics/layouts",
+   "gatewayPath": "/v1/admin/analytics/layouts",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/layouts/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "page_defaults:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "page_defaults:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "layout": {
+      "type": "object",
+      "properties": {
+       "widgets": {
+        "description": "any JSON value (type not inferred)"
+       }
+      }
+     },
+     "area": {
+      "type": "string"
+     },
+     "store": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update layouts (analytics)",
+   "command": "analytics layouts-update"
+  },
+  {
+   "id": "admin DELETE /api/admin/analytics/layouts",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/analytics/layouts",
+   "gatewayPath": "/v1/admin/analytics/layouts",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/layouts/route.ts",
+   "pathParams": [],
+   "query": [
+    "area",
+    "store"
+   ],
+   "queryParams": [
+    {
+     "name": "area",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "store",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "page_defaults:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "page_defaults:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "?area=<key>: back to the default for me; &store=1 removes the store default.",
+   "command": "analytics layouts-delete"
+  },
+  {
+   "id": "admin POST /api/admin/analytics/query",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/analytics/query",
+   "gatewayPath": "/v1/admin/analytics/query",
+   "file": "admin-service/src/app/api/(admin)/admin/analytics/query/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "series": {
+      "description": "any JSON value (type not inferred)"
+     },
+     "filters": {
+      "type": "object",
+      "description": "type assumed from the field name"
+     },
+     "dim": {
+      "type": "string"
+     },
+     "grain": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "hour",
+       "day",
+       "week",
+       "month",
+       "quarter",
+       "year",
+       "weekday",
+       "hour_of_day"
+      ]
+     },
+     "from": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "to": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "compare": {
+      "type": "string",
+      "enum": [
+       "none",
+       "previous",
+       "year"
+      ]
+     },
+     "limit": {
+      "type": "number"
+     },
+     "split": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Runs one widget's query. Read-only: POST only because the query is a JSON body.",
+   "command": "analytics query"
   },
   {
    "id": "admin GET /api/admin/audit",

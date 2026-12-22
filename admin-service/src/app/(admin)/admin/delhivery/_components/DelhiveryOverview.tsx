@@ -6,7 +6,6 @@ import { PageInsights } from '@/components/admin/insights'
 import { delhiveryInsights, pickupStatusWord } from './delhivery-insights'
 import {
   Kpi,
-  KpiGrid,
   Section,
   Banner,
   Table,
@@ -28,6 +27,7 @@ import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket, type Period } from '@/lib/overview/period'
 import { fmtDays, withAp } from '../../orders/_components/overview-shared'
 import DelhiveryOverviewSkeleton from './DelhiveryOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Kpis {
   shipments: number
@@ -117,7 +117,7 @@ function Body({ d }: { d: Data }) {
   const s = d.snapshot
   return (
     <>
-      <KpiGrid>
+      <WidgetArea area="delhivery.overview.kpis">
         <Kpi label={t('delhivery.kpi.shipments')} value={count(c.shipments)} delta={delta(c.shipments, p.shipments)} highlight />
         <Kpi label={t('delhivery.kpi.delivered')} value={count(c.delivered)} delta={delta(c.delivered, p.delivered)} />
         <Kpi
@@ -177,7 +177,7 @@ function Body({ d }: { d: Data }) {
           delta={delta(c.pickupRequests, p.pickupRequests)}
           sub={t('delhivery.sub.awbsFailed', { awbs: count(c.pickupAwbs), failed: count(c.pickupsFailed) })}
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} />
@@ -206,6 +206,7 @@ function Body({ d }: { d: Data }) {
         </Section>
       </div>
 
+      <WidgetArea area="delhivery.overview.trend" kind="blocks" cols={1}>
       <Section title={t('delhivery.section.shippedDelivered')}>
         <TrendChart
           points={d.series}
@@ -215,6 +216,7 @@ function Body({ d }: { d: Data }) {
           ariaLabel={t('delhivery.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
       <Section title={t('delhivery.section.zoneTime')}>
         <Table

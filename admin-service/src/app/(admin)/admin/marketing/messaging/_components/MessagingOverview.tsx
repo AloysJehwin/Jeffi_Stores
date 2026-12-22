@@ -11,7 +11,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Banner, Kpi, KpiGrid, Section, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, money, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
@@ -20,6 +20,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery, SplitRow } from '@/components/admin/kit'
 import { MESSAGING_FIELDS, MESSAGING_SEARCH } from '@/lib/filters/fields/messaging'
 import { MessagingOverviewLoading } from './MessagingLoading'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Data {
   bucket: Bucket
@@ -78,7 +79,7 @@ export default function MessagingOverview() {
         !error && <MessagingOverviewLoading />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="marketing.messaging.overview.kpis">
             <Kpi
               label={t('messaging.columns.messages')}
               value={count(c.messages)}
@@ -114,10 +115,11 @@ export default function MessagingOverview() {
               sub={c.priced ? t('messaging.overview.pricedSends', { shown: count(c.priced) }) : t('messaging.overview.noPrices')}
               highlight
             />
-          </KpiGrid>
+          </WidgetArea>
 
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
+          <WidgetArea area="marketing.messaging.overview.charts" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
             wide={
@@ -157,6 +159,7 @@ export default function MessagingOverview() {
               </Section>
             }
           />
+          </WidgetArea>
 
           <Section title={t('messaging.overview.byChannelStatus')}>
             <Table

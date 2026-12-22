@@ -24,6 +24,7 @@ import { B2B_ALIASES, B2B_FIELDS, B2B_SEARCH } from '@/lib/filters/fields/busine
 import BusinessCustomersTable from './_components/BusinessCustomersTable'
 import B2bCustomersOverview from './_components/B2bCustomersOverview'
 import { requireListAccess } from '@/lib/admin/list-access'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const PAGE_SIZE = 25
 
@@ -48,7 +49,7 @@ async function BusinessCustomersStats({ q, resolved, host }: { q: FilterQuery; r
   }
 
   return (
-    <div data-tour="businessCustomers.cards" className="animate-fade-in grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <WidgetArea area="business.customers.list.kpis" tour="businessCustomers.cards" className="animate-fade-in grid grid-cols-2 gap-3 sm:grid-cols-4">
       {CARDS.map(s => {
         const active = picked === s
         return (
@@ -61,7 +62,7 @@ async function BusinessCustomersStats({ q, resolved, host }: { q: FilterQuery; r
           </Link>
         )
       })}
-    </div>
+    </WidgetArea>
   )
 }
 

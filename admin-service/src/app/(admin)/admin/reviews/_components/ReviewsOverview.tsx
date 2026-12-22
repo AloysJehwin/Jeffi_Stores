@@ -8,7 +8,7 @@ import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Star } from 'lucide-react'
-import { Kpi, KpiGrid, Section, Badge, Banner, Empty, api, count, pct, change } from '@/components/admin/channels/ui'
+import { Kpi, Section, Badge, Banner, Empty, api, count, pct, change } from '@/components/admin/channels/ui'
 import { TrendChart, type ChartPoint, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { ap } from '@/lib/shared/admin-path'
 import { PeriodBar } from '@/components/admin/kit/period'
@@ -17,6 +17,7 @@ import { REVIEW_ALIASES, REVIEW_FIELDS, REVIEW_SEARCH } from '@/lib/filters/fiel
 import { istToday, parsePeriod, runningAverage, type Period } from '@/lib/reviews/overview-period'
 import ReviewsOverviewSkeleton from './ReviewsOverviewSkeleton'
 import { SplitRow } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Stats {
   reviews: number
@@ -360,7 +361,7 @@ export default function ReviewsOverview() {
         </p>
       </div>
 
-      <KpiGrid>
+      <WidgetArea area="reviews.overview.kpis">
         <Kpi
           label={t('reviews.overview.kpi.newReviews')}
           value={count(cur.reviews)}
@@ -401,7 +402,7 @@ export default function ReviewsOverview() {
               : t('reviews.overview.allCaughtUp')
           }
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <Section
         title={t('reviews.overview.needsAttention')}
@@ -435,6 +436,7 @@ export default function ReviewsOverview() {
         </p>
       </Section>
 
+      <WidgetArea area="reviews.overview.charts" kind="blocks" cols={1}>
       <SplitRow
         scroll="narrow"
         wide={
@@ -452,7 +454,9 @@ export default function ReviewsOverview() {
           </Section>
         }
       />
+      </WidgetArea>
 
+      <WidgetArea area="reviews.overview.rating_trend" kind="blocks" cols={1}>
       <Section title={t('reviews.overview.ratingTrend')}>
         {cur.reviews ? (
           <TrendChart
@@ -465,6 +469,7 @@ export default function ReviewsOverview() {
           <Empty msg={t('reviews.overview.noReviews')} />
         )}
       </Section>
+      </WidgetArea>
 
       <Section
         title={t('reviews.overview.requests')}

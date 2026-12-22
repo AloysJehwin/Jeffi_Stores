@@ -8,12 +8,13 @@ import { useSearchParams } from 'next/navigation'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
-import { Badge, Kpi, KpiGrid, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
 import { DonutSplit, RankedBars, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { MAX_SPAN_DAYS, delta } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
 import type { InvoiceOverview } from '@/lib/overviews/invoices'
 import InvoicesOverviewSkeleton from './InvoicesOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Series labels are catalog keys, translated at render.
 const SERIES: SeriesDef[] = [
@@ -74,7 +75,7 @@ function Body({ d }: { d: InvoiceOverview }) {
   const collected = c.paidValue + c.unpaidValue ? c.paidValue / (c.paidValue + c.unpaidValue) : null
   return (
     <>
-      <KpiGrid>
+      <WidgetArea area="invoices.overview.kpis">
         <Kpi label={t('invoices.overview.kpi.invoicedValue')} value={money(c.value)} delta={delta(c.value, p.value)} highlight />
         <Kpi
           label={t('invoices.noun')}
@@ -109,7 +110,7 @@ function Body({ d }: { d: InvoiceOverview }) {
         />
         <Kpi label={t('invoices.overview.kpi.refunded')} value={money(c.refundedValue)} invert delta={delta(c.refundedValue, p.refundedValue)} />
         <Kpi label={t('invoices.overview.kpi.voided')} value={count(c.voided)} invert delta={delta(c.voided, p.voided)} />
-      </KpiGrid>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
@@ -141,6 +142,7 @@ function Body({ d }: { d: InvoiceOverview }) {
         </Section>
       </div>
 
+      <WidgetArea area="invoices.overview.trend" kind="blocks" cols={1}>
       <Section title={t('invoices.overview.overTime')}>
         <TrendChart
           points={d.series}
@@ -149,8 +151,9 @@ function Body({ d }: { d: InvoiceOverview }) {
           ariaLabel={t('invoices.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <WidgetArea area="invoices.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Section title={t('invoices.overview.paidVsUnpaid')}>
           <DonutSplit
             segments={[
@@ -188,7 +191,7 @@ function Body({ d }: { d: InvoiceOverview }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('invoices.overview.oldestUnpaid')}>

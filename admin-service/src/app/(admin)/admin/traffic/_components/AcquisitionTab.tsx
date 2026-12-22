@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Badge, Empty, Kpi, KpiGrid, Section, Tabs, change, count, money, pct, type Col } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, Tabs, change, count, money, pct, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AcquisitionData, ChannelRow, DrillRow } from '@/lib/traffic/types'
 import { BarSeries } from '@/components/admin/traffic/charts'
 import { Change, Note, rateText, ratio, useBucketLabel, useChannelLabel } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Drill = 'source' | 'campaign' | 'referrer'
 
@@ -77,7 +78,7 @@ export default function AcquisitionTab({ data }: { data: AcquisitionData }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="traffic.acquisition.kpis">
         <Kpi label={t('traffic.columns.sessions')} value={count(totals.sessions)} />
         <Kpi label={t('traffic.kpi.onlineOrders')} value={count(totals.orders)} sub={money(totals.revenue)} />
         <Kpi label={t('traffic.kpi.attributedOrders')} value={count(totals.attributedOrders)} sub={t('traffic.acquisition.attributedSub', { share: pct(ratio(totals.attributedOrders, totals.orders), 0) })} />
@@ -88,12 +89,15 @@ export default function AcquisitionTab({ data }: { data: AcquisitionData }) {
           value={count(data.channels.length)}
           delta={change(data.channels.length, data.previousChannels.length)}
         />
-      </KpiGrid>
+      </WidgetArea>
 
+      <WidgetArea area="traffic.acquisition.channels" kind="blocks" cols={1}>
       <Section title={t('traffic.sections.byChannel')}>
         <Table rows={data.channels} cols={channelCols} rowKey={r => r.channel} empty={t('traffic.acquisition.noChannelData')} />
       </Section>
+      </WidgetArea>
 
+      <WidgetArea area="traffic.acquisition.trend" kind="blocks" cols={1}>
       <Section title={t(data.period.bucket === 'week' ? 'traffic.sections.paidOrganicByWeek' : 'traffic.sections.paidOrganicByDay')}>
         <BarSeries
           stacked
@@ -105,6 +109,7 @@ export default function AcquisitionTab({ data }: { data: AcquisitionData }) {
           ]}
         />
       </Section>
+      </WidgetArea>
 
       <Section title={t('traffic.sections.drillDown')}>
         <div className="space-y-3">

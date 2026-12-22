@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
 import { aiCostsInsights } from './ai-costs-insights'
-import { Banner, Kpi, KpiGrid, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { AiCostsTabSkeleton } from './FinanceSkeletons'
@@ -13,6 +13,7 @@ import { delta } from '@/lib/overview/period'
 import { aiCapabilityText, aiFeatureText } from '@/lib/ai/feature-labels'
 import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admin/kit/charts'
 import { SplitRow } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Totals = { calls: number; price_inr: number; failed: number; unpaid: number }
 type Grouped = { key: string; calls: number; price_inr: number; failed: number }
@@ -76,7 +77,7 @@ function Body({ d }: { d: AiCosts }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.ai_costs.kpis">
         <Kpi label={label} value={money(amt(c), 2)} delta={delta(amt(c), amt(p))} invert highlight />
         <Kpi label={t('financial.kpi.calls')} value={count(c.calls)} delta={delta(c.calls, p.calls)} />
         {d.by_capability.slice(0, 3).map(g => (
@@ -84,7 +85,7 @@ function Body({ d }: { d: AiCosts }) {
         ))}
         <Kpi label={t('financial.kpi.failed')} value={count(c.failed)} sub={t('financial.aiCosts.refundedToZero')} />
         <Kpi label={t('financial.kpi.unpaid')} value={count(c.unpaid)} sub={t('financial.aiCosts.shortWallet')} />
-      </KpiGrid>
+      </WidgetArea>
 
       {c.unpaid > 0 && (
         <Banner ok={false}>
@@ -92,6 +93,7 @@ function Body({ d }: { d: AiCosts }) {
         </Banner>
       )}
 
+      <WidgetArea area="financial.ai_costs.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -116,6 +118,7 @@ function Body({ d }: { d: AiCosts }) {
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.byFeature')}>
         <Table rows={d.by_feature} cols={cols} rowKey={r => r.key} empty={t('financial.aiCosts.noUsage')} />

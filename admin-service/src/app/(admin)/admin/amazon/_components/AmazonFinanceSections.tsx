@@ -1,8 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Badge, Kpi, KpiGrid, Section, money, when } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, money, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const day = (v: unknown) => (v ? when(String(v)) : '-')
 const amount = (v: unknown) => (v == null ? '-' : money(Number(v), 2))
@@ -17,7 +18,7 @@ export default function AmazonFinanceSections({ d }: { d: any }) {
     <>
       <Section title={t('amazon.finance.title')}>
         <div className="space-y-4">
-          <KpiGrid>
+          <WidgetArea area="amazon.finance.kpis">
             <Kpi
               label={t('amazon.finance.openBalance')}
               value={open.length ? money(open.reduce((s, g) => s + Number(g.original_total ?? 0), 0), 2) : '-'}
@@ -25,7 +26,7 @@ export default function AmazonFinanceSections({ d }: { d: any }) {
               highlight
             />
             <Kpi label={t('amazon.finance.lastTransfer')} value={amount(last?.original_total)} sub={last ? `${day(last.fund_transfer_date)}, ${last.fund_transfer_status ?? t('amazon.finance.statusUnknown')}` : t('amazon.finance.noneYet')} />
-          </KpiGrid>
+          </WidgetArea>
           <Table
             rows={groups}
             rowKey={(r: any) => r.group_id}
