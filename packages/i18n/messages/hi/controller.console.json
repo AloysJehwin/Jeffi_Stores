@@ -4524,7 +4524,23 @@
     "slug": "Slug",
     "slugPlaceholder": "जैसे {slug}",
     "slugHint": "स्टोर कोड इसी कुंजी से भेजता है। छोटे अक्षर; समूह बनाने के लिए / इस्तेमाल करें।",
-    "readOnly": "आपके पास टेम्पलेट का सिर्फ़ देखने वाला एक्सेस है।"
+    "readOnly": "आपके पास टेम्पलेट का सिर्फ़ देखने वाला एक्सेस है।",
+    "show": {
+      "label": "दिखाएँ",
+      "all": "सभी",
+      "unsubmitted": "जमा नहीं किए ({count})"
+    },
+    "notSubmittedTitle": "Twilio या AWS पर अभी Meta को नहीं भेजा गया",
+    "allSubmitted": "हर WhatsApp टेम्पलेट जमा हो चुका है",
+    "submitAll": {
+      "action": "बाकी टेम्पलेट जमा करें",
+      "title": "{count, plural, one {{count} टेम्पलेट} other {{count} टेम्पलेट}} Meta को जमा करें?",
+      "body": "हर टेम्पलेट प्लेटफ़ॉर्म के WhatsApp प्रोवाइडर के ज़रिए Meta की समीक्षा के लिए जाता है, ठीक वैसे ही जैसे किसी एक टेम्पलेट पर “सहेजें और भेजें” से। Meta का जवाब आने पर वह उनके बैज पर दिखेगा।",
+      "confirm": "{count} जमा करें",
+      "progress": "{total} में से {done} जमा हो रहे हैं…",
+      "done": "{count, plural, one {{count} टेम्पलेट समीक्षा के लिए Meta को भेजा गया।} other {{count} टेम्पलेट समीक्षा के लिए Meta को भेजे गए।}}",
+      "partly": "{ok} Meta को गए, {failed} नहीं गए: {reason}"
+    }
   },
   "team": {
     "title": "टीम और एक्सेस",

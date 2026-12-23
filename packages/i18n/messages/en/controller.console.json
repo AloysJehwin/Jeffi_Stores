@@ -4815,7 +4815,23 @@
     "slug": "Slug",
     "slugPlaceholder": "e.g. {slug}",
     "slugHint": "The key store code sends by. Lowercase, use / to group.",
-    "readOnly": "You have read-only access to templates."
+    "readOnly": "You have read-only access to templates.",
+    "show": {
+      "label": "Show",
+      "all": "All",
+      "unsubmitted": "Not submitted ({count})"
+    },
+    "notSubmittedTitle": "Not sent to Meta on Twilio or AWS yet",
+    "allSubmitted": "Every WhatsApp template has been submitted",
+    "submitAll": {
+      "action": "Submit unsubmitted",
+      "title": "Submit {count, plural, one {{count} template} other {{count} templates}} to Meta?",
+      "body": "Each one goes to Meta for review on the platform’s WhatsApp provider, the same as “Save & submit” on a single template. Their badges show Meta’s answer once it comes.",
+      "confirm": "Submit {count}",
+      "progress": "Submitting {done} of {total}…",
+      "done": "{count, plural, one {{count} template went} other {{count} templates went}} to Meta for review.",
+      "partly": "{ok} went to Meta, {failed} did not: {reason}"
+    }
   },
   "team": {
     "title": "Team & access",
