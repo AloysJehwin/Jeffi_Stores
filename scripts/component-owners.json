@@ -12309,6 +12309,43 @@
    "storefront",
    "admin",
    "business"
+  ],
+  "packages/store-core/src/components/admin/site-controls/ManualPaymentMethodsCard.tsx": [
+   "admin"
+  ],
+  "packages/store-core/src/components/payments/ManualPayCard.tsx": [
+   "controller",
+   "storefront",
+   "admin",
+   "business",
+   "showcase"
+  ],
+  "packages/store-core/src/components/payments/ManualPayClient.tsx": [
+   "controller",
+   "storefront",
+   "admin",
+   "business",
+   "showcase"
+  ],
+  "packages/store-core/src/lib/payments/manual-methods/catalog.ts": [
+   "controller",
+   "storefront",
+   "admin",
+   "business",
+   "showcase"
+  ],
+  "packages/store-core/src/lib/payments/manual-methods/handlers.ts": [
+   "storefront"
+  ],
+  "packages/store-core/src/lib/payments/manual-methods/placed.ts": [
+   "storefront"
+  ],
+  "packages/store-core/src/lib/payments/manual-methods/settings.ts": [
+   "controller",
+   "storefront",
+   "admin",
+   "business",
+   "showcase"
   ]
  }
 }

@@ -22,6 +22,7 @@ import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { appFromHost } from '@/lib/tenant-registry'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
+import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
 import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
@@ -212,6 +213,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       codEnabled: c.flags.codEnabled,
       bankTransferEnabled: c.flags.bankTransferEnabled,
       razorpayBankTransferEnabled: c.flags.razorpayBankTransferEnabled,
+      manualPaymentsEnabled: c.flags.manualPaymentsEnabled,
       gstEnabled: c.flags.gstEnabled,
       ondeviceSummaryEnabled: c.flags.ondeviceSummaryEnabled,
       ondeviceFinetuneEnabled: c.flags.ondeviceFinetuneEnabled,
@@ -234,6 +236,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       metaTagline: (await localizeStorefrontContent(c.storefront, await contentLocaleForRequest())).metaTagline,
     },
     chrome: siteChrome,
+    manualMethods: c.flags.manualPaymentsEnabled ? usableManualMethods(c.manualMethods ?? []).map(publicManualMethod) : [],
   }
   const { locale, dir } = await requestLocale()
   const fontCss = scriptFontCss(locale)

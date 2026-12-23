@@ -16,6 +16,8 @@ import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { OPS_EMAIL_KEY, parseOpsEmailInput } from '@/lib/shared/ops-email-config'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
 import { bankSettingsRefusal, type BankSettingsRefusal } from '@/lib/payments/bank-transfer/settings'
+import { manualMethodsRefusal, type ManualMethodsRefusal } from '@/lib/payments/manual-methods/settings'
+import { MAX_MANUAL_METHODS } from '@/lib/payments/manual-methods/catalog'
 
 // All keys editable via this endpoint. Grouped for readability.
 const EDITABLE_KEYS = [
@@ -66,6 +68,9 @@ const EDITABLE_KEYS = [
   'feature_cod_enabled',
   'feature_bank_transfer_enabled',
   'feature_razorpay_bank_transfer_enabled',
+  // Manual payment methods (PayPal, Wise…): the switch, and the methods as one JSON list.
+  'feature_manual_payments_enabled',
+  'manual_payment_methods',
   'feature_gst_enabled',
   'feature_inventory_validation_enabled',
   'feature_auto_awb_enabled',
@@ -323,6 +328,12 @@ async function bankRefusal(reason: BankSettingsRefusal) {
   return NextResponse.json({ error: t(`api.settings.bank.${reason}`) }, { status: reason === 'owner' ? 403 : 400 })
 }
 
+async function manualRefusal(reason: ManualMethodsRefusal) {
+  const t = await getTranslations('admin.core')
+  // i18n-keys: admin.core.manualPay.errors.*
+  return NextResponse.json({ error: t(`manualPay.errors.${reason}`, { max: MAX_MANUAL_METHODS }) }, { status: reason === 'owner' ? 403 : 400 })
+}
+
 async function orderStatusRefusal() {
   const t = await getTranslations('admin.core')
   return NextResponse.json({ error: t('api.settings.newOrderStatus') }, { status: 400 })
@@ -392,6 +403,8 @@ export async function PATCH(request: NextRequest) {
       if (badStatus) return orderStatusRefusal()
       const badBank = await bankSettingsRefusal(updates, admin)
       if (badBank) return bankRefusal(badBank)
+      const badManual = await manualMethodsRefusal(updates, admin)
+      if (badManual) return manualRefusal(badManual)
       const translations = await trackStoreTexts(updates.map(u => u.key))
       for (const u of updates) await upsert(u.key, String(u.value))
       invalidateFor(updates.map(u => u.key))
@@ -441,6 +454,8 @@ export async function PATCH(request: NextRequest) {
     const bankUpdate = [{ key, value }]
     const badBankOne = await bankSettingsRefusal(bankUpdate, admin)
     if (badBankOne) return bankRefusal(badBankOne)
+    const badManualOne = await manualMethodsRefusal(bankUpdate, admin)
+    if (badManualOne) return manualRefusal(badManualOne)
     value = bankUpdate[0].value
     const translations = await trackStoreTexts([key])
     await upsert(key, String(value))

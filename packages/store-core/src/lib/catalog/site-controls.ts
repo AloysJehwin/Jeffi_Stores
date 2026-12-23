@@ -4,6 +4,7 @@ import type { MessagingLocks } from '@/lib/billing/messaging-locks'
 import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from './product-media-shared'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits, type StoreSocials } from './store-socials'
 import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
+import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods, type ManualMethod } from '@/lib/payments/manual-methods/catalog'
 
 // Centralized reader for all admin-controlled store settings, backed by the
 // site_settings key/value table. Mirrors the cache pattern in delivery-settings.ts:
@@ -36,6 +37,8 @@ export interface FeatureFlags {
   bankTransferEnabled: boolean
   // Razorpay Smart Collect on Checkout (Razorpay has to activate it on the account first).
   razorpayBankTransferEnabled: boolean
+  // Manual methods (PayPal, Wise, Zelle…; lib/payments/manual-methods): on only with a method that is on and complete.
+  manualPaymentsEnabled: boolean
   gstEnabled: boolean
   // When false, confirmed→processing order status change skips inventory validation.
   // Basic plan tenants have no inventory module so this defaults to false for them.
@@ -180,6 +183,8 @@ export interface SiteControls {
   locks: MessagingLocks
   // Product media: per-kind size/duration caps and the per-scope item count.
   media: MediaLimits
+  // Every saved manual payment method, on or off, in the owner's order.
+  manualMethods?: ManualMethod[]
 }
 
 // No `export … from` in this file: Turbopack dev then wraps it in a sync facade, and every
@@ -214,6 +219,7 @@ const DEFAULTS: SiteControls = {
     codEnabled: true,
     bankTransferEnabled: false,
     razorpayBankTransferEnabled: false,
+    manualPaymentsEnabled: false,
     gstEnabled: envBool(process.env.ENABLE_GST),
     inventoryValidationEnabled: true,
     autoAwbEnabled: false,
@@ -351,6 +357,8 @@ const KEYS = [
   'bank_holder_name',
   'bank_account',
   'bank_ifsc',
+  MANUAL_PAYMENTS_SWITCH,
+  MANUAL_METHODS_KEY,
   'feature_gst_enabled',
   'feature_inventory_validation_enabled',
   'feature_auto_awb_enabled',
@@ -552,6 +560,7 @@ export async function getSiteControls(): Promise<SiteControls> {
     // but the x-tenant-slug header still marks a tenant host — otherwise the flagship's tagline,
     // about copy and meta description leak onto a tenant store that hasn't set its own.
     const tenantScoped = getCurrentTenant() != null || (await tenantSlugFromHeaders()) != null
+    const manualMethods = parseManualMethods(m.get(MANUAL_METHODS_KEY))
     const result: SiteControls = {
       identity: {
         name: str('business_name', id.name),
@@ -576,6 +585,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         razorpayBankTransferEnabled:
           bool('feature_razorpay_bank_transfer_enabled', d.flags.razorpayBankTransferEnabled) &&
           bool('feature_razorpay_enabled', d.flags.razorpayEnabled),
+        manualPaymentsEnabled: bool(MANUAL_PAYMENTS_SWITCH, d.flags.manualPaymentsEnabled) && usableManualMethods(manualMethods).length > 0,
         gstEnabled: bool('feature_gst_enabled', d.flags.gstEnabled),
         inventoryValidationEnabled: bool('feature_inventory_validation_enabled', d.flags.inventoryValidationEnabled),
         autoAwbEnabled: bool('feature_auto_awb_enabled', d.flags.autoAwbEnabled),
@@ -682,6 +692,7 @@ export async function getSiteControls(): Promise<SiteControls> {
       media: Object.fromEntries(
         Object.entries(MEDIA_LIMIT_KEYS).map(([k, key]) => [k, num(key, d.media[k as keyof MediaLimits])])
       ) as unknown as MediaLimits,
+      manualMethods,
     }
 
     // COD is offered only when its cash remits to the tenant's own carrier account: a store in own mode for any carrier, or

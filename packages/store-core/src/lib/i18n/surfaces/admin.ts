@@ -12,5 +12,7 @@ export const admin: Surface = {
     'admin.marketing.insights', 'admin.marketing.enrichment', 'admin.marketing.googleDocs',
     'admin.marketing.marketplace.marketStatus', 'admin.marketing.marketplace.returnStatus', 'admin.marketing.marketplace.countdown',
     'checkout.tracking', 'checkout.upi', 'checkout.pay',
+    // Manual payment methods: type names and payee labels on Site Controls and in the proof queue.
+    'checkout.manualPay',
   ],
 }

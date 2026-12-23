@@ -41,6 +41,7 @@ type TxnOverview = FinanceOverviewContract<Totals> & {
 
 const methodLabels = (t: T): Record<string, string> => ({
   bank_transfer: t('financial.txnMethod.bankTransfer'),
+  manual_method: t('manualPay.txnMethod'),
   upi: 'UPI',
   cash: t('financial.payMethod.cash'),
   cheque: t('financial.payMethod.cheque'),

@@ -18,6 +18,13 @@ import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
 import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
 import { loadOrderAddons, type OrderAddonRow } from '@/lib/catalog/product-addons'
 
+/** The manual method (PayPal, Wise…) an order pays with, by name; null for every other order. */
+async function manualMethodName(order: any): Promise<string | null> {
+  if (order?.payment_mode !== 'manual_method' || !order.id) return null
+  const method = await import('@/lib/payments/manual-methods/settings').then(m => m.orderManualMethod(order.id)).catch(() => null)
+  return method?.name || null
+}
+
 async function addonsFor(order: any): Promise<Map<string, OrderAddonRow[]>> {
   const by = new Map<string, OrderAddonRow[]>()
   if (!order?.id || !(Number(order.addons_amount) > 0)) return by
@@ -51,7 +58,10 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const hasDigital = allDigital || orderItems.some((i: any) => i.is_digital)
   const vaultLink = hasDigital ? await import('@/lib/vault/links').then(m => m.vaultLibraryUrl()) : null
   const awaitingTransfer = order.payment_mode === 'bank_transfer' && order.payment_status !== 'paid'
-  const nextSteps = t(`orderConfirmation.${awaitingTransfer ? 'nextBankTransfer' : allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : 'next'}`)
+  const manualMethod = order.payment_status !== 'paid' ? await manualMethodName(order) : null
+  const nextSteps = manualMethod
+    ? t('manualPay.next', { method: manualMethod })
+    : t(`orderConfirmation.${awaitingTransfer ? 'nextBankTransfer' : allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : 'next'}`)
   const html = mailShell({
     brand,
     ...m.frame,
@@ -191,6 +201,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
   // payment_mode defaults to 'cash' for online (Razorpay) orders.
   const mode = isCod ? 'cod' : order.payment_mode === 'upi_qr' ? 'upiQr' : order.payment_mode === 'credit' ? 'credit' : order.payment_mode === 'bank_transfer' ? 'bankTransfer' : 'online'
   const payState = paid ? (isCod ? 'collected' : 'paid') : String(order.payment_status || 'pending')
+  const manualMethod = await manualMethodName(order)
 
   try {
     const info = await sendStaffMail(adminEmail, 'email', async (to, m) => {
@@ -200,7 +211,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
       const inr = (n: unknown) => f.money(Number(n || 0))
       const statusText = t.has(`newOrder.statusBadge.${status}`) ? t(`newOrder.statusBadge.${status}`) : status.replace(/_/g, ' ').toUpperCase()
       const paymentText = t('newOrder.paymentLine', {
-        mode: t(`newOrder.mode.${mode}`),
+        mode: manualMethod ? t('manualPay.mode', { method: manualMethod }) : t(`newOrder.mode.${mode}`),
         state: t.has(`newOrder.state.${payState}`) ? t(`newOrder.state.${payState}`) : payState.replace(/_/g, ' '),
       })
       const sumRow = (label: string, value: string) =>

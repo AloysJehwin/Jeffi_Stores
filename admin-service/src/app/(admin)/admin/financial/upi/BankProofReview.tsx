@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { ActionButton, Badge, CopyValue, Dialog, fetchJson, fieldInputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
+import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 
 type CheckResult = 'match' | 'mismatch' | 'not_found'
 
@@ -29,6 +30,8 @@ export interface ProofRow {
   reject_reason: string | null
   created_at: string
   utr_also_on: string | null
+  /** Set when the customer paid with one of the store's manual methods (PayPal, Wise…); utr is then their reference. */
+  method?: PublicManualMethod | null
 }
 
 const CHECK: Record<CheckResult, { key: string; tone: Tone }> = {
@@ -49,6 +52,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
   const [busy, setBusy] = useState(false)
   const total = f.money(Number(proof.total_amount))
   const read = proof.ocr_status === 'done' ? proof.ocr_fields : null
+  const manual = proof.method ?? null
 
   async function decide(action: 'approve' | 'reject') {
     setBusy(true)
@@ -68,11 +72,11 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
     }
   }
 
-  const rows: { key: 'utr' | 'amount' | 'date' | 'payee'; expected: string; seen: string | null }[] = [
-    { key: 'utr', expected: proof.utr, seen: read?.utr ?? null },
+  const rows: { key: 'utr' | 'amount' | 'date' | 'payee'; label?: string; expected: string; seen: string | null }[] = [
+    { key: 'utr', label: manual ? t('manualPay.reference') : undefined, expected: proof.utr || '-', seen: read?.utr ?? null },
     { key: 'amount', expected: total, seen: read?.amount != null ? f.money(read.amount) : null },
-    { key: 'date', expected: f.date(proof.paid_on), seen: read?.date ? f.date(read.date) : null },
-    { key: 'payee', expected: account ?? '-', seen: read?.account ?? null },
+    { key: 'date', label: manual ? t('manualPay.paidOn') : undefined, expected: f.date(proof.paid_on), seen: read?.date ? f.date(read.date) : null },
+    { key: 'payee', expected: (manual ? manual.payee.account || manual.link : account) || '-', seen: read?.account ?? null },
   ]
 
   return (
@@ -94,6 +98,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <span className="font-semibold tabular-nums text-foreground">{total}</span>
+          {manual && <Badge tone="blue">{manual.name}</Badge>}
           {/* i18n-keys: admin.commerce.financial.bankProofs.status.* */}
           <Badge tone={STATUS_TONE[proof.status]}>{t(`financial.bankProofs.status.${proof.status}`)}</Badge>
         </div>
@@ -115,10 +120,10 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
               return (
                 <tr key={r.key} className="align-top max-md:py-1.5">
                   {/* i18n-keys: admin.commerce.financial.bankProofs.fields.* */}
-                  <td className="py-1.5 pr-3 text-foreground-secondary max-md:font-medium max-md:text-foreground">{t(`financial.bankProofs.fields.${r.key}`)}</td>
+                  <td className="py-1.5 pr-3 text-foreground-secondary max-md:font-medium max-md:text-foreground">{r.label ?? t(`financial.bankProofs.fields.${r.key}`)}</td>
                   <td data-label={t('financial.bankProofs.expected')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">
                     {r.expected}
-                    {r.key === 'utr' && <CopyValue value={proof.utr} label={t('financial.upi.copyUtr')} />}
+                    {r.key === 'utr' && proof.utr && <CopyValue value={proof.utr} label={manual ? t('manualPay.copyReference') : t('financial.upi.copyUtr')} />}
                   </td>
                   <td data-label={t('financial.bankProofs.onReceipt')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">{r.seen ?? '-'}</td>
                   {/* i18n-keys: admin.commerce.financial.bankProofs.check.* */}
@@ -130,7 +135,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
         </table>
       </div>
 
-      {proof.ocr_status !== 'done' && (
+      {proof.ocr_status !== 'done' && proof.files.length > 0 && (
         <p className="mt-2 text-xs text-foreground-muted">{proof.ocr_status === 'pending' ? t('financial.bankProofs.reading') : t('financial.bankProofs.unreadable')}</p>
       )}
       {proof.checks?.typedAmount === 'mismatch' && (
@@ -146,6 +151,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
         </p>
       )}
 
+      {proof.files.length === 0 && <p className="mt-2 text-xs text-foreground-muted">{t('manualPay.noFiles')}</p>}
       <ul className="mt-3 flex flex-wrap gap-2" aria-label={t('financial.bankProofs.files')}>
         {proof.files.map((file, i) => (
           <li key={`${file.name}-${i}`} className="min-w-0 max-w-full">
@@ -175,8 +181,10 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
               icon: Check,
               scope: 'financial:write',
               confirm: {
-                title: t('financial.bankProofs.approveTitle'),
-                message: t('financial.bankProofs.approveMessage', { amount: total, utr: proof.utr }),
+                title: manual ? t('manualPay.approveTitle', { method: manual.name }) : t('financial.bankProofs.approveTitle'),
+                message: manual
+                  ? t('manualPay.approveMessage', { amount: total, method: manual.name, reference: proof.utr || '-' })
+                  : t('financial.bankProofs.approveMessage', { amount: total, utr: proof.utr }),
                 confirmLabel: t('financial.bankProofs.approve'),
               },
               onClick: () => decide('approve'),

@@ -8,21 +8,24 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 import BankProofReview, { type ProofRow } from '@admin/app/(admin)/admin/financial/upi/BankProofReview'
 import UpiConfirmationCard from './UpiConfirmationCard'
 
-/** What the customer says they paid straight to the store, by UPI or bank transfer, for staff to confirm. */
+/** What the customer says they paid straight to the store, by UPI, bank transfer or a manual method, for staff to confirm. */
 export default function PaymentConfirmationCard({
   upi,
   bankOrderId,
   paymentStatus,
+  manual = false,
 }: {
   upi: ComponentProps<typeof UpiConfirmationCard> | null
   bankOrderId: string | null
   paymentStatus: string
+  /** Paid with one of the store's manual methods (PayPal, Wise…). */
+  manual?: boolean
 }) {
   if (upi) return <UpiConfirmationCard {...upi} />
-  return bankOrderId ? <OrderBankProof orderId={bankOrderId} paid={paymentStatus === 'paid'} /> : null
+  return bankOrderId ? <OrderBankProof orderId={bankOrderId} paid={paymentStatus === 'paid'} manual={manual} /> : null
 }
 
-function OrderBankProof({ orderId, paid }: { orderId: string; paid: boolean }) {
+function OrderBankProof({ orderId, paid, manual }: { orderId: string; paid: boolean; manual: boolean }) {
   const t = useTranslations('admin.commerce')
   const router = useRouter()
   const [data, setData] = useState<{ proof: ProofRow | null; account: string | null } | null>(null)
@@ -38,16 +41,18 @@ function OrderBankProof({ orderId, paid }: { orderId: string; paid: boolean }) {
   useEffect(() => load(), [load])
   useLiveRefresh(() => load(true))
 
+  const method = data?.proof?.method?.name
+  const title = method ? t('manualPay.cardTitle', { method }) : manual ? t('manualPay.cardTitleAny') : t('orders.bankProof.title')
   if (loading && !data) {
     return (
-      <Card title={t('orders.bankProof.title')}>
+      <Card title={title}>
         <Sk className="h-24 w-full rounded-lg" />
       </Card>
     )
   }
   if (!data || (!data.proof && paid)) return null
   return (
-    <Card title={t('orders.bankProof.title')}>
+    <Card title={title}>
       {data.proof ? (
         <BankProofReview
           proof={data.proof}
@@ -59,7 +64,7 @@ function OrderBankProof({ orderId, paid }: { orderId: string; paid: boolean }) {
           }}
         />
       ) : (
-        <p className="text-sm text-foreground-secondary">{t('orders.bankProof.waiting')}</p>
+        <p className="text-sm text-foreground-secondary">{manual ? t('manualPay.waiting') : t('orders.bankProof.waiting')}</p>
       )}
     </Card>
   )

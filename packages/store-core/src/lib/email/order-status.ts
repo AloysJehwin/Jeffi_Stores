@@ -180,7 +180,9 @@ export async function sendPaymentStatusUpdate(
   newPaymentStatus: string,
   orderTotal: number,
   /** Why a transfer proof was not accepted. */
-  note?: string
+  note?: string,
+  /** A manual-method payment (PayPal, Wise…): its name replaces "bank transfer" in the proof messages. */
+  opts?: { method?: string }
 ) {
   const orderPage = await orderUrlById(orderId)
   const contactLine = await storeContactLine()
@@ -191,9 +193,13 @@ export async function sendPaymentStatusUpdate(
   const orderLink = await m.url(orderPage)
   const colors: Record<string, string> = { paid: '#10b981', pending: '#ffc107', failed: '#ef4444', refunded: '#8b5cf6', proof_received: '#ffc107', proof_rejected: '#ef4444' }
   const known = newPaymentStatus in colors
+  const manualMessage =
+    opts?.method && (newPaymentStatus === 'proof_received' || newPaymentStatus === 'proof_rejected')
+      ? t(newPaymentStatus === 'proof_received' ? 'manualPay.proofReceived' : 'manualPay.proofRejected', { method: opts.method })
+      : null
   const paymentInfo = {
     title: known ? t(`paymentStatus.states.${newPaymentStatus}.title`) : t('paymentStatus.kicker'),
-    message: known ? t(`paymentStatus.states.${newPaymentStatus}.message`) : t('paymentStatus.updatedTo', { status: newPaymentStatus }),
+    message: manualMessage ?? (known ? t(`paymentStatus.states.${newPaymentStatus}.message`) : t('paymentStatus.updatedTo', { status: newPaymentStatus })),
     color: known ? colors[newPaymentStatus] : '#6b7280',
   }
   const statusWord = known ? t(`paymentStatus.badge.${newPaymentStatus}`) : newPaymentStatus

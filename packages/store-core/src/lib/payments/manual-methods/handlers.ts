@@ -1,0 +1,93 @@
+import 'server-only'
+import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
+import { z } from 'zod'
+import { queryOne } from '@/lib/shared/db'
+import { readForm } from '@/lib/shared/form-file'
+import { BankProofError, latestProof } from '@/lib/payments/bank-transfer/proofs'
+import { MAX_PROOF_BYTES, MAX_PROOF_FILES, submitManualProof } from '@/lib/payments/bank-transfer/submit'
+import { MANUAL_MODE, publicManualMethod } from './catalog'
+import { orderManualMethod } from './settings'
+
+/** HTTP handlers for a shopper paying an order with a manual method. The route authenticates and passes who asks. */
+
+const isUuid = (v: string | null | undefined): v is string => !!v && z.string().uuid().safeParse(v).success
+
+// Codes with their own message; the rest read the same as for a bank transfer.
+const OWN = new Set(['reference', 'referenceOrFile', 'notManual'])
+
+async function refused(e: unknown): Promise<NextResponse> {
+  const t = await getTranslations('checkout')
+  const known = e instanceof BankProofError
+  if (!known) console.error('[manual-pay]', e)
+  const code = known ? e.code : 'failed'
+  // i18n-keys: checkout.manualPay.errors.*, checkout.bankTransfer.errors.*
+  return NextResponse.json({ error: t(OWN.has(code) ? `manualPay.errors.${code}` : `bankTransfer.errors.${code}`), code }, { status: known ? e.status : 500 })
+}
+
+/** GET: where to pay (the method's payee details while the order is open) and where the shopper's record stands. */
+export async function handleManualPayGet(orderId: string, userId: string): Promise<NextResponse> {
+  try {
+    if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
+    const order = await queryOne<{ order_number: string; total_amount: string; payment_mode: string | null; payment_status: string; status: string }>(
+      `SELECT order_number, total_amount, payment_mode, payment_status, status FROM orders WHERE id = $1 AND user_id = $2`,
+      [orderId, userId]
+    )
+    if (!order) throw new BankProofError('orderNotFound', 404)
+    if (order.payment_mode !== MANUAL_MODE) throw new BankProofError('notManual', 409)
+    const [method, proof] = await Promise.all([orderManualMethod(orderId), latestProof(orderId)])
+    const open = order.payment_status !== 'paid' && order.payment_status !== 'refunded' && order.status !== 'cancelled'
+    return NextResponse.json(
+      {
+        order: { id: orderId, number: order.order_number, total: Number(order.total_amount), status: order.status, paymentStatus: order.payment_status },
+        method: method && (open ? method : publicManualMethod({ ...method, payee: {}, link: '', qrUrl: '', instructions: '' })),
+        proof: proof
+          ? {
+              status: proof.status,
+              reference: proof.utr,
+              amount: Number(proof.amount),
+              paidOn: proof.paid_on,
+              rejectReason: proof.reject_reason,
+              files: proof.files.length,
+              submittedAt: proof.created_at,
+            }
+          : null,
+        canSubmit: !!method && open && proof?.status !== 'pending' && proof?.status !== 'approved',
+        limits: { files: MAX_PROOF_FILES, bytes: MAX_PROOF_BYTES },
+      },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    )
+  } catch (e) {
+    return refused(e)
+  }
+}
+
+/** POST multipart: reference, amount, paidOn, and files when the method asks for a screenshot. */
+export async function handleManualPayPost(request: NextRequest, orderId: string, userId: string): Promise<NextResponse> {
+  try {
+    if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
+    if (Number(request.headers.get('content-length')) > MAX_PROOF_BYTES + 64 * 1024) throw new BankProofError('fileSize', 413)
+    const form = await readForm(request, 'manual-proof')
+    if (!form) throw new BankProofError('files', 400)
+    const parts = form.getAll('files')
+    if (parts.length > MAX_PROOF_FILES) throw new BankProofError('files', 400)
+    const files: { bytes: Buffer; name: string }[] = []
+    for (const part of parts) {
+      // Checked by shape, as form-file.ts does: the File class differs between runtimes.
+      if (typeof part === 'string' || typeof part.arrayBuffer !== 'function') throw new BankProofError('files', 400)
+      files.push({ bytes: Buffer.from(await part.arrayBuffer()), name: part.name || '' })
+    }
+    const text = (k: string) => String(form.get(k) ?? '').trim()
+    const proof = await submitManualProof({
+      orderId,
+      userId,
+      utr: text('reference'),
+      amount: Number(text('amount').replace(/,/g, '')),
+      paidOn: text('paidOn'),
+      files,
+    })
+    return NextResponse.json({ success: true, status: proof.status }, { status: 201 })
+  } catch (e) {
+    return refused(e)
+  }
+}

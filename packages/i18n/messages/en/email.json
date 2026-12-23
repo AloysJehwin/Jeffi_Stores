@@ -1432,5 +1432,11 @@
     "digestMentions": "Mentions",
     "digestMore": "and {count} more",
     "mentionLine": "{actor} mentioned you on {title}"
+  },
+  "manualPay": {
+    "proofReceived": "We have your {method} payment details and will check them against our account. You will hear from us once it is confirmed.",
+    "proofRejected": "We could not confirm your {method} payment from the details you sent. Please check the reason below and send them again from your order page.",
+    "next": "Pay the total with {method} and send us the payment details from your order page. We will ship once the payment is checked.",
+    "mode": "{method} (manual)"
   }
 }

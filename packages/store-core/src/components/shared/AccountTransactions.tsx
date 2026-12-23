@@ -45,6 +45,7 @@ function getMethodLabel(method: string, gateway: string) {
   if (gateway === 'razorpay') return 'Razorpay'
   if (method === 'cod') return 'Cash on Delivery'
   if (method === 'bank_transfer') return 'Bank Transfer'
+  if (method === 'manual_method') return 'Manual payment'
   if (method === 'upi') return 'UPI'
   if (method === 'upi_qr') return 'UPI QR'
   return method ? method.charAt(0).toUpperCase() + method.slice(1) : 'N/A'
@@ -67,10 +68,11 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
   const localize = useLocalizedHref()
   const locale = useLocale()
   const tt = useTranslations('ui.transactions')
+  const tm = useTranslations('checkout.manualPay')
   // i18n-keys: ui.transactions.status.*
   const statusLabel = (status: string) => (tt.has(`status.${status}`) ? tt(`status.${status}`) : status)
   // i18n-keys: ui.transactions.method.*
-  const methodLabel = (label: string) => (METHOD_KEYS[label] ? tt(`method.${METHOD_KEYS[label]}`) : label)
+  const methodLabel = (label: string) => (label === 'Manual payment' ? tm('label') : METHOD_KEYS[label] ? tt(`method.${METHOD_KEYS[label]}`) : label)
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterMethod, setFilterMethod] = useState<string>('all')
 

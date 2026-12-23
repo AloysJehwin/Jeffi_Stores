@@ -60,7 +60,7 @@ export async function refundAcrossPayments(opts: {
   const { applyRouteRefund } = await import('@/lib/payments/route-settlement')
   const payments = await queryMany<{ id: string; transaction_id: string | null; amount: string; gateway_response: unknown; payment_gateway?: string | null; gateway_account?: string | null }>(
     `SELECT id, transaction_id, amount, gateway_response, payment_gateway, gateway_account FROM payments
-      WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'phonepe', 'upi_upg', 'upi_manual', 'bank_transfer') AND status = 'completed' AND transaction_id IS NOT NULL
+      WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'phonepe', 'upi_upg', 'upi_manual', 'bank_transfer', 'manual_method') AND status = 'completed' AND transaction_id IS NOT NULL
       ORDER BY created_at`,
     [opts.orderId]
   )
@@ -70,12 +70,14 @@ export async function refundAcrossPayments(opts: {
   let remaining = Math.round(opts.amount * 100) / 100
   let manualLeft = 0
   let byBank = false
+  let byManual = false
   for (const p of payments) {
     if (remaining <= 0) break
-    // Paid straight to the store's UPI ID or bank account: there is no gateway to refund through.
-    if (p.payment_gateway === 'upi_manual' || p.payment_gateway === 'upi_upg' || p.payment_gateway === 'bank_transfer') {
+    // Paid straight to the store's UPI ID, bank account or manual method (PayPal, Wise…): no gateway to refund through.
+    if (p.payment_gateway === 'upi_manual' || p.payment_gateway === 'upi_upg' || p.payment_gateway === 'bank_transfer' || p.payment_gateway === 'manual_method') {
       manualLeft += refundCapacity(p)
       byBank ||= p.payment_gateway === 'bank_transfer'
+      byManual ||= p.payment_gateway === 'manual_method'
       continue
     }
     const take = Math.min(refundCapacity(p), remaining)
@@ -101,9 +103,12 @@ export async function refundAcrossPayments(opts: {
   const { queueAdsConversion } = await import('@/lib/google-ads/conversions/queue')
   await queueAdsConversion(opts.orderId)
   if (remaining > 0.01 && manualLeft > 0) {
+    const left = Math.min(remaining, manualLeft).toFixed(2)
     throw Object.assign(
       new Error(
-        `₹${Math.min(remaining, manualLeft).toFixed(2)} was paid by ${byBank ? "bank transfer to the store's account — send it back from your bank" : "UPI transfer to the store's UPI ID — send it back from your UPI app"} and record it as an external refund`
+        byManual
+          ? `${left} was paid with a manual payment method straight to the store — send it back the same way and record it as an external refund`
+          : `₹${left} was paid by ${byBank ? "bank transfer to the store's account — send it back from your bank" : "UPI transfer to the store's UPI ID — send it back from your UPI app"} and record it as an external refund`
       ),
       { refunds, manualUpi: true }
     )
