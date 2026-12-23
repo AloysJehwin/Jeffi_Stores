@@ -4641,7 +4641,8 @@
       "relatedTitle": "Apps that go with {name}",
       "ctaTitle": "Put {name} to work in your store",
       "ctaBody": "One login, one catalogue and one set of records across every app.",
-      "tryIt": "Try the walkthrough"
+      "tryIt": "Try the walkthrough",
+      "relatedTools": "Related free tools"
     },
     "kit": {
       "stepCount": "{current} of {total}",
@@ -7847,5 +7848,10 @@
     "payoutsTitle": "Payouts",
     "emptyPayoutsTitle": "No payouts yet",
     "emptyPayoutsBody": "Payouts recorded by Jeffi will appear here."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page has moved or never existed. These are good places to start.",
+    "home": "Go to the home page"
   }
 }

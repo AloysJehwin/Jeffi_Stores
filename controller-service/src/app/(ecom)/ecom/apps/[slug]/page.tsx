@@ -13,6 +13,7 @@ import { Reveal, Stagger, StaggerItem, Zari } from '@controller/app/(ecom)/ecom/
 import { loadPlanFacts, plansLine } from '@controller/app/(ecom)/ecom/_sections/plan-facts'
 import HowSteps from './HowSteps'
 import RelatedApps from './RelatedApps'
+import { toolsForApp } from '@controller/app/(ecom)/ecom/tools/registry'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,6 +66,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
     name: t(`apps.items.${appKey(a.slug)}.name`),
     blurb: t(`apps.items.${appKey(a.slug)}.blurb`),
   }))
+  const tools = toolsForApp(app.slug)
 
   return (
     <div className="bg-surface text-foreground">
@@ -154,6 +156,19 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
           <div className="mt-8 text-center">
             <Pill href="/pricing" tone="ghost" className="min-h-11 text-base">{t('apps.comparePlans')}</Pill>
           </div>
+        </section>
+      )}
+
+      {tools.length > 0 && (
+        <section className="w-full px-4 sm:px-6 lg:px-12 pb-10 sm:pb-14 text-center">
+          <h2 className="font-display font-black text-xl">{t('apps.detail.relatedTools')}</h2>
+          <ul className="mt-3 flex flex-wrap justify-center gap-2">
+            {tools.map(x => (
+              <li key={x.slug}>
+                <Link href={`/tools/${x.slug}`} className="inline-flex min-h-11 items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${x.key}.name`)}</Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

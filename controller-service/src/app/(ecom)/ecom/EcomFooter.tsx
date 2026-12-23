@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { Zari } from './_ui/motion'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { socialProfiles } from '@controller/lib/ecom/seo'
+import { TOOLS } from './tools/registry'
 
 // The operator and address as published in the legal pages (lib/legals/policies.ts, Grievance Redressal).
 const OPERATOR = 'Jeffi Stores'
@@ -36,7 +37,7 @@ export default async function EcomFooter() {
   return (
     <footer className="org-band-burgundy text-sm">
       <Zari />
-      <div className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         <div className="min-w-0">
           <div className="font-display font-black text-lg text-white">Jeffi Commerce</div>
           <p className="mt-2 max-w-xs opacity-80">{t('site.footer.tagline', { operator: OPERATOR })}</p>
@@ -56,6 +57,14 @@ export default async function EcomFooter() {
               ))}
             </ul>
           )}
+        </div>
+        <div>
+          <div className={head}>{t('site.footer.tools')}</div>
+          <ul className="mt-3 space-y-0 opacity-90 sm:space-y-2">
+            {TOOLS.map(x => (
+              <li key={x.slug} className="min-w-0 break-words"><Link href={`/tools/${x.slug}`} className={link}>{t(`tools.${x.key}.name`)}</Link></li>
+            ))}
+          </ul>
         </div>
         <div>
           <div className={head}>{t('site.footer.contact')}</div>
