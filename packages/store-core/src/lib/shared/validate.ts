@@ -63,7 +63,8 @@ export function zAddress(country: string) {
     return z.object({ address_line1: zNonEmpty, address_line2: z.string().nullish(), city: zNonEmpty, state: zNonEmpty, postal_code: zIndianPin })
   }
   const has = (field: AddressField) => format.fields.includes(field)
-  const unused = (value: string) => z.unknown().transform(() => value)
+  // optional(): without it zod rejects an absent key ("expected nonoptional") instead of filling the value in.
+  const unused = (value: string) => z.unknown().optional().transform(() => value)
   return z.object({
     address_line1: zText(255, true),
     address_line2: has('line2') ? z.string().trim().max(255).nullish() : unused(''),
