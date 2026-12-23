@@ -140,6 +140,8 @@ CREATE TABLE public.orders (
     -- Delivery speed chosen at checkout; same_day and next_day carry the time promised to the customer.
     delivery_speed text DEFAULT 'standard'::text NOT NULL,
     delivery_promise_at timestamp with time zone,
+    -- ISO 4217 code the order's amounts are in; India when the store set none.
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL,
     CONSTRAINT orders_shipment_status_check CHECK (((shipment_status IS NULL) OR (shipment_status = ANY (ARRAY['created'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'delivery_attempted'::text, 'delivered'::text, 'rto_initiated'::text, 'rto_in_transit'::text, 'rto_out_for_return'::text, 'rto_delivered'::text]))))
 );
 

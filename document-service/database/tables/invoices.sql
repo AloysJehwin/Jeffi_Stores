@@ -63,7 +63,8 @@ CREATE TABLE public.cash_sales (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     search_vector tsvector,
     status character varying DEFAULT 'active'::character varying NOT NULL,
-    razorpay_payment_id text
+    razorpay_payment_id text,
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
 );
 
 
@@ -102,5 +103,6 @@ CREATE TABLE public.invoices (
     sale_id uuid,
     status character varying(10) DEFAULT 'finalized'::character varying NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL,
     CONSTRAINT invoices_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'finalized'::character varying])::text[])))
 );
