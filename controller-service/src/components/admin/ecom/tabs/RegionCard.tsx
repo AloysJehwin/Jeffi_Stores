@@ -118,8 +118,16 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
       return
     }
     setSaving(true)
-    // India has one answer for each field, so only its country goes.
-    const body = draft.country === HOME ? { country: HOME } : draft
+    // India has one answer for each field, so only its country goes; an empty field takes the country's default.
+    const body =
+      draft.country === HOME
+        ? { country: HOME }
+        : {
+            country: draft.country,
+            ...(draft.currency ? { currency: draft.currency } : {}),
+            ...(draft.timeZone ? { timeZone: draft.timeZone } : {}),
+            fyStartMonth: draft.fyStartMonth,
+          }
     const r = await send({ region: body })
     setSaving(false)
     if (!r) return
@@ -155,13 +163,13 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
   const zones = draft ? Array.from(new Set([...(countryInfo(draft.country)?.timeZones ?? []), ...(draft.country === region.country ? [region.timeZone] : [])])) : []
   const pickCountry = (c: string) => {
     const info = countryInfo(c)
-    // A new country starts from its own currency and first zone; the server fills anything left out.
+    // A new country starts from its own currency and first zone; one we can't sell in is left for the server's default.
     setDraft(
       d =>
         d && {
           country: c,
-          currency: info && SUPPORTED_STORE_CURRENCIES.includes(info.currency) ? info.currency : d.currency,
-          timeZone: info?.timeZones[0] ?? d.timeZone,
+          currency: info && SUPPORTED_STORE_CURRENCIES.includes(info.currency) ? info.currency : '',
+          timeZone: info?.timeZones[0] ?? '',
           fyStartMonth: info?.fyStartMonth ?? d.fyStartMonth,
         }
     )
@@ -227,6 +235,7 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
                 id="region-currency"
                 value={draft.currency}
                 onChange={c => setDraft({ ...draft, currency: c })}
+                placeholder={k('countryDefault')}
                 options={SUPPORTED_STORE_CURRENCIES.map(c => ({ value: c, label: `${c} · ${names.currency(c)}` }))}
                 disabled={locked || india}
               />

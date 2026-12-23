@@ -29,12 +29,12 @@ export function signupCountryCodes(): string[] {
 
 /** The currency a store in this country starts with, or null when the platform can't sell in it (the owner picks). */
 export function signupCurrency(country: string): string | null {
-  const cur = countryInfo(country)?.currency
+  const cur = countryInfo(normalCountry(country))?.currency
   return cur && isSupportedStoreCurrency(cur) ? cur : null
 }
 
 /** The country's zones; the wizard asks for one only when there are several. */
-export const signupTimeZones = (country: string): string[] => countryInfo(country)?.timeZones ?? []
+export const signupTimeZones = (country: string): string[] => countryInfo(normalCountry(country))?.timeZones ?? []
 
 /** A zone to start with: the visitor's own when the country has it, else the country's first. */
 export function signupTimeZone(country: string, browserZone?: string | null): string | null {

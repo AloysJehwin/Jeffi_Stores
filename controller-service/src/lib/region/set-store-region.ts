@@ -2,7 +2,7 @@ import 'server-only'
 import type { PoolClient } from 'pg'
 import { countryInfo, isSupportedStoreCurrency, isValidTimeZone } from '@jeffi/i18n'
 import { clearTenantCache, controlPlanePool, getTenant } from '@/lib/tenant-registry'
-import { INDIA_REGION, defaultsForCountry, invalidateStoreRegionCache, isIndiaStore, type StoreRegion, type TaxRegime } from '@/lib/region'
+import { INDIA_REGION, TAX_REGIMES, defaultsForCountry, invalidateStoreRegionCache, isIndiaStore, type StoreRegion, type TaxRegime } from '@/lib/region'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { withTenantAdminPool, type TenantDbTarget } from '@controller/lib/provisioning/tenant-admin-pool'
 import { normalCountry } from './signup-countries'
@@ -13,8 +13,6 @@ import { readTenantRegion, regionSettings, writeTenantRegion } from './tenant-re
 // row (the master copy), so a failure part-way leaves the master unchanged and a retry converges.
 
 export const MONEY_TABLES = ['orders', 'payments', 'cash_sales', 'invoices', 'quotations'] as const
-
-const TAX_REGIMES: readonly TaxRegime[] = ['in_gst', 'simple', 'none']
 
 export interface RegionPatch {
   country?: string
@@ -50,23 +48,31 @@ export interface RegionStatus {
 /** The region a patch leads to, or the first field that can't be taken. A new country starts from its defaults. */
 export function nextRegion(before: StoreRegion, p: RegionPatch): StoreRegion | { field: keyof RegionPatch } {
   const country = normalCountry(p.country ?? before.country)
-  if (!countryInfo(country)) return { field: 'country' }
+  const info = countryInfo(country)
+  if (!info) return { field: 'country' }
   if (isIndiaStore({ country })) {
     // India has one answer for each; a patch may only restate it.
-    const asked: [keyof RegionPatch, unknown, unknown][] = [
+    const restated: [keyof RegionPatch, unknown, unknown][] = [
       ['currency', p.currency?.trim().toUpperCase(), INDIA_REGION.currency],
       ['timeZone', p.timeZone?.trim(), INDIA_REGION.timeZone],
       ['taxRegime', p.taxRegime, INDIA_REGION.taxRegime],
       ['fyStartMonth', p.fyStartMonth, INDIA_REGION.fyStartMonth],
     ]
-    const clash = asked.find(([, v, india]) => v !== undefined && v !== india)
+    const clash = restated.find(([, v, india]) => v !== undefined && v !== india)
     return clash ? { field: clash[0] } : INDIA_REGION
   }
-  const base = country === before.country ? before : defaultsForCountry(country)
+  const sameCountry = country === before.country
+  const base = sameCountry ? before : defaultsForCountry(country)
+  // Zones are kept as the country table spells them; the store's current zone may stay even if the table lacks it.
+  const asked = p.timeZone?.trim()
+  const zone = asked
+    ? info.timeZones.find(z => z.toLowerCase() === asked.toLowerCase()) ?? (sameCountry && asked === before.timeZone ? asked : null)
+    : base.timeZone
+  if (!zone) return { field: 'timeZone' }
   const next: StoreRegion = {
     country,
     currency: p.currency?.trim().toUpperCase() || base.currency,
-    timeZone: p.timeZone?.trim() || base.timeZone,
+    timeZone: zone,
     taxRegime: p.taxRegime ?? base.taxRegime,
     fyStartMonth: p.fyStartMonth ?? base.fyStartMonth,
     isIndia: false,

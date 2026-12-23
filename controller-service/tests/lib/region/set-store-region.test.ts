@@ -46,6 +46,7 @@ import { INDIA_REGION, REGION_KEYS } from '@/lib/region'
 import { nextRegion, resyncStoreRegion, setStoreRegion } from '@controller/lib/region/set-store-region'
 
 const DE = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none' as const, fyStartMonth: 1, isIndia: false }
+const US = { ...DE, country: 'US', currency: 'USD', timeZone: 'America/New_York' }
 const actor = { id: 'u-1', email: 'ops@example.com' }
 const storeSql = () => m.store.map(q => q.sql)
 const tenantsUpdate = () => m.cp.find(q => q.sql.startsWith('UPDATE tenants'))
@@ -72,6 +73,13 @@ describe('nextRegion', () => {
     const fr = nextRegion(DE, { country: 'FR' })
     expect(fr).toMatchObject({ country: 'FR', currency: 'EUR', isIndia: false })
     expect(nextRegion(INDIA_REGION, { country: 'DE' })).toMatchObject({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin' })
+  })
+
+  it('keeps a zone in the country table spelling, and only one of the country', () => {
+    expect(nextRegion(US, { timeZone: 'AMERICA/CHICAGO' })).toMatchObject({ timeZone: 'America/Chicago' })
+    expect(nextRegion(DE, { timeZone: 'Asia/Tokyo' })).toEqual({ field: 'timeZone' })
+    // A zone the store already has stays, even when the table lacks it.
+    expect(nextRegion({ ...DE, timeZone: 'UTC' }, { timeZone: 'UTC', currency: 'CHF' })).toMatchObject({ timeZone: 'UTC', currency: 'CHF' })
   })
 
   it.each([
@@ -102,13 +110,14 @@ describe('setStoreRegion', () => {
 
   it('takes a time zone change on a locked store', async () => {
     m.withMoney = ['orders']
-    const r = await setStoreRegion('t-1', { timeZone: 'Europe/Paris' }, actor)
-    expect(r).toMatchObject({ ok: true, provisioned: true, region: { ...DE, timeZone: 'Europe/Paris' } })
+    m.regionRow = { country: 'US', currency: 'USD', time_zone: 'America/New_York', tax_regime: 'none', fy_start_month: 1 }
+    const r = await setStoreRegion('t-1', { timeZone: 'America/Chicago' }, actor)
+    expect(r).toMatchObject({ ok: true, provisioned: true, region: { ...US, timeZone: 'America/Chicago' } })
     expect(storeSql().some(s => s.startsWith('LOCK TABLE'))).toBe(false)
     const write = m.store.find(q => q.sql.includes('INSERT INTO site_settings'))!
     const [keys, values] = write.params as [string[], string[]]
-    expect(values[keys.indexOf(REGION_KEYS.timeZone)]).toBe('Europe/Paris')
-    expect(tenantsUpdate()!.params).toEqual(['t-1', 'DE', 'EUR', 'Europe/Paris', 'none', 1])
+    expect(values[keys.indexOf(REGION_KEYS.timeZone)]).toBe('America/Chicago')
+    expect(tenantsUpdate()!.params).toEqual(['t-1', 'US', 'USD', 'America/Chicago', 'none', 1])
     expect(m.clearHost).toHaveBeenCalled()
     expect(m.clearRegion).toHaveBeenCalled()
     expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'region_changed', entityId: 't-1', actorId: 'u-1' }))
@@ -154,5 +163,11 @@ describe('resyncStoreRegion', () => {
       [REGION_KEYS.fyStartMonth]: '1',
     })
     expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'region_resynced' }))
+  })
+
+  it('never copies GST to a store outside India', async () => {
+    m.regionRow = { ...m.regionRow, tax_regime: 'in_gst' }
+    expect(await resyncStoreRegion('t-1')).toMatchObject({ ok: true, region: { country: 'DE', taxRegime: 'none' } })
+    expect(m.audit).not.toHaveBeenCalled()
   })
 })

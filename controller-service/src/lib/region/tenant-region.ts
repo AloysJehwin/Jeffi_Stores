@@ -1,13 +1,11 @@
 import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { INDIA_REGION, REGION_KEYS, defaultsForCountry, isIndiaStore, type StoreRegion, type TaxRegime } from '@/lib/region'
+import { INDIA_REGION, REGION_KEYS, TAX_REGIMES, defaultsForCountry, isIndiaStore, type StoreRegion } from '@/lib/region'
 import type { SignupRegion } from '@controller/lib/catalog/onboard-schema'
 import { HOME_COUNTRY, normalCountry } from './signup-countries'
 
 // A store's region is kept on its control-plane tenants row (the master copy) and copied into the store's
 // site_settings under REGION_KEYS at provisioning, on a staff change and on Resync.
-
-const TAX_REGIMES: readonly TaxRegime[] = ['in_gst', 'simple', 'none']
 
 type Queryable = { query: (sql: string, params?: unknown[]) => Promise<unknown> }
 
@@ -32,7 +30,9 @@ export function regionFromRow(row: RegionRow | null | undefined): StoreRegion {
   const country = normalCountry(row?.country)
   if (!country) return INDIA_REGION
   const d = defaultsForCountry(country)
-  const tax = TAX_REGIMES.find(x => x === row?.tax_regime)
+  const india = isIndiaStore({ country })
+  // GST never reaches a store outside India, even from a column left at its India default.
+  const tax = TAX_REGIMES.find(x => x === row?.tax_regime && (india || x !== 'in_gst'))
   const fy = Number(row?.fy_start_month)
   return {
     country,
@@ -40,7 +40,7 @@ export function regionFromRow(row: RegionRow | null | undefined): StoreRegion {
     timeZone: row?.time_zone?.trim() || d.timeZone,
     taxRegime: tax ?? d.taxRegime,
     fyStartMonth: Number.isInteger(fy) && fy >= 1 && fy <= 12 ? fy : d.fyStartMonth,
-    isIndia: isIndiaStore({ country }),
+    isIndia: india,
   }
 }
 
