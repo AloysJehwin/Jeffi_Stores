@@ -8,12 +8,13 @@ export const NAMESPACE_RE = /^[a-z][a-zA-Z0-9-]*(\.[a-z][a-zA-Z0-9-]*)*$/
 /** Keys a live locale may still lack: the gaps from before W04. It only shrinks (scripts/i18n-check.mjs). */
 export const BASELINE = 'scripts/i18n-check-baseline.json'
 
-/** Codes of LOCALE_INFO in packages/i18n/src/config.ts, with each one's status (null where the entry names none). */
+/** LOCALE_INFO in packages/i18n/src/config.ts: code, native label, English name, Intl tag (null where the entry has
+ *  none) and status (null where the entry names none). */
 export function supportedLocales(root) {
   const source = fs.readFileSync(path.join(root, 'packages/i18n/src/config.ts'), 'utf8')
   const block = /LOCALE_INFO = \{([\s\S]*?)\n\}/.exec(source)?.[1] ?? ''
-  return [...block.matchAll(/^\s+([a-z]{2,3}): \{ label: '[^']*', english: '([^']*)'(?:, status: '(live|beta|hidden)')?/gm)]
-    .map(m => ({ code: m[1], english: m[2], status: m[3] ?? null }))
+  return [...block.matchAll(/^\s+([a-z]{2,3}): \{ label: '([^']*)', english: '([^']*)'(?:, status: '(live|beta|hidden)')?(.*)$/gm)]
+    .map(m => ({ code: m[1], label: m[2], english: m[3], intl: /intl: '([^']*)'/.exec(m[5])?.[1] ?? null, status: m[4] ?? null }))
 }
 
 /** The baseline as Map(namespace => Set(key)); empty without the file. */
