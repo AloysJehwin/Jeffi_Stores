@@ -8,6 +8,7 @@ import { Badge } from '@/components/admin/kit/core'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
 import { FileButton, FormButton } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { Tone } from '@/components/admin/kit/tones'
 import type { PlannedLine } from '@/lib/purchasing/catalogue-import'
 
@@ -44,6 +45,8 @@ export default function CatalogueImportDialog({
   const tc = useTranslations('common')
   const fmt = createFormatters(useLocale())
   const toast = useActionToast()
+  // The preview POSTs too, so reading a file needs inventory:write like the import route.
+  const canWrite = useCanWrite('inventory')
   const [csv, setCsv] = useState('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -164,7 +167,7 @@ export default function CatalogueImportDialog({
           <FormButton type="button" variant="secondary" onClick={onClose}>
             {tc('actions.cancel')}
           </FormButton>
-          <FormButton type="button" onClick={apply} disabled={!changes || busy !== null} pending={busy === 'apply'}>
+          <FormButton type="button" onClick={apply} disabled={!canWrite || !changes || busy !== null} pending={busy === 'apply'}>
             {t('suppliers.catalogue.import.apply', { count: changes })}
           </FormButton>
         </>
@@ -177,7 +180,7 @@ export default function CatalogueImportDialog({
             label={t('suppliers.catalogue.import.choose')}
             accept=".csv,text/csv"
             showName
-            disabled={busy !== null}
+            disabled={!canWrite || busy !== null}
             onFile={pickFile}
           />
           <a href={`/api/admin/suppliers/${supplierId}/catalogue?format=csv`} className="text-xs font-semibold text-accent-500 hover:underline">
