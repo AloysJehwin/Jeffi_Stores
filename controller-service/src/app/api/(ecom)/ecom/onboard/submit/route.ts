@@ -42,6 +42,9 @@ import { formatDocNumber } from '@controller/lib/kyb/requirements'
 import { listKybDocuments, saveKybProfile, setGstCertKey, setOwnerNote, upsertKybDocument } from '@controller/lib/kyb/store'
 import { queueRecheck } from '@controller/lib/kyb/analyze'
 import { REVIEW_STEP } from '@controller/app/(ecom)/ecom/onboard/steps'
+import { signupAccess } from '@controller/lib/region/signup-countries'
+import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
+import { saveSignupRegion } from '@controller/lib/region/tenant-region'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -68,6 +71,11 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 })
 
   const d = parsed.data
+
+  // A store outside India applies only once international sign-ups are open, and only from an offered country.
+  if (d.region && signupAccess(d.region.country, await intlSignupsEnabled()) !== 'open') {
+    return NextResponse.json({ error: await controllerApi('notAllowed'), code: 'signup_country_closed' }, { status: 403 })
+  }
 
   // Legal consent is required to generate the tenant's legal pages.
   if (!d.legalsAccepted) {
@@ -157,6 +165,8 @@ export async function POST(request: NextRequest) {
   // Messaging/Documents picked with the store wait for approval like any other request (docs/KYB.md); with no row
   // they counted as approved and worked while the KYC was still pending.
   if (!upgrade && d.extraServices.length) await requestServiceApproval(result.tenantId, d.extraServices)
+  // The five region columns: India's defaults when no region came, so an Indian store is set as before.
+  await saveSignupRegion(result.tenantId, d.region)
   await saveDesiredCompute(result.tenantId, compute)
   // Charged from the wallet only once the store is live; a failed save must not lose the application.
   await setRequestedAddons(result.tenantId, d.addons).catch(e => console.warn('[onboard] add-ons not saved', e?.message || e))

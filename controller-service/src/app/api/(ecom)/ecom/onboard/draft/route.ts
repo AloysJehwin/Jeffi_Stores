@@ -8,6 +8,8 @@ import { WIZARD_STEPS } from '@controller/app/(ecom)/ecom/onboard/steps'
 import { getStudioSession } from '@controller/lib/site-studio/sessions'
 import { studioStoreContextFrom, syncStudioStore } from '@controller/lib/site-studio/context'
 import { isGstin, isPan } from '@controller/lib/catalog/tax-ids'
+import { draftRegion, signupAccess } from '@controller/lib/region/signup-countries'
+import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -42,6 +44,15 @@ export async function POST(request: NextRequest) {
     if (!(k in data)) continue
     const v = typeof data[k] === 'string' ? data[k].trim().toUpperCase() : ''
     data[k] = ok(v) ? v : ''
+  }
+  // The country is kept only when it is one we know and may offer; the waitlist flag and the address we write to
+  // when it opens are set here, never taken from the browser.
+  if ('region' in data) {
+    const region = draftRegion(data.region)
+    const access = region ? signupAccess(region.country, await intlSignupsEnabled()) : 'blocked'
+    if (!region || access === 'blocked') delete data.region
+    else if (access === 'waitlist') data.region = { country: region.country, waitlist: true, email: owner.email }
+    else data.region = { country: region.country, currency: region.currency, timeZone: region.timeZone }
   }
   await saveDraft(owner.id, parsed.data.step, data)
   // The studio's preview shows the Store step's details: bring an existing session up to date (no AI runs).

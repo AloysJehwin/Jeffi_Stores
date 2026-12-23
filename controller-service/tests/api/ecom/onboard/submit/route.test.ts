@@ -54,6 +54,9 @@ vi.mock('@controller/lib/kyb/store', () => ({
   setGstCertKey: vi.fn(),
 }))
 vi.mock('@controller/lib/kyb/analyze', () => ({ queueRecheck: vi.fn().mockResolvedValue({ count: 0, run: vi.fn() }) }))
+const r = vi.hoisted(() => ({ intl: vi.fn(), save: vi.fn() }))
+vi.mock('@controller/lib/region/intl-signups', () => ({ intlSignupsEnabled: r.intl }))
+vi.mock('@controller/lib/region/tenant-region', () => ({ saveSignupRegion: r.save }))
 
 import { POST } from '@controller/app/api/(ecom)/ecom/onboard/submit/route'
 import { presetSpec, withDedicatedDb } from '@/lib/compute/presets'
@@ -165,6 +168,49 @@ describe('onboard submit — store upgrade on a services workspace', () => {
     m.tenants.mockResolvedValue([{ ...SERVICES, store_request: 'pending_approval' }])
     const res = await POST(req(BODY))
     expect(res.status).toBe(400)
+    expect(m.apply).not.toHaveBeenCalled()
+  })
+})
+
+describe('onboard submit — where the business is based', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    m.flag.mockReturnValue(false)
+    m.quote.mockResolvedValue({ validation: { ok: true, errors: [] }, capacityError: null })
+    m.owner.mockResolvedValue({ id: 'o-1', email: 'o@acme.test' })
+    m.tenants.mockResolvedValue([SERVICES])
+    m.bank.mockResolvedValue(true)
+    m.apply.mockResolvedValue({ ok: true })
+    m.docs.mockResolvedValue(undefined)
+    m.planCompute.mockResolvedValue({ slug: 'basic', minPreset: 'basic', defaultPreset: 'basic' })
+    r.intl.mockResolvedValue(false)
+    r.save.mockResolvedValue(undefined)
+  })
+
+  it('sends no region for India and writes the India defaults without asking the switch', async () => {
+    expect((await POST(req(BODY))).status).toBe(200)
+    expect(r.save).toHaveBeenCalledWith('t-1', undefined)
+    expect(r.intl).not.toHaveBeenCalled()
+  })
+
+  it('refuses a country outside India while international sign-ups are off', async () => {
+    const res = await POST(req({ ...BODY, region: { country: 'DE', currency: 'EUR' } }))
+    expect(res.status).toBe(403)
+    expect((await res.json()).code).toBe('signup_country_closed')
+    expect(m.apply).not.toHaveBeenCalled()
+    expect(r.save).not.toHaveBeenCalled()
+  })
+
+  it('writes the chosen region once they are on', async () => {
+    r.intl.mockResolvedValue(true)
+    expect((await POST(req({ ...BODY, region: { country: 'de', currency: 'eur' } }))).status).toBe(200)
+    expect(r.save).toHaveBeenCalledWith('t-1', { country: 'DE', currency: 'EUR' })
+  })
+
+  it('never takes a sanctioned country, and refuses a zone from another country', async () => {
+    r.intl.mockResolvedValue(true)
+    expect([400, 403]).toContain((await POST(req({ ...BODY, region: { country: 'IR' } }))).status)
+    expect((await POST(req({ ...BODY, region: { country: 'DE', timeZone: 'Asia/Tokyo' } }))).status).toBe(400)
     expect(m.apply).not.toHaveBeenCalled()
   })
 })
