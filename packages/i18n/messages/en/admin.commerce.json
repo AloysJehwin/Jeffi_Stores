@@ -7551,5 +7551,18 @@
       "gstOfGoods": "GST of the goods",
       "sacLine": "SAC {code} · {rate}% GST"
     }
+  },
+  "manualPay": {
+    "tab": "Bank transfer and other methods",
+    "txnMethod": "Manual payment method",
+    "reference": "Transaction ID",
+    "paidOn": "Date paid",
+    "copyReference": "Copy transaction ID",
+    "noFiles": "No screenshot was sent. Look for the payment in your account.",
+    "approveTitle": "Approve {method} payment",
+    "approveMessage": "Approve only after you find {amount} with transaction ID {reference} in your {method} account. The order is marked paid.",
+    "cardTitle": "{method} payment",
+    "cardTitleAny": "Payment details",
+    "waiting": "Waiting for the customer to send the payment details."
   }
 }

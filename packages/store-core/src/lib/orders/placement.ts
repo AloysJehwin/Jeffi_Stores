@@ -137,8 +137,8 @@ export async function afterProcessing(orderId: string): Promise<{ awb: string } 
       [orderId]
     )
     if (!o || o.status !== 'processing' || o.awb_number || !o.physical || (o.source && o.source !== 'online')) return null
-    // An unchecked bank transfer ships nothing by itself; approving the proof comes back here.
-    if (o.payment_mode === 'bank_transfer' && o.payment_status !== 'paid') return null
+    // An unchecked bank transfer or manual-method payment ships nothing by itself; approving the proof comes back here.
+    if ((o.payment_mode === 'bank_transfer' || o.payment_mode === 'manual_method') && o.payment_status !== 'paid') return null
     const { createOrderShipment } = await import('@/lib/shipping/create-shipment')
     const r = await createOrderShipment(orderId, { pickupLocation: await (await import('@/lib/warehouses/provider-sync')).pickupLocationForOrder(orderId).catch(() => null) })
     const awb = r.ok ? String((r.body as { awb?: unknown }).awb ?? '') : ''

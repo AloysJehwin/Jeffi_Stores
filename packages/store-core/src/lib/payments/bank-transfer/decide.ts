@@ -6,39 +6,55 @@ import { isCentralAccount } from '@/lib/payments/account-kind'
 import { afterProcessing } from '@/lib/orders/placement'
 import { sendPaymentStatusUpdate } from '@/lib/email'
 import { BankProofError, claimProof, getProof, releaseProof, type BankProof } from './proofs'
+import { MANUAL_MODE } from '@/lib/payments/manual-methods/catalog'
 
 type Order = PaidOrderRecord & { status: string; payment_status: string; customer_email: string | null; customer_name: string | null }
 
-/** The money is already in the store's bank account: it is booked as the store's own, with no commission or transfer. */
+/** The money is already in the store's own account: it is booked as the store's own, with no commission or transfer. */
+function bookOwn(gateway: string): NonNullable<CaptureGateway['book']> {
+  return async p => {
+    if (!p.store || isCentralAccount(p.store.tenantId)) return
+    await recordCapturedPayment({
+      tenantId: p.store.tenantId,
+      tenantSlug: p.store.slug ?? '',
+      orderRef: p.orderRef,
+      orderId: p.orderId,
+      paymentId: p.paymentId,
+      grossInr: p.totalAmountInr,
+      collectedOn: 'own',
+      gateway,
+    })
+  }
+}
+
 function gatewayFor(proof: BankProof, adminId: string | null): CaptureGateway {
+  const decided = adminId ? { decided_by: adminId } : {}
+  if (proof.method) {
+    return {
+      gateway: MANUAL_MODE,
+      method: MANUAL_MODE,
+      gatewayResponse: { reference: proof.utr || null, proof_id: proof.id, paid_on: proof.paid_on, method: proof.method, ...decided },
+      label: proof.method.name,
+      book: bookOwn(MANUAL_MODE),
+    }
+  }
   return {
     gateway: 'bank_transfer',
     method: 'bank_transfer',
-    gatewayResponse: { utr: proof.utr, proof_id: proof.id, paid_on: proof.paid_on, ...(adminId ? { decided_by: adminId } : {}) },
+    gatewayResponse: { utr: proof.utr, proof_id: proof.id, paid_on: proof.paid_on, ...decided },
     label: 'Bank transfer',
-    book: async p => {
-      if (!p.store || isCentralAccount(p.store.tenantId)) return
-      await recordCapturedPayment({
-        tenantId: p.store.tenantId,
-        tenantSlug: p.store.slug ?? '',
-        orderRef: p.orderRef,
-        orderId: p.orderId,
-        paymentId: p.paymentId,
-        grossInr: p.totalAmountInr,
-        collectedOn: 'own',
-        gateway: 'bank_transfer',
-      })
-    },
+    book: bookOwn('bank_transfer'),
   }
 }
 
 async function payOrder(order: Order, proof: BankProof, adminId: string | null, store: Store): Promise<void> {
   const gw = gatewayFor(proof, adminId)
   // transaction_id is unique: a UTR quoted for an earlier order is told apart by the proof.
-  const taken = await queryOne(`SELECT 1 FROM payments WHERE transaction_id = $1 AND order_id IS DISTINCT FROM $2`, [proof.utr, order.order_id])
+  const ref = proof.utr || `MANUAL-${order.order_number}`
+  const taken = await queryOne(`SELECT 1 FROM payments WHERE transaction_id = $1 AND order_id IS DISTINCT FROM $2`, [ref, order.order_id])
   await markOrderPaid({
     record: order,
-    paymentId: taken ? `${proof.utr}-${proof.id.slice(0, 8)}` : proof.utr,
+    paymentId: taken ? `${ref}-${proof.id.slice(0, 8)}` : ref,
     gatewayResponse: gw.gatewayResponse!,
     store,
     gw,
@@ -73,7 +89,9 @@ export async function decideBankProof(
   if (!claimed) throw new BankProofError('decided', 409)
   if (action === 'reject') {
     if (order.customer_email) {
-      sendPaymentStatusUpdate(order.customer_email, order.customer_name || '', order.order_number, order.order_id, 'proof_rejected', Number(order.total_amount), reason!).catch(() => {})
+      const mail = [order.customer_email, order.customer_name || '', order.order_number, order.order_id, 'proof_rejected', Number(order.total_amount), reason!] as const
+      const sent = claimed.method ? sendPaymentStatusUpdate(...mail, { method: claimed.method.name }) : sendPaymentStatusUpdate(...mail)
+      sent.catch(() => {})
     }
     return claimed
   }

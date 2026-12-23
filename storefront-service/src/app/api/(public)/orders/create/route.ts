@@ -27,6 +27,8 @@ import { cartLimitError } from '@/lib/orders/cart-limit'
 import { refreshCartPrices } from '@/lib/orders/cart-prices'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
+import { recordManualPayment } from '@/lib/payments/manual-methods/placed'
+import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 
@@ -34,7 +36,9 @@ const CreateOrderSchema = z.object({
   // 'manual' is accepted only from the business (B2B) portal — a server check below
   // rejects it for the consumer storefront. Manual orders stay unpaid/pending (never
   // auto-confirmed), so they carry no free-order bypass.
-  paymentMethod: z.enum(['razorpay', 'cod', 'manual', 'bank_transfer']),
+  paymentMethod: z.enum(['razorpay', 'cod', 'manual', 'bank_transfer', 'manual_method']),
+  // Which manual method (PayPal, Wise…) when paymentMethod is manual_method.
+  manualMethodId: z.string().max(40).nullish(),
   shippingAddress: z.any().optional(),
   notes: z.string().nullish(),
   couponId: z.string().nullish(),
@@ -75,6 +79,7 @@ async function post(request: NextRequest) {
     const isCod = paymentMethod === 'cod'
     const isManual = paymentMethod === 'manual'
     const isBank = paymentMethod === 'bank_transfer'
+    const isManualMethod = paymentMethod === 'manual_method'
 
     // Server is authoritative on payment availability — never trust the client's method.
     if (isRazorpayPayment && !flags.razorpayEnabled) {
@@ -92,7 +97,12 @@ async function post(request: NextRequest) {
     if (isManual && !authUser.isBusiness) {
       return NextResponse.json({ error: t('errors.order.noPaymentMethod') }, { status: 400 })
     }
-    if (!isRazorpayPayment && !isCod && !isManual && !isBank) {
+    // A manual method must be on and still offered; the order keeps the copy the shopper chose from.
+    const manualMethod = isManualMethod ? ((await getPublicManualMethods()).find(m => m.id === parsed.data.manualMethodId) ?? null) : null
+    if (isManualMethod && !manualMethod) {
+      return NextResponse.json({ error: t('manualPay.errors.unavailable') }, { status: 422 })
+    }
+    if (!isRazorpayPayment && !isCod && !isManual && !isBank && !isManualMethod) {
       return NextResponse.json({ error: t('errors.order.noPaymentMethod') }, { status: 400 })
     }
 
@@ -456,8 +466,8 @@ async function post(request: NextRequest) {
           user.phone,
           `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer',
           'pending',
-          isCod ? 'cod_pending' : isBank ? 'pending' : 'unpaid',
-          isCod ? 'cod' : isManual ? 'manual' : isBank ? 'bank_transfer' : 'razorpay',
+          isCod ? 'cod_pending' : isBank || isManualMethod ? 'pending' : 'unpaid',
+          isCod ? 'cod' : isManual ? 'manual' : isBank ? 'bank_transfer' : isManualMethod ? 'manual_method' : 'razorpay',
           subtotal,
           round2(appliedDiscount),
           round2(businessDiscountAmount),
@@ -585,6 +595,7 @@ async function post(request: NextRequest) {
       }
 
       if (isBank) await recordBankPayment(client, createdOrder)
+      if (manualMethod) await recordManualPayment(client, createdOrder, manualMethod)
 
       await attachOrderAttribution(client, createdOrder.id, attribution, adsConsent)
       await attachMetaClickIds(client, createdOrder.id, metaClicksFromRequest(request))
@@ -613,7 +624,7 @@ async function post(request: NextRequest) {
       }
     })
 
-    if (isCod || isBank) {
+    if (isCod || isBank || isManualMethod) {
       // COD and bank transfer start where Site Controls says: pending, or confirmed (then processing when that's the default).
       const placed = await placedOrderStatus()
       await query(`UPDATE orders SET status = $2, updated_at = NOW() WHERE id = $1`, [order.id, placed])

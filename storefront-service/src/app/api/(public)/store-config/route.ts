@@ -4,6 +4,7 @@ import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,6 +35,7 @@ export async function GET() {
         codEnabled: c.flags.codEnabled,
         bankTransferEnabled: c.flags.bankTransferEnabled,
         razorpayBankTransferEnabled: c.flags.razorpayBankTransferEnabled,
+        manualPaymentsEnabled: !!c.flags.manualPaymentsEnabled,
         gstEnabled: c.flags.gstEnabled,
         ondeviceSummaryEnabled: c.flags.ondeviceSummaryEnabled,
         ondeviceFinetuneEnabled: c.flags.ondeviceFinetuneEnabled,
@@ -52,6 +54,8 @@ export async function GET() {
         newArrivalsLimit: c.storefront.newArrivalsLimit,
         metaTagline: storefront.metaTagline,
       },
+      // Payee details the owner chose to show shoppers (manual methods); empty when off.
+      manualMethods: c.flags.manualPaymentsEnabled ? usableManualMethods(c.manualMethods ?? []).map(publicManualMethod) : [],
     },
     // No browser/CDN caching: flag changes must reach clients within the
     // reader's own 30s server-side TTL, not compound with a browser cache

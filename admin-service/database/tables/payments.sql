@@ -202,6 +202,8 @@ CREATE TABLE public.razorpay_settlement_items (
 --
 -- A customer's proof of a bank transfer for an order and what OCR read in the files (checks: per field
 -- match / mismatch / not_found). One pending proof per order; a rejected one is followed by a new row.
+-- method: the store's manual payment method (PayPal, Wise…) the proof is for, as the order kept it; null for
+-- a bank transfer. For a manual method, utr holds the customer's reference ('' when they gave none).
 
 CREATE TABLE public.bank_transfer_proofs (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
@@ -218,7 +220,8 @@ CREATE TABLE public.bank_transfer_proofs (
     decided_by uuid,
     decided_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    method jsonb
 );
 
 

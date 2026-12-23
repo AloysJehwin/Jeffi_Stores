@@ -4,6 +4,7 @@ export const EXTERNAL_REFUND_METHODS = {
   razorpay_dispute: 'Razorpay dispute / chargeback',
   razorpay_dashboard: 'Razorpay dashboard',
   bank_transfer: 'Bank transfer',
+  manual_method: 'Manual payment method',
   upi: 'UPI',
   cash: 'Cash',
   cheque: 'Cheque',
