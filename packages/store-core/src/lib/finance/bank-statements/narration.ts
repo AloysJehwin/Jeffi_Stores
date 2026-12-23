@@ -29,7 +29,8 @@ const CHEQUE = /\bCHQ\b|\bCHEQUE\b|\bCLG\b|\bCLEARING\b|\bCTS\b|INWARD CLG|OUTWA
 const CARD = /\bPOS\b|\bPCD\b|DEBIT CARD|CREDIT CARD|\bECOM\b|\bVPS\b|\bMPS\b|\bVISA\b|MASTERCARD|\bRUPAY\b|\bCARD\b/
 const TRANSFER = /\bTRF\b|TRANSFER|\bTFR\b|\bFT\b|\bIFT\b|\bINB\b|\bINFT\b|\bMB\b|\bBIL\b|BILLPAY|\bTPT\b|\bSWEEP\b|\bOWN A\/C\b/
 
-const VPA = /([A-Z0-9][A-Z0-9._-]{1,63}@[A-Z][A-Z0-9.]{1,40})/i
+const VPA = /[A-Z0-9][A-Z0-9._-]{1,63}@[A-Z][A-Z0-9.]{1,40}/i
+const VPA_PART = /^([A-Z0-9][A-Z0-9._-]{0,63}@[A-Z][A-Z0-9.]{1,40})$/i
 const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/
 
 function railOf(u: string): BankLineChannel | null {
@@ -77,12 +78,26 @@ export function utrOf(u: string, channel: BankLineChannel): string | null {
   return null
 }
 
+// The ref column: "0000409112345678" (a zero-padded RRN), "NEFT-KKBKH2409212345", a bare UTR.
 function utrFromReference(ref: string | null | undefined, channel: BankLineChannel): string | null {
-  const r = (ref ?? '').toUpperCase().replace(/\s/g, '')
-  if (!r || /^0+$/.test(r) || channel === 'cheque' || channel === 'cash' || channel === 'atm') return null
-  const padded = /^0+(\d{12})$/.exec(r)
-  if (padded && (channel === 'upi' || channel === 'imps')) return padded[1]
-  if (/^\d{12,22}$/.test(r) || /^[A-Z]{4}[A-Z0-9]?\d{7,17}$/.test(r) || /^[NR]\d{11,21}$/.test(r)) return r
+  if (!ref || channel === 'cheque' || channel === 'cash' || channel === 'atm') return null
+  for (const r of tokensOf(ref.toUpperCase())) {
+    if (/^0+$/.test(r) || IFSC.test(r)) continue
+    const padded = /^0+(\d{12})$/.exec(r)
+    if (padded && (channel === 'upi' || channel === 'imps')) return padded[1]
+    if (/^\d{12,22}$/.test(r) || /^[A-Z]{4}[A-Z0-9]?\d{7,17}$/.test(r) || /^[NR]\d{11,21}$/.test(r)) return r
+  }
+  return null
+}
+
+// VPAs sit between separators; in dash-separated narrations (HDFC "UPI-<name>-<vpa>-…") the dash is one too.
+function vpaOf(description: string): string | null {
+  const dashes = (description.match(/-/g) ?? []).length
+  const slashes = (description.match(/\//g) ?? []).length
+  for (const part of description.split(dashes > slashes ? /[\s\/|*:,;]+|-/ : /[\s\/|*:,;]+/)) {
+    const m = VPA_PART.exec(part.replace(/[.,;]+$/, ''))
+    if (m && !/\.(?:com|in|net|org|co|co\.in)$/i.test(m[1])) return m[1].toLowerCase()
+  }
   return null
 }
 
@@ -100,33 +115,40 @@ const PREFIX = /^(?:BY|TO)\s+(?:TRANSFER|TRF|CLG|CLEARING)\s*[-:]?\s*/
 
 const segmentsOf = (u: string) => u.replace(PREFIX, '').split(/[\/*|:#]|\s+-\s+|-/).map(s => s.replace(/\s+/g, ' ').trim())
 
+// Rail words never belong to a name, wherever they sit; other keywords only pad its ends.
+const RAIL_WORDS = new Set(['UPI', 'NEFT', 'IMPS', 'RTGS', 'NACH', 'ECS', 'P2A', 'P2M', 'P2P', 'MMT'])
+// Whole notes a payer app writes in place of a remark.
+const FILLER = /^(?:PAYMENT FROM PH(?:ONE)?|SENT USING .*|PAID VIA .*|PAY(?:MENT)? TO .*|COLLECT REQUEST.*|NO REMARKS?|UPI (?:PAYMENT|TRANSFER|INTENT)|MOBILE TRANSFER)$/
+
+const refWord = (w: string) =>
+  /\d{6,}/.test(w) || IFSC.test(w) || /^[A-Z]{4}[A-Z0-9]?\d{7,}$/.test(w) || /^X+\d+$/.test(w) || /^\d+$/.test(w)
+
 function stripKeywords(seg: string): string {
-  const words = seg.split(/[ ,.]+/).filter(Boolean)
-  while (words.length && KEYWORDS.has(words[0])) words.shift()
-  while (words.length && KEYWORDS.has(words[words.length - 1])) words.pop()
+  const words = seg.split(/[ ,.]+/).filter(w => w && !RAIL_WORDS.has(w) && !refWord(w))
+  const pad = (w: string) => KEYWORDS.has(w) || BANK_SEGMENT.test(w)
+  while (words.length && pad(words[0])) words.shift()
+  while (words.length && pad(words[words.length - 1])) words.pop()
   return words.join(' ')
 }
 
-// Narration segments that could be a name: not a rail word, reference, IFSC, VPA, masked account or bank.
+// Narration segments that could be a name: not a rail word, reference, IFSC, VPA, masked account, bank or filler.
 function nameSegments(segs: string[]): { seg: string; at: number }[] {
   const out: { seg: string; at: number }[] = []
   segs.forEach((raw, at) => {
-    if (!raw || raw.includes('@') || IFSC.test(raw) || BANK_SEGMENT.test(raw)) return
+    if (!raw || raw.includes('@') || IFSC.test(raw) || BANK_SEGMENT.test(raw) || FILLER.test(raw)) return
     const seg = stripKeywords(raw)
     const letters = (seg.match(/[A-Z]/g) ?? []).length
     const digits = (seg.match(/\d/g) ?? []).length
-    if (letters < 3 || digits > letters || /X{3,}\d/.test(seg)) return
+    if (letters < 3 || digits > letters || /X{3,}\d/.test(seg) || BANK_SEGMENT.test(seg)) return
     out.push({ seg, at })
   })
   return out
 }
 
 function counterpartyOf(segs: string[], u: string, utr: string | null, channel: BankLineChannel): string | null {
-  if (channel === 'charges' || channel === 'interest' || channel === 'atm' || channel === 'cash') return null
+  if (channel === 'charges' || channel === 'interest' || channel === 'atm' || channel === 'cash' || channel === 'tax') return null
   const names = nameSegments(segs)
   if (!names.length) return null
-  // ICICI's "UPI/<rrn>/<note>/<vpa>/<bank>": the segment after the RRN is the payer's note, not a name.
-  if (channel === 'upi' && /^UPI\/\d{12}\//.test(u)) return null
   let pick = names[0]
   // HDFC's "UPI-<name>-<vpa>-<ifsc>-<rrn>" puts the name first.
   if (!(channel === 'upi' && /^UPI-/.test(u))) {
@@ -149,12 +171,13 @@ export function parseNarration(
   let utr = utrOf(u, channel)
   if (!utr && opts.compact) utr = utrOf(opts.compact.toUpperCase().slice(0, 600), channel)
   if (!utr) utr = utrFromReference(opts.reference, channel)
-  const vpaMatch = VPA.exec(description)
-  const vpa = vpaMatch && !/\.(?:com|in|net|org|co)$/i.test(vpaMatch[1]) ? vpaMatch[1].toLowerCase() : null
+  const vpa = vpaOf(description.slice(0, 600))
   const segs = segmentsOf(u)
   const counterparty = counterpartyOf(segs, u, utr, channel)
   const brandText = [counterparty ?? '', nameSegments(segs).map(n => n.seg).join(' ')].join(' ')
+  // A brand broken over two printed lines ("SHIP" / "ROCKET") reads whole in the compact form.
   const brand = brandOf(brandText)
+    ?? (opts.compact ? brandOf(nameSegments(segmentsOf(opts.compact.toUpperCase().slice(0, 600))).map(n => n.seg).join(' ')) : null)
   const kind: CounterpartyKind = brand?.kind
     ?? (channel === 'charges' || channel === 'interest' ? 'bank' : channel === 'tax' ? 'tax_authority' : counterparty ? 'person_or_business' : 'unknown')
   return { channel, utr, counterparty, counterpartyVpa: vpa ? keep(vpa, 120) : null, counterpartyKind: kind, counterpartyBrand: brand?.code ?? null }

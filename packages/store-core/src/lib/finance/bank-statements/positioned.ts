@@ -30,11 +30,34 @@ function mergeHeaderLines(top: Word[], bottom: Word[]): Word[] {
   return cols.sort((a, b) => a.x0 - b.x0)
 }
 
-function regions(cols: Word[]): [number, number][] {
-  return cols.map((c, i) => [
-    i === 0 ? -Infinity : (cols[i - 1].x1 + c.x0) / 2,
-    i === cols.length - 1 ? Infinity : (c.x1 + cols[i + 1].x0) / 2,
-  ])
+// Column edges: between two header labels, at the middle of the widest stretch the data rows leave emptiest.
+// A left-aligned narration runs far past its label and a right-aligned amount starts before its own, so the
+// midpoint between labels would cut both.
+function regions(cols: Word[], data: Line[], unit: number): [number, number][] {
+  const edges = cols.slice(0, -1).map((c, i) => {
+    const lo = c.x1, hi = cols[i + 1].x0
+    if (hi - lo <= unit * 2) return (lo + hi) / 2
+    const n = Math.min(2000, Math.ceil((hi - lo) / unit))
+    const step = (hi - lo) / n
+    const cover = new Int32Array(n + 1)
+    for (const line of data) {
+      for (const w of line.words) {
+        if (w.x1 <= lo || w.x0 >= hi) continue
+        const a = Math.max(0, Math.floor((w.x0 - lo) / step)), b = Math.min(n, Math.ceil((w.x1 - lo) / step))
+        for (let k = a; k <= b; k++) cover[k]++
+      }
+    }
+    let min = Infinity
+    for (let k = 1; k < n; k++) min = Math.min(min, cover[k])
+    let best = [0, 0], start = -1
+    for (let k = 1; k <= n; k++) {
+      const low = k < n && cover[k] === min
+      if (low && start < 0) start = k
+      if (!low && start >= 0) { if (k - start > best[1] - best[0]) best = [start, k]; start = -1 }
+    }
+    return best[1] > best[0] ? lo + ((best[0] + best[1] - 1) / 2) * step : (lo + hi) / 2
+  })
+  return cols.map((_, i) => [i === 0 ? -Infinity : edges[i - 1], i === cols.length - 1 ? Infinity : edges[i]])
 }
 
 function columnOf(w: Word, regs: [number, number][]): number {
@@ -72,7 +95,7 @@ export function linesToGrid(lines: Line[], gapFactors: number[]): Grid | null {
     }
   }
   if (!pick) return null
-  const regs = regions(pick.cols)
+  const regs = regions(pick.cols, lines.slice(pick.line + pick.span), Math.min(1, lines[pick.line].h / 4))
   const rows: string[][] = []
   const ys: number[] = []
   for (let li = 0; li < pick.line; li++) {

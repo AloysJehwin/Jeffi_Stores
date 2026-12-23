@@ -18,7 +18,7 @@ export interface StatementMeta {
 const ACCOUNT = /(?:\baccount|\ba\/c|\bacct|\bac)\s*\.?\s*(?:no|number|num|#)\.?\s*(?:[:\-]\s*)?([0-9xX*][0-9xX*\s-]{4,26}[0-9xX*])/i
 const ACCOUNT_LOOSE = /(?:statement of account|account|a\/c)\s*[:\-]\s*([0-9xX*][0-9xX*\s-]{4,26}[0-9xX*])/i
 const IFSC = /\b([A-Z]{4}0[A-Z0-9]{6})\b/
-const HOLDER = /(?:account\s*holder(?:'s)?\s*name|account\s*name|a\/c\s*name|customer\s*name|name\s*of\s*(?:the\s*)?(?:customer|account\s*holder)|account\s*holder|^name)\s*[:\-]\s*(.+)$/i
+const HOLDER = /(?:account\s*holder(?:'s)?\s*name|a\/c\s*holder(?:'s)?\s*name|account\s*name|a\/c\s*name|customer\s*name|name\s*of\s*(?:the\s*)?(?:customer|account\s*holder)|account\s*holder|^name)\s*[:\-]\s*(.+)$/i
 const HOLDER_STOP = /\s+(?:account|a\/c|acct|ifsc|ifs code|branch|address|customer id|cif|cust id|date|period|statement|micr|mobile|phone|email|currency|nominee|joint)\b.*$/i
 // Money has paise ("1,234.00"); a bare integer counts only at the end of the line, so a date's day never reads as a balance.
 const AMOUNT_AFTER = String.raw`\s*(?:\(\s*inr\s*\)|inr|rs\.?|₹)?\s*[:\-]?\s*(?:inr|rs\.?|₹)?\s*([-(]?\d[\d,]*\.\d{1,2}\)?(?:\s*(?:cr|dr)\b\.?)?|[-(]?\d[\d,]*\)?(?:\s*(?:cr|dr)\b\.?)?(?=\s*$))`
