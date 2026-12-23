@@ -43,6 +43,13 @@
       "review_by": "2027-01-06"
     },
     {
+      "id": "GHSA-67qx-9g9r-35qr",
+      "project": ".",
+      "package": "domutils",
+      "reason": "Same path and reason as GHSA-42h4-gpjh-8xhf (getFeed runs only from htmlparser2 parseFeed, which nothing here calls).",
+      "review_by": "2027-01-06"
+    },
+    {
       "id": "GHSA-r9w7-75q6-r884",
       "project": "ai-platform",
       "package": "cron-parser",
@@ -82,6 +89,13 @@
       "project": "mobile-service/client",
       "package": "domutils",
       "reason": "Same path and reason as GHSA-42h4-gpjh-8xhf for mobile-service/client.",
+      "review_by": "2027-01-06"
+    },
+    {
+      "id": "GHSA-67qx-9g9r-35qr",
+      "project": "mobile-service/client",
+      "package": "domutils",
+      "reason": "Same path and reason as GHSA-42h4-gpjh-8xhf for mobile-service/client (css-select never calls getFeed).",
       "review_by": "2027-01-06"
     },
     {

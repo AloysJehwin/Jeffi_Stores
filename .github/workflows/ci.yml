@@ -274,7 +274,7 @@ jobs:
         uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
         with:
           fail-on-severity: low
-          allow-ghsas: GHSA-mrhx-c7xc-m3w5, GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp, GHSA-r9w7-75q6-r884, GHSA-rwwr-mcmf-whxp
+          allow-ghsas: GHSA-mrhx-c7xc-m3w5, GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp, GHSA-67qx-9g9r-35qr, GHSA-r9w7-75q6-r884, GHSA-rwwr-mcmf-whxp
           comment-summary-in-pr: on-failure
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 20 }
