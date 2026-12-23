@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { LOCALES } from '@jeffi/i18n'
-import LanguagePicker, { LanguageFilter, matchLanguages } from '@/components/i18n/LanguagePicker'
+import LanguagePicker from '@/components/i18n/LanguagePicker'
+import LanguageFilter, { matchLanguages } from '@/components/i18n/LanguageFilter'
 
 afterEach(cleanup)
 
