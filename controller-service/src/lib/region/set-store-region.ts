@@ -9,10 +9,13 @@ import { normalCountry } from './signup-countries'
 import { readTenantRegion, regionSettings, writeTenantRegion } from './tenant-region'
 
 // Staff changes to a store's region. Currency and country lock once money is recorded in the store: any row in
-// MONEY_TABLES. The store's site_settings are written in the transaction that checks the lock, then the tenants
-// row (the master copy), so a failure part-way leaves the master unchanged and a retry converges.
+// MONEY_TABLES, whose amounts are in the store currency. The store's site_settings are written in the transaction
+// that checks the lock, then the tenants row (the master copy), so a failure part-way leaves the master unchanged and
+// a retry converges.
 
-export const MONEY_TABLES = ['orders', 'payments', 'cash_sales', 'invoices', 'quotations'] as const
+export const MONEY_TABLES = [
+  'orders', 'payments', 'payment_refunds', 'bank_transfer_proofs', 'cash_sales', 'invoices', 'quotations', 'purchase_orders',
+] as const
 
 export interface RegionPatch {
   country?: string
