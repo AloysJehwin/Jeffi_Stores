@@ -10,6 +10,7 @@ import { currentBrandNameAsync, customerMailFromAsync, storeAddressLine, storeCo
 
 const MESSAGING_URL = process.env.MESSAGING_URL || 'http://localhost:3101'
 const inr = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
 
 type Result = { success: boolean; messageId?: string; error?: unknown }
 
@@ -91,14 +92,15 @@ export async function sendQuotationFinalizedEmail(toEmail: string, consigneeName
 
 export async function sendPurchaseOrderEmail(
   toEmail: string, contactName: string, supplierName: string, poNumber: string, totalAmount: number,
-  items: Array<{ product_name: string; variant_name?: string | null; quantity: number; unit_cost: number }>, viewUrl?: string
+  items: Array<{ product_name: string; variant_name?: string | null; quantity: number; unit_cost: number; supplier_sku?: string | null }>, viewUrl?: string
 ): Promise<Result> {
-  const rows = items.map(it => `<tr>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb">${it.product_name}${it.variant_name ? ` / ${it.variant_name}` : ''}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${it.quantity}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">₹${inr(it.unit_cost)}</td></tr>`).join('')
   const to = await recipient(toEmail)
   const { t, locale } = to
+  const code = (sku?: string | null) => sku ? `<br><span style="color:#6b7280;font-size:12px">${esc(t('mail.supplierCode', { code: sku }))}</span>` : ''
+  const rows = items.map(it => `<tr>
+      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb">${it.product_name}${it.variant_name ? ` / ${it.variant_name}` : ''}${code(it.supplier_sku)}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${it.quantity}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">₹${inr(it.unit_cost)}</td></tr>`).join('')
   const { brand, html } = await shell(to, t('mail.po.kicker'), t('mail.po.title', { number: poNumber }), `
     <p>${t('mail.dear', { name: contactName || supplierName })}</p>
     <p>${t('mail.po.intro')}</p>

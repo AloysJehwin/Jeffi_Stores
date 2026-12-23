@@ -1717,6 +1717,8 @@ CREATE INDEX idx_product_suppliers_sub_variant ON public.product_suppliers USING
 
 CREATE INDEX idx_product_suppliers_leaf_eff ON public.product_suppliers USING btree (product_id, variant_id, sub_variant_id, supplier_id, effective_date DESC);
 
+CREATE INDEX idx_product_suppliers_supplier_sku ON public.product_suppliers USING btree (supplier_id, supplier_sku) WHERE (supplier_sku IS NOT NULL);
+
 -- At most one preferred supplier per LEAF (product/variant/sub-variant). NULLs coalesced so
 -- the nil-uuid stands in for "no variant/sub-variant" and participates in the unique key.
 CREATE UNIQUE INDEX uq_product_suppliers_one_preferred

@@ -153,5 +153,8 @@
   "autosaveFailed": "ఆటోసేవ్ విఫలమైంది",
   "failedToDiscardDraft": "డ్రాఫ్ట్‌ను తొలగించడం విఫలమైంది",
   "failedToCreateDraftProduct": "డ్రాఫ్ట్ ఉత్పత్తిని సృష్టించడం విఫలమైంది",
-  "tooManyCustomers": "ఒకేసారి గరిష్ఠంగా {max} కస్టమర్‌లను ఎంచుకోండి."
+  "tooManyCustomers": "ఒకేసారి గరిష్ఠంగా {max} కస్టమర్‌లను ఎంచుకోండి.",
+  "supplierLinkExists": "ఈ ఉత్పత్తి ఇప్పటికే సరఫరాదారు క్యాటలాగ్‌లో ఉంది",
+  "supplierPriceFieldInvalid": "{field, select, unit_cost {0 లేదా అంతకంటే ఎక్కువ కొనుగోలు ధర నమోదు చేయండి} purchase_unit_factor {ఒక్కో కొనుగోలు యూనిట్‌లో యూనిట్లు 0 కంటే ఎక్కువ ఉండాలి} moq {MOQ 0 లేదా అంతకంటే ఎక్కువ ఉండాలి} lead_time_days {లీడ్ టైమ్ పూర్తి రోజుల్లో, 0 లేదా అంతకంటే ఎక్కువ ఉండాలి} other {{field} తనిఖీ చేయండి}}",
+  "catalogueImportFatal": "{reason, select, empty {ఫైల్‌లో లైన్లు ఏవీ లేవు} noKey {sku లేదా supplier_sku కాలమ్ జోడించండి} tooMany {ఒకసారికి 2000 లైన్ల వరకు ఇంపోర్ట్ చేయండి} other {ఫైల్‌ను చదవలేకపోయాం}}"
 }

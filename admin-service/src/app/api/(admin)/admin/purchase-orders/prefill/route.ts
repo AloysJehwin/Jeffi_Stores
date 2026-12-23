@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
       if (!leaf) continue
       const ps = supplierId
         ? await queryOne<Record<string, unknown>>(
-            `SELECT unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor FROM product_suppliers
+            `SELECT unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, supplier_sku FROM product_suppliers
              WHERE product_id = $1 AND supplier_id = $4 AND is_active = TRUE
                AND variant_id IS NOT DISTINCT FROM (CASE WHEN $3::uuid IS NULL THEN $2::uuid END)
                AND sub_variant_id IS NOT DISTINCT FROM $3::uuid

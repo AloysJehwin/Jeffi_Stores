@@ -40,6 +40,14 @@ const postSchema = z.object({
     .min(1, 'At least one item is required'),
 })
 
+// The bill falls due the supplier's payment terms (days) after the goods arrive.
+function billDueDate(received: string, terms: unknown): string | null {
+  const days = Number(terms)
+  const at = Date.parse(`${String(received).slice(0, 10)}T00:00:00Z`)
+  if (terms == null || !Number.isInteger(days) || days < 0 || !Number.isFinite(at)) return null
+  return new Date(at + days * 86400000).toISOString().slice(0, 10)
+}
+
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
@@ -67,7 +75,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     const po = await queryOne<any>(
-      `SELECT po.*, s.id AS supplier_id, s.name AS supplier_name, s.contact_name, s.email AS supplier_email
+      `SELECT po.*, s.id AS supplier_id, s.name AS supplier_name, s.contact_name, s.email AS supplier_email,
+              s.payment_terms AS supplier_payment_terms
        FROM purchase_orders po
        JOIN suppliers s ON s.id = po.supplier_id
        WHERE po.id = $1`,
@@ -378,8 +387,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           const expenseNumber = `EXP-${String(parseInt(expSeq.rows[0]?.count || '0') + 1).padStart(4, '0')}`
           const receiveDate = received_date || new Date().toISOString().slice(0, 10)
           await expClient.query(
-            `INSERT INTO expenses (expense_number, supplier_name, description, amount, tax_amount, total_amount, expense_date, status, po_id, grn_id)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,'unpaid',$8,$9)`,
+            `INSERT INTO expenses (expense_number, supplier_name, description, amount, tax_amount, total_amount, expense_date, status, po_id, grn_id, due_date)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,'unpaid',$8,$9,$10)`,
             [
               expenseNumber,
               po.supplier_name,
@@ -390,6 +399,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               receiveDate,
               id,
               grnId,
+              billDueDate(receiveDate, po.supplier_payment_terms),
             ]
           )
           await expClient.query('COMMIT')

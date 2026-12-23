@@ -92,6 +92,7 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
                       {row.supplier_name}
                     </Link>
                     {isBest && <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-accent-500">{t('products.view.suppliers.best')}</span>}
+                    {row.supplier_sku && <div className="text-xs text-foreground-muted">{t('products.view.suppliers.supplierCode', { code: row.supplier_sku })}</div>}
                   </td>
                   <td data-label={t('products.view.suppliers.buyPrice')} className="py-1.5 pr-3 text-right font-semibold text-foreground">{inr2(Number(row.unit_cost))}</td>
                   <td data-label={t('products.view.suppliers.preferred')} className="py-1.5 pr-3 text-center">{row.is_preferred ? '★' : '—'}</td>

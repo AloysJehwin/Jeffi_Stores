@@ -64,6 +64,18 @@ describe('GET po/purchase-unit', () => {
     expect(body.baseUnit).toEqual({ unit: 'ea', label: 'ea', dimension: 'count' })
     expect(body.conversion).toEqual({ purchase_unit: 'box', purchase_unit_factor: 12 })
   })
+  it('returns the supplier catalogue price with the conversion', async () => {
+    mockQueryOne
+      .mockResolvedValueOnce({ unit: 'ea', display_label: null, dimension: 'count' } as any)
+      .mockResolvedValueOnce({
+        purchase_unit: null, purchase_unit_factor: '1', unit_cost: '42.50', gst_inclusive: false,
+        supplier_sku: 'AC-1', moq: '10', lead_time_days: 5,
+      } as any)
+    const res = await GET(makeReq(`?product_id=${PRODUCT}&supplier_id=${SUPPLIER}`, adminClaims))
+    const body = await res.json()
+    expect(body.conversion).toBeNull()
+    expect(body.price).toEqual({ unit_cost: 42.5, gst_inclusive: false, supplier_sku: 'AC-1', moq: 10, lead_time_days: 5 })
+  })
   it('null conversion when supplier_id has no matching row', async () => {
     mockQueryOne
       .mockResolvedValueOnce({ unit: 'ea', display_label: 'Each', dimension: 'count' } as any)

@@ -119,7 +119,7 @@ export async function loadPurchaseOrder(token: string) {
   if (!po) return null
   const items = await queryMany<any>(
     `SELECT poi.id, poi.quantity, poi.unit_cost, poi.total_cost, poi.tax_rate, poi.gst_inclusive, poi.line_total_incl_gst, poi.purchase_unit,
-            poi.purchase_unit_factor, poi.sku, poi.quantity_received, COALESCE(poi.product_name, p.name) AS product_name, pv.variant_name,
+            poi.purchase_unit_factor, poi.sku, poi.supplier_sku, poi.quantity_received, COALESCE(poi.product_name, p.name) AS product_name, pv.variant_name,
             pu_base.unit AS base_unit, pu_sell.unit AS sell_unit, pu_sell.factor AS sell_unit_factor, pu_sell.display_label AS sell_unit_label
      FROM purchase_order_items poi
      LEFT JOIN products p ON p.id = poi.product_id
@@ -146,6 +146,6 @@ export async function loadPurchaseOrder(token: string) {
 
 export async function purchaseOrderPdf({ po, items, settings: s }: NonNullable<Awaited<ReturnType<typeof loadPurchaseOrder>>>) {
   const business: POBusinessSettings = { legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '', email: s.business_email || '', gstin: s.business_gstin || '' }
-  const poItems: POItem[] = items.map((i: any) => ({ product_name: i.product_name, variant_name: i.variant_name || null, quantity: Number(i.quantity), unit_cost: Number(i.unit_cost) }))
+  const poItems: POItem[] = items.map((i: any) => ({ product_name: i.product_name, variant_name: i.variant_name || null, quantity: Number(i.quantity), unit_cost: Number(i.unit_cost), supplier_sku: i.supplier_sku || null }))
   return { buffer: await generatePurchaseOrderPDF(po, poItems, business), filename: `po-${po.po_number.replace(/\//g, '-')}.pdf` }
 }

@@ -58,19 +58,24 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
          LIMIT 50`,
         [id]
       ),
-      // Linked products: current (latest-dated, active) product_suppliers rows for this
-      // supplier, one per leaf, with product/variant/sub-variant names.
+      // Linked products (the supplier's catalogue): current (latest-dated, active) product_suppliers
+      // rows for this supplier, one per leaf, with names, our SKU, stock and the supplier's terms.
       queryMany<any>(
         `SELECT DISTINCT ON (ps.product_id, ps.variant_id, ps.sub_variant_id)
-                ps.product_id, p.name AS product_name,
+                ps.id, ps.product_id, p.name AS product_name,
                 ps.variant_id, pv.variant_name,
                 ps.sub_variant_id, psv.sub_variant_name,
                 ps.unit_cost, ps.currency, ps.is_preferred, ps.moq,
-                ps.lead_time_days, ps.effective_date
+                ps.lead_time_days, ps.effective_date, ps.supplier_sku, ps.gst_inclusive,
+                ps.purchase_unit, ps.purchase_unit_factor, ps.notes,
+                COALESCE(psv.sku, pv.sku, p.sku) AS sku,
+                CASE WHEN ps.sub_variant_id IS NOT NULL THEN psv.inventory_quantity
+                     WHEN ps.variant_id IS NOT NULL THEN pv.inventory_quantity
+                     ELSE p.inventory_quantity END AS stock
          FROM product_suppliers ps
          JOIN products p ON p.id = ps.product_id
-         LEFT JOIN product_variants pv ON pv.id = ps.variant_id
          LEFT JOIN product_sub_variants psv ON psv.id = ps.sub_variant_id
+         LEFT JOIN product_variants pv ON pv.id = COALESCE(ps.variant_id, psv.variant_id)
          WHERE ps.supplier_id = $1 AND ps.is_active = true
          ORDER BY ps.product_id, ps.variant_id, ps.sub_variant_id, ps.effective_date DESC, ps.created_at DESC`,
         [id]

@@ -147,7 +147,8 @@
     "amount": "रक्कम",
     "total": "एकूण",
     "notes": "टीप:",
-    "computerGenerated": "हा संगणकाने तयार केलेला खरेदी आदेश आहे."
+    "computerGenerated": "हा संगणकाने तयार केलेला खरेदी आदेश आहे.",
+    "supplierCode": "पुरवठादार कोड: {code}"
   },
   "design": {
     "validUntil": "वैधता दिनांक",
@@ -288,7 +289,8 @@
     "subtotalExclGst": "उपएकूण (GST वगळून)",
     "receiptHistory": "माल प्राप्ती इतिहास",
     "itemNumber": "वस्तू #{number}",
-    "footerPurchaseOrder": "हा संगणकाने तयार केलेला खरेदी आदेश आहे. शंकांसाठी {contact} वर संपर्क साधा."
+    "footerPurchaseOrder": "हा संगणकाने तयार केलेला खरेदी आदेश आहे. शंकांसाठी {contact} वर संपर्क साधा.",
+    "supplierCode": "पुरवठादार कोड: {code}"
   },
   "mail": {
     "dear": "प्रिय {name},",
@@ -348,7 +350,8 @@
       "intro": "तुमच्या RFQ {rfq} चे पुनरावलोकन झाले असून तुमच्यासाठी दरपत्रक तयार केले आहे.",
       "review": "कृपया दरपत्रक तपासा. काही प्रश्न असल्यास या ईमेलला उत्तर द्या.",
       "subject": "दरपत्रक {number} तयार — {brand}"
-    }
+    },
+    "supplierCode": "पुरवठादार कोड: {code}"
   },
   "platform": {
     "invoiceNote": "Razorpay द्वारे ऑनलाइन भरणा केला (भरणा {payment}). Jeffi Commerce निवडल्याबद्दल धन्यवाद."

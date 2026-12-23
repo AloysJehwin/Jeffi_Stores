@@ -153,5 +153,8 @@
   "autosaveFailed": "অটোসেভ ব্যর্থ হয়েছে",
   "failedToDiscardDraft": "খসড়া বাতিল করা যায়নি",
   "failedToCreateDraftProduct": "খসড়া পণ্য তৈরি করা যায়নি",
-  "tooManyCustomers": "একবারে সর্বাধিক {max} জন গ্রাহক নির্বাচন করুন।"
+  "tooManyCustomers": "একবারে সর্বাধিক {max} জন গ্রাহক নির্বাচন করুন।",
+  "supplierLinkExists": "এই পণ্য ইতিমধ্যে সাপ্লায়ারের ক্যাটালগে আছে",
+  "supplierPriceFieldInvalid": "{field, select, unit_cost {0 বা তার বেশি কেনা দাম দিন} purchase_unit_factor {প্রতি কেনার ইউনিটে ইউনিট 0-এর বেশি হতে হবে} moq {MOQ 0 বা তার বেশি হতে হবে} lead_time_days {লিড টাইম পূর্ণ দিনে, 0 বা তার বেশি হতে হবে} other {{field} যাচাই করুন}}",
+  "catalogueImportFatal": "{reason, select, empty {ফাইলে কোনো লাইন নেই} noKey {একটি sku বা supplier_sku কলাম যোগ করুন} tooMany {একবারে সর্বাধিক 2000টি লাইন ইমপোর্ট করুন} other {ফাইলটি পড়া যায়নি}}"
 }

@@ -8,6 +8,7 @@ export interface POItem {
   variant_name?: string | null
   quantity: number
   unit_cost: number
+  supplier_sku?: string | null
 }
 
 export interface POBusinessSettings {
@@ -105,7 +106,9 @@ export async function generatePurchaseOrderPDF(
       const lineTotal = item.quantity * item.unit_cost
       totalAmount += lineTotal
       const label = item.variant_name ? `${item.product_name} / ${item.variant_name}` : item.product_name
-      const rowH = 22
+      // The supplier's own code for the item, on a second line under the name.
+      const code = item.supplier_sku ? t('po.supplierCode', { code: item.supplier_sku }) : ''
+      const rowH = code ? 22 + step : 22
 
       if (y > 720) {
         doc.addPage()
@@ -136,6 +139,7 @@ export async function generatePurchaseOrderPDF(
             align: 'right',
           }
         )
+      if (code) doc.fillColor('#6b7280').fontSize(8).text(code, 60, y + 6 + step, { width: 290 })
 
       doc
         .moveTo(50, y + rowH)

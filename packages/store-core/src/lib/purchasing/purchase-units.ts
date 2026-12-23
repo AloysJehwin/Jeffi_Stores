@@ -1,0 +1,23 @@
+// The units goods are bought in; `key` words each under admin.commerce purchaseOrders.form.purchaseUnits.
+export const PURCHASE_UNITS = [
+  { value: '', key: 'none' },
+  { value: 'Carton', key: 'carton' },
+  { value: 'Box', key: 'box' },
+  { value: 'Case', key: 'case' },
+  { value: 'Bag', key: 'bag' },
+  { value: 'Drum', key: 'drum' },
+  { value: 'Pallet', key: 'pallet' },
+  { value: 'Bundle', key: 'bundle' },
+  { value: 'Roll', key: 'roll' },
+  { value: 'Pack', key: 'pack' },
+  { value: 'Dozen', key: 'dozen' },
+  { value: 'Gross', key: 'gross' },
+  { value: 'Sack', key: 'sack' },
+  { value: 'Barrel', key: 'barrel' },
+  { value: 'Tin', key: 'tin' },
+  { value: 'Bottle', key: 'bottle' },
+  { value: 'Tube', key: 'tube' },
+  { value: 'Coil', key: 'coil' },
+  { value: 'Set', key: 'set' },
+  { value: 'Kit', key: 'kit' },
+] as const

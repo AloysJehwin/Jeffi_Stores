@@ -45,6 +45,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         : null
       : existing.lead_time_days
   const notes = body.notes !== undefined ? (body.notes ? String(body.notes).slice(0, 500) : null) : existing.notes
+  const supplierSku =
+    body.supplier_sku !== undefined ? String(body.supplier_sku ?? '').trim().slice(0, 100) || null : (existing.supplier_sku ?? null)
   const priceChanged = Number(existing.unit_cost) !== newCost
 
   try {
@@ -60,38 +62,29 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         )
       }
       if (priceChanged) {
-        // Preserve history: deactivate old, insert a new dated row for the same supplier+leaf.
+        // Preserve history: deactivate old, insert a new dated row for the same supplier+leaf
+        // (its purchase unit carries over).
         await client.query(
           `UPDATE product_suppliers SET is_active = false, is_preferred = false, updated_at = NOW() WHERE id = $1`,
           [psId]
         )
         const res = await client.query(
           `INSERT INTO product_suppliers
-             (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+             (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes,
+              purchase_unit, purchase_unit_factor, supplier_sku)
+           SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, $3, $4, $5, $6, $7, $8, purchase_unit, purchase_unit_factor, $9
+           FROM product_suppliers WHERE id = $1
            RETURNING id`,
-          [
-            id,
-            existing.variant_id,
-            existing.sub_variant_id,
-            existing.supplier_id,
-            newCost,
-            currency,
-            gstInclusive,
-            moq,
-            leadTime,
-            isPreferred,
-            notes,
-          ]
+          [psId, newCost, currency, gstInclusive, moq, leadTime, isPreferred, notes, supplierSku]
         )
         return { id: res.rows[0].id, newRow: true }
       }
       await client.query(
         `UPDATE product_suppliers
            SET currency = $1, gst_inclusive = $2, moq = $3, lead_time_days = $4,
-               is_preferred = $5, notes = $6, updated_at = NOW()
+               is_preferred = $5, notes = $6, supplier_sku = $8, updated_at = NOW()
          WHERE id = $7`,
-        [currency, gstInclusive, moq, leadTime, isPreferred, notes, psId]
+        [currency, gstInclusive, moq, leadTime, isPreferred, notes, psId, supplierSku]
       )
       return { id: psId, newRow: false }
     })

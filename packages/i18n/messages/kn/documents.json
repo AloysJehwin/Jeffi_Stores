@@ -147,7 +147,8 @@
     "amount": "ಮೊತ್ತ",
     "total": "ಒಟ್ಟು",
     "notes": "ಟಿಪ್ಪಣಿಗಳು:",
-    "computerGenerated": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಖರೀದಿ ಆದೇಶ."
+    "computerGenerated": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಖರೀದಿ ಆದೇಶ.",
+    "supplierCode": "ಪೂರೈಕೆದಾರರ ಕೋಡ್: {code}"
   },
   "design": {
     "validUntil": "ಮಾನ್ಯತೆಯ ಕೊನೆ",
@@ -288,7 +289,8 @@
     "subtotalExclGst": "ಉಪಮೊತ್ತ (GST ಹೊರತುಪಡಿಸಿ)",
     "receiptHistory": "ಸರಕು ಸ್ವೀಕೃತಿ ಇತಿಹಾಸ",
     "itemNumber": "ವಸ್ತು #{number}",
-    "footerPurchaseOrder": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಖರೀದಿ ಆದೇಶ. ಪ್ರಶ್ನೆಗಳಿಗೆ {contact} ಅನ್ನು ಸಂಪರ್ಕಿಸಿ."
+    "footerPurchaseOrder": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಖರೀದಿ ಆದೇಶ. ಪ್ರಶ್ನೆಗಳಿಗೆ {contact} ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    "supplierCode": "ಪೂರೈಕೆದಾರರ ಕೋಡ್: {code}"
   },
   "mail": {
     "dear": "ಆತ್ಮೀಯ {name},",
@@ -348,7 +350,8 @@
       "intro": "ನಿಮ್ಮ RFQ {rfq} ಪರಿಶೀಲಿಸಲಾಗಿದೆ ಮತ್ತು ನಿಮಗಾಗಿ ಕೊಟೇಶನ್ ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ.",
       "review": "ದಯವಿಟ್ಟು ಕೊಟೇಶನ್ ಪರಿಶೀಲಿಸಿ. ಪ್ರಶ್ನೆಗಳಿದ್ದರೆ ಈ ಇಮೇಲ್‌ಗೆ ಉತ್ತರಿಸಿ.",
       "subject": "ಕೊಟೇಶನ್ {number} ಸಿದ್ಧ — {brand}"
-    }
+    },
+    "supplierCode": "ಪೂರೈಕೆದಾರರ ಕೋಡ್: {code}"
   },
   "platform": {
     "invoiceNote": "Razorpay ಮೂಲಕ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಲಾಗಿದೆ (ಪಾವತಿ {payment}). Jeffi Commerce ಆಯ್ಕೆ ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು."

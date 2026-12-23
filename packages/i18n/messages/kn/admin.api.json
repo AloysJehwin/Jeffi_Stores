@@ -153,5 +153,8 @@
   "autosaveFailed": "ಸ್ವಯಂ ಉಳಿಕೆ ವಿಫಲವಾಗಿದೆ",
   "failedToDiscardDraft": "ಡ್ರಾಫ್ಟ್ ತೆಗೆದುಹಾಕಲು ವಿಫಲವಾಗಿದೆ",
   "failedToCreateDraftProduct": "ಡ್ರಾಫ್ಟ್ ಉತ್ಪನ್ನ ರಚಿಸಲು ವಿಫಲವಾಗಿದೆ",
-  "tooManyCustomers": "ಒಮ್ಮೆಗೆ ಗರಿಷ್ಠ {max} ಗ್ರಾಹಕರನ್ನು ಆಯ್ಕೆಮಾಡಿ."
+  "tooManyCustomers": "ಒಮ್ಮೆಗೆ ಗರಿಷ್ಠ {max} ಗ್ರಾಹಕರನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+  "supplierLinkExists": "ಈ ಉತ್ಪನ್ನ ಈಗಾಗಲೇ ಸರಬರಾಜುದಾರರ ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿದೆ",
+  "supplierPriceFieldInvalid": "{field, select, unit_cost {0 ಅಥವಾ ಹೆಚ್ಚಿನ ಖರೀದಿ ಬೆಲೆ ನಮೂದಿಸಿ} purchase_unit_factor {ಪ್ರತಿ ಖರೀದಿ ಯೂನಿಟ್‌ನಲ್ಲಿನ ಯೂನಿಟ್‌ಗಳು 0 ಗಿಂತ ಹೆಚ್ಚಿರಬೇಕು} moq {MOQ 0 ಅಥವಾ ಹೆಚ್ಚು ಇರಬೇಕು} lead_time_days {ಲೀಡ್ ಸಮಯ ಪೂರ್ಣ ದಿನಗಳಲ್ಲಿ, 0 ಅಥವಾ ಹೆಚ್ಚು ಇರಬೇಕು} other {{field} ಪರಿಶೀಲಿಸಿ}}",
+  "catalogueImportFatal": "{reason, select, empty {ಫೈಲ್‌ನಲ್ಲಿ ಯಾವುದೇ ಸಾಲುಗಳಿಲ್ಲ} noKey {sku ಅಥವಾ supplier_sku ಕಾಲಮ್ ಸೇರಿಸಿ} tooMany {ಒಮ್ಮೆಗೆ 2000 ಸಾಲುಗಳವರೆಗೆ ಇಂಪೋರ್ಟ್ ಮಾಡಿ} other {ಫೈಲ್ ಅನ್ನು ಓದಲಾಗಲಿಲ್ಲ}}"
 }

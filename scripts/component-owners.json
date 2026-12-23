@@ -12291,6 +12291,18 @@
   ],
   "packages/store-core/src/lib/finance/bank-reconciliation/types.ts": [
    "admin"
+  ],
+  "packages/store-core/src/lib/purchasing/catalogue-csv.ts": [
+   "admin"
+  ],
+  "packages/store-core/src/lib/purchasing/catalogue-import.ts": [
+   "admin"
+  ],
+  "packages/store-core/src/lib/purchasing/purchase-units.ts": [
+   "admin"
+  ],
+  "packages/store-core/src/lib/purchasing/supplier-catalogue.ts": [
+   "admin"
   ]
  }
 }

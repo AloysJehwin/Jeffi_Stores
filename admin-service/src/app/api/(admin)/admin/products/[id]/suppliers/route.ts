@@ -37,7 +37,8 @@ export async function GET(request: NextRequest, { params }: Params) {
        ps.id, ps.supplier_id, s.name AS supplier_name,
        ps.variant_id, ps.sub_variant_id,
        ps.unit_cost, ps.currency, ps.gst_inclusive, ps.moq,
-       ps.lead_time_days, ps.is_preferred, ps.effective_date, ps.notes
+       ps.lead_time_days, ps.is_preferred, ps.effective_date, ps.notes,
+       ps.supplier_sku, ps.purchase_unit, ps.purchase_unit_factor
      FROM product_suppliers ps
      JOIN suppliers s ON s.id = ps.supplier_id
      WHERE ps.product_id = $1 AND ps.is_active = true
@@ -96,6 +97,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   const leadTime =
     body.lead_time_days != null && Number.isInteger(Number(body.lead_time_days)) ? Number(body.lead_time_days) : null
   const notes = body.notes ? String(body.notes).slice(0, 500) : null
+  const supplierSku = body.supplier_sku ? String(body.supplier_sku).trim().slice(0, 100) || null : null
 
   try {
     const inserted = await withTransaction(async client => {
@@ -110,10 +112,10 @@ export async function POST(request: NextRequest, { params }: Params) {
       }
       const res = await client.query(
         `INSERT INTO product_suppliers
-           (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+           (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes, supplier_sku)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING id`,
-        [id, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, isPreferred, notes]
+        [id, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, isPreferred, notes, supplierSku]
       )
       return res.rows[0]
     })
