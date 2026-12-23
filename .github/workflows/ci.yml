@@ -281,12 +281,13 @@ jobs:
       # Every lockfile stays clean, whatever the change: an advisory outside the allowlist fails the run.
       - name: npm audit (root, ai-platform, mobile app)
         run: node scripts/audit-gate.mjs
+      # GHSA-rr9w-vmjp-9cg9: Pillow ImageMath int division/modulo crash, no fixed release (13.0.0 is latest); nothing here calls ImageMath. Drop when Pillow ships a fix (review 2027-01-06).
       - name: pip-audit (PaddleOCR)
-        run: pipx run pip-audit==2.10.1 --requirement ai-platform/paddleocr/requirements.txt --no-deps --disable-pip --progress-spinner off
+        run: pipx run pip-audit==2.10.1 --requirement ai-platform/paddleocr/requirements.txt --no-deps --disable-pip --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: pip-audit (translation)
         run: pipx run pip-audit==2.10.1 --requirement ai-platform/translate/requirements.txt --requirement ai-platform/translate/requirements-nodeps.txt --no-deps --disable-pip --progress-spinner off
       - name: pip-audit (voice-service)
-        run: pipx run pip-audit==2.10.1 --requirement voice-service/requirements.txt --no-deps --disable-pip --progress-spinner off
+        run: pipx run pip-audit==2.10.1 --requirement voice-service/requirements.txt --no-deps --disable-pip --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   test:
     name: Unit tests · ${{ matrix.app }}
