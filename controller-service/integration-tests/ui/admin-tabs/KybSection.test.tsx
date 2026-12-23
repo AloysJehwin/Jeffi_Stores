@@ -145,4 +145,34 @@ describe('KybSection', () => {
     render(<KybSection tenantId="t1" kyb={kyb()} files={files} storeRequest={false} />)
     expect(screen.getByTestId('recheck')).toHaveTextContent('checking=2')
   })
+
+  it('shows a store outside India its tax ID, address with the country and documents in place of PAN and GST', () => {
+    const k = kyb({
+      country: 'DE',
+      profile: {
+        legalName: 'Fischer Handel GmbH', tradeName: null, entityType: null, addressLine: 'Invalidenstraße 1', city: 'Berlin', state: '', pincode: '10115',
+        authorizedName: 'Lena Fischer', authorizedDesignation: null, mobile: '+4915112345678', pan: 'DE123456789', gstRegistered: null, gstin: null,
+        gstExemptReason: null, gstExemptNote: null, website: null, messagingUse: null,
+      },
+      items: {
+        profile: item('complete'), pan: item('not_needed'), gst: item('not_needed'), registration: item('not_needed'), website: item('complete'),
+        messaging_use: item('not_needed'), bank: item('not_needed'), licences: item('not_needed'),
+        photo_id: item('review'), address_proof: item('missing', 'Upload your proof of address.'), tax_id: item('complete'),
+      },
+      services: {
+        showcase: svc(),
+        store: svc({ active: true, required: ['profile', 'photo_id', 'address_proof', 'tax_id'], todo: ['address_proof'], ready: false }),
+        messaging: svc(),
+        documents: svc(),
+      },
+    })
+    render(<KybSection tenantId="t1" kyb={k} files={{}} storeRequest={false} />)
+    expect(screen.getByText('VAT number')).toBeInTheDocument()
+    expect(screen.getByText('DE123456789')).toBeInTheDocument()
+    expect(screen.queryByText('PAN')).toBeNull()
+    expect(screen.queryByText('GST')).toBeNull()
+    expect(screen.getByText('Invalidenstraße 1, Berlin, 10115, Germany')).toBeInTheDocument()
+    expect(screen.getByText('Photo ID')).toBeInTheDocument()
+    expect(screen.getByText('Upload your proof of address.')).toBeInTheDocument()
+  })
 })

@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { countryInfo, createFormatters } from '@jeffi/i18n'
+import { isIndiaStore } from '@/lib/region/country-policy'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { docStanding, todayIst } from '@controller/lib/catalog/compliance'
 import { ENTITY_TYPES, PAN_HOLDERS } from '@controller/lib/kyb/ids'
@@ -14,6 +15,7 @@ import {
   type MessagingUse,
 } from '@controller/lib/kyb/requirements'
 import type { KybView } from '@controller/lib/kyb/view'
+import { taxIdRequired } from '@controller/lib/kyb/intl'
 import { Field, Mono } from '../EcomUI'
 import ComplianceDocRow from './ComplianceDocRow'
 import DocCheck, { DOC_STATUS, reviewLine, type DocFile } from './DocCheck'
@@ -62,7 +64,7 @@ export function readinessOf(t: Translate, kyb: KybView, services: KybService[]):
   const st = services.map(s => kyb.services[s]).filter(Boolean)
   if (!st.length) return undefined
   const todo = [...new Set(st.flatMap(s => s.todo))]
-  return { ready: st.every(s => s.ready), verified: st.every(s => s.verified), todo: todo.map(i => ({ label: itemLabel(t, i), problem: kyb.items[i].problem })) }
+  return { ready: st.every(s => s.ready), verified: st.every(s => s.verified), todo: todo.map(i => ({ label: itemLabel(t, i), problem: kyb.items[i]?.problem })) }
 }
 
 function approvalText(t: Translate, s: KybService, kyb: KybView): string {
@@ -108,7 +110,14 @@ function MessagingAnswers({ m }: { m: Partial<MessagingUse> }) {
 function Answers({ kyb, messaging }: { kyb: KybView; messaging: boolean }) {
   const t = useTranslations('controller.console')
   const p = kyb.profile
-  const address = [p.addressLine, p.city, [p.state, p.pincode].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+  // Outside India (lib/kyb/intl.ts): a tax ID where the PAN goes, no business type or GST, and the country in the address.
+  const india = isIndiaStore({ country: kyb.country ?? '' })
+  const address = [p.addressLine, p.city, [p.state, p.pincode].filter(Boolean).join(' '), india ? null : countryInfo(kyb.country ?? '')?.english]
+    .filter(Boolean)
+    .join(', ')
+  const taxLabel = taxIdRequired(kyb.country ?? '')
+    ? (known(t, 'tenantTabs.kyc.section', 'vatNumber') ?? 'VAT number')
+    : (known(t, 'tenantTabs.kyc.section', 'taxId') ?? 'Tax ID')
   const holder = p.pan ? PAN_HOLDERS[p.pan[3]] : undefined
   const issuedTo = holder && (known(t, 'tenantTabs.kyc.section.panIssuedTo', p.pan?.[3]) ?? t('tenantTabs.kyc.section.issuedTo', { holder }))
   const gst =
@@ -139,8 +148,9 @@ function Answers({ kyb, messaging }: { kyb: KybView; messaging: boolean }) {
     <dl className="mt-3 grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 min-w-0">
       <Field label={t('tenantTabs.kyc.section.legalName')} value={p.legalName} />
       {p.tradeName && <Field label={t('tenantTabs.kyc.section.tradeName')} value={p.tradeName} />}
-      <Field label={t('tenantTabs.kyc.section.businessType')} value={known(t, 'tenantTabs.kyc.entityTypes', p.entityType) ?? ENTITY_TYPES.find(e => e.id === p.entityType)?.label ?? p.entityType} />
-      <Field
+      {india && <Field label={t('tenantTabs.kyc.section.businessType')} value={known(t, 'tenantTabs.kyc.entityTypes', p.entityType) ?? ENTITY_TYPES.find(e => e.id === p.entityType)?.label ?? p.entityType} />}
+      {!india && <Field label={taxLabel} value={p.pan ? <Mono>{p.pan}</Mono> : null} />}
+      {india && <Field
         label="PAN"
         value={
           p.pan ? (
@@ -150,8 +160,8 @@ function Answers({ kyb, messaging }: { kyb: KybView; messaging: boolean }) {
             </>
           ) : null
         }
-      />
-      <Field label="GST" value={gst} />
+      />}
+      {india && <Field label="GST" value={gst} />}
       <Field label={t('tenantTabs.kyc.section.signatory')} value={p.authorizedName ? `${p.authorizedName}${p.authorizedDesignation ? `, ${p.authorizedDesignation}` : ''}` : null} />
       {p.mobile && <Field label={t('tenantTabs.kyc.section.mobile')} value={p.mobile} />}
       {(p.website || messaging) && <Field label={t('tenantTabs.kyc.section.website')} value={website} />}
@@ -223,9 +233,9 @@ export default function KybSection({
                 <li key={i} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2.5 min-w-0">
                   <div className="min-w-0 flex-1 basis-48">
                     <div className="text-sm text-foreground">{itemLabel(t, i)}</div>
-                    {kyb.items[i].problem && <div className="text-xs text-foreground-muted break-words">{kyb.items[i].problem}</div>}
+                    {kyb.items[i]?.problem && <div className="text-xs text-foreground-muted break-words">{kyb.items[i]?.problem}</div>}
                   </div>
-                  <StatusBadge status={kyb.items[i].state} map={ITEM_STATE} label={known(t, 'tenantTabs.kyc.section.itemState', kyb.items[i].state)} />
+                  <StatusBadge status={kyb.items[i]?.state ?? 'missing'} map={ITEM_STATE} label={known(t, 'tenantTabs.kyc.section.itemState', kyb.items[i]?.state)} />
                 </li>
               ))}
             </ul>

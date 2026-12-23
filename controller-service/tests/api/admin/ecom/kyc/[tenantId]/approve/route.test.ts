@@ -33,6 +33,7 @@ vi.mock('@/lib/tenant-registry', () => ({
 }))
 
 vi.mock('@controller/lib/kyb/gate', () => ({ kybGate: vi.fn().mockResolvedValue({ ok: true }) }))
+vi.mock('@controller/lib/region/tenant-region', () => ({ readTenantRegion: vi.fn() }))
 
 vi.mock('@controller/lib/billing/subscription', () => ({
   startStoreSubscription: vi.fn(),
@@ -109,6 +110,8 @@ import {
 import { sendKycApprovedEmail } from '@/lib/shared/ecom-emails'
 import { startStore } from '@controller/lib/provisioning/start-store'
 import { kybGate } from '@controller/lib/kyb/gate'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 // ---------------------------------------------------------------------------
 // Helpers / fixtures
@@ -166,6 +169,7 @@ function primeHappyPath() {
   vi.mocked(getOwnerById).mockResolvedValue(OWNER as any)
   vi.mocked(approveKyc).mockResolvedValue(undefined)
   vi.mocked(getDraft).mockResolvedValue(DRAFT as any)
+  vi.mocked(readTenantRegion).mockResolvedValue(INDIA_REGION)
   // Pure helpers: resetAllMocks() wipes the inline vi.mock factory impls, so re-establish them.
   vi.mocked(mapBusinessType).mockImplementation((t: string) => t as any)
   vi.mocked(inferProfileCategory).mockReturnValue({ category: 'ecommerce', subcategory: 'others' })
@@ -566,5 +570,45 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
     expect(approveKyc).toHaveBeenCalledWith(TENANT_ID, ADMIN.email)
     expect(createLinkedAccount).toHaveBeenCalled()
     expect(reviewServiceApproval).not.toHaveBeenCalled()
+  })
+})
+
+// Outside India: payouts are manual, so no Razorpay Route account, and payment starts Optional until W28 (D5).
+describe('POST /api/admin/ecom/kyc/[tenantId]/approve — a store outside India', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    primeHappyPath()
+    vi.mocked(readTenantRegion).mockResolvedValue(GERMANY)
+  })
+
+  it('opens no Route account and starts the build as Optional by default', async () => {
+    const res = await POST(postReq(), params)
+    const json = await res.json()
+    expect(res.status).toBe(200)
+    expect(json).toMatchObject({ ok: true, paymentRequired: false, provisioningStarted: true, linkedAccountId: null })
+    expect(setPaymentRequired).toHaveBeenCalledWith(TENANT_ID, false)
+    expect(startStore).toHaveBeenCalled()
+    expect(getOwnerBankWithRoute).not.toHaveBeenCalled()
+    expect(createLinkedAccount).not.toHaveBeenCalled()
+    expect(configureRouteSettlement).not.toHaveBeenCalled()
+    expect(startStoreSubscription).not.toHaveBeenCalled()
+  })
+
+  it('still bills when the administrator chooses Mandatory, without a Route account', async () => {
+    const res = await POST(postReq({ paymentRequired: true }), params)
+    expect(res.status).toBe(200)
+    expect(setPaymentRequired).toHaveBeenCalledWith(TENANT_ID, true)
+    expect(startStoreSubscription).toHaveBeenCalled()
+    expect(createLinkedAccount).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the Indian default when the region cannot be read', async () => {
+    vi.mocked(readTenantRegion).mockRejectedValue(new Error('db down'))
+    const res = await POST(postReq(), params)
+    expect(res.status).toBe(200)
+    expect(setPaymentRequired).toHaveBeenCalledWith(TENANT_ID, true)
+    expect(createLinkedAccount).toHaveBeenCalled()
   })
 })
