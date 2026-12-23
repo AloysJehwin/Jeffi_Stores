@@ -150,6 +150,8 @@
     {"page":"/admin/delhivery","id":"section-shipped-delivered","kind":"section","key":"admin.commerce.delhivery.section.shippedDelivered"},
     {"page":"/admin/delhivery","id":"section-zone-time","kind":"section","key":"admin.commerce.delhivery.section.zoneTime"},
     {"page":"/admin/financial","id":"ai-costs-top-references","kind":"section","key":"admin.commerce.financial.aiCosts.topReferences","tabs":["ai_costs"]},
+    {"page":"/admin/financial","id":"bank-lines","kind":"section","key":"admin.commerce.financial.bank.lines.title","tabs":["bank"]},
+    {"page":"/admin/financial","id":"bank-months","kind":"section","key":"admin.commerce.financial.bank.months.title","tabs":["bank"]},
     {"page":"/admin/financial","id":"cashflow-cash-out-breakdown","kind":"section","key":"admin.commerce.financial.cashflow.cashOutBreakdown","tabs":["cashflow"]},
     {"page":"/admin/financial","id":"chart-top-payables","kind":"section","key":"admin.commerce.financial.chart.topPayables","tabs":["overview"],"hint":"admin.commerce.financial.chart.highestFirst"},
     {"page":"/admin/financial","id":"pl-drill","kind":"section","key":"admin.commerce.financial.pl.drill","tabs":["pl"]},
