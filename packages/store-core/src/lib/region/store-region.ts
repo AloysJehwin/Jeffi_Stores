@@ -36,6 +36,14 @@ const isTaxRegime = (value: string): value is TaxRegime => (TAX_REGIMES as reado
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
 
+// Intl takes a zone in any case: answer the country table's spelling when the name is one of its zones. Never Intl's
+// resolved name, which can differ (V8 resolves Asia/Kolkata to Asia/Calcutta).
+function canonicalZone(zone: string, country: string): string | null {
+  if (!isValidTimeZone(zone)) return null
+  const lower = zone.toLowerCase()
+  return countryInfo(country)?.timeZones.find(z => z.toLowerCase() === lower) ?? zone
+}
+
 /** Each value stands alone: an unknown country, an unsupported currency or zone, or a month outside 1-12 reads India's. */
 export function parseStoreRegion(values: Record<string, string | null | undefined>): StoreRegion {
   const v = values ?? {}
@@ -49,7 +57,7 @@ export function parseStoreRegion(values: Record<string, string | null | undefine
   return Object.freeze<StoreRegion>({
     country,
     currency: isSupportedStoreCurrency(currency) ? currency : INDIA_REGION.currency,
-    timeZone: isValidTimeZone(timeZone) ? timeZone : INDIA_REGION.timeZone,
+    timeZone: canonicalZone(timeZone, country) ?? INDIA_REGION.timeZone,
     // Indian GST never applies outside India: there a missing or Indian regime reads none.
     taxRegime: isTaxRegime(regime) && (regime !== 'in_gst' || isIndia) ? regime : isIndia ? INDIA_REGION.taxRegime : 'none',
     fyStartMonth: MONTH.test(month) ? Number(month) : INDIA_REGION.fyStartMonth,

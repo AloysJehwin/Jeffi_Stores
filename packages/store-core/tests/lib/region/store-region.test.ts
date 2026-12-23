@@ -35,6 +35,12 @@ describe('parseStoreRegion', () => {
       .toEqual({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false })
   })
 
+  it("spells a zone as the country's table does, whatever case it was stored in", () => {
+    expect(region({ timeZone: 'ASIA/KOLKATA' }).timeZone).toBe('Asia/Kolkata')
+    expect(region({ country: 'DE', timeZone: 'europe/berlin' }).timeZone).toBe('Europe/Berlin')
+    expect(region({ country: 'DE', timeZone: 'UTC' }).timeZone).toBe('UTC')
+  })
+
   it('falls back value by value on garbage', () => {
     expect(region({ country: 'XX', currency: 'KWD', timeZone: 'Mars/Olympus', taxRegime: 'vat', fyStartMonth: '13' })).toEqual(INDIA)
     expect(region({ country: 'US', currency: 'usd', timeZone: '../../etc/passwd', fyStartMonth: '4.5' }))
