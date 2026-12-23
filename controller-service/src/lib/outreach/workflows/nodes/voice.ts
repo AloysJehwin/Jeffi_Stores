@@ -8,7 +8,7 @@ import { LANGUAGES } from '../../types'
 import type { AgentAttachment, CallSpeech, JobContext } from '../../agent/types'
 import { attachedAgent, compileCallAgent, compileCallSpeech, subNodes, type RenderSubNode } from '../attach'
 import { callableWorkflow } from '../attach-workflow'
-import { maskCallText } from '../call-log'
+import { maskCallText, runWorkflowSet } from '../call-log'
 import { callOutcomes, voiceEngineOf } from '../node-manifest/voice'
 import { renderTemplateAsync } from '../template'
 import { appendTurns, keepOf, loadMemory, memorySubject, memoryText } from './memory'
@@ -277,7 +277,7 @@ export const callPlace: NodeExecutor = {
       }
       const r = await dialJobCall(ctx.contact, job, ctx.now, { runId: ctx.run.id, nodeId: ctx.node.id, seq: ctx.run.steps }, { unlimited: !!ctx.testRecipient })
       if ('callId' in r) {
-        await outreachPool().query(`UPDATE outreach_calls SET workflow_run_id = $2 WHERE id = $1`, [r.callId, ctx.run.id]).catch(() => {})
+        await outreachPool().query(`UPDATE outreach_calls SET workflow_run_id = $2, ${runWorkflowSet('$2')} WHERE id = $1`, [r.callId, ctx.run.id]).catch(() => {})
         return {
           kind: 'wait',
           wait: { event: 'call.ended', events: ['call.ringback'], match: { callId: r.callId }, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 60)).toISOString() },

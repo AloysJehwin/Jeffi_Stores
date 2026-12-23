@@ -4,6 +4,8 @@ import { signServiceToken } from '@jeffi/service-auth'
 
 const buildSession = vi.hoisted(() => vi.fn())
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ buildVoiceSession: buildSession }))
+const recordAgentRef = vi.hoisted(() => vi.fn())
+vi.mock('@controller/lib/outreach/session', () => ({ recordAgentRef }))
 
 import { GET } from '@controller/app/api/(internal)/internal/outreach/calls/[callId]/session/route'
 
@@ -36,6 +38,7 @@ describe('GET /api/internal/outreach/calls/[callId]/session', () => {
     expect(body.persona).toEqual({ name: 'Priya', voiceId: 'ishita' })
     expect(body.skillRef).toBe('showcase-offer/2026-11-24.1')
     expect(buildSession).toHaveBeenCalledWith(CALL)
+    expect(recordAgentRef).toHaveBeenCalledWith(CALL, 'showcase-offer/2026-11-24.1')
   })
 
   it('400 for a bad id, 404 for an unknown call, 500 on failure', async () => {

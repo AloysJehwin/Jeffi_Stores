@@ -10,6 +10,7 @@ import { applyOptOut } from './tools'
 import { normalizeTurns, type TranscriptTurn } from './turns'
 import { onCallEnded } from './agent/runtime'
 import { recordCallUsage } from './call-usage'
+import { sanitizeCallMetrics } from './call-metrics'
 import { activityLines, appendCallLog, endLine, turnLines, type CallEnd } from './workflows/call-log'
 import { inCallingWindow, redialContact, retryOrFail } from './worker'
 import type { CallOutcome, CallStatus, OutreachCall, OutreachContact, OutreachEvent } from './types'
@@ -167,12 +168,14 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
   const transcript = normalizeTurns(data.transcript)
   const reason = str(data.reason)
   const redial = type === 'ended' ? str(data.redialLanguage, 10) : null
+  const metrics = sanitizeCallMetrics(data.metrics)
   const upd = await pool.query(
     `UPDATE outreach_calls SET status = $2, ended_at = $3, duration_s = COALESCE($4, duration_s),
             transcript = CASE WHEN jsonb_array_length($5::jsonb) > 0 THEN $5::jsonb ELSE transcript END,
-            recording_key = COALESCE($6, recording_key), error = CASE WHEN $2 = 'failed' THEN COALESCE($7, error, 'error') ELSE error END
+            recording_key = COALESCE($6, recording_key), error = CASE WHEN $2 = 'failed' THEN COALESCE($7, error, 'error') ELSE error END,
+            metrics = COALESCE($8::jsonb, metrics)
       WHERE id = $1 AND ended_at IS NULL RETURNING *`,
-    [callId, TERMINAL[type], at, num(data.durationS), JSON.stringify(transcript), str(data.recordingKey, 300), reason]
+    [callId, TERMINAL[type], at, num(data.durationS), JSON.stringify(transcript), str(data.recordingKey, 300), reason, metrics ? JSON.stringify(metrics) : null]
   )
   const call = upd.rows[0] as OutreachCall | undefined
   const why = Object.fromEntries(

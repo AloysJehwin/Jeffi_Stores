@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const h = vi.hoisted(() => ({ query: vi.fn() }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 
-import { hadAnsweredCall, loadCallContext, readVoiceSettings } from '@controller/lib/outreach/session'
+import { hadAnsweredCall, loadCallContext, readVoiceSettings, recordAgentRef } from '@controller/lib/outreach/session'
 
 // The session itself (buildVoiceSession) is tested with the runtime: tests/lib/outreach/agent/runtime.test.ts.
 
@@ -43,5 +43,18 @@ describe('readVoiceSettings / hadAnsweredCall', () => {
     h.query.mockResolvedValue({ rows: [] })
     expect(await hadAnsweredCall('k1', 'c1')).toBe(false)
     expect(h.query.mock.calls.at(-1)![1]).toEqual(['k1', 'c1'])
+  })
+})
+
+describe('recordAgentRef', () => {
+  it('keeps the skill ref on the call, skips an empty one and never throws', async () => {
+    await recordAgentRef('c1', 'showcase-offer/2026-12-09.1')
+    expect(h.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE outreach_calls SET agent_ref = $2'), ['c1', 'showcase-offer/2026-12-09.1'])
+    h.query.mockClear()
+    await recordAgentRef('c1', '')
+    expect(h.query).not.toHaveBeenCalled()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    h.query.mockRejectedValueOnce(new Error('db down'))
+    await expect(recordAgentRef('c1', 'x')).resolves.toBeUndefined()
   })
 })

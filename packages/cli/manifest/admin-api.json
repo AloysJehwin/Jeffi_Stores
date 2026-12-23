@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "ee1d456d6c2be8a5e56f6a1f677b6fc87609a07de10c49db5dc78b0cbbd65a60",
+ "manifestHash": "2374c69193766600a17dde95531b4594ff28e95d919cb2d6fbf7c3d862665a2a",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -73393,6 +73393,25 @@
    "bodyContentType": "application/json",
    "summary": "POST { json } → ImportN8nResponse (items/api-types.ts): an n8n workflow export or clipboard paste as a graph plus warnings. Nothing is saved.",
    "command": "platform outreach-workflows-items import-n8n"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/kpis",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/kpis",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/kpis",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/kpis/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?from&to&workflowId&versionId&program&agentRef&owner → { kpis }: calls, channels and runs for the period against the one before.",
+   "command": "platform outreach-workflows kpis"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/options",

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { buildVoiceSession } from '@controller/lib/outreach/agent/runtime'
+import { recordAgentRef } from '@controller/lib/outreach/session'
 import { UUID_RE, verifyVoiceRequest } from '@controller/lib/outreach/voice-client'
 
 export const dynamic = 'force-dynamic'
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ call
   try {
     const session = await buildVoiceSession(callId)
     if (!session) return NextResponse.json({ error: 'Unknown call' }, { status: 404, headers: NO_STORE })
+    await recordAgentRef(callId, session.skillRef)
     return NextResponse.json(session, { headers: NO_STORE })
   } catch (e) {
     console.error('[outreach] session failed:', (e as Error)?.message)

@@ -75,6 +75,8 @@ class Call:
     end_reason: str | None = None
     # What the call spent on AI, reported with the terminal event: llm tokens, stt seconds, tts characters.
     usage: dict[str, Any] = field(default_factory=dict)
+    # Conversation timing (talk_metrics.py), reported with the terminal event as `metrics`.
+    metrics: dict[str, Any] | None = None
 
     @property
     def answered(self) -> bool:
@@ -157,6 +159,8 @@ def terminal_event(call: Call, now: float, grace_s: float = 30.0) -> tuple[str, 
     usage = usage_report(call, duration)
     if usage:
         data["usage"] = usage
+    if call.metrics:
+        data["metrics"] = call.metrics
     outcome = call.outcome or Outcome.ENDED
     if outcome == Outcome.VOICEMAIL:
         return "voicemail", data

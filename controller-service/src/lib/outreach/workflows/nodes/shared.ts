@@ -6,7 +6,7 @@ import { sameBusinessFacts } from '../../lead-facts'
 import { asLanguage } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import { normalizePhone } from '../../phone'
-import { maskCallText } from '../call-log'
+import { maskCallText, runWorkflowSet } from '../call-log'
 import { resolveRefs } from '../../agent/store/refs'
 import { currentRunLog } from '../run-log'
 import type { AgentChannel, InputSpec, JobContext, JobRow, ToolContext } from '../../agent/types'
@@ -119,7 +119,7 @@ export const fromTool = (out: InvokeOutcome): NodeResult =>
 export async function attributeMessage(ctx: NodeContext, since: Date): Promise<void> {
   await outreachPool()
     .query(
-      `UPDATE outreach_messages SET workflow_run_id = $1
+      `UPDATE outreach_messages SET workflow_run_id = $1, ${runWorkflowSet('$1')}
         WHERE id = (SELECT id FROM outreach_messages WHERE contact_id = $2 AND direction = 'out' AND workflow_run_id IS NULL AND created_at >= $3 ORDER BY created_at DESC LIMIT 1)`,
       [ctx.run.id, ctx.contact.id, since]
     )
