@@ -268,10 +268,13 @@ export default function CompliancePanel({
   categories,
   value,
   onChange,
+  restrictedOnly = false,
 }: {
   categories: string[]
   value: ComplianceState
   onChange: Dispatch<SetStateAction<ComplianceState>>
+  /** A store outside India: only the restricted-goods question, the licence catalogue being India's. */
+  restrictedOnly?: boolean
 }) {
   const t = useTranslations('controller.ecom')
   const plan = compliancePlan(categories)
@@ -308,7 +311,7 @@ export default function CompliancePanel({
 
       <section className="space-y-3 rounded-xl org-chrome p-4">
         <h4 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('onboard.compliance.everyStore')}</h4>
-        {plan.general.map(q => (
+        {!restrictedOnly && plan.general.map(q => (
           <div key={q.id} className="space-y-3">
             <YesNo ask={askText(q.ask, t)} value={answers[q.id]} onChange={yes => answer(q.id, yes)} />
             {answers[q.id] === true && take(q.docs).map(card)}
@@ -322,7 +325,7 @@ export default function CompliancePanel({
         )}
       </section>
 
-      {plan.sections
+      {!restrictedOnly && plan.sections
         .filter(s => !quiet.includes(s.category))
         .map(s => (
           <section key={s.category} className="space-y-3 border-t border-border-default pt-4">
@@ -341,7 +344,7 @@ export default function CompliancePanel({
             ))}
           </section>
         ))}
-      {quiet.length > 0 && <p className="text-xs text-foreground-muted">{t('onboard.compliance.nothingMore', { list: quiet.map(c => categoryLabel(c, t)).join(', ') })}</p>}
+      {!restrictedOnly && quiet.length > 0 && <p className="text-xs text-foreground-muted">{t('onboard.compliance.nothingMore', { list: quiet.map(c => categoryLabel(c, t)).join(', ') })}</p>}
     </div>
   )
 }

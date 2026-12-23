@@ -26,7 +26,7 @@ export type Say = (key: string, values?: Record<string, string | number>) => str
 export const camel = (s: string) => s.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())
 
 // i18n-keys: controller.ecom.onboard.checks.*
-const word = (say: Say | undefined, key: string, english: string, values?: Record<string, string | number>) =>
+export const word = (say: Say | undefined, key: string, english: string, values?: Record<string, string | number>) =>
   say ? say(`onboard.checks.${key}`, values) : english
 
 const NUMBER_LABEL_KEY: Record<string, string> = {
@@ -120,10 +120,28 @@ export type KybState = {
   /** The registration proof picked, for a business without GST. */
   regDocType: string
   kybDocs: Record<string, KybUpload>
+  /** Only for a store outside India (kyb-intl.ts): its tax ID and address in the country's own format. */
+  intlKyb?: IntlKyb
+}
+
+export interface IntlKyb {
+  taxId: string
+  line1: string
+  line2: string
+  city: string
+  region: string
+  postcode: string
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const PIN = /^[1-9][0-9]{5}$/
+
+export const EMPTY_INTL_KYB: IntlKyb = { taxId: '', line1: '', line2: '', city: '', region: '', postcode: '' }
+
+export const initialIntlKyb = (v: unknown): IntlKyb => {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+  return { taxId: str(o.taxId), line1: str(o.line1), line2: str(o.line2), city: str(o.city), region: str(o.region), postcode: str(o.postcode) }
+}
 
 /** The answers with one document changed (started when it has no entry yet). */
 export const patchDoc = (k: KybState, docType: string, patch: Partial<KybUpload>): KybState => ({
@@ -160,6 +178,7 @@ export function initialKyb(init: Record<string, any>): KybState {
     gstExemptNote: str(init.gstExemptNote),
     regDocType: isKybDoc(init.regDocType) ? init.regDocType : (REGISTRATION_DOCS.find(d => docs[d]?.s3Key) ?? ''),
     kybDocs: docs,
+    ...(init.intlKyb && typeof init.intlKyb === 'object' ? { intlKyb: initialIntlKyb(init.intlKyb) } : {}),
   }
 }
 
@@ -181,7 +200,7 @@ export function prefillBusiness(k: KybState, from: { storeName: string; ownerNam
 export const composeAddress = (k: Pick<KybState, 'addrLine' | 'addrCity' | 'addrState' | 'addrPin'>) =>
   [k.addrLine.trim(), k.addrCity.trim(), [k.addrState.trim(), k.addrPin.trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ')
 
-export type KybAnswers = Partial<Pick<KybState, 'bizName' | 'tradeName' | 'entityType' | 'pan' | 'gstNumber' | 'signatoryName'>>
+export type KybAnswers = Partial<Pick<KybState, 'bizName' | 'tradeName' | 'entityType' | 'pan' | 'gstNumber' | 'signatoryName' | 'intlKyb'>>
 
 /**
  * What a document should say, from the wizard's answers (or the draft they were saved to): lib/kyb/analyze.ts
@@ -200,6 +219,9 @@ export function kybExpected(docType: string, a: KybAnswers, doc: { number?: stri
     const gstin = idChars(str(a.gstNumber), 15)
     return { number: isGstin(gstin) ? gstin : null, names: [legal, trade], entity }
   }
+  // Outside India, as expectedFor: the ID is the signatory's own; the proof of address carries the postcode given.
+  if (docType === 'photo_id') return { number: null, names: [signatory, legal], entity }
+  if (docType === 'address_proof') return { number: str(a.intlKyb?.postcode).trim() || null, names: [legal, trade, signatory], entity }
   const n = String(doc.number ?? '').trim()
   return { number: n ? formatDocNumber(docType, n) : null, names: [legal, trade, ...(entity === 'proprietor' ? [signatory] : [])], expiresOn: doc.expiresOn || null, entity }
 }
@@ -218,6 +240,7 @@ export function checkCurrent(docType: string, k: KybState): boolean {
 /** Why a document can't be checked yet: the answer it is compared with is missing or invalid. */
 export function checkBlocked(docType: string, k: KybState, u: KybUpload | undefined = k.kybDocs[docType], say?: Say): string | null {
   if (!k.bizName.trim()) return word(say, 'nameFirst', 'Enter the legal name of the business, then check this.')
+  if (docType === 'address_proof' && !k.intlKyb?.postcode.trim()) return word(say, 'postcodeFirst', 'Enter the postcode, then check this.')
   if (docType === 'pan_card')
     return checkPan(k.pan, k.entityType || null).ok ? null : word(say, 'panFirst', 'Enter a valid PAN and the card is checked against it.')
   if (docType === 'gst_cert')

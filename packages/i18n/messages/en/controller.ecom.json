@@ -917,7 +917,10 @@
       "website": "Website",
       "messaging_use": "How you will message people",
       "bank": "Payout bank account",
-      "licences": "Licences for what you sell"
+      "licences": "Licences for what you sell",
+      "photo_id": "Photo ID",
+      "address_proof": "Proof of address",
+      "tax_id": "Tax ID"
     },
     "serviceLabel": {
       "showcase": "Showcase site",
@@ -2758,6 +2761,18 @@
       "trustReg": {
         "label": "Trust deed or society registration certificate",
         "hint": "The registered deed or the registration certificate."
+      },
+      "photoId": {
+        "label": "Photo ID (passport, national ID card or driving licence)",
+        "hint": "A clear photo or scan of the side with your photo and name. It must not have expired."
+      },
+      "addressProof": {
+        "label": "Proof of address",
+        "hint": "A utility bill, bank statement or tax letter from the last three months, with the business’s or your name and the address you entered."
+      },
+      "businessReg": {
+        "label": "Business registration certificate or register extract",
+        "hint": "The certificate or company register extract that shows the registration number."
       }
     },
     "numberLabel": {
@@ -2823,7 +2838,8 @@
       "storeEmailMissing": "Add an email customers can write to.",
       "storeEmail": "Check the store email.",
       "storePin": "The PIN code must be 6 digits.",
-      "social": "Check the {network} link or handle."
+      "social": "Check the {network} link or handle.",
+      "postcodeFirst": "Enter the postcode, then check this."
     },
     "field": {
       "legalName": "Legal name",
@@ -3296,6 +3312,124 @@
       "timeZoneHint": "Order times and reports follow this zone.",
       "issueCurrency": "Choose your store’s currency.",
       "issueZone": "Choose your store’s time zone."
+    },
+    "intl": {
+      "steps": {
+        "business": {
+          "label": "Business",
+          "desc": "Legal details & ID"
+        },
+        "gst": {
+          "label": "Tax",
+          "desc": "Nothing to add"
+        },
+        "warehouse": {
+          "label": "Warehouse",
+          "desc": "Where orders ship from"
+        },
+        "bank": {
+          "label": "Payouts",
+          "desc": "How you’ll get paid"
+        }
+      },
+      "head": {
+        "business": {
+          "title": "Business details",
+          "description": "The business behind your store, the person who signs for it and proof of its address. We verify these details, and they go on your invoices."
+        },
+        "gst": {
+          "title": "Tax",
+          "description": "Nothing to add here: GST registration applies only to stores in India."
+        },
+        "warehouse": {
+          "title": "Pickup address",
+          "description": "Where your orders ship from. You can edit this later."
+        },
+        "bank": {
+          "title": "How you’ll get paid",
+          "description": "Your customers pay you directly, by the payment methods you offer in your store."
+        }
+      },
+      "checks": {
+        "line1": "Enter the business address.",
+        "city": "Enter the city.",
+        "regionMissing": "Choose the {region}.",
+        "regionCheck": "Check the {region}.",
+        "postcodeMissing": "Enter the postcode.",
+        "postcodeCheck": "Check the postcode, like {example}.",
+        "postcodePlain": "Check the postcode.",
+        "vatMissing": "Enter the business’s VAT number.",
+        "vatPrefix": "A VAT number from this country starts with {prefix}.",
+        "vatCheck": "Check the VAT number.",
+        "taxCheck": "Check the tax ID."
+      },
+      "regionLabel": {
+        "state": "State",
+        "province": "Province",
+        "county": "County",
+        "emirate": "Emirate",
+        "region": "Region",
+        "prefecture": "Prefecture"
+      },
+      "regionWord": {
+        "state": "state",
+        "province": "province",
+        "county": "county",
+        "emirate": "emirate",
+        "region": "region",
+        "prefecture": "prefecture"
+      },
+      "address": {
+        "line1": "Street address",
+        "line2": "Apartment, suite or building",
+        "city": "City",
+        "postcode": "Postcode",
+        "regionPick": "Choose the {region}",
+        "postcodeHint": "For example {example}."
+      },
+      "business": {
+        "legalNameHint": "As on the registration or tax documents. If you trade under your own name, your full name.",
+        "signatoryBody": "The person who signs for the business. Their photo ID is checked against this name.",
+        "role": "Role",
+        "vatTitle": "VAT number",
+        "taxTitle": "Tax ID",
+        "vatNumber": "VAT number",
+        "taxId": "Tax ID",
+        "vatHint": "Stores in the EU and the UK need the business’s VAT number, with its country prefix.",
+        "taxHint": "The business’s tax number, if it has one.",
+        "docsTitle": "Documents",
+        "docsBody": "A photo ID of the person who signs, and proof of the business address. Each one is checked as soon as you upload it.",
+        "registeredBody": "If the business is registered, add its registration certificate."
+      },
+      "payouts": {
+        "title": "How you’ll get paid",
+        "body": "Outside India your customers pay you directly, so there is no bank account to verify here. Once your store is live, choose the methods you accept in its payment settings:",
+        "methods": {
+          "bankTransfer": {
+            "label": "International bank transfer",
+            "body": "Customers pay to your bank account; you share its details at checkout."
+          },
+          "paypal": {
+            "label": "PayPal",
+            "body": "Customers pay to your PayPal account."
+          },
+          "wise": {
+            "label": "Wise",
+            "body": "Customers pay to your Wise account details."
+          }
+        },
+        "confirmTitle": "You confirm each payment",
+        "confirmBody": "When a customer’s payment arrives, mark it received in your store’s admin and the order moves on."
+      },
+      "phoneHint": "With the country code, like +44 20 7946 0000.",
+      "mobileHint": "With the country code. Used for account notifications.",
+      "warehouse": {
+        "carrierNote": "Outside India you ship with your own carrier and add the tracking number to each order."
+      },
+      "review": {
+        "taxId": "Tax ID",
+        "manualPayments": "Paid directly to you (bank transfer, PayPal, Wise)"
+      }
     }
   },
   "bulkJobs": {
