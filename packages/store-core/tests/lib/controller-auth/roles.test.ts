@@ -59,6 +59,7 @@ describe('controller roles', () => {
   it('maps APIs to areas and methods to read or write', () => {
     expect(apiArea('/api/admin/ecom/customers/overview')).toBe('tenants')
     expect(apiArea('/api/admin/ecom/00000000-0000-0000-0000-000000000001/wallet')).toBe('billing')
+    expect(apiArea('/api/admin/ecom/00000000-0000-0000-0000-000000000001/region')).toBe('tenants')
     expect(apiArea('/api/admin/ecom/00000000-0000-0000-0000-000000000001/certs/issue')).toBe('infrastructure')
     expect(apiArea('/api/admin/ecom/00000000-0000-0000-0000-000000000001/mystery')).toBe('platform')
     expect(apiArea('/api/admin/ecom/support/conversations')).toBe('support')
