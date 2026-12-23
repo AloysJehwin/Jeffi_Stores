@@ -8,6 +8,8 @@ import { GSTIN_MESSAGE, GSTIN_SHAPE, PAN_MESSAGE, PAN_SHAPE } from '@controller/
 import { getStateCode } from '@/lib/catalog/gst'
 import { ENTITY_TYPES, checkGstin, checkPan, type EntityType } from '@controller/lib/kyb/ids'
 import { KYB_DOCS, docNumberProblem, registrationDocsFor } from '@controller/lib/kyb/requirements'
+import { countryInfo, isSupportedStoreCurrency, isValidTimeZone } from '@jeffi/i18n'
+import { HOME_COUNTRY } from '@controller/lib/region/signup-countries'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE = /^\+?\d{8,15}$/
@@ -43,6 +45,32 @@ const KybDocUpload = z.object({
 })
 
 /**
+ * Where the business is based, from the Plan step, with the Store step's currency and time zone. Left out for India,
+ * so an Indian application is what it always was. The zone must be one of the country's own.
+ */
+export const SignupRegionSchema = z
+  .object({
+    country: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .refine(c => countryInfo(c) !== null, 'Choose the country your business is based in'),
+    currency: z.string().trim().toUpperCase().refine(isSupportedStoreCurrency, 'Choose a currency we support').optional(),
+    timeZone: z.string().trim().refine(isValidTimeZone, 'Choose a time zone').optional(),
+  })
+  .superRefine((r, ctx) => {
+    const info = countryInfo(r.country)
+    if (!info) return
+    if (r.timeZone && !info.timeZones.includes(r.timeZone)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['timeZone'], message: 'Choose a time zone in that country' })
+    }
+    if (r.country === HOME_COUNTRY && r.currency && r.currency !== info.currency) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['currency'], message: 'Stores in India sell in its own currency' })
+    }
+  })
+export type SignupRegion = z.infer<typeof SignupRegionSchema>
+
+/**
  * Onboarding payload validation.
  *
  * Lives here rather than in the route because a Next route module may only export handlers,
@@ -50,6 +78,8 @@ const KybDocUpload = z.object({
  */
 export const OnboardSchema = z
   .object({
+    // Where the business is based; absent means India (lib/region/tenant-region.ts signupRegion).
+    region: SignupRegionSchema.optional(),
     // Plan
     planSlug: z.enum(['basic', 'growth', 'pro', 'enterprise']),
     billingInterval: z.enum(['monthly', 'yearly']).default('monthly'),

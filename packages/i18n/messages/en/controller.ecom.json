@@ -3276,6 +3276,26 @@
         "submit": "Submit for approval",
         "continue": "Continue →"
       }
+    },
+    "region": {
+      "card": "Where is your business based?",
+      "country": "Country",
+      "countryHint": "Your currency, time zone and tax set-up start from this.",
+      "groupOpen": "Open now",
+      "groupSoon": "Opening soon",
+      "groupOther": "Other countries",
+      "waitlistTitle": "We’re opening outside India soon",
+      "waitlistBody": "You’re on the list for {country}. We’ll write to {email} as soon as stores there can open.",
+      "waitlistHome": "Based in {country}? Choose it above to carry on.",
+      "closed": "We aren’t taking stores from this country yet.",
+      "storeCard": "Currency and time zone",
+      "currency": "Store currency",
+      "currencyPick": "Choose a currency",
+      "currencyHint": "Prices, orders and invoices use it. It can’t change after your first sale.",
+      "timeZone": "Time zone",
+      "timeZoneHint": "Order times and reports follow this zone.",
+      "issueCurrency": "Choose your store’s currency.",
+      "issueZone": "Choose your store’s time zone."
     }
   },
   "bulkJobs": {
