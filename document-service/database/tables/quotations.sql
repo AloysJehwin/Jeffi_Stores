@@ -20,7 +20,8 @@ CREATE TABLE public.purchase_order_items (
     purchase_unit character varying(50),
     purchase_unit_factor numeric(14,6) DEFAULT 1 NOT NULL,
     line_total_incl_gst numeric(14,4),
-    gst_inclusive boolean DEFAULT true NOT NULL
+    gst_inclusive boolean DEFAULT true NOT NULL,
+    supplier_sku character varying(100)
 );
 
 

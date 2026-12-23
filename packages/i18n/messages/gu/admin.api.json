@@ -153,5 +153,8 @@
   "autosaveFailed": "ઑટોસેવ નિષ્ફળ ગયું",
   "failedToDiscardDraft": "ડ્રાફ્ટ કાઢી નાખી શકાયો નથી",
   "failedToCreateDraftProduct": "ડ્રાફ્ટ ઉત્પાદન બનાવી શકાયું નથી",
-  "tooManyCustomers": "એક વખતે વધુમાં વધુ {max} ગ્રાહકો પસંદ કરો."
+  "tooManyCustomers": "એક વખતે વધુમાં વધુ {max} ગ્રાહકો પસંદ કરો.",
+  "supplierLinkExists": "આ પ્રોડક્ટ પહેલેથી સપ્લાયરના કેટલોગમાં છે",
+  "supplierPriceFieldInvalid": "{field, select, unit_cost {0 કે તેથી વધુ ખરીદ ભાવ દાખલ કરો} purchase_unit_factor {ખરીદી યુનિટ દીઠ યુનિટ 0 કરતાં વધુ હોવા જોઈએ} moq {MOQ 0 કે તેથી વધુ હોવો જોઈએ} lead_time_days {લીડ ટાઇમ પૂરા દિવસોમાં, 0 કે તેથી વધુ હોવો જોઈએ} other {{field} તપાસો}}",
+  "catalogueImportFatal": "{reason, select, empty {ફાઇલમાં કોઈ લાઇન નથી} noKey {sku અથવા supplier_sku કૉલમ ઉમેરો} tooMany {એક વખતે 2000 લાઇન સુધી ઇમ્પોર્ટ કરો} other {ફાઇલ વાંચી શકાઈ નહીં}}"
 }

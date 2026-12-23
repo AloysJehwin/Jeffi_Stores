@@ -153,5 +153,8 @@
   "autosaveFailed": "ഓട്ടോസേവ് പരാജയപ്പെട്ടു",
   "failedToDiscardDraft": "ഡ്രാഫ്റ്റ് ഒഴിവാക്കാൻ കഴിഞ്ഞില്ല",
   "failedToCreateDraftProduct": "ഡ്രാഫ്റ്റ് ഉൽപ്പന്നം സൃഷ്ടിക്കാൻ കഴിഞ്ഞില്ല",
-  "tooManyCustomers": "ഒരു സമയം പരമാവധി {max} ഉപഭോക്താക്കളെ തിരഞ്ഞെടുക്കുക."
+  "tooManyCustomers": "ഒരു സമയം പരമാവധി {max} ഉപഭോക്താക്കളെ തിരഞ്ഞെടുക്കുക.",
+  "supplierLinkExists": "ഈ ഉൽപ്പന്നം ഇതിനകം സപ്ലയറുടെ കാറ്റലോഗിലുണ്ട്",
+  "supplierPriceFieldInvalid": "{field, select, unit_cost {0-ഓ അതിൽ കൂടുതലോ വാങ്ങൽ വില നൽകുക} purchase_unit_factor {ഓരോ പർച്ചേസ് യൂണിറ്റിലെയും യൂണിറ്റുകൾ 0-ൽ കൂടുതലായിരിക്കണം} moq {MOQ 0-ഓ അതിൽ കൂടുതലോ ആയിരിക്കണം} lead_time_days {ലീഡ് സമയം മുഴുവൻ ദിവസങ്ങളിൽ, 0-ഓ അതിൽ കൂടുതലോ ആയിരിക്കണം} other {{field} പരിശോധിക്കുക}}",
+  "catalogueImportFatal": "{reason, select, empty {ഫയലിൽ വരികളൊന്നുമില്ല} noKey {ഒരു sku അല്ലെങ്കിൽ supplier_sku കോളം ചേർക്കുക} tooMany {ഒരു തവണ 2000 വരികൾ വരെ ഇംപോർട്ട് ചെയ്യുക} other {ഫയൽ വായിക്കാനായില്ല}}"
 }

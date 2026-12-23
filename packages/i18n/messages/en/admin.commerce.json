@@ -1340,7 +1340,8 @@
         "none": "No suppliers linked — edit product to add suppliers & prices.",
         "viewAllPos": "View all POs →",
         "history": "Purchase History",
-        "loadFailed": "Failed to load supplier details."
+        "loadFailed": "Failed to load supplier details.",
+        "supplierCode": "Supplier code: {code}"
       },
       "variants": {
         "setActiveProductOff": "Set to Active, but hidden because the product is inactive",
@@ -4350,6 +4351,99 @@
       "saving": "Saving…",
       "publishing": "Publishing…",
       "updatePublish": "Update & Publish"
+    },
+    "catalogue": {
+      "hint": "The products they supply, at their price and terms. A new price keeps the old one in the price history.",
+      "search": "Search product, SKU or supplier code",
+      "export": "Download as CSV",
+      "addTitle": "Add a product",
+      "editTitle": "Edit catalogue line",
+      "addHint": "Pick one of your products and enter this supplier's price and terms for it.",
+      "add": "Add to catalogue",
+      "added": "Product added to the catalogue",
+      "saved": "Catalogue line saved",
+      "saveFailed": "Could not save the catalogue line",
+      "removeTitle": "Remove from catalogue?",
+      "removeMessage": "{product} will no longer be listed under this supplier. Past purchase orders and the price history stay.",
+      "removed": "Removed from the catalogue",
+      "removeFailed": "Could not remove the product",
+      "prefer": "Make this the preferred supplier",
+      "unprefer": "Stop preferring this supplier",
+      "stock": "Stock",
+      "pack": "{unit} of {qty}",
+      "inclGst": "incl. GST",
+      "exGst": "ex-GST",
+      "yes": "Yes",
+      "no": "No",
+      "supplierCodeShort": "Their code: {code}",
+      "productPlaceholder": "Search by name or SKU",
+      "supplierSkuHint": "The code this supplier uses for it. It is printed on the PO.",
+      "unitCostHint": "Per base unit (piece, kg, metre).",
+      "factorHint": "How many base units one purchase unit holds.",
+      "moqHint": "Smallest order they accept, in purchase units.",
+      "preferredHint": "Purchase orders and reorder suggestions use this supplier first.",
+      "fields": {
+        "product": "Product",
+        "supplierSku": "Supplier code",
+        "unitCost": "Buy price",
+        "gst": "GST",
+        "preferred": "Preferred supplier",
+        "purchaseUnit": "Purchase unit",
+        "factor": "Units per purchase unit",
+        "moq": "MOQ",
+        "leadDays": "Lead time (days)",
+        "notes": "Notes"
+      },
+      "history": {
+        "title": "Price history",
+        "prices": "Prices from this supplier",
+        "purchases": "Recent purchase orders",
+        "from": "From",
+        "current": "Current",
+        "qty": "Qty",
+        "unitCost": "Unit cost",
+        "noPrices": "No prices recorded yet.",
+        "noPurchases": "Not bought from this supplier yet.",
+        "failed": "Could not load the history."
+      },
+      "import": {
+        "title": "Import price list",
+        "hint": "Upload the supplier's price list as CSV. Each line is matched by their code first, then by your SKU. Check the preview, then import.",
+        "file": "Price list file",
+        "choose": "Choose CSV",
+        "template": "Download the current list as a template",
+        "columns": "Columns: sku, supplier_sku, unit_cost, gst_inclusive, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Each line needs sku or supplier_sku; new lines also need unit_cost.",
+        "reading": "Reading the file...",
+        "apply": "{count, plural, =0 {Nothing to import} one {Import {count} change} other {Import {count} changes}}",
+        "done": "Price list imported: {added} added, {updated} updated",
+        "failed": "Could not import the price list",
+        "noLines": "The file has no lines.",
+        "colLine": "Line",
+        "colItem": "Item",
+        "colStatus": "Status",
+        "colDetail": "Detail",
+        "priceChange": "{from} to {to}",
+        "alsoChanged": "also {fields}",
+        "badField": "Check {field}",
+        "status": {
+          "new": "New",
+          "update": "Update",
+          "same": "No change",
+          "error": "Error"
+        },
+        "counts": {
+          "new": "New: {count}",
+          "update": "Updates: {count}",
+          "same": "Unchanged: {count}",
+          "error": "Errors: {count}"
+        },
+        "errors": {
+          "noMatch": "No product has this supplier code or SKU",
+          "ambiguous": "This SKU matches more than one product",
+          "duplicate": "The same product is on an earlier line",
+          "noCost": "A new product needs unit_cost"
+        }
+      }
     }
   },
   "purchaseOrders": {

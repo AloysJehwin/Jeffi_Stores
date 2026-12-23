@@ -28,7 +28,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
            ps.variant_id, ps.sub_variant_id,
            pv.variant_name, psv.sub_variant_name,
            ps.unit_cost, ps.currency, ps.gst_inclusive, ps.moq,
-           ps.lead_time_days, ps.is_preferred, ps.effective_date, ps.notes
+           ps.lead_time_days, ps.is_preferred, ps.effective_date, ps.notes,
+           ps.supplier_sku, ps.purchase_unit, ps.purchase_unit_factor
          FROM product_suppliers ps
          JOIN suppliers s ON s.id = ps.supplier_id
          LEFT JOIN product_variants pv ON pv.id = ps.variant_id
@@ -49,6 +50,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
            poi.quantity,
            poi.line_total_incl_gst,
            poi.sku,
+           poi.supplier_sku,
+           -- keyed like a supplier link: a sub-variant line's parent variant is left out
+           CASE WHEN poi.sub_variant_id IS NULL THEN poi.variant_id END AS variant_id,
+           poi.sub_variant_id,
            pv.variant_name,
            psv.sub_variant_name
          FROM purchase_order_items poi

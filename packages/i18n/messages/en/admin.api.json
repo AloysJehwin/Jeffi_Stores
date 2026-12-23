@@ -153,5 +153,8 @@
   "autosaveFailed": "Autosave failed",
   "failedToDiscardDraft": "Failed to discard draft",
   "failedToCreateDraftProduct": "Failed to create draft product",
-  "tooManyCustomers": "Select at most {max} customers at a time."
+  "tooManyCustomers": "Select at most {max} customers at a time.",
+  "supplierLinkExists": "This product is already in the supplier's catalogue",
+  "supplierPriceFieldInvalid": "{field, select, unit_cost {Enter a buy price of 0 or more} purchase_unit_factor {Units per purchase unit must be more than 0} moq {MOQ must be 0 or more} lead_time_days {Lead time must be whole days, 0 or more} other {Check {field}}}",
+  "catalogueImportFatal": "{reason, select, empty {The file has no lines} noKey {Add a sku or supplier_sku column} tooMany {Import up to 2000 lines at a time} other {The file could not be read}}"
 }
