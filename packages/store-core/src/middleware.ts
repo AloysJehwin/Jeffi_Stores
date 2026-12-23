@@ -268,9 +268,12 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
   // Serve public/ assets directly regardless of host, before any tenant/host rewrite runs. Vault pages
   // and vault-host APIs never take this shortcut: it skips the x-tenant-* header stripping below.
   const vaultPath = pathname.startsWith('/vault/') || (hostApp === 'vault' && pathname.startsWith('/api/'))
+  // ecom's share cards (/share/<card>.png) are drawn by a route, not files in public/.
+  const ecomShare = hostname.startsWith('ecom.') && pathname.startsWith('/share/')
   if (
     STATIC_ASSET_RE.test(pathname) &&
     !vaultPath &&
+    !ecomShare &&
     !(hostApp === 'vault' && VAULT_BLOCKED_STATIC_RE.test(pathname))
   ) {
     return NextResponse.next()
