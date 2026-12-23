@@ -35,6 +35,8 @@ import { listSignInMethodsAdmin } from '@/lib/auth/social/config'
 import { signInHosts, signInRedirectUris } from '@/lib/auth/social/hosts'
 import { credentialOwnerId } from '@/lib/integrations/owner'
 import UpiCollectionCard from '@/components/admin/UpiCollectionCard'
+import ManualPaymentMethodsCard from '@/components/admin/site-controls/ManualPaymentMethodsCard'
+import { MANUAL_PAYMENTS_SWITCH } from '@/lib/payments/manual-methods/catalog'
 import SiteControlsTabs from '@/components/admin/site-controls/SiteControlsTabs'
 import { Suspense } from 'react'
 import LanguagesPanel from '../_components/LanguagesPanel'
@@ -53,7 +55,8 @@ export const revalidate = 0
 
 async function loadInvoiceKeys(): Promise<Record<string, string>> {
   const rows = await queryMany<{ key: string; value: string }>(
-    `SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%' OR key IN ('invoice_prefix', 'min_order_amount')`
+    `SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%' OR key IN ('invoice_prefix', 'min_order_amount', $1)`,
+    [MANUAL_PAYMENTS_SWITCH]
   )
   const m: Record<string, string> = {}
   for (const r of rows) m[r.key] = r.value ?? ''
@@ -428,6 +431,12 @@ export default async function SiteControlsPage({
                         />
                       </FullSpan>
                     </SectionCard>
+                  </div>
+                  <div>
+                    <ManualPaymentMethodsCard
+                      initial={c.manualMethods ?? []}
+                      switchOn={(inv[MANUAL_PAYMENTS_SWITCH] || '').toLowerCase() === 'true'}
+                    />
                   </div>
                 </>
               ),

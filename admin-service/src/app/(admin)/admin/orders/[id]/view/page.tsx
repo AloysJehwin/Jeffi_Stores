@@ -393,7 +393,12 @@ export default async function OrderDetailsPage({
 
   const main = (
     <>
-          <PaymentConfirmationCard upi={upiPending} bankOrderId={order.payment_mode === 'bank_transfer' ? order.id : null} paymentStatus={order.payment_status} />
+          <PaymentConfirmationCard
+            upi={upiPending}
+            bankOrderId={order.payment_mode === 'bank_transfer' || order.payment_mode === 'manual_method' ? order.id : null}
+            paymentStatus={order.payment_status}
+            manual={order.payment_mode === 'manual_method'}
+          />
           <div data-tour="orderDetail.items"><Card title={t('orders.view.orderItems')}>
               <div className="space-y-4">
                 {order.order_items && order.order_items.length > 0 ? (
@@ -1040,7 +1045,9 @@ export default async function OrderDetailsPage({
                         </div>
                         <div className="flex justify-between gap-3 text-sm">
                           <span className="text-foreground-secondary">{t('orders.view.method')}</span>
-                          <span className="text-foreground capitalize">{isRecordedRefund ? externalRefundLabel(p.payment_method) : p.payment_method}</span>
+                          <span className="text-foreground capitalize">
+                            {isRecordedRefund || p.payment_method === 'manual_method' ? (typeof resp?.method?.name === 'string' ? resp.method.name : externalRefundLabel(p.payment_method)) : p.payment_method}
+                          </span>
                         </div>
                         {p.transaction_id && (
                           <div className="flex justify-between gap-3 text-sm">
