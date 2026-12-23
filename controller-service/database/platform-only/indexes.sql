@@ -11,6 +11,8 @@ CREATE INDEX IF NOT EXISTS idx_outreach_calls_contact ON public.outreach_calls (
 CREATE INDEX IF NOT EXISTS idx_outreach_calls_provider ON public.outreach_calls (provider_call_id);
 CREATE INDEX IF NOT EXISTS idx_outreach_events_contact ON public.outreach_events (contact_id);
 CREATE INDEX IF NOT EXISTS idx_outreach_events_created ON public.outreach_events (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_outreach_events_call ON public.outreach_events (call_id) WHERE call_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_events_kind_created ON public.outreach_events (kind, created_at);
 CREATE INDEX IF NOT EXISTS idx_outreach_messages_contact ON public.outreach_messages (contact_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_outreach_skills_slug ON public.outreach_skills (COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid), slug);
 CREATE INDEX IF NOT EXISTS idx_outreach_skill_versions_skill ON public.outreach_skill_versions (skill_id, version DESC);
@@ -42,6 +44,9 @@ CREATE INDEX IF NOT EXISTS idx_team_activity_events_system ON public.team_activi
 
 CREATE INDEX IF NOT EXISTS idx_outreach_messages_workflow_run ON public.outreach_messages (workflow_run_id) WHERE workflow_run_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_calls_workflow_run ON public.outreach_calls (workflow_run_id) WHERE workflow_run_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_calls_created ON public.outreach_calls (created_at);
+CREATE INDEX IF NOT EXISTS idx_outreach_calls_workflow ON public.outreach_calls (workflow_id, created_at) WHERE workflow_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_messages_created ON public.outreach_messages (created_at);
 CREATE INDEX IF NOT EXISTS idx_outreach_contacts_tenant ON public.outreach_contacts (tenant_id) WHERE tenant_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_logins_device ON public.team_dev_logins (device_code_hash);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_logins_code ON public.team_dev_logins (user_code) WHERE (status = 'pending');
