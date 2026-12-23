@@ -9,6 +9,7 @@ import { callableInputsByWorkflow } from '@controller/lib/outreach/workflows/nod
 import { listConnections } from '@controller/lib/outreach/workflows/connections'
 import { listWorkflows } from '@controller/lib/outreach/workflows/store'
 import { slotsOf, templateSlots } from '@controller/lib/outreach/workflows/template-slots'
+import { waApprovals } from '@controller/lib/outreach/workflows/wa-approvals'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
 import { getLibraryTemplate, messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { aiActiveProviders } from '@/lib/shared/ai-client'
@@ -126,7 +127,8 @@ async function liveModels(): Promise<{ value: string; label: string }[]> {
   return rows.sort((a, b) => Number(b.first) - Number(a.first)).map(({ value, label }) => ({ value, label }))
 }
 
-// GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates, DLT SMS templates and usable tools.
+// GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates (and where each
+// is approved, for the send check), DLT SMS templates and usable tools.
 export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
@@ -162,6 +164,8 @@ export async function GET(req: NextRequest) {
       listConnections().catch(() => []),
       templateSlots(),
     ])
+    // Every WhatsApp row, not only the utility ones: a send the picker hides can still sit in a saved graph.
+    const approvals = await waApprovals(whatsapp)
     const exclude = new Set(WORKFLOW_TOOL_EXCLUDE)
     const tools = Object.entries(TOOL_MANIFEST)
       .filter(([name, t]) => !exclude.has(name) && !(t.channels.length === 1 && t.channels[0] === 'voice'))
@@ -173,6 +177,7 @@ export async function GET(req: NextRequest) {
       whatsappTemplates: pickTemplates(whatsapp.filter(utility), t => approvedOnProvider(t, provider)),
       smsTemplates: pickTemplates(sms, () => true).map(({ slug, name }) => ({ slug, name })),
       templateSlots: slots,
+      waApprovals: approvals,
       whatsappProvider: provider,
       connections: connections.map(c => ({ id: c.id, name: c.name, kind: c.kind })),
       tools,

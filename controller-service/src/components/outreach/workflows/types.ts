@@ -1,6 +1,7 @@
 import type { GraphValidation, WorkflowGraph, WorkflowRow, WorkflowRunRow, WorkflowStatus, WorkflowStepRow, WorkflowVersionRow } from '@controller/lib/outreach/workflows/types'
 import type { WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 import type { TemplateSlots } from '@controller/lib/outreach/workflows/message-checks'
+import type { WaApprovals } from '@controller/lib/outreach/workflows/approval-checks'
 
 export const WF_API = '/api/admin/ecom/outreach/workflows'
 
@@ -36,6 +37,8 @@ export interface Options {
   smsTemplates: { slug: string; name: string }[]
   /** The standard templates' values, so a template step left half filled is flagged while editing. */
   templateSlots?: TemplateSlots
+  /** The sending numbers and where each WhatsApp template is approved, so a send that would fail is flagged while editing. */
+  waApprovals?: WaApprovals
   /** WP4.1: connections for http.request (names and kinds only). */
   connections?: { id: string; name: string; kind: string }[]
   tools: { name: string; effect?: string; group?: string }[]

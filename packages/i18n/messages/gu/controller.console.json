@@ -4524,7 +4524,23 @@
     "slug": "સ્લગ",
     "slugPlaceholder": "દા.ત. {slug}",
     "slugHint": "સ્ટોર કોડ જે કી વડે મોકલે છે તે. નાના અક્ષર, જૂથ બનાવવા / વાપરો.",
-    "readOnly": "તમને ટેમ્પલેટનો ફક્ત વાંચવાનો ઍક્સેસ છે."
+    "readOnly": "તમને ટેમ્પલેટનો ફક્ત વાંચવાનો ઍક્સેસ છે.",
+    "show": {
+      "label": "બતાવો",
+      "all": "બધા",
+      "unsubmitted": "સબમિટ કર્યા નથી ({count})"
+    },
+    "notSubmittedTitle": "Twilio કે AWS પર હજી Meta ને મોકલ્યું નથી",
+    "allSubmitted": "દરેક WhatsApp ટેમ્પલેટ સબમિટ થઈ ગયું છે",
+    "submitAll": {
+      "action": "બાકી ટેમ્પલેટ સબમિટ કરો",
+      "title": "{count, plural, one {{count} ટેમ્પલેટ} other {{count} ટેમ્પલેટ}} Meta ને સબમિટ કરવા છે?",
+      "body": "દરેક ટેમ્પલેટ પ્લેટફોર્મના WhatsApp પ્રોવાઇડર મારફતે Meta ની સમીક્ષા માટે જાય છે, જેમ એક ટેમ્પલેટ પર “સાચવીને સબમિટ કરો” દબાવવાથી જાય. Meta નો જવાબ આવે ત્યારે તેમના બેજ પર દેખાશે.",
+      "confirm": "{count} સબમિટ કરો",
+      "progress": "{total} માંથી {done} સબમિટ થઈ રહ્યા છે…",
+      "done": "{count, plural, one {{count} ટેમ્પલેટ સમીક્ષા માટે Meta ને ગયું.} other {{count} ટેમ્પલેટ સમીક્ષા માટે Meta ને ગયા.}}",
+      "partly": "{ok} Meta ને ગયા, {failed} ન ગયા: {reason}"
+    }
   },
   "team": {
     "title": "ટીમ અને ઍક્સેસ",
