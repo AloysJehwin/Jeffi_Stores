@@ -18,4 +18,5 @@ filelock>=4.3.0
 multidict>=6.9.1,<7
 pillow>=13.0.0
 setuptools>=84.1.0
+ujson>=6.0.0
 urllib3>=2.8.0
