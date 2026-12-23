@@ -34,6 +34,7 @@ import ContextMenu, { type MenuItem } from './canvas/ContextMenu'
 import { groupStyle } from './canvas/group-colors'
 import { resolveOverlaps } from './canvas/overlap'
 import ExecutionsSidebar from './canvas/ExecutionsSidebar'
+import { useFlowViewport } from './canvas/viewport'
 import { NODE_WIDTH, COL_GAP, placeSubNodes, SUB_WIDTH, subExtra, tidyLayout } from './canvas/layout'
 import NodeSearch from './canvas/NodeSearch'
 import RunOverlay, { nodeRunsFrom, pinsFromSteps, useRunOverlay } from './canvas/RunOverlay'
@@ -118,6 +119,8 @@ function Editor({ workflowId }: { workflowId: string }) {
   const runId = useSearchParams().get('run')
   const history = useHistory<WorkflowGraph>()
   const flow = useReactFlow()
+  // Pan and zoom survive a remount or a reload of the page.
+  const viewport = useFlowViewport(`editor:${workflowId}`)
   const wrapRef = useRef<HTMLDivElement>(null)
   const n8nFile = useRef<HTMLInputElement>(null)
 
@@ -177,9 +180,12 @@ function Editor({ workflowId }: { workflowId: string }) {
     if (wf) draftRev.current = revOf(wf)
   }, [wf])
 
+  const loaded = useRef(false)
   const load = useCallback(async () => {
     const { ok, data } = await api<WorkflowDetail>(`${WF_API}/${workflowId}`)
-    if (!ok) return setError(data.error || tw('editor.loadFailed'))
+    // A reload that fails (after a publish or a restore) leaves the editor as it is.
+    if (!ok) return loaded.current ? toast.error(data.error || tw('editor.loadFailed')) : setError(data.error || tw('editor.loadFailed'))
+    loaded.current = true
     setError(null)
     setDetail(data)
     draftRev.current = revOf(data.workflow)
@@ -1144,8 +1150,10 @@ function Editor({ workflowId }: { workflowId: string }) {
             onSelectionContextMenu={(e, nodes) => openMenu(e, nodes[0])}
             onPaneContextMenu={e => openMenu(e)}
             onPaneClick={onPaneClick}
-            fitView
+            fitView={viewport.fitView}
             fitViewOptions={{ maxZoom: 1 }}
+            defaultViewport={viewport.defaultViewport}
+            onMoveEnd={viewport.onMoveEnd}
             minZoom={0.2}
             proOptions={{ hideAttribution: true }}
             ariaLabelConfig={flowLabels}

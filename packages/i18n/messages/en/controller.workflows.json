@@ -4057,6 +4057,7 @@
   "runPage": {
     "rerunFailed": "Could not re-run",
     "refresh": "Refresh",
+    "stale": "Could not refresh. Showing what was last loaded.",
     "rerun": "Re-run",
     "rerunFromNode": "Re-run from a node",
     "openWorkflow": "Open workflow",
@@ -4165,6 +4166,7 @@
     "rows": "{count, plural, one {{count} row} other {{count} rows}}",
     "startedOf": "{started} of {total} started",
     "counts": "{running} running · {waiting} waiting · {completed} completed · {failed} failed",
+    "countsCancelled": "{count} cancelled",
     "now": "Now",
     "open": "Open execution",
     "openPage": "Open execution page",
@@ -4227,6 +4229,7 @@
       "waiting": "Waiting",
       "completed": "Completed",
       "failed": "Failed",
+      "cancelledRuns": "Cancelled",
       "listSource": "List: {name}",
       "scheduled": "Scheduled {when}",
       "by": "By {name}",

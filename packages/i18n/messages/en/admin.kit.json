@@ -1301,5 +1301,9 @@
     "copied": "Link copied",
     "showing": "Showing {label}",
     "notFound": "Couldn't find {label} on this page"
+  },
+  "live": {
+    "waiting": "This page has new changes",
+    "apply": "Update now"
   }
 }

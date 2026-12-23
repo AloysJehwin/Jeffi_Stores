@@ -2921,6 +2921,12 @@
     }
   },
   "inspector": {
+    "attached": {
+      "title": "ಜೋಡಿಸಲಾಗಿದೆ",
+      "parent": "ಇದಕ್ಕೆ ಜೋಡಿಸಲಾಗಿದೆ",
+      "none": "ಏನನ್ನೂ ಜೋಡಿಸಿಲ್ಲ",
+      "detached": "ಯಾವುದಕ್ಕೂ ಜೋಡಿಸಿಲ್ಲ"
+    },
     "paths": {
       "previousStep": "ಹಿಂದಿನ ಹಂತ: {key}",
       "output": "{node}: ಔಟ್‌ಪುಟ್",
@@ -2963,12 +2969,6 @@
       "hideOutput": "ಔಟ್‌ಪುಟ್ ಮರೆಮಾಡಿ",
       "showOutput": "ಔಟ್‌ಪುಟ್ ತೋರಿಸಿ",
       "pinnedHelp": "ಟೆಸ್ಟ್ ರನ್‌ಗಳು ನೋಡ್ ರನ್ ಮಾಡುವ ಬದಲು ಈ ಔಟ್‌ಪುಟ್ ಬಳಸುತ್ತವೆ."
-    },
-    "attached": {
-      "title": "ಜೋಡಿಸಲಾಗಿದೆ",
-      "parent": "ಇದಕ್ಕೆ ಜೋಡಿಸಲಾಗಿದೆ",
-      "none": "ಏನನ್ನೂ ಜೋಡಿಸಿಲ್ಲ",
-      "detached": "ಯಾವುದಕ್ಕೂ ಜೋಡಿಸಿಲ್ಲ"
     },
     "builder": {
       "in": "ಬಿಲ್ಡರ್‌ನಲ್ಲಿ: {name}",
@@ -3016,6 +3016,24 @@
     }
   },
   "canvas": {
+    "slot": {
+      "agent": "ಏಜೆಂಟ್",
+      "tool": "ಟೂಲ್‌ಗಳು",
+      "stt": "STT",
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
+    },
+    "connect": {
+      "self": "ನೋಡ್ ತನಗೇ ಜೋಡಿಸಿಕೊಳ್ಳಲಾಗದು.",
+      "kind": "ಅದು ಅಲ್ಲಿ ಹೊಂದುವುದಿಲ್ಲ: ಏಜೆಂಟ್ ಕರೆಯ ಕೆಳಗೆ, ಟೂಲ್ ಏಜೆಂಟ್ ಕೆಳಗೆ ಹೋಗುತ್ತದೆ.",
+      "main": "ಏಜೆಂಟ್‌ಗಳು ಮತ್ತು ಟೂಲ್‌ಗಳು ತಮ್ಮ ಮೇಲಿನ ಚುಕ್ಕೆಯಿಂದ ಸ್ಲಾಟ್‌ಗೆ ಜೋಡಣೆಯಾಗುತ್ತವೆ; ಅವು ಫ್ಲೋಗೆ ಸೇರುವುದಿಲ್ಲ.",
+      "full": "ಆ ಸ್ಲಾಟ್ ಈಗಾಗಲೇ ತುಂಬಿದೆ.",
+      "attached": "ಈ ನೋಡ್ ಈಗಾಗಲೇ ಬೇರೆಡೆ ಜೋಡಿಸಲಾಗಿದೆ.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
+    },
     "search": {
       "addNode": "ನೋಡ್ ಸೇರಿಸಿ",
       "placeholder": "{where}… ಹುಡುಕಲು ಟೈಪ್ ಮಾಡಿ",
@@ -3114,24 +3132,6 @@
       "textAria": "ನೋಟ್ ಪಠ್ಯ",
       "placeholder": "ನೋಟ್ ಬರೆಯಿರಿ. **ದಪ್ಪ**, *ಇಟಾಲಿಕ್*, - ಪಟ್ಟಿ, # ಶೀರ್ಷಿಕೆ",
       "empty": "ಬರೆಯಲು ಡಬಲ್-ಕ್ಲಿಕ್ ಮಾಡಿ"
-    },
-    "slot": {
-      "agent": "ಏಜೆಂಟ್",
-      "tool": "ಟೂಲ್‌ಗಳು",
-      "stt": "STT",
-      "tts": "TTS",
-      "model": "Chat Model",
-      "memory": "Memory",
-      "output": "Output",
-      "add": "Add {kind}"
-    },
-    "connect": {
-      "self": "ನೋಡ್ ತನಗೇ ಜೋಡಿಸಿಕೊಳ್ಳಲಾಗದು.",
-      "kind": "ಅದು ಅಲ್ಲಿ ಹೊಂದುವುದಿಲ್ಲ: ಏಜೆಂಟ್ ಕರೆಯ ಕೆಳಗೆ, ಟೂಲ್ ಏಜೆಂಟ್ ಕೆಳಗೆ ಹೋಗುತ್ತದೆ.",
-      "main": "ಏಜೆಂಟ್‌ಗಳು ಮತ್ತು ಟೂಲ್‌ಗಳು ತಮ್ಮ ಮೇಲಿನ ಚುಕ್ಕೆಯಿಂದ ಸ್ಲಾಟ್‌ಗೆ ಜೋಡಣೆಯಾಗುತ್ತವೆ; ಅವು ಫ್ಲೋಗೆ ಸೇರುವುದಿಲ್ಲ.",
-      "full": "ಆ ಸ್ಲಾಟ್ ಈಗಾಗಲೇ ತುಂಬಿದೆ.",
-      "attached": "ಈ ನೋಡ್ ಈಗಾಗಲೇ ಬೇರೆಡೆ ಜೋಡಿಸಲಾಗಿದೆ.",
-      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "ಬಿಲ್ಡರ್",
@@ -4057,6 +4057,7 @@
   "runPage": {
     "rerunFailed": "ಮರು-ರನ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
     "refresh": "ರಿಫ್ರೆಶ್",
+    "stale": "ರಿಫ್ರೆಶ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಕೊನೆಯದಾಗಿ ಲೋಡ್ ಆದದ್ದನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
     "rerun": "ಮರು-ರನ್ ಮಾಡಿ",
     "rerunFromNode": "ನೋಡ್‌ನಿಂದ ಮರು-ರನ್ ಮಾಡಿ",
     "openWorkflow": "ವರ್ಕ್‌ಫ್ಲೋ ತೆರೆಯಿರಿ",
@@ -4165,6 +4166,7 @@
     "rows": "{count, plural, one {{count} ಸಾಲು} other {{count} ಸಾಲುಗಳು}}",
     "startedOf": "{total} ರಲ್ಲಿ {started} ಪ್ರಾರಂಭವಾಗಿವೆ",
     "counts": "{running} ಚಾಲನೆಯಲ್ಲಿ · {waiting} ಕಾಯುತ್ತಿವೆ · {completed} ಪೂರ್ಣಗೊಂಡಿವೆ · {failed} ವಿಫಲ",
+    "countsCancelled": "{count} ರದ್ದಾಗಿದೆ",
     "now": "ಈಗ",
     "open": "ಎಕ್ಸಿಕ್ಯೂಷನ್ ತೆರೆಯಿರಿ",
     "openPage": "ಎಕ್ಸಿಕ್ಯೂಷನ್ ಪುಟ ತೆರೆಯಿರಿ",
@@ -4223,6 +4225,7 @@
       "waiting": "ಕಾಯುತ್ತಿವೆ",
       "completed": "ಪೂರ್ಣಗೊಂಡವು",
       "failed": "ವಿಫಲ",
+      "cancelledRuns": "ರದ್ದಾಗಿದೆ",
       "listSource": "ಪಟ್ಟಿ: {name}",
       "scheduled": "ನಿಗದಿತ ಸಮಯ {when}",
       "by": "{name} ಅವರಿಂದ",

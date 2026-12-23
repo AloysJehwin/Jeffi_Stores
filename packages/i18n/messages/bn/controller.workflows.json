@@ -2921,6 +2921,12 @@
     }
   },
   "inspector": {
+    "attached": {
+      "title": "সংযুক্ত",
+      "parent": "যার সঙ্গে সংযুক্ত",
+      "none": "কিছু সংযুক্ত নেই",
+      "detached": "কোনও কিছুর সঙ্গে সংযুক্ত নয়"
+    },
     "paths": {
       "previousStep": "আগের ধাপ: {key}",
       "output": "{node}: আউটপুট",
@@ -2963,12 +2969,6 @@
       "hideOutput": "আউটপুট লুকান",
       "showOutput": "আউটপুট দেখান",
       "pinnedHelp": "টেস্ট রান নোডটি না চালিয়ে এই আউটপুট ব্যবহার করে।"
-    },
-    "attached": {
-      "title": "সংযুক্ত",
-      "parent": "যার সঙ্গে সংযুক্ত",
-      "none": "কিছু সংযুক্ত নেই",
-      "detached": "কোনও কিছুর সঙ্গে সংযুক্ত নয়"
     },
     "builder": {
       "in": "বিল্ডারে: {name}",
@@ -3016,6 +3016,24 @@
     }
   },
   "canvas": {
+    "slot": {
+      "agent": "এজেন্ট",
+      "tool": "টুল",
+      "stt": "STT",
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
+    },
+    "connect": {
+      "self": "কোনও নোড নিজের সঙ্গে সংযুক্ত হতে পারে না।",
+      "kind": "সেটি ওখানে বসে না: এজেন্ট কলের নিচে যায়, টুল এজেন্টের নিচে।",
+      "main": "এজেন্ট ও টুল তাদের উপরের বিন্দু দিয়ে স্লটে সংযুক্ত হয়; তারা ফ্লোতে যোগ দেয় না।",
+      "full": "ওই স্লটটি আগেই নেওয়া হয়ে গেছে।",
+      "attached": "এই নোডটি আগেই অন্য কোথাও সংযুক্ত আছে।",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
+    },
     "search": {
       "addNode": "নোড যোগ করুন",
       "placeholder": "{where}… খুঁজতে টাইপ করুন",
@@ -3114,24 +3132,6 @@
       "textAria": "নোটের টেক্সট",
       "placeholder": "একটি নোট লিখুন। **গাঢ়**, *বাঁকা*, - তালিকা, # শিরোনাম",
       "empty": "লিখতে ডাবল-ক্লিক করুন"
-    },
-    "slot": {
-      "agent": "এজেন্ট",
-      "tool": "টুল",
-      "stt": "STT",
-      "tts": "TTS",
-      "model": "Chat Model",
-      "memory": "Memory",
-      "output": "Output",
-      "add": "Add {kind}"
-    },
-    "connect": {
-      "self": "কোনও নোড নিজের সঙ্গে সংযুক্ত হতে পারে না।",
-      "kind": "সেটি ওখানে বসে না: এজেন্ট কলের নিচে যায়, টুল এজেন্টের নিচে।",
-      "main": "এজেন্ট ও টুল তাদের উপরের বিন্দু দিয়ে স্লটে সংযুক্ত হয়; তারা ফ্লোতে যোগ দেয় না।",
-      "full": "ওই স্লটটি আগেই নেওয়া হয়ে গেছে।",
-      "attached": "এই নোডটি আগেই অন্য কোথাও সংযুক্ত আছে।",
-      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "বিল্ডার",
@@ -4057,6 +4057,7 @@
   "runPage": {
     "rerunFailed": "আবার চালানো যায়নি",
     "refresh": "রিফ্রেশ করুন",
+    "stale": "রিফ্রেশ করা যায়নি। শেষবার যা লোড হয়েছিল তা দেখানো হচ্ছে।",
     "rerun": "আবার চালান",
     "rerunFromNode": "একটি নোড থেকে আবার চালান",
     "openWorkflow": "ওয়ার্কফ্লো খুলুন",
@@ -4165,6 +4166,7 @@
     "rows": "{count, plural, one {{count}টি রো} other {{count}টি রো}}",
     "startedOf": "{total}টির মধ্যে {started}টি শুরু হয়েছে",
     "counts": "{running}টি চলছে · {waiting}টি অপেক্ষায় · {completed}টি সম্পন্ন · {failed}টি ব্যর্থ",
+    "countsCancelled": "{count}টি বাতিল",
     "now": "এখন",
     "open": "এক্সিকিউশন খুলুন",
     "openPage": "এক্সিকিউশনের পৃষ্ঠা খুলুন",
@@ -4223,6 +4225,7 @@
       "waiting": "অপেক্ষায়",
       "completed": "সম্পন্ন",
       "failed": "ব্যর্থ",
+      "cancelledRuns": "বাতিল",
       "listSource": "তালিকা: {name}",
       "scheduled": "{when}-এর জন্য শিডিউল করা",
       "by": "{name}-এর দ্বারা",

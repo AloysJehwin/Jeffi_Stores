@@ -2921,6 +2921,12 @@
     }
   },
   "inspector": {
+    "attached": {
+      "title": "జోడించినది",
+      "parent": "దీనికి జోడించబడింది",
+      "none": "ఏదీ జోడించలేదు",
+      "detached": "దేనికీ జోడించబడలేదు"
+    },
     "paths": {
       "previousStep": "మునుపటి దశ: {key}",
       "output": "{node}: అవుట్‌పుట్",
@@ -2963,12 +2969,6 @@
       "hideOutput": "అవుట్‌పుట్ దాచండి",
       "showOutput": "అవుట్‌పుట్ చూపించండి",
       "pinnedHelp": "టెస్ట్ రన్‌లు నోడ్‌ను నడపకుండా ఈ అవుట్‌పుట్‌ను వాడతాయి."
-    },
-    "attached": {
-      "title": "జోడించినది",
-      "parent": "దీనికి జోడించబడింది",
-      "none": "ఏదీ జోడించలేదు",
-      "detached": "దేనికీ జోడించబడలేదు"
     },
     "builder": {
       "in": "బిల్డర్‌లో: {name}",
@@ -3016,6 +3016,24 @@
     }
   },
   "canvas": {
+    "slot": {
+      "agent": "ఏజెంట్",
+      "tool": "టూల్స్",
+      "stt": "STT",
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
+    },
+    "connect": {
+      "self": "ఒక నోడ్ తనకు తానే జోడించబడదు.",
+      "kind": "అది అక్కడ సరిపోదు: ఏజెంట్ కాల్ కింద, టూల్ ఏజెంట్ కింద వెళ్తుంది.",
+      "main": "ఏజెంట్లు, టూల్స్ తమ పై చుక్కతో స్లాట్‌కు జోడించబడతాయి; అవి ఫ్లోలో చేరవు.",
+      "full": "ఆ స్లాట్ ఇప్పటికే నిండి ఉంది.",
+      "attached": "ఈ నోడ్ ఇప్పటికే మరెక్కడో జోడించబడింది.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
+    },
     "search": {
       "addNode": "నోడ్ జోడించండి",
       "placeholder": "{where}… వెతకడానికి టైప్ చేయండి",
@@ -3114,24 +3132,6 @@
       "textAria": "నోట్ టెక్స్ట్",
       "placeholder": "నోట్ రాయండి. **బోల్డ్**, *ఇటాలిక్*, - జాబితా, # శీర్షిక",
       "empty": "రాయడానికి డబుల్-క్లిక్ చేయండి"
-    },
-    "slot": {
-      "agent": "ఏజెంట్",
-      "tool": "టూల్స్",
-      "stt": "STT",
-      "tts": "TTS",
-      "model": "Chat Model",
-      "memory": "Memory",
-      "output": "Output",
-      "add": "Add {kind}"
-    },
-    "connect": {
-      "self": "ఒక నోడ్ తనకు తానే జోడించబడదు.",
-      "kind": "అది అక్కడ సరిపోదు: ఏజెంట్ కాల్ కింద, టూల్ ఏజెంట్ కింద వెళ్తుంది.",
-      "main": "ఏజెంట్లు, టూల్స్ తమ పై చుక్కతో స్లాట్‌కు జోడించబడతాయి; అవి ఫ్లోలో చేరవు.",
-      "full": "ఆ స్లాట్ ఇప్పటికే నిండి ఉంది.",
-      "attached": "ఈ నోడ్ ఇప్పటికే మరెక్కడో జోడించబడింది.",
-      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "బిల్డర్",
@@ -4057,6 +4057,7 @@
   "runPage": {
     "rerunFailed": "మళ్లీ నడపలేకపోయాము",
     "refresh": "రిఫ్రెష్ చేయండి",
+    "stale": "రిఫ్రెష్ చేయలేకపోయాము. చివరిగా లోడ్ అయినది చూపిస్తున్నాము.",
     "rerun": "మళ్లీ నడపండి",
     "rerunFromNode": "ఒక నోడ్ నుండి మళ్లీ నడపండి",
     "openWorkflow": "వర్క్‌ఫ్లోను తెరవండి",
@@ -4165,6 +4166,7 @@
     "rows": "{count, plural, one {{count} వరుస} other {{count} వరుసలు}}",
     "startedOf": "{total}లో {started} ప్రారంభమయ్యాయి",
     "counts": "నడుస్తున్నవి: {running} · వేచి ఉన్నవి: {waiting} · పూర్తయినవి: {completed} · విఫలమైనవి: {failed}",
+    "countsCancelled": "రద్దయినవి: {count}",
     "now": "ఇప్పుడు",
     "open": "ఎగ్జిక్యూషన్‌ను తెరవండి",
     "openPage": "ఎగ్జిక్యూషన్ పేజీని తెరవండి",
@@ -4223,6 +4225,7 @@
       "waiting": "వేచి ఉన్నవి",
       "completed": "పూర్తయినవి",
       "failed": "విఫలమైనవి",
+      "cancelledRuns": "రద్దయినవి",
       "listSource": "జాబితా: {name}",
       "scheduled": "షెడ్యూల్ సమయం: {when}",
       "by": "ప్రారంభించినవారు: {name}",

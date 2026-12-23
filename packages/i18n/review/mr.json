@@ -42323,5 +42323,10 @@
   "controller.ecom.onboard.region.issueCurrency": "claude (session translation)",
   "controller.ecom.onboard.region.issueZone": "claude (session translation)",
   "ui.languagePicker.search": "claude (session translation)",
-  "ui.languagePicker.noMatch": "claude (session translation)"
+  "ui.languagePicker.noMatch": "claude (session translation)",
+  "admin.kit.live.waiting": "claude (session translation)",
+  "admin.kit.live.apply": "claude (session translation)",
+  "controller.workflows.runPage.stale": "claude (session translation)",
+  "controller.workflows.executions.countsCancelled": "claude (session translation)",
+  "controller.workflows.executions.detail.cancelledRuns": "claude (session translation)"
 }

@@ -7,6 +7,7 @@ import '@xyflow/react/dist/style.css'
 import { isMainEdge, OPEN_RUN_STATUSES, type WorkflowGraph, type WorkflowRunRow, type WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 import BuilderGroupNode from '../workflows/canvas/BuilderGroup'
 import { builderNode, collapseEdge, collapsedMembers } from '../workflows/canvas/builder-view'
+import { useFlowViewport } from '../workflows/canvas/viewport'
 import { resolveOverlaps } from '../workflows/canvas/overlap'
 import { nodeRunsFrom } from '../workflows/canvas/RunOverlay'
 import { nodeSummary, subEdgeProps, subKindOf } from '../workflows/graph-utils'
@@ -23,14 +24,17 @@ const LEGEND: [string, string][] = [
   ['bg-border-secondary', 'notReached'],
 ]
 
-/** The graph a run used, read-only: each node shows what the run did there, and the path it took is lit (flowing while the run is open). */
-export default function RunGraph({ graph, steps, run, className = 'h-[420px]' }: {
+/** The graph a run used, read-only: each node shows what the run did there, and the path it took is lit (flowing while the run is open).
+ *  With a viewportKey, pan and zoom are kept under it (canvas/viewport.ts). */
+export default function RunGraph({ graph, steps, run, className = 'h-[420px]', viewportKey }: {
   graph: WorkflowGraph
   steps: WorkflowStepRow[]
   run: Pick<WorkflowRunRow, 'status' | 'current_node_id'>
   className?: string
+  viewportKey?: string
 }) {
   const tr = useTranslations('controller.workflows.runs')
+  const viewport = useFlowViewport(viewportKey)
   const open = OPEN_RUN_STATUSES.includes(run.status)
   // Builders are a view choice here too: collapse one to a card with its overall status.
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
@@ -74,8 +78,10 @@ export default function RunGraph({ graph, steps, run, className = 'h-[420px]' }:
             nodesDraggable={false}
             nodesConnectable={false}
             elementsSelectable={false}
-            fitView
+            fitView={viewport.fitView}
             fitViewOptions={{ padding: 0.15 }}
+            defaultViewport={viewport.defaultViewport}
+            onMoveEnd={viewport.onMoveEnd}
             minZoom={0.2}
             proOptions={{ hideAttribution: true }}
           >

@@ -2921,6 +2921,12 @@
     }
   },
   "inspector": {
+    "attached": {
+      "title": "जुड़ा हुआ",
+      "parent": "इससे जुड़ा",
+      "none": "कुछ भी जुड़ा नहीं",
+      "detached": "किसी से जुड़ा नहीं"
+    },
     "paths": {
       "previousStep": "पिछला चरण: {key}",
       "output": "{node}: आउटपुट",
@@ -2963,12 +2969,6 @@
       "hideOutput": "आउटपुट छिपाएँ",
       "showOutput": "आउटपुट दिखाएँ",
       "pinnedHelp": "टेस्ट रन नोड चलाने के बजाय यही आउटपुट इस्तेमाल करते हैं।"
-    },
-    "attached": {
-      "title": "जुड़ा हुआ",
-      "parent": "इससे जुड़ा",
-      "none": "कुछ भी जुड़ा नहीं",
-      "detached": "किसी से जुड़ा नहीं"
     },
     "builder": {
       "in": "बिल्डर में: {name}",
@@ -3016,6 +3016,24 @@
     }
   },
   "canvas": {
+    "slot": {
+      "agent": "एजेंट",
+      "tool": "टूल",
+      "stt": "STT",
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
+    },
+    "connect": {
+      "self": "कोई नोड खुद से नहीं जुड़ सकता।",
+      "kind": "वह वहाँ फ़िट नहीं होता: एजेंट कॉल के नीचे जाता है, टूल एजेंट के नीचे।",
+      "main": "एजेंट और टूल अपने ऊपरी बिंदु से स्लॉट में जुड़ते हैं; वे फ़्लो में शामिल नहीं होते।",
+      "full": "वह स्लॉट पहले से भरा है।",
+      "attached": "यह नोड पहले से कहीं और जुड़ा है।",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
+    },
     "search": {
       "addNode": "नोड जोड़ें",
       "placeholder": "{where}… खोजने के लिए टाइप करें",
@@ -3114,24 +3132,6 @@
       "textAria": "नोट का टेक्स्ट",
       "placeholder": "नोट लिखें। **bold**, *italic*, - list, # heading",
       "empty": "लिखने के लिए डबल-क्लिक करें"
-    },
-    "slot": {
-      "agent": "एजेंट",
-      "tool": "टूल",
-      "stt": "STT",
-      "tts": "TTS",
-      "model": "Chat Model",
-      "memory": "Memory",
-      "output": "Output",
-      "add": "Add {kind}"
-    },
-    "connect": {
-      "self": "कोई नोड खुद से नहीं जुड़ सकता।",
-      "kind": "वह वहाँ फ़िट नहीं होता: एजेंट कॉल के नीचे जाता है, टूल एजेंट के नीचे।",
-      "main": "एजेंट और टूल अपने ऊपरी बिंदु से स्लॉट में जुड़ते हैं; वे फ़्लो में शामिल नहीं होते।",
-      "full": "वह स्लॉट पहले से भरा है।",
-      "attached": "यह नोड पहले से कहीं और जुड़ा है।",
-      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "बिल्डर",
@@ -4057,6 +4057,7 @@
   "runPage": {
     "rerunFailed": "फिर से नहीं चलाया जा सका",
     "refresh": "रीफ़्रेश करें",
+    "stale": "रीफ़्रेश नहीं हो सका। आख़िरी बार लोड हुआ डेटा दिखाया जा रहा है।",
     "rerun": "फिर चलाएँ",
     "rerunFromNode": "किसी नोड से फिर चलाएँ",
     "openWorkflow": "वर्कफ़्लो खोलें",
@@ -4165,6 +4166,7 @@
     "rows": "{count, plural, one {{count} पंक्ति} other {{count} पंक्तियाँ}}",
     "startedOf": "{total} में से {started} शुरू",
     "counts": "{running} चालू · {waiting} इंतज़ार में · {completed} पूर्ण · {failed} विफल",
+    "countsCancelled": "{count} रद्द",
     "now": "अभी",
     "open": "एक्ज़ीक्यूशन खोलें",
     "openPage": "एक्ज़ीक्यूशन पेज खोलें",
@@ -4223,6 +4225,7 @@
       "waiting": "इंतज़ार में",
       "completed": "पूर्ण",
       "failed": "विफल",
+      "cancelledRuns": "रद्द",
       "listSource": "सूची: {name}",
       "scheduled": "{when} के लिए शेड्यूल",
       "by": "{name} द्वारा",

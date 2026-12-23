@@ -66,7 +66,9 @@ export default function ExecutionsClient() {
   const anyActive = !!rows?.some(r => isActiveExec(r.status))
   useEffect(() => {
     load()
-    const t = setInterval(load, anyActive ? 5000 : 30000)
+    const t = setInterval(() => {
+      if (!document.hidden) load()
+    }, anyActive ? 5000 : 30000)
     return () => clearInterval(t)
   }, [load, anyActive])
   async function loadMore() {
@@ -101,12 +103,18 @@ export default function ExecutionsClient() {
     {
       key: 'progress',
       label: te('columns.progress'),
-      render: r => (
-        <span className="block">
-          <span className="block text-sm text-foreground">{te('startedOf', { started: r.started, total: r.total })}</span>
-          <span className="block text-xs text-foreground-muted">{te('counts', { running: r.counts.running, waiting: r.counts.waiting, completed: r.counts.completed, failed: r.counts.failed })}</span>
-        </span>
-      ),
+      render: r => {
+        // `started` counts every subject tried; those that could not start never got a run.
+        const skipped = r.skippedCount ?? 0
+        const extra = [r.counts.cancelled ? te('countsCancelled', { count: r.counts.cancelled }) : null, skipped ? te('detail.couldNotStart', { count: skipped }) : null].filter(Boolean)
+        return (
+          <span className="block">
+            <span className="block text-sm text-foreground">{te('startedOf', { started: Math.max(0, r.started - skipped), total: r.total })}</span>
+            <span className="block text-xs text-foreground-muted">{te('counts', { running: r.counts.running, waiting: r.counts.waiting, completed: r.counts.completed, failed: r.counts.failed })}</span>
+            {extra.length > 0 && <span className="block text-xs text-foreground-muted">{extra.join(' · ')}</span>}
+          </span>
+        )
+      },
     },
     {
       key: 'scheduled',
@@ -162,10 +170,10 @@ export default function ExecutionsClient() {
         }
       >
         <ListBusy nav={false} busy={!rows && !error} dim={false}>
-          {error ? (
-            <p className="break-words text-sm text-red-600 dark:text-red-400">{error}</p>
-          ) : !rows ? (
-            <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />
+          {/* A failed reload keeps the rows (and the scroll) on screen. */}
+          {error && <p className={`break-words text-red-600 dark:text-red-400 ${rows ? 'mb-2 text-xs' : 'text-sm'}`}>{error}</p>}
+          {!rows ? (
+            !error && <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />
           ) : (
             <>
               <Table rows={rows} cols={cols} rowKey={r => r.id} empty={te('empty')} noun={te('noun')} />

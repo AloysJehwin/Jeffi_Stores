@@ -76,4 +76,20 @@ describe('LiveRefresh', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
     hidden.mockRestore()
   })
+
+  it('waits while the person is mid-gesture, then offers to update now', async () => {
+    const { getByRole, queryByRole } = render(<LiveRefresh app="admin" />)
+    // A pan or zoom on a canvas starts with the pointer going down.
+    await act(() => void window.dispatchEvent(new Event('pointerdown')))
+    await frame(['orders'])
+    await tick(3000)
+    expect(refresh).not.toHaveBeenCalled()
+    expect(queryByRole('status')).toBeNull()
+    await tick(2000)
+    expect(refresh).not.toHaveBeenCalled()
+    await act(() => void getByRole('button', { name: 'Update now' }).click())
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(heard).toEqual([['orders']])
+    expect(queryByRole('status')).toBeNull()
+  })
 })

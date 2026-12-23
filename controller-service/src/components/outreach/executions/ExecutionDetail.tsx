@@ -120,12 +120,14 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
     const when = rt.when(e.startedAt ?? e.createdAt)
     return e.version != null ? te(`${key}Version`, { version: e.version, when }) : te(key, { when })
   }
+  // `started` counts every subject tried; those that could not start (listed below) never got a run.
   const stats: [string, string, React.ReactNode][] = [
-    ['started', te('detail.started'), te('detail.startedValue', { started: e.started, total: e.total })],
+    ['started', te('detail.started'), te('detail.startedValue', { started: Math.max(0, e.started - (e.skippedCount ?? 0)), total: e.total })],
     ['running', te('detail.running'), c.running],
     ['waiting', te('detail.waiting'), c.waiting],
     ['completed', te('detail.completed'), c.completed],
     ['failed', te('detail.failed'), c.failed],
+    ['cancelled', te('detail.cancelledRuns'), c.cancelled],
   ]
 
   return (
@@ -160,7 +162,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
           </div>
         }
       >
-        <dl className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
+        <dl className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3 lg:grid-cols-6">
           {stats.map(([k, label, v]) => (
             <div key={k} className="min-w-0 break-words rounded-lg bg-surface-secondary px-2 py-1.5">
               <dd className="text-sm font-semibold text-foreground">{v}</dd>

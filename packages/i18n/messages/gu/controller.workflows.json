@@ -2921,6 +2921,12 @@
     }
   },
   "inspector": {
+    "attached": {
+      "title": "જોડાયેલ",
+      "parent": "જેની સાથે જોડાયેલ",
+      "none": "કંઈ જોડાયેલ નથી",
+      "detached": "કશા સાથે જોડાયેલ નથી"
+    },
     "paths": {
       "previousStep": "પાછલું પગલું: {key}",
       "output": "{node}: આઉટપુટ",
@@ -2963,12 +2969,6 @@
       "hideOutput": "આઉટપુટ છુપાવો",
       "showOutput": "આઉટપુટ બતાવો",
       "pinnedHelp": "ટેસ્ટ રન નોડ ચલાવવાને બદલે આ જ આઉટપુટ વાપરે છે."
-    },
-    "attached": {
-      "title": "જોડાયેલ",
-      "parent": "જેની સાથે જોડાયેલ",
-      "none": "કંઈ જોડાયેલ નથી",
-      "detached": "કશા સાથે જોડાયેલ નથી"
     },
     "builder": {
       "in": "બિલ્ડરમાં: {name}",
@@ -3016,6 +3016,24 @@
     }
   },
   "canvas": {
+    "slot": {
+      "agent": "એજન્ટ",
+      "tool": "ટૂલ",
+      "stt": "STT",
+      "tts": "TTS",
+      "model": "Chat Model",
+      "memory": "Memory",
+      "output": "Output",
+      "add": "Add {kind}"
+    },
+    "connect": {
+      "self": "કોઈ નોડ પોતાની સાથે જોડાઈ શકતો નથી.",
+      "kind": "તે ત્યાં બેસતું નથી: એજન્ટ કૉલ નીચે જાય છે, ટૂલ એજન્ટ નીચે.",
+      "main": "એજન્ટ અને ટૂલ તેમના ઉપરના ટપકાથી સ્લૉટ સાથે જોડાય છે; તે ફ્લોમાં જોડાતા નથી.",
+      "full": "તે સ્લૉટ પહેલેથી ભરાયેલો છે.",
+      "attached": "આ નોડ પહેલેથી બીજે ક્યાંક જોડાયેલો છે.",
+      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
+    },
     "search": {
       "addNode": "નોડ ઉમેરો",
       "placeholder": "{where}… શોધવા માટે ટાઇપ કરો",
@@ -3114,24 +3132,6 @@
       "textAria": "નોંધનું લખાણ",
       "placeholder": "નોંધ લખો. **bold**, *italic*, - list, # heading",
       "empty": "લખવા માટે ડબલ-ક્લિક કરો"
-    },
-    "slot": {
-      "agent": "એજન્ટ",
-      "tool": "ટૂલ",
-      "stt": "STT",
-      "tts": "TTS",
-      "model": "Chat Model",
-      "memory": "Memory",
-      "output": "Output",
-      "add": "Add {kind}"
-    },
-    "connect": {
-      "self": "કોઈ નોડ પોતાની સાથે જોડાઈ શકતો નથી.",
-      "kind": "તે ત્યાં બેસતું નથી: એજન્ટ કૉલ નીચે જાય છે, ટૂલ એજન્ટ નીચે.",
-      "main": "એજન્ટ અને ટૂલ તેમના ઉપરના ટપકાથી સ્લૉટ સાથે જોડાય છે; તે ફ્લોમાં જોડાતા નથી.",
-      "full": "તે સ્લૉટ પહેલેથી ભરાયેલો છે.",
-      "attached": "આ નોડ પહેલેથી બીજે ક્યાંક જોડાયેલો છે.",
-      "wired": "Take this step out of the flow first: a tool is not a step in the flow."
     },
     "builder": {
       "untitled": "બિલ્ડર",
@@ -4057,6 +4057,7 @@
   "runPage": {
     "rerunFailed": "ફરી ચલાવી શકાયો નહીં",
     "refresh": "રિફ્રેશ કરો",
+    "stale": "રિફ્રેશ કરી શકાયું નહીં. છેલ્લે લોડ થયેલું બતાવી રહ્યા છીએ.",
     "rerun": "ફરી ચલાવો",
     "rerunFromNode": "કોઈ નોડથી ફરી ચલાવો",
     "openWorkflow": "વર્કફ્લો ખોલો",
@@ -4165,6 +4166,7 @@
     "rows": "{count, plural, one {{count} પંક્તિ} other {{count} પંક્તિઓ}}",
     "startedOf": "{total} માંથી {started} શરૂ થયા",
     "counts": "{running} ચાલુ · {waiting} રાહમાં · {completed} પૂર્ણ · {failed} નિષ્ફળ",
+    "countsCancelled": "{count} રદ",
     "now": "હમણાં",
     "open": "એક્ઝિક્યુશન ખોલો",
     "openPage": "એક્ઝિક્યુશન પેજ ખોલો",
@@ -4223,6 +4225,7 @@
       "waiting": "રાહમાં",
       "completed": "પૂર્ણ",
       "failed": "નિષ્ફળ",
+      "cancelledRuns": "રદ",
       "listSource": "યાદી: {name}",
       "scheduled": "શેડ્યૂલ: {when}",
       "by": "{name} દ્વારા",
