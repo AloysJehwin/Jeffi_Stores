@@ -2184,3 +2184,25 @@ ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards
 ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_layout_check CHECK (((jsonb_typeof(layout) = 'object'::text) AND (pg_column_size(layout) <= 131072)));
 ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_pkey PRIMARY KEY (dashboard_id, admin_id);
 ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_access_check CHECK (((access)::text = ANY ((ARRAY['view'::character varying, 'edit'::character varying])::text[])));
+
+-- Finance → Bank (tables/bank.sql).
+ALTER TABLE ONLY public.bank_accounts ADD CONSTRAINT bank_accounts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.bank_accounts ADD CONSTRAINT bank_accounts_last4_check CHECK (account_last4 IS NULL OR account_last4 ~ '^[0-9]{1,4}$');
+ALTER TABLE ONLY public.bank_accounts ADD CONSTRAINT bank_accounts_ifsc_check CHECK (ifsc IS NULL OR ifsc ~ '^[A-Z]{4}0[A-Z0-9]{6}$');
+ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_status_check CHECK (status IN ('imported','undone'));
+ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_file_kind_check CHECK (file_kind IN ('csv','xls','xlsx','pdf','txt','mt940','camt053','ofx'));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_account_fingerprint_key UNIQUE (account_id, fingerprint);
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_amount_check CHECK (debit_paise >= 0 AND credit_paise >= 0 AND ((debit_paise > 0) <> (credit_paise > 0)));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_matched_check CHECK (matched_paise >= 0);
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_match_status_check CHECK (match_status IN ('unmatched','suggested','partial','matched','ignored'));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_channel_check CHECK (channel IN ('upi','neft','rtgs','imps','nach','cheque','cash','card','atm','charges','interest','tax','transfer','other'));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_counterparty_kind_check CHECK (counterparty_kind IN ('payment_gateway','courier_cod','marketplace','tax_authority','bank','person_or_business','unknown'));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_category_check CHECK (category IS NULL OR category IN ('bank_charges','interest','gst','tds','tax','own_transfer','cash','loan','owner','salary','rent','utilities','other'));
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_txn_record_key UNIQUE (bank_transaction_id, record_type, record_id);
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_amount_check CHECK (amount_paise > 0);
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_confidence_check CHECK (confidence BETWEEN 0 AND 100);
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_source_check CHECK (source IN ('auto','manual'));
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_record_type_check CHECK (record_type IN ('razorpay_settlement','route_payout','marketplace_settlement','amazon_settlement','order','bank_transfer_proof','upi_payment','cash_sale','expense_payment','refund','wallet_topup','platform_charge'));

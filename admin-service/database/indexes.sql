@@ -2081,3 +2081,11 @@ CREATE UNIQUE INDEX idx_admin_widget_layouts_store_area ON public.admin_widget_l
 CREATE INDEX idx_analytics_dashboards_owner ON public.analytics_dashboards USING btree (owner_id, updated_at DESC);
 CREATE INDEX idx_analytics_dashboards_team ON public.analytics_dashboards USING btree (updated_at DESC) WHERE ((team_access)::text <> 'none'::text);
 CREATE INDEX idx_analytics_dashboard_shares_admin ON public.analytics_dashboard_shares USING btree (admin_id);
+CREATE INDEX idx_bank_statement_imports_account ON public.bank_statement_imports USING btree (account_id, imported_at DESC);
+CREATE UNIQUE INDEX uq_bank_statement_imports_file ON public.bank_statement_imports USING btree (account_id, file_sha256) WHERE ((status)::text = 'imported'::text);
+CREATE INDEX idx_bank_transactions_account_date ON public.bank_transactions USING btree (account_id, txn_date DESC, line_index);
+CREATE INDEX idx_bank_transactions_date ON public.bank_transactions USING btree (txn_date DESC, line_index);
+CREATE INDEX idx_bank_transactions_import ON public.bank_transactions USING btree (import_id);
+CREATE INDEX idx_bank_transactions_status ON public.bank_transactions USING btree (match_status, txn_date DESC);
+CREATE INDEX idx_bank_transactions_utr ON public.bank_transactions USING btree (utr) WHERE (utr IS NOT NULL);
+CREATE INDEX idx_bank_matches_record ON public.bank_matches USING btree (record_type, record_id);

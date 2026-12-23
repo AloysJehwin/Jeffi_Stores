@@ -17,7 +17,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
-| admin-service | 230 | 0 |
+| admin-service | 234 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 9 | 52 |
 | document-service | 27 | 0 |
@@ -101,6 +101,10 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `analytics_dashboards` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
 | `auth_session_keys` | `tables/auth.sql` | writes: admin 2 |
 | `auth_sessions` | `tables/auth.sql` | writes: admin 11 |
+| `bank_accounts` | `tables/bank.sql` | new 2026-12-23: Finance → Bank, a bank account the store uploads statements for |
+| `bank_matches` | `tables/bank.sql` | new 2026-12-23: Finance → Bank, a statement line linked to a finance record |
+| `bank_statement_imports` | `tables/bank.sql` | new 2026-12-23: Finance → Bank, one uploaded statement |
+| `bank_transactions` | `tables/bank.sql` | new 2026-12-23: Finance → Bank, one statement line |
 | `bank_transfer_proofs` | `tables/payments.sql` | writes: admin 5 |
 | `brand_drafts` | `tables/catalog.sql` | no writes found; follows catalog.sql |
 | `brand_gtin_prefixes` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync, trusted barcode prefixes per brand |
