@@ -101,6 +101,15 @@ export function appFromHost(hostname: string): HostApp | null {
 
 export { formsHostForSlug, formsHostForHost } from '@/lib/tenancy/forms-host'
 
+// Carried only when set: an absent field reads India.
+function regionOf(r: { country?: string | null; currency?: string | null; time_zone?: string | null }): Pick<TenantContext, 'country' | 'currency' | 'timeZone'> {
+  return {
+    ...(r.country ? { country: r.country } : {}),
+    ...(r.currency ? { currency: r.currency } : {}),
+    ...(r.time_zone ? { timeZone: r.time_zone } : {}),
+  }
+}
+
 async function lookupTenant(where: 'slug' | 'custom_domain', value: string): Promise<TenantContext | null> {
   const pool = controlPlanePool()
   // Jeffi Stores (kind 'flagship') is a tenant row but never a store context: platform hosts resolve to no tenant.
@@ -110,7 +119,7 @@ async function lookupTenant(where: 'slug' | 'custom_domain', value: string): Pro
       ? `t.id = (SELECT tenant_id FROM tenant_custom_domains WHERE domain = $1 AND status = 'verified' AND showcase_site_id IS NULL)`
       : `t.${where} = $1`
   const res = await pool.query(
-    `SELECT t.id, t.slug, t.display_name, t.status, t.instance_state, p.slug AS plan,
+    `SELECT t.id, t.slug, t.display_name, t.status, t.instance_state, t.country, t.currency, t.time_zone, p.slug AS plan,
             i.rds_endpoint, i.rds_db, i.rds_port, i.rds_user, i.db_secret_ref, i.iam_auth, i.s3_bucket, i.region
      FROM tenants t
      LEFT JOIN plans p ON p.id = t.plan_id
@@ -129,6 +138,7 @@ async function lookupTenant(where: 'slug' | 'custom_domain', value: string): Pro
     slug: r.slug,
     displayName: r.display_name ?? null,
     plan: r.plan ?? null,
+    ...regionOf(r),
     infra: r.rds_endpoint
       ? {
           rdsEndpoint: r.rds_endpoint,
@@ -197,7 +207,7 @@ export async function lookupTenantContextBySlug(slug: string): Promise<TenantCon
 export async function lookupTenantContextById(tenantId: string): Promise<TenantContext | null> {
   const pool = controlPlanePool()
   const res = await pool.query(
-    `SELECT t.id, t.slug, t.display_name, t.status, t.instance_state, p.slug AS plan,
+    `SELECT t.id, t.slug, t.display_name, t.status, t.instance_state, t.country, t.currency, t.time_zone, p.slug AS plan,
             i.rds_endpoint, i.rds_db, i.rds_port, i.rds_user, i.db_secret_ref, i.iam_auth, i.s3_bucket, i.region
      FROM tenants t
      LEFT JOIN plans p ON p.id = t.plan_id
@@ -212,6 +222,7 @@ export async function lookupTenantContextById(tenantId: string): Promise<TenantC
     slug: r.slug,
     displayName: r.display_name ?? null,
     plan: r.plan ?? null,
+    ...regionOf(r),
     infra: {
       rdsEndpoint: r.rds_endpoint,
       rdsDb: r.rds_db || 'jeffi_stores',
