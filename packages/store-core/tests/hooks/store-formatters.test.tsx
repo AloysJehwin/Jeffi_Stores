@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ReactNode } from 'react'
 import { renderHook, waitFor } from '@testing-library/react'
-import { StoreConfigProvider, type StoreConfig } from '@/contexts/StoreConfigContext'
+import { StoreConfigProvider, useStoreConfig, type StoreConfig } from '@/contexts/StoreConfigContext'
 import { INDIA_REGION, parseStoreRegion } from '@/lib/region/store-region'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { PLATFORM_CURRENCY, formatPlatformMoney, usePlatformMoney } from '@/hooks/usePlatformMoney'
@@ -46,10 +46,10 @@ describe('useStoreFormatters', () => {
   })
 
   it('ignores a refresh without a usable region', async () => {
-    refreshed = { region: { currency: 5 } }
-    const { result } = renderHook(() => useStoreFormatters(), { wrapper: inStore({ region: US }) })
-    await waitFor(() => expect(fetch).toHaveBeenCalled())
-    expect(result.current.money(10)).toBe('$10.00')
+    refreshed = { slug: 'halo', region: { currency: 5 } }
+    const { result } = renderHook(() => ({ slug: useStoreConfig().slug, format: useStoreFormatters() }), { wrapper: inStore({ region: US }) })
+    await waitFor(() => expect(result.current.slug).toBe('halo'))
+    expect(result.current.format.money(10)).toBe('$10.00')
   })
 
   it('keeps the same formatters across renders', () => {
