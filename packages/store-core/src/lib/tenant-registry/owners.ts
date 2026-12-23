@@ -1,3 +1,5 @@
+import { countryInfo } from '@jeffi/i18n'
+import { INDIA_REGION } from '../region/store-region'
 import { controlPlanePool } from './shared'
 import type { TenantRow } from './tenants'
 
@@ -18,6 +20,18 @@ export function normalizeOwnerPhone(raw: string | null | undefined): { e164: str
   const digits = String(raw ?? '').replace(/\D/g, '')
   const local = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits
   return /^[6-9]\d{9}$/.test(local) ? { e164: `+91${local}`, local } : null
+}
+
+/**
+ * An owner's phone in any country as E.164 (a store outside India gives one at onboarding). India's mobile rule applies
+ * to India's code and to a number without one; any other is "+" and 8 to 15 digits. Null when it is neither.
+ */
+export function ownerPhoneE164(raw: string | null | undefined): string | null {
+  const s = String(raw ?? '').trim()
+  const digits = s.replace(/\D/g, '')
+  const india = countryInfo(INDIA_REGION.country)?.callingCode ?? ''
+  if (!s.startsWith('+') || digits.startsWith(india)) return normalizeOwnerPhone(s)?.e164 ?? null
+  return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : null
 }
 
 /** Upsert an owner by email (used by OTP/Google owner auth — verification already done). */
@@ -351,6 +365,7 @@ export async function getTenantBankAccount(tenantId: string): Promise<BankAccoun
  * the normal case now. Both pass: Razorpay validates the account for real when the Route linked
  * account is configured. 'pending' and 'failed' do not pass.
  */
+// A store outside India doesn't need one: payouts there are manual (onboard/submit/_abroad.ts).
 export async function hasVerifiedBank(ownerId: string): Promise<boolean> {
   const status = (await getOwnerBankAccount(ownerId))?.verification_status
   return status === 'verified' || status === 'unverified'
