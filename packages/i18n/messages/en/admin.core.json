@@ -7010,6 +7010,8 @@
     "defaultHint": "Visitors see this language until they choose another.",
     "offeredLabel": "Languages your storefront offers",
     "defaultBadge": "Default",
+    "betaBadge": "Beta",
+    "betaNote": "Beta languages are still being translated: some text shows in English, and search engines do not list those pages yet.",
     "saved": "Languages saved",
     "saveFailed": "Could not save the languages",
     "readOnly": "You can see these, but changing them needs permission to edit settings.",
@@ -7027,7 +7029,13 @@
       "ml": "Malayalam",
       "mr": "Marathi",
       "bn": "Bengali",
-      "gu": "Gujarati"
+      "gu": "Gujarati",
+      "es": "Spanish",
+      "pt": "Portuguese",
+      "fr": "French",
+      "de": "German",
+      "id": "Indonesian",
+      "ar": "Arabic"
     },
     "content": {
       "title": "Content language",
