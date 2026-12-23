@@ -890,5 +890,31 @@
       "title": "लिंकची मुदत संपली",
       "body": "या साइन इन लिंकची मुदत संपली आहे किंवा ती आधीच वापरली गेली आहे. <link>पुन्हा प्रयत्न करा</link>."
     }
+  },
+  "addressFormat": {
+    "country": "देश",
+    "choose": "निवडा…",
+    "line1Placeholder": "रस्ता आणि घर क्रमांक",
+    "line2": "अपार्टमेंट, सुइट, युनिट",
+    "city": "शहर",
+    "region": {
+      "state": "राज्य",
+      "province": "प्रांत",
+      "county": "काउंटी",
+      "emirate": "अमिरात",
+      "region": "प्रदेश",
+      "prefecture": "प्रिफेक्चर"
+    },
+    "postcode": {
+      "zip": "झिप कोड",
+      "postal": "पोस्टल कोड",
+      "postcode": "पोस्टकोड",
+      "eircode": "एअरकोड"
+    },
+    "required": "{label} *",
+    "optional": "{label} (ऐच्छिक)",
+    "example": "उदा. {example}",
+    "postcodeInvalid": "या कोडचा फॉरमॅट तपासा",
+    "postcodeInvalidExample": "फॉरमॅट तपासा, उदा. {example}"
   }
 }

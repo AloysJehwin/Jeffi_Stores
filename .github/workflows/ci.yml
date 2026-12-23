@@ -604,6 +604,9 @@ jobs:
       - name: Every AI call goes through the AI gateway
         run: npm run check:ai-routing
       - run: npm run test:ai-routing
+      - name: Store money and dates follow the store's region
+        run: npm run check:store-money && npm run check:store-time
+      - run: npm run test:store-locale
 
   # docs/CODE_STYLE.md on the pull request's diff. The job succeeds without checking anything on other events, so a
   # release (which needs every job green) is not held by it.

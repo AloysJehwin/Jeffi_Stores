@@ -91,6 +91,12 @@ A selling unit's label shows as typed ("Pack of 12"). Only a known area or volum
 
 Enforced by `[unit-symbol]` (error).
 
+## Store money and dates
+
+Store code shows money in the store's currency and times in its time zone: `getStoreFormatters()` on the server, `useStoreFormatters()` in the browser. What Jeffi Stores charges a store (wallet, plans, AI credits, messaging) stays in rupees through `formatPlatformMoney()` / `usePlatformMoney()`. No new rupee sign, `'INR'`, `'en-IN'`, `formatINR`, `Rs.`, `Asia/Kolkata` or bare `IST` in store code.
+
+Enforced by `npm run check:store-money` and `npm run check:store-time` (`[store-money]`, `[store-time]`; shrink-only allowlists in `scripts/store-locale-allowlist/`, CI "Test ratchets"). India-only code is listed in `india-only.txt` with its reason; `--prune` drops lines whose file no longer offends.
+
 ## Secrets
 
 - No keys, tokens or passwords in code, files, tests, logs, commit messages or screenshots. Env files are never committed; `*.example` files hold names, not values.
