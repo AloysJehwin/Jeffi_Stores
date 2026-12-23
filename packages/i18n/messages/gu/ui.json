@@ -888,5 +888,9 @@
     "pair": "જોડી",
     "roll": "રોલ",
     "dozen": "ડઝન"
+  },
+  "languagePicker": {
+    "search": "ભાષાઓ શોધો",
+    "noMatch": "કોઈ ભાષા મળી નહીં"
   }
 }

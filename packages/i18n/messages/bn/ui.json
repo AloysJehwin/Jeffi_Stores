@@ -888,5 +888,9 @@
     "pair": "জোড়া",
     "roll": "রোল",
     "dozen": "ডজন"
+  },
+  "languagePicker": {
+    "search": "ভাষা খুঁজুন",
+    "noMatch": "কোনো ভাষা মেলেনি"
   }
 }
