@@ -33,9 +33,9 @@ export interface Table {
 const HARD_FOOTER = new RegExp([
   String.raw`statement summary|transaction overview|end of (?:the )?(?:statement|report)|computer[- ]generated|computer output`,
   String.raw`system[- ]generated|auto[- ]?generated|generated through|does not require (?:a |any )?signature|requires? no signature`,
-  String.raw`authenticated statement|unless the constituent|\bdr count\b|\bcr count\b|^\*{2,}\s*end|^legends?\b|statement legends`,
+  String.raw`authenticated statement|unless (?:the )?constituent|\bdr count\b|\bcr count\b|^\*{2,}\s*end|^legends?\b|statement legends`,
   String.raw`abbreviations (?:used|are)|mandatory disclaimer|^disclaimer\b|important (?:messages|information)|beware of phishing`,
-  String.raw`^note\s*:|^\*\s*denotes|effective available balance|there is no financial transaction`,
+  String.raw`^note\s*:|^\*\s*denotes|effective available balance|^available\s*balance\b|there is no financial transaction`,
 ].join('|'), 'i')
 // Page furniture between rows: page numbers, continuation marks, repeated letterhead.
 const SOFT_SKIP = new RegExp([

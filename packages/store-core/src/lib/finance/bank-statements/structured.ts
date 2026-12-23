@@ -70,9 +70,11 @@ export function capLines(d: DraftStatement) {
 }
 
 // "1234,56" (SWIFT) or "1234.56" (XML, OFX) to paise; null when it is not a plain decimal.
+// Some OFX converters group thousands ("1,500.00", "1,50,000.00") or write a decimal comma.
 export function decimalPaise(s: string | null | undefined, comma = false): number | null {
   let t = (s ?? '').trim()
   if (comma) t = t.replace(',', '.')
+  else if (/^[+-]?\d{1,3}(?:,\d{2,3})*,\d{3}(?:\.\d*)?$/.test(t)) t = t.replace(/,/g, '')
   else if (/^-?\d+,\d{1,2}$/.test(t)) t = t.replace(',', '.')
   const m = /^([+-])?(\d{1,15})(?:\.(\d*))?$/.exec(t)
   if (!m) return null

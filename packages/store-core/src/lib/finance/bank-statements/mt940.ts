@@ -77,7 +77,18 @@ export function parseMt940(input: string): DraftStatement {
   const entries: Entry[] = []
   let lastTag = ''
   let skipped = 0
+  // One statement per account: a file that bundles several keeps the first account's messages.
+  let account: string | null = null
+  let elsewhere = false
+  const others = new Set<string>()
   for (const f of fields) {
+    if (f.tag === '25' || f.tag === '25P') {
+      const acct = f.value.split('\n')[0].replace(/\s+/g, '')
+      account ??= acct
+      elsewhere = acct !== account
+      if (elsewhere) others.add(acct)
+    }
+    if (elsewhere) { lastTag = f.tag; continue }
     switch (f.tag) {
       case '25': case '25P':
         setAccount(d, f.value.split('\n')[0])
@@ -113,6 +124,7 @@ export function parseMt940(input: string): DraftStatement {
     }
     lastTag = f.tag
   }
+  if (others.size) d.warnings.push(`The file holds statements for ${others.size + 1} accounts; only the first account was read`)
   if (skipped) d.warnings.push(`${skipped} MT940 entr${skipped > 1 ? 'ies' : 'y'} could not be read and ${skipped > 1 ? 'were' : 'was'} left out`)
   d.lines = entries.map(e => {
     if (!e.line.description) e.line.description = text([e.details, e.line.reference ?? '', e.type].filter(Boolean).join(' '), 1000)

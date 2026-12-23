@@ -31,6 +31,11 @@ describe('parseNarration', () => {
       { channel: 'neft', counterparty: 'ECOM EXPRESS PRIVATE LIMITED', counterpartyKind: 'courier_cod', counterpartyBrand: 'ecomexpress' }],
     ['IMPS by app', 'IMPSAB/409312345678/SAMPLE TRADERS',
       { channel: 'imps', utr: '409312345678', counterparty: 'SAMPLE TRADERS' }],
+    ['Federal NEFT', 'NFT/SAMPLE TRADERS/FDRLH24094123456/HDFC BANK',
+      { channel: 'neft', counterparty: 'SAMPLE TRADERS' }],
+    ['ICICI ATM on another bank', 'NFS/CASH WDL/409112345678/SAMPLE ATM', { channel: 'atm' }],
+    ['ICICI card', 'VIN/SAMPLE MART/202404021234/409312345678', { channel: 'card' }],
+    ['TMB cash by self cheque', 'CS/TUTICORIN/SELF', { channel: 'cash' }],
   ] as const)('%s', (_name, description, want) => {
     expect(parseNarration(description)).toMatchObject(want)
   })

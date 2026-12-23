@@ -42,6 +42,7 @@ export const keep = (v: unknown, max = MAX_CELL): string => defuse(cleanText(v, 
 export function normLabel(v: string): string {
   return cleanText(v, 120)
     .toLowerCase()
+    .replace(/\(s\)/g, 's') // "DEPOSIT(S)"
     .replace(/\((?:\s*(?:inr|rs\.?|in rs\.?|₹|amount in rs\.?)\s*)\)/g, ' ')
     .replace(/\b(?:in rs|inr|rs)\b\.?/g, ' ')
     .replace(/₹/g, ' ')

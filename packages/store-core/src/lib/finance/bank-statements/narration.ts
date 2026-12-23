@@ -17,7 +17,7 @@ export interface Narration {
 
 const UPI = /\bUPI\b|UPI[\/\-:]|[\/\-]UPI|\bUPIAR\b|\bUPIAB\b|\bUPIADJ\b|\bBHIM\b/
 const IMPS = /\bIMPS\b|\bIMPS(?:AB|AR)\b|MMT\/IMPS|\bP2A\b/
-const NEFT = /\bNEFT\b|NEFT[\/\-*_]/
+const NEFT = /\bNEFT\b|NEFT[\/\-*_]|^NFT\// // Federal: "NFT/<name>/<ref>/<bank>"
 const RTGS = /\bRTGS\b/
 const NACH = /\bNACH\b|\bACH\b|\bECS\b|MANDATE|AUTOPAY|\bENACH\b|STANDING INSTRUCTION|\bSI-/
 const CHARGES = /\bCHRG?S?\b|\bCHARGES?\b|\bCHGS?\b|\bFEES?\b|\bAMC\b|SMS ?ALERT|\b[CSI]GST\b|GST ON|MIN(?:IMUM)? ?(?:AVG ?)?BAL|NON[- ]?MAINT|PENAL|COMMISSION|SERVICE ?CHARGE|ANNUAL ?FEE|CHQ ?BOOK|INCIDENTAL|\bCHG\b|LEDGER FOLIO|DEBIT CARD (?:ANNUAL|ISSUANCE)|CASH HANDLING|SMS ?CHA?RGE?|ANN\.? ?FEE|CARD ?FEE|INOPERATIVE/
@@ -26,10 +26,10 @@ const TAX = /\bTDS\b|\bCBDT\b|\bCBIC\b|\bGSTN\b|\bCPIN\b|INCOME ?TAX|ADVANCE ?TA
 // A GST mandate pays RBI's GST account (IFSC RBIS0GSTPMT); a line that starts with charges is a charge whatever rail it names.
 const TAX_FIRST = /RBIS0GSTPMT|\bCPIN\b/
 const CHARGES_FIRST = /^(?:CHARGES?|CHRGS?|CHGS?)\b/
-const ATM = /\bATM\b|\bATW\b|\bNWD\b|\bEAW\b|CASH WITHDRAWAL|\bCWDR\b|\bATM WDL\b/
-const CASH = /\bCASH\b|\bCSH\b|\bCDM\b|CASH DEP/
+const ATM = /\bATM\b|\bATW\b|\bNWD\b|\bEAW\b|CASH WITHDRAWAL|\bCWDR\b|\bATM WDL\b|\bNFS\b/
+const CASH = /\bCASH\b|\bCSH\b|\bCDM\b|CASH DEP|^CS\// // TMB: "CS/<branch>/SELF"
 const CHEQUE = /\bCHQ\b|\bCHEQUE\b|\bCLG\b|\bCLEARING\b|\bCTS\b|INWARD CLG|OUTWARD CLG|\bINW\b|\bOUTW\b/
-const CARD = /\bPOS\b|\bPCD\b|DEBIT CARD|CREDIT CARD|\bECOM\b(?! ?EXP)|\bVPS\b|\bMPS\b|\bVISA\b|MASTERCARD|\bRUPAY\b|\bCARD\b/
+const CARD = /\bPOS\b|\bPCD\b|DEBIT CARD|CREDIT CARD|\bECOM\b(?! ?EXP)|\bVPS\b|\bMPS\b|\bVIN\/|\bVSI\/|\bVISA\b|MASTERCARD|\bRUPAY\b|\bCARD\b/
 const TRANSFER = /\bTRF\b|TRANSFER|\bTFR\b|\bFT\b|\bIFT\b|\bINB\b|\bINFT\b|\bMB\b|\bBIL\b|BILLPAY|\bTPT\b|\bSWEEP\b|\bOWN A\/C\b|\bMOBFT\b|\bMBK\b|\bMBANK\b/
 
 const VPA = /[A-Z0-9][A-Z0-9._-]{1,63}@[A-Z][A-Z0-9.]{1,40}/i
@@ -123,7 +123,7 @@ const PREFIX = /^(?:BY|TO)\s+(?:TRANSFER|TRF|CLG|CLEARING)\s*[-:]?\s*/
 const segmentsOf = (u: string) => u.replace(PREFIX, '').split(/[\/*|:#]|\s+-\s+|-/).map(s => s.replace(/\s+/g, ' ').trim())
 
 // Rail words never belong to a name, wherever they sit; other keywords only pad its ends.
-const RAIL_WORDS = new Set(['UPI', 'NEFT', 'IMPS', 'RTGS', 'NACH', 'ECS', 'P2A', 'P2M', 'P2P', 'P2V', 'MMT', 'UPIAR', 'UPIAB', 'IMPSAB', 'IMPSAR'])
+const RAIL_WORDS = new Set(['UPI', 'NEFT', 'NFT', 'IMPS', 'RTGS', 'NACH', 'ECS', 'P2A', 'P2M', 'P2P', 'P2V', 'MMT', 'UPIAR', 'UPIAB', 'IMPSAB', 'IMPSAR'])
 // Whole notes a payer app writes in place of a remark.
 const FILLER = /^(?:PAYMENT FROM PH(?:ONE ?(?:PE)?)?|SENT USING .*|PAID VIA .*|PAY(?:MENT)? TO .*|COLLECT REQUEST.*|NO REMARKS?|UPI (?:PAYMENT|TRANSFER|INTENT)|MOBILE TRANSFER)$/
 

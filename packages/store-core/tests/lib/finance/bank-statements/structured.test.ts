@@ -56,6 +56,14 @@ describe('MT940', () => {
     expect(s.lines[1]).toMatchObject({ channel: 'neft', utr: 'HDFCN52024040212345678', counterpartyBrand: 'razorpay' })
   })
 
+  it('reads the first account of a file that holds two', async () => {
+    const other = MT940.replace(/50100012345678/g, '50100087654321').replace('STMT0001', 'STMT0002')
+    const s = await parsed('stmt.sta', `${MT940}\n${other}`)
+    expect(s).toMatchObject({ accountNumberMasked: 'XXXX5678', openingBalancePaise: 10000000, closingBalancePaise: 20845678 })
+    expect(s.lines).toHaveLength(2)
+    expect(s.warnings).toEqual([expect.stringContaining('2 accounts')])
+  })
+
   it('says so when a statement has no entries', async () => {
     const r = await failed('stmt.sta', ':20:STMT0001\n:25:HDFC0001234/50100012345678\n:28C:1/1\n:60F:C240331INR100000,00\n:62F:C240331INR100000,00\n')
     expect(r.error).toBe('no_transactions')
@@ -88,6 +96,11 @@ describe('OFX', () => {
     expect(s).toMatchObject({ bankCode: 'yes', accountNumberMasked: 'XXXX7890' })
     expect(money(s)).toEqual([['2024-04-05', 0, 150000, null]])
     expect(s.lines[0]).toMatchObject({ channel: 'imps', counterpartyBrand: 'delhivery' })
+  })
+
+  it('reads grouped amounts and a decimal comma', async () => {
+    const s = await parsed('stmt.ofx', OFX_SGML.replace('<TRNAMT>2500.00', '<TRNAMT>1,50,000.00').replace('<TRNAMT>-300.00', '<TRNAMT>-300,50'))
+    expect(money(s)).toEqual([['2024-04-02', 0, 15000000, null], ['2024-04-03', 30050, 0, null]])
   })
 
   it('says so when the transaction list is empty', async () => {

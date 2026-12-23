@@ -210,6 +210,29 @@ describe('bank exports', () => {
     expect(s.lines[1].reference).toBe('123456')
   })
 
+  it('reads an Indian Bank DEPOSIT(S) header and stops at the Available Balance line', async () => {
+    const s = await parsed('statement.csv', csv([
+      ['Account Number', '1234567890'], ['Branch IFSC', 'IDIB0001234'],
+      ['TRANSACTION DATE', 'PARTICULARS', 'WITHDRAWALS', 'DEPOSIT(S)', 'BALANCE'],
+      ['02/04/2024', 'UPI/409212345678/RAVI KUMAR', '', '2,500.00', '12,500.00'],
+      ['03/04/2024', 'NEFT/SAMPLE SUPPLIER/IDIBN24094123456', '500.00', '', '12,000.00'],
+      ['Available Balance', '', '', '11,800.00', ''],
+    ]))
+    expect(s).toMatchObject({ bankCode: 'indian', format: 'indian-pdf-csv', warnings: [] })
+    expect(money(s)).toEqual([['2024-04-02', 0, 250000, 1250000], ['2024-04-03', 50000, 0, 1200000]])
+  })
+
+  it('stops at the PNB disclaimer', async () => {
+    const s = await parsed('statement.csv', csv([
+      ['Date', 'Narration', 'Debit', 'Credit', 'Balance'],
+      ['02/04/2024', 'BY CASH', '', '100.00', '1,100.00'],
+      ['Unless constituent notifies the bank immediately of any discrepancy found by him in this statement'],
+      ['', 'SAMPLE NOTICE', '', '50.00', ''],
+    ]))
+    expect(money(s)).toEqual([['2024-04-02', 0, 10000, 110000]])
+    expect(s.warnings).toEqual([])
+  })
+
   it('takes the cheque number from a Canara "Chq:" line', async () => {
     const s = await parsed('canara.csv', csv([
       ['IFSC Code : CNRB0001234'], ['Date', 'Particulars', 'Deposits', 'Withdrawals', 'Balance'],
