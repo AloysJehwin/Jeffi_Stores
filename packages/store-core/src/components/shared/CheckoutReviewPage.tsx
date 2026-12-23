@@ -22,6 +22,7 @@ import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummar
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { manualChoice, manualMethodIdOf } from '@/lib/payments/manual-methods/catalog'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { couponLookup, urlCoupon, urlCouponCode, withCoupon } from '@/components/visitor/coupons/terms'
 import { CheckoutReviewSkeleton } from '@/components/visitor/skeletons/commerce'
@@ -50,6 +51,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const isCodSiteEnabled = useStoreConfig().flags.codEnabled
   const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
   const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
+  const isManualSiteEnabled = !!useStoreConfig().flags.manualPaymentsEnabled
+  const storeManualMethods = useStoreConfig().manualMethods
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const channels = useMessagingChannels()
@@ -658,12 +661,17 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   // hits the no-payment state. Consumer storefront has no manual option.
   const manualAvailable = isBusiness && !hasDigital
   const bankAvailable = isBankSiteEnabled && !hasDigital
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled
+  // PayPal, Wise… (Site Controls → Payments): paid outside the store, so not for digital lines either.
+  const manualMethods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
+  const manualKey = manualMethods.map(m => m.id).join(',')
+  const chosenManualId = manualMethodIdOf(paymentMethod)
+  const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled && manualMethods.length === 0
   const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi'
 
   // Reset payment method if the selected option becomes unavailable; UPI is the default while untouched.
   useEffect(() => {
-    const offline = codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : manualAvailable ? 'manual' : null
+    const offline = codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : manualAvailable ? 'manual' : manualMethods[0] ? manualChoice(manualMethods[0].id) : null
     const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : offline
     if (paymentMethod === 'upi' && !upiEnabled) {
       setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
@@ -675,11 +683,13 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       setPaymentMethod(fallback ?? 'bank_transfer')
     } else if (paymentMethod === 'manual' && !manualAvailable) {
       setPaymentMethod(fallback ?? 'manual')
+    } else if (chosenManualId && !chosenManual) {
+      setPaymentMethod(fallback ?? paymentMethod)
     } else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) {
       setPaymentMethod('upi')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled])
+  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled, manualKey])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -933,7 +943,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       (paymentMethod === 'razorpay' && !isRazorpayEnabled) ||
       (paymentMethod === 'cod' && !codAvailable) ||
       (paymentMethod === 'bank_transfer' && !bankAvailable) ||
-      (paymentMethod === 'manual' && !manualAvailable)
+      (paymentMethod === 'manual' && !manualAvailable) ||
+      (chosenManualId != null && !chosenManual)
     ) {
       showToast(t('noPaymentMethod'), 'warning')
       return
@@ -1007,7 +1018,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           phone: selectedAddress.phone,
         },
         notes,
-        paymentMethod,
+        paymentMethod: chosenManual ? 'manual_method' : paymentMethod,
+        manualMethodId: chosenManual?.id ?? null,
         couponId: appliedCoupon?.couponId || null,
         discountAmount: (appliedCoupon?.discountAmount || 0) + businessDiscountAmount,
         shippingAmount: deliveryCharge ?? 0,
@@ -1047,6 +1059,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
       if (!isBuyNow) clearCart()
       if (paymentMethod === 'bank_transfer') router.push(isBusiness ? bp(`/business/pay/bank/${data.order.id}`) : localize(`/pay/bank/${data.order.id}`))
+      else if (chosenManual) router.push(isBusiness ? bp(`/business/pay/manual/${data.order.id}`) : localize(`/pay/manual/${data.order.id}`))
       else router.push(localize(`${ordersPath}/${data.order.id}`))
     } catch (err: any) {
       setSubmitError(err.message)
@@ -1827,6 +1840,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   bankTransfer={bankAvailable}
                   cod={codAvailable}
                   manual={manualAvailable}
+                  manualMethods={manualMethods}
                   value={paymentMethod}
                   onChange={v => {
                     payTouched.current = true
@@ -1890,6 +1904,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       !serviceable ||
                       (paymentMethod === 'cod' && !codAvailable) ||
                       (paymentMethod === 'bank_transfer' && !bankAvailable) ||
+                      (chosenManualId != null && !chosenManual) ||
                       (paymentMethod === 'upi' && !upiEnabled) ||
                       (shippingCharge === null && !shippingError) ||
                       isSubmitting ||

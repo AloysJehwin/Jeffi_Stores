@@ -1,15 +1,18 @@
 'use client'
 
 import { useId, type ReactNode } from 'react'
-import { Banknote, CreditCard, Landmark, PhoneCall } from 'lucide-react'
+import { Banknote, CreditCard, Landmark, PhoneCall, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
+import { manualChoice, type ManualChoice, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { ManualMethodDetails } from './ManualPayClient'
 
 // Payment picker shared by checkout, pay-now, wallet top-ups and subscriptions: a "UPI" section and an
 // "Other payment methods" section (Razorpay's cards / net banking / wallets / EMI, plus bank transfer, COD and
 // the B2B manual option when the host has them). Radio semantics; the host keeps its own pay button.
 
-export type PaymentChoice = 'upi' | 'razorpay' | 'bank_transfer' | 'cod' | 'manual'
+/** 'manual' is the B2B contact-for-payment option; `method:<id>` one of the store's manual methods (PayPal, Wise…). */
+export type PaymentChoice = 'upi' | 'razorpay' | 'bank_transfer' | 'cod' | 'manual' | ManualChoice
 
 export interface PaymentRow {
   title?: string
@@ -29,6 +32,8 @@ export interface PaymentSectionsProps {
   bankTransfer?: boolean | PaymentRow
   cod?: boolean | PaymentRow
   manual?: boolean | PaymentRow
+  /** The store's manual methods; the chosen one shows its payee details. */
+  manualMethods?: PublicManualMethod[]
   value: PaymentChoice | null
   onChange: (v: PaymentChoice) => void
   /** Tighter rows for sidebars and banners. */
@@ -59,7 +64,7 @@ function rowOf(v: boolean | PaymentRow | undefined): PaymentRow | null {
   return v === true ? {} : v
 }
 
-export default function PaymentSections({ amountInr, upi, razorpay, bankTransfer, cod, manual, value, onChange, compact, name, mode = 'oneoff', hideUpi }: PaymentSectionsProps) {
+export default function PaymentSections({ amountInr, upi, razorpay, bankTransfer, cod, manual, manualMethods, value, onChange, compact, name, mode = 'oneoff', hideUpi }: PaymentSectionsProps) {
   const t = useTranslations('checkout')
   const autoName = useId()
   const group = name ?? `pay-${autoName}`
@@ -86,6 +91,14 @@ export default function PaymentSections({ amountInr, upi, razorpay, bankTransfer
       title: bankRow.title ?? t('pay.bankTransfer'),
       description: bankRow.description ?? t('pay.bankTransferHint'),
       icon: <Landmark className="h-6 w-6 shrink-0 text-foreground-muted" aria-hidden />,
+    })
+  for (const m of manualMethods ?? [])
+    others.push({
+      key: manualChoice(m.id),
+      row: { note: <ManualMethodDetails method={m} /> },
+      title: m.name,
+      description: t('manualPay.rowHint'),
+      icon: <Wallet className="h-6 w-6 shrink-0 text-foreground-muted" aria-hidden />,
     })
   if (codRow)
     others.push({

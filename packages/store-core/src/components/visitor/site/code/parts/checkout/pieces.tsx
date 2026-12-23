@@ -349,7 +349,7 @@ export function OrderNotes({ c }: P) {
 
 /** The payment choices (UPI, Razorpay, COD as the store and the order allow) and why none may be possible. */
 export function PaymentMethod({ c }: P) {
-  const { finalTotal, upiEnabled, isRazorpayEnabled, codAvailable, bankAvailable, paymentMethod, choosePayment, noPaymentMethod, serviceable } = c
+  const { finalTotal, upiEnabled, isRazorpayEnabled, codAvailable, bankAvailable, manualMethods, paymentMethod, choosePayment, noPaymentMethod, serviceable } = c
   const t = useTranslations('checkout')
   return (
     <>
@@ -361,6 +361,7 @@ export function PaymentMethod({ c }: P) {
           razorpay={isRazorpayEnabled}
           bankTransfer={bankAvailable}
           cod={codAvailable}
+          manualMethods={manualMethods}
           value={paymentMethod}
           onChange={choosePayment}
         />

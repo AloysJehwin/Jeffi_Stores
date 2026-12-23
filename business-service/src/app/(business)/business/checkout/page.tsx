@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { manualMethodIdOf } from '@/lib/payments/manual-methods/catalog'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import Link from 'next/link'
 import { useEffect, useState, useRef, Suspense, type ReactNode } from 'react'
@@ -87,6 +88,8 @@ function CheckoutPage() {
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
   const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
+  const isManualSiteEnabled = !!useStoreConfig().flags.manualPaymentsEnabled
+  const storeManualMethods = useStoreConfig().manualMethods
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -402,7 +405,11 @@ function CheckoutPage() {
     : cartItems.length > 0 && cartItems.every((i: any) => isDigitalLine(i))
 
   const bankAvailable = isBankSiteEnabled && !hasDigital
-  const offlinePay = paymentMethod === 'manual' || paymentMethod === 'bank_transfer'
+  // PayPal, Wise… (Site Controls → Payments); paid outside the store, so not for digital lines.
+  const manualMethods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
+  const chosenManualId = manualMethodIdOf(paymentMethod)
+  const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
+  const offlinePay = paymentMethod === 'manual' || paymentMethod === 'bank_transfer' || chosenManualId != null
 
   useEffect(() => {
     const online = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : null
@@ -410,9 +417,10 @@ function CheckoutPage() {
     else if (!isRazorpayEnabled && paymentMethod === 'razorpay') setPaymentMethod(online ?? 'manual')
     else if (hasDigital && online && offlinePay) setPaymentMethod(online)
     else if (paymentMethod === 'bank_transfer' && !bankAvailable) setPaymentMethod(online ?? 'manual')
+    else if (chosenManualId && !chosenManual) setPaymentMethod(online ?? 'manual')
     // UPI is the default; adopt it when the flag arrives after first render, unless the buyer already chose.
     else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) setPaymentMethod('upi')
-  }, [isRazorpayEnabled, paymentMethod, hasDigital, upiEnabled, bankAvailable])
+  }, [isRazorpayEnabled, paymentMethod, hasDigital, upiEnabled, bankAvailable, chosenManualId, chosenManual])
 
   useEffect(() => {
     if (upi.error && !upi.manual) {
@@ -791,7 +799,8 @@ function CheckoutPage() {
           phone: address.phone,
         },
         notes,
-        paymentMethod,
+        paymentMethod: chosenManual ? 'manual_method' : paymentMethod,
+        manualMethodId: chosenManual?.id ?? null,
         couponId: couponId || null,
         discountAmount: discountAmount || 0,
         shippingAmount: shippingCharge ?? 0,
@@ -830,7 +839,15 @@ function CheckoutPage() {
       }
 
       if (!isBuyNow) clearCart()
-      router.push(bp(paymentMethod === 'bank_transfer' ? `/business/pay/bank/${data.order.id}` : `/business/account/orders/${data.order.id}`))
+      router.push(
+        bp(
+          paymentMethod === 'bank_transfer'
+            ? `/business/pay/bank/${data.order.id}`
+            : chosenManual
+              ? `/business/pay/manual/${data.order.id}`
+              : `/business/account/orders/${data.order.id}`
+        )
+      )
     } catch (err: any) {
       setError(err.message)
       setIsSubmitting(false)
@@ -885,6 +902,7 @@ function CheckoutPage() {
     !serviceable ||
     (offlinePay && hasDigital) ||
     (paymentMethod === 'bank_transfer' && !bankAvailable) ||
+    (chosenManualId != null && !chosenManual) ||
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded))
   const totalText = `₹${finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -1240,6 +1258,7 @@ function CheckoutPage() {
                       razorpay={isRazorpayEnabled}
                       bankTransfer={bankAvailable}
                       manual={hasDigital ? false : { title: t('payment.manualTitle'), description: t('payment.manualDescription') }}
+                      manualMethods={manualMethods}
                       value={paymentMethod}
                       onChange={v => {
                         payTouched.current = true
