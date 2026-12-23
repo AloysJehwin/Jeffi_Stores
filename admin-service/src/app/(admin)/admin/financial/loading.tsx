@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl'
 import { LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
 import { OverviewTabSkeleton } from './_components/FinanceSkeletons'
 
-const TABS = ['overview', 'receivables', 'payables', 'transactions', 'pl', 'cashflow', 'codRemittance', 'marketplaces', 'disputes', 'messaging', 'aiCosts']
+const TABS = ['overview', 'receivables', 'payables', 'transactions', 'bank', 'pl', 'cashflow', 'codRemittance', 'marketplaces', 'disputes', 'messaging', 'aiCosts']
 
 export default function Loading() {
   const t = useTranslations('admin.commerce')

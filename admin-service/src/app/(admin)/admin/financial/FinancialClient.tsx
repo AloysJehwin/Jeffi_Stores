@@ -10,6 +10,7 @@ import { OverviewTab } from './_components/OverviewTab'
 import { ReceivablesTab } from './_components/ReceivablesTab'
 import { PayablesTab } from './_components/PayablesTab'
 import { TransactionsTab } from './_components/TransactionsTab'
+import { BankTab } from './_components/BankTab'
 import { PLTab } from './_components/PLTab'
 import { CashflowTab } from './_components/CashflowTab'
 import { CodRemittanceTab } from './_components/CodRemittanceTab'
@@ -25,6 +26,7 @@ const TABS: { key: Tab; labelKey: string }[] = [
   { key: 'receivables', labelKey: 'receivables' },
   { key: 'payables', labelKey: 'payables' },
   { key: 'transactions', labelKey: 'transactions' },
+  { key: 'bank', labelKey: 'bank' },
   { key: 'pl', labelKey: 'pl' },
   { key: 'cashflow', labelKey: 'cashflow' },
   { key: 'cod_remittance', labelKey: 'codRemittance' },
@@ -45,6 +47,7 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
     'receivables',
     'payables',
     'transactions',
+    'bank',
     'pl',
     'cashflow',
     'cod_remittance',
@@ -108,6 +111,7 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
         {tab === 'receivables' && <ReceivablesTab />}
         {tab === 'payables' && <PayablesTab initialData={allData.payables ?? null} />}
         {tab === 'transactions' && <TransactionsTab />}
+        {tab === 'bank' && <BankTab />}
         {tab === 'pl' && <PLTab />}
         {tab === 'cashflow' && <CashflowTab initialData={allData.cashflow ?? null} />}
         {tab === 'cod_remittance' && <CodRemittanceTab />}

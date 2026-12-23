@@ -9,6 +9,7 @@ export type Tab =
   | 'receivables'
   | 'payables'
   | 'transactions'
+  | 'bank'
   | 'pl'
   | 'cashflow'
   | 'cod_remittance'

@@ -10,6 +10,7 @@ vi.mock('@admin/app/(admin)/admin/financial/_components/OverviewTab', () => stub
 vi.mock('@admin/app/(admin)/admin/financial/_components/ReceivablesTab', () => stub('ReceivablesTab'))
 vi.mock('@admin/app/(admin)/admin/financial/_components/PayablesTab', () => stub('PayablesTab'))
 vi.mock('@admin/app/(admin)/admin/financial/_components/TransactionsTab', () => stub('TransactionsTab'))
+vi.mock('@admin/app/(admin)/admin/financial/_components/BankTab', () => stub('BankTab'))
 vi.mock('@admin/app/(admin)/admin/financial/_components/PLTab', () => stub('PLTab'))
 vi.mock('@admin/app/(admin)/admin/financial/_components/CashflowTab', () => stub('CashflowTab'))
 vi.mock('@admin/app/(admin)/admin/financial/_components/CodRemittanceTab', () => stub('CodRemittanceTab'))
@@ -75,6 +76,14 @@ describe('FinancialClient', () => {
     sp = new URLSearchParams('tab=payables')
     render(<FinancialClient razorpayTab={null} />)
     await waitFor(() => expect(screen.getByText('PayablesTab:{"rows":[1]}')).toBeInTheDocument())
+  })
+
+  it('opens the Bank tab from ?tab=bank', async () => {
+    sp = new URLSearchParams('tab=bank')
+    render(<FinancialClient razorpayTab={null} />)
+    expect(screen.getByRole('tab', { name: 'Bank' })).toBeInTheDocument()
+    expect(screen.getByText('BankTab')).toBeInTheDocument()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
   })
 
   it('ignores an unknown ?tab and falls back to Overview', async () => {
