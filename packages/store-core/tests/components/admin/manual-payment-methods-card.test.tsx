@@ -30,9 +30,10 @@ const saved: ManualMethod = {
 const fetchMock = vi.fn()
 const owner = ['settings:write', 'credentials:write']
 
-function renderCard(scopes: string[], initial: ManualMethod[] = []) {
+// Store roles: super_admin is the owner, admin a manager (credentials:write is owner-only, settings:write manager and up).
+function renderCard(scopes: string[], initial: ManualMethod[] = [], role = 'super_admin') {
   return render(
-    <AdminScopesProvider role="staff" scopes={scopes}>
+    <AdminScopesProvider role={role} scopes={scopes}>
       <ManualPaymentMethodsCard initial={initial} switchOn />
     </AdminScopesProvider>
   )
@@ -74,8 +75,8 @@ describe('ManualPaymentMethodsCard', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('keeps where the money goes locked for staff', () => {
-    renderCard(['settings:write'], [saved])
+  it('keeps where the money goes locked for a manager', () => {
+    renderCard(['settings:write'], [saved], 'admin')
     expect(screen.getByText('Only the store owner can add a method or change where the money goes.')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Add method' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: /^PayPal \(USD\)/ }))
