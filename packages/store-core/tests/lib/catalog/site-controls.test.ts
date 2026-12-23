@@ -45,6 +45,7 @@ import { controlPlanePool, lookupTenantContextBySlug } from '@/lib/tenant-regist
 import { getTenantPlan } from '@/lib/auth/plan-gate'
 import { messagingEntitlement } from '@/lib/billing/messaging-addon'
 import { headers } from 'next/headers'
+import { INDIA_ONLY_FLAGS } from '@/lib/region/country-policy'
 
 function rows(obj: Record<string, string>) {
   return Object.entries(obj).map(([key, value]) => ({ key, value }))
@@ -258,5 +259,45 @@ describe('focused getters', () => {
     expect((await getFeatureFlags()).codEnabled).toBe(true)
     expect(typeof (await getBusinessValues()).codSurchargeFlat).toBe('number')
     expect(typeof (await getStorefrontContent()).featuredLimit).toBe('number')
+  })
+})
+
+describe('outside India', () => {
+  const allOn = {
+    feature_razorpay_enabled: 'true', feature_upi_enabled: 'true', feature_cod_enabled: 'true', feature_gst_enabled: 'true',
+    feature_sms_enabled: 'true', feature_whatsapp_enabled: 'true', feature_agent_whatsapp_enabled: 'true',
+  }
+
+  it('reads every India-only switch off, whatever is saved', async () => {
+    vi.mocked(queryMany).mockResolvedValue(rows({ ...allOn, store_country: 'DE' }) as any)
+    const f = await getFeatureFlags()
+    for (const k of INDIA_ONLY_FLAGS) expect(f[k as keyof typeof f], k).toBe(false)
+  })
+
+  it('leaves an Indian store, or one with no country, as saved', async () => {
+    for (const country of ['IN', '']) {
+      invalidateSiteControlsCache()
+      vi.mocked(queryMany).mockResolvedValue(rows({ ...allOn, store_country: country }) as any)
+      const f = await getFeatureFlags()
+      expect([f.razorpayEnabled, f.codEnabled, f.smsEnabled, f.agentWhatsappEnabled], country).toEqual([true, true, true, true])
+    }
+  })
+
+  it('starts the rupee amounts and Delhivery seller details at zero or empty, keeping what the store set', async () => {
+    vi.mocked(queryMany).mockResolvedValue(rows({ store_country: 'DE', return_standard_charge: '15' }) as any)
+    const v = await getBusinessValues()
+    expect(v).toMatchObject({
+      codSurchargeFlat: 0, codSurchargePct: 0, shippingMaxCharge: 0, returnStandardCharge: 15,
+      delhiveryOriginPincode: '', businessStateCode: '', sellerAddress: '', sellerPhone: '',
+    })
+    expect(v.orderAutoCancelMinutes).toBe(SITE_CONTROLS_DEFAULTS.values.orderAutoCancelMinutes)
+  })
+
+  it('masks on the failure path too, from the tenant row', async () => {
+    vi.mocked(getCurrentTenant).mockReturnValue({ tenantId: 't1', slug: 'acme', displayName: 'Acme', country: 'DE' } as any)
+    vi.mocked(queryMany).mockRejectedValue(new Error('db down'))
+    const c = await getSiteControls()
+    expect(c.flags.razorpayEnabled).toBe(false)
+    expect(c.values.codSurchargeFlat).toBe(0)
   })
 })

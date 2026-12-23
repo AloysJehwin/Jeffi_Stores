@@ -5,6 +5,8 @@ import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from './product-media-shared'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits, type StoreSocials } from './store-socials'
 import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
 import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods, type ManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { INDIA_REGION, REGION_KEYS, parseStoreRegion, type StoreRegion } from '@/lib/region/store-region'
+import { isIndiaStore, maskIndiaOnlyFlags } from '@/lib/region/country-policy'
 
 // Centralized reader for all admin-controlled store settings, backed by the
 // site_settings key/value table. Mirrors the cache pattern in delivery-settings.ts:
@@ -325,6 +327,24 @@ const DEFAULTS: SiteControls = {
   media: DEFAULT_MEDIA_LIMITS,
 }
 
+// Outside India the rupee-sized amounts and Delhivery's Raipur seller details start at zero or empty; the store sets its own.
+const FOREIGN_VALUE_DEFAULTS: BusinessValues = {
+  ...DEFAULTS.values,
+  codSurchargeFlat: 0,
+  codSurchargePct: 0,
+  shippingMinCharge: 0,
+  shippingMaxCharge: 0,
+  returnStandardCharge: 0,
+  delhiveryOriginPincode: '',
+  businessStateCode: '',
+  pickupLocation: '',
+  sellerName: '',
+  sellerAddress: '',
+  sellerPhone: '',
+}
+const valueDefaults = (region: Pick<StoreRegion, 'country'>): BusinessValues =>
+  isIndiaStore(region) ? DEFAULTS.values : FOREIGN_VALUE_DEFAULTS
+
 export const MEDIA_LIMIT_KEYS: Record<keyof MediaLimits, string> = {
   maxPerScope: 'media_max_per_scope',
   imageMb: 'media_image_mb',
@@ -431,6 +451,7 @@ const KEYS = [
   'google_tag_manager_id',
   'mobile_app_build_id',
   'max_cart_products',
+  ...Object.values(REGION_KEYS),
 ]
 
 /**
@@ -536,6 +557,8 @@ export async function getSiteControls(): Promise<SiteControls> {
       [KEYS]
     )
     const m = new Map(rows.map(r => [r.key, r.value]))
+    const region = parseStoreRegion(Object.fromEntries(m))
+    const dv = valueDefaults(region)
 
     const str = (k: string, def: string) => {
       const v = m.get(k)
@@ -625,22 +648,22 @@ export async function getSiteControls(): Promise<SiteControls> {
         ),
       },
       values: {
-        codSurchargeFlat: Math.max(0, num('cod_surcharge_flat', d.values.codSurchargeFlat)),
-        codSurchargePct: Math.max(0, num('cod_surcharge_pct', d.values.codSurchargePct)),
-        shippingMinCharge: Math.max(0, num('shipping_min_charge', d.values.shippingMinCharge)),
-        shippingMaxCharge: Math.max(0, num('shipping_max_charge', d.values.shippingMaxCharge)),
+        codSurchargeFlat: Math.max(0, num('cod_surcharge_flat', dv.codSurchargeFlat)),
+        codSurchargePct: Math.max(0, num('cod_surcharge_pct', dv.codSurchargePct)),
+        shippingMinCharge: Math.max(0, num('shipping_min_charge', dv.shippingMinCharge)),
+        shippingMaxCharge: Math.max(0, num('shipping_max_charge', dv.shippingMaxCharge)),
         orderAutoCancelMinutes: Math.max(1, num('order_auto_cancel_minutes', d.values.orderAutoCancelMinutes)),
         maxCartProducts: Math.max(0, Math.floor(num('max_cart_products', 0))) || null,
         defaultOrderStatus: (DEFAULT_ORDER_STATUSES as string[]).includes(str('order_default_status', '')) ? (str('order_default_status', '') as DefaultOrderStatus) : d.values.defaultOrderStatus,
-        returnStandardCharge: Math.max(0, num('return_standard_charge', d.values.returnStandardCharge)),
-        delhiveryOriginPincode: str('delhivery_origin_pincode', d.values.delhiveryOriginPincode),
-        businessStateCode: str('business_state_code', d.values.businessStateCode),
+        returnStandardCharge: Math.max(0, num('return_standard_charge', dv.returnStandardCharge)),
+        delhiveryOriginPincode: str('delhivery_origin_pincode', dv.delhiveryOriginPincode),
+        businessStateCode: str('business_state_code', dv.businessStateCode),
         defaultProductWeightG: Math.max(1, num('default_product_weight_g', d.values.defaultProductWeightG)),
         defaultWeightG: Math.max(1, num('default_weight_g', d.values.defaultWeightG)),
-        pickupLocation: str('delhivery_pickup_location', d.values.pickupLocation),
-        sellerName: str('delhivery_seller_name', d.values.sellerName),
-        sellerAddress: str('delhivery_seller_address', d.values.sellerAddress),
-        sellerPhone: str('delhivery_seller_phone', d.values.sellerPhone),
+        pickupLocation: str('delhivery_pickup_location', dv.pickupLocation),
+        sellerName: str('delhivery_seller_name', dv.sellerName),
+        sellerAddress: str('delhivery_seller_address', dv.sellerAddress),
+        sellerPhone: str('delhivery_seller_phone', dv.sellerPhone),
         eddSettingsJson: str('edd_settings', d.values.eddSettingsJson),
       },
       storefront: {
@@ -769,6 +792,9 @@ export async function getSiteControls(): Promise<SiteControls> {
       result.flags.marketingPushEnabled = false
     }
 
+    // Last, so nothing above can turn an India-only switch back on.
+    result.flags = maskIndiaOnlyFlags(result.flags, region)
+
     cache.set(key, { value: result, expiresAt: Date.now() + TTL_MS })
     return result
   } catch {
@@ -776,11 +802,13 @@ export async function getSiteControls(): Promise<SiteControls> {
     const identity = await identityDefaults()
     const tenant = getCurrentTenant() != null || (await tenantSlugFromHeaders()) != null
     if (!tenant) return { ...DEFAULTS, identity, locks: {} }
-    // A tenant has no app unless its own settings say so, and those could not be read.
+    // A tenant has no app unless its own settings say so, and those could not be read. Its tenants row still gives its country.
+    const region = { country: getCurrentTenant()?.country ?? INDIA_REGION.country }
     return {
       ...DEFAULTS,
       identity,
-      flags: { ...DEFAULTS.flags, pushEnabled: false, marketingPushEnabled: false },
+      flags: maskIndiaOnlyFlags({ ...DEFAULTS.flags, pushEnabled: false, marketingPushEnabled: false }, region),
+      values: valueDefaults(region),
       mobileApp: { buildId: null },
       locks: { push: 'app' },
     }

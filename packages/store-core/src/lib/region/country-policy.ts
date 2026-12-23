@@ -1,11 +1,14 @@
-// What only an Indian store gets, for now. Lists only: site controls, plan scopes and carriers apply them.
+// What only an Indian store gets, for now: the lists, and the masks site controls, plan scopes, carriers, the setup
+// guide and the admin nav apply them with. Client-safe.
 import { countryInfo } from '@jeffi/i18n'
 import type { FeatureFlags } from '@/lib/catalog/site-controls'
 import { INDIA_REGION, type StoreRegion } from './store-region'
 
+type BooleanFlag = { [K in keyof FeatureFlags]: FeatureFlags[K] extends boolean ? K : never }[keyof FeatureFlags]
+
 // GST filings, Delhivery, the Indian marketplaces and their ads, and Razorpay subscriptions. delhivery:read stays out: it
-// also opens the store's platform wallet (/admin/wallet, /admin/pay). E-invoice, e-way bill, Razorpay settlements and
-// Shiprocket have no scope of their own.
+// also opens the store's platform wallet (/admin/wallet, /admin/pay). E-invoice and e-way bill sit under gst:*;
+// Razorpay settlements and Shiprocket have no scope of their own.
 export const INDIA_ONLY_SCOPES: readonly string[] = Object.freeze([
   'gst:read', 'gst:write',
   'delhivery:write',
@@ -26,16 +29,35 @@ export const NOT_YET_INTL_SCOPES: readonly string[] = Object.freeze([
 ])
 
 // Site Controls switches that read false outside India: Indian payment rails, GST, Delhivery AWBs, Razorpay
-// subscriptions, and platform SMS and WhatsApp, which reach Indian numbers only.
+// subscriptions, and platform SMS and WhatsApp (the admin assistant's included), which reach Indian numbers only.
 export const INDIA_ONLY_FLAGS: readonly string[] = Object.freeze([
   'razorpayEnabled', 'upiEnabled', 'codEnabled', 'bankTransferEnabled', 'razorpayBankTransferEnabled',
-  'gstEnabled', 'autoAwbEnabled', 'subscriptionsEnabled', 'smsEnabled', 'whatsappEnabled',
-] satisfies (keyof FeatureFlags)[])
+  'gstEnabled', 'autoAwbEnabled', 'subscriptionsEnabled', 'smsEnabled', 'whatsappEnabled', 'agentWhatsappEnabled',
+] satisfies BooleanFlag[])
 
 export const INDIA_ONLY_CARRIERS: readonly string[] = Object.freeze(['delhivery', 'shiprocket'])
+
+// Setup guide steps for those switches, and the GSTIN. A step behind a masked scope drops with the scope.
+export const INDIA_ONLY_SETUP_STEPS: readonly string[] = Object.freeze(['gstin', 'razorpay', 'delhivery', 'cod', 'sms', 'whatsapp'])
 
 /** Read as parseStoreRegion reads a country: none, or one it doesn't know, is India. */
 export function isIndiaStore(region: Pick<StoreRegion, 'country'>): boolean {
   const code = typeof region?.country === 'string' ? region.country.trim().toUpperCase() : ''
   return code === INDIA_REGION.country || !countryInfo(code)
+}
+
+const MASKED_SCOPES: ReadonlySet<string> = new Set([...INDIA_ONLY_SCOPES, ...NOT_YET_INTL_SCOPES])
+const NO_SCOPES: ReadonlySet<string> = new Set()
+
+/** The scopes a store in this country can't hold, whatever its plan sells: none in India. */
+export function regionMaskedScopes(region: Pick<StoreRegion, 'country'>): ReadonlySet<string> {
+  return isIndiaStore(region) ? NO_SCOPES : MASKED_SCOPES
+}
+
+/** Outside India the India-only switches read false, whatever site_settings says. India gets its flags back untouched. */
+export function maskIndiaOnlyFlags(flags: FeatureFlags, region: Pick<StoreRegion, 'country'>): FeatureFlags {
+  if (isIndiaStore(region)) return flags
+  const masked = { ...flags }
+  for (const key of INDIA_ONLY_FLAGS as readonly BooleanFlag[]) masked[key] = false
+  return masked
 }

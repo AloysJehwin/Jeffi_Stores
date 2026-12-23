@@ -520,6 +520,25 @@ const HANDLERS: Record<Step, Handler> = {
           // (never the control plane's); without a reachable one the store's admin backfills the pickup on read.
           const { tenantAdminPool } = await import('./tenant-admin-pool')
           db = res.endpoint ? await tenantAdminPool(jobDbTarget(slug, res)).catch(() => null) : null
+          // Delhivery ships within India only: a store elsewhere gets its default warehouse and no pickup.
+          const region = await import('@controller/lib/region/tenant-region')
+            .then(m => m.readTenantRegion(job.tenant_id))
+            .catch(() => null)
+          if (region && !region.isIndia) {
+            res.delhiveryPickup = 'skipped (outside India)'
+            if (db) {
+              const [{ seedDefaultWarehouse }, { countryInfo }] = await Promise.all([import('./seed-warehouse'), import('@jeffi/i18n')])
+              res.defaultWarehouse = await seedDefaultWarehouse(db, {
+                name,
+                pincode: wh.originPincode || null,
+                address,
+                phone,
+                contactName: wh.sellerName,
+                country: countryInfo(region.country)?.english ?? region.country,
+              }).catch((e: any) => `error: ${e?.message || 'failed'}`)
+            }
+            return skip('outside India')
+          }
           if (phone && wh.originPincode) {
             const { createDelhiveryPickupLocation } = await import('@/lib/shipping/delhivery')
             const pickup = {

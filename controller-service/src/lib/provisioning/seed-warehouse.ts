@@ -15,6 +15,8 @@ export interface DefaultWarehouse {
   contactName?: string | null
   /** The pickup name registered at Delhivery, when it was. */
   delhiveryName?: string | null
+  /** The country's English name, as warehouses.country holds it; left out, the column's default (India) stands. */
+  country?: string | null
 }
 
 export async function seedDefaultWarehouse(pool: Pool, w: DefaultWarehouse): Promise<'created' | 'exists'> {
@@ -27,11 +29,18 @@ export async function seedDefaultWarehouse(pool: Pool, w: DefaultWarehouse): Pro
       return 'exists'
     }
     const code = deriveCode(w.name)
-    const { rows } = await c.query(
-      `INSERT INTO warehouses (name, code, address, pincode, phone, contact_name, is_active, is_default)
+    const values = [w.name, code, w.address || null, w.pincode || null, w.phone || null, w.contactName || null]
+    const { rows } = w.country
+      ? await c.query(
+          `INSERT INTO warehouses (name, code, address, pincode, phone, contact_name, country, is_active, is_default)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, true, true) RETURNING id`,
+          [...values, w.country]
+        )
+      : await c.query(
+          `INSERT INTO warehouses (name, code, address, pincode, phone, contact_name, is_active, is_default)
        VALUES ($1, $2, $3, $4, $5, $6, true, true) RETURNING id`,
-      [w.name, code, w.address || null, w.pincode || null, w.phone || null, w.contactName || null]
-    )
+          values
+        )
     const id = rows[0].id as string
     await syncOpenShelf(c, { id, code, is_active: true })
     if (w.delhiveryName)

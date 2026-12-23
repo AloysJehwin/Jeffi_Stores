@@ -98,6 +98,16 @@ describe('a session carries the plan entitlement, not the raw grant', () => {
     expect(s!.lockedScopes!.every(k => TENANT_SCOPE_KEYS.includes(k))).toBe(true)
   })
 
+  it('neither grants nor locks a scope the store country rules out', async () => {
+    mockQueryOne.mockResolvedValue(row('t-1'))
+    const regionMasked = new Set(['gst:read', 'amazon:read'])
+    mockGetTenantPlan.mockResolvedValue({ plan: 'basic', scopes: new Set([...BASIC, 'gst:read']), regionMasked })
+    const s = await resolveSession(TOKEN)
+    expect(s!.scopes.sort()).toEqual(withOwner([...BASIC]))
+    expect(s!.lockedScopes).toContain('campaigns:read')
+    for (const k of regionMasked) expect(s!.lockedScopes).not.toContain(k)
+  })
+
   it('fails closed to the safe core when the control plane cannot be reached', async () => {
     mockQueryOne.mockResolvedValue(row('t-1'))
     mockGetTenantPlan.mockRejectedValue(new Error('control plane unreachable'))

@@ -17,6 +17,8 @@ import {
 import { listPlatformProgress, listStoreProgress, mergeStatus, type ManualProgress } from './progress'
 import { HOW_TO, type HowTo } from './how-to'
 import { MESSAGING_LOCK_HINT, type MessagingLocks } from '@/lib/billing/messaging-locks'
+import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
+import type { StoreRegion } from '@/lib/region/store-region'
 
 // Step status from real state. Each resolver reads the facts it needs from a memoised context, so the
 // resolvers run in parallel and share queries. Detected states are cached ~30 s per store; manual
@@ -671,10 +673,12 @@ export function countStatuses(statuses: StepStatus[]): StatusCounts {
   return c
 }
 
-/** Steps this store sees: plan sells the step's scope; tenant-only steps hidden on the flagship. */
-export function visibleSteps(tenantId: string | null, planScopes: Set<string> | null): SetupStep[] {
+/** Steps this store sees: plan sells the step's scope; tenant-only steps hidden on the flagship; India-only steps
+ *  hidden outside India (no region reads India). */
+export function visibleSteps(tenantId: string | null, planScopes: Set<string> | null, region?: Pick<StoreRegion, 'isIndia'>): SetupStep[] {
   return STEPS.filter(s => {
     if (s.tenantOnly && !tenantId) return false
+    if (region?.isIndia === false && INDIA_ONLY_SETUP_STEPS.includes(s.id)) return false
     const gate = s.planScope ?? s.scope
     return !gate || !planScopes || planScopes.has(gate)
   })
@@ -690,11 +694,14 @@ export function invalidateSetupGuideCache(tenantId?: string | null): void {
 
 export async function getSetupGuide(admin: { role: string; scopes: string[] }, tenantId: string | null): Promise<SetupGuideResult> {
   let planScopes: Set<string> | null = null
+  let region: StoreRegion | undefined
   if (tenantId) {
-    const { getTenantPlan } = await import('@/lib/auth/plan-gate')
-    planScopes = (await getTenantPlan(tenantId)).scopes
+    const [{ getTenantPlan }, { getStoreRegion }] = await Promise.all([import('@/lib/auth/plan-gate'), import('@/lib/region/store-region-server')])
+    const [plan, storeRegion] = await Promise.all([getTenantPlan(tenantId), getStoreRegion().catch(() => undefined)])
+    planScopes = plan.scopes
+    region = storeRegion
   }
-  const steps = visibleSteps(tenantId, planScopes)
+  const steps = visibleSteps(tenantId, planScopes, region)
   const key = tenantId ?? 'platform'
   let hit = cache.get(key)
   if (!hit || Date.now() - hit.at > TTL_MS) {

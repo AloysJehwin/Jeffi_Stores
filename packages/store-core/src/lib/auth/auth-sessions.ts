@@ -363,16 +363,18 @@ export async function scopeGrant(tenantId: string | null, granted: string[], rol
   const fallback = () => (owner ? TENANT_SCOPE_KEYS : granted).filter(s => SAFE_CORE_SCOPE_KEYS.includes(s) || EVERY_PLAN_SCOPE_KEYS.includes(s))
   try {
     const { getTenantPlan } = await import('@/lib/auth/plan-gate')
-    const { scopes } = await getTenantPlan(tenantId)
+    const { scopes, regionMasked } = await getTenantPlan(tenantId)
     if (scopes.size === 0) return { scopes: fallback(), locked: [] }
     // A tenant OWNER's grant is a snapshot of the plan at provisioning time. Derive it from the
     // plan live instead, so a scope added to their plan later (or a plan change) takes effect
     // without re-provisioning. Team members keep the scopes the owner explicitly assigned.
     const roleGrant = owner ? TENANT_SCOPE_KEYS : granted
-    const sold = (s: string) => scopes.has(s) || EVERY_PLAN_SCOPE_KEYS.includes(s)
+    // Ruled out by the store's country: neither granted nor shown locked, since no plan unlocks it.
+    const masked = regionMasked ?? new Set<string>()
+    const sold = (s: string) => !masked.has(s) && (scopes.has(s) || EVERY_PLAN_SCOPE_KEYS.includes(s))
     return {
       scopes: roleGrant.filter(sold),
-      locked: roleGrant.filter(s => !sold(s) && TENANT_SCOPE_KEYS.includes(s)),
+      locked: roleGrant.filter(s => !sold(s) && !masked.has(s) && TENANT_SCOPE_KEYS.includes(s)),
     }
   } catch {
     return { scopes: fallback(), locked: [] }

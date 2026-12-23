@@ -26,6 +26,22 @@ describe('navLinkLocked', () => {
   })
 })
 
+describe('India-only links', () => {
+  const pickups = link('/admin/delhivery')
+
+  it('hides Pickup requests outside India, neither shown nor locked', () => {
+    expect(pickups.indiaOnly).toBe(true)
+    expect(navLinkVisible(pickups, 'super_admin', ['delhivery:read'], { isIndia: false })).toBe(false)
+    expect(navLinkLocked(pickups, 'super_admin', [], ['delhivery:read'], { isIndia: false })).toBe(false)
+  })
+
+  it('shows it in India, or when no region is passed', () => {
+    expect(navLinkVisible(pickups, 'super_admin', ['delhivery:read'], { isIndia: true })).toBe(true)
+    expect(navLinkVisible(pickups, 'super_admin', ['delhivery:read'])).toBe(true)
+    expect(navLinkVisible(link('/admin/orders'), 'super_admin', ['orders:read'], { isIndia: false })).toBe(true)
+  })
+})
+
 describe('sidebar groups', () => {
   it('lists the groups in order, with Setup guide pinned', () => {
     const groups = [...new Set(ADMIN_NAV.map(l => l.group).filter(Boolean))]
