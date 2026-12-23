@@ -1,0 +1,43 @@
+# Store-locale allowlist, storefront (W10): files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+
+packages/store-core/src/components/chat/PayloadView.tsx money
+packages/store-core/src/components/chat/format.ts time
+packages/store-core/src/components/payments/BankTransferClient.tsx time
+packages/store-core/src/components/shared/AccountTransactions.tsx money
+packages/store-core/src/components/shared/AddonChoices.tsx money
+packages/store-core/src/components/shared/CheckoutReviewPage.tsx money
+packages/store-core/src/components/shared/DeliverySpeed.tsx time
+packages/store-core/src/components/subscriptions/SubscribeCheckout.tsx money
+packages/store-core/src/components/subscriptions/SubscribeOption.tsx money
+packages/store-core/src/components/visitor/CustomerChatModal.tsx money
+packages/store-core/src/components/visitor/FeaturedProducts.tsx money
+packages/store-core/src/components/visitor/FilterSidebar.tsx money
+packages/store-core/src/components/visitor/MobileFilterSheet.tsx money
+packages/store-core/src/components/visitor/ProductActions.tsx money time
+packages/store-core/src/components/visitor/ProductCard.tsx time
+packages/store-core/src/components/visitor/ProductGrid.tsx money
+packages/store-core/src/components/visitor/RecentlyViewed.tsx money
+packages/store-core/src/components/visitor/coupons/terms.ts money
+packages/store-core/src/components/visitor/home/CategoryShowcase.tsx money
+packages/store-core/src/components/visitor/home/SlidesSection.tsx money
+packages/store-core/src/components/visitor/home/TrustStrip.tsx money
+packages/store-core/src/components/visitor/home/business/BusinessAccount.tsx money
+packages/store-core/src/components/visitor/pdp/FrequentlyBoughtTogether.tsx money
+packages/store-core/src/components/visitor/pdp/StickyAddToCartBar.tsx money
+packages/store-core/src/components/visitor/pdp/pdp.ts money
+storefront-service/src/app/(portal)/staff/notes/_components/StaffVoiceMemo.tsx money
+storefront-service/src/app/(storefront)/account/orders/OrdersClient.tsx time
+storefront-service/src/app/(storefront)/account/orders/[id]/OrderDetailClient.tsx time
+storefront-service/src/app/(storefront)/products/[slug]/page.tsx money
+storefront-service/src/app/api/(public)/ai-recap/route.ts money
+storefront-service/src/app/api/(public)/customer-agent/chat/route.ts money
+storefront-service/src/app/api/(public)/forms/[slug]/submit/route.ts money
+storefront-service/src/app/api/(public)/orders/[id]/payment-failed/route.ts money
+storefront-service/src/app/api/(public)/orders/[id]/refund/route.ts money
+storefront-service/src/app/api/(public)/orders/[id]/return-review/route.ts money
+storefront-service/src/app/api/(public)/orders/[id]/route.ts money time
+storefront-service/src/app/api/(public)/orders/[id]/variant-change/confirm/route.ts money
+storefront-service/src/app/api/(public)/orders/create/route.ts money
+storefront-service/src/lib/payment-messages.ts money
