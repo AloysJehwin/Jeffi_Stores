@@ -6,6 +6,7 @@ import { specNeedsContact } from './node-manifest/types'
 import { parallelIssues, parallelWarnings } from './parallel'
 import { templatePaths } from './template'
 import { messageIssues, type TemplateSlots } from './message-checks'
+import { approvalWarnings, type WaApprovals } from './approval-checks'
 import { checkExpression, collectExpressions } from './expr'
 import { usesFromAI } from './expr/from-ai'
 import { TOOL_MANIFEST } from '../agent/tool-manifest'
@@ -21,6 +22,8 @@ export interface ValidateOptions {
   toolNames?: string[]
   /** The chosen templates' values (template-slots.ts): without them, unfilled ones are not flagged. */
   templates?: TemplateSlots
+  /** The numbers and where each WhatsApp template is approved (wa-approvals.ts): without them, sends are not checked. */
+  approvals?: WaApprovals
 }
 
 function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts: ValidateOptions) {
@@ -298,6 +301,7 @@ function validateItemsGraph(graph: WorkflowGraph, opts: ValidateOptions): GraphV
   const messages = messageIssues({ nodes, edges }, opts.templates)
   errors.push(...messages.errors)
   warnings.push(...messages.warnings)
+  warnings.push(...approvalWarnings({ nodes, edges }, opts.approvals))
   const seen = new Set(triggers.map(t => t.id))
   const stack = [...seen]
   while (stack.length) for (const to of out.get(stack.pop()!) ?? []) if (!seen.has(to)) (seen.add(to), stack.push(to))
@@ -372,6 +376,7 @@ export function validateGraph(graph: WorkflowGraph, opts: ValidateOptions = {}):
   const messages = messageIssues(whole, opts.templates)
   errors.push(...messages.errors)
   warnings.push(...messages.warnings)
+  warnings.push(...approvalWarnings(whole, opts.approvals))
   // $fromAI is filled only when the agent calls the node as its tool; anywhere else it gives its default.
   for (const n of nodes) if (!toolSteps.has(n.id) && usesFromAI(n.config ?? {})) warnings.push({ nodeId: n.id, message: 'Fields "defined by the model" are filled only when this node is an agent’s tool; here they use their default' })
 

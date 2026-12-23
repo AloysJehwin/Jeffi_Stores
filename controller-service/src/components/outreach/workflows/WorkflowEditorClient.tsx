@@ -222,7 +222,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   }, [])
 
   // ---- validation ----
-  const validation = useMemo(() => validateGraph(graph, optionsLoaded ? { toolNames: options.tools.map(t => t.name), templates: options.templateSlots } : undefined), [graph, options.tools, options.templateSlots, optionsLoaded])
+  const validation = useMemo(() => validateGraph(graph, optionsLoaded ? { toolNames: options.tools.map(t => t.name), templates: options.templateSlots, approvals: options.waApprovals } : undefined), [graph, options.tools, options.templateSlots, options.waApprovals, optionsLoaded])
   const invalidIds = useMemo(() => new Set(validation.errors.map(i => i.nodeId).filter((x): x is string => !!x)), [validation])
   const names = useMemo(
     () => ({
