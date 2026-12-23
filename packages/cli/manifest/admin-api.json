@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "f0a21d386fbb30b536f7507ddd7aab580368436ff14825de12316a683eb343ab",
+ "manifestHash": "7bd54a5c669010613bd804391c56d631e6470279f6daf22a82a48a38a33cc27a",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -68184,6 +68184,119 @@
    "noBody": true,
    "summary": "Platform admin: settle this tenant's captured prepaid rows whose Route transfer has already processed at Razorpay (the transfer.processed race). Reads live transfer status; idempotent.",
    "command": "platform reconcile-settlements create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/{tenantId}/region",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/{tenantId}/region",
+   "gatewayPath": "/v1/platform/ecom/{tenantId}/region",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/region/route.ts",
+   "pathParams": [
+    {
+     "name": "tenantId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "summary": "Get region",
+   "command": "platform region get"
+  },
+  {
+   "id": "platform PUT /api/admin/ecom/{tenantId}/region",
+   "host": "platform",
+   "method": "PUT",
+   "path": "/api/admin/ecom/{tenantId}/region",
+   "gatewayPath": "/v1/platform/ecom/{tenantId}/region",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/region/route.ts",
+   "pathParams": [
+    {
+     "name": "tenantId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_customers:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "resync",
+        "type": "string"
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "region": {
+        "type": "object",
+        "properties": {
+         "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2
+         },
+         "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+         },
+         "timeZone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+         },
+         "taxRegime": {
+          "type": "string",
+          "enum": [
+           "in_gst",
+           "simple",
+           "none"
+          ]
+         },
+         "fyStartMonth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "region"
+      ],
+      "additionalProperties": false
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update region",
+   "command": "platform region update"
   },
   {
    "id": "platform POST /api/admin/ecom/{tenantId}/shipments/{orderId}/correct",
