@@ -70,7 +70,6 @@ export async function pdfLines(bytes: Uint8Array, password?: string): Promise<Li
   const task = pdfjs.getDocument({
     data: new Uint8Array(bytes),
     password: password || undefined,
-    isEvalSupported: false,
     disableFontFace: true,
     useSystemFonts: false,
     verbosity: 0,

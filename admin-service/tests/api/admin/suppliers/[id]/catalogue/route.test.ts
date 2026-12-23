@@ -29,7 +29,7 @@ const row = {
 
 function fakeClient(live: unknown = null) {
   return {
-    query: vi.fn(async (sql: string) => {
+    query: vi.fn(async (sql: string, _params?: unknown[]) => {
       if (sql.includes('INSERT INTO product_suppliers')) return { rows: [{ id: 'ps-new' }] }
       if (sql.includes('SELECT id, product_id')) return { rows: live ? [live] : [] }
       return { rows: [] }

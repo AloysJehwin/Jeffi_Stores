@@ -6,7 +6,7 @@ import { DEFAULT_CURRENCY, TIME_ZONE, countryInfo, isSupportedStoreCurrency, isV
 
 export type TaxRegime = 'in_gst' | 'simple' | 'none'
 
-export const TAX_REGIMES: readonly TaxRegime[] = Object.freeze<TaxRegime>(['in_gst', 'simple', 'none'])
+export const TAX_REGIMES: readonly TaxRegime[] = Object.freeze<TaxRegime[]>(['in_gst', 'simple', 'none'])
 
 export interface StoreRegion {
   country: string
