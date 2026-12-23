@@ -7,6 +7,14 @@ import { X } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useAuth } from '@/contexts/AuthContext'
 import CustomSelect from './CustomSelect'
+import {
+  CountrySelect,
+  IntlAddressFields,
+  formCountryFields,
+  useStoreCountry,
+  type AddressFormData,
+} from '@/components/shared/AccountAddressForm'
+import { addressFormat, countryCodeFor, countryNameFor, regionFromPlace, streetLine } from '@/lib/shared/address-formats'
 
 declare global {
   interface Window {
@@ -54,6 +62,7 @@ interface Address {
   state: string
   postal_code: string
   country: string
+  country_code?: string
   phone: string
   is_default: boolean
 }
@@ -77,18 +86,21 @@ export default function AddressFormModal({
   const tCommon = useTranslations('common')
   const { showToast } = useToast()
   const { user } = useAuth()
+  const storeCountry = useStoreCountry()
   const [isSaving, setIsSaving] = useState(false)
   const [pinLookupState, setPinLookupState] = useState<'idle' | 'loading' | 'found' | 'error'>('idle')
   const [localities, setLocalities] = useState<string[]>([])
   const pinDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const address1Ref = useRef<HTMLInputElement>(null)
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null)
+  // The form's country, read by the place lookup (set up once) and kept in step below.
+  const countryRef = useRef(storeCountry)
   const [mapsBlocked, setMapsBlocked] = useState(mapsAuthFailed)
 
   const initAutocomplete = useCallback(() => {
     if (!address1Ref.current || autocompleteRef.current || mapsAuthFailed) return
     const ac = new window.google.maps.places.Autocomplete(address1Ref.current, {
-      componentRestrictions: { country: 'in' },
+      componentRestrictions: { country: countryRef.current.toLowerCase() },
       fields: ['address_components', 'formatted_address'],
       types: ['address'],
     })
@@ -101,6 +113,8 @@ export default function AddressFormModal({
         locality = '',
         city = '',
         state = '',
+        stateCode = '',
+        town = '',
         postal = ''
       for (const comp of place.address_components) {
         const type = comp.types[0]
@@ -108,8 +122,23 @@ export default function AddressFormModal({
         else if (type === 'route') route = comp.long_name
         else if (type === 'sublocality_level_1' || type === 'sublocality') locality = comp.long_name
         else if (type === 'locality') city = comp.long_name
-        else if (type === 'administrative_area_level_1') state = comp.long_name
+        else if (type === 'administrative_area_level_1') {
+          state = comp.long_name
+          stateCode = comp.short_name
+        } else if (type === 'postal_town') town = comp.long_name
         else if (type === 'postal_code') postal = comp.long_name
+      }
+      const placeCountry = countryRef.current
+      if (placeCountry !== 'IN') {
+        // Elsewhere line 2 is not a locality, the region follows the country's list and there is no PIN lookup.
+        setFormData(prev => ({
+          ...prev,
+          address_line1: streetLine(placeCountry, streetNumber, route) || place.formatted_address || '',
+          city: city || town || prev.city,
+          state: regionFromPlace(addressFormat(placeCountry), stateCode, state) || prev.state,
+          postal_code: postal ? postal.toUpperCase() : prev.postal_code,
+        }))
+        return
       }
       const line1 = [streetNumber, route].filter(Boolean).join(' ') || place.formatted_address || ''
       setFormData(prev => ({
@@ -155,7 +184,7 @@ export default function AddressFormModal({
     autocompleteRef.current = null
   }, [isOpen])
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<AddressFormData>({
     address_type: 'shipping',
     full_name: '',
     address_line1: '',
@@ -165,6 +194,7 @@ export default function AddressFormModal({
     state: '',
     postal_code: '',
     country: 'India',
+    ...formCountryFields(storeCountry, storeCountry),
     phone: '',
     is_default: true,
   })
@@ -181,6 +211,7 @@ export default function AddressFormModal({
         state: editAddress.state,
         postal_code: editAddress.postal_code,
         country: editAddress.country,
+        ...formCountryFields(countryCodeFor(editAddress.country_code) ?? countryCodeFor(editAddress.country) ?? storeCountry, storeCountry, editAddress.country),
         phone: (editAddress.phone || '').replace(/^\+91/, ''),
         is_default: editAddress.is_default,
       })
@@ -199,13 +230,38 @@ export default function AddressFormModal({
         state: '',
         postal_code: '',
         country: 'India',
+        ...formCountryFields(storeCountry, storeCountry),
         phone,
         is_default: true,
       })
       setPinLookupState('idle')
       setLocalities([])
     }
-  }, [editAddress, isOpen, user])
+  }, [editAddress, isOpen, user, storeCountry])
+
+  const country = countryCodeFor(formData.country_code) ?? 'IN'
+  const isIndia = country === 'IN'
+  const showCountry = storeCountry !== 'IN' || !isIndia
+
+  useEffect(() => {
+    if (countryRef.current === country) return
+    countryRef.current = country
+    autocompleteRef.current?.setComponentRestrictions?.({ country: country.toLowerCase() })
+  }, [country])
+
+  const handleCountryChange = (code: string) => {
+    if (pinDebounceRef.current) clearTimeout(pinDebounceRef.current)
+    setPinLookupState('idle')
+    setLocalities([])
+    setFormData(prev => ({
+      ...prev,
+      country_code: code,
+      country: countryNameFor(code),
+      state: '',
+      postal_code: '',
+      ...(code === 'IN' || isIndia ? { city: '', address_line2: '' } : {}),
+    }))
+  }
 
   const handlePincodeChange = (value: string) => {
     const digits = value.replace(/\D/g, '').slice(0, 6)
@@ -346,6 +402,8 @@ export default function AddressFormModal({
               )}
             </div>
 
+            {showCountry && <CountrySelect id="modal_country" value={country} onChange={handleCountryChange} />}
+
             <div>
               <label htmlFor="modal_address_line1" className="block text-sm font-medium text-foreground-secondary mb-2">
                 {t('address.line1')}
@@ -366,6 +424,7 @@ export default function AddressFormModal({
               />
             </div>
 
+            {isIndia && (<>
             <div>
               <label htmlFor="modal_postal_code" className="block text-sm font-medium text-foreground-secondary mb-2">
                 {t('address.pincode')}
@@ -497,6 +556,16 @@ export default function AddressFormModal({
                 placeholder={t('address.landmarkPlaceholder')}
               />
             </div>
+            </>)}
+
+            {!isIndia && (
+              <IntlAddressFields
+                idPrefix="modal_"
+                format={addressFormat(country)}
+                value={formData}
+                onChange={patch => setFormData(prev => ({ ...prev, ...patch }))}
+              />
+            )}
 
             <div className="flex items-center gap-2">
               <input
