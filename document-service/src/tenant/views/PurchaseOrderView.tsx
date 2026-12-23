@@ -145,6 +145,9 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                             
                           </div>
                         )}
+                        {item.supplier_sku && (
+                          <div className="text-xs text-gray-500 font-normal mt-0.5">{text.t('page.supplierCode', { code: item.supplier_sku })}</div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right text-gray-700 font-medium">
                         {fmt(purchaseQty, purchaseQty % 1 === 0 ? 0 : 3)}

@@ -24,6 +24,8 @@ const poItemSchema = z
     purchase_unit_factor: z.coerce.number().positive().default(1),
     line_total_incl_gst: zCurrency.nullish(),
     gst_inclusive: z.boolean().default(true),
+    // the supplier's own code for the item, printed on the PO and kept on its catalogue row
+    supplier_sku: z.string().max(100).nullish(),
   })
   .refine(d => d.unit_cost != null || d.line_total_incl_gst != null, {
     message: 'Either unit_cost or line_total_incl_gst is required',
@@ -110,6 +112,7 @@ async function syncSupplierPriceFromPO(
     poNumber: string
     purchaseUnit: string | null
     purchaseUnitFactor: number
+    supplierSku?: string | null
   }
 ) {
   const {
@@ -123,6 +126,7 @@ async function syncSupplierPriceFromPO(
     purchaseUnit,
     purchaseUnitFactor,
   } = args
+  const supplierSku = args.supplierSku?.trim() || null
   if (!productId || !supplierId) return
   if (!Number.isFinite(unitCost) || unitCost < 0) return
 
@@ -178,29 +182,38 @@ async function syncSupplierPriceFromPO(
   if (!existing) {
     await client.query(
       `INSERT INTO product_suppliers
-         (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, is_preferred, notes, purchase_unit, purchase_unit_factor)
-       VALUES ($1, $2, $3, $4, $5, 'INR', false, false, $6, $7, $8)`,
-      [productId, variantId, subVariantId, supplierId, cost, note, pUnit, pFactor]
+         (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku)
+       VALUES ($1, $2, $3, $4, $5, 'INR', false, false, $6, $7, $8, $9)`,
+      [productId, variantId, subVariantId, supplierId, cost, note, pUnit, pFactor, supplierSku]
     )
   } else if (Number(existing.unit_cost) !== cost) {
-    // Price changed → deactivate old, insert a new dated row (preserve history).
-    await client.query(
-      `UPDATE product_suppliers SET is_active = false, is_preferred = false, updated_at = NOW() WHERE id = $1`,
+    // Price changed → deactivate old, insert a new dated row (preserve history). The preferred flag,
+    // MOQ, lead time, supplier code and hand-written notes carry over to the new row.
+    const prev = await client.query<{ was_preferred: boolean }>(
+      `UPDATE product_suppliers ps SET is_active = false, is_preferred = false, updated_at = NOW()
+       FROM (SELECT id, is_preferred FROM product_suppliers WHERE id = $1) old
+       WHERE ps.id = old.id RETURNING old.is_preferred AS was_preferred`,
       [existing.id]
     )
     await client.query(
       `INSERT INTO product_suppliers
-         (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, is_preferred, notes, purchase_unit, purchase_unit_factor)
-       VALUES ($1, $2, $3, $4, $5, 'INR', false, false, $6, $7, $8)`,
-      [productId, variantId, subVariantId, supplierId, cost, note, pUnit, pFactor]
+         (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, is_preferred, notes,
+          purchase_unit, purchase_unit_factor, moq, lead_time_days, supplier_sku)
+       SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, 'INR', false, $3,
+              CASE WHEN notes IS NULL OR notes LIKE 'Auto-synced from PO %' THEN $4 ELSE notes END,
+              $5, $6, moq, lead_time_days, COALESCE($7, supplier_sku)
+       FROM product_suppliers WHERE id = $1`,
+      [existing.id, cost, prev.rows[0]?.was_preferred === true, note, pUnit, pFactor, supplierSku]
     )
   } else {
-    // Cost unchanged, but keep the remembered purchase unit/factor current so the
-    // next PO for this supplier+product prefills the latest conversion.
+    // Cost unchanged, but keep the remembered purchase unit/factor (and the supplier's code, when the
+    // line has one) current so the next PO for this supplier+product prefills them.
     await client.query(
-      `UPDATE product_suppliers SET purchase_unit = $2, purchase_unit_factor = $3, updated_at = NOW()
-       WHERE id = $1 AND (purchase_unit IS DISTINCT FROM $2 OR purchase_unit_factor IS DISTINCT FROM $3)`,
-      [existing.id, pUnit, pFactor]
+      `UPDATE product_suppliers SET purchase_unit = $2, purchase_unit_factor = $3,
+              supplier_sku = COALESCE($4, supplier_sku), updated_at = NOW()
+       WHERE id = $1 AND (purchase_unit IS DISTINCT FROM $2 OR purchase_unit_factor IS DISTINCT FROM $3
+                          OR ($4::text IS NOT NULL AND supplier_sku IS DISTINCT FROM $4))`,
+      [existing.id, pUnit, pFactor, supplierSku]
     )
   }
 }
@@ -308,8 +321,8 @@ export async function POST(request: NextRequest) {
         await client.query(
           `INSERT INTO purchase_order_items
              (po_id, product_id, variant_id, sub_variant_id, product_name, sku, quantity, unit_cost, tax_rate, total_cost,
-              purchase_unit, purchase_unit_factor, line_total_incl_gst, gst_inclusive)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+              purchase_unit, purchase_unit_factor, line_total_incl_gst, gst_inclusive, supplier_sku)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
           [
             poId,
             item.product_id,
@@ -325,6 +338,7 @@ export async function POST(request: NextRequest) {
             factor,
             item.line_total_incl_gst ?? null,
             item.gst_inclusive ?? true,
+            item.supplier_sku?.trim() || null,
           ]
         )
 
@@ -339,6 +353,7 @@ export async function POST(request: NextRequest) {
           poNumber,
           purchaseUnit: item.purchase_unit || null,
           purchaseUnitFactor: factor,
+          supplierSku: item.supplier_sku,
         })
       }
       // Creating the PO publishes the caller's new-PO draft; a draft PO is the creator's to edit.

@@ -147,7 +147,8 @@
     "amount": "Amount",
     "total": "Total",
     "notes": "Notes:",
-    "computerGenerated": "This is a computer-generated purchase order."
+    "computerGenerated": "This is a computer-generated purchase order.",
+    "supplierCode": "Supplier code: {code}"
   },
   "design": {
     "validUntil": "Valid until",
@@ -288,7 +289,8 @@
     "subtotalExclGst": "Subtotal (excl. GST)",
     "receiptHistory": "Receipt History",
     "itemNumber": "Item #{number}",
-    "footerPurchaseOrder": "This is a computer-generated purchase order. For queries contact {contact}."
+    "footerPurchaseOrder": "This is a computer-generated purchase order. For queries contact {contact}.",
+    "supplierCode": "Supplier code: {code}"
   },
   "mail": {
     "dear": "Dear {name},",
@@ -348,7 +350,8 @@
       "intro": "Your RFQ {rfq} has been reviewed and a quotation has been prepared for you.",
       "review": "Please review the quotation. If you have any questions, just reply to this email.",
       "subject": "Quotation {number} ready — {brand}"
-    }
+    },
+    "supplierCode": "Supplier code: {code}"
   },
   "platform": {
     "invoiceNote": "Paid online via Razorpay (payment {payment}). Thank you for choosing Jeffi Commerce."

@@ -151,7 +151,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           [id]
         )
         const poItems = await queryMany<any>(
-          `SELECT poi.quantity, poi.unit_cost,
+          `SELECT poi.quantity, poi.unit_cost, poi.supplier_sku,
                   COALESCE(poi.product_name, p.name) AS product_name,
                   pv.variant_name
            FROM purchase_order_items poi
@@ -172,6 +172,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
               variant_name: it.variant_name,
               quantity: parseFloat(it.quantity),
               unit_cost: parseFloat(it.unit_cost),
+              supplier_sku: it.supplier_sku || null,
             })),
             po.view_token ? await documentUrl('purchaseorder', po.view_token) : undefined
           )
