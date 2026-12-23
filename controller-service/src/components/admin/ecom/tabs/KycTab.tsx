@@ -18,6 +18,7 @@ import KybSection, { readinessOf } from './KybSection'
 import { DOCS, complianceStanding, docStanding, todayIst } from '@controller/lib/catalog/compliance'
 import type { ComplianceDocumentRow } from '@controller/lib/catalog/compliance-docs'
 import { isGstin, isPan } from '@controller/lib/catalog/tax-ids'
+import { isIndiaStore } from '@/lib/region/country-policy'
 import { dateIn, known } from './tabs-text'
 
 // i18n-keys: controller.console.tenantTabs.kyc.standing.*
@@ -161,6 +162,7 @@ export default function KycTab({
             kyb={kyb ? readinessOf(tr, kyb, gated) : undefined}
             store={store}
             labels={upgrade ? { store: tr('tenantTabs.kyc.storeApplication') } : undefined}
+            abroad={!!kyb && !isIndiaStore({ country: kyb.country ?? '' })}
           />
         )}
         {noPaymentLink && <KycActionButtons tenantId={t.id} mode="retry" />}

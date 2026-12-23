@@ -26,6 +26,10 @@ import SiteStudio, { type SiteMode, type StudioSummary } from './_studio/SiteStu
 import GiftCard, { FreeChip } from './_studio/GiftCard'
 import StoreStep, { type DomainPick } from './StoreStep'
 import { BusinessStep, GstStep } from './BusinessSteps'
+import IntlBusinessStep from './IntlBusinessStep'
+import PayoutsStep from './PayoutsStep'
+import { IntlAddressFields, IntlPhoneInput } from './IntlFields'
+import { EMPTY_ADDRESS, INTL_DOC_ORDER, intlBusinessIssue, intlKybPayload, intlPickupDone, prefillIntl, withPickupAddress } from './kyb-intl'
 import KybDocField from './KybDocField'
 import { categoryLabel, complianceText, uploadKyc } from './CompliancePanel'
 import { initialStoreDetails, storeDetailsPayload, storeDetailsProblem, type StoreDetails } from './store-details'
@@ -36,6 +40,7 @@ import {
   checkCurrent,
   composeAddress,
   docLabel,
+  EMPTY_INTL_KYB,
   gstIssue,
   initialKyb,
   isKybDoc,
@@ -45,7 +50,8 @@ import {
   type KybState,
   type KybUpload,
 } from './kyb'
-import { DOCS, complianceProblem, compliancePlan, planQuestions, requiredDocs, type ComplianceState } from '@controller/lib/catalog/compliance'
+import { DOCS, RESTRICTED_QUESTION, complianceProblem, compliancePlan, planQuestions, requiredDocs, type ComplianceState } from '@controller/lib/catalog/compliance'
+import { intlComplianceProblem, isE164, normalizeTaxId, oneLineAddress } from '@controller/lib/kyb/intl'
 import { ENTITY_TYPES, kycBusinessType } from '@controller/lib/kyb/ids'
 import { GST_EXEMPT_REASONS } from '@controller/lib/kyb/requirements'
 import { contactProblem, EMPTY_CONTACT, type DomainContact } from '../_domains/types'
@@ -82,6 +88,8 @@ const lbl = fieldLabel
 // Same shape check as the bank endpoint (lib/payments/bank-verify.ts).
 const UPI_ID_RE = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/
 const IN_MOBILE = /^\+91[6-9]\d{9}$/
+/** The steps that read differently outside India (onboard.intl.steps, onboard.intl.head). */
+const INTL_STEPS: string[] = ['business', 'gst', 'warehouse', 'bank']
 const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric' }
 
 // The Review step shows these partly hidden: AB•••••34F, ••••6741, 94••••99@ybl.
@@ -242,7 +250,7 @@ export default function OnboardWizard({
   const [checking, setChecking] = useState<Record<string, boolean>>({})
   const [checkErr, setCheckErr] = useState<Record<string, string>>({})
   const bizType = kyb.entityType ? kycBusinessType(kyb.entityType) : ''
-  const bizAddress = composeAddress(kyb)
+  const bizAddress = abroad ? oneLineAddress(country, kyb.intlKyb ?? EMPTY_INTL_KYB) : composeAddress(kyb)
 
   // Warehouse
   const [dailyPayout, setDailyPayout] = useState(init.dailyPayout ?? false)
@@ -502,8 +510,9 @@ export default function OnboardWizard({
     if (regionLoaded && waitlisted && step > S.plan) setStep(S.plan)
   }, [regionLoaded, waitlisted, step])
 
-  async function goTo(next: number) {
-    // Outside India, nothing past the Plan step until sign-ups there open.
+  async function goTo(target: number) {
+    // Outside India, nothing past the Plan step until sign-ups there open; and no GST step, so moving onto it moves past it.
+    const next = abroad && target === S.gst ? target + (target > step ? 1 : -1) : target
     if (waitlisted && next > S.plan) return
     await autosave(next)
     setStep(next)
@@ -658,7 +667,8 @@ export default function OnboardWizard({
     if (effectiveSlug.length < 3) return t('onboard.wizard.issue.subdomain')
     if (!logoS3Key) return t('onboard.wizard.issue.logo')
     if (!productCats.length) return t('onboard.wizard.issue.sell')
-    const licence = complianceProblem(productCats, compliance)
+    // Outside India only the restricted-goods question is asked: the licence catalogue is India's.
+    const licence = abroad ? intlComplianceProblem(compliance.answers) : complianceProblem(productCats, compliance)
     return licence ? complianceText(licence, t) : storeDetailsProblem(details, t)
   }, [abroad, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
 
@@ -685,7 +695,7 @@ export default function OnboardWizard({
           productCategories: productCats.join(', '),
           ...storeDetailsPayload(details),
           compliance: compliancePayload,
-          ...kybPayload(kyb),
+          ...(abroad ? intlKybPayload(kyb, country) : kybPayload(kyb)),
           dailyPayout,
           ownDelhivery,
           ownShiprocket,
@@ -705,8 +715,24 @@ export default function OnboardWizard({
           restorePreviousData: restoreBackup && !restoreBackup.archive ? restoreOptIn : undefined,
           restore: restoreChoice,
           domain: domainPick ? { name: domainPick.name, contact: domainContact } : undefined,
-          // Only outside India: an Indian application stays exactly as it was.
-          ...(abroad ? { region: { country, currency: storeCurrency ?? undefined, timeZone: storeZone ?? undefined } } : {}),
+          // Only outside India: an Indian application stays exactly as it was. No Indian licences, couriers, Route
+          // payouts or own Razorpay there (IntlOnboardSchema), whatever an earlier choice of country left set.
+          ...(abroad
+            ? {
+                region: { country, currency: storeCurrency ?? undefined, timeZone: storeZone ?? undefined },
+                compliance: { answers: { [RESTRICTED_QUESTION]: compliance.answers[RESTRICTED_QUESTION] }, docs: {} },
+                dailyPayout: false,
+                ownDelhivery: false,
+                ownShiprocket: false,
+                ownRazorpay: false,
+                delhiveryToken: undefined,
+                shiprocketEmail: undefined,
+                shiprocketPassword: undefined,
+                razorpayKeyId: undefined,
+                razorpayKeySecret: undefined,
+                razorpayWebhookSecret: undefined,
+              }
+            : {}),
         }),
       })
       const data = await res.json()
@@ -738,18 +764,28 @@ export default function OnboardWizard({
 
   // The phone is typed once (Store step): an empty seller phone and owner's mobile start from it on entering their step.
   // Likewise the store's name, address and the owner's name start the Business step's trade name, address and signatory.
-  const storeMobile = IN_MOBILE.test(details.contact.phone) ? details.contact.phone : ''
-  const sellerMobile = IN_MOBILE.test(wh.sellerPhone ?? '') ? (wh.sellerPhone as string) : ''
+  // Outside India a phone is any number with its country code, and the pickup address starts from the business's.
+  const phoneOk = (v: string) => (abroad ? isE164(v) : IN_MOBILE.test(v))
+  const storeMobile = phoneOk(details.contact.phone) ? details.contact.phone : ''
+  const sellerMobile = phoneOk(wh.sellerPhone ?? '') ? (wh.sellerPhone as string) : ''
   useEffect(() => {
     if (key === 'warehouse' && storeMobile) setWh((w: typeof wh) => (w.sellerPhone ? w : { ...w, sellerPhone: storeMobile }))
+    if (key === 'warehouse' && abroad && kyb.intlKyb?.line1) {
+      const { taxId: _taxId, ...business } = kyb.intlKyb
+      setWh((w: typeof wh) => (w.address ? w : withPickupAddress(w, country, business)))
+    }
     if (key === 'branding' && (storeMobile || sellerMobile)) setMobile((m: string) => m || storeMobile || sellerMobile)
-    if (key === 'business') setKyb(k => prefillBusiness(k, { storeName: displayName, ownerName: ownerFullName, address: details.contact }))
+    if (key === 'business')
+      setKyb(k => {
+        const next = prefillBusiness(k, { storeName: displayName, ownerName: ownerFullName, address: details.contact })
+        return abroad ? prefillIntl(next, details.contact) : next
+      })
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps -- on entering a step only: a cleared field stays clear
 
   // ── Can proceed? ─────────────────────────────────────────────────────────────
   useEffect(() => {
     const pin = wh.originPincode.replace(/\D/g, '')
-    if (pin.length !== 6) {
+    if (abroad || pin.length !== 6) {
       setPinCheck({ state: 'idle', msg: '' })
       return
     }
@@ -777,7 +813,7 @@ export default function OnboardWizard({
       cancelled = true
       clearTimeout(timer)
     }
-  }, [wh.originPincode, t])
+  }, [wh.originPincode, abroad, t])
 
   /** Whether a step has what it needs; Continue follows the current one, Review checks them all. */
   function stepDone(k: WizardStepKey): boolean {
@@ -790,36 +826,45 @@ export default function OnboardWizard({
       case 'site':
         return siteMode !== 'ai' || studio.ready || studio.description.trim().length >= 10
       case 'business':
-        return !businessIssue(kyb)
+        return abroad ? !intlBusinessIssue(kyb, country) : !businessIssue(kyb)
       // A GSTIN only when registered: a business below the threshold says why and uploads a registration proof
       // instead (one tenant without GST once pasted the platform's own GSTIN to get past this step).
       case 'gst':
-        return !gstIssue(kyb)
+        return abroad || !gstIssue(kyb)
       case 'warehouse':
+        if (abroad) return intlPickupDone(wh, country)
         return (
           /^\d{6}$/.test(wh.originPincode.replace(/\D/g, '')) &&
           /^[6-9]\d{9}$/.test(wh.sellerPhone.replace(/\D/g, '').slice(-10)) &&
           wh.sellerAddress.trim().length > 5 &&
           pinCheck.state !== 'bad'
         )
+      // Outside India payouts are manual (PayoutsStep): nothing to add.
       case 'bank':
-        return bankVerified
+        return abroad || bankVerified
       case 'branding':
-        return ownerFullName.trim().length >= 2 && /^[6-9]\d{9}$/.test(mobile.replace(/\D/g, '').slice(-10)) && legalsAccepted
+        return ownerFullName.trim().length >= 2 && (abroad ? isE164(mobile) : /^[6-9]\d{9}$/.test(mobile.replace(/\D/g, '').slice(-10))) && legalsAccepted
       default:
         return true
     }
   }
   const canNext = () => stepDone(key)
   /** What keeps a step from done, for the steps that can say. */
-  const issueOf = (k: WizardStepKey): string | null => (k === 'store' ? storeIssue : k === 'business' ? businessIssue(kyb, t) : k === 'gst' ? gstIssue(kyb, t) : null)
+  const issueOf = (k: WizardStepKey): string | null =>
+    k === 'store' ? storeIssue : k === 'business' ? (abroad ? intlBusinessIssue(kyb, country, t) : businessIssue(kyb, t)) : k === 'gst' && !abroad ? gstIssue(kyb, t) : null
   const stepIssue = issueOf(key)
 
   const isLast = step === REVIEW
   // At Review: earlier steps still missing something (a draft from before the Store step asked for licences, say).
   const unfinished = isLast ? WIZARD_STEPS.filter(s => s.id < REVIEW && !stepDone(s.key)) : []
 
-  const steps = localizeSteps(STEPS, t)
+  // i18n-keys: controller.ecom.onboard.intl.steps.*
+  const steps = localizeSteps(STEPS, t).map(s =>
+    abroad && INTL_STEPS.includes(s.icon) ? { ...s, label: t(`onboard.intl.steps.${s.icon}.label`), desc: t(`onboard.intl.steps.${s.icon}.desc`) } : s
+  )
+  useEffect(() => {
+    if (abroad && step === S.gst) setStep(S.gst + 1)
+  }, [abroad, step])
   const entityLabel = ENTITY_TYPES.some(e => e.id === kyb.entityType) ? t(`onboard.entityType.${camel(kyb.entityType)}`) : undefined
   // i18n-keys: controller.ecom.onboard.gstExempt.*
   const exemptLabel = GST_EXEMPT_REASONS.some(r => r.id === kyb.gstExemptReason) ? t(`onboard.gstExempt.${camel(kyb.gstExemptReason)}`) : undefined
@@ -830,6 +875,8 @@ export default function OnboardWizard({
       </a>
     )
   }
+
+  const headKey = abroad && INTL_STEPS.includes(key) ? `onboard.intl.head.${key}` : `onboard.wizard.head.${key}`
 
   return (
     <OnboardShell
@@ -847,9 +894,9 @@ export default function OnboardWizard({
         <StepSlide index={step}>
         <PageHeader
           eyebrow={t('onboard.wizard.stepOf', { step: step + 1, total: STEPS.length })}
-          // i18n-keys: controller.ecom.onboard.wizard.head.*
-          title={t(`onboard.wizard.head.${key}.title`)}
-          description={t(`onboard.wizard.head.${key}.description`, { amount: formatMoney(1, { fractionDigits: 0 }) })}
+          // i18n-keys: controller.ecom.onboard.wizard.head.*, controller.ecom.onboard.intl.head.*
+          title={t(`${headKey}.title`)}
+          description={t(`${headKey}.description`, { amount: formatMoney(1, { fractionDigits: 0 }) })}
           actions={key === 'site' && siteMode === 'ai' ? <FreeChip free={studio.free} /> : undefined}
         />
 
@@ -1026,13 +1073,33 @@ export default function OnboardWizard({
           )}
 
           {/* ── Business ── */}
-          {key === 'business' && <BusinessStep value={kyb} onChange={setKyb} renderDoc={renderDoc} />}
+          {key === 'business' &&
+            (abroad ? <IntlBusinessStep country={country} value={kyb} onChange={setKyb} renderDoc={renderDoc} /> : <BusinessStep value={kyb} onChange={setKyb} renderDoc={renderDoc} />)}
 
           {/* ── GST ── */}
-          {key === 'gst' && <GstStep value={kyb} onChange={setKyb} renderDoc={renderDoc} />}
+          {key === 'gst' && !abroad && <GstStep value={kyb} onChange={setKyb} renderDoc={renderDoc} />}
 
           {/* ── Warehouse ── */}
-          {key === 'warehouse' && (
+          {key === 'warehouse' && abroad && (
+            <Card>
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="wh-seller-name" className={lbl}>{t('onboard.wizard.warehouse.sellerName')}</label>
+                    <input id="wh-seller-name" className={inp} maxLength={120} value={wh.sellerName} onChange={e => setWh({ ...wh, sellerName: e.target.value })} />
+                  </div>
+                  <div>
+                    <label htmlFor="wh-seller-phone" className={lbl}>{t('onboard.wizard.warehouse.sellerPhone')}</label>
+                    <IntlPhoneInput id="wh-seller-phone" country={country} value={wh.sellerPhone} onChange={v => setWh({ ...wh, sellerPhone: v })} />
+                    <p className="mt-1 text-xs text-foreground-muted">{t('onboard.intl.phoneHint')}</p>
+                  </div>
+                </div>
+                <IntlAddressFields id="wh-addr" country={country} value={wh.address ?? EMPTY_ADDRESS} onChange={a => setWh(withPickupAddress(wh, country, a))} />
+                <p className="text-xs text-foreground-muted">{t('onboard.intl.warehouse.carrierNote')}</p>
+              </div>
+            </Card>
+          )}
+          {key === 'warehouse' && !abroad && (
             <Card>
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
@@ -1180,7 +1247,8 @@ export default function OnboardWizard({
           )}
 
           {/* ── Bank ── */}
-          {key === 'bank' && (
+          {key === 'bank' && abroad && <PayoutsStep />}
+          {key === 'bank' && !abroad && (
             <Card>
               <div className="space-y-4">
                 {bankOnFile ? (
@@ -1391,8 +1459,12 @@ export default function OnboardWizard({
 
               <div className="mb-6">
                 <label htmlFor="owner-mobile" className={lbl}>{t('onboard.wizard.branding.mobileNumber')}</label>
-                <PhoneInput id="owner-mobile" countries={['IN']} value={mobile} onChange={setMobile} inputClassName={`${inp} min-w-0 flex-1`} />
-                <p className="text-xs text-foreground-muted mt-1">{t('onboard.wizard.branding.mobileHint')}</p>
+                {abroad ? (
+                  <IntlPhoneInput id="owner-mobile" country={country} value={mobile} onChange={setMobile} />
+                ) : (
+                  <PhoneInput id="owner-mobile" countries={['IN']} value={mobile} onChange={setMobile} inputClassName={`${inp} min-w-0 flex-1`} />
+                )}
+                <p className="text-xs text-foreground-muted mt-1">{abroad ? t('onboard.intl.mobileHint') : t('onboard.wizard.branding.mobileHint')}</p>
               </div>
               </div>
 
@@ -1510,10 +1582,22 @@ export default function OnboardWizard({
                     : []),
                   [t('onboard.wizard.review.products'), productCats.map(c => categoryLabel(c, t)).join(', ') || '—'],
                   [t('onboard.wizard.review.contact'), [details.contact.phone, details.contact.email.trim()].filter(Boolean).join(' · ') || '—'],
-                  [t('onboard.wizard.review.licences'), licences.map(l => DOCS[l.doc]?.name ?? l.doc).join(', ') || t('onboard.wizard.value.noneNeeded')],
+                  [t('onboard.wizard.review.licences'), (!abroad && licences.map(l => DOCS[l.doc]?.name ?? l.doc).join(', ')) || t('onboard.wizard.value.noneNeeded')],
                   [t('onboard.wizard.review.business'), [kyb.bizName.trim(), entityLabel].filter(Boolean).join(' · ') || '—'],
                   [t('onboard.wizard.review.address'), bizAddress || '—'],
                   [t('onboard.wizard.review.signatory'), [kyb.signatoryName.trim(), kyb.signatoryDesignation.trim()].filter(Boolean).join(', ') || '—'],
+                  ...(abroad
+                    ? ([
+                        [t('onboard.intl.review.taxId'), normalizeTaxId(country, kyb.intlKyb?.taxId ?? '') || '—'],
+                        [
+                          t('onboard.wizard.review.businessDocs'),
+                          INTL_DOC_ORDER.filter(d => !!kyb.kybDocs[d]?.s3Key)
+                            .map(d => docLabel(d, t))
+                            .join(', ') || '—',
+                        ],
+                        [t('onboard.wizard.review.payments'), t('onboard.intl.review.manualPayments')],
+                      ] as [string, string][])
+                    : ([
                   [t('onboard.wizard.review.pan'), kyb.pan ? maskPan(kyb.pan) : '—'],
                   [
                     t('onboard.wizard.review.gst'),
@@ -1536,6 +1620,7 @@ export default function OnboardWizard({
                   [t('onboard.wizard.review.delhivery'), ownDelhivery ? t('onboard.wizard.value.ownAccount') : t('onboard.wizard.value.managed')],
                   [t('onboard.wizard.review.shiprocket'), ownShiprocket ? t('onboard.wizard.value.ownAccount') : t('onboard.wizard.value.managed')],
                   [t('onboard.wizard.review.payments'), ownRazorpay ? t('onboard.wizard.value.ownRazorpay') : t('onboard.wizard.value.routed')],
+                      ] as [string, string][])),
                   [t('onboard.wizard.review.ownerName'), ownerFullName.trim() || '—'],
                   [t('onboard.wizard.review.mobile'), mobile || '—'],
                   [t('onboard.wizard.review.logo'), logoS3Key ? t('onboard.wizard.value.uploaded') : t('onboard.wizard.value.notUploaded')],

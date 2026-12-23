@@ -33,6 +33,8 @@ import { startStore } from '@controller/lib/provisioning/start-store'
 import { approveComplianceDocuments } from '@controller/lib/catalog/compliance-docs'
 import { listServiceApprovals } from '@/lib/tenant-registry'
 import { kybGate } from '@controller/lib/kyb/gate'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { isIndiaStore } from '@/lib/region/country-policy'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -44,13 +46,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-  // The administrator's choice for this store. Mandatory (default): a Razorpay subscription, and its first
-  // charge (webhook) starts the build. Optional: approval starts the build, no checkout.
+  // The administrator's choice for this store. Mandatory (the default in India): a Razorpay subscription, and its
+  // first charge (webhook) starts the build. Optional: approval starts the build, no checkout.
   const body = await request.json().catch(() => null)
   if (body?.paymentRequired !== undefined && typeof body.paymentRequired !== 'boolean') {
     return NextResponse.json({ error: 'paymentRequired must be true or false' }, { status: 400 })
   }
-  const paymentRequired = body?.paymentRequired !== false
 
   const { tenantId } = await params
   const tenant = await getTenant(tenantId)
@@ -74,6 +75,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (approved.length) sendServicesReviewedEmail({ email: owner.email, name: owner.name }, tenant.display_name, approved, 'approved').catch(() => {})
     return NextResponse.json({ ok: true, services: approved })
   }
+
+  // Outside India (lib/kyb/intl.ts): no Razorpay Route account, payouts there being manual, and payment Optional unless
+  // the administrator chose Mandatory (D5, until international cards come with W28).
+  const region = await readTenantRegion(tenantId).catch(() => null)
+  const abroad = !!region && !isIndiaStore(region)
+  const paymentRequired = body?.paymentRequired === undefined ? !abroad : body.paymentRequired !== false
 
   // A store needs its KYB complete; `force` approves an application sent before the wizard asked for all of it.
   const storeGate = await kybGate(tenant, kyc.owner_id, ['store'])
@@ -102,7 +109,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // is gone) — reuse it rather than asking Razorpay for a second account on the same email,
   // which it refuses ("Merchant email already exists for account - acc_xxx").
   let linkedAccountId = tenant.razorpay_linked_account_id ?? null
-  if (!linkedAccountId) {
+  if (!linkedAccountId && !abroad) {
     const survivor = await getOwnerBankWithRoute(kyc.owner_id).catch(() => null)
     if (survivor?.linkedAccountId) {
       linkedAccountId = survivor.linkedAccountId
@@ -110,7 +117,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       await persistLinkedAccountToOwnerBank(kyc.owner_id, linkedAccountId).catch(() => {})
     }
   }
-  if (!linkedAccountId) {
+  if (!linkedAccountId && !abroad) {
     try {
       // The owner phone for the Route account comes from the onboarding warehouse config
       // (wh.sellerPhone) — the only phone collected during onboarding. Normalize it to the

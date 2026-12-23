@@ -25,7 +25,7 @@ export async function kybGate(tenant: { id: string; service_types: string[] | nu
   for (const s of services) {
     const st = view.services[s]
     if (!st || st.ready) continue
-    missing[s] = st.todo.map(item => ({ item, label: ITEM_LABEL[item], problem: view.items[item].problem }))
+    missing[s] = st.todo.map(item => ({ item, label: ITEM_LABEL[item], problem: view.items[item]?.problem }))
   }
   const blocked = Object.keys(missing) as KybService[]
   if (!blocked.length) return { ok: true }

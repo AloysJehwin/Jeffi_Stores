@@ -308,7 +308,7 @@ export default async function OnboardPage({
 const OWNER_KEYS = [
   'bizName', 'bizType', 'pan', 'bizAddress', 'gstNumber', 'gstS3Key', 'gstFilename', 'wh', 'bank', 'bankVerified', 'mobile', 'ownerName',
   'entityType', 'tradeName', 'addrLine', 'addrCity', 'addrState', 'addrPin', 'signatoryName', 'signatoryDesignation',
-  'gstRegistered', 'gstExemptReason', 'gstExemptNote', 'regDocType', 'kybDocs',
+  'gstRegistered', 'gstExemptReason', 'gstExemptNote', 'regDocType', 'kybDocs', 'intlKyb',
 ]
 const pick = (data: Record<string, any>, keys: string[]) => Object.fromEntries(keys.filter(k => k in data).map(k => [k, data[k]]))
 

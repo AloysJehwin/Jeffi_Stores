@@ -238,7 +238,7 @@ export default function StoreStep({
               {categories.length === 0 && <p className="text-xs text-foreground-muted mt-2">{t('onboard.store.selectOne')}</p>}
             </div>
             <div className="border-t border-border-default pt-5">
-              <CompliancePanel categories={categories} value={compliance} onChange={onCompliance} />
+              <CompliancePanel categories={categories} value={compliance} onChange={onCompliance} restrictedOnly={!!region} />
             </div>
           </div>
         </Card>

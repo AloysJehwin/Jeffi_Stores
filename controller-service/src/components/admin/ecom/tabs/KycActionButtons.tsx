@@ -15,6 +15,7 @@ export default function KycActionButtons({
   kyb,
   store = true,
   labels,
+  abroad = false,
 }: {
   tenantId: string
   // 'pending' = show Approve+Reject; 'retry' = an approved Mandatory store with no payment link: retry it, or switch to Optional
@@ -25,13 +26,15 @@ export default function KycActionButtons({
   store?: boolean
   /** Service names for this workspace in the KYB gate's answer (KybBlocked). */
   labels?: Partial<Record<string, string>>
+  /** A store outside India: payment starts as Optional until international cards are in (D5). */
+  abroad?: boolean
 }) {
   const t = useTranslations('controller.console')
   const router = useRouter()
   const toast = useActionToast()
   const [showReject, setShowReject] = useState(false)
   const [note, setNote] = useState('')
-  const [paymentRequired, setPaymentRequired] = useState(true)
+  const [paymentRequired, setPaymentRequired] = useState(!abroad)
   const [blocked, setBlocked] = useState<KybBlock | null>(null)
 
   // Approve, or re-run it for an approved store whose Razorpay step failed. `force` goes past an incomplete KYB.

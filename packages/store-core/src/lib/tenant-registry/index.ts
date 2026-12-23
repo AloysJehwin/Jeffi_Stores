@@ -120,6 +120,7 @@ export {
   markEmailVerified,
   findOrCreateOwnerByContact,
   normalizeOwnerPhone,
+  ownerPhoneE164,
   type SetOwnerPhoneResult,
   type Owner,
   type TenantOwner,

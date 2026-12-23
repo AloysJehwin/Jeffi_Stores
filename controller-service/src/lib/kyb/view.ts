@@ -3,13 +3,14 @@ import { hasVerifiedBank, listServiceApprovals, type ServiceApproval } from '@/l
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 import { complianceStanding } from '@controller/lib/catalog/compliance'
 import { listComplianceDocuments } from '@controller/lib/catalog/compliance-docs'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { INDIA_REGION, isIndiaStore } from '@/lib/region'
 import { analysisCurrent } from './analyze'
 import type { DocAnalysis } from './extract'
 import {
   evaluateKyb,
   KYB_DOCS,
-  type ItemStatus,
-  type KybItem,
+  type KybItems,
   type KybProfile,
   type KybService,
   type MessagingUse,
@@ -41,6 +42,8 @@ export interface KybDocView {
 
 export interface KybView {
   tenantId: string
+  /** The store's country (ISO code): outside India the KYB asks for other documents (lib/kyb/intl.ts). Absent: India. */
+  country?: string
   status: string | null
   reviewerNote: string | null
   profile: {
@@ -65,7 +68,7 @@ export interface KybView {
   /** Fields the owner can't change any more (Jeffi verified them); support changes them. */
   locked: string[]
   docs: KybDocView[]
-  items: Record<KybItem, ItemStatus>
+  items: KybItems
   services: Record<KybService, ServiceStatus & { active: boolean; approval: ServiceApproval['status'] | null }>
 }
 
@@ -106,21 +109,25 @@ export function normalizedProfile(kyc: KybRecord | null): (KybProfile & KybRecor
 }
 
 export async function loadKybView(tenant: { id: string; service_types: string[] | null }, ownerId: string): Promise<KybView> {
-  const [kyc, docs, bankVerified, approvals, licenceDocs] = await Promise.all([
+  const [kyc, docs, bankVerified, approvals, licenceDocs, region] = await Promise.all([
     getKybRecord(tenant.id),
     listKybDocuments(tenant.id),
     hasVerifiedBank(ownerId).catch(() => false),
     listServiceApprovals(tenant.id).catch(() => [] as ServiceApproval[]),
     listComplianceDocuments(tenant.id).catch(() => []),
+    readTenantRegion(tenant.id).catch(() => INDIA_REGION),
   ])
   const types = tenant.service_types ?? ['store']
   const standing = complianceStanding(licenceDocs)
-  const p = normalizedProfile(kyc)
+  const india = isIndiaStore(region)
+  // An older Indian application's one-line address and GSTIN fill the gaps; a store abroad has its parts as given.
+  const p = india ? normalizedProfile(kyc) : kyc
   const evaluation = evaluateKyb({
     profile: p,
     docs,
     bankVerified,
     licences: types.includes('store') ? (standing === 'action' ? 'action' : 'ok') : null,
+    ...(india ? {} : { country: region.country }),
   })
   const services = Object.fromEntries(
     (Object.keys(evaluation.services) as KybService[]).map(s => [
@@ -130,6 +137,7 @@ export async function loadKybView(tenant: { id: string; service_types: string[] 
   ) as KybView['services']
   return {
     tenantId: tenant.id,
+    country: india ? INDIA_REGION.country : region.country,
     status: kyc?.status ?? null,
     reviewerNote: kyc?.reviewer_note ?? null,
     profile: {

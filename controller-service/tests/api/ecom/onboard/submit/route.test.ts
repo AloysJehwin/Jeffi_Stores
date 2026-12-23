@@ -38,6 +38,8 @@ vi.mock('@/lib/tenant-registry', () => ({
   hasService: (t: { service_types?: string[] | null }, s: string) => (t.service_types ?? ['store']).includes(s),
   applyStoreUpgrade: m.apply,
   addTenantServices: m.addServices,
+  requestServiceApproval: vi.fn(),
+  ownerPhoneE164: (v: string | null | undefined) => v ?? null,
 }))
 vi.mock('@/lib/shared/ecom-emails', () => ({ sendKycSubmittedEmail: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@controller/lib/k8s/capacity', () => ({ dedicatedCapacityError: vi.fn().mockResolvedValue(null) }))
@@ -60,6 +62,7 @@ vi.mock('@controller/lib/region/tenant-region', () => ({ saveSignupRegion: r.sav
 
 import { POST } from '@controller/app/api/(ecom)/ecom/onboard/submit/route'
 import { presetSpec, withDedicatedDb } from '@/lib/compute/presets'
+import { verifyDelhiveryToken } from '@/lib/shipping/delhivery'
 
 const SERVICES = { id: 't-1', slug: 'acme', service_types: ['messaging'], store_request: null, status: 'active' }
 const BODY = {
@@ -84,6 +87,29 @@ const BODY = {
   warehouse: { originPincode: '560001', sellerPhone: '9876543210', sellerAddress: '1 MG Road' },
   legalsAccepted: true,
   compliance: { answers: { restricted: false, import: false } },
+}
+// Outside India (lib/kyb/intl.ts, D10, D18): an ID, a proof of address and a VAT number; no PAN, GST or payout account.
+const GERMANY = {
+  planSlug: 'basic',
+  displayName: 'Fischer',
+  slug: 'fischer',
+  ownerName: 'Lena Fischer',
+  region: { country: 'DE', currency: 'EUR' },
+  businessName: 'Fischer Handel GmbH',
+  businessAddress: 'Invalidenstraße 1, Berlin, 10115, Germany',
+  addressLine: 'Invalidenstraße 1',
+  city: 'Berlin',
+  pincode: '10115',
+  taxId: '123456789',
+  authorizedName: 'Lena Fischer',
+  kybDocs: {
+    photo_id: { s3Key: 'kyc/o-1/photo_id/id.pdf', fileName: 'id.pdf' },
+    address_proof: { s3Key: 'kyc/o-1/address_proof/bill.pdf', fileName: 'bill.pdf' },
+  },
+  warehouse: { originPincode: '10115', sellerPhone: '+49301234567', sellerAddress: 'Invalidenstraße 1, Berlin, 10115, Germany' },
+  mobile: '+4915112345678',
+  legalsAccepted: true,
+  compliance: { answers: { restricted: false } },
 }
 const req = (body: unknown) =>
   new NextRequest('https://ecom.jeffistores.in/api/ecom/onboard/submit', { method: 'POST', body: JSON.stringify(body) })
@@ -203,7 +229,7 @@ describe('onboard submit — where the business is based', () => {
 
   it('writes the chosen region once they are on', async () => {
     r.intl.mockResolvedValue(true)
-    expect((await POST(req({ ...BODY, region: { country: 'de', currency: 'eur' } }))).status).toBe(200)
+    expect((await POST(req({ ...GERMANY, region: { country: 'de', currency: 'eur' } }))).status).toBe(200)
     expect(r.save).toHaveBeenCalledWith('t-1', { country: 'DE', currency: 'EUR' })
   })
 
@@ -211,6 +237,72 @@ describe('onboard submit — where the business is based', () => {
     r.intl.mockResolvedValue(true)
     expect([400, 403]).toContain((await POST(req({ ...BODY, region: { country: 'IR' } }))).status)
     expect((await POST(req({ ...BODY, region: { country: 'DE', timeZone: 'Asia/Tokyo' } }))).status).toBe(400)
+    expect(m.apply).not.toHaveBeenCalled()
+  })
+})
+
+describe('onboard submit — a store outside India', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    m.flag.mockReturnValue(false)
+    m.quote.mockResolvedValue({ validation: { ok: true, errors: [] }, capacityError: null })
+    m.owner.mockResolvedValue({ id: 'o-1', email: 'o@fischer.test' })
+    m.tenants.mockResolvedValue([SERVICES])
+    m.bank.mockResolvedValue(false)
+    m.apply.mockResolvedValue({ ok: true })
+    m.planCompute.mockResolvedValue({ slug: 'basic', minPreset: 'basic', defaultPreset: 'basic' })
+    r.intl.mockResolvedValue(true)
+    r.save.mockResolvedValue(undefined)
+  })
+
+  it('takes a German application with no payout account, courier check or Indian licences', async () => {
+    expect((await POST(req(GERMANY))).status).toBe(200)
+    expect(m.bank).not.toHaveBeenCalled()
+    expect(verifyDelhiveryToken).not.toHaveBeenCalled()
+    expect(m.docs).not.toHaveBeenCalled()
+    expect(m.apply).toHaveBeenCalledWith('t-1', expect.objectContaining({ ownDelhivery: false, ownShiprocket: false, ownRazorpay: false }))
+    expect(r.save).toHaveBeenCalledWith('t-1', { country: 'DE', currency: 'EUR' })
+    expect(m.kyc).toHaveBeenCalledWith(
+      't-1',
+      'o-1',
+      expect.objectContaining({ pan: 'DE123456789', gst_number: null, gst_cert_s3_key: null, business_type: null, mobile: '+4915112345678', review_again: true })
+    )
+    expect(m.kybProfile).toHaveBeenCalledWith('t-1', 'o-1', expect.objectContaining({ legalName: 'Fischer Handel GmbH', city: 'Berlin', state: '', pincode: '10115', pan: 'DE123456789' }))
+    expect(m.kybDoc).toHaveBeenCalledWith('t-1', 'o-1', expect.objectContaining({ docType: 'photo_id', s3Key: 'kyc/o-1/photo_id/id.pdf' }))
+    expect(m.kybDoc).toHaveBeenCalledWith('t-1', 'o-1', expect.objectContaining({ docType: 'address_proof', s3Key: 'kyc/o-1/address_proof/bill.pdf' }))
+  })
+
+  it('opens a new store with its pickup address and no Indian accounts', async () => {
+    m.tenants.mockResolvedValue([])
+    m.create.mockResolvedValue({ ok: true, tenantId: 't-2', slug: 'fischer' })
+    expect((await POST(req(GERMANY))).status).toBe(200)
+    expect(m.create).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'pending_approval', ownDelhivery: false, ownShiprocket: false, ownRazorpay: false, warehouse: GERMANY.warehouse })
+    )
+    expect(m.link).toHaveBeenCalledWith('o-1', 't-2')
+    expect(r.save).toHaveBeenCalledWith('t-2', { country: 'DE', currency: 'EUR' })
+  })
+
+  it('needs the VAT number of a business in the EU (D10)', async () => {
+    const res = await POST(req({ ...GERMANY, taxId: '' }))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('Enter the business’s VAT number.')
+    expect(m.apply).not.toHaveBeenCalled()
+  })
+
+  it("needs the ID and the proof of address, each this owner's upload", async () => {
+    expect((await POST(req({ ...GERMANY, kybDocs: { photo_id: GERMANY.kybDocs.photo_id } }))).status).toBe(400)
+    const theirs = { ...GERMANY, kybDocs: { ...GERMANY.kybDocs, address_proof: { s3Key: 'kyc/o-2/address_proof/bill.pdf' } } }
+    expect((await POST(req(theirs))).status).toBe(400)
+    expect(m.apply).not.toHaveBeenCalled()
+  })
+
+  it('offers no Indian payouts or couriers, and still waits for the country to open', async () => {
+    expect((await POST(req({ ...GERMANY, ownRazorpay: true }))).status).toBe(400)
+    r.intl.mockResolvedValue(false)
+    const closed = await POST(req(GERMANY))
+    expect(closed.status).toBe(403)
+    expect((await closed.json()).code).toBe('signup_country_closed')
     expect(m.apply).not.toHaveBeenCalled()
   })
 })

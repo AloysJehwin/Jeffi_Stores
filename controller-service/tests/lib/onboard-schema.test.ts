@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { OnboardSchema } from '@controller/lib/catalog/onboard-schema'
+import { IntlOnboardSchema, OnboardSchema } from '@controller/lib/catalog/onboard-schema'
 
 /**
  * The pincode gate. A store that onboards without a usable 6-digit pincode reaches Razorpay as
@@ -124,5 +124,76 @@ describe('OnboardSchema — GSTIN and licences', () => {
   it('refuses restricted goods and unanswered questions', () => {
     expect(OnboardSchema.safeParse({ ...base, compliance: { answers: { restricted: true, import: false } } }).success).toBe(false)
     expect(OnboardSchema.safeParse({ ...base, compliance: { answers: { import: false } } }).success).toBe(false)
+  })
+})
+
+// Outside India (lib/kyb/intl.ts, D10, D18): an ID, a proof of address and a tax ID replace the PAN and GST.
+const germany = {
+  planSlug: 'basic',
+  ownerName: 'Lena Fischer',
+  displayName: 'Fischer Werkzeug',
+  slug: 'fischer-werkzeug',
+  region: { country: 'DE', currency: 'EUR' },
+  businessName: 'Fischer Handel GmbH',
+  businessAddress: 'Invalidenstraße 1, Berlin, 10115, Germany',
+  addressLine: 'Invalidenstraße 1',
+  city: 'Berlin',
+  pincode: '10115',
+  taxId: 'de 123456789',
+  authorizedName: 'Lena Fischer',
+  kybDocs: { photo_id: { s3Key: 'kyc/o-1/photo_id/id.pdf' }, address_proof: { s3Key: 'kyc/o-1/address_proof/bill.pdf' } },
+  compliance: { answers: { restricted: false } },
+}
+
+describe('IntlOnboardSchema — a store outside India', () => {
+  it('accepts a German application with an ID, a proof of address and a VAT number, and no PAN or GST', () => {
+    const r = IntlOnboardSchema.safeParse(germany)
+    expect(r.success).toBe(true)
+    expect(r.data?.region.country).toBe('DE')
+    expect(r.data?.state).toBe('')
+  })
+
+  it('refuses India, which applies with its PAN and GST', () => {
+    expect(IntlOnboardSchema.safeParse({ ...germany, region: { country: 'IN' } }).success).toBe(false)
+  })
+
+  it('needs the VAT number in the EU, with its prefix, but no tax ID in the US', () => {
+    expect(IntlOnboardSchema.safeParse({ ...germany, taxId: '' }).success).toBe(false)
+    expect(IntlOnboardSchema.safeParse({ ...germany, taxId: 'FR12345678901' }).success).toBe(false)
+    const us = { ...germany, region: { country: 'US', currency: 'USD' }, taxId: '', city: 'Austin', state: 'TX', pincode: '73301' }
+    expect(IntlOnboardSchema.safeParse(us).success).toBe(true)
+    expect(IntlOnboardSchema.safeParse({ ...us, state: '' }).success).toBe(false)
+  })
+
+  it("checks the postcode against the country's format", () => {
+    expect(IntlOnboardSchema.safeParse({ ...germany, pincode: '1011' }).success).toBe(false)
+    expect(IntlOnboardSchema.safeParse({ ...germany, warehouse: { originPincode: '400001' } }).success).toBe(false)
+    expect(IntlOnboardSchema.safeParse({ ...germany, warehouse: { originPincode: '10115', sellerPhone: '+49301234567' } }).success).toBe(true)
+  })
+
+  it('needs both documents, takes no Indian one, and wants the number with a registration certificate', () => {
+    expect(IntlOnboardSchema.safeParse({ ...germany, kybDocs: { photo_id: germany.kybDocs.photo_id } }).success).toBe(false)
+    expect(IntlOnboardSchema.safeParse({ ...germany, kybDocs: { ...germany.kybDocs, pan_card: { s3Key: 'kyc/o-1/pan_card/p.pdf' } } }).success).toBe(false)
+    const reg = { s3Key: 'kyc/o-1/business_reg/hrb.pdf' }
+    expect(IntlOnboardSchema.safeParse({ ...germany, kybDocs: { ...germany.kybDocs, business_reg: reg } }).success).toBe(false)
+    expect(IntlOnboardSchema.safeParse({ ...germany, kybDocs: { ...germany.kybDocs, business_reg: { ...reg, number: 'HRB 12345' } } }).success).toBe(true)
+  })
+
+  it('takes phones as E.164 and offers no Indian couriers or payouts', () => {
+    expect(IntlOnboardSchema.safeParse({ ...germany, mobile: '+4915112345678' }).success).toBe(true)
+    expect(IntlOnboardSchema.safeParse({ ...germany, mobile: '015112345678' }).success).toBe(false)
+    expect(IntlOnboardSchema.safeParse({ ...germany, ownDelhivery: true }).success).toBe(false)
+    expect(IntlOnboardSchema.safeParse({ ...germany, ownRazorpay: true }).success).toBe(false)
+  })
+
+  it('asks only the restricted-goods question', () => {
+    expect(IntlOnboardSchema.safeParse({ ...germany, compliance: { answers: { restricted: true } } }).success).toBe(false)
+    expect(IntlOnboardSchema.safeParse({ ...germany, compliance: { answers: {} } }).success).toBe(false)
+  })
+})
+
+describe('OnboardSchema — documents from outside India', () => {
+  it('REJECTS a photo ID or proof of address on an Indian application', () => {
+    expect(OnboardSchema.safeParse({ ...base, kybDocs: { ...base.kybDocs, photo_id: { s3Key: 'kyc/o-1/photo_id/id.pdf' } } }).success).toBe(false)
   })
 })
