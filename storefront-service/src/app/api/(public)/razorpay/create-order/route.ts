@@ -12,6 +12,8 @@ import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { translateError } from '@storefront/lib/payment-messages'
 import { cartLimitError } from '@/lib/orders/cart-limit'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { isIndiaStore } from '@/lib/region/country-policy'
 
 const CreateRazorpayOrderSchema = z.object({
   draftToken: z.string().nullish(),
@@ -24,6 +26,10 @@ async function post(request: NextRequest) {
 
 async function handlePost(request: NextRequest) {
   try {
+    // Razorpay takes Indian payments only: a store elsewhere never opens an order (its tenants row gives the country).
+    if (!isIndiaStore({ country: (await resolveTenant())?.country ?? 'IN' })) {
+      return NextResponse.json({ error: 'Online payments are not available', code: 'not_available_in_region' }, { status: 409 })
+    }
     if (!(await isRazorpayEnabled())) {
       return NextResponse.json({ error: 'Online payments are not available' }, { status: 400 })
     }
