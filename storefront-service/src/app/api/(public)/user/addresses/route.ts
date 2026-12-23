@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { logActivity } from '@/lib/shared/activity'
-import { parseBody, zNonEmpty, zPhone, zIndianPin } from '@/lib/shared/validate'
+import { parseBody, zNonEmpty, zPhone, zIndianPin, zAddress } from '@/lib/shared/validate'
+import { addressCountryCode, countryNameFor, isCountryCode } from '@/lib/shared/address-formats'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 const CreateAddressSchema = z.object({
@@ -18,6 +19,7 @@ const CreateAddressSchema = z.object({
   state: zNonEmpty,
   postal_code: zIndianPin,
   country: z.string().optional().default('India'),
+  country_code: z.string().refine(isCountryCode, 'invalidOption').nullish(),
   is_default: z.boolean().optional().default(false),
 })
 
@@ -54,7 +56,9 @@ async function post(request: NextRequest) {
     const userId = user.userId
 
     const body = await request.json()
-    const parsed = parseBody(CreateAddressSchema, body)
+    // The country picks the address rules; India keeps the schema above.
+    const countryCode = addressCountryCode(body)
+    const parsed = countryCode === 'IN' ? parseBody(CreateAddressSchema, body) : parseBody(CreateAddressSchema.extend(zAddress(countryCode).shape), body)
     if (!parsed.ok) return parsed.response
     const {
       address_type,
@@ -88,8 +92,8 @@ async function post(request: NextRequest) {
     }
 
     const address = await queryOne(
-      `INSERT INTO addresses (user_id, address_type, full_name, address_line1, address_line2, landmark, city, state, postal_code, country, phone, is_default)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `INSERT INTO addresses (user_id, address_type, full_name, address_line1, address_line2, landmark, city, state, postal_code, country, phone, is_default, country_code)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        RETURNING *`,
       [
         userId,
@@ -101,9 +105,10 @@ async function post(request: NextRequest) {
         city,
         state,
         postal_code,
-        country || 'India',
+        countryCode === 'IN' ? country || 'India' : countryNameFor(countryCode, country),
         normalizedPhone,
         is_default || false,
+        countryCode,
       ]
     )
 

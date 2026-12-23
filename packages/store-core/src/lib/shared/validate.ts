@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { normalizeDob } from '@/lib/shared/format'
+import { addressFormat, countryNameFor, postcodeMatches, regionOf, type AddressField, type AddressFormat } from '@/lib/shared/address-formats'
 
 const DEV_LOG_START = Date.now()
 const DEV_LOG_WINDOW = 15 * 60 * 1000
@@ -27,6 +28,50 @@ export const zDob = z
   .string()
   .transform(v => normalizeDob(v))
   .refine((v): v is string => v !== null, { message: 'Enter a valid date of birth' })
+
+/** A postcode for the country: India keeps zIndianPin; elsewhere the address-format pattern, upper-cased. */
+export function zPostal(country: string): z.ZodString {
+  const format = addressFormat(country)
+  if (format.country === 'IN') return zIndianPin
+  const text = z.string().trim().toUpperCase().max(20)
+  return format.postcode ? text.refine(v => postcodeMatches(format, v), 'invalidFormat') : text
+}
+
+// Optional address fields come back '' rather than null: the columns are NOT NULL.
+function zText(max: number, required: boolean): z.ZodType<string> {
+  const text = z.string().trim().max(max)
+  return required ? text.min(1, 'Must not be empty') : text.nullish().transform(v => v ?? '')
+}
+
+function zRegion(format: AddressFormat): z.ZodType<string> {
+  const text = zText(100, format.required.includes('region'))
+  if (!format.regions) return text
+  return text.refine(v => v === '' || regionOf(format, v) !== null, 'invalidOption').transform(v => regionOf(format, v)?.name ?? v)
+}
+
+function zPostcode(format: AddressFormat): z.ZodType<string> {
+  const text = z.string().trim().toUpperCase().max(20)
+  const checked = format.postcode ? text.refine(v => v === '' || postcodeMatches(format, v), 'invalidFormat') : text
+  return format.required.includes('postcode') ? checked.min(1, 'Must not be empty') : checked.nullish().transform(v => v ?? '')
+}
+
+/** Address fields by the country's rules; India keeps today's schemas. Elsewhere a field the country does not use
+ *  comes back '' (a city-state's city as the country name) and a listed region comes back as its name. */
+export function zAddress(country: string) {
+  const format = addressFormat(country)
+  if (format.country === 'IN') {
+    return z.object({ address_line1: zNonEmpty, address_line2: z.string().nullish(), city: zNonEmpty, state: zNonEmpty, postal_code: zIndianPin })
+  }
+  const has = (field: AddressField) => format.fields.includes(field)
+  const unused = (value: string) => z.unknown().transform(() => value)
+  return z.object({
+    address_line1: zText(255, true),
+    address_line2: has('line2') ? z.string().trim().max(255).nullish() : unused(''),
+    city: has('city') ? zText(100, format.required.includes('city')) : unused(countryNameFor(format.country)),
+    state: has('region') ? zRegion(format) : unused(''),
+    postal_code: has('postcode') ? zPostcode(format) : unused(''),
+  })
+}
 
 // i18n-keys: common.validation.*
 // i18n-keys: common.apiErrors.validationFailed
