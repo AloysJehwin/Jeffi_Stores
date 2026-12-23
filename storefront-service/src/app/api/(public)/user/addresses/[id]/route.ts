@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { query, queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { logActivity } from '@/lib/shared/activity'
-import { parseBody, zNonEmpty, zPhone, zIndianPin } from '@/lib/shared/validate'
+import { parseBody, zNonEmpty, zPhone, zIndianPin, zAddress } from '@/lib/shared/validate'
+import { addressCountryCode, countryNameFor, isCountryCode } from '@/lib/shared/address-formats'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 const UpdateAddressSchema = z.object({
@@ -16,6 +17,7 @@ const UpdateAddressSchema = z.object({
   city: zNonEmpty.optional(),
   state: zNonEmpty.optional(),
   postal_code: zIndianPin.optional(),
+  country_code: z.string().refine(isCountryCode, 'invalidOption').nullish(),
 })
 
 async function patch(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -30,7 +32,10 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     const userId = user.userId
     const addressId = id
     const body = await request.json()
-    const parsed = parseBody(UpdateAddressSchema, body)
+    // The country picks the address rules; India keeps the schema above. Elsewhere the whole address is required,
+    // since every column is written.
+    const countryCode = addressCountryCode(body)
+    const parsed = countryCode === 'IN' ? parseBody(UpdateAddressSchema, body) : parseBody(UpdateAddressSchema.extend(zAddress(countryCode).shape), body)
     if (!parsed.ok) return parsed.response
     const {
       address_type,
@@ -68,7 +73,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
       `UPDATE addresses SET
         address_type = $1, full_name = $2, address_line1 = $3, address_line2 = $4,
         landmark = $5, city = $6, state = $7, postal_code = $8, country = $9,
-        phone = $10, is_default = $11, updated_at = NOW()
+        phone = $10, is_default = $11, country_code = $14, updated_at = NOW()
        WHERE id = $12 AND user_id = $13
        RETURNING *`,
       [
@@ -80,11 +85,12 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
         city,
         state,
         postal_code,
-        country || 'India',
+        countryCode === 'IN' ? country || 'India' : countryNameFor(countryCode, country),
         normalizedPhone,
         is_default || false,
         addressId,
         userId,
+        countryCode,
       ]
     )
 

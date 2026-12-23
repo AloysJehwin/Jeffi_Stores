@@ -8,6 +8,14 @@ ALTER TABLE ONLY public.addresses
     ADD CONSTRAINT addresses_pkey PRIMARY KEY (id);
 
 
+--
+-- Name: addresses addresses_country_code_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT addresses_country_code_check CHECK (country_code ~ '^[A-Z]{2}$');
+
+
 
 --
 -- Name: ai_feedback ai_feedback_pkey; Type: CONSTRAINT; Schema: public; Owner: -
