@@ -32,6 +32,10 @@ export interface TenantContext {
   displayName: string | null
   plan: string | null
   infra: TenantInfra | null
+  /** The store's region from its tenants row (lib/region): ISO country, ISO 4217 currency, IANA zone. Absent reads India. */
+  country?: string
+  currency?: string
+  timeZone?: string
 }
 
 const tenantStore = new AsyncLocalStorage<TenantContext>()

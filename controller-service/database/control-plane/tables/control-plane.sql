@@ -1081,6 +1081,17 @@ ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS kind varchar(16) NOT NULL DE
 ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS cloud varchar(8) NOT NULL DEFAULT 'aws';
 
 --
+-- The store's region (packages/store-core/src/lib/region): ISO 3166 country, ISO 4217 currency, IANA time zone, tax
+-- regime and the month its financial year starts. The master copy: provisioning writes it into the store's own
+-- site_settings. The defaults are India, so existing stores and the flagship need no backfill.
+--
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS country char(2) NOT NULL DEFAULT 'IN';
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS currency char(3) NOT NULL DEFAULT 'INR';
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS time_zone varchar(64) NOT NULL DEFAULT 'Asia/Kolkata';
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS tax_regime varchar(10) NOT NULL DEFAULT 'in_gst';
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS fy_start_month smallint NOT NULL DEFAULT 4;
+
+--
 -- unlimited: the wallet never blocks a charge (Jeffi Stores, or a tenant granted it in the controller). Debits are
 -- still written and still move the balance, so its spend reads like everyone's.
 --

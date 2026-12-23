@@ -827,3 +827,57 @@ BEGIN
   RETURN NEW;
 END
 $$;
+
+
+--
+-- Name: store_country(); Type: FUNCTION; Schema: public; Owner: -
+-- The store's region from the site_settings keys lib/region reads: ISO 3166 country here, ISO 4217 currency and
+-- IANA zone below. Unset or malformed reads India. Each call reads the table, so a per-row caller writes
+-- (SELECT public.store_tz()) to run it once per query.
+--
+
+CREATE FUNCTION public.store_country() RETURNS text
+    LANGUAGE sql STABLE
+    AS $$
+  SELECT COALESCE(
+    (SELECT upper(btrim(value)) FROM public.site_settings
+     WHERE key = 'store_country' AND upper(btrim(value)) ~ '^[A-Z]{2}$' LIMIT 1),
+    'IN')
+$$;
+
+
+--
+-- Name: store_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.store_currency() RETURNS text
+    LANGUAGE sql STABLE
+    AS $$
+  SELECT COALESCE(
+    (SELECT upper(btrim(value)) FROM public.site_settings
+     WHERE key = 'store_currency' AND upper(btrim(value)) ~ '^[A-Z]{3}$' LIMIT 1),
+    'INR')
+$$;
+
+
+--
+-- Name: store_tz(); Type: FUNCTION; Schema: public; Owner: -
+-- Well formed is not enough here: AT TIME ZONE raises on a zone this server's tzdata lacks, so that falls back too.
+--
+
+CREATE FUNCTION public.store_tz() RETURNS text
+    LANGUAGE plpgsql STABLE
+    AS $$
+DECLARE
+  tz text;
+BEGIN
+  SELECT btrim(value) INTO tz FROM public.site_settings WHERE key = 'store_time_zone' LIMIT 1;
+  IF tz IS NULL OR tz !~ '^[A-Za-z][A-Za-z0-9_+/-]*$' THEN
+    RETURN 'Asia/Kolkata';
+  END IF;
+  PERFORM now() AT TIME ZONE tz;
+  RETURN tz;
+EXCEPTION WHEN invalid_parameter_value THEN
+  RETURN 'Asia/Kolkata';
+END
+$$;

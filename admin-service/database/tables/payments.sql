@@ -77,7 +77,8 @@ CREATE TABLE public.payments (
     error_reason text,
     error_source text,
     error_step text,
-    error_description text
+    error_description text,
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
 );
 
 
@@ -105,7 +106,8 @@ CREATE TABLE public.payment_refunds (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     processed_at timestamp with time zone,
     failed_at timestamp with time zone,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
 );
 
 
@@ -221,7 +223,8 @@ CREATE TABLE public.bank_transfer_proofs (
     decided_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    method jsonb
+    method jsonb,
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
 );
 
 

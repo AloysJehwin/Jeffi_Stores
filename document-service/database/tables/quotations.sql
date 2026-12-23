@@ -42,7 +42,8 @@ CREATE TABLE public.purchase_orders (
     total_amount numeric(12,2) DEFAULT 0,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
-    view_token uuid DEFAULT gen_random_uuid()
+    view_token uuid DEFAULT gen_random_uuid(),
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
 );
 
 
@@ -116,5 +117,6 @@ CREATE TABLE public.quotations (
     consignee_email text,
     view_token uuid DEFAULT gen_random_uuid(),
     customer_response character varying(20),
-    customer_response_at timestamp with time zone
+    customer_response_at timestamp with time zone,
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
 );
