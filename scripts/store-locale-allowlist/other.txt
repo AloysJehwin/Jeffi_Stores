@@ -1,0 +1,100 @@
+# Store-locale allowlist, store code no sweep owns (W25): files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+
+admin-service/src/app/api/(internal)/cron/sweep-auto-tasks/route.ts money
+controller-service/src/app/(studio)/_preview/ThemedSample.tsx money
+controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/shipments/[orderId]/correct/route.ts money
+controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/wallet/route.ts money
+controller-service/src/app/api/(admin)/admin/ecom/message-pricing/route.ts money
+controller-service/src/app/api/(ecom)/ecom/domains/orders/[orderId]/route.ts money
+controller-service/src/app/api/(internal)/cron/ai-hold-sweep/route.ts money
+controller-service/src/lib/catalog/compliance.ts time
+controller-service/src/lib/client/ecom-analytics.ts money
+controller-service/src/lib/compute/change.ts money
+controller-service/src/lib/compute/pricing.ts money
+controller-service/src/lib/domains/notify.ts money time
+controller-service/src/lib/domains/orders.ts money
+controller-service/src/lib/domains/pricing.ts money
+controller-service/src/lib/domains/renewal.ts money
+controller-service/src/lib/ecom-campaigns/ai.ts money
+controller-service/src/lib/ecom-campaigns/engine.ts time
+controller-service/src/lib/ecom-campaigns/insights.ts time
+controller-service/src/lib/ecom-campaigns/segments.ts time
+controller-service/src/lib/ecom-campaigns/sources.ts time
+controller-service/src/lib/google-ads/ecom-conversions.ts money
+controller-service/src/lib/infrastructure/load.ts time
+controller-service/src/lib/marketing/ecom-traffic/geo.ts time
+controller-service/src/lib/marketing/ecom-traffic/report.ts time
+controller-service/src/lib/onboarding-reminders/select.ts time
+controller-service/src/lib/owner-support/actions.ts money time
+controller-service/src/lib/provisioning/seed.ts money
+controller-service/src/lib/referrals/reward.ts time
+controller-service/src/lib/shared/messaging/delivery-status.ts money
+controller-service/src/lib/showcase-builder/generate.ts money
+controller-service/src/lib/showcase/billing.ts money time
+controller-service/src/lib/showcase/hosting.ts money time
+controller-service/src/lib/site-studio/allowance.ts time
+controller-service/src/lib/site-studio/corrections.ts money
+controller-service/src/lib/site-studio/sessions.ts time
+controller-service/src/lib/social/ecom-services.ts money
+packages/api-contracts/src/whatsapp-rules.ts money
+packages/list-filters/src/clauses.ts time
+packages/list-filters/src/entities/invoices.fields.ts money
+packages/list-filters/src/entities/invoices.ts money time
+packages/list-filters/src/entities/purchase-orders.fields.ts money
+packages/list-filters/src/entities/purchase-orders.ts money time
+packages/list-filters/src/entities/quotations.fields.ts money
+packages/list-filters/src/entities/quotations.ts money time
+packages/store-core/src/lib/business/rfq-notify.ts money
+packages/store-core/src/lib/campaigns/default-templates.ts money
+packages/store-core/src/lib/campaigns/headlines.ts money
+packages/store-core/src/lib/campaigns/kind-variables.ts money
+packages/store-core/src/lib/campaigns/scenario-builder.ts money time
+packages/store-core/src/lib/campaigns/scenarios/price-drop.ts money
+packages/store-core/src/lib/catalog/homepage-sections.ts money
+packages/store-core/src/lib/catalog/product-attribute-filters-shared.ts money
+packages/store-core/src/lib/catalog/product-draft.ts money
+packages/store-core/src/lib/catalog/recommendations.ts money
+packages/store-core/src/lib/crm/overview-query.ts time
+packages/store-core/src/lib/crm/overview.ts money
+packages/store-core/src/lib/crm/period.ts money time
+packages/store-core/src/lib/drive/documents.ts money
+packages/store-core/src/lib/import/validate-row.ts money
+packages/store-core/src/lib/marketplace/console.ts time
+packages/store-core/src/lib/packing/logic.ts time
+packages/store-core/src/lib/platform-audit/sources.ts money
+packages/store-core/src/lib/purchasing/po-status.ts time
+packages/store-core/src/lib/purchasing/supplier-catalogue.ts money
+packages/store-core/src/lib/push/devices.ts time
+packages/store-core/src/lib/push/marketing.ts time
+packages/store-core/src/lib/reviews/overview-period.ts time
+packages/store-core/src/lib/setup-guide/how-to.ts money
+packages/store-core/src/lib/setup-guide/registry.ts money
+packages/store-core/src/lib/setup-guide/status.ts money
+packages/store-core/src/lib/shared/admin-product-analytics.ts time
+packages/store-core/src/lib/shared/automation-emails.ts money
+packages/store-core/src/lib/shared/crm-insights-attention.ts money
+packages/store-core/src/lib/shared/cron-jobs.ts time
+packages/store-core/src/lib/shared/customer-conversations-ai.ts money
+packages/store-core/src/lib/shared/customer-notes-notify.ts money
+packages/store-core/src/lib/shared/daily-briefing.ts money time
+packages/store-core/src/lib/shared/dashboard-insights.ts time
+packages/store-core/src/lib/shared/ecom-emails.ts money time
+packages/store-core/src/lib/shared/email-business.ts money
+packages/store-core/src/lib/shared/email-campaigns.ts money
+packages/store-core/src/lib/shared/format.ts money
+packages/store-core/src/lib/shared/notify.ts money time
+packages/store-core/src/lib/shared/sms.ts money
+packages/store-core/src/lib/shared/template-vars.ts money
+packages/store-core/src/lib/shared/whatsapp.ts money
+packages/store-core/src/lib/showcase/offer.ts money
+packages/store-core/src/lib/showcase/starter.ts money
+packages/store-core/src/lib/tasks/dashboard.ts time
+packages/store-core/src/lib/tasks/digest.ts time
+packages/store-core/src/lib/tasks/reminders.ts time
+packages/store-core/src/lib/tasks/sql.ts time
+packages/store-core/src/lib/team-hub/meetings.ts time
+packages/store-core/src/lib/team-hub/reminders.ts money
+public-api-service/src/server.ts money
+showcase-service/src/lib/geo.ts time

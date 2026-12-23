@@ -32,6 +32,7 @@ import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { schemes } from '@jeffi/design-tokens'
 import IntlProvider from '@/components/i18n/IntlProvider'
 import { requestLocale } from '@/lib/i18n/server'
+import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { storeAlternates } from '@/lib/i18n/alternates'
 import { scriptFontCss } from './script-fonts'
 import { currentPoweredByVisible } from '@/lib/branding/powered-by-server'
@@ -97,8 +98,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   // Read the browser-safe store config on the server so the very first render
   // (SSR + hydration) already has the true DB-backed values — no client fetch
-  // flash on price/GST. Mirrors the /api/store-config payload shape.
-  const c = await getSiteControls()
+  // flash on price/GST. Mirrors the /api/store-config payload shape. The region: the store's, India's on the platform.
+  const [c, region] = await Promise.all([getSiteControls(), getAppRegion()])
   const aiStorefrontEnabled = await storefrontAiAllowed().catch(() => false)
   const { resolveTenant } = await import('@/lib/tenancy/tenant-context')
   const tenant = await resolveTenant().catch(() => null)
@@ -237,6 +238,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     },
     chrome: siteChrome,
     manualMethods: c.flags.manualPaymentsEnabled ? usableManualMethods(c.manualMethods ?? []).map(publicManualMethod) : [],
+    region,
   }
   const { locale, dir } = await requestLocale()
   const fontCss = scriptFontCss(locale)

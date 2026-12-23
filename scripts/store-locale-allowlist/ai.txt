@@ -1,0 +1,39 @@
+# Store-locale allowlist, AI and support (W23): files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+
+packages/store-core/src/lib/admin-agent/a2ui/confirmation.ts money
+packages/store-core/src/lib/admin-agent/a2ui/from-blocks.ts money time
+packages/store-core/src/lib/admin-agent/a2ui/render-ui.ts money
+packages/store-core/src/lib/admin-agent/format.ts money
+packages/store-core/src/lib/admin-agent/tools/catalog.ts money
+packages/store-core/src/lib/admin-agent/tools/controls-extra-ops.ts money
+packages/store-core/src/lib/admin-agent/tools/controls.ts money time
+packages/store-core/src/lib/admin-agent/tools/google-ads.ts time
+packages/store-core/src/lib/admin-agent/tools/marketing.ts money
+packages/store-core/src/lib/admin-agent/tools/operations.ts money
+packages/store-core/src/lib/admin-agent/tools/orders.ts money
+packages/store-core/src/lib/admin-agent/tools/sales.ts money
+packages/store-core/src/lib/admin-agent/tools/task-proposals.ts time
+packages/store-core/src/lib/admin-agent/tools/tasks.ts time
+packages/store-core/src/lib/admin-agent/turn.ts money time
+packages/store-core/src/lib/ai/paid-generation.ts money
+packages/store-core/src/lib/replies/scenarios/order-adjustment.ts money
+packages/store-core/src/lib/replies/scenarios/payment.ts money
+packages/store-core/src/lib/replies/scenarios/quotation.ts money
+packages/store-core/src/lib/replies/scenarios/rfq-offer.ts money
+packages/store-core/src/lib/site/studio/lint.ts money
+packages/store-core/src/lib/site/studio/redesign.ts money
+packages/store-core/src/lib/support/agent/run.ts money time
+packages/store-core/src/lib/support/agent/tools.ts money time
+packages/store-core/src/lib/support/inbox-settings.ts time
+packages/store-core/src/lib/support/inbox/common.ts money
+packages/store-core/src/lib/support/sessions.ts time
+packages/store-core/src/lib/support/wa-ai/analyze.ts money
+packages/store-core/src/lib/support/wa-ai/reply.ts money
+packages/store-core/src/lib/support/whatsapp.ts money
+packages/store-core/src/lib/templates/blocks.ts money
+packages/store-core/src/lib/templates/email-preview.ts money
+packages/store-core/src/lib/templates/variables.ts money
+packages/store-core/src/lib/whatsapp/customer-money.ts money time
+packages/store-core/src/lib/whatsapp/documents.ts money time

@@ -1,0 +1,34 @@
+# Store-locale allowlist, ecom site (W20): files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+
+controller-service/src/app/(ecom)/ecom/_compute/ComputeConfigurator.tsx money
+controller-service/src/app/(ecom)/ecom/_demo/AdminSurface.tsx money
+controller-service/src/app/(ecom)/ecom/_demo/AdminViews.tsx money
+controller-service/src/app/(ecom)/ecom/_demo/StorefrontSurface.tsx money
+controller-service/src/app/(ecom)/ecom/_domains/types.ts money
+controller-service/src/app/(ecom)/ecom/_ui/motion.tsx money
+controller-service/src/app/(ecom)/ecom/_ui/service-previews.tsx money time
+controller-service/src/app/(ecom)/ecom/apps/_demos/GoogleAdsDemo.tsx money
+controller-service/src/app/(ecom)/ecom/apps/_demos/MailerDemo.tsx time
+controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/_components/Pager.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/_components/PlayDialog.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/_components/finance.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/_components/overview/StoreOverview.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/billing/AdFreeCard.tsx money time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time
+controller-service/src/app/(ecom)/ecom/dashboard/compute/ComputeClient.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/documents/BulkDocuments.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/licences/LicencesClient.tsx time
+controller-service/src/app/(ecom)/ecom/dashboard/page.tsx time
+controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/MultilingualCard.tsx money time
+controller-service/src/app/(ecom)/ecom/onboard/page.tsx money
+controller-service/src/app/(ecom)/ecom/pricing/PricingCards.tsx money
+controller-service/src/app/(ecom)/ecom/tools/_lib/invoice.ts money
+controller-service/src/app/(ecom)/ecom/tools/_lib/money.ts money
+controller-service/src/lib/ecom/cost.ts time
+controller-service/src/lib/ecom/seo.ts money

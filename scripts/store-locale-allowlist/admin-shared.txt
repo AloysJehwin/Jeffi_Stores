@@ -1,0 +1,102 @@
+# Store-locale allowlist, admin shared (W19): files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+
+admin-service/src/app/api/(admin)/admin/export/[key]/google-sheets/route.ts money
+admin-service/src/app/api/(admin)/admin/filters/[entity]/export/route.ts money time
+packages/store-core/src/components/admin/BrochureModal.tsx money
+packages/store-core/src/components/admin/DeliverySettingsForm.tsx money
+packages/store-core/src/components/admin/LineItemsSection.tsx money
+packages/store-core/src/components/admin/ProductBreakdownChart.tsx money
+packages/store-core/src/components/admin/ProductForm.tsx money
+packages/store-core/src/components/admin/ProductSupplierList.tsx money
+packages/store-core/src/components/admin/RevenueTrendChart.tsx money
+packages/store-core/src/components/admin/UnitRulesPanel.tsx money
+packages/store-core/src/components/admin/WalletBadge.tsx money
+packages/store-core/src/components/admin/agent/AgentChatPanel.tsx money
+packages/store-core/src/components/admin/agent/QuotationResolver.tsx money
+packages/store-core/src/components/admin/agent/format.ts money
+packages/store-core/src/components/admin/dashboard/viz.ts money
+packages/store-core/src/components/admin/email-composer/EmailBlockBuilder.tsx money
+packages/store-core/src/components/admin/home/HomeClient.tsx money
+packages/store-core/src/components/admin/home/HomeGlance.tsx money
+packages/store-core/src/components/admin/kit/charts.tsx money
+packages/store-core/src/components/admin/kit/core.tsx money time
+packages/store-core/src/components/admin/kit/format.ts money
+packages/store-core/src/components/admin/label-preview.tsx money
+packages/store-core/src/components/admin/line-items/DocumentAddonPicker.tsx money
+packages/store-core/src/components/admin/line-items/LineAddonOffers.tsx money
+packages/store-core/src/components/admin/marketplace/SettlementsPanel.tsx time
+packages/store-core/src/components/admin/messaging-templates/ScenarioFillDialog.tsx money
+packages/store-core/src/components/admin/payments/QrPaymentDialog.tsx money
+packages/store-core/src/components/admin/product-preview/ProductPreviewDialog.tsx money
+packages/store-core/src/components/admin/providers/AiEnrichmentCard.tsx money
+packages/store-core/src/components/admin/providers/model.ts money
+packages/store-core/src/components/admin/purchasing/shared.tsx money
+packages/store-core/src/components/admin/site-controls/OpsEmailCard.tsx time
+packages/store-core/src/components/admin/social/PostGroup.tsx money
+packages/store-core/src/components/admin/social/PromoteDialog.tsx money
+packages/store-core/src/components/admin/social/RecurringForm.tsx time
+packages/store-core/src/components/admin/social/shared.ts money
+packages/store-core/src/components/admin/support/ops-api.ts money
+packages/store-core/src/components/admin/traffic/shared.tsx time
+packages/store-core/src/components/admin/translations/ContentBackfill.tsx money
+packages/store-core/src/components/admin/translations/run.ts money
+packages/store-core/src/components/admin/whatsapp/app/info/customer/CustomerRewards.tsx money
+packages/store-core/src/components/admin/whatsapp/app/thread/TimerMenu.tsx time
+packages/store-core/src/components/team-hub/MeetingsList.tsx money time
+packages/store-core/src/components/team-hub/RecordBrowser.tsx money
+packages/store-core/src/components/team-hub/RecordCards.tsx money
+packages/store-core/src/components/team-hub/TaskPane.tsx time
+packages/store-core/src/components/team-hub/records.ts money
+packages/store-core/src/components/team-hub/shared.ts money time
+packages/store-core/src/lib/admin/change-log-format.ts money time
+packages/store-core/src/lib/admin/home/brief.ts time
+packages/store-core/src/lib/admin/suggest-queries.ts money
+packages/store-core/src/lib/dashboards/catalog/ops.ts time
+packages/store-core/src/lib/dashboards/catalog/sales.ts time
+packages/store-core/src/lib/dashboards/catalog/types.ts time
+packages/store-core/src/lib/dashboards/compile.ts time
+packages/store-core/src/lib/dashboards/format.ts money
+packages/store-core/src/lib/export/define.ts money time
+packages/store-core/src/lib/export/definitions/financial.ts money
+packages/store-core/src/lib/export/definitions/marketing.ts money time
+packages/store-core/src/lib/export/definitions/operations.ts time
+packages/store-core/src/lib/export/format.ts money time
+packages/store-core/src/lib/export/pipeline.ts money
+packages/store-core/src/lib/export/render/common.ts money time
+packages/store-core/src/lib/export/render/pdf.ts money
+packages/store-core/src/lib/export/render/pptx.ts money
+packages/store-core/src/lib/export/types.ts time
+packages/store-core/src/lib/filters/entities/agent.ts time
+packages/store-core/src/lib/filters/entities/audit.ts time
+packages/store-core/src/lib/filters/entities/business-customers.ts time
+packages/store-core/src/lib/filters/entities/business-rfqs.ts time
+packages/store-core/src/lib/filters/entities/cash-sale.ts time
+packages/store-core/src/lib/filters/entities/coupons.ts time
+packages/store-core/src/lib/filters/entities/customers.ts time
+packages/store-core/src/lib/filters/entities/inventory.ts time
+packages/store-core/src/lib/filters/entities/messaging.ts time
+packages/store-core/src/lib/filters/entities/orders.ts time
+packages/store-core/src/lib/filters/entities/packing-slips.ts time
+packages/store-core/src/lib/filters/entities/platform-audit.ts time
+packages/store-core/src/lib/filters/entities/products.ts time
+packages/store-core/src/lib/filters/entities/returns.ts time
+packages/store-core/src/lib/filters/entities/shared.ts time
+packages/store-core/src/lib/filters/entities/subscriptions.ts time
+packages/store-core/src/lib/filters/entities/tasks.ts time
+packages/store-core/src/lib/filters/entities/wallet.ts time
+packages/store-core/src/lib/filters/fields/business-customers.ts money
+packages/store-core/src/lib/filters/fields/cash-sale.ts money
+packages/store-core/src/lib/filters/fields/coupons.ts money
+packages/store-core/src/lib/filters/fields/customers.ts money
+packages/store-core/src/lib/filters/fields/inventory.ts money
+packages/store-core/src/lib/filters/fields/orders.ts money
+packages/store-core/src/lib/filters/fields/returns.ts money
+packages/store-core/src/lib/filters/fields/subscriptions.ts money
+packages/store-core/src/lib/filters/fields/suppliers.ts money
+packages/store-core/src/lib/filters/fields/wallet.ts money
+packages/store-core/src/lib/overview/period.ts time
+packages/store-core/src/lib/queries/analytics.ts money
+packages/store-core/src/lib/queries/dashboard-activity.ts time
+packages/store-core/src/lib/queries/insights-series.ts time

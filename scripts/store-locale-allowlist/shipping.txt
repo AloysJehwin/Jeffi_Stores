@@ -1,0 +1,7 @@
+# Store-locale allowlist, shipping (W15): files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+
+packages/store-core/src/lib/shipping/courier-edd.ts time
+packages/store-core/src/lib/shipping/delivery-speed.ts time
+packages/store-core/src/lib/shipping/same-day-settings.ts time

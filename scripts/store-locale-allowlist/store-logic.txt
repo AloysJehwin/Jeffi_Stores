@@ -1,0 +1,44 @@
+# Store-locale allowlist, store logic (W12): files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+
+packages/store-core/src/lib/catalog/product-validation.ts money
+packages/store-core/src/lib/finance/ai-costs.ts time
+packages/store-core/src/lib/finance/bank-reconciliation/accounts.ts money
+packages/store-core/src/lib/finance/bank-reconciliation/candidate.ts time
+packages/store-core/src/lib/finance/bank-reconciliation/control-plane-sources.ts time
+packages/store-core/src/lib/finance/bank-reconciliation/http.ts money
+packages/store-core/src/lib/finance/bank-reconciliation/imports.ts money
+packages/store-core/src/lib/finance/bank-reconciliation/normalize.ts money
+packages/store-core/src/lib/finance/bank-reconciliation/sources.ts time
+packages/store-core/src/lib/finance/bank-statements/balance.ts money
+packages/store-core/src/lib/finance/bank-statements/build.ts money
+packages/store-core/src/lib/finance/bank-statements/cells.ts money
+packages/store-core/src/lib/finance/bank-statements/grid.ts money
+packages/store-core/src/lib/finance/bank-statements/meta.ts money
+packages/store-core/src/lib/finance/bank-statements/values.ts money
+packages/store-core/src/lib/finance/cod-remittance.ts time
+packages/store-core/src/lib/finance/messaging-spend.ts time
+packages/store-core/src/lib/finance/overview-period.ts time
+packages/store-core/src/lib/finance/overview.ts time
+packages/store-core/src/lib/finance/receivables.ts time
+packages/store-core/src/lib/orders/adjustment-decision.ts money
+packages/store-core/src/lib/orders/adjustments.ts money
+packages/store-core/src/lib/orders/after-commit.ts money
+packages/store-core/src/lib/orders/inventory.ts time
+packages/store-core/src/lib/orders/offline-invoice.ts money
+packages/store-core/src/lib/orders/orders.ts money
+packages/store-core/src/lib/orders/variant-change.ts money
+packages/store-core/src/lib/payments/bank-transfer/match.ts money
+packages/store-core/src/lib/payments/capture.ts money
+packages/store-core/src/lib/payments/dispute-records.ts money time
+packages/store-core/src/lib/payments/payment-link.ts money
+packages/store-core/src/lib/payments/qr-intents/index.ts money
+packages/store-core/src/lib/payments/refund-records.ts money
+packages/store-core/src/lib/payments/refund.ts money
+packages/store-core/src/lib/payments/route-settlement.ts money
+packages/store-core/src/lib/payments/wallet.ts money
+packages/store-core/src/lib/rewards/game.ts time
+packages/store-core/src/lib/subscriptions/offer.ts money
+packages/store-core/src/lib/subscriptions/plans.ts money
+packages/store-core/src/lib/subscriptions/sellable.ts money
