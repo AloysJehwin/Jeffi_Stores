@@ -29,13 +29,13 @@ describe('buildSeedSettings: the store region', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('gives a German store its region and none of the Indian keys', async () => {
-    m.regionRow = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'simple', fy_start_month: 1 }
+    m.regionRow = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }
     const s = await buildSeedSettings('t-1', 'o-1')
     expect(Object.keys(s).filter(indianKey)).toEqual([])
     expect(s[REGION_KEYS.country]).toBe('DE')
     expect(s[REGION_KEYS.currency]).toBe('EUR')
     expect(s[REGION_KEYS.timeZone]).toBe('Europe/Berlin')
-    expect(s[REGION_KEYS.taxRegime]).toBe('simple')
+    expect(s[REGION_KEYS.taxRegime]).toBe('none')
     expect(s[REGION_KEYS.fyStartMonth]).toBe('1')
     expect(fetchMock).not.toHaveBeenCalled()
     expect(m.city).not.toHaveBeenCalled()

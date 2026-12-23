@@ -10,6 +10,7 @@ import CostSummary from '../detail/CostSummary'
 import { instanceStateLabel, isDeployed, placementLabel } from '../detail/labels'
 import { ADDON_INFO, isAddonId } from '@/lib/billing/addons'
 import { dateIn, dateTimeIn, known } from './tabs-text'
+import RegionCard from './RegionCard'
 
 // i18n-keys: controller.console.tenantTabs.overview.*
 
@@ -92,6 +93,7 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
         </Section>
       </div>
 
+      <RegionCard tenantId={t.id} />
       <Owners owners={owners} />
       <Surfaces t={t} />
     </div>
