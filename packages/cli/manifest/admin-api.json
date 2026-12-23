@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "7bd54a5c669010613bd804391c56d631e6470279f6daf22a82a48a38a33cc27a",
+ "manifestHash": "68a11779bd3fbfd8e848fd657d6fa739976c068e26aac6c49cef23b777e51731",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -74949,7 +74949,7 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates, DLT SMS templates and usable tools.",
+   "summary": "GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates (and where each is approved, for the send check), DLT SMS templates and usable tools.",
    "command": "platform outreach-workflows options"
   },
   {
