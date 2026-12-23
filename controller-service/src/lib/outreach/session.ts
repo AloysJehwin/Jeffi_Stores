@@ -24,6 +24,16 @@ export async function loadCallContext(callId: string): Promise<CallContext | nul
   return contact ? { call, contact } : null
 }
 
+/** Keeps the agent skill version that ran the call, for the KPI views. Never throws: the call goes on without it. */
+export async function recordAgentRef(callId: string, ref: string | null | undefined): Promise<void> {
+  if (!ref) return
+  try {
+    await outreachPool().query(`UPDATE outreach_calls SET agent_ref = $2 WHERE id = $1 AND agent_ref IS DISTINCT FROM $2`, [callId, ref.slice(0, 200)])
+  } catch (e) {
+    console.warn(`[outreach] agent version not kept on call ${callId}:`, (e as Error)?.message)
+  }
+}
+
 /** The non-secret voice settings (Settings → Providers): which provider, caller IDs, test numbers, voices. */
 export async function readVoiceSettings(): Promise<{ provider: VoiceProviderName; settings: VoiceSettings }> {
   const r = await outreachPool().query(
