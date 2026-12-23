@@ -206,9 +206,11 @@ export async function deleteLocation(id: string): Promise<void> {
   await query(`DELETE FROM shelf_locations WHERE id = $1`, [id])
 }
 
+// Only what is on the shelf: a row at 0 isn't listed (expired lots count until they're disposed of).
 export async function getStockAtLocation(locationId: string): Promise<ShelfStock[]> {
   return queryMany<ShelfStock>(
-    `SELECT ss.id, ss.location_id, ss.product_id, ss.variant_id, ss.sub_variant_id,
+    `SELECT * FROM (
+     SELECT ss.id, ss.location_id, ss.product_id, ss.variant_id, ss.sub_variant_id,
             CASE
               WHEN p.perishable OR p.serialized THEN
                 COALESCE(NULLIF((
@@ -238,8 +240,9 @@ export async function getStockAtLocation(locationId: string): Promise<ShelfStock
        SELECT u.* FROM product_units u
         WHERE ${unitScopeSql('u', 'ss.product_id', 'ss.variant_id', 'ss.sub_variant_id')}
         ORDER BY ${unitDefaultOrderSql('u')} LIMIT 1) pu ON TRUE
-     WHERE ss.location_id = $1
-     ORDER BY p.name, variant_name NULLS FIRST`,
+     WHERE ss.location_id = $1) s
+     WHERE s.quantity > 0
+     ORDER BY s.product_name, s.variant_name NULLS FIRST`,
     [locationId]
   )
 }
@@ -282,6 +285,7 @@ export async function getStockForProduct(
      WHERE ss.product_id = $1
        AND ($2::uuid IS NULL OR ss.variant_id = $2)
        AND ($3::uuid IS NULL OR ss.sub_variant_id = $3)
+       AND ss.quantity > 0
      ORDER BY sl.display_code`,
     [productId, variantId ?? null, subVariantId ?? null]
   )
@@ -743,6 +747,15 @@ export async function decrementNonPerishableShelfStock(
          AND (variant_id = $3 OR ($3 IS NULL AND variant_id IS NULL))
          AND (sub_variant_id = $4 OR ($4 IS NULL AND sub_variant_id IS NULL))`,
       [qty, productId, variantId, subVariantId]
+    )
+    // A bin sold down to 0 goes, as in adjustStock and moveStock.
+    await c.query(
+      `DELETE FROM shelf_stock
+       WHERE product_id = $1
+         AND (variant_id = $2 OR ($2 IS NULL AND variant_id IS NULL))
+         AND (sub_variant_id = $3 OR ($3 IS NULL AND sub_variant_id IS NULL))
+         AND quantity <= 0`,
+      [productId, variantId, subVariantId]
     )
   }
   if (txClient) {
