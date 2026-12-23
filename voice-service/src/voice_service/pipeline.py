@@ -31,6 +31,7 @@ from .provider_config import VoiceConfig
 from .recording import CallRecorder, RecordingGate, Uploader, store_recording
 from .config import LLM_EFFORTS, LLM_MODELS
 from .speech import build_stt, build_tts, chosen_engine, speech_opts, stt_model, tts_model
+from .talk_metrics import TalkMetrics
 from .tools import ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
 from .voicemail import Verdict, VoicemailDetector, is_beep
 
@@ -125,6 +126,7 @@ class CallRuntime:
     tts: Any = None
     dispatcher: Any = None
     watch: ProviderWatch = field(default_factory=ProviderWatch)
+    talk: TalkMetrics = field(default_factory=TalkMetrics)  # conversation timing for the terminal event
     failed: bool = False
     fillers: int = 0
     activity: list[dict[str, Any]] = field(default_factory=list)  # trace items not yet sent
@@ -252,6 +254,7 @@ class CallObserver:
                 elif isinstance(f, BotStartedSpeakingFrame):
                     if not rt.turn.bot_speaking:
                         rt.turn.on_bot_started(now)
+                        rt.talk.bot_started(now)
                         rt.bot_since = time.time()
                         rt.gate.on_bot_started()
                         if rt.end is not None:
@@ -259,16 +262,21 @@ class CallObserver:
                 elif isinstance(f, BotStoppedSpeakingFrame):
                     if rt.turn.bot_speaking:
                         rt.turn.on_bot_stopped(now)
+                        rt.talk.bot_stopped(now)
                         rt.last_bot_stop = now
                         flush_bot_text(rt)
                         if rt.gate.on_bot_stopped(now) and rt.audiobuffer is not None:
                             await rt.audiobuffer.start_recording()
                 elif isinstance(f, VADUserStartedSpeakingFrame):
                     rt.voicemail.on_user_started(now)
-                    rt.watch.on_speech_started(now - float(getattr(f, "start_secs", 0.0) or 0.0))
+                    began = now - float(getattr(f, "start_secs", 0.0) or 0.0)
+                    rt.watch.on_speech_started(began)
+                    rt.talk.caller_started(began)
                 elif isinstance(f, VADUserStoppedSpeakingFrame):
                     rt.voicemail.on_user_stopped(now)
-                    rt.watch.on_speech_stopped(now - float(getattr(f, "stop_secs", 0.0) or 0.0))
+                    ended = now - float(getattr(f, "stop_secs", 0.0) or 0.0)
+                    rt.watch.on_speech_stopped(ended)
+                    rt.talk.caller_stopped(ended)
                 elif isinstance(f, UserStartedSpeakingFrame):
                     if rt.turn.bot_speaking and rt.gate.open:
                         rt.cut_in = True
@@ -641,12 +649,12 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
 
 
 async def run_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> None:
-    """Runs the call until it ends. Sets rt.call.transcript / recording_key; the caller emits the terminal event."""
+    """Runs the call until it ends. Sets rt.call.transcript / metrics / recording_key; the caller emits the terminal event."""
     await drive(rt, build_pipeline(websocket, rt, serializer))
 
 
 async def drive(rt: CallRuntime, built: Built, before_tick: Callable[[float], Awaitable[None]] | None = None) -> None:
-    """Runs a built call with its ticker, then stores the transcript and recording. `before_tick`: the engine's own step."""
+    """Runs a built call with its ticker, then stores the transcript, timing and recording. `before_tick`: the engine's own step."""
     from pipecat.workers.runner import WorkerRunner
 
     worker, audiobuffer, call, s = built.worker, built.audiobuffer, rt.call, rt.deps.settings
@@ -679,6 +687,7 @@ async def drive(rt: CallRuntime, built: Built, before_tick: Callable[[float], Aw
     finally:
         tick_task.cancel()
         flush_bot_text(rt)
+        call.metrics = rt.talk.report(time.monotonic())  # speech still going when the call stopped ends here
         try:
             await audiobuffer.stop_recording()
         except Exception:  # noqa: BLE001
