@@ -2,6 +2,7 @@ import { getScopeForPath, hasScope } from '@/lib/auth/scopes'
 import { BUILTIN_SHORTCUT_SCOPES } from '@/lib/auth/shortcut-scopes'
 import type { KeyboardShortcuts } from '@/lib/catalog/site-controls'
 import { ADMIN_NAV, navLinkLocked, navLinkVisible, type AdminNavLink } from '@/lib/admin/nav'
+import type { StoreRegion } from '@/lib/region/store-region'
 import { SETTINGS_HUB_TABS, settingsHubHref, settingsHubRedirect, visibleSettingsHubTabs, type SettingsHubTabId } from '@/lib/admin/settings-hub'
 import { PAGE_TABS } from './page-tabs'
 import type { AdminPageTab, AdminSearchEntry } from './types'
@@ -130,6 +131,8 @@ export interface SearchIndexOptions {
   scopes: string[]
   /** Scopes the role grants but the plan doesn't sell (session.lockedScopes); those pages are listed locked. */
   lockedScopes?: string[]
+  /** The store's region: India-only pages are left out elsewhere (lib/admin/nav). None reads India. */
+  region?: Pick<StoreRegion, 'isIndia'>
   /** The shipping wallet is shown only to tenants on platform Delhivery (see AdminLayout). */
   showWallet?: boolean
   shortcuts?: KeyboardShortcuts
@@ -166,7 +169,7 @@ function customShortcuts(shortcuts?: KeyboardShortcuts): { path: string; combo: 
   }
 }
 
-export function buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, shortcuts }: SearchIndexOptions): AdminSearchEntry[] {
+export function buildAdminSearchIndex({ role, scopes, lockedScopes, region, showWallet, shortcuts }: SearchIndexOptions): AdminSearchEntry[] {
   const entries: AdminSearchEntry[] = []
   const pages = new Map<string, PageMeta>()
 
@@ -186,9 +189,9 @@ export function buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, 
 
   const hubTabs = visibleSettingsHubTabs(role, scopes)
   for (const link of ADMIN_NAV) {
-    if (!navLinkVisible(link, role, scopes)) {
+    if (!navLinkVisible(link, role, scopes, region)) {
       // Not in the plan: searchable, opens the upgrade screen (so no routeOpen check).
-      if (navLinkLocked(link, role, scopes, lockedScopes)) addPage({ ...link, locked: true })
+      if (navLinkLocked(link, role, scopes, lockedScopes, region)) addPage({ ...link, locked: true })
       continue
     }
     if (link.href === '/admin/settings') {
