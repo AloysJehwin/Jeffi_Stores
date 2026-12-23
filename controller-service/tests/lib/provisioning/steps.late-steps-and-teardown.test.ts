@@ -297,6 +297,30 @@ describe('setup_delhivery', () => {
     expect(p?.created_resources?.delhiveryPickup).toMatch(/error: dupe name/)
   })
 
+  it('outside India seeds the default warehouse and registers no Delhivery pickup', async () => {
+    // Only the region read (tenant-region.ts) sees a country; every other control-plane query stays empty.
+    const query = vi.fn(async (sql: string) => ({ rows: sql.startsWith('SELECT country') ? [{ country: 'DE' }] : [] }))
+    reg.controlPlanePool.mockReturnValue({ query })
+    reg.getTenantWarehouse.mockResolvedValue({ sellerPhone: '30123456', originPincode: '10115', pickupLocation: 'Lager', sellerName: 'Acme' })
+    const pool = { end: vi.fn().mockResolvedValue(undefined) }
+    adminPool.tenantAdminPool.mockResolvedValue(pool)
+    whSeed.seedDefaultWarehouse.mockResolvedValue('created')
+    const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+    await advanceProvisioningJob(
+      job({ step: 'setup_delhivery', created_resources: { endpoint: 'ep' } }),
+      new StubProvisioningProvider(0)
+    )
+    expect(delhivery.createDelhiveryPickupLocation).not.toHaveBeenCalled()
+    expect(whSeed.seedDefaultWarehouse).toHaveBeenCalledWith(
+      pool,
+      expect.objectContaining({ name: 'Lager', pincode: '10115', country: 'Germany' })
+    )
+    expect(whSeed.seedDefaultWarehouse.mock.calls[0][1].delhiveryName).toBeUndefined()
+    expect(pool.end).toHaveBeenCalled()
+    const p = patches().find(x => x.step === 'configure_dns')
+    expect(p?.created_resources).toMatchObject({ delhiveryPickup: 'skipped (outside India)', defaultWarehouse: 'created' })
+  })
+
   it('skips when there is no warehouse config', async () => {
     const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
     await advanceProvisioningJob(

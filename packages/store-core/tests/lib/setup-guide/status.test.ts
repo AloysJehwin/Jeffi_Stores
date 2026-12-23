@@ -7,6 +7,7 @@ import { RESOLVERS, detectAll, visibleSteps, platformStatus, type StatusContext 
 import { mergeStatus } from '@/lib/setup-guide/progress'
 import { STEPS, PLATFORM_ITEMS } from '@/lib/setup-guide/registry'
 import { HOW_TO } from '@/lib/setup-guide/how-to'
+import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
 
 const T = '11111111-1111-1111-1111-111111111111'
 
@@ -159,5 +160,15 @@ describe('setup guide: visibility', () => {
     expect(flagship).toContain('google-ads')
     expect(flagship).not.toContain('kyc-bank')
     expect(flagship).not.toContain('custom-domain')
+  })
+
+  it('hides the India-only steps outside India, and only there', () => {
+    expect(INDIA_ONLY_SETUP_STEPS.filter(id => !STEPS.some(s => s.id === id))).toEqual([])
+    const all = visibleSteps(T, null).map(s => s.id)
+    expect(visibleSteps(T, null, { isIndia: true }).map(s => s.id)).toEqual(all)
+    const abroad = visibleSteps(T, null, { isIndia: false }).map(s => s.id)
+    expect(abroad).toEqual(all.filter(id => !INDIA_ONLY_SETUP_STEPS.includes(id)))
+    expect(abroad).toContain('products')
+    expect(abroad).toContain('wallet')
   })
 })
