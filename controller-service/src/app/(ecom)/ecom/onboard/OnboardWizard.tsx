@@ -3,7 +3,9 @@
 import { useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { countryInfo, formatDate, formatMoney } from '@jeffi/i18n'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { HOME_COUNTRY, SIGNUP_ALLOWLIST, draftRegion, signupAccess, signupCountryCodes, signupCurrency, signupTimeZone } from '@controller/lib/region/signup-countries'
 import { CheckMark } from '@controller/app/(ecom)/ecom/Shapes'
 import { Segmented } from '../_ui'
 import { CountUp, Reveal, Zari } from '../_ui/motion'
@@ -168,6 +170,57 @@ export default function OnboardWizard({
   const [compute, setCompute] = useState<ComputeChoice | null>(null)
   // Add-ons: nothing is charged here; they are bought from the store wallet once the store is live.
   const [addonIds, setAddonIds] = useState<AddonId[]>(() => cleanAddonIds(init.addons).filter(id => addons.some(a => a.id === id)))
+
+  // Where the business is based. A new application starts from the visitor's country, a draft from its own answer
+  // (India for one saved before the question). Outside India it waits on the waitlist until sign-ups there open.
+  const initRegion = draftRegion(init.region)
+  const [country, setCountry] = useState<string>(initRegion?.country ?? HOME_COUNTRY)
+  const countryChosen = useRef(!!initRegion || !!initialDraft)
+  const [intlOpen, setIntlOpen] = useState(false)
+  const [regionLoaded, setRegionLoaded] = useState(false)
+  const [regionCurrency, setRegionCurrency] = useState<string | null>(initRegion?.currency ?? null)
+  const [regionZone, setRegionZone] = useState<string | null>(initRegion?.timeZone ?? null)
+  const [browserZone, setBrowserZone] = useState<string | null>(null)
+  const abroad = country !== HOME_COUNTRY
+  const waitlisted = signupAccess(country, intlOpen) !== 'open'
+  const onWaitlist = regionLoaded && waitlisted
+  const storeCurrency = abroad ? regionCurrency ?? signupCurrency(country) : null
+  const storeZone = abroad ? regionZone ?? signupTimeZone(country, browserZone) : null
+  const pickCountry = (c: string) => {
+    countryChosen.current = true
+    setCountry(c)
+    setRegionCurrency(null)
+    setRegionZone(null)
+  }
+  const regionNames = useMemo(() => {
+    try {
+      return new Intl.DisplayNames([locale], { type: 'region' })
+    } catch {
+      return null
+    }
+  }, [locale])
+  const countryName = useCallback(
+    (c: string) => {
+      try {
+        return regionNames?.of(c) ?? countryInfo(c)?.english ?? c
+      } catch {
+        return countryInfo(c)?.english ?? c
+      }
+    },
+    [regionNames]
+  )
+  // Home first, then the pilot countries, then the rest (waitlist only), each by name.
+  const countryOptions = useMemo(() => {
+    const pilot = intlOpen ? t('onboard.region.groupOpen') : t('onboard.region.groupSoon')
+    const other = t('onboard.region.groupOther')
+    const byName = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label, locale)
+    const rest = signupCountryCodes().map(c => ({ value: c, label: countryName(c), group: SIGNUP_ALLOWLIST.includes(c) ? pilot : other }))
+    return [
+      { value: HOME_COUNTRY, label: countryName(HOME_COUNTRY) },
+      ...rest.filter(o => o.group === pilot).sort(byName),
+      ...rest.filter(o => o.group === other).sort(byName),
+    ]
+  }, [countryName, intlOpen, locale, t])
   const addonsMonth = addons.filter(a => addonIds.includes(a.id)).reduce((sum, a) => sum + a.priceInr, 0)
 
   // Store: what the site shows, what it sells and the licences that needs (StoreStep).
@@ -278,6 +331,27 @@ export default function OnboardWizard({
       cancelled = true
     }
   }, [])
+  // The visitor's country and whether sign-ups outside India are open; read in the browser, so the first render
+  // matches the server's.
+  useEffect(() => {
+    let cancelled = false
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    setBrowserZone(zone || null)
+    fetch(`/api/ecom/onboard/draft/region?${new URLSearchParams({ tz: zone, lang: navigator.language || '' })}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (cancelled || !d) return
+        setIntlOpen(d.intlOpen === true)
+        if (!countryChosen.current && signupAccess(d.country, true) !== 'blocked') setCountry(String(d.country).toUpperCase())
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setRegionLoaded(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   // Sent with the draft and the submit: only items the archive kept and the owner ticked.
   const restoreArchive = restoreBackup?.archive
   const restoreChoice = useMemo(() => {
@@ -312,6 +386,8 @@ export default function OnboardWizard({
       setSaving(true)
       const data = {
         stepId: WIZARD_STEPS[nextStep].key,
+        // The draft route keeps a known country and sets the waitlist flag itself.
+        region: { country, ...(abroad && regionCurrency ? { currency: regionCurrency } : {}), ...(abroad && regionZone ? { timeZone: regionZone } : {}) },
         planSlug,
         interval,
         computeSpec: chosenSpec,
@@ -367,6 +443,10 @@ export default function OnboardWizard({
       setSaving(false)
     },
     [
+      country,
+      abroad,
+      regionCurrency,
+      regionZone,
       planSlug,
       interval,
       chosenSpec,
@@ -407,7 +487,24 @@ export default function OnboardWizard({
   const onStudioSummary = useCallback((x: StudioSummary) => setStudio(x), [])
   const onGiftSeen = useCallback(() => setGiftSeen(true), [])
 
+  // A country that can't sign up yet is saved as soon as it shows (the draft route marks it waitlisted), and a new
+  // country is kept without waiting for Continue. Not on first load, unless that load shows the waitlist.
+  const shownCountry = useRef<string | null>(null)
+  useEffect(() => {
+    if (!regionLoaded) return
+    const first = shownCountry.current === null
+    shownCountry.current = country
+    if (key !== 'plan' || (first && !waitlisted)) return
+    void autosave(step)
+  }, [regionLoaded, country, waitlisted]) // eslint-disable-line react-hooks/exhaustive-deps -- when the country or its access changes
+  // A draft past the Plan step whose country is closed (sign-ups shut again) goes back to it, where the waitlist shows.
+  useEffect(() => {
+    if (regionLoaded && waitlisted && step > S.plan) setStep(S.plan)
+  }, [regionLoaded, waitlisted, step])
+
   async function goTo(next: number) {
+    // Outside India, nothing past the Plan step until sign-ups there open.
+    if (waitlisted && next > S.plan) return
     await autosave(next)
     setStep(next)
     setFurthest(f => Math.max(f, next))
@@ -555,13 +652,15 @@ export default function OnboardWizard({
 
   // The first thing keeping the Store step from complete, in the order it shows them.
   const storeIssue = useMemo(() => {
+    if (abroad && !storeCurrency) return t('onboard.region.issueCurrency')
+    if (abroad && !storeZone) return t('onboard.region.issueZone')
     if (!displayName.trim()) return t('onboard.wizard.issue.storeName')
     if (effectiveSlug.length < 3) return t('onboard.wizard.issue.subdomain')
     if (!logoS3Key) return t('onboard.wizard.issue.logo')
     if (!productCats.length) return t('onboard.wizard.issue.sell')
     const licence = complianceProblem(productCats, compliance)
     return licence ? complianceText(licence, t) : storeDetailsProblem(details, t)
-  }, [displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
+  }, [abroad, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
 
   // ── Final submit ─────────────────────────────────────────────────────────────
   async function submit() {
@@ -606,11 +705,13 @@ export default function OnboardWizard({
           restorePreviousData: restoreBackup && !restoreBackup.archive ? restoreOptIn : undefined,
           restore: restoreChoice,
           domain: domainPick ? { name: domainPick.name, contact: domainContact } : undefined,
+          // Only outside India: an Indian application stays exactly as it was.
+          ...(abroad ? { region: { country, currency: storeCurrency ?? undefined, timeZone: storeZone ?? undefined } } : {}),
         }),
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || t('onboard.wizard.submitFailed'), 'error')
+        showToast(data.code === 'signup_country_closed' ? t('onboard.region.closed') : data.error || t('onboard.wizard.submitFailed'), 'error')
         return
       }
       if (data.domainError) showToast(t('onboard.wizard.domainNotReserved', { error: data.domainError }), 'info')
@@ -683,7 +784,7 @@ export default function OnboardWizard({
     switch (k) {
       // The configurator reports on the Plan step; resumed past it, the server checks the size at submit.
       case 'plan':
-        return !!planSlug && (compute ? compute.valid : step !== S.plan)
+        return !waitlisted && !!planSlug && (compute ? compute.valid : step !== S.plan)
       case 'store':
         return !storeIssue
       case 'site':
@@ -806,6 +907,18 @@ export default function OnboardWizard({
           {/* ── Plan ── */}
           {key === 'plan' && (
             <div>
+              <Card title={t('onboard.region.card')} className="mb-6">
+                <label htmlFor="onboard-country" className={fieldLabel}>{t('onboard.region.country')}</label>
+                <AdminSelect id="onboard-country" value={country} onChange={pickCountry} options={countryOptions} hint={t('onboard.region.countryHint')} />
+              </Card>
+              {onWaitlist ? (
+                <div className={`${noteCls} org-peach`} role="status" aria-live="polite">
+                  <div className="font-semibold text-foreground">{t('onboard.region.waitlistTitle')}</div>
+                  <p className="text-foreground-secondary mt-1">{t('onboard.region.waitlistBody', { country: countryName(country), email: owner.email })}</p>
+                  <p className="text-foreground-secondary mt-1">{t('onboard.region.waitlistHome', { country: countryName(HOME_COUNTRY) })}</p>
+                </div>
+              ) : (
+              <>
               {reusingPreviousDetails && (
                 <div className="mb-6 rounded-2xl border border-border-default bg-surface-elevated px-5 py-3">
                   <p className="text-sm text-foreground">
@@ -882,6 +995,8 @@ export default function OnboardWizard({
                   </p>
                 </Card>
               )}
+              </>
+              )}
             </div>
           )}
 
@@ -906,6 +1021,7 @@ export default function OnboardWizard({
               onCompliance={setCompliance}
               domainPick={domainPick}
               onDomainPick={setDomainPick}
+              region={abroad ? { country, currency: storeCurrency, timeZone: storeZone, onCurrency: setRegionCurrency, onTimeZone: setRegionZone } : null}
             />
           )}
 

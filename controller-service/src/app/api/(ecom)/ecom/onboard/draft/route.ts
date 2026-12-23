@@ -8,7 +8,7 @@ import { WIZARD_STEPS } from '@controller/app/(ecom)/ecom/onboard/steps'
 import { getStudioSession } from '@controller/lib/site-studio/sessions'
 import { studioStoreContextFrom, syncStudioStore } from '@controller/lib/site-studio/context'
 import { isGstin, isPan } from '@controller/lib/catalog/tax-ids'
-import { draftRegion, signupAccess } from '@controller/lib/region/signup-countries'
+import { HOME_COUNTRY, draftRegion, signupAccess } from '@controller/lib/region/signup-countries'
 import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import { controllerApi } from '@/lib/i18n/api-text'
 
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   // when it opens are set here, never taken from the browser.
   if ('region' in data) {
     const region = draftRegion(data.region)
-    const access = region ? signupAccess(region.country, await intlSignupsEnabled()) : 'blocked'
+    const access = region ? signupAccess(region.country, region.country !== HOME_COUNTRY && (await intlSignupsEnabled())) : 'blocked'
     if (!region || access === 'blocked') delete data.region
     else if (access === 'waitlist') data.region = { country: region.country, waitlist: true, email: owner.email }
     else data.region = { country: region.country, currency: region.currency, timeZone: region.timeZone }
