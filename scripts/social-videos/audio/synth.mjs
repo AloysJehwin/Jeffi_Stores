@@ -165,14 +165,14 @@ function echo(L, R, time, fb) {
   for (let i = d; i < L.length; i++) { L[i] += R[i - d] * fb; R[i] += L[i - d] * fb * 0.9 }
 }
 
-function tone(L, R, t, dur, f0, f1, amp, { decay = 12, pan = 0, shape = 'sine' } = {}) {
+function tone(L, R, t, dur, f0, f1, amp, { decay = 12, pan = 0, shape = 'sine', attack = 80 } = {}) {
   const s = Math.floor(t * SR), n = Math.floor(dur * SR)
   let ph = 0
   for (let i = 0; i < n && s + i < L.length; i++) {
     const k = i / n
     ph += 2 * Math.PI * (f0 + (f1 - f0) * k) / SR
     const w = shape === 'square' ? Math.sign(Math.sin(ph)) * 0.5 : Math.sin(ph)
-    const v = w * amp * Math.exp(-(i / SR) * decay) * Math.min(1, i / 80)
+    const v = w * amp * Math.exp(-(i / SR) * decay) * Math.min(1, i / attack)
     L[s + i] += v * (1 - pan); R[s + i] += v * (1 + pan)
   }
 }
@@ -205,7 +205,8 @@ function sfx(c, L, R, rand) {
     case 'swipe': case 'zoom': case 'flip': return sweep(L, R, t - 0.05, 0.3, 700, 4200, 0.22 * g, rand)
     case 'riser': sweep(L, R, t, 0.75, 200, 5000, 0.18 * g, rand); return tone(L, R, t, 0.75, 220, 880, 0.05 * g, { decay: 0 })
     case 'pop': return tone(L, R, t, 0.09, 520, 900, 0.28 * g, { decay: 30 })
-    case 'tick': return tone(L, R, t, 0.03, 2200, 1800, 0.16 * g, { decay: 90 })
+    // A 1.7 ms attack made AAC overshoot the peak ceiling by 4 dB; 3.3 ms keeps it under.
+    case 'tick': return tone(L, R, t, 0.03, 2200, 1800, 0.16 * g, { decay: 90, attack: 160 })
     case 'tap': tone(L, R, t, 0.05, 220, 140, 0.3 * g, { decay: 40 }); return noise(L, R, t, 0.02, 0.08 * g, rand, { hp: 1, decay: 120 })
     case 'ding': return bell(L, R, t, 1318.5, 0.16 * g)
     case 'success': bell(L, R, t, 1046.5, 0.13 * g); return bell(L, R, t + 0.12, 1318.5, 0.13 * g)
