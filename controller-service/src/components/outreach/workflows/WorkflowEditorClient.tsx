@@ -9,7 +9,7 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Activity, ChevronDown, ChevronRight, Copy, Download, FlaskConical, Group, History, KeyRound, LayoutGrid, Loader2, Maximize, MessageCircle, Play, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
+import { Activity, BarChart3, ChevronDown, ChevronRight, Copy, Download, FlaskConical, Group, History, KeyRound, LayoutGrid, Loader2, Maximize, MessageCircle, Play, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
@@ -1051,6 +1051,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           <div className="flex items-center gap-1">
             <IconButton icon={Settings} label={tw('workflowSettings.title')} onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
             <IconButton icon={History} label={tw('versions.title')} onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
+            <IconButton icon={BarChart3} label={tw('kpis.open')} href={`/workflows/${workflowId}/kpis`} />
             <IconButton icon={Sparkles} label={tw('assistant.title')} onClick={() => setSide(p => (p === 'assistant' ? null : 'assistant'))} />
             <IconButton icon={FlaskConical} label={tw('editor.testRun')} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
             {hasWebhook && <IconButton icon={Webhook} label={tw('editor.webhook.title')} onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
