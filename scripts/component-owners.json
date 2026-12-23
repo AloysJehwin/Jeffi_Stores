@@ -1574,6 +1574,8 @@
   "packages/store-core/src/lib/filters/run.ts": ["controller","admin"],
   "packages/store-core/src/lib/filters/window.ts": ["controller","admin"],
   "packages/store-core/src/lib/finance/ai-costs.ts": ["admin"],
+  "packages/store-core/src/lib/finance/bank-statements/index.ts": [],
+  "packages/store-core/src/lib/finance/bank-statements/types.ts": [],
   "packages/store-core/src/lib/finance/cashflow.ts": ["admin"],
   "packages/store-core/src/lib/finance/cod-remittance.ts": ["admin"],
   "packages/store-core/src/lib/finance/disputes.ts": ["admin"],
