@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { useLocale } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { money, type Tone } from '@/components/admin/kit'
@@ -14,6 +15,13 @@ export const STATUS_TONE: Record<BankMatchStatus, Tone> = { unmatched: 'red', su
 export function useDay() {
   const f = createFormatters(useLocale())
   return (v: string | null | undefined) => (v ? f.date(v, { day: 'numeric', month: 'short', year: 'numeric' }) || v : '-')
+}
+
+/** The last non-null value, so the list and KPIs stay on screen while the next page or account loads. */
+export function useLast<T>(v: T | null): T | null {
+  const last = useRef(v)
+  if (v !== null) last.current = v
+  return last.current
 }
 
 export function useMonth() {

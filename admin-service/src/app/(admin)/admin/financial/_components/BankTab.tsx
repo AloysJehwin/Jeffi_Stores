@@ -18,7 +18,7 @@ import { MonthsTable } from './bank/MonthsTable'
 import { TxnDrawer } from './bank/TxnDrawer'
 import { TxnList } from './bank/TxnList'
 import { UploadDialog } from './bank/UploadDialog'
-import { errorKey, rupees, useDay } from './bank/bank-ui'
+import { errorKey, rupees, useDay, useLast } from './bank/bank-ui'
 
 interface AccountsData {
   accounts: BankAccountRow[]
@@ -62,7 +62,8 @@ export function BankTab() {
 
   const list = accounts.data?.accounts ?? []
   const banks = accounts.data?.banks ?? []
-  const s = summary.data
+  const s = useLast(summary.data)
+  const shown = useLast(txns.data)
   const empty = !!accounts.data && !list.length && !showArchived
 
   return (
@@ -96,10 +97,10 @@ export function BankTab() {
 
           <Section title={t('lines.title')}>
             <BankFilterRow value={filters} onChange={applyFilters} accounts={list} onTools={() => setTools(true)} />
-            {txns.error ? <Banner ok={false}>{t(errorKey(txns.error))}</Banner> : <TxnList rows={txns.data?.rows ?? null} loading={txns.loading} onOpen={setOpenId} showAccount={list.length > 1 && !filters.accountId} />}
-            {txns.data && (
+            {txns.error ? <Banner ok={false}>{t(errorKey(txns.error))}</Banner> : <TxnList rows={shown?.rows ?? null} loading={txns.loading} onOpen={setOpenId} showAccount={list.length > 1 && !filters.accountId} />}
+            {shown && (
               <Pager
-                control={{ page, pageSize: PAGE_SIZE, total: txns.data.total, hasNext: page * PAGE_SIZE < txns.data.total, loading: txns.loading, setPage }}
+                control={{ page, pageSize: PAGE_SIZE, total: shown.total, hasNext: page * PAGE_SIZE < shown.total, loading: txns.loading, setPage }}
                 noun={t('lines.noun')}
               />
             )}
