@@ -206,3 +206,15 @@ DO $$ BEGIN
     ALTER TABLE ONLY public.product_faqs ADD CONSTRAINT product_faqs_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
   END IF;
 END $$;
+
+-- order_tracking_updates (new table: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_tracking_updates_order_id_fkey' AND conrelid = 'public.order_tracking_updates'::regclass) THEN
+    ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_tracking_updates_created_by_admin_id_fkey' AND conrelid = 'public.order_tracking_updates'::regclass) THEN
+    ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_created_by_admin_id_fkey FOREIGN KEY (created_by_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+  END IF;
+END $$;
