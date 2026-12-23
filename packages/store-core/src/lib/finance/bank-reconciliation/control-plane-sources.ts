@@ -1,6 +1,7 @@
 import 'server-only'
 import { queryMany, resolveRequestTenant } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { platformBrandName } from '@/lib/catalog/brand'
 import type { BankCandidate, BankLinkTarget } from './types'
 import { int } from './normalize'
 import { candidate, esc, IST, type SourceFilter } from './candidate'
@@ -54,7 +55,7 @@ const CP: Array<{ type: BankLinkTarget; sql: string; text: string[]; dateCol: st
       candidate('wallet_topup', r, paise, rem, {
         direction: 'debit',
         refs: [r.ref].filter((x): x is string => !!x),
-        party: 'Jeffi Stores',
+        party: platformBrandName(),
         brand: r.ref?.startsWith('pay_') ? 'razorpay' : null,
         label: r.ref ?? r.id,
         windowBefore: 1,
@@ -72,7 +73,7 @@ const CP: Array<{ type: BankLinkTarget; sql: string; text: string[]; dateCol: st
       candidate('platform_charge', r, paise, rem, {
         direction: 'debit',
         refs: [r.ref].filter((x): x is string => !!x),
-        party: 'Jeffi Stores',
+        party: platformBrandName(),
         brand: 'razorpay',
         label: r.ref ?? r.id,
         windowBefore: 1,
