@@ -54,7 +54,7 @@ export function addDays(d: string, n: number): string {
   return new Date(toUtc(d) + n * DAY).toISOString().slice(0, 10)
 }
 
-export const isIsoDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(toUtc(v))
+export const isIsoDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(toUtc(v)).toISOString().slice(0, 10) === v
 
 /** Rupees (number or numeric string from Postgres) → integer paise. */
 export function toPaise(v: unknown): number {

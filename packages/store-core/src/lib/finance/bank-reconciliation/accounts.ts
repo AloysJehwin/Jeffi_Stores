@@ -93,7 +93,7 @@ export function normalizeAccountInput(raw: Partial<AccountInput>): { ok: true; v
   const bankCode = clean(raw.bankCode, 32)?.toLowerCase().replace(/[^a-z0-9_]/g, '_') ?? null
   const bankName = clean(raw.bankName, 120)
   if (!bankCode || !bankName) return { ok: false, error: 'bank_required' }
-  const last4 = clean(raw.last4, 8)?.replace(/\D/g, '').slice(-4) || null
+  const last4 = clean(raw.last4, 34)?.replace(/\D/g, '').slice(-4) || null
   if (raw.last4 && !last4) return { ok: false, error: 'last4_invalid' }
   const ifsc = clean(raw.ifsc, 11)?.toUpperCase() ?? null
   if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return { ok: false, error: 'ifsc_invalid' }
