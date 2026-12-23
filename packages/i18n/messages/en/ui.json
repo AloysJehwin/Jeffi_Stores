@@ -888,5 +888,9 @@
     "pair": "pair",
     "roll": "roll",
     "dozen": "dozen"
+  },
+  "languagePicker": {
+    "search": "Search languages",
+    "noMatch": "No language matches"
   }
 }

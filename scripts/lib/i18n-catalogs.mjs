@@ -5,12 +5,42 @@ import path from 'node:path'
 export const MESSAGES = 'packages/i18n/messages'
 export const SOURCE_LOCALE = 'en'
 export const NAMESPACE_RE = /^[a-z][a-zA-Z0-9-]*(\.[a-z][a-zA-Z0-9-]*)*$/
+/** Keys a live locale may still lack: the gaps from before W04. It only shrinks (scripts/i18n-check.mjs). */
+export const BASELINE = 'scripts/i18n-check-baseline.json'
 
-/** Codes of LOCALE_INFO in packages/i18n/src/config.ts. */
+/** LOCALE_INFO in packages/i18n/src/config.ts: code, native label, English name, Intl tag (null where the entry has
+ *  none) and status (null where the entry names none). */
 export function supportedLocales(root) {
   const source = fs.readFileSync(path.join(root, 'packages/i18n/src/config.ts'), 'utf8')
   const block = /LOCALE_INFO = \{([\s\S]*?)\n\}/.exec(source)?.[1] ?? ''
-  return [...block.matchAll(/^\s+([a-z]{2,3}): \{ label: '[^']*', english: '([^']*)'/gm)].map(m => ({ code: m[1], english: m[2] }))
+  return [...block.matchAll(/^\s+([a-z]{2,3}): \{ label: '([^']*)', english: '([^']*)'(?:, status: '(live|beta|hidden)')?(.*)$/gm)]
+    .map(m => ({ code: m[1], label: m[2], english: m[3], intl: /intl: '([^']*)'/.exec(m[5])?.[1] ?? null, status: m[4] ?? null }))
+}
+
+/** The baseline as Map(namespace => Set(key)); empty without the file. */
+export function readBaseline(root) {
+  const file = path.join(root, BASELINE)
+  if (!fs.existsSync(file)) return new Map()
+  const { missing = {} } = JSON.parse(fs.readFileSync(file, 'utf8'))
+  return new Map(Object.entries(missing).map(([namespace, keys]) => [namespace, new Set(keys)]))
+}
+
+export function writeBaseline(root, baseline) {
+  const missing = {}
+  for (const namespace of [...baseline.keys()].sort()) {
+    if (baseline.get(namespace).size) missing[namespace] = [...baseline.get(namespace)].sort()
+  }
+  fs.writeFileSync(path.join(root, BASELINE), `${JSON.stringify({ missing }, null, 2)}\n`)
+}
+
+/** The entries of `baseline` that `gaps` still has: what pruning keeps. Never adds one. */
+export function shrinkBaseline(baseline, gaps) {
+  const kept = new Map()
+  for (const [namespace, keys] of baseline) {
+    const still = [...keys].filter(key => gaps.get(namespace)?.has(key))
+    if (still.length) kept.set(namespace, new Set(still))
+  }
+  return kept
 }
 
 /** { 'actions.save': 'Save' } from a nested catalog; problems go to `report`. */

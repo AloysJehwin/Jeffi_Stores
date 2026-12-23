@@ -3,8 +3,9 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { LOCALES, LOCALE_INFO, isLocale, type Locale } from '@jeffi/i18n'
-import AdminSelect from '@/components/admin/AdminSelect'
+import { LOCALE_INFO, localeStatus, offeredLocales, type Locale } from '@jeffi/i18n'
+import LanguageFilter, { matchLanguages } from '@/components/i18n/LanguageFilter'
+import LanguagePicker from '@/components/i18n/LanguagePicker'
 import { Card } from '@/components/admin/kit/layout'
 import { FormButton } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -17,14 +18,18 @@ export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite 
   const router = useRouter()
   const [fallback, setFallback] = useState<Locale>(defaultLocale)
   const [offered, setOffered] = useState<Locale[]>(enabled)
+  const [query, setQuery] = useState('')
   const [saving, startSaving] = useTransition()
-  const isOffered = (code: Locale) => code === fallback || offered.includes(code)
+  // An owner may offer a beta language, never a hidden one.
+  const choices = offeredLocales({ beta: true })
+  const isBeta = (code: Locale) => localeStatus(code) === 'beta'
+  const isChosen = (code: Locale) => code === fallback || offered.includes(code)
 
   const toggle = (code: Locale) => setOffered(list => (list.includes(code) ? list.filter(l => l !== code) : [...list, code]))
 
   const save = () =>
     startSaving(async () => {
-      const result = await saveStoreLanguages({ defaultLocale: fallback, enabled: LOCALES.filter(isOffered) }).catch(() => null)
+      const result = await saveStoreLanguages({ defaultLocale: fallback, enabled: choices.filter(isChosen) }).catch(() => null)
       if (!result?.ok) return toast.error(t('languages.saveFailed'))
       setFallback(result.defaultLocale)
       setOffered(result.enabled)
@@ -38,35 +43,39 @@ export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite 
       <Card title={t('languages.title')} hint={t('languages.hint')}>
         <div className="space-y-4">
           <div>
-            <AdminSelect
+            <LanguagePicker
               label={t('languages.defaultLabel')}
+              codes={choices}
               value={fallback}
               disabled={!canWrite}
-              onChange={value => isLocale(value) && setFallback(value)}
-              options={LOCALES.map(code => ({ value: code, label: LOCALE_INFO[code].label }))}
+              onChange={setFallback}
+              hintOf={code => (isBeta(code) ? t('languages.betaBadge') : undefined)}
             />
             <p className="mt-1 text-xs text-foreground-muted">{t('languages.defaultHint')}</p>
           </div>
 
           <fieldset disabled={!canWrite}>
             <legend className="mb-1.5 text-xs font-medium text-foreground-secondary">{t('languages.offeredLabel')}</legend>
+            <LanguageFilter count={choices.length} value={query} onChange={setQuery} className="mb-2" />
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {LOCALES.map(code => {
+              {matchLanguages(choices, query, { nameOf: code => t(`languages.names.${code}`) }).map(code => {
                 const name = t(`languages.names.${code}`)
                 return (
                   <li key={code}>
                     <label className="flex min-h-[44px] items-center gap-3 rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground">
-                      <input type="checkbox" checked={isOffered(code)} disabled={code === fallback} onChange={() => toggle(code)} className="h-4 w-4 accent-accent-500" />
+                      <input type="checkbox" checked={isChosen(code)} disabled={code === fallback} onChange={() => toggle(code)} className="h-4 w-4 accent-accent-500" />
                       <span className="min-w-0 flex-1">
                         <span lang={code} className="font-medium">{LOCALE_INFO[code].label}</span>
                         {name !== LOCALE_INFO[code].label && <span className="ml-2 text-xs text-foreground-muted">{name}</span>}
                       </span>
+                      {isBeta(code) && <span className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground-muted">{t('languages.betaBadge')}</span>}
                       {code === fallback && <span className="text-xs text-foreground-muted">{t('languages.defaultBadge')}</span>}
                     </label>
                   </li>
                 )
               })}
             </ul>
+            {choices.some(isBeta) && <p className="mt-2 text-xs text-foreground-muted">{t('languages.betaNote')}</p>}
           </fieldset>
 
           {canWrite ? (

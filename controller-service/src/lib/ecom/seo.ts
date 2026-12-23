@@ -1,7 +1,7 @@
 // Search-engine pages of ecom.jeffistores.in: canonical and hreflang, Open Graph, robots, sitemap and JSON-LD.
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { DEFAULT_LOCALE, LOCALES, asLocale, type Locale } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, asLocale, offeredLocales, type Locale } from '@jeffi/i18n'
 import { siteOrigin } from '@/app-shell/site-origin'
 import { ecomHref } from '@/lib/i18n/ecom-paths'
 import { APP_GROUPS } from '@controller/app/(ecom)/ecom/apps'
@@ -18,8 +18,9 @@ export const GOOGLE_VERIFICATION = 'LEoN8Hc4qInz1q6dsB0SZmfChlqiZQ4BKTU1bOeoztA'
 /** Public by design: IndexNow (Bing, Yandex, Naver) reads it at /indexnow.txt before it accepts our addresses. */
 export const INDEXNOW_KEY = 'cf39ea64220769d1f456cf4ce544f017'
 
-/** The languages search engines are offered: trim this list to stop indexing the others. */
-export const INDEXED_LOCALES: readonly Locale[] = LOCALES
+/** The languages search engines are offered: the live ones. A beta or hidden language's pages get noindex and point
+ *  at the English page (ecomMetadata). */
+export const INDEXED_LOCALES: readonly Locale[] = offeredLocales()
 
 /** Jeffi Commerce's own profiles, for the Organization's sameAs and the footer. Empty entries render nothing. */
 export const SOCIAL_PROFILES: { key: string; label: string; url: string }[] = [

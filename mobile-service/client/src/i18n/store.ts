@@ -1,7 +1,7 @@
 import { I18nManager, Platform } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { create } from 'zustand'
-import { DEFAULT_LOCALE, isLocale, matchLocale, type Locale } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, isLocale, isOffered, matchLocale, type Locale } from '@jeffi/i18n'
 
 const KEY = 'app-locale'
 const OFFERED_KEY = 'app-locales-offered'
@@ -19,17 +19,23 @@ export function deviceLocale(): Locale {
 /** The store's languages (mobile-service /v1/app/config `locales`). */
 export type OfferedLocales = { default: Locale; enabled: Locale[] }
 
-/** Only well-formed values; null for anything else (an older backend sends none). */
+// A beta language is the store owner's choice; a hidden one is offered nowhere.
+const usable = (code: unknown): code is Locale => isOffered(code, { beta: true })
+
+/** Only well-formed values; null for anything else (an older backend sends none). A hidden language drops out, a
+ *  hidden default becomes English. */
 export function parseOffered(raw: unknown): OfferedLocales | null {
   const r = raw as { default?: unknown; enabled?: unknown } | null
   if (!r || !isLocale(r.default) || !Array.isArray(r.enabled)) return null
-  const enabled = r.enabled.filter(isLocale)
-  return { default: r.default, enabled: enabled.includes(r.default) ? enabled : [r.default, ...enabled] }
+  const fallback = usable(r.default) ? r.default : DEFAULT_LOCALE
+  const enabled = r.enabled.filter(usable)
+  return { default: fallback, enabled: enabled.includes(fallback) ? enabled : [fallback, ...enabled] }
 }
 
-/** The person's pick when the store offers it, else the phone's language, else the store's default. */
+/** The person's pick when the store offers it, else the phone's language, else the store's default. Until the store
+ *  has said, only a live language: a beta one needs a store that enabled it. */
 export function effectiveLocale(wanted: Locale | null, offered: OfferedLocales | null, device: Locale = deviceLocale()): Locale {
-  if (!offered) return wanted ?? device
+  if (!offered) return wanted && isOffered(wanted) ? wanted : isOffered(device) ? device : DEFAULT_LOCALE
   if (wanted && offered.enabled.includes(wanted)) return wanted
   return offered.enabled.includes(device) ? device : offered.default
 }
