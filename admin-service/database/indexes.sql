@@ -1364,6 +1364,10 @@ CREATE INDEX idx_variant_change_requests_status ON public.variant_change_request
 
 CREATE UNIQUE INDEX idx_variant_change_requests_rzp_order ON public.variant_change_requests USING btree (razorpay_order_id) WHERE (razorpay_order_id IS NOT NULL);
 
+-- Manual shipment tracking: an order's timeline, and an aggregator's event id written once.
+CREATE INDEX idx_order_tracking_updates_order ON public.order_tracking_updates USING btree (order_id, happened_at DESC);
+CREATE UNIQUE INDEX idx_order_tracking_updates_external ON public.order_tracking_updates USING btree (order_id, external_id) WHERE (external_id IS NOT NULL);
+
 
 --
 -- Name: idx_rfq_reply_drafts_rfq_admin; Type: INDEX; Schema: public; Owner: -

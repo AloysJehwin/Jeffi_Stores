@@ -332,6 +332,10 @@
       "weightLabel": "Charged weight (kg)",
       "amountLabel": "Charged amount (₹)",
       "pricing": "Pricing…"
+    },
+    "manual": {
+      "carrier": "Carrier: <v>{carrier}</v>",
+      "number": "Tracking number: <v>{number}</v>"
     }
   },
   "paymentCallback": {

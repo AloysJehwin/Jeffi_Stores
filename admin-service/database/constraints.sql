@@ -1336,6 +1336,11 @@ ALTER TABLE ONLY public.variant_change_requests
     ADD CONSTRAINT variant_change_requests_status_check
     CHECK (status::text = ANY (ARRAY['pending_customer'::text, 'awaiting_payment'::text, 'applied'::text, 'rejected'::text, 'cancelled'::text]));
 
+-- order_tracking_updates (manual shipment tracking)
+ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_status_check CHECK (status IN ('created','picked_up','in_transit','out_for_delivery','delivery_attempted','delivered','rto_initiated','rto_in_transit','rto_out_for_return','rto_delivered'));
+ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_source_check CHECK (source IN ('merchant','aggregator'));
+
 
 
 --
@@ -1918,7 +1923,7 @@ ALTER TABLE ONLY public.razorpay_settlement_items ADD CONSTRAINT razorpay_settle
 -- Marketplaces (database/marketplace.sql).
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_channel_order_key UNIQUE (channel, external_order_id);
-ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_shipping_provider_check CHECK (shipping_provider IN ('delhivery','shiprocket'));
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_shipping_provider_check CHECK (shipping_provider IN ('delhivery','shiprocket','manual'));
 ALTER TABLE ONLY public.delhivery_pickup_requests ADD CONSTRAINT delhivery_pickup_requests_provider_check CHECK (provider IN ('delhivery','shiprocket'));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_status_check CHECK (status IN ('created','accepted','packed','ready_to_dispatch','shipped','delivered','cancelled','rejected','returned'));

@@ -325,6 +325,10 @@
       "weightLabel": "వసూలు చేసిన బరువు (kg)",
       "amountLabel": "వసూలు చేసిన మొత్తం (₹)",
       "pricing": "ధర లెక్కిస్తోంది…"
+    },
+    "manual": {
+      "carrier": "కొరియర్: <v>{carrier}</v>",
+      "number": "ట్రాకింగ్ నంబర్: <v>{number}</v>"
     }
   },
   "paymentCallback": {

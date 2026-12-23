@@ -29,6 +29,30 @@ const RANK: Record<ShipmentStatus, number> = {
   rto_delivered: 10,
 }
 
+/** Every status, in timeline order (a literal, so the CLI manifest lists the values). */
+export const SHIPMENT_STATUSES = [
+  'created', 'picked_up', 'in_transit', 'out_for_delivery', 'delivery_attempted', 'delivered',
+  'rto_initiated', 'rto_in_transit', 'rto_out_for_return', 'rto_delivered',
+] as const satisfies readonly ShipmentStatus[]
+
+export function isShipmentStatus(v: unknown): v is ShipmentStatus {
+  return typeof v === 'string' && (SHIPMENT_STATUSES as readonly string[]).includes(v)
+}
+
+/** Each status's label key under checkout.tracking.status, and its English label for server-side text. */
+export const SHIPMENT_STATUS_LABELS: Record<ShipmentStatus, { key: string; en: string }> = {
+  created: { key: 'shipmentCreated', en: 'Shipment Created' },
+  picked_up: { key: 'pickedUp', en: 'Picked Up' },
+  in_transit: { key: 'inTransit', en: 'In Transit' },
+  out_for_delivery: { key: 'outForDelivery', en: 'Out for Delivery' },
+  delivery_attempted: { key: 'deliveryAttempted', en: 'Delivery Attempted' },
+  delivered: { key: 'delivered', en: 'Delivered' },
+  rto_initiated: { key: 'returnInitiated', en: 'Return Initiated' },
+  rto_in_transit: { key: 'returningToOrigin', en: 'Returning to Origin' },
+  rto_out_for_return: { key: 'outForReturn', en: 'Out for Return' },
+  rto_delivered: { key: 'returnedToOrigin', en: 'Returned to Origin' },
+}
+
 /** Returns true if next is strictly further along than current */
 export function isAdvancement(current: ShipmentStatus | null, next: ShipmentStatus): boolean {
   if (!current) return true

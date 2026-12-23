@@ -325,6 +325,10 @@
       "weightLabel": "ચાર્જ થયેલું વજન (kg)",
       "amountLabel": "ચાર્જ થયેલી રકમ (₹)",
       "pricing": "ભાવ ગણાઈ રહ્યો છે…"
+    },
+    "manual": {
+      "carrier": "કુરિયર: <v>{carrier}</v>",
+      "number": "ટ્રેકિંગ નંબર: <v>{number}</v>"
     }
   },
   "paymentCallback": {

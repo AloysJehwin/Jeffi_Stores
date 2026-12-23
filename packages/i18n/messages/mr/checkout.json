@@ -325,6 +325,10 @@
       "weightLabel": "आकारलेले वजन (kg)",
       "amountLabel": "आकारलेली रक्कम (₹)",
       "pricing": "किंमत काढत आहे…"
+    },
+    "manual": {
+      "carrier": "कुरिअर: <v>{carrier}</v>",
+      "number": "ट्रॅकिंग नंबर: <v>{number}</v>"
     }
   },
   "paymentCallback": {

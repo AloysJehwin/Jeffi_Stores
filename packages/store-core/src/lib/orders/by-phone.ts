@@ -20,6 +20,7 @@ export interface PhoneOrder {
   delivered_at: string | Date | null
   awb_number: string | null
   shipment_status: string | null
+  shipping_provider?: string | null
   estimated_delivery_date: string | null
   courier_edd: string | null
   payment_link_status: string | null
@@ -35,7 +36,7 @@ export interface PhoneOrderItem {
 }
 
 const COLS = `o.id::text, o.order_number, o.user_id::text, o.status, o.payment_status, o.payment_mode, o.total_amount::text,
-  o.created_at, COALESCE(o.delivered_at, o.granted_at) AS delivered_at, o.awb_number, o.shipment_status,
+  o.created_at, COALESCE(o.delivered_at, o.granted_at) AS delivered_at, o.awb_number, o.shipment_status, o.shipping_provider,
   o.estimated_delivery_date::text, o.courier_edd::text, o.payment_link_status, o.admin_notes`
 
 const OWNED = `(${DIGITS('o.customer_phone')} = $1 OR o.user_id IN (SELECT id FROM users WHERE ${DIGITS('phone')} = $1))`

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "ee1d456d6c2be8a5e56f6a1f677b6fc87609a07de10c49db5dc78b0cbbd65a60",
+ "manifestHash": "4a432d7200ca78a16f5eb48be458e10e48be190c42afe538c2b9dd8670a4e442",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -34325,6 +34325,103 @@
    "command": "orders mail-templates"
   },
   {
+   "id": "admin PUT /api/admin/orders/{id}/manual-tracking",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/orders/{id}/manual-tracking",
+   "gatewayPath": "/v1/admin/orders/{id}/manual-tracking",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/manual-tracking/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "carrier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "trackingNumber": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "trackingUrl": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "shippedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "carrier",
+     "trackingNumber"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Marks the order shipped with the store's own carrier, or corrects the carrier, number and link.",
+   "command": "orders manual-tracking-update"
+  },
+  {
+   "id": "admin DELETE /api/admin/orders/{id}/manual-tracking",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/orders/{id}/manual-tracking",
+   "gatewayPath": "/v1/admin/orders/{id}/manual-tracking",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/manual-tracking/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Takes the own-carrier tracking off the order, updates included; the order status stays.",
+   "command": "orders manual-tracking-delete"
+  },
+  {
    "id": "admin GET /api/admin/orders/{id}/marketplace",
    "host": "admin",
    "method": "GET",
@@ -34942,6 +35039,209 @@
    "body": null,
    "summary": "Get track rvp for an order",
    "command": "orders track-rvp"
+  },
+  {
+   "id": "admin POST /api/admin/orders/{id}/tracking-updates",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/orders/{id}/tracking-updates",
+   "gatewayPath": "/v1/admin/orders/{id}/tracking-updates",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/tracking-updates/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "created",
+       "picked_up",
+       "in_transit",
+       "out_for_delivery",
+       "delivery_attempted",
+       "delivered",
+       "rto_initiated",
+       "rto_in_transit",
+       "rto_out_for_return",
+       "rto_delivered"
+      ]
+     },
+     "happenedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "status"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Adds a status update to an own-carrier shipment, applied like a courier's (order status, customer notices).",
+   "command": "orders-tracking-updates create"
+  },
+  {
+   "id": "admin PATCH /api/admin/orders/{id}/tracking-updates/{updateId}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/orders/{id}/tracking-updates/{updateId}",
+   "gatewayPath": "/v1/admin/orders/{id}/tracking-updates/{updateId}",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/tracking-updates/[updateId]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "updateId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "created",
+       "picked_up",
+       "in_transit",
+       "out_for_delivery",
+       "delivery_attempted",
+       "delivered",
+       "rto_initiated",
+       "rto_in_transit",
+       "rto_out_for_return",
+       "rto_delivered"
+      ]
+     },
+     "happenedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Fixes a status update of an own-carrier shipment; the timeline is applied again.",
+   "command": "orders-tracking-updates update"
+  },
+  {
+   "id": "admin DELETE /api/admin/orders/{id}/tracking-updates/{updateId}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/orders/{id}/tracking-updates/{updateId}",
+   "gatewayPath": "/v1/admin/orders/{id}/tracking-updates/{updateId}",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/tracking-updates/[updateId]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "updateId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Deletes a wrong status update of an own-carrier shipment; the timeline is applied again.",
+   "command": "orders-tracking-updates delete"
   },
   {
    "id": "admin POST /api/admin/orders/{id}/update-shipment",

@@ -66,6 +66,8 @@ import { MARKET_STATUS } from '@/components/admin/marketplace/queue-shared'
 import MarketplaceFulfilmentCard from '@admin/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard'
 import OrderWarehouseCard from '@admin/app/(admin)/admin/orders/[id]/_components/OrderWarehouseCard'
 import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/PackingProofCard'
+import { ManualTrackingActions, ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
+import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/shipping/manual-tracking'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
 const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
@@ -210,6 +212,14 @@ export default async function OrderDetailsPage({
     digitalLines.length > 0 &&
     (order.order_items?.length ?? 0) > 0 &&
     order.order_items.every((i: any) => digitalItemIds.has(i.id))
+  // Shipped with the store's own carrier: tracking the merchant types (lib/shipping/manual-tracking).
+  const manualShipment = hasManualTracking(order) ? { carrier: String(order.courier_name ?? ''), number: String(order.awb_number), url: order.tracking_url ?? null } : null
+  const manualUpdates = manualShipment ? await listTrackingUpdates(order.id).catch(() => []) : []
+  const canAddTracking = canWrite && !marketplace && !isAllDigital && !order.awb_number && MANUAL_SHIPPABLE.includes(order.status)
+  // Redraws the tracking widget after an edit.
+  const manualKey = manualShipment
+    ? [manualShipment.carrier, manualShipment.number, manualShipment.url, ...manualUpdates.map(u => [u.id, u.status, u.happenedAt, u.location, u.note].join(':'))].join('|')
+    : undefined
   // When each line of a confirmed order was last asked about as unavailable, and whether the customer replied.
   const askedAbout = new Map(
     order.status === 'confirmed'
@@ -353,7 +363,7 @@ export default async function OrderDetailsPage({
               </a>
             </span>
           )}
-          {order.awb_number && (
+          {order.awb_number && !manualShipment && (
             <span className={phonePair}>
               <a href={`/api/admin/orders/${order.id}/shipping-label?size=4R`} download title={t('orders.view.downloadShippingLabel')} aria-label={t('orders.view.downloadShippingLabel')} className={`${pill} ${phoneIcon}`}>
                 <Truck className="h-4 w-4" /> {t('orders.actions.shippingLabel')}
@@ -363,6 +373,7 @@ export default async function OrderDetailsPage({
               </a>
             </span>
           )}
+          {canWrite && !marketplace && (manualShipment || canAddTracking) && <ManualTrackingActions orderId={order.id} shipment={manualShipment} canAdd={canAddTracking} />}
           {!order.original_order_id && !ajioInvoice &&
             (order.invoice_number ? (
               <span className={phonePair}>
@@ -864,6 +875,7 @@ export default async function OrderDetailsPage({
           {!marketplace &&
             order.status === 'processing' &&
             !isAllDigital &&
+            !manualShipment &&
             !['cancelled', 'cancel_requested', 'cancel_rejected', ...RETURN_STATUSES].includes(order.status) &&
             canWrite && (
               <Card title={t('orders.view.shipment')}>
@@ -879,13 +891,14 @@ export default async function OrderDetailsPage({
           {order.awb_number && (
             <Card title={t('orders.view.shipmentTracking')}>
                 <p className="mb-2 text-xs text-foreground-secondary">
-                  {t('orders.view.shippedVia', {
+                  {manualShipment ? t('orders.tracking.shippedWith', { carrier: manualShipment.carrier || '—', number: manualShipment.number }) : t('orders.view.shippedVia', {
                     carrier: order.shipping_provider === 'shiprocket' ? 'Shiprocket' : 'Delhivery',
                     courier: order.courier_name || '—',
                     awb: String(order.awb_number),
                   })}
                 </p>
-                <DelhiveryTracking orderId={order.id} apiBase="/api/admin/orders" variant="admin" />
+                <DelhiveryTracking key={manualKey} orderId={order.id} apiBase="/api/admin/orders" variant="admin" />
+                {manualShipment && <ManualTrackingUpdates orderId={order.id} updates={manualUpdates} canWrite={canWrite && !marketplace} />}
               </Card>
           )}
 

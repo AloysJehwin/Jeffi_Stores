@@ -325,6 +325,10 @@
       "weightLabel": "चार्ज किया गया वज़न (kg)",
       "amountLabel": "चार्ज की गई रकम (₹)",
       "pricing": "कीमत निकाली जा रही है…"
+    },
+    "manual": {
+      "carrier": "कूरियर: <v>{carrier}</v>",
+      "number": "ट्रैकिंग नंबर: <v>{number}</v>"
     }
   },
   "paymentCallback": {

@@ -8,9 +8,11 @@ import { shiprocketProvider } from '@/lib/shipping/providers/shiprocket'
 import { courierRows, type CourierRow } from '@/lib/shipping/providers/registry'
 import { genericCourier } from '@/lib/shipping/providers/generic/courier'
 import { parseCourierConfig } from '@/lib/shipping/providers/generic/config'
+import { MANUAL_PROVIDER_ID, manualProvider } from '@/lib/shipping/providers/manual'
 import { PROVIDER_IDS, type CarrierId, type DeliveryProvider, type ProviderId } from '@/lib/shipping/providers/types'
 
 export * from '@/lib/shipping/providers/types'
+export { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 
 const PROVIDERS: Record<ProviderId, DeliveryProvider> = { delhivery: delhiveryProvider, shiprocket: shiprocketProvider }
 const SLUG_RE = /^[a-z][a-z0-9_-]{1,31}$/
@@ -28,6 +30,7 @@ export function isCarrierId(v: unknown): v is CarrierId {
 
 export function getProvider(id: CarrierId | null | undefined): DeliveryProvider {
   if (isProviderId(id)) return PROVIDERS[id]
+  if (id === MANUAL_PROVIDER_ID) return manualProvider
   if (typeof id === 'string' && SLUG_RE.test(id)) return genericCourier(id)
   return PROVIDERS.delhivery
 }

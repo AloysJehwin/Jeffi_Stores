@@ -11,7 +11,11 @@ export interface Tracking {
   expectedDelivery: string | null
   origin: string | null
   destination: string | null
-  scans: Array<{ date: string | null; location: string | null; activity: string | null; instructions: string | null; scanType: string | null }>
+  scans: Array<{ date: string | null; location: string | null; activity: string | null; instructions: string | null; scanType: string | null; status?: string | null }>
+  // Own-carrier shipments (lib/shipping/manual-tracking.ts): the carrier's name and its tracking page.
+  manual?: boolean
+  carrier?: string | null
+  trackingUrl?: string | null
 }
 
 export class TrackingError extends Error {
