@@ -115,6 +115,7 @@ next-env.d.ts
 !/scripts/i18n-check.mjs
 !/scripts/i18n-check.test.mjs
 !/scripts/i18n-translate.mjs
+!/scripts/i18n-check-baseline.json
 # Local setup, light run profiles and the fast clone (docs/LOCAL_DEVELOPMENT.md).
 !/scripts/onboarding.mjs
 !/scripts/dev-profile.mjs
