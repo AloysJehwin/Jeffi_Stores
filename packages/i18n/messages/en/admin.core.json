@@ -5121,6 +5121,10 @@
       "example": "Example: a {rate} Delhivery rate is charged {price} at checkout.",
       "saving": "Saving…",
       "reset": "Reset to defaults"
+    },
+    "region": {
+      "payments": "Razorpay, UPI, cash on delivery, Indian bank transfers and GST are for stores in India. Take payments with the manual methods below, such as an international bank transfer.",
+      "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email."
     }
   },
   "homepage": {
