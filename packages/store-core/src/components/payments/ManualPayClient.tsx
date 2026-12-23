@@ -30,7 +30,7 @@ const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
 const btnPrimary = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
 const btnGhost = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
 const frame = 'ui-card mx-auto w-full max-w-lg rounded-xl border border-border-default bg-surface-elevated'
-const field = 'ui-input h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
+const field = 'h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
 const label = 'mb-1 block text-sm font-medium text-foreground-secondary'
 
 // The shopper's own calendar day: they may pay from anywhere.
@@ -250,7 +250,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
             <label htmlFor={`${uid}-ref`} className={label}>
               {method.requireReference ? t('manualPay.referenceLabel') : t('manualPay.referenceOptional')}
             </label>
-            <input id={`${uid}-ref`} value={reference} onChange={e => setReference(e.target.value)} maxLength={100} autoComplete="off" spellCheck={false} aria-describedby={`${uid}-ref-hint`} className={`${field} font-mono`} />
+            <input id={`${uid}-ref`} value={reference} onChange={e => setReference(e.target.value)} maxLength={100} autoComplete="off" spellCheck={false} aria-describedby={`${uid}-ref-hint`} className={`ui-input ${field} font-mono`} />
             <p id={`${uid}-ref-hint`} className="mt-1 text-xs text-foreground-muted">{t('manualPay.referenceHint', { method: method.name })}</p>
           </div>
           <div className="grid grid-cols-2 items-end gap-3">
@@ -258,13 +258,13 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('manualPay.amountField')}
               </label>
-              <input id={`${uid}-amount`} value={amount ?? order.total.toFixed(2)} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`${field} tabular-nums`} />
+              <input id={`${uid}-amount`} value={amount ?? order.total.toFixed(2)} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
             </div>
             <div>
               <label htmlFor={`${uid}-date`} className={label}>
                 {t('manualPay.dateLabel')}
               </label>
-              <input id={`${uid}-date`} type="date" value={paidOn} max={today()} onChange={e => setPaidOn(e.target.value)} className={field} />
+              <input id={`${uid}-date`} type="date" value={paidOn} max={today()} onChange={e => setPaidOn(e.target.value)} className={`ui-input ${field}`} />
             </div>
           </div>
 

@@ -44,7 +44,7 @@ export function formCountryFields(code: string, storeCountry: string, currentNam
 }
 
 const fieldClass =
-  'ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 const labelClass = 'block text-sm font-medium text-foreground-secondary mb-2'
 
 /** Every country, named in the page's language. */
@@ -67,7 +67,7 @@ export function CountrySelect({ id, value, onChange }: { id: string; value: stri
       <label htmlFor={id} className={labelClass}>
         {ta('addressFormat.required', { label: ta('addressFormat.country') })}
       </label>
-      <select id={id} autoComplete="country" value={value} onChange={e => onChange(e.target.value)} className={fieldClass} required>
+      <select id={id} autoComplete="country" value={value} onChange={e => onChange(e.target.value)} className={`ui-input ${fieldClass}`} required>
         {options.map(o => (
           <option key={o.code} value={o.code}>
             {o.name}
@@ -128,7 +128,7 @@ export function IntlAddressFields({
                 autoComplete="address-line2"
                 value={value.address_line2}
                 onChange={e => onChange({ address_line2: e.target.value })}
-                className={fieldClass}
+                className={`ui-input ${fieldClass}`}
                 required={needs(field)}
               />
             </div>
@@ -146,7 +146,7 @@ export function IntlAddressFields({
                 autoComplete="address-level2"
                 value={value.city}
                 onChange={e => onChange({ city: e.target.value })}
-                className={fieldClass}
+                className={`ui-input ${fieldClass}`}
                 required={needs(field)}
               />
             </div>
@@ -164,7 +164,7 @@ export function IntlAddressFields({
                   autoComplete="address-level1"
                   value={regionOf(format, value.state)?.name ?? ''}
                   onChange={e => onChange({ state: e.target.value })}
-                  className={fieldClass}
+                  className={`ui-input ${fieldClass}`}
                   required={needs(field)}
                 >
                   <option value="">{ta('addressFormat.choose')}</option>
@@ -181,7 +181,7 @@ export function IntlAddressFields({
                   autoComplete="address-level1"
                   value={value.state}
                   onChange={e => onChange({ state: e.target.value })}
-                  className={fieldClass}
+                  className={`ui-input ${fieldClass}`}
                   required={needs(field)}
                 />
               )}
@@ -207,7 +207,7 @@ export function IntlAddressFields({
                 aria-invalid={showPostcodeError}
                 aria-describedby={showPostcodeError ? `${idPrefix}postal_code_error` : undefined}
                 placeholder={example ? ta('addressFormat.example', { example }) : undefined}
-                className={fieldClass}
+                className={`ui-input ${fieldClass}`}
                 required={needs(field)}
               />
               {showPostcodeError && (
