@@ -41686,5 +41686,15 @@
   "controller.console.teamWa.contact.transcript": "claude (session translation)",
   "controller.console.teamWa.contact.openContact": "claude (session translation)",
   "controller.console.teamWa.contact.showcase": "claude (session translation)",
-  "admin.kit.providers.channels.numbers": "claude (session translation)"
+  "admin.kit.providers.channels.numbers": "claude (session translation)",
+  "controller.ecom.site.showcaseOffer.lead": "claude (session translation)",
+  "controller.ecom.site.showcaseOffer.cta": "claude (session translation)",
+  "controller.ecom.auth.showcaseTitle": "claude (session translation)",
+  "controller.ecom.auth.showcaseSubtitle": "claude (session translation)",
+  "controller.ecom.site.faq.trialQ": "claude (session translation)",
+  "controller.ecom.site.faq.trialA": "claude (session translation)",
+  "controller.ecom.site.faq.documentsQ": "claude (session translation)",
+  "controller.ecom.site.faq.documentsA": "claude (session translation)",
+  "controller.ecom.site.faq.noGstQ": "claude (session translation)",
+  "controller.ecom.site.faq.noGstA": "claude (session translation)"
 }

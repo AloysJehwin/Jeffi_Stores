@@ -77,7 +77,7 @@ function StatusLayout({
 export default async function OnboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string }>
+  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string; service?: string }>
 }) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const h = await headers()
@@ -250,6 +250,9 @@ export default async function OnboardPage({
       </StatusLayout>
     )
   }
+
+  // "Free business website" sign-ups skip the service picker, as if they had picked Showcase there.
+  if ((await searchParams).service === 'showcase') redirect('/onboard/showcase')
 
   const [plans, draft, query, addons] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => [])])
 

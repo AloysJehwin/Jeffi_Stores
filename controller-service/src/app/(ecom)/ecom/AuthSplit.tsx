@@ -12,7 +12,8 @@ import AuthArt from './AuthArt'
 // Collapses to a single column on mobile with a compact brand header.
 // Server-guarded: an already-signed-in owner is bounced to the dashboard so the
 // auth form is never shown to an authenticated session. A plan picked on the pricing page
-// (?plan=&interval=) is carried through to /onboard. ?next= returns to a claim link (/claim/<token>) and nowhere else.
+// (?plan=&interval=) is carried through to /onboard, and so is ?service=showcase, which /onboard sends on to the Showcase
+// builder. ?next= returns to a claim link (/claim/<token>) and nowhere else.
 const RETURN_TO = /^\/claim\/[0-9a-z]{1,11}\.[A-Za-z0-9_-]{43}$/
 
 export default async function AuthSplit({
@@ -20,11 +21,13 @@ export default async function AuthSplit({
   plan,
   interval,
   next,
+  service,
 }: {
   mode: 'signup' | 'signin'
   plan?: string
   interval?: string
   next?: string
+  service?: string
 }) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const h = await headers()
@@ -36,8 +39,9 @@ export default async function AuthSplit({
   const owner = await resolveOwnerSession(sid, signals as any).catch(() => null)
   const plans = plan ? await listPlans('store', { cached: true }).catch(() => []) : []
   const picked = plan && plans.some(p => p.slug === plan) ? `plan=${plan}&interval=${interval === 'yearly' ? 'yearly' : 'monthly'}` : null
+  const onboardQuery = picked ?? (service === 'showcase' ? 'service=showcase' : null)
   const returnTo = next && RETURN_TO.test(next) ? next : null
-  if (owner) redirect(returnTo ?? (picked ? `/onboard?${picked}` : '/dashboard'))
+  if (owner) redirect(returnTo ?? (onboardQuery ? `/onboard?${onboardQuery}` : '/dashboard'))
   const t = await getTranslations('controller.ecom')
   const points = [t('auth.split.storefront'), t('auth.split.payments'), t('auth.split.delivery'), t('auth.split.live')]
   return (
@@ -53,7 +57,7 @@ export default async function AuthSplit({
           </span>
           Jeffi Commerce
         </Link>
-        <OwnerAuthForm mode={mode} planQuery={picked} returnTo={returnTo} />
+        <OwnerAuthForm mode={mode} onboardQuery={onboardQuery} returnTo={returnTo} />
         <div className="lg:hidden mt-10 w-full max-w-sm mx-auto rounded-3xl org-sand p-5">
           <p className="font-display font-black text-lg leading-snug text-foreground">
             {t('auth.split.title')}

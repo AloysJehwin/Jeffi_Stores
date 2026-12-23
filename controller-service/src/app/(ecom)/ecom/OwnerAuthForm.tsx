@@ -8,12 +8,13 @@ import type { GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
 import { trackOwnerAuth } from '@controller/lib/client/ecom-analytics'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useEcomHref } from './EcomLink'
+import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 
 // OTP + Google auth form for ecom owners. mode 'signup' collects a name; 'signin'
 // doesn't. Both hit the same ecom auth endpoints (findOrCreateOwner upserts).
-// planQuery ("plan=growth&interval=yearly", validated server-side) sends the owner to that plan in /onboard; returnTo
+// onboardQuery ("plan=growth&interval=yearly" or "service=showcase", validated server-side) is carried to /onboard; returnTo
 // (a claim link, validated server-side) sends them back there.
-export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null }: { mode: 'signup' | 'signin'; planQuery?: string | null; returnTo?: string | null }) {
+export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = null }: { mode: 'signup' | 'signin'; onboardQuery?: string | null; returnTo?: string | null }) {
   const t = useTranslations('controller.ecom')
   const localize = useEcomHref()
   const router = useRouter()
@@ -27,6 +28,7 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
   // The forms are noValidate: these replace the browser's own "fill out this field" bubbles.
   const [errors, setErrors] = useState<{ name?: string; email?: string; otp?: string }>({})
   const { leaving, go } = useLeaveTo()
+  const showcase = onboardQuery === 'service=showcase'
 
   const field = 'w-full rounded-xl bg-surface-elevated px-4 py-3 text-foreground ecom-field border-transparent'
   const input = `${field} text-[16px] sm:text-sm`
@@ -78,7 +80,7 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
       }
       trackOwnerAuth(mode, 'email')
       // New owner (or one who picked a plan) → onboarding wizard; returning → dashboard.
-      go(afterAuth(mode, planQuery, returnTo))
+      go(afterAuth(mode, onboardQuery, returnTo))
       router.refresh()
     } catch {
       showToast(t('auth.networkError'), 'error')
@@ -91,10 +93,10 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
     <div className="w-full max-w-sm mx-auto">
       <div>
         <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-left">
-          {mode === 'signup' ? t('auth.createTitle') : t('auth.welcomeBack')}
+          {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
         </h1>
         <p className="text-sm text-foreground-muted mt-2 text-center sm:text-left">
-          {mode === 'signup' ? t('auth.signupSubtitle') : t('auth.signinSubtitle')}
+          {mode === 'signin' ? t('auth.signinSubtitle') : showcase ? t('auth.showcaseSubtitle', { days: SHOWCASE_TRIAL_DAYS }) : t('auth.signupSubtitle')}
         </p>
 
         {viaPhone ? (
@@ -104,7 +106,7 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
             input={input}
             onDone={() => {
               trackOwnerAuth(mode, 'phone')
-              go(afterAuth(mode, planQuery, returnTo))
+              go(afterAuth(mode, onboardQuery, returnTo))
               router.refresh()
             }}
             onBack={() => setViaPhone(false)}
@@ -197,7 +199,7 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
           <span className="flex-1 h-px bg-border-default" /> {t('auth.or')} <span className="flex-1 h-px bg-border-default" />
         </div>
 
-        <GoogleButton mode={mode} planQuery={planQuery} returnTo={returnTo} onError={m => showToast(m, 'error')} />
+        <GoogleButton mode={mode} onboardQuery={onboardQuery} returnTo={returnTo} onError={m => showToast(m, 'error')} />
         {!viaPhone && (
           <button
             type="button"
@@ -212,14 +214,14 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
           {mode === 'signup' ? (
             <>
               {t('auth.haveAccount')}{' '}
-              <a href={localize(authHref('/signin', planQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
+              <a href={localize(authHref('/signin', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
                 {t('auth.signIn')}
               </a>
             </>
           ) : (
             <>
               {t('auth.newHere')}{' '}
-              <a href={localize(authHref('/signup', planQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
+              <a href={localize(authHref('/signup', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
                 {t('auth.getStarted')}
               </a>
             </>
@@ -235,12 +237,12 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
 // avoids Google Identity Services One Tap, which needs stricter origin config.
 function GoogleButton({
   mode,
-  planQuery,
+  onboardQuery,
   returnTo,
   onError,
 }: {
   mode: 'signup' | 'signin'
-  planQuery: string | null
+  onboardQuery: string | null
   returnTo: string | null
   onError: (m: string) => void
 }) {
@@ -284,7 +286,7 @@ function GoogleButton({
         return
       }
       trackOwnerAuth(mode, 'google')
-      go(afterAuth(mode, planQuery, returnTo))
+      go(afterAuth(mode, onboardQuery, returnTo))
       router.refresh()
     } catch {
       onError(t('auth.networkError'))
@@ -500,14 +502,14 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
-function afterAuth(mode: 'signup' | 'signin', planQuery: string | null, returnTo: string | null): string {
+function afterAuth(mode: 'signup' | 'signin', onboardQuery: string | null, returnTo: string | null): string {
   if (returnTo) return returnTo
-  if (planQuery) return `/onboard?${planQuery}`
+  if (onboardQuery) return `/onboard?${onboardQuery}`
   return mode === 'signup' ? '/onboard' : '/dashboard'
 }
 
-function authHref(path: string, planQuery: string | null, returnTo: string | null): string {
-  const q = [planQuery, returnTo ? `next=${encodeURIComponent(returnTo)}` : null].filter(Boolean).join('&')
+function authHref(path: string, onboardQuery: string | null, returnTo: string | null): string {
+  const q = [onboardQuery, returnTo ? `next=${encodeURIComponent(returnTo)}` : null].filter(Boolean).join('&')
   return q ? `${path}?${q}` : path
 }
 

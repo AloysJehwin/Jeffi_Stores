@@ -18,6 +18,7 @@ import PricingCards from './PricingCards'
 import { ApiArt, FaqList, ScrollItem, ScrollRow, ShowcaseArt } from './PricingMotion'
 import { Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
 import { Eyebrow } from '../_ui'
+import { SHOWCASE_SIGNUP } from '../_ui/ShowcaseOffer'
 import { floorPrices } from '@controller/lib/compute/floor-prices'
 import { domainAllowanceText, domainAnswer, inrPrice } from '../_sections/plan-facts'
 import { groupLabel, rowLabel } from './rows'
@@ -310,6 +311,7 @@ export default async function PricingPage() {
               copy: t('pricing.noStore.showcaseCopy'),
               price: t('pricing.noStore.showcasePrice', { days: String(SHOWCASE_FREE_DAYS), price: inrPrice(SHOWCASE_PRICE_INR) }),
               cta: t('pricing.noStore.showcaseCta'),
+              href: SHOWCASE_SIGNUP,
               tone: 'org-sand',
             },
             {
@@ -318,9 +320,10 @@ export default async function PricingPage() {
               copy: t('pricing.noStore.apiCopy'),
               price: t('pricing.noStore.apiPrice', { credit: inrPrice(SIGNUP_CREDIT_INR) }),
               cta: t('pricing.noStore.apiCta'),
+              href: '/signup',
               tone: 'org-rose',
             },
-          ].map(({ title, art, copy, price, cta, tone }) => (
+          ].map(({ title, art, copy, price, cta, href, tone }) => (
             <StaggerItem key={title} className="flex min-w-0">
               <div className={`ecom-lift min-w-0 flex-1 rounded-3xl sm:rounded-[2rem] p-6 sm:p-8 flex flex-col ${tone}`}>
                 {art}
@@ -328,7 +331,7 @@ export default async function PricingPage() {
                 <p className="mt-2 text-sm text-foreground-secondary flex-1">{copy}</p>
                 <p className="mt-4 text-sm font-semibold text-foreground">{price}</p>
                 <Link
-                  href="/signup"
+                  href={href}
                   className="ecom-accent-bg ecom-sheen mt-6 self-stretch sm:self-start text-center px-6 py-3 sm:py-2.5 min-h-[44px] rounded-full text-sm font-display font-bold text-white transition-colors"
                 >
                   {cta}
