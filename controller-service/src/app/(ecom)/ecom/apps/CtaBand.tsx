@@ -5,12 +5,13 @@ import { Reveal, Zari } from '@controller/app/(ecom)/ecom/_ui/motion'
 const button = 'inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full px-7 py-3 text-center text-base font-display font-bold focus-visible:outline-[var(--org-gold)]'
 
 /** The burgundy closing band of the apps pages. */
-export default function CtaBand({ title, body, note, primary, secondary }: {
+export default function CtaBand({ title, body, note, primary, secondary, after }: {
   title: ReactNode
   body: ReactNode
   note: ReactNode
   primary: { href: string; label: string }
   secondary: { href: string; label: string }
+  after?: ReactNode
 }) {
   return (
     <section className="w-full px-4 sm:px-6 lg:px-12 py-10 sm:py-16">
@@ -25,6 +26,7 @@ export default function CtaBand({ title, body, note, primary, secondary }: {
           <Link href={primary.href} className={`${button} ecom-lift bg-surface-elevated org-burgundy-text`}>{primary.label}</Link>
           <Link href={secondary.href} className={`${button} border border-[var(--org-gold)] text-[var(--org-band-text)]`}>{secondary.label}</Link>
         </div>
+        {after && <div className="relative mt-6">{after}</div>}
       </Reveal>
     </section>
   )

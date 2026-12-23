@@ -7,6 +7,7 @@ import JsonLd from '../JsonLd'
 import CtaBand from '../apps/CtaBand'
 import { FaqList } from '../pricing/PricingMotion'
 import { Eyebrow } from '../_ui'
+import { SHOWCASE_SIGNUP, ShowcaseOffer } from '../_ui/ShowcaseOffer'
 import { Reveal, Zari } from '../_ui/motion'
 import { TOOLS, type ToolKey } from './registry'
 
@@ -26,6 +27,7 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
   const faqItems = Array.from({ length: FAQ_COUNT }, (_, i) => ({ q: t(`tools.${toolKey}.faq${i + 1}q`), a: t(`tools.${toolKey}.faq${i + 1}a`) }))
   const software = toolLd({ origin, locale, path: pathOf(toolKey), name: t(`tools.${toolKey}.name`), description: t(`tools.${toolKey}.metaDescription`) })
   const others = TOOLS.filter(x => x.key !== toolKey)
+  const tags = `utm_source=ecom_tools&utm_medium=tool&utm_campaign=${slug}`
 
   return (
     <div className="text-foreground">
@@ -72,8 +74,9 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
         title={t('tools.cta.title')}
         body={t('tools.cta.body')}
         note={t('tools.cta.note')}
-        primary={{ href: `/signup?utm_source=ecom_tools&utm_medium=tool&utm_campaign=${slug}`, label: t('tools.cta.button') }}
+        primary={{ href: `/signup?${tags}`, label: t('tools.cta.button') }}
         secondary={{ href: '/tools', label: t('tools.cta.all') }}
+        after={<ShowcaseOffer onBand href={`${SHOWCASE_SIGNUP}&${tags}`} />}
       />
     </div>
   )

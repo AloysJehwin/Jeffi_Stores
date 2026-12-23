@@ -42088,5 +42088,19 @@
   "admin.commerce.purchaseOrders.supplierProducts.addedToast": "claude (session translation)",
   "documents.po.supplierCode": "claude (session translation)",
   "documents.page.supplierCode": "claude (session translation)",
-  "documents.mail.supplierCode": "claude (session translation)"
+  "documents.mail.supplierCode": "claude (session translation)",
+  "controller.ecom.site.showcaseOffer.lead": "claude (session translation)",
+  "controller.ecom.site.showcaseOffer.cta": "claude (session translation)",
+  "controller.ecom.auth.showcaseTitle": "claude (session translation)",
+  "controller.ecom.auth.showcaseSubtitle": "claude (session translation)",
+  "controller.ecom.site.faq.trialQ": "claude (session translation)",
+  "controller.ecom.site.faq.trialA": "claude (session translation)",
+  "controller.ecom.site.faq.documentsQ": "claude (session translation)",
+  "controller.ecom.site.faq.documentsA": "claude (session translation)",
+  "controller.ecom.site.faq.noGstQ": "claude (session translation)",
+  "controller.ecom.site.faq.noGstA": "claude (session translation)",
+  "controller.ecom.notFound.title": "claude (session translation)",
+  "controller.ecom.notFound.body": "claude (session translation)",
+  "controller.ecom.notFound.home": "claude (session translation)",
+  "controller.ecom.apps.detail.relatedTools": "claude (session translation)"
 }

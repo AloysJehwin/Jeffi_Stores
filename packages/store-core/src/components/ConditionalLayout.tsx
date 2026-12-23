@@ -20,6 +20,7 @@ import NumberInputWheelGuard from './NumberInputWheelGuard'
 import CookieConsentBanner, { CookieSettingsLink } from './visitor/CookieConsentBanner'
 import AnnouncementBar from '@/components/visitor/AnnouncementBar'
 import Footer from './visitor/Footer'
+import PoweredByLine from './visitor/PoweredByLine'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import PhotoCredits from './visitor/site/PhotoCredits'
 import type { StockCredit } from '@/lib/ai/stock-credits'
@@ -131,8 +132,10 @@ export default function ConditionalLayout({
                               <CookieSettingsLink className="underline" />
                             </div>
                           )}
+                          <PoweredByLine />
                         </>
                       ) : (
+                        // The built-in footer draws PoweredByLine inside its own strip.
                         <Footer cookieConsent={cookieConsent} photoCredits={photoCredits} />
                       )}
                     </div>

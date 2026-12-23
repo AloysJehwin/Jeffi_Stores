@@ -12,7 +12,7 @@ import { GET as robots } from '@controller/app/(ecom)/ecom/robots.txt/route'
 import { GET as sitemap } from '@controller/app/(ecom)/ecom/sitemap.xml/route'
 import { GET as share } from '@controller/app/(ecom)/ecom/share/[card]/route'
 import { GET as indexNowKey } from '@controller/app/(ecom)/ecom/indexnow.txt/route'
-import { GOOGLE_VERIFICATION, INDEXED_LOCALES, INDEXNOW_KEY, cardFile, ecomMetadata, organizationLd, publicPaths } from '@controller/lib/ecom/seo'
+import { GOOGLE_VERIFICATION, INDEXED_LOCALES, INDEXNOW_KEY, cardFile, ecomMetadata, organizationLd, publicPaths, sitemapPaths } from '@controller/lib/ecom/seo'
 
 describe('ecom robots.txt', () => {
   it('opens the site, closes the account paths and names the sitemap', async () => {
@@ -31,11 +31,13 @@ describe('ecom sitemap.xml', () => {
     const res = await sitemap()
     expect(res.headers.get('content-type')).toContain('application/xml')
     const body = await res.text()
-    expect(body.match(/<url>/g)).toHaveLength(publicPaths().length * INDEXED_LOCALES.length)
+    expect(body.match(/<url>/g)).toHaveLength(sitemapPaths().length * INDEXED_LOCALES.length)
     expect(body).toContain('<loc>https://ecom.jeffistores.in/pricing</loc>')
     expect(body).toContain('<loc>https://ecom.jeffistores.in/hi/pricing</loc>')
-    expect(body).toContain('<loc>https://ecom.jeffistores.in/accessibility</loc>')
-    expect(body).toContain('<loc>https://ecom.jeffistores.in/ta/accessibility</loc>')
+    expect(body).toContain('<loc>https://ecom.jeffistores.in/tools/gst-calculator</loc>')
+    expect(body).toContain('<loc>https://ecom.jeffistores.in/ta/partners</loc>')
+    // The accessibility statement stays public, out of the sitemap.
+    expect(body).not.toContain('/accessibility')
     expect(body).toContain('<loc>https://ecom.jeffistores.in/hi</loc>')
     expect(body).toContain('hreflang="x-default" href="https://ecom.jeffistores.in/pricing"')
     expect(body).toContain('hreflang="ta" href="https://ecom.jeffistores.in/ta/apps"')
@@ -65,7 +67,9 @@ describe('ecom share cards', () => {
     expect(home.openGraph?.images).toMatchObject([{ url: 'https://ecom.jeffistores.in/share/home.png' }])
     const tool = await ecomMetadata({ path: '/tools/gst-calculator', title: 'GST' })
     expect(tool.verification).toBeUndefined()
-    expect(tool.twitter).toMatchObject({ card: 'summary_large_image', images: [{ url: 'https://ecom.jeffistores.in/share/tools.gst-calculator.png' }] })
+    expect(tool.twitter).toMatchObject({ card: 'summary_large_image', site: '@JeffiCommerce', images: [{ url: 'https://ecom.jeffistores.in/share/tools.gst-calculator.png' }] })
+    expect(tool.robots).toEqual({ index: true, follow: true, 'max-image-preview': 'large' })
+    expect((await ecomMetadata({ path: '/signin', noindex: true })).robots).toEqual({ index: false, follow: true })
     // A page outside the sitemap (sign-in) shares the home card.
     expect((await ecomMetadata({ path: '/signin', noindex: true })).openGraph?.images).toMatchObject([{ url: 'https://ecom.jeffistores.in/share/home.png' }])
   })

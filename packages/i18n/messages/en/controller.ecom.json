@@ -571,7 +571,13 @@
       "catalogueQ": "Can I move my existing catalogue over?",
       "catalogueA": "Yes. You can bring your existing products across in bulk and pick up where you left off, rather than rebuilding your catalogue from scratch.",
       "supportQ": "What support do I get?",
-      "supportA": "You get support throughout — from the initial setup of your store to help whenever you have a question while running your business."
+      "supportA": "You get support throughout — from the initial setup of your store to help whenever you have a question while running your business.",
+      "trialQ": "Is there a free trial?",
+      "trialA": "The online store is a paid plan, because every store runs on its own server and database. To start free, make a business website with Showcase: {days} days free from the day you publish it, then {price} a month. Showcase needs no documents.",
+      "documentsQ": "Which documents do I need to open a store?",
+      "documentsA": "Your PAN, your GST certificate and a bank account for payouts, plus any licence your products need, such as FSSAI for food. Without GST, add a registration proof instead, such as a Udyam or Shop and Establishment certificate. A Showcase website needs none of these.",
+      "noGstQ": "Can I sell without GST registration?",
+      "noGstA": "Yes. In the GST step, say the business isn't registered and pick the reason, such as turnover below the registration limit, then add a registration proof such as a Udyam certificate. Whether you need GST depends on your turnover and what you sell, so check with your accountant."
     },
     "api": {
       "eyebrow": "Not just stores",
@@ -660,6 +666,10 @@
         "bandGroups": "Areas covered",
         "bandFrom": "Monthly price from"
       }
+    },
+    "showcaseOffer": {
+      "lead": "Not ready for a store?",
+      "cta": "Free business website, {days} days free"
     }
   },
   "auth": {
@@ -667,7 +677,7 @@
       "storefront": "Your own branded storefront + admin",
       "payments": "Online & COD payments, built in",
       "delivery": "Delhivery delivery + GST invoicing built in",
-      "live": "Live in minutes — no servers, no code",
+      "live": "Live 1–2 business days after review, no servers, no code",
       "title": "Everything you need to sell online — in one place.",
       "footnote": "Trusted plumbing for payments, delivery and compliance — so you just sell."
     },
@@ -713,7 +723,9 @@
     "checking": "Checking…",
     "differentNumber": "← Use a different number",
     "numberVerified": "Your number is verified. Add an email to finish — we will send it a code too.",
-    "numberOnAccount": "This number is on the account <b>{email}</b>. Enter that email to sign in to it."
+    "numberOnAccount": "This number is on the account <b>{email}</b>. Enter that email to sign in to it.",
+    "showcaseTitle": "Create your account",
+    "showcaseSubtitle": "Then build your free business website: {days} days free from the day you publish it."
   },
   "claim": {
     "title": "Claim your site",
@@ -4629,7 +4641,8 @@
       "relatedTitle": "Apps that go with {name}",
       "ctaTitle": "Put {name} to work in your store",
       "ctaBody": "One login, one catalogue and one set of records across every app.",
-      "tryIt": "Try the walkthrough"
+      "tryIt": "Try the walkthrough",
+      "relatedTools": "Related free tools"
     },
     "kit": {
       "stepCount": "{current} of {total}",
@@ -7835,5 +7848,10 @@
     "payoutsTitle": "Payouts",
     "emptyPayoutsTitle": "No payouts yet",
     "emptyPayoutsBody": "Payouts recorded by Jeffi will appear here."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page has moved or never existed. These are good places to start.",
+    "home": "Go to the home page"
   }
 }

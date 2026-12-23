@@ -12303,6 +12303,12 @@
   ],
   "packages/store-core/src/lib/purchasing/supplier-catalogue.ts": [
    "admin"
+  ],
+  "packages/store-core/src/components/visitor/PoweredByLine.tsx": [
+   "controller",
+   "storefront",
+   "admin",
+   "business"
   ]
  }
 }

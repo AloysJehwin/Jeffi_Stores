@@ -9,6 +9,9 @@ import { TOOLS } from '@controller/app/(ecom)/ecom/tools/registry'
 
 export const SITE_NAME = 'Jeffi Commerce'
 
+/** The X account cards credit (twitter:site). */
+export const X_HANDLE = '@JeffiCommerce'
+
 /** Public by design: proves to Search Console (ecommerce@) that the site is ours. Removing it ends the verification. */
 export const GOOGLE_VERIFICATION = 'LEoN8Hc4qInz1q6dsB0SZmfChlqiZQ4BKTU1bOeoztA'
 
@@ -29,10 +32,13 @@ export const SOCIAL_PROFILES: { key: string; label: string; url: string }[] = [
 ]
 export const socialProfiles = () => SOCIAL_PROFILES.filter(p => p.url.startsWith('https://'))
 
-/** The pages in the sitemap (no language prefix): home, pricing, the apps index and every app, the tools hub and every tool. */
+/** The public pages (no language prefix): home, pricing, the apps index and every app, the tools hub and every tool. */
 export function publicPaths(): string[] {
   return ['/', '/pricing', '/partners', '/accessibility', '/apps', ...APP_GROUPS.flatMap(g => g.apps.map(a => `/apps/${a.slug}`)), '/tools', ...TOOLS.map(t => `/tools/${t.slug}`)]
 }
+
+/** The pages offered in the sitemap: the public ones that answer a search (not the accessibility statement). */
+export const sitemapPaths = () => publicPaths().filter(p => p !== '/accessibility')
 
 export const ecomOrigin = siteOrigin
 
@@ -66,9 +72,10 @@ export async function ecomMetadata({ path, title, description, noindex = false }
     description: text,
     alternates: { canonical, languages: languageUrls(origin, path) },
     openGraph: { type: 'website', siteName: SITE_NAME, title: title ?? SITE_NAME, description: text, url: canonical, locale: `${locale}_IN`, images },
-    twitter: { card: 'summary_large_image', title: title ?? SITE_NAME, description: text, images },
+    twitter: { card: 'summary_large_image', site: X_HANDLE, title: title ?? SITE_NAME, description: text, images },
     ...(path === '/' ? { verification: { google: GOOGLE_VERIFICATION } } : {}),
-    ...(noindex || !indexed ? { robots: { index: false, follow: true } } : {}),
+    // Large previews let Discover and image results show the share card.
+    robots: noindex || !indexed ? { index: false, follow: true } : { index: true, follow: true, 'max-image-preview': 'large' },
   }
 }
 
@@ -135,7 +142,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /** sitemap.xml: each public page once per indexed language, every entry listing the others. */
 export function sitemapXml(origin: string): string {
-  const entries = publicPaths().flatMap(path => {
+  const entries = sitemapPaths().flatMap(path => {
     const alternates = Object.entries(languageUrls(origin, path)).map(([lang, href]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${esc(href)}"/>`).join('')
     return INDEXED_LOCALES.map(l => `<url><loc>${esc(url(origin, path, l))}</loc>${alternates}</url>`)
   })

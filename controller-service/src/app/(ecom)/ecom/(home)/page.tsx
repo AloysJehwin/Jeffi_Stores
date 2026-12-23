@@ -14,6 +14,8 @@ import AppsGrid from '../_sections/AppsGrid'
 import ApiServices from '../_sections/ApiServices'
 import { domainAnswer, fromLabel, inrPrice, loadPlanFacts, plansLine } from '../_sections/plan-facts'
 import { Display, Pill } from '../_ui'
+import { SHOWCASE_SIGNUP, ShowcaseOffer } from '../_ui/ShowcaseOffer'
+import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { CountUp, Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
 import { APP_GROUPS, appPlanTags } from '../apps'
 import { HeroShapes, WordReveal } from './Hero'
@@ -42,6 +44,7 @@ function HeroCopy({ beside, facts }: { beside?: boolean; facts: string }) {
         </p>
         <div className="mt-8 flex flex-col items-stretch gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
           <Pill href="/signup" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.startStore')}</Pill>
+          <Pill href={SHOWCASE_SIGNUP} tone="sand" className="w-full sm:w-auto px-6 py-4 text-base">{t('site.showcaseOffer.cta', { days: SHOWCASE_TRIAL_DAYS })}</Pill>
           <a
             href="#demo-stage"
             className="font-display font-bold text-base ecom-accent-text hover:underline max-sm:flex max-sm:min-h-12 max-sm:items-center max-sm:justify-center max-sm:rounded-full max-sm:bg-[var(--org-sand)]"
@@ -98,6 +101,7 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
             <Pill href="/signup" tone="gold" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.startStore')}</Pill>
             <Pill href="/pricing" tone="onBand" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.comparePlans')}</Pill>
           </div>
+          <ShowcaseOffer onBand className="mt-5" />
         </Reveal>
         <Stagger className="grid shrink-0 grid-cols-3 gap-3 sm:gap-4 lg:w-[28rem]">
           {stats.map(s => (

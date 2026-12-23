@@ -1,6 +1,6 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useChromeLabels } from './chrome-labels'
@@ -9,15 +9,14 @@ import { CookieSettingsLink } from './CookieConsentBanner'
 import { DEFAULT_FOOTER_COLUMNS } from '@/lib/site/chrome-types'
 import PhotoCredits from './site/PhotoCredits'
 import type { StockCredit } from '@/lib/ai/stock-credits'
-import { poweredByHref } from '@/lib/branding/powered-by'
+import PoweredByLine from './PoweredByLine'
 
 const link =
   'flex items-center min-h-[24px] sm:min-h-0 sm:py-0.5 text-xs sm:text-[13px] text-secondary-200 hover:text-accent-400 transition-colors'
 
 /** Storefront footer: brand, contact and language, links, policies and a one-line copyright. Pads itself for the home indicator and any fixed bottom bar. */
 export default function Footer({ cookieConsent = false, photoCredits }: { cookieConsent?: boolean; photoCredits?: StockCredit[] }) {
-  const { identity, storefront, chrome, flags, slug, ecomOrigin } = useStoreConfig()
-  const locale = useLocale()
+  const { identity, storefront, chrome } = useStoreConfig()
   const t = useTranslations('storefront.chrome')
   const labels = useChromeLabels()
   // Site Builder's footer columns when set; the cookie settings link rides in the last column.
@@ -94,18 +93,11 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
             </LocaleLink>
           </p>
           <PhotoCredits credits={photoCredits} className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left" linkClassName="underline underline-offset-2 hover:text-accent-400" />
-          {flags.poweredBy && (
-            <p className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left">
-              <a
-                href={poweredByHref({ surface: 'store', slug: slug ?? 'flagship', locale, origin: ecomOrigin })}
-                target="_blank"
-                rel="nofollow noopener"
-                className="opacity-80 hover:opacity-100 hover:text-accent-400 transition-colors"
-              >
-                {t('footer.poweredBy')}
-              </a>
-            </p>
-          )}
+          {/* Inside the strip, so it keeps the room the strip makes for a fixed bottom bar. */}
+          <PoweredByLine
+            className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left"
+            linkClassName="opacity-80 hover:opacity-100 hover:text-accent-400 transition-colors"
+          />
         </div>
       </div>
     </footer>

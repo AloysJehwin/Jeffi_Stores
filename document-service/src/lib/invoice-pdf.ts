@@ -1,6 +1,7 @@
 import { numberToWords } from './format'
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
+import { invoicePoweredBy } from './powered-by'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 
@@ -276,6 +277,8 @@ export async function generateInvoicePDF(
   const date = (value: string) => text.date(value, () => formatDate(value))
   // Indian scripts stand taller than Latin: rows that stack lines get more room.
   const line = local ? 11 : 9
+  // "Made with Jeffi Commerce": null when the store hides it or the lookup fails or is slow.
+  const poweredBy = await invoicePoweredBy(wanted, text.locale)
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 28 })
@@ -1048,6 +1051,17 @@ export async function generateInvoicePDF(
       }
 
       y = qrSectionY + qrBlockH + 4
+    }
+
+    if (poweredBy) {
+      ensureSpace(14)
+      doc
+        .font(F)
+        .fontSize(6.5)
+        .fillColor('#6b7280')
+        .text(poweredBy.label, LM, y + 2, { width: pw, align: 'center', link: poweredBy.href, underline: false })
+      doc.fillColor('#000000')
+      y += local ? 14 : 12
     }
 
     if (isCancelled) {

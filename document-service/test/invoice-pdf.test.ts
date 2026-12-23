@@ -56,6 +56,11 @@ vi.mock('qrcode', () => ({
   toDataURL: vi.fn().mockResolvedValue('data:image/png;base64,mockqr'),
 }))
 
+// No line unless a test asks for one; the lookup itself is covered in lib/powered-by.test.ts.
+vi.mock('../src/lib/powered-by', () => ({ invoicePoweredBy: vi.fn().mockResolvedValue(null) }))
+
+import PDFDocument from 'pdfkit'
+import { invoicePoweredBy } from '../src/lib/powered-by'
 import { generateInvoicePDF } from '../src/lib/invoice-pdf'
 import type { InvoiceOrder, InvoiceOrderItem, InvoiceBusinessSettings, InvoiceBuyerAddress } from '../src/lib/invoice-pdf'
 
@@ -479,6 +484,27 @@ describe('invoice-pdf', () => {
       }
       const result = await generateInvoicePDF(orderBizDisc, zeroItems, mockBusiness, mockBuyer)
       expect(result).toBeInstanceOf(Buffer)
+    })
+  })
+
+  describe('Made with Jeffi Commerce line', () => {
+    const label = 'Made with Jeffi Commerce · Create your store'
+    const href = 'https://ecom.test/?ref=halo&utm_source=jeffi_invoice&utm_medium=powered_by&utm_campaign=halo'
+    const textCalls = () => vi.mocked(PDFDocument).mock.results.flatMap(r => (r.value as any)?.text?.mock.calls ?? [])
+
+    it('prints the store credit as a link in the footer when the store shows it', async () => {
+      vi.mocked(invoicePoweredBy).mockResolvedValueOnce({ label, href })
+      const result = await generateInvoicePDF(mockOrder, mockItems, mockBusiness, mockBuyer)
+      expect(result).toBeInstanceOf(Buffer)
+      expect(invoicePoweredBy).toHaveBeenCalledWith('en', 'en')
+      const call = textCalls().find((c: any[]) => c[0] === label)
+      expect(call?.[3]).toMatchObject({ link: href, align: 'center' })
+    })
+
+    it('prints no credit line when the plan or the store hides it', async () => {
+      const result = await generateInvoicePDF(mockOrder, mockItems, mockBusiness, mockBuyer)
+      expect(result).toBeInstanceOf(Buffer)
+      expect(textCalls().some((c: any[]) => c[0] === label)).toBe(false)
     })
   })
 })
