@@ -54,7 +54,8 @@ export default function LanguageFilter({ count, value, onChange, className = '',
         aria-label={t('languagePicker.search')}
         autoComplete="off"
         spellCheck={false}
-        className="field-md w-full border border-border-secondary bg-surface ps-9 text-foreground placeholder:text-foreground-muted transition-colors hover:border-border-default focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
+        // The kit's fieldInputCls, written out so a public page loads no admin kit.
+        className="field-md w-full border border-border-secondary bg-surface ps-9 text-foreground placeholder:text-foreground-muted transition-colors hover:border-border-default focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent disabled:opacity-60"
       />
     </div>
   )
