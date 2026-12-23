@@ -55,6 +55,7 @@ const waLink = (slug: string, name: string, body: string, label: string, samples
 
 // UTILITY with a document header (a PDF): the file is uploaded per send (Meta number only), so the header URL is just
 // <CDN>/{{n}} with a .pdf sample; stored as {{k+2}} like waLink's button, after the body's k and {{brand_name}}.
+// Meta downloads the sample when the template is submitted, so the dummy PDFs under dev/wa-samples/ must stay.
 const WA_DOC_CDN = 'https://dm9rri2wgl1e.cloudfront.net'
 const waDoc = (slug: string, name: string, body: string, samples: Record<string, string>): TemplateSeed => {
   const k = new Set(body.match(/\{\{\s*\d+\s*\}\}/g) ?? []).size
@@ -62,7 +63,7 @@ const waDoc = (slug: string, name: string, body: string, samples: Record<string,
   const media_url = `${WA_DOC_CDN}/{{${media}}}`
   return {
     slug, channel: 'whatsapp', name, category: 'transactional', locale: 'en', body, meta_category: 'UTILITY', blocks_format: 'wa-content', tags: ['inbox'],
-    blocks: { types: { 'twilio/text': { body }, 'twilio/media': { body, media: [media_url] } }, variables: { ...samples, [String(k + 1)]: 'Jeffi Stores', [media]: `${slug.split('/')[0]}.pdf` } },
+    blocks: { types: { 'twilio/text': { body }, 'twilio/media': { body, media: [media_url] } }, variables: { ...samples, [String(k + 1)]: 'Jeffi Stores', [media]: `dev/wa-samples/${slug.split('/')[0]}.pdf` } },
   }
 }
 
