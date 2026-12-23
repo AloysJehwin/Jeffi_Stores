@@ -38,8 +38,11 @@ function toLine(items: Item[], page: number): Line {
   }
   const words: Word[] = []
   for (const r of runs) {
-    const per = (r.x1 - r.x0) / Math.max(1, r.text.length)
-    for (const m of r.text.matchAll(/\S+/g)) words.push({ x0: r.x0 + m.index! * per, x1: r.x0 + (m.index! + m[0].length) * per, text: m[0] })
+    // Word positions inside one string are estimated: a space is about half as wide as an average letter.
+    const at = [0]
+    for (const ch of r.text) at.push(at[at.length - 1] + (ch === ' ' ? 0.5 : 1))
+    const per = (r.x1 - r.x0) / Math.max(1, at[at.length - 1])
+    for (const m of r.text.matchAll(/\S+/g)) words.push({ x0: r.x0 + at[m.index!] * per, x1: r.x0 + at[m.index! + m[0].length] * per, text: m[0] })
   }
   return { y: items[0].y, h, page, words }
 }

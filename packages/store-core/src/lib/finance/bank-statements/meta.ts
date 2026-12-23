@@ -1,4 +1,4 @@
-import { joinRow, keep } from './cells'
+import { keep } from './cells'
 import { datesIn, maskAccount, parseAmount, type DateOrder } from './values'
 
 // Statement facts printed above and below the table: account, IFSC, holder, period, balances.
@@ -17,13 +17,17 @@ export interface StatementMeta {
 
 const ACCOUNT = /(?:\baccount|\ba\/c|\bacct|\bac)\s*\.?\s*(?:no|number|num|#)\.?\s*(?:[:\-]\s*)?([0-9xX*][0-9xX*\s-]{4,26}[0-9xX*])/i
 const ACCOUNT_LOOSE = /(?:statement of account|account|a\/c)\s*[:\-]\s*([0-9xX*][0-9xX*\s-]{4,26}[0-9xX*])/i
+// "Statement for A/c 1234567890 Between …" (Karnataka Bank), "Statement for A/c XXXXXX1234 for the period …" (Canara).
+const ACCOUNT_FOR = /\b(?:for|of)\s+(?:your\s+)?(?:a\/c|account)\s*(?:no\.?|number)?\s*[:\-]?\s*([0-9xX*][0-9xX*-]{4,26}[0-9xX*])\b/i
 const IFSC = /\b([A-Z]{4}0[A-Z0-9]{6})\b/
-const HOLDER = /(?:account\s*holder(?:'s)?\s*name|a\/c\s*holder(?:'s)?\s*name|account\s*name|a\/c\s*name|customer\s*name|name\s*of\s*(?:the\s*)?(?:customer|account\s*holder)|account\s*holder|^name)\s*[:\-]\s*(.+)$/i
+const HOLDER = /(?:account\s*holder(?:'s)?\s*name|a\/c\s*holder(?:'s)?\s*name|account\s*name|a\/c\s*name|customer\s*name|name\s*of\s*(?:the\s*)?(?:customer|account\s*holder)|account\s*holder|^name|^to)\s*[:\-]\s*(.+)$/i
 const HOLDER_STOP = /\s+(?:account|a\/c|acct|ifsc|ifs code|branch|address|customer id|cif|cust id|date|period|statement|micr|mobile|phone|email|currency|nominee|joint)\b.*$/i
 // Money has paise ("1,234.00"); a bare integer counts only at the end of the line, so a date's day never reads as a balance.
 const AMOUNT_AFTER = String.raw`\s*(?:\(\s*inr\s*\)|inr|rs\.?|₹)?\s*[:\-]?\s*(?:inr|rs\.?|₹)?\s*([-(]?\d[\d,]*\.\d{1,2}\)?(?:\s*(?:cr|dr)\b\.?)?|[-(]?\d[\d,]*\)?(?:\s*(?:cr|dr)\b\.?)?(?=\s*$))`
-const OPEN_BAL = new RegExp(String.raw`(?:opening\s*bal(?:ance)?|balance\s*b\/?f|brought\s*forward|balance\s*as\s*on\s*[^:]{0,30}?)` + AMOUNT_AFTER, 'i')
-const CLOSE_BAL = new RegExp(String.raw`(?:closing\s*bal(?:ance)?|balance\s*c\/?f|carried\s*forward)` + AMOUNT_AFTER, 'i')
+// "Opening Balance on 01-12-25: 1,000.00" (SBI YONO), "Balance on 1 Jul 2023 : 1,23,456.78" (SBI .xls).
+const ON_DATE = String.raw`(?:\s*(?:as\s*)?on\s*[^:]{0,30}?)?`
+const OPEN_BAL = new RegExp(String.raw`(?:opening\s*bal(?:ance)?${ON_DATE}|balance\s*b\/?f|brought\s*forward|balance\s*(?:as\s*)?on\s*[^:]{0,30}?)` + AMOUNT_AFTER, 'i')
+const CLOSE_BAL = new RegExp(String.raw`(?:closing\s*bal(?:ance)?${ON_DATE}|balance\s*c\/?f|carried\s*forward)` + AMOUNT_AFTER, 'i')
 const BAL_AS_ON = new RegExp(String.raw`balance\s*as\s*on\s*[^:]{0,30}?` + AMOUNT_AFTER, 'i')
 
 function amountOf(s: string | undefined): number | null {
@@ -44,17 +48,29 @@ function labelledBelow(rows: string[][], label: RegExp): number | null {
   return null
 }
 
+// A label cell and its value cell read as "Label : value", the way a printed line has them.
+function metaLine(row: string[]): string {
+  const cells = row.filter(Boolean)
+  const out: string[] = []
+  for (let i = 0; i < cells.length; i++) {
+    const c = cells[i]
+    const label = i + 1 < cells.length && c.length <= 40 && !/\d/.test(c) && !/[:\-]\s*$/.test(c) && /[a-z]{3}/i.test(c)
+    if (label && !/^[:\-]/.test(cells[i + 1])) { out.push(`${c} : ${cells[i + 1]}`); i++ } else out.push(c)
+  }
+  return out.join(' ')
+}
+
 export function readMeta(preamble: string[][], footer: string[][], order: DateOrder = 'dmy'): StatementMeta {
   const meta: StatementMeta = {
     accountNumberMasked: null, accountDigits: null, ifsc: null, accountHolder: null, currency: null,
     periodFrom: null, periodTo: null, openingPaise: null, closingPaise: null, text: '',
   }
-  const head = preamble.slice(0, 120).map(joinRow).filter(Boolean)
-  const tail = footer.slice(0, 80).map(joinRow).filter(Boolean)
+  const head = preamble.slice(0, 120).map(metaLine).filter(Boolean)
+  const tail = footer.slice(0, 80).map(metaLine).filter(Boolean)
   meta.text = [...head, ...tail].join('\n')
   for (const line of head) {
     if (!meta.accountDigits) {
-      const m = ACCOUNT.exec(line) ?? (/\bifs|\bbranch\b/i.test(line) ? null : ACCOUNT_LOOSE.exec(line))
+      const m = ACCOUNT.exec(line) ?? (/\bifs|\bbranch\b/i.test(line) ? null : ACCOUNT_LOOSE.exec(line) ?? ACCOUNT_FOR.exec(line))
       const masked = m && maskAccount(m[1])
       if (masked) { meta.accountNumberMasked = masked; meta.accountDigits = m![1].replace(/[\s-]/g, '') }
     }
@@ -64,7 +80,7 @@ export function readMeta(preamble: string[][], footer: string[][], order: DateOr
     }
     if (!meta.accountHolder) {
       const m = HOLDER.exec(line)
-      const name = m && keep(m[1].replace(HOLDER_STOP, ''), 120)
+      const name = m && keep(m[1].replace(HOLDER_STOP, '').replace(/^m\/s\.?\s*/i, ''), 120)
       if (name && /[a-z]{2}/i.test(name) && !/^\d/.test(name)) meta.accountHolder = name
     }
     if (!meta.currency) {

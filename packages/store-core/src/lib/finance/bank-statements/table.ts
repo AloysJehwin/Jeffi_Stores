@@ -29,11 +29,26 @@ export interface Table {
   warnings: string[]
 }
 
-const HARD_FOOTER = /statement summary|end of (?:the )?statement|computer[- ]generated|system[- ]generated|does not require (?:any )?signature|unless the constituent|\bdr count\b|\bcr count\b|^\*{2,}\s*end|^legends?\b|abbreviations used/i
-const SOFT_SKIP = /^page\s*(?:no\.?\s*)?\d+(?:\s*(?:of|\/)\s*\d+)?$|^\d+\s*(?:of|\/)\s*\d+$|generated on|printed on|customer care|toll[- ]free|registered office|www\.|https?:\/\//i
-const OPENING = /^(?:opening\s*bal(?:ance)?|balance\s*b\/?f|b\/f\b|brought\s*forward|balance\s*brought\s*forward|balance\s*forward)/i
-const CLOSING = /^(?:closing\s*bal(?:ance)?|balance\s*c\/?f|c\/f\b|carried\s*forward|balance\s*carried\s*forward)/i
-const TOTAL = /^(?:grand\s*)?total\b|^transaction\s*total|^sub\s*total|^page\s*total/i
+// Text after which the rest of the page is not the table: summaries, disclaimers, end markers.
+const HARD_FOOTER = new RegExp([
+  String.raw`statement summary|transaction overview|end of (?:the )?(?:statement|report)|computer[- ]generated|computer output`,
+  String.raw`system[- ]generated|auto[- ]?generated|generated through|does not require (?:a |any )?signature|requires? no signature`,
+  String.raw`authenticated statement|unless the constituent|\bdr count\b|\bcr count\b|^\*{2,}\s*end|^legends?\b|statement legends`,
+  String.raw`abbreviations (?:used|are)|mandatory disclaimer|^disclaimer\b|important (?:messages|information)|beware of phishing`,
+  String.raw`^note\s*:|^\*\s*denotes|effective available balance|there is no financial transaction`,
+].join('|'), 'i')
+// Page furniture between rows: page numbers, continuation marks, repeated letterhead.
+const SOFT_SKIP = new RegExp([
+  String.raw`^page\s*(?:no)?\s*[.:\-]*\s*\d+(?:\s*(?:of|\/)\s*\d+)?$|^\d+\s*(?:of|\/)\s*\d+$|^\(?\s*cont(?:d|inued)\b|continuous statement`,
+  String.raw`^null(?:\s+null)*$|generated on|printed on|downloaded by|customer care|toll[- ]free|regd\.? office|registered office`,
+  String.raw`^cin\b|www\.|https?:\/\/|dicgc|each depositor|insured up to|discrepancy|please (?:contact|send|notify)|^records from \d`,
+  String.raw`^\*?\s*all dates are`,
+].join('|'), 'i')
+const OPENING = /^(?:your\s+)?(?:opening\s*bal(?:ance)?|balance\s*b\/?f|b\/f\b|brought\s*forward|balance\s*brought\s*forward|balance\s*forward)/i
+const CLOSING = /^(?:your\s+)?(?:closing\s*bal(?:ance)?|balance\s*c\/?f|c\/f\b|carried\s*forward|balance\s*carried\s*forward)/i
+const TOTAL = /^(?:grand\s*)?totals?\b|^transaction\s*total|^sub\s*total|^page\s*total/i
+// Canara closes each transaction with a "Chq: 0" line.
+const CHQ_LINE = /^chq\s*(?:no)?\s*[:.]\s*(\d*)$/i
 
 // txn: dated with money. stub: dated, no money yet (the amount sits on a lower line of the same cell).
 // orphan: money without a date. cont: narration text only.
@@ -135,11 +150,14 @@ export function readTable(grid: Grid, order: DateOrder = 'dmy'): Table | null {
         else { credit = Math.abs(amt.paise); sideKnown = side === 'cr' }
       }
     }
-    const ref = cell(cells, 'reference')
+    let ref = cell(cells, 'reference').replace(/^(\d+)\.0+$/, '$1') // cheque numbers read as floats (KVB)
+    let descText = desc
+    const chq = CHQ_LINE.exec(desc)
+    if (chq && !date) { descText = ''; if (/[1-9]/.test(chq[1]) && !ref) ref = chq[1] }
     const money = debit > 0 || credit > 0
-    const words = !!(desc || ref)
+    const words = !!(descText || ref)
     const kind: RowInfo['kind'] = date ? (money ? 'txn' : words ? 'stub' : 'skip') : money ? 'orphan' : words ? 'cont' : 'skip'
-    infos.push({ kind, cells, y, date, vdate, desc, ref, debit, credit, sideKnown, balance, netted })
+    infos.push({ kind, cells, y, date, vdate, desc: descText, ref, debit, credit, sideKnown, balance, netted })
   })
 
   // Line spacing on the page, to tell a wrapped narration from the next block of text.
@@ -160,7 +178,10 @@ export function readTable(grid: Grid, order: DateOrder = 'dmy'): Table | null {
 
   const rawOf = (cells: string[]) => Object.fromEntries(keys.map((k, i) => [k, defuse(cells[i] ?? '')]))
   const append = (line: RawLine, r: RowInfo, front = false) => {
-    if (r.desc) front ? line.parts.unshift(r.desc) : line.parts.push(r.desc)
+    const lastPart = line.parts[line.parts.length - 1]
+    // A cut first line printed again in full below it (BoB branch report) replaces itself.
+    if (r.desc && !front && lastPart && r.desc.length > lastPart.length && r.desc.startsWith(lastPart)) line.parts[line.parts.length - 1] = r.desc
+    else if (r.desc) front ? line.parts.unshift(r.desc) : line.parts.push(r.desc)
     if (r.ref) line.reference = front ? r.ref + (line.reference ?? '') : (line.reference ?? '') + r.ref
     keys.forEach((k, i) => {
       const v = defuse(r.cells[i] ?? '')

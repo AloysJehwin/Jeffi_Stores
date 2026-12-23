@@ -22,6 +22,9 @@ export function cleanText(v: unknown, max = MAX_CELL): string {
   let s = typeof v === 'string' ? v : String(v)
   if (s.length > max * 4) s = s.slice(0, max * 4)
   s = s.replace(CONTROL, '').replace(/[\s\u00A0]+/g, ' ').trim()
+  // Spreadsheet text forcing: ="0012345" (KVB) and _0012345 (SBI) keep a number's leading zeros.
+  if (/^="[^"]*"$/.test(s)) s = s.slice(2, -1).trim()
+  else if (/^_\d/.test(s)) s = s.slice(1)
   return s.length > max ? s.slice(0, max).trim() : s
 }
 
@@ -42,7 +45,7 @@ export function normLabel(v: string): string {
     .replace(/\((?:\s*(?:inr|rs\.?|in rs\.?|₹|amount in rs\.?)\s*)\)/g, ' ')
     .replace(/\b(?:in rs|inr|rs)\b\.?/g, ' ')
     .replace(/₹/g, ' ')
-    .replace(/[.:#_]/g, ' ')
+    .replace(/[.:#_*]/g, ' ')
     .replace(/\s*\/\s*/g, '/')
     .replace(/\s+/g, ' ')
     .trim()

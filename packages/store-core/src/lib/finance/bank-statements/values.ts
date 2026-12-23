@@ -77,7 +77,7 @@ export function parseDate(cell: string | null | undefined, order: DateOrder = 'd
   if (cell == null) return null
   let s = String(cell).trim()
   if (!s || s.length > 40) return null
-  s = s.replace(/[T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:am|pm)?(?:\s*(?:z|[+-]\d{2}:?\d{2}|ist|utc))?$/i, '').trim()
+  s = s.replace(/\s*\([^)]{0,24}\)$/, '').replace(/[T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:am|pm)?(?:\s*(?:z|[+-]\d{2}:?\d{2}|ist|utc))?$/i, '').trim()
   let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/)
   if (m) return isoDate(+m[1], +m[2], +m[3])
   m = s.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4}|\d{2})$/)
@@ -87,7 +87,8 @@ export function parseDate(cell: string | null | undefined, order: DateOrder = 'd
   m = s.match(/^([a-z]{3,9})[-/. ]?(\d{1,2})(?:st|nd|rd|th)?,?[-/. ]*(\d{4}|\d{2})$/i)
   if (m && MONTHS[m[1].toLowerCase()]) return isoDate(+m[3], MONTHS[m[1].toLowerCase()], +m[2])
   m = s.match(/^(\d{4})(\d{2})(\d{2})$/)
-  if (m) return isoDate(+m[1], +m[2], +m[3])
+  const compact = m && isoDate(+m[1], +m[2], +m[3]) // yyyymmdd, else ddmmyyyy below
+  if (compact) return compact
   m = s.match(/^(\d{2})(\d{2})(\d{4})$/)
   if (m) return isoDate(+m[3], +m[2], +m[1])
   if (serials && /^\d{5}(?:\.\d+)?$/.test(s)) return excelSerialDate(Number(s))

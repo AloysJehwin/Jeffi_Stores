@@ -43,11 +43,11 @@ function bankOfName(text: string): BankPreset | undefined {
   return best?.bank
 }
 
+// Every bank layout the header carries, longest first: a longer signature is the more specific layout.
 function signatures(labels: string[]): { bank: BankPreset; sig: FormatSig }[] {
   const have = new Set(labels.map(normLabel).filter(Boolean))
   const hits = BANKS.flatMap(bank => bank.formats.filter(f => f.labels.every(l => have.has(l))).map(sig => ({ bank, sig })))
-  const most = Math.max(0, ...hits.map(h => h.sig.labels.length))
-  return hits.filter(h => h.sig.labels.length === most)
+  return hits.sort((a, b) => b.sig.labels.length - a.sig.labels.length)
 }
 
 export function detectBank(o: DetectInput): Detection {
@@ -57,7 +57,8 @@ export function detectBank(o: DetectInput): Detection {
   const byBic = bankOfBic(o.bic)
   const byName = bankOfName(o.text)
   const sigs = signatures(o.labels)
-  const sigBanks = [...new Set(sigs.map(s => s.bank))]
+  const most = sigs[0]?.sig.labels.length ?? 0
+  const sigBanks = [...new Set(sigs.filter(s => s.sig.labels.length === most).map(s => s.bank))]
   const bySig = sigBanks.length === 1 ? sigBanks[0] : undefined
   const detected = byIfsc ?? byBic ?? byName ?? bySig ?? null
   const hinted = o.hint && o.hint !== 'generic' ? bankByCode(o.hint) : undefined

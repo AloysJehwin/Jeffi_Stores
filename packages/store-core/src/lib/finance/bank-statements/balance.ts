@@ -93,14 +93,16 @@ export function settle(lines: Money[], unsigned: boolean[], opening: number | nu
   }
   const lastBal = [...seq].reverse().find(l => l.balancePaise != null)?.balancePaise ?? null
   const total = seq.reduce((s, l) => s + net(l), 0)
+  let closingOff = false
   if (closing == null) closing = lastBal ?? (opening != null && seq.every(l => l.balancePaise == null) ? opening + total : null)
   else if (lastBal != null && seq[seq.length - 1].balancePaise != null && Math.abs(lastBal - closing) > 1) {
+    closingOff = true
     warnings.push(`The closing balance printed (${rupees(closing)}) differs from the last line's balance (${rupees(lastBal)})`)
   }
 
   const broken = breaks(seq, opening)
   if (broken.length) warnings.push(`The balance does not follow on from the line before at line ${list(broken)}`)
-  if (opening != null && closing != null && !broken.length && Math.abs(opening + total - closing) > 1) {
+  if (opening != null && closing != null && !broken.length && !closingOff && Math.abs(opening + total - closing) > 1) {
     warnings.push(`Opening balance plus the lines (${rupees(opening + total)}) does not match the closing balance (${rupees(closing)})`)
   }
   return { openingPaise: opening, closingPaise: closing, warnings }

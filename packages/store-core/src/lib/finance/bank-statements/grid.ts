@@ -12,9 +12,9 @@ export interface Grid {
   workbook?: boolean // a spreadsheet: a date column may hold serial numbers
 }
 
-const ROW_CAP = MAX_ROWS + 2000
+export const ROW_CAP = MAX_ROWS + 2000
 
-function tooMany(): never {
+export function tooMany(): never {
   throw new StatementError('unreadable', `The file has more than ${MAX_ROWS.toLocaleString('en-IN')} rows`)
 }
 
@@ -130,8 +130,9 @@ export function delimitedGrid(text: string): Grid | null {
       const k = fieldCount(line, d)
       if (k >= 3) counts.set(k, (counts.get(k) ?? 0) + 1)
     }
+    // One row is enough: a statement with no transactions has only its header.
     const modal = counts.size ? Math.max(...counts.values()) : 0
-    if (modal >= 2 && (!best || modal > best.rows)) best = { d, rows: modal }
+    if (modal >= 1 && (!best || modal > best.rows)) best = { d, rows: modal }
   }
   if (!best) return null
   let parsed = Papa.parse<string[]>(text, { delimiter: best.d, skipEmptyLines: false, preview: ROW_CAP + 1 })

@@ -15,19 +15,22 @@ export interface Narration {
   counterpartyBrand: string | null
 }
 
-const UPI = /\bUPI\b|UPI[\/\-:]|[\/\-]UPI|\bUPIAR\b|\bUPIAB\b|\bBHIM\b/
-const IMPS = /\bIMPS\b|MMT\/IMPS|\bP2A\b/
+const UPI = /\bUPI\b|UPI[\/\-:]|[\/\-]UPI|\bUPIAR\b|\bUPIAB\b|\bUPIADJ\b|\bBHIM\b/
+const IMPS = /\bIMPS\b|\bIMPS(?:AB|AR)\b|MMT\/IMPS|\bP2A\b/
 const NEFT = /\bNEFT\b|NEFT[\/\-*_]/
 const RTGS = /\bRTGS\b/
 const NACH = /\bNACH\b|\bACH\b|\bECS\b|MANDATE|AUTOPAY|\bENACH\b|STANDING INSTRUCTION|\bSI-/
-const CHARGES = /\bCHRG?S?\b|\bCHARGES?\b|\bCHGS?\b|\bFEES?\b|\bAMC\b|SMS ?ALERT|\b[CSI]GST\b|GST ON|MIN(?:IMUM)? ?(?:AVG ?)?BAL|NON[- ]?MAINT|PENAL|COMMISSION|SERVICE ?CHARGE|ANNUAL ?FEE|CHQ ?BOOK|INCIDENTAL|\bCHG\b|LEDGER FOLIO|DEBIT CARD (?:ANNUAL|ISSUANCE)|CASH HANDLING/
-const INTEREST = /\bINT(?:EREST)?\.? ?(?:PD|PAID|CR|CREDIT|COLL|COLLECTED|DEBIT|DR|ON)\b|\bINTEREST\b|\bINT\.PD\b|SB ?INT\b|\bINT ?CAPITALI[SZ]|\bINT:/
-const TAX = /\bTDS\b|\bCBDT\b|\bCBIC\b|\bGSTN\b|\bCPIN\b|INCOME ?TAX|ADVANCE ?TAX|\bOLTAS\b|TAX ?PAYMENT|\bITD\b|GST ?(?:PAYMENT|PMT|CHALLAN)|E-?TAX\b|TIN-?NSDL/
+const CHARGES = /\bCHRG?S?\b|\bCHARGES?\b|\bCHGS?\b|\bFEES?\b|\bAMC\b|SMS ?ALERT|\b[CSI]GST\b|GST ON|MIN(?:IMUM)? ?(?:AVG ?)?BAL|NON[- ]?MAINT|PENAL|COMMISSION|SERVICE ?CHARGE|ANNUAL ?FEE|CHQ ?BOOK|INCIDENTAL|\bCHG\b|LEDGER FOLIO|DEBIT CARD (?:ANNUAL|ISSUANCE)|CASH HANDLING|SMS ?CHA?RGE?|ANN\.? ?FEE|CARD ?FEE|INOPERATIVE/
+const INTEREST = /\bINT(?:EREST)?\.? ?(?:PD|PAID|CR|CREDIT|COLL|COLLECTED|DEBIT|DR|ON)\b|\bINTEREST\b|\bINT\.PD\b|SB ?INT\b|\bINT ?CAPITALI[SZ]|\bINT\.?:|\bINTT\b/
+const TAX = /\bTDS\b|\bCBDT\b|\bCBIC\b|\bGSTN\b|\bCPIN\b|INCOME ?TAX|ADVANCE ?TAX|\bOLTAS\b|TAX ?PAYMENT|\bITD\b|GST ?(?:PAYMENT|PMT|CHALLAN)|E-?TAX\b|TIN-?NSDL|ITD ?REFUND|TAX ?REFUND|\b[A-Z]{5}\d{4}[A-Z]\b.{0,30}\bAY ?\d{4}/
+// A GST mandate pays RBI's GST account (IFSC RBIS0GSTPMT); a line that starts with charges is a charge whatever rail it names.
+const TAX_FIRST = /RBIS0GSTPMT|\bCPIN\b/
+const CHARGES_FIRST = /^(?:CHARGES?|CHRGS?|CHGS?)\b/
 const ATM = /\bATM\b|\bATW\b|\bNWD\b|\bEAW\b|CASH WITHDRAWAL|\bCWDR\b|\bATM WDL\b/
 const CASH = /\bCASH\b|\bCSH\b|\bCDM\b|CASH DEP/
 const CHEQUE = /\bCHQ\b|\bCHEQUE\b|\bCLG\b|\bCLEARING\b|\bCTS\b|INWARD CLG|OUTWARD CLG|\bINW\b|\bOUTW\b/
-const CARD = /\bPOS\b|\bPCD\b|DEBIT CARD|CREDIT CARD|\bECOM\b|\bVPS\b|\bMPS\b|\bVISA\b|MASTERCARD|\bRUPAY\b|\bCARD\b/
-const TRANSFER = /\bTRF\b|TRANSFER|\bTFR\b|\bFT\b|\bIFT\b|\bINB\b|\bINFT\b|\bMB\b|\bBIL\b|BILLPAY|\bTPT\b|\bSWEEP\b|\bOWN A\/C\b/
+const CARD = /\bPOS\b|\bPCD\b|DEBIT CARD|CREDIT CARD|\bECOM\b(?! ?EXP)|\bVPS\b|\bMPS\b|\bVISA\b|MASTERCARD|\bRUPAY\b|\bCARD\b/
+const TRANSFER = /\bTRF\b|TRANSFER|\bTFR\b|\bFT\b|\bIFT\b|\bINB\b|\bINFT\b|\bMB\b|\bBIL\b|BILLPAY|\bTPT\b|\bSWEEP\b|\bOWN A\/C\b|\bMOBFT\b|\bMBK\b|\bMBANK\b/
 
 const VPA = /[A-Z0-9][A-Z0-9._-]{1,63}@[A-Z][A-Z0-9.]{1,40}/i
 const VPA_PART = /^([A-Z0-9][A-Z0-9._-]{0,63}@[A-Z][A-Z0-9.]{1,40})$/i
@@ -43,6 +46,8 @@ function railOf(u: string): BankLineChannel | null {
 }
 
 export function channelOf(u: string): BankLineChannel {
+  if (TAX_FIRST.test(u)) return 'tax'
+  if (CHARGES_FIRST.test(u)) return 'charges'
   const rail = railOf(u)
   // A rail with a reference or a VPA is a payment, even when its note says "fees" or "charges".
   if (rail && (/\d{10,}|[A-Z]{4}[A-Z0-9]?\d{8,}/.test(u) || VPA.test(u))) return rail
@@ -81,6 +86,8 @@ export function utrOf(u: string, channel: BankLineChannel): string | null {
 // The ref column: "0000409112345678" (a zero-padded RRN), "NEFT-KKBKH2409212345", a bare UTR.
 function utrFromReference(ref: string | null | undefined, channel: BankLineChannel): string | null {
   if (!ref || channel === 'cheque' || channel === 'cash' || channel === 'atm') return null
+  // SBI's ref column holds "TRANSFER TO <account>": an account number, not a UTR.
+  if (/\bTRANSFER\b|\bTRF\b|\bA\/C\b/i.test(ref)) return null
   for (const r of tokensOf(ref.toUpperCase())) {
     if (/^0+$/.test(r) || IFSC.test(r)) continue
     const padded = /^0+(\d{12})$/.exec(r)
@@ -107,8 +114,8 @@ const KEYWORDS = new Set([
   'UPIAB', 'TRANSFER', 'TRF', 'TFR', 'FT', 'IFT', 'TPT', 'TO', 'BY', 'FROM', 'REV', 'REVERSAL', 'RETURN', 'RTN', 'NA', 'N', 'A', 'NULL',
   'NONE', 'NO', 'REMARKS', 'REMARK', 'PAYMENT', 'PAY', 'PAID', 'SENT', 'RECEIVED', 'PHONE', 'PH', 'INTENT', 'COLLECT', 'OTHERS', 'OTHER',
   'OK', 'NETBANK', 'NETBANKING', 'MOBILE', 'INTERNET', 'BANKING', 'FUND', 'SELF', 'CHQ', 'CHEQUE', 'CLG', 'CTS', 'CLEARING', 'DEP',
-  'DEPOSIT', 'WDL', 'CASH', 'ONLINE', 'BULK', 'INWARD', 'OUTWARD', 'ATM', 'POS', 'ECOM', 'TXN', 'TRANSACTION', 'REF', 'MUM', 'VIA',
-  'FOR', 'THE', 'AND', 'SETTLEMENT', 'CREDIT', 'DEBIT',
+  'DEPOSIT', 'WDL', 'CASH', 'ONLINE', 'BULK', 'INWARD', 'OUTWARD', 'ATM', 'POS', 'TXN', 'TRANSACTION', 'REF', 'MUM', 'VIA',
+  'FOR', 'THE', 'AND', 'SETTLEMENT', 'CREDIT', 'DEBIT', 'IN', 'OUT', 'IMPSAB', 'IMPSAR', 'UPIADJ', 'ONL', 'MOBFT', 'MBK', 'MBANK',
 ])
 
 const PREFIX = /^(?:BY|TO)\s+(?:TRANSFER|TRF|CLG|CLEARING)\s*[-:]?\s*/
@@ -116,15 +123,16 @@ const PREFIX = /^(?:BY|TO)\s+(?:TRANSFER|TRF|CLG|CLEARING)\s*[-:]?\s*/
 const segmentsOf = (u: string) => u.replace(PREFIX, '').split(/[\/*|:#]|\s+-\s+|-/).map(s => s.replace(/\s+/g, ' ').trim())
 
 // Rail words never belong to a name, wherever they sit; other keywords only pad its ends.
-const RAIL_WORDS = new Set(['UPI', 'NEFT', 'IMPS', 'RTGS', 'NACH', 'ECS', 'P2A', 'P2M', 'P2P', 'MMT'])
+const RAIL_WORDS = new Set(['UPI', 'NEFT', 'IMPS', 'RTGS', 'NACH', 'ECS', 'P2A', 'P2M', 'P2P', 'P2V', 'MMT', 'UPIAR', 'UPIAB', 'IMPSAB', 'IMPSAR'])
 // Whole notes a payer app writes in place of a remark.
-const FILLER = /^(?:PAYMENT FROM PH(?:ONE)?|SENT USING .*|PAID VIA .*|PAY(?:MENT)? TO .*|COLLECT REQUEST.*|NO REMARKS?|UPI (?:PAYMENT|TRANSFER|INTENT)|MOBILE TRANSFER)$/
+const FILLER = /^(?:PAYMENT FROM PH(?:ONE ?(?:PE)?)?|SENT USING .*|PAID VIA .*|PAY(?:MENT)? TO .*|COLLECT REQUEST.*|NO REMARKS?|UPI (?:PAYMENT|TRANSFER|INTENT)|MOBILE TRANSFER)$/
 
 const refWord = (w: string) =>
-  /\d{6,}/.test(w) || IFSC.test(w) || /^[A-Z]{4}[A-Z0-9]?\d{7,}$/.test(w) || /^X+\d+$/.test(w) || /^\d+$/.test(w)
+  /\d{6,}/.test(w) || IFSC.test(w) || /^[A-Z]{4}[A-Z0-9]?\d{7,}$/.test(w) || /X{3,}\d/.test(w) || /^\d+$/.test(w)
 
 function stripKeywords(seg: string): string {
-  const words = seg.split(/[ ,.]+/).filter(w => w && !RAIL_WORDS.has(w) && !refWord(w))
+  // TMB's "Trby<name>" (transfer by) glues the mode to the name.
+  const words = seg.replace(/^TR(?:BY|TO)(?=[A-Z]{3})/, '').split(/[ ,.]+/).filter(w => w && !RAIL_WORDS.has(w) && !refWord(w))
   const pad = (w: string) => KEYWORDS.has(w) || BANK_SEGMENT.test(w)
   while (words.length && pad(words[0])) words.shift()
   while (words.length && pad(words[words.length - 1])) words.pop()
@@ -166,8 +174,12 @@ export function parseNarration(
   description: string,
   opts: { reference?: string | null; compact?: string } = {},
 ): Narration {
-  const u = description.toUpperCase().slice(0, 600)
-  const channel = channelOf(u)
+  // Underscores stand for spaces in some banks' narrations ("SMS_CHARGE_FOR_OCT20", IDBI).
+  const u = description.toUpperCase().replace(/_/g, ' ').slice(0, 600)
+  const ref = (opts.reference ?? '').trim()
+  let channel = channelOf(u)
+  // A plain narration with a cheque number in its own column is a cheque ("<NAME>" + CHQ.NO. at TMB branches).
+  if (channel === 'other' && ref.length <= 10 && /^0*[1-9]\d*$/.test(ref)) channel = 'cheque'
   let utr = utrOf(u, channel)
   if (!utr && opts.compact) utr = utrOf(opts.compact.toUpperCase().slice(0, 600), channel)
   if (!utr) utr = utrFromReference(opts.reference, channel)
@@ -178,6 +190,7 @@ export function parseNarration(
   // A brand broken over two printed lines ("SHIP" / "ROCKET") reads whole in the compact form.
   const brand = brandOf(brandText)
     ?? (opts.compact ? brandOf(nameSegments(segmentsOf(opts.compact.toUpperCase().slice(0, 600))).map(n => n.seg).join(' ')) : null)
+    ?? (channel === 'tax' ? brandOf(u, 'tax_authority') : null)
   const kind: CounterpartyKind = brand?.kind
     ?? (channel === 'charges' || channel === 'interest' ? 'bank' : channel === 'tax' ? 'tax_authority' : counterparty ? 'person_or_business' : 'unknown')
   return { channel, utr, counterparty, counterpartyVpa: vpa ? keep(vpa, 120) : null, counterpartyKind: kind, counterpartyBrand: brand?.code ?? null }
