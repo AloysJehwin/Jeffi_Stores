@@ -1,14 +1,12 @@
 #!/usr/bin/env node
 // Fills missing translations through the platform AI gateway (AI_GATEWAY_URL + AI_GATEWAY_TOKEN) on one pinned model,
-// and stops at the first reply from any other. Every key it writes is listed in packages/i18n/review/<locale>.json
-// until a person has read it and removed it from there. Each distinct English string goes out once per locale, under
-// a short id made from its text. Indian languages get the India prompt, the rest a region-neutral one;
-// packages/i18n/glossary/<code>.json fixes how terms are rendered.
+// stopping at a reply from any other. Each key it writes is listed in packages/i18n/review/<locale>.json until a person
+// has read it. Each distinct English string goes once per locale, under a short id; Indian languages get the India
+// prompt, the rest a region-neutral one, and packages/i18n/glossary/<code>.json fixes how terms read.
 // Usage: node scripts/i18n-translate.mjs --model <id> [--provider <slug>] [--locales ta,hi] [--namespaces common,admin.*]
 //          [--new-only] [--parallel 6] [--dry-run [--price-in 2] [--price-out 10]]
-//   --locales: every live and beta locale when omitted; a hidden one only by name. --new-only: skip the keys the
-//   baseline lists (scripts/i18n-check-baseline.json). --parallel: batches in flight, 1 to 8. --dry-run: prints the
-//   batches and a rough cost, in USD per million tokens (default: the gateway's default text row); calls nothing.
+// Locales: live and beta when omitted, a hidden one only by name. --new-only skips the baseline's keys; --parallel
+// takes 1 to 8. --dry-run prints the batches and a rough cost (USD per million tokens) and calls nothing.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
