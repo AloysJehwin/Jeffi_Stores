@@ -5,6 +5,7 @@ import { localizeStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic'
 // components that previously read NEXT_PUBLIC_* env vars at build time.
 // Contains NO secrets — only display identity, feature toggles, storefront limits.
 export async function GET() {
-  const c = await getSiteControls()
+  const [c, region] = await Promise.all([getSiteControls(), getStoreRegion()])
   const storefront = await localizeStorefrontContent(c.storefront, await contentLocaleForRequest())
   const aiStorefrontEnabled = await storefrontAiAllowed().catch(() => false)
   // Store slug so the client can namespace on-device AI artifacts (the LoRA adapter) per tenant
@@ -56,6 +57,8 @@ export async function GET() {
       },
       // Payee details the owner chose to show shoppers (manual methods); empty when off.
       manualMethods: c.flags.manualPaymentsEnabled ? usableManualMethods(c.manualMethods ?? []).map(publicManualMethod) : [],
+      // Country, currency, time zone, tax regime and financial-year month, so the app formats money and dates like the store.
+      region,
     },
     // No browser/CDN caching: flag changes must reach clients within the
     // reader's own 30s server-side TTL, not compound with a browser cache
