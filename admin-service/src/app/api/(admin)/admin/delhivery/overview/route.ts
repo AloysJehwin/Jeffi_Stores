@@ -24,7 +24,7 @@ import { COD_STALE_DAYS, IN_TRANSIT_STATUSES, delhiveryAttention, zoneStats } fr
 
 export const dynamic = 'force-dynamic'
 
-const AWB = `o.awb_number IS NOT NULL AND o.status NOT IN ('draft', 'cancelled')`
+const AWB = `o.awb_number IS NOT NULL AND o.shipping_provider IS DISTINCT FROM 'manual' AND o.status NOT IN ('draft', 'cancelled')`
 
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'delhivery:read')

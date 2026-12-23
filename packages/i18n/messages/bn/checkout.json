@@ -325,6 +325,10 @@
       "weightLabel": "চার্জ করা ওজন (kg)",
       "amountLabel": "চার্জ করা অঙ্ক (₹)",
       "pricing": "দাম হিসাব হচ্ছে…"
+    },
+    "manual": {
+      "carrier": "কুরিয়ার: <v>{carrier}</v>",
+      "number": "ট্র্যাকিং নম্বর: <v>{number}</v>"
     }
   },
   "paymentCallback": {

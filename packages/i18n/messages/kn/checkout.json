@@ -325,6 +325,10 @@
       "weightLabel": "ವಿಧಿಸಿದ ತೂಕ (kg)",
       "amountLabel": "ವಿಧಿಸಿದ ಮೊತ್ತ (₹)",
       "pricing": "ದರ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತಿದೆ…"
+    },
+    "manual": {
+      "carrier": "ಕೊರಿಯರ್: <v>{carrier}</v>",
+      "number": "ಟ್ರ್ಯಾಕಿಂಗ್ ಸಂಖ್ಯೆ: <v>{number}</v>"
     }
   },
   "paymentCallback": {

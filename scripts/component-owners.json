@@ -8549,8 +8549,11 @@
    "showcase"
   ],
   "packages/store-core/src/lib/orders/order-stock.ts": [
+   "controller",
    "storefront",
-   "admin"
+   "admin",
+   "business",
+   "showcase"
   ],
   "packages/store-core/src/lib/orders/orders.ts": [
    "controller",
@@ -10240,8 +10243,11 @@
    "showcase"
   ],
   "packages/store-core/src/lib/shipping/providers/apply-update.ts": [
+   "controller",
    "storefront",
-   "admin"
+   "admin",
+   "business",
+   "showcase"
   ],
   "packages/store-core/src/lib/shipping/providers/delhivery.ts": [
    "controller",
@@ -12341,6 +12347,27 @@
    "storefront"
   ],
   "packages/store-core/src/lib/payments/manual-methods/settings.ts": [
+   "controller",
+   "storefront",
+   "admin",
+   "business",
+   "showcase"
+  ],
+  "packages/store-core/src/lib/shipping/manual-carriers.ts": [
+   "controller",
+   "storefront",
+   "admin",
+   "business",
+   "showcase"
+  ],
+  "packages/store-core/src/lib/shipping/manual-tracking.ts": [
+   "controller",
+   "storefront",
+   "admin",
+   "business",
+   "showcase"
+  ],
+  "packages/store-core/src/lib/shipping/providers/manual.ts": [
    "controller",
    "storefront",
    "admin",

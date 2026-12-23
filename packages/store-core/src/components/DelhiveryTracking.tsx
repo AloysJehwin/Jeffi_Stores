@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatMoney } from '@jeffi/i18n'
-import { type ShipmentStatus, shipmentStatusToStep, shipmentStatusToReverseStep } from '@/lib/shipping/shipment-status'
+import { type ShipmentStatus, SHIPMENT_STATUS_LABELS, isShipmentStatus, shipmentStatusToStep, shipmentStatusToReverseStep } from '@/lib/shipping/shipment-status'
 import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 
 type Scan = {
@@ -11,6 +11,8 @@ type Scan = {
   location: string | null
   activity: string | null
   instructions: string | null
+  /** A ShipmentStatus on an own-carrier update, shown in the reader's language. */
+  status?: string | null
 }
 
 type TrackingData = {
@@ -39,6 +41,11 @@ type TrackingData = {
   freightCharge?: number | null
   codCharge?: number | null
   odaCharge?: number | null
+  instructions?: string | null
+  // An own-carrier shipment the store tracks by hand: its carrier and the carrier's tracking page.
+  manual?: boolean
+  carrier?: string | null
+  trackingUrl?: string | null
 }
 
 const EXCEPTION_TYPES = new Set(['UD', 'NDR', 'HOLD', 'LOST', 'MIS'])
@@ -270,7 +277,10 @@ function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => vo
                 <p className="text-xs text-foreground-muted">
                   {scan.date ? formatDate(scan.date, locale, DATE_TIME) : '—'}
                 </p>
-                <p className="text-sm text-foreground font-medium">{scan.activity || '—'}</p>
+                <p className="text-sm text-foreground font-medium">
+                  {/* i18n-keys: checkout.tracking.status.* */}
+                  {(isShipmentStatus(scan.status) ? t(`tracking.status.${SHIPMENT_STATUS_LABELS[scan.status].key}`) : scan.activity) || '—'}
+                </p>
                 {scan.location && <p className="text-xs text-foreground-secondary">{scan.location}</p>}
                 {scan.instructions && <p className="text-xs text-foreground-muted italic">{scan.instructions}</p>}
               </div>
@@ -381,6 +391,28 @@ export default function DelhiveryTracking({
     v: chunks => <span className="font-mono text-foreground">{chunks}</span>,
     number: tracking.awb,
   })
+  // Own carrier: the carrier, and the number linked to the carrier's tracking page.
+  const link = tracking.manual && tracking.trackingUrl && /^https?:\/\//i.test(tracking.trackingUrl) ? tracking.trackingUrl : null
+  const shipmentRef = tracking.manual ? (
+    <span className="inline-flex flex-wrap gap-x-3 gap-y-1">
+      {tracking.carrier && <span>{t.rich('tracking.manual.carrier', { v: value, carrier: tracking.carrier })}</span>}
+      <span>
+        {t.rich('tracking.manual.number', {
+          v: chunks =>
+            link ? (
+              <a href={link} target="_blank" rel="noopener noreferrer" className="font-mono text-accent-500 underline-offset-2 hover:underline">
+                {chunks}
+              </a>
+            ) : (
+              <span className="font-mono text-foreground">{chunks}</span>
+            ),
+          number: tracking.awb,
+        })}
+      </span>
+    </span>
+  ) : (
+    awb
+  )
 
   if (variant === 'admin') {
     return (
@@ -426,7 +458,7 @@ export default function DelhiveryTracking({
           <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusBadge(displayType)}`}>
             {statusLabel}
           </span>
-          <span className="text-foreground-secondary">{awb}</span>
+          <span className="text-foreground-secondary">{shipmentRef}</span>
           {tracking.origin && (
             <span className="text-foreground-secondary">
               {t.rich('tracking.admin.origin', { v: value, value: tracking.origin })}
@@ -447,6 +479,7 @@ export default function DelhiveryTracking({
               {t.rich('tracking.admin.edd', { v: value, date: formatDate(tracking.expectedDelivery, locale, DATE_ONLY) })}
             </span>
           )}
+          {!tracking.manual && (
           <button
             onClick={() => loadTracking(true)}
             disabled={refreshing}
@@ -467,6 +500,7 @@ export default function DelhiveryTracking({
             </svg>
             {refreshing ? t('tracking.admin.refreshing') : t('tracking.admin.refresh')}
           </button>
+          )}
         </div>
 
         {tracking.scans?.length > 0 && (
@@ -689,12 +723,12 @@ export default function DelhiveryTracking({
         <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusBadge(displayType)}`}>
           {statusLabel}
         </span>
-        <div className="text-sm text-foreground-secondary">{awb}</div>
+        <div className="text-sm text-foreground-secondary">{shipmentRef}</div>
       </div>
 
-      {tracking.status && (
-        <p className="text-sm text-foreground leading-relaxed">{tracking.status.replace(/<br\s*\/?>/gi, ' ')}</p>
-      )}
+      {tracking.manual
+        ? tracking.instructions && <p className="whitespace-pre-line text-sm text-foreground leading-relaxed [overflow-wrap:anywhere]">{tracking.instructions}</p>
+        : tracking.status && <p className="text-sm text-foreground leading-relaxed">{tracking.status.replace(/<br\s*\/?>/gi, ' ')}</p>}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
         {tracking.origin && (

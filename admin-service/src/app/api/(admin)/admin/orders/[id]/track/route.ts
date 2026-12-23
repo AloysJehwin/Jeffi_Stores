@@ -9,7 +9,7 @@ import { fetchDelhiveryInvoiceCharges, chargeableGrams } from '@/lib/shipping/de
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { settleDelhiveryCostToWallet, shippingChargeFactor } from '@/lib/payments/wallet'
-import { providerForOrder } from '@/lib/shipping/providers'
+import { MANUAL_PROVIDER_ID, providerForOrder } from '@/lib/shipping/providers'
 import { TrackingError } from '@/lib/shipping/tracking-types'
 import { applyCourierEdd } from '@/lib/shipping/courier-edd'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
@@ -123,6 +123,12 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
 
     if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
     if (!order.awb_number || order.status === 'granted') return NextResponse.json({ tracking: null })
+
+    // Own carrier: the merchant's timeline; nothing to fetch live and no courier charges.
+    if (order.shipping_provider === MANUAL_PROVIDER_ID) {
+      const tracking = await (await import('@/lib/shipping/manual-tracking')).manualTracking(id)
+      return NextResponse.json({ tracking: tracking && { ...tracking, provider: MANUAL_PROVIDER_ID, courierName: order.courier_name ?? null } })
+    }
 
     // Default: return DB-cached shipment_status without hitting Delhivery.
     // Pass ?refresh=1 to force a live fetch and re-sync.

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "2374c69193766600a17dde95531b4594ff28e95d919cb2d6fbf7c3d862665a2a",
+ "manifestHash": "f0a21d386fbb30b536f7507ddd7aab580368436ff14825de12316a683eb343ab",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -15242,6 +15242,780 @@
    "command": "financial-ai-costs insights"
   },
   {
+   "id": "admin GET /api/admin/financial/bank/accounts",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/financial/bank/accounts",
+   "gatewayPath": "/v1/admin/financial/bank/accounts",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/accounts/route.ts",
+   "pathParams": [],
+   "query": [
+    "archived"
+   ],
+   "queryParams": [
+    {
+     "name": "archived",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "financial:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET — the store's bank accounts and the banks whose statements can be read.",
+   "command": "financial-bank-accounts list"
+  },
+  {
+   "id": "admin POST /api/admin/financial/bank/accounts",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/financial/bank/accounts",
+   "gatewayPath": "/v1/admin/financial/bank/accounts",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/accounts/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "openingBalance": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "examples": [
+       ""
+      ]
+     },
+     "bankCode": {
+      "type": "string"
+     },
+     "bankName": {
+      "type": "string"
+     },
+     "last4": {
+      "type": "string"
+     },
+     "ifsc": {
+      "type": "string"
+     },
+     "nickname": {
+      "type": "string"
+     },
+     "holder": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "openingBalanceDate": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST — add an account by hand. Only the last four digits of the number are kept.",
+   "command": "financial-bank-accounts create"
+  },
+  {
+   "id": "admin PATCH /api/admin/financial/bank/accounts/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/financial/bank/accounts/{id}",
+   "gatewayPath": "/v1/admin/financial/bank/accounts/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/accounts/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "archived": {
+      "type": "boolean"
+     },
+     "openingBalance": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "examples": [
+       ""
+      ]
+     },
+     "bankCode": {
+      "type": "string"
+     },
+     "bankName": {
+      "type": "string"
+     },
+     "last4": {
+      "type": "string"
+     },
+     "ifsc": {
+      "type": "string"
+     },
+     "nickname": {
+      "type": "string"
+     },
+     "holder": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "openingBalanceDate": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "PATCH — edit an account, or { archived: true|false } to hide or restore it.",
+   "command": "financial-bank-accounts update"
+  },
+  {
+   "id": "admin DELETE /api/admin/financial/bank/accounts/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/financial/bank/accounts/{id}",
+   "gatewayPath": "/v1/admin/financial/bank/accounts/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/accounts/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "DELETE — removes an account with no statement lines; one with history is archived instead.",
+   "command": "financial-bank-accounts delete"
+  },
+  {
+   "id": "admin GET /api/admin/financial/bank/imports",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/financial/bank/imports",
+   "gatewayPath": "/v1/admin/financial/bank/imports",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/imports/route.ts",
+   "pathParams": [],
+   "query": [
+    "accountId"
+   ],
+   "queryParams": [
+    {
+     "name": "accountId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "financial:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET — statements imported, newest first (?accountId= for one account).",
+   "command": "financial-bank-imports list"
+  },
+  {
+   "id": "admin DELETE /api/admin/financial/bank/imports/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/financial/bank/imports/{id}",
+   "gatewayPath": "/v1/admin/financial/bank/imports/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/imports/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "DELETE — undo an import: its lines nobody linked, categorised or ignored are removed, the rest stay.",
+   "command": "financial-bank-imports delete"
+  },
+  {
+   "id": "admin POST /api/admin/financial/bank/reconcile",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/financial/bank/reconcile",
+   "gatewayPath": "/v1/admin/financial/bank/reconcile",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/reconcile/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "accountId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST — { accountId? } runs matching again over open lines. Safe to repeat: nothing is linked twice.",
+   "command": "financial-bank reconcile"
+  },
+  {
+   "id": "admin GET /api/admin/financial/bank/summary",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/financial/bank/summary",
+   "gatewayPath": "/v1/admin/financial/bank/summary",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/summary/route.ts",
+   "pathParams": [],
+   "query": [
+    "accountId",
+    "from",
+    "to"
+   ],
+   "queryParams": [
+    {
+     "name": "accountId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "from",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "to",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "financial:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET — matched share, unmatched money in and out, last statement day and a per-month view (?accountId, from, to).",
+   "command": "financial-bank summary"
+  },
+  {
+   "id": "admin GET /api/admin/financial/bank/transactions",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/financial/bank/transactions",
+   "gatewayPath": "/v1/admin/financial/bank/transactions",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/transactions/route.ts",
+   "pathParams": [],
+   "query": [
+    "accountId",
+    "channel",
+    "direction",
+    "from",
+    "importId",
+    "page",
+    "pageSize",
+    "q",
+    "status",
+    "to"
+   ],
+   "queryParams": [
+    {
+     "name": "accountId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "channel",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "direction",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "in",
+       "out"
+      ]
+     }
+    },
+    {
+     "name": "from",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "importId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "page",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "pageSize",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "status",
+     "schema": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "open"
+        ]
+       },
+       {
+        "type": "string",
+        "enum": [
+         "unmatched",
+         "suggested",
+         "partial",
+         "matched",
+         "ignored"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "to",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "financial:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET — bank lines, newest first. Filters: accountId, importId, from, to, status (or open), direction (in | out), channel, q (narration, UTR, counterparty or an amount), page, pageSize.",
+   "command": "financial-bank-transactions list"
+  },
+  {
+   "id": "admin GET /api/admin/financial/bank/transactions/{id}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/financial/bank/transactions/{id}",
+   "gatewayPath": "/v1/admin/financial/bank/transactions/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/transactions/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET — one line with its links.",
+   "command": "financial-bank-transactions get"
+  },
+  {
+   "id": "admin PATCH /api/admin/financial/bank/transactions/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/financial/bank/transactions/{id}",
+   "gatewayPath": "/v1/admin/financial/bank/transactions/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/transactions/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ignored": {
+      "type": "boolean"
+     },
+     "category": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "PATCH — { ignored?: boolean, category?: string | null, note?: string | null }.",
+   "command": "financial-bank-transactions update"
+  },
+  {
+   "id": "admin POST /api/admin/financial/bank/transactions/{id}/expense",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/financial/bank/transactions/{id}/expense",
+   "gatewayPath": "/v1/admin/financial/bank/transactions/{id}/expense",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/transactions/[id]/expense/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "tax": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "examples": [
+       ""
+      ]
+     },
+     "supplierName": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "gstin": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST — { supplierName, description?, gstin?, tax? (rupees), notes? } records an unmatched debit as a paid expense and links it.",
+   "command": "financial-bank-transactions expense"
+  },
+  {
+   "id": "admin POST /api/admin/financial/bank/transactions/{id}/links",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/financial/bank/transactions/{id}/links",
+   "gatewayPath": "/v1/admin/financial/bank/transactions/{id}/links",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/transactions/[id]/links/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "accept": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "records": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "type": {
+         "anyOf": [
+          {
+           "type": "string",
+           "enum": [
+            "expense"
+           ]
+          },
+          {
+           "type": "string",
+           "enum": [
+            "razorpay_settlement",
+            "route_payout",
+            "marketplace_settlement",
+            "amazon_settlement",
+            "order",
+            "bank_transfer_proof",
+            "upi_payment",
+            "cash_sale",
+            "expense_payment",
+            "refund",
+            "wallet_topup",
+            "platform_charge"
+           ]
+          }
+         ]
+        },
+        "id": {
+         "type": "string"
+        },
+        "amountPaise": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST — { records: [{ type, id, amountPaise? }], note? } links records (an open bill, type 'expense', is paid by the link); { accept: true } takes the stored suggestion. Linking the same record again changes nothing.",
+   "command": "financial-bank-transactions links-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/financial/bank/transactions/{id}/links",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/financial/bank/transactions/{id}/links",
+   "gatewayPath": "/v1/admin/financial/bank/transactions/{id}/links",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/transactions/[id]/links/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "matchId"
+   ],
+   "queryParams": [
+    {
+     "name": "matchId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "DELETE ?matchId= — removes one link (and a bill payment the link recorded).",
+   "command": "financial-bank-transactions links-delete"
+  },
+  {
+   "id": "admin GET /api/admin/financial/bank/transactions/{id}/suggestions",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/financial/bank/transactions/{id}/suggestions",
+   "gatewayPath": "/v1/admin/financial/bank/transactions/{id}/suggestions",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/transactions/[id]/suggestions/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "financial:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET — records that could settle this line, best first. With ?q= it searches instead (order number, supplier, UTR, settlement id or an amount) for linking by hand.",
+   "command": "financial-bank-transactions suggestions"
+  },
+  {
+   "id": "admin POST /api/admin/financial/bank/upload",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/financial/bank/upload",
+   "gatewayPath": "/v1/admin/financial/bank/upload",
+   "file": "admin-service/src/app/api/(admin)/admin/financial/bank/upload/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "financial:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "financial:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     },
+     "accountId": {
+      "type": "string"
+     },
+     "bankHint": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "openingBalance": {
+      "type": "string"
+     },
+     "nickname": {
+      "type": "string"
+     },
+     "password": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "POST multipart: file, mode (preview | import), password (protected PDFs), bankHint, accountId, and for a new account nickname / openingBalance.",
+   "command": "financial-bank upload"
+  },
+  {
    "id": "admin GET /api/admin/financial/cashflow",
    "host": "admin",
    "method": "GET",
@@ -24173,6 +24947,17 @@
         "gst_inclusive": {
          "type": "boolean",
          "default": true
+        },
+        "supplier_sku": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 100
+          },
+          {
+           "type": "null"
+          }
+         ]
         }
        },
        "required": [
@@ -34325,6 +35110,103 @@
    "command": "orders mail-templates"
   },
   {
+   "id": "admin PUT /api/admin/orders/{id}/manual-tracking",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/orders/{id}/manual-tracking",
+   "gatewayPath": "/v1/admin/orders/{id}/manual-tracking",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/manual-tracking/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "carrier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "trackingNumber": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "trackingUrl": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "shippedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "carrier",
+     "trackingNumber"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Marks the order shipped with the store's own carrier, or corrects the carrier, number and link.",
+   "command": "orders manual-tracking-update"
+  },
+  {
+   "id": "admin DELETE /api/admin/orders/{id}/manual-tracking",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/orders/{id}/manual-tracking",
+   "gatewayPath": "/v1/admin/orders/{id}/manual-tracking",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/manual-tracking/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Takes the own-carrier tracking off the order, updates included; the order status stays.",
+   "command": "orders manual-tracking-delete"
+  },
+  {
    "id": "admin GET /api/admin/orders/{id}/marketplace",
    "host": "admin",
    "method": "GET",
@@ -34942,6 +35824,209 @@
    "body": null,
    "summary": "Get track rvp for an order",
    "command": "orders track-rvp"
+  },
+  {
+   "id": "admin POST /api/admin/orders/{id}/tracking-updates",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/orders/{id}/tracking-updates",
+   "gatewayPath": "/v1/admin/orders/{id}/tracking-updates",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/tracking-updates/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "created",
+       "picked_up",
+       "in_transit",
+       "out_for_delivery",
+       "delivery_attempted",
+       "delivered",
+       "rto_initiated",
+       "rto_in_transit",
+       "rto_out_for_return",
+       "rto_delivered"
+      ]
+     },
+     "happenedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "status"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Adds a status update to an own-carrier shipment, applied like a courier's (order status, customer notices).",
+   "command": "orders-tracking-updates create"
+  },
+  {
+   "id": "admin PATCH /api/admin/orders/{id}/tracking-updates/{updateId}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/orders/{id}/tracking-updates/{updateId}",
+   "gatewayPath": "/v1/admin/orders/{id}/tracking-updates/{updateId}",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/tracking-updates/[updateId]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "updateId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "created",
+       "picked_up",
+       "in_transit",
+       "out_for_delivery",
+       "delivery_attempted",
+       "delivered",
+       "rto_initiated",
+       "rto_in_transit",
+       "rto_out_for_return",
+       "rto_delivered"
+      ]
+     },
+     "happenedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Fixes a status update of an own-carrier shipment; the timeline is applied again.",
+   "command": "orders-tracking-updates update"
+  },
+  {
+   "id": "admin DELETE /api/admin/orders/{id}/tracking-updates/{updateId}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/orders/{id}/tracking-updates/{updateId}",
+   "gatewayPath": "/v1/admin/orders/{id}/tracking-updates/{updateId}",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/tracking-updates/[updateId]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "updateId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Deletes a wrong status update of an own-carrier shipment; the timeline is applied again.",
+   "command": "orders-tracking-updates delete"
   },
   {
    "id": "admin POST /api/admin/orders/{id}/update-shipment",
@@ -41245,6 +42330,9 @@
      },
      "notes": {
       "type": "string"
+     },
+     "supplier_sku": {
+      "type": "string"
      }
     }
    },
@@ -41303,6 +42391,9 @@
       "type": "number"
      },
      "notes": {
+      "type": "string"
+     },
+     "supplier_sku": {
       "type": "string"
      }
     }
@@ -54644,6 +55735,284 @@
    "body": null,
    "summary": "Get a supplier",
    "command": "suppliers get"
+  },
+  {
+   "id": "admin GET /api/admin/suppliers/{id}/catalogue",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/suppliers/{id}/catalogue",
+   "gatewayPath": "/v1/admin/suppliers/{id}/catalogue",
+   "file": "admin-service/src/app/api/(admin)/admin/suppliers/[id]/catalogue/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "format",
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "format",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "csv"
+      ]
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "inventory:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The supplier's catalogue with stock, stock on order and 30-day sales. ?q= narrows it, ?format=csv downloads it.",
+   "command": "suppliers-catalogue list"
+  },
+  {
+   "id": "admin POST /api/admin/suppliers/{id}/catalogue",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/suppliers/{id}/catalogue",
+   "gatewayPath": "/v1/admin/suppliers/{id}/catalogue",
+   "file": "admin-service/src/app/api/(admin)/admin/suppliers/[id]/catalogue/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "product_id": {
+      "type": "string"
+     },
+     "variant_id": {
+      "type": "string"
+     },
+     "sub_variant_id": {
+      "type": "string"
+     },
+     "gst_inclusive": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "is_preferred": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "purchase_unit": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "supplier_sku": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Adds a product (a leaf) to the supplier's catalogue.",
+   "command": "suppliers-catalogue create"
+  },
+  {
+   "id": "admin GET /api/admin/suppliers/{id}/catalogue/{psId}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/suppliers/{id}/catalogue/{psId}",
+   "gatewayPath": "/v1/admin/suppliers/{id}/catalogue/{psId}",
+   "file": "admin-service/src/app/api/(admin)/admin/suppliers/[id]/catalogue/[psId]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "psId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "A catalogue line's price history with this supplier, and its last purchases from them.",
+   "command": "suppliers-catalogue get"
+  },
+  {
+   "id": "admin PATCH /api/admin/suppliers/{id}/catalogue/{psId}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/suppliers/{id}/catalogue/{psId}",
+   "gatewayPath": "/v1/admin/suppliers/{id}/catalogue/{psId}",
+   "file": "admin-service/src/app/api/(admin)/admin/suppliers/[id]/catalogue/[psId]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "psId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "gst_inclusive": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "is_preferred": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "purchase_unit": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "supplier_sku": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Edits a catalogue line. A new price starts a new dated row, so the old one stays in the history.",
+   "command": "suppliers-catalogue update"
+  },
+  {
+   "id": "admin DELETE /api/admin/suppliers/{id}/catalogue/{psId}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/suppliers/{id}/catalogue/{psId}",
+   "gatewayPath": "/v1/admin/suppliers/{id}/catalogue/{psId}",
+   "file": "admin-service/src/app/api/(admin)/admin/suppliers/[id]/catalogue/[psId]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "psId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Takes the line off the catalogue; its price history stays.",
+   "command": "suppliers-catalogue delete"
+  },
+  {
+   "id": "admin POST /api/admin/suppliers/{id}/catalogue/import",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/suppliers/{id}/catalogue/import",
+   "gatewayPath": "/v1/admin/suppliers/{id}/catalogue/import",
+   "file": "admin-service/src/app/api/(admin)/admin/suppliers/[id]/catalogue/import/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "inventory:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "inventory:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "csv": {
+      "type": "string"
+     },
+     "apply": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     }
+    },
+    "required": [
+     "csv"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "A supplier price list as CSV: { csv } previews what it would change, { csv, apply: true } makes the changes.",
+   "command": "suppliers-catalogue import"
   },
   {
    "id": "admin GET /api/admin/suppliers/{id}/draft",

@@ -325,6 +325,10 @@
       "weightLabel": "ഈടാക്കിയ ഭാരം (kg)",
       "amountLabel": "ഈടാക്കിയ തുക (₹)",
       "pricing": "വില കണക്കാക്കുന്നു…"
+    },
+    "manual": {
+      "carrier": "കൊറിയർ: <v>{carrier}</v>",
+      "number": "ട്രാക്കിങ് നമ്പർ: <v>{number}</v>"
     }
   },
   "paymentCallback": {

@@ -156,5 +156,21 @@
   "tooManyCustomers": "એક વખતે વધુમાં વધુ {max} ગ્રાહકો પસંદ કરો.",
   "supplierLinkExists": "આ પ્રોડક્ટ પહેલેથી સપ્લાયરના કેટલોગમાં છે",
   "supplierPriceFieldInvalid": "{field, select, unit_cost {0 કે તેથી વધુ ખરીદ ભાવ દાખલ કરો} purchase_unit_factor {ખરીદી યુનિટ દીઠ યુનિટ 0 કરતાં વધુ હોવા જોઈએ} moq {MOQ 0 કે તેથી વધુ હોવો જોઈએ} lead_time_days {લીડ ટાઇમ પૂરા દિવસોમાં, 0 કે તેથી વધુ હોવો જોઈએ} other {{field} તપાસો}}",
-  "catalogueImportFatal": "{reason, select, empty {ફાઇલમાં કોઈ લાઇન નથી} noKey {sku અથવા supplier_sku કૉલમ ઉમેરો} tooMany {એક વખતે 2000 લાઇન સુધી ઇમ્પોર્ટ કરો} other {ફાઇલ વાંચી શકાઈ નહીં}}"
+  "catalogueImportFatal": "{reason, select, empty {ફાઇલમાં કોઈ લાઇન નથી} noKey {sku અથવા supplier_sku કૉલમ ઉમેરો} tooMany {એક વખતે 2000 લાઇન સુધી ઇમ્પોર્ટ કરો} other {ફાઇલ વાંચી શકાઈ નહીં}}",
+  "ownCarrier": {
+    "noTrackingYet": "અપડેટ ઉમેરતા પહેલાં ટ્રેકિંગ નંબર ઉમેરો.",
+    "pickStatus": "અપડેટ માટે સ્ટેટસ પસંદ કરો.",
+    "updateInFuture": "અપડેટનો સમય ભવિષ્યનો ન હોઈ શકે.",
+    "locationTooLong": "સ્થળ વધુમાં વધુ {max} અક્ષરનું હોઈ શકે.",
+    "noteTooLong": "નોંધ વધુમાં વધુ {max} અક્ષરની હોઈ શકે.",
+    "noOwnTracking": "આ ઓર્ડર પર તમારું પોતાનું કોઈ ટ્રેકિંગ નથી.",
+    "updateNotFound": "અપડેટ મળ્યું નહીં",
+    "carrierRequired": "કુરિયર દાખલ કરો (વધુમાં વધુ {max} અક્ષર).",
+    "numberRequired": "ટ્રેકિંગ નંબર દાખલ કરો (વધુમાં વધુ {max} અક્ષર).",
+    "badLink": "ટ્રેકિંગ લિંક વેબ સરનામું (https://…) હોવું જોઈએ.",
+    "hasCourier": "આ ઓર્ડરનું પહેલેથી કુરિયર શિપમેન્ટ છે. તમારું પોતાનું ટ્રેકિંગ ઉમેરતા પહેલાં તેને રદ કરો.",
+    "notShippable": "આ ઓર્ડરને તેના હાલના સ્ટેટસમાં “મોકલાયો” કરી શકાતો નથી.",
+    "shippedInFuture": "મોકલવાનો સમય ભવિષ્યનો ન હોઈ શકે.",
+    "orderChanged": "દરમિયાન ઓર્ડર બદલાઈ ગયો. તેને ફરી લોડ કરીને ફરી પ્રયાસ કરો."
+  }
 }

@@ -325,6 +325,10 @@
       "weightLabel": "வசூலிக்கப்பட்ட எடை (kg)",
       "amountLabel": "வசூலிக்கப்பட்ட தொகை (₹)",
       "pricing": "விலை கணக்கிடப்படுகிறது…"
+    },
+    "manual": {
+      "carrier": "கூரியர்: <v>{carrier}</v>",
+      "number": "டிராக்கிங் எண்: <v>{number}</v>"
     }
   },
   "paymentCallback": {
