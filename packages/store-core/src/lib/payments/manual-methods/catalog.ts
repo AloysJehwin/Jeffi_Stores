@@ -58,9 +58,9 @@ const ID_RE = /^[A-Za-z0-9-]{4,40}$/
 export const isManualType = (v: unknown): v is ManualMethodType => typeof v === 'string' && (MANUAL_METHOD_TYPES as readonly string[]).includes(v)
 
 export function newMethodId(): string {
-  // randomUUID needs a secure context in browsers.
-  const uuid = globalThis.crypto?.randomUUID?.() ?? `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
-  return uuid.replace(/-/g, '').slice(0, 12)
+  // getRandomValues, unlike randomUUID, also works outside a secure context (a page over plain http).
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(6))
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
 }
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
