@@ -818,5 +818,66 @@
     "lineShipsLater": "{days, plural, one {{days} రోజు} other {{days} రోజులు}} ఆలస్యంగా పంపబడుతుంది",
     "lineCharge": "{amount} అదనపు డెలివరీ ఛార్జీ",
     "included": "కొన్ని ఎంపికల {amount} అదనపు డెలివరీ ఛార్జీ కలిపి ఉంది"
+  },
+  "manualPay": {
+    "label": "మాన్యువల్ చెల్లింపు",
+    "rowHint": "స్టోర్‌కు నేరుగా చెల్లించి, ఆపై చెల్లింపు వివరాలు మాకు పంపండి",
+    "title": "{method} తో చెల్లించండి",
+    "amountLabel": "చెల్లించాల్సిన మొత్తం",
+    "orderRef": "చెల్లింపుకు గమనిక జోడించగలిగితే, అందులో {number} రాయండి.",
+    "qrAlt": "{method} తో చెల్లించడానికి QR కోడ్",
+    "openLink": "చెల్లింపు లింక్ తెరవండి",
+    "unavailable": "ఈ చెల్లింపు పద్ధతి ఇక అందుబాటులో లేదు. దయచేసి స్టోర్‌ను సంప్రదించండి.",
+    "recordTitle": "మీ చెల్లింపు గురించి మాకు తెలపండి",
+    "referenceLabel": "ట్రాన్సాక్షన్ ID",
+    "referenceOptional": "ట్రాన్సాక్షన్ ID (ఐచ్ఛికం)",
+    "referenceHint": "ఈ చెల్లింపుకు {method} చూపించే ID లేదా రిఫరెన్స్.",
+    "amountField": "చెల్లించిన మొత్తం",
+    "dateLabel": "చెల్లించిన తేదీ",
+    "filesRequired": "చెల్లింపు స్క్రీన్‌షాట్ జోడించండి: JPG, PNG, WEBP లేదా PDF, గరిష్ఠంగా {max} ఫైళ్లు, మొత్తం {size} MB.",
+    "filesOptional": "స్క్రీన్‌షాట్ ఉంటే మీ చెల్లింపును కనుగొనడం మాకు సులభం (ఐచ్ఛికం): JPG, PNG, WEBP లేదా PDF, గరిష్ఠంగా {max} ఫైళ్లు, మొత్తం {size} MB.",
+    "submit": "చెల్లింపు వివరాలు పంపండి",
+    "card": {
+      "waiting": "{method} తో {amount} చెల్లించి, ఆపై చెల్లింపు వివరాలు మాకు పంపండి.",
+      "send": "చెల్లింపు వివరాలు పంపండి",
+      "resend": "వివరాలు మళ్లీ పంపండి"
+    },
+    "errors": {
+      "reference": "మీ చెల్లింపు ట్రాన్సాక్షన్ ID నమోదు చేయండి.",
+      "referenceOrFile": "ట్రాన్సాక్షన్ ID నమోదు చేయండి లేదా చెల్లింపు స్క్రీన్‌షాట్ జోడించండి.",
+      "notManual": "ఈ ఆర్డర్ ఈ పద్ధతిలో చెల్లింపు కోసం ఎదురుచూడటం లేదు.",
+      "unavailable": "ఈ చెల్లింపు పద్ధతి ప్రస్తుతం అందుబాటులో లేదు. దయచేసి మరొకటి ఎంచుకోండి."
+    },
+    "types": {
+      "paypal": "PayPal",
+      "wise": "Wise",
+      "intl_bank": "అంతర్జాతీయ బ్యాంక్ బదిలీ",
+      "zelle": "Zelle",
+      "venmo": "Venmo",
+      "cash_app": "Cash App",
+      "interac": "Interac e-Transfer",
+      "pix": "PIX",
+      "mpesa": "M-Pesa",
+      "other": "ఇతర"
+    },
+    "fields": {
+      "account": {
+        "paypal": "PayPal ఇమెయిల్ లేదా లింక్",
+        "wise": "Wise ఇమెయిల్ లేదా ఖాతా",
+        "intl_bank": "IBAN / ఖాతా సంఖ్య",
+        "zelle": "Zelle ఇమెయిల్ లేదా మొబైల్ నంబర్",
+        "venmo": "Venmo యూజర్‌నేమ్",
+        "cash_app": "$Cashtag",
+        "interac": "Interac e-Transfer ఇమెయిల్",
+        "pix": "PIX కీ",
+        "mpesa": "M-Pesa నంబర్ లేదా టిల్ నంబర్",
+        "other": "చెల్లించాల్సిన వారు"
+      },
+      "holder": "ఖాతాదారు",
+      "bankName": "బ్యాంక్",
+      "swift": "SWIFT / BIC",
+      "routing": "రూటింగ్ నంబర్ / సార్ట్ కోడ్",
+      "bankAddress": "బ్యాంక్ చిరునామా"
+    }
   }
 }

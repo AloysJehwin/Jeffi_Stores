@@ -818,5 +818,66 @@
     "lineShipsLater": "{days, plural, one {{days} ದಿನ} other {{days} ದಿನಗಳು}} ತಡವಾಗಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ",
     "lineCharge": "{amount} ಹೆಚ್ಚುವರಿ ಡೆಲಿವರಿ ಶುಲ್ಕ",
     "included": "ಕೆಲವು ಆಯ್ಕೆಗಳ {amount} ಹೆಚ್ಚುವರಿ ಡೆಲಿವರಿ ಶುಲ್ಕ ಸೇರಿದೆ"
+  },
+  "manualPay": {
+    "label": "ಮ್ಯಾನುವಲ್ ಪಾವತಿ",
+    "rowHint": "ಅಂಗಡಿಗೆ ನೇರವಾಗಿ ಪಾವತಿಸಿ, ನಂತರ ನಮಗೆ ಪಾವತಿ ವಿವರಗಳನ್ನು ಕಳುಹಿಸಿ",
+    "title": "{method} ಮೂಲಕ ಪಾವತಿಸಿ",
+    "amountLabel": "ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ",
+    "orderRef": "ಪಾವತಿಗೆ ಟಿಪ್ಪಣಿ ಸೇರಿಸಲು ಸಾಧ್ಯವಾದರೆ, ಅದರಲ್ಲಿ {number} ಬರೆಯಿರಿ.",
+    "qrAlt": "{method} ಮೂಲಕ ಪಾವತಿಸಲು QR ಕೋಡ್",
+    "openLink": "ಪಾವತಿ ಲಿಂಕ್ ತೆರೆಯಿರಿ",
+    "unavailable": "ಈ ಪಾವತಿ ವಿಧಾನ ಇನ್ನು ಮುಂದೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಅಂಗಡಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    "recordTitle": "ನಿಮ್ಮ ಪಾವತಿಯ ಬಗ್ಗೆ ನಮಗೆ ತಿಳಿಸಿ",
+    "referenceLabel": "ವಹಿವಾಟು ID",
+    "referenceOptional": "ವಹಿವಾಟು ID (ಐಚ್ಛಿಕ)",
+    "referenceHint": "ಈ ಪಾವತಿಗೆ {method} ತೋರಿಸುವ ID ಅಥವಾ ಉಲ್ಲೇಖ.",
+    "amountField": "ಪಾವತಿಸಿದ ಮೊತ್ತ",
+    "dateLabel": "ಪಾವತಿಸಿದ ದಿನಾಂಕ",
+    "filesRequired": "ಪಾವತಿಯ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಸೇರಿಸಿ: JPG, PNG, WEBP ಅಥವಾ PDF, ಗರಿಷ್ಠ {max} ಫೈಲ್‌ಗಳು, ಒಟ್ಟು {size} MB.",
+    "filesOptional": "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಇದ್ದರೆ ನಿಮ್ಮ ಪಾವತಿಯನ್ನು ಹುಡುಕಲು ನಮಗೆ ಸುಲಭವಾಗುತ್ತದೆ (ಐಚ್ಛಿಕ): JPG, PNG, WEBP ಅಥವಾ PDF, ಗರಿಷ್ಠ {max} ಫೈಲ್‌ಗಳು, ಒಟ್ಟು {size} MB.",
+    "submit": "ಪಾವತಿ ವಿವರಗಳನ್ನು ಕಳುಹಿಸಿ",
+    "card": {
+      "waiting": "{method} ಮೂಲಕ {amount} ಪಾವತಿಸಿ, ನಂತರ ನಮಗೆ ಪಾವತಿ ವಿವರಗಳನ್ನು ಕಳುಹಿಸಿ.",
+      "send": "ಪಾವತಿ ವಿವರಗಳನ್ನು ಕಳುಹಿಸಿ",
+      "resend": "ವಿವರಗಳನ್ನು ಮತ್ತೆ ಕಳುಹಿಸಿ"
+    },
+    "errors": {
+      "reference": "ನಿಮ್ಮ ಪಾವತಿಯ ವಹಿವಾಟು ID ನಮೂದಿಸಿ.",
+      "referenceOrFile": "ವಹಿವಾಟು ID ನಮೂದಿಸಿ ಅಥವಾ ಪಾವತಿಯ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಸೇರಿಸಿ.",
+      "notManual": "ಈ ಆರ್ಡರ್ ಈ ವಿಧಾನದ ಪಾವತಿಗಾಗಿ ಕಾಯುತ್ತಿಲ್ಲ.",
+      "unavailable": "ಈ ಪಾವತಿ ವಿಧಾನ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೇರೆಯದನ್ನು ಆರಿಸಿ."
+    },
+    "types": {
+      "paypal": "PayPal",
+      "wise": "Wise",
+      "intl_bank": "ಅಂತರರಾಷ್ಟ್ರೀಯ ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ",
+      "zelle": "Zelle",
+      "venmo": "Venmo",
+      "cash_app": "Cash App",
+      "interac": "Interac e-Transfer",
+      "pix": "PIX",
+      "mpesa": "M-Pesa",
+      "other": "ಇತರ"
+    },
+    "fields": {
+      "account": {
+        "paypal": "PayPal ಇಮೇಲ್ ಅಥವಾ ಲಿಂಕ್",
+        "wise": "Wise ಇಮೇಲ್ ಅಥವಾ ಖಾತೆ",
+        "intl_bank": "IBAN / ಖಾತೆ ಸಂಖ್ಯೆ",
+        "zelle": "Zelle ಇಮೇಲ್ ಅಥವಾ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+        "venmo": "Venmo ಬಳಕೆದಾರ ಹೆಸರು",
+        "cash_app": "$Cashtag",
+        "interac": "Interac e-Transfer ಇಮೇಲ್",
+        "pix": "PIX ಕೀ",
+        "mpesa": "M-Pesa ಸಂಖ್ಯೆ ಅಥವಾ ಟಿಲ್ ಸಂಖ್ಯೆ",
+        "other": "ಪಾವತಿ ಸ್ವೀಕರಿಸುವವರು"
+      },
+      "holder": "ಖಾತೆದಾರ",
+      "bankName": "ಬ್ಯಾಂಕ್",
+      "swift": "SWIFT / BIC",
+      "routing": "ರೂಟಿಂಗ್ ಸಂಖ್ಯೆ / ಸಾರ್ಟ್ ಕೋಡ್",
+      "bankAddress": "ಬ್ಯಾಂಕ್ ವಿಳಾಸ"
+    }
   }
 }
