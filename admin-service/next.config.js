@@ -14,5 +14,11 @@ module.exports = withI18n({
       '../node_modules/pdfjs-dist/standard_fonts/**/*',
       '../node_modules/pdfjs-dist/cmaps/**/*',
     ],
+    // Bank statement uploads read PDFs with the same pdfjs build.
+    '/api/admin/financial/bank/**': [
+      '../node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',
+      '../node_modules/pdfjs-dist/standard_fonts/**/*',
+      '../node_modules/pdfjs-dist/cmaps/**/*',
+    ],
   },
 })
