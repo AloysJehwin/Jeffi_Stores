@@ -8,6 +8,7 @@ import {
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
 } from '@/lib/queries'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getHost } from '@/lib/tenancy/get-host'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { getStorefrontContent, getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
@@ -421,7 +422,8 @@ async function builtInAbout(storefront: { statsJson: string; aboutCopy: string }
   const stats = own.length
     ? own
     : resolveAboutStats('', flagshipCopy).map(s => (t && ABOUT_STAT_KEYS[s.label] ? { ...s, label: t(ABOUT_STAT_KEYS[s.label]) } : s))
-  const aboutCopy = storefront.aboutCopy.trim() || (t ? t('story', { storeName }) : defaultAboutCopy('', storeName))
+  const { isIndia } = await getStoreRegion()
+  const aboutCopy = storefront.aboutCopy.trim() || (t ? t(isIndia ? 'story' : 'abroad.story', { storeName }) : defaultAboutCopy('', storeName, isIndia))
   return { stats, aboutCopy }
 }
 

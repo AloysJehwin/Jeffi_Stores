@@ -1614,7 +1614,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       </p>
                     </>
                   ) : (
-                    <p className="text-sm text-foreground-muted">{t('dateUnavailable')}</p>
+                    <p className="text-sm text-foreground-muted">{abroad ? t('abroad.dateUnavailable') : t('dateUnavailable')}</p>
                   )}
                   {!allDigital && selectedAddress && fast.quote && shippingCharge != null && (
                     <DeliverySpeedPicker

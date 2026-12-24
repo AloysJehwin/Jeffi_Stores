@@ -8,11 +8,14 @@ export default function AccessibilityStatement({
   name,
   email,
   kind = 'store',
+  abroad = false,
 }: {
   name: string
   /** Where to report a problem: the store's contact email, else the platform's support address. */
   email?: string | null
   kind?: 'store' | 'showcase' | 'platform'
+  /** A store outside India: no Indian standard or law. */
+  abroad?: boolean
 }) {
   const t = useTranslations('common.accessibility')
   const h2 = 'text-xl font-semibold text-foreground mt-8 mb-2'
@@ -23,7 +26,7 @@ export default function AccessibilityStatement({
       <p className={`${p} mt-4`}>{t('intro', { name })}</p>
 
       <h2 className={`ui-heading ${h2}`}>{t('standardTitle')}</h2>
-      <p className={p}>{t('standardBody')}</p>
+      <p className={p}>{abroad ? t('abroad.standardBody') : t('standardBody')}</p>
 
       <h2 className={`ui-heading ${h2}`}>{t('coverTitle')}</h2>
       <p className={p}>{t('coverBody', { kind })}</p>

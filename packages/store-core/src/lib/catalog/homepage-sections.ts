@@ -668,8 +668,8 @@ export function resolveAboutStats(statsJson: string, fallback = true): { value: 
 export const ABOUT_STAT_KEYS: Record<string, 'years' | 'customers'> = { 'Years in Business': 'years', 'Happy Customers': 'customers' }
 
 /** The About story when the section has none: the store's own about copy, else a line naming the store. */
-export function defaultAboutCopy(storeAboutCopy: string, storeName: string): string {
-  return storeAboutCopy.trim() || `${storeName} brings you a curated range of quality products, delivered across India.`
+export function defaultAboutCopy(storeAboutCopy: string, storeName: string, india = true): string {
+  return storeAboutCopy.trim() || `${storeName} brings you a curated range of quality products, delivered ${india ? 'across India' : 'to your door'}.`
 }
 
 const DEFAULT_LIMITS: Partial<Record<SectionType, number>> = {

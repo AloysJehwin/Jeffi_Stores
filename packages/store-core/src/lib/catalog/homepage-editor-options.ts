@@ -1,5 +1,6 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStorefrontContent, getStoreIdentity } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { copyDefaultsFor, defaultAboutCopy, resolveAboutStats, tileDefaultsFor } from '@/lib/catalog/homepage-sections'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import type { SectionCopy, SectionType } from '@/lib/catalog/homepage-sections'
@@ -93,7 +94,7 @@ export async function loadSectionOptions(
     // What the storefront shows for empty fields: the flagship's copy, or the neutral one for every other store.
     copyDefaults: {
       ...(flagship ? {} : { why_us: copyDefaultsFor('why_us', false), business_cta: copyDefaultsFor('business_cta', false) }),
-      about: { ...(flagship ? {} : copyDefaultsFor('about', false)), subtitle: defaultAboutCopy(storefront.aboutCopy, identity.name) },
+      about: { ...(flagship ? {} : copyDefaultsFor('about', false)), subtitle: defaultAboutCopy(storefront.aboutCopy, identity.name, (await getStoreRegion()).isIndia) },
     },
     tileDefaults: {
       about: resolveAboutStats(storefront.statsJson, flagship),
