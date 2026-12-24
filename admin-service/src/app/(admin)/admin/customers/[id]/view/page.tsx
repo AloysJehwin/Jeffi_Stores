@@ -2,7 +2,10 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { formatNumber } from '@jeffi/i18n'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { AlertTriangle, Tag } from 'lucide-react'
 import {
   Badge,
@@ -113,7 +116,10 @@ export default async function CustomerDetailPage({
   const resolvedSearchParams = await searchParams
   const t = await getTranslations('admin.customers')
   const locale = await getLocale()
-  const day = (d: string) => formatDate(d, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  // India's figures read as they did; abroad they are in the store's currency. Dates are on the store's clock.
+  const [f, region] = await Promise.all([getStoreFormatters(locale), getStoreRegion().catch(() => INDIA_REGION)])
+  const india = region.isIndia
+  const day = (d: string) => f.date(d, { day: '2-digit', month: 'short', year: 'numeric' })
   const money2 = (v: unknown) => formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const host = await getHost()
   const back = resolvedSearchParams?.back
@@ -201,7 +207,7 @@ export default async function CustomerDetailPage({
               <Field label={t('customers.detail.gstNumber')} value={customer.gst_number} mono copy={customer.gst_number} />
             )}
             {customer.credit_limit && (
-              <Field label={t('customers.detail.creditLimit')} value={`₹${formatNumber(Number(customer.credit_limit))}`} />
+              <Field label={t('customers.detail.creditLimit')} value={india ? `₹${formatNumber(Number(customer.credit_limit))}` : f.money(Number(customer.credit_limit))} />
             )}
           </Fields>
         </Card>
@@ -296,8 +302,14 @@ export default async function CustomerDetailPage({
                       <p className="text-xs text-foreground-muted">{day(order.created_at)}</p>
                     </div>
                     <p className="font-semibold tabular-nums text-foreground whitespace-nowrap">
-                      ₹
-                      {money2(order.total_amount)}
+                      {india ? (
+                        <>
+                          ₹
+                          {money2(order.total_amount)}
+                        </>
+                      ) : (
+                        f.money(Number(order.total_amount))
+                      )}
                     </p>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -337,8 +349,14 @@ export default async function CustomerDetailPage({
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 text-foreground-secondary xl:table-cell">{day(order.created_at)}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">
-                        ₹
-                        {money2(order.total_amount)}
+                        {india ? (
+                          <>
+                            ₹
+                            {money2(order.total_amount)}
+                          </>
+                        ) : (
+                          f.money(Number(order.total_amount))
+                        )}
                       </td>
                       <td className="hidden px-3 py-2.5 xl:table-cell">
                         <span className={badgeCls(paymentTone(order.payment_status))}>
@@ -465,12 +483,14 @@ export default async function CustomerDetailPage({
                       <span className="text-foreground-muted">
                         {c.discount_type === 'percentage'
                           ? t('customers.detail.percentOff', { value: String(c.discount_value) })
-                          : t('customers.detail.amountOff', { value: String(c.discount_value) })}
+                          : india
+                            ? t('customers.detail.amountOff', { value: String(c.discount_value) })
+                            : t('customers.abroad.amountOff', { amount: f.money(Number(c.discount_value)) })}
                       </span>
                       {c.times_used > 0 && <span className={badgeCls('green')}>{t('customers.detail.used')}</span>}
                       {c.valid_until && (
                         <span className="text-foreground-muted">
-                          {t('customers.detail.until', { date: formatDate(c.valid_until, locale, { day: '2-digit', month: 'short' }) })}
+                          {t('customers.detail.until', { date: f.date(c.valid_until, { day: '2-digit', month: 'short' }) })}
                         </span>
                       )}
                     </div>
@@ -483,11 +503,11 @@ export default async function CustomerDetailPage({
       }
       kpis={
         <WidgetArea area="customers.detail.kpis">
-          <Kpi label={t('customers.detail.totalOrders')} value={formatNumber(totalOrders)} highlight />
-          <Kpi label={t('customers.detail.lifetimeSpend')} value={`₹${formatNumber(lifetime, { maximumFractionDigits: 0 })}`} />
+          <Kpi label={t('customers.detail.totalOrders')} value={f.number(totalOrders)} highlight />
+          <Kpi label={t('customers.detail.lifetimeSpend')} value={india ? `₹${formatNumber(lifetime, { maximumFractionDigits: 0 })}` : f.money(lifetime, { fractionDigits: 0 })} />
           <Kpi
             label={t('customers.detail.avgOrder')}
-            value={totalOrders > 0 ? `₹${formatNumber(Math.round(lifetime / totalOrders))}` : '-'}
+            value={totalOrders > 0 ? (india ? `₹${formatNumber(Math.round(lifetime / totalOrders))}` : f.money(Math.round(lifetime / totalOrders), { fractionDigits: 0 })) : '-'}
           />
           <Kpi label={t('customers.detail.memberSince')} value={day(customer.created_at)} />
         </WidgetArea>

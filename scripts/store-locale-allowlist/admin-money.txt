@@ -26,7 +26,7 @@ admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerMailerPan
 admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerTasks.tsx time
 admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerTimeline.tsx time
 admin-service/src/app/(admin)/admin/customers/[id]/_components/HealthScoreCard.tsx time
-admin-service/src/app/(admin)/admin/customers/[id]/view/page.tsx money time
+admin-service/src/app/(admin)/admin/customers/[id]/view/page.tsx money
 admin-service/src/app/(admin)/admin/customers/_components/CustomersMobileList.tsx time
 admin-service/src/app/(admin)/admin/customers/_components/CustomersTable.tsx time
 admin-service/src/app/(admin)/admin/customers/_components/status-maps.ts money
@@ -64,7 +64,6 @@ admin-service/src/app/(admin)/admin/tasks/_components/issue/WorklogTab.tsx time
 admin-service/src/app/(admin)/admin/tasks/_components/list/IssueTable.tsx time
 admin-service/src/app/(admin)/admin/team/_components/TeamMobileList.tsx time
 admin-service/src/app/(admin)/admin/team/_components/TeamTable.tsx time
-admin-service/src/app/api/(admin)/admin/customers/[id]/whatsapp/route.ts money
 admin-service/src/app/api/(admin)/admin/google-ads/manage/campaign-options/route.ts money
 admin-service/src/app/api/(admin)/admin/google-ads/manage/campaigns/route.ts money
 admin-service/src/app/api/(admin)/admin/gst/gstr1/route.ts money  # India-only: GST

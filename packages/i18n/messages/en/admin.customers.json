@@ -938,6 +938,9 @@
       "apply": "Apply",
       "done": "{count, plural, one {{count} customer updated} other {{count} customers updated}}",
       "failed": "Action failed. Please try again."
+    },
+    "abroad": {
+      "amountOff": "{amount} off"
     }
   },
   "campaigns": {
