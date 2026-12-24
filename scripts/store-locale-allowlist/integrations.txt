@@ -2,7 +2,6 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-packages/store-core/src/lib/client/analytics.ts money
 packages/store-core/src/lib/social/jobs.ts money
 packages/store-core/src/lib/social/providers/gbp.ts money
 packages/store-core/src/lib/traffic/period.ts time

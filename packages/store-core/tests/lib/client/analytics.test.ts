@@ -127,3 +127,21 @@ describe('funnel events', () => {
     expect(trackAddToCart({ sku: 'A', name: 'A', price: 1 })).toBe(false)
   })
 })
+
+describe('currency', () => {
+  it('sends the currency the caller names, India\'s when none', () => {
+    trackViewItem({ sku: 'A-1', name: 'A', price: 10 }, ' eur ')
+    expect(w.gtag).toHaveBeenLastCalledWith('event', 'view_item', expect.objectContaining({ currency: 'EUR' }))
+    trackBeginCheckout([{ sku: 'A-1', name: 'A', price: 10 }], 'USD')
+    expect(w.gtag).toHaveBeenLastCalledWith('event', 'begin_checkout', expect.objectContaining({ currency: 'USD' }))
+    trackAddToCart({ sku: 'A-1', name: 'A', price: 10 })
+    expect(w.gtag).toHaveBeenLastCalledWith('event', 'add_to_cart', expect.objectContaining({ currency: 'INR' }))
+  })
+
+  it('a purchase and its Ads conversion carry the order\'s own currency', () => {
+    w.jeffiAds = { sendTo: 'AW-111222333/lbl_123' }
+    trackPurchase({ ...order, orderNumber: 'ORD-EUR', currency: 'EUR' })
+    expect(w.gtag).toHaveBeenCalledWith('event', 'purchase', expect.objectContaining({ transaction_id: 'ORD-EUR', currency: 'EUR' }))
+    expect(w.gtag).toHaveBeenLastCalledWith('event', 'conversion', expect.objectContaining({ transaction_id: 'ORD-EUR', currency: 'EUR' }))
+  })
+})
