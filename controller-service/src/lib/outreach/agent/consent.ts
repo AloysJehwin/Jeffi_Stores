@@ -36,7 +36,7 @@ export function withConsent(t: LlmToolSchema): LlmToolSchema {
 /** Voice schemas: the WhatsApp sends gain whatsapp_consent and consent_quote. */
 export const withConsentArgs = (schemas: LlmToolSchema[]): LlmToolSchema[] => schemas.map(t => (CONSENT_TOOLS.has(t.name) ? withConsent(t) : t))
 
-/** Whether a canvas tool takes their yes with it: a node that sends them a link, or that goes by a catalog send's name. */
+/** Whether a canvas tool takes their yes with it: a node that sends to them on WhatsApp, or that goes by a catalog send's name. */
 export const nodeTakesConsent = (t: Pick<CustomToolSpec, 'kind' | 'name' | 'consent'>): boolean => t.kind === 'node' && (!!t.consent || CONSENT_TOOLS.has(t.name))
 
 /** Tells the model how to get past a missing consent instead of retrying the same call. */

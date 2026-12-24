@@ -168,7 +168,7 @@ export interface CustomToolSpec {
   /** JSON Schema of the parameters the model fills; bound values stay in `config`. */
   inputSchema: Record<string, unknown>
   config: Record<string, unknown>
-  /** It sends them a link on WhatsApp, so on a call their yes can travel with it (consent.ts). */
+  /** It sends to them on WhatsApp, so on a call their yes can travel with it (consent.ts). */
   consent?: boolean
 }
 

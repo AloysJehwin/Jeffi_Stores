@@ -18,6 +18,8 @@ export interface OnceOptions {
 const keyOf = (ctx: NodeContext) => `${ctx.node.id}:${ctx.run.steps}`
 
 export async function sendOnce(ctx: NodeContext, opts: OnceOptions, send: () => Promise<NodeResult>): Promise<NodeResult> {
+  // A live call's tool is never replayed (nobody retries it), and the run's step stands still meanwhile: asked again, it sends again.
+  if (ctx.liveCall) return send()
   const key = keyOf(ctx)
   const marks = (ctx.run.context as unknown as { _sends?: Record<string, { at?: string }> })?._sends
   const prior = marks && typeof marks === 'object' ? marks[key] : undefined

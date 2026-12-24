@@ -47,12 +47,14 @@ function declared(config: Record<string, unknown>, raw: unknown): Record<string,
   return out
 }
 
-/** A step's result as a tool's: ok when it took a non-error exit (or ended); waits and delays are not tools' business. */
+/** A step's result as a tool's: ok when it took a non-error exit. Ended or held back, the engine's gate refused the send: its reason is the error. */
 function asToolResult(r: NodeResult): NodeToolResult {
   if (r.kind === 'fail') return { ok: false, error: r.error }
-  if (r.kind === 'wait' || r.kind === 'delay') return { ok: false, error: 'not_a_tool: this node waits' }
+  if (r.kind === 'end') return { ok: false, error: r.outcome }
+  if (r.kind === 'delay' && r.blocked && r.reason) return { ok: false, error: r.reason }
+  if (r.kind !== 'next') return { ok: false, error: 'not_a_tool: this node waits' }
   const output = r.output ?? {}
-  const bad = r.kind === 'next' && (r.port === 'error' || r.port === 'failed')
+  const bad = r.port === 'error' || r.port === 'failed'
   const error = bad ? String((output as { error?: unknown }).error ?? r.port) : undefined
   return { ok: !bad, output, text: clip(output), ...(error ? { error } : {}) }
 }

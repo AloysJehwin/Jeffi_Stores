@@ -189,6 +189,13 @@ describe('sendOnce', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it('on a live call a tool asked again sends again: nothing is replayed there, and the step stands still', async () => {
+    const send = vi.fn(async () => ok)
+    expect(await sendOnce({ ...ctx({}, { sends: SENDS }), liveCall: { id: 'call1' } }, { channel: 'other', replayed }, send)).toEqual(ok)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(h.query).not.toHaveBeenCalled()
+  })
+
   it("another step's marker does not hold this one back, and a failed marker write does not stop the send", async () => {
     const send = vi.fn(async () => ok)
     expect(await sendOnce(ctx({}, { sends: { 'other:3': { at: SENDS[KEY].at } } }), { channel: 'other', replayed }, send)).toEqual(ok)

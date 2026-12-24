@@ -37,16 +37,17 @@ async function gate(contact: OutreachContact): Promise<NodeResult | null> {
 /**
  * The per-phone advisory lock is held (in a transaction) while the node runs, so the job runner's claim for the same
  * number waits behind it. Agent nodes also refuse while any job or agent run holds the phone; other sends only while a
- * call is live, since an idle Showcase run is no reason to hold back a message.
+ * call is live, since an idle Showcase run is no reason to hold back a message. The call an agent sends from
+ * (`ownCall`) does not hold its own tools back.
  */
-async function withPhoneLock(contact: OutreachContact, type: string, fn: () => Promise<NodeResult>, takeOver: () => Promise<boolean> = async () => false): Promise<NodeResult> {
+async function withPhoneLock(contact: OutreachContact, type: string, fn: () => Promise<NodeResult>, takeOver: () => Promise<boolean> = async () => false, ownCall: string | null = null): Promise<NodeResult> {
   const client = await outreachPool().connect()
   try {
     await client.query('BEGIN')
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [contact.phone])
     let heldBy = isAgentNode(type)
       ? await phoneHolder(contact.phone, NIL_UUID, client)
-      : (await client.query(`SELECT 'call' AS kind, oc.id, oc.started_at AS since FROM outreach_calls oc JOIN outreach_contacts c ON c.id = oc.contact_id WHERE c.phone = $1 AND oc.ended_at IS NULL LIMIT 1`, [contact.phone])).rows[0] ?? null
+      : (await client.query(`SELECT 'call' AS kind, oc.id, oc.started_at AS since FROM outreach_calls oc JOIN outreach_contacts c ON c.id = oc.contact_id WHERE c.phone = $1 AND oc.ended_at IS NULL AND oc.id IS DISTINCT FROM $2::uuid LIMIT 1`, [contact.phone, ownCall])).rows[0] ?? null
     if (heldBy && isAgentNode(type) && (await takeOver())) {
       const freed = await releaseTestPhone(contact.phone, client)
       if (freed.length) {
@@ -118,7 +119,7 @@ async function runNode(ctx: NodeContext, spec: NodeSpec): Promise<NodeResult> {
   const blocked = await gate(ctx.contact)
   if (blocked) return blocked
   const contact = ctx.contact
-  return withPhoneLock(contact, ctx.node.type, () => exec.execute(ctx), async () => !!ctx.run.is_test && !ctx.run.is_dry && (await isTestNumber(contact.phone)))
+  return withPhoneLock(contact, ctx.node.type, () => exec.execute(ctx), async () => !!ctx.run.is_test && !ctx.run.is_dry && (await isTestNumber(contact.phone)), ctx.liveCall?.id)
 }
 
 /** The node's time limit: `onTimeout` aborts its signal; a node that ignores the signal has its late answer dropped. */
