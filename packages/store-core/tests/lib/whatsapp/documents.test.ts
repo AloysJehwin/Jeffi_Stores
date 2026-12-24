@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const m = vi.hoisted(() => ({
   queryOne: vi.fn(), queryMany: vi.fn(), hasScope: vi.fn(), buildOpsContext: vi.fn(), postMessage: vi.fn(), storeChatFile: vi.fn(), joinChat: vi.fn(),
   getSessionRow: vi.fn(), loadDocument: vi.fn(), docServiceFetch: vi.fn(), buildOrderDocuments: vi.fn(), generateReceiptPDF: vi.fn(),
+  getStoreRegion: vi.fn(),
 }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: m.queryOne, queryMany: m.queryMany, query: vi.fn() }))
 vi.mock('@/lib/shared/messaging', () => ({ getWhatsAppProvider: vi.fn() }))
@@ -19,6 +20,7 @@ vi.mock('@/lib/support/sessions', () => ({ getSessionRow: m.getSessionRow }))
 vi.mock('@/lib/support/inbox/context', () => ({ buildOpsContext: m.buildOpsContext }))
 vi.mock('@/lib/support/inbox/documents', () => ({ loadDocument: m.loadDocument }))
 vi.mock('@/lib/support/inbox/files', () => ({ storeChatFile: m.storeChatFile, attachmentOf: (f: any) => ({ driveFileId: f.id, kind: 'document', mime: 'application/pdf', name: f.name, size: 3 }) }))
+vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: m.getStoreRegion }))
 
 import { buildReceiptPdf, listChatDocuments, sendChatDocument, sendReceiptToChat } from '@/lib/whatsapp/documents'
 
@@ -27,6 +29,8 @@ const agent = { adminId: 'a1', name: 'Asha', lang: 'en' }
 const admin = { adminId: 'a1', role: 'admin', scopes: [] } as any
 const open = () => new Date(Date.now() + 3600_000).toISOString()
 const session = (over: Record<string, unknown> = {}) => ({ id: 's1', channel: 'whatsapp', handler: 'human', assigned_admin_id: 'a1', ticket_number: 'SUP-1', contact_phone: '+919876543210', wa_window_expires_at: open(), ...over }) as any
+const INDIA = { country: 'IN', currency: 'INR', timeZone: 'Asia/Kolkata', taxRegime: 'in_gst', fyStartMonth: 4, isIndia: true }
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 const ORDERS = [
   { id: OID, number: '1001', status: 'delivered', paymentStatus: 'paid', total: 500, due: 0, placedAt: '', items: null, invoiceNumber: 'INV-1' },
   { id: 'o2', number: '1002', status: 'pending', paymentStatus: 'pending', total: 90, due: 90, placedAt: '', items: null, invoiceNumber: null },
@@ -39,6 +43,7 @@ beforeEach(() => {
   m.storeChatFile.mockResolvedValue({ id: 'f1', name: 'x.pdf' })
   m.postMessage.mockImplementation(async (i: any) => ({ id: 'm1', text: i.text }))
   m.queryMany.mockResolvedValue([])
+  m.getStoreRegion.mockResolvedValue(INDIA)
 })
 
 describe('listChatDocuments', () => {
@@ -135,6 +140,30 @@ describe('receipts', () => {
     await sendReceiptToChat({ session: session(), agent }, OID)
     expect(m.generateReceiptPDF).toHaveBeenCalledWith(expect.objectContaining({ invoice_number: 'INV-1', payment_mode: 'upi', total_amount: 500 }), [expect.objectContaining({ product_name: 'Hammer', quantity: 2 })], expect.anything())
     expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'receipt', entityId: OID, text: 'Payment receipt INV-1 · ₹500' }))
+  })
+
+  it('in India a line saved without a rate still reads 18%, with the store region on the PDF', async () => {
+    m.queryOne.mockResolvedValue(order)
+    m.queryMany.mockImplementation(async (sql: string) => (sql.includes('order_items') ? [{ product_name: 'Hammer', quantity: '2', unit_price: '250', total_price: '500' }] : []))
+    m.generateReceiptPDF.mockResolvedValue(Buffer.from('pdf'))
+    await sendReceiptToChat({ session: session(), agent }, OID)
+    const [sentOrder, sentLines, sentBusiness] = m.generateReceiptPDF.mock.calls[0]
+    expect(sentOrder.currency).toBe('INR')
+    expect(sentLines[0].gst_rate).toBe(18)
+    expect(sentBusiness.region).toEqual(INDIA)
+  })
+
+  it('abroad it is in the order’s currency, with no 18% on a line without a rate', async () => {
+    m.getStoreRegion.mockResolvedValue(GERMANY)
+    m.queryOne.mockResolvedValue({ ...order, total_amount: '42.5', currency: 'EUR' })
+    m.queryMany.mockImplementation(async (sql: string) => (sql.includes('order_items') ? [{ product_name: 'Hammer', quantity: '1', unit_price: '42.5', total_price: '42.5', gst_rate: null }] : []))
+    m.generateReceiptPDF.mockResolvedValue(Buffer.from('pdf'))
+    await sendReceiptToChat({ session: session(), agent }, OID)
+    const [sentOrder, sentLines, sentBusiness] = m.generateReceiptPDF.mock.calls[0]
+    expect(sentOrder).toMatchObject({ currency: 'EUR', total_amount: 42.5 })
+    expect(sentLines[0].gst_rate).toBe(0)
+    expect(sentBusiness.region).toEqual(GERMANY)
+    expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'receipt', text: 'Payment receipt INV-1 · €42.50' }))
   })
 
   it('needs the window open', async () => {

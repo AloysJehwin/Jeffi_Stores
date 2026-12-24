@@ -6,6 +6,9 @@ import { productLabel } from '@/lib/catalog/product-label'
 import { docServiceFetch } from '@/lib/documents/proxy'
 import { buildOrderDocuments } from '@/lib/documents/order-documents'
 import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptItem, type ReceiptOrder } from '@/lib/documents/receipt-pdf'
+import { chargesGst } from '@/lib/documents/doc-region'
+import { moneyText } from '@/lib/orders/store-money'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { DriveError } from '@/lib/drive/files'
 import { nameTranslations, withLocalName } from '@/lib/documents/item-names'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
@@ -92,11 +95,11 @@ export async function listChatDocuments(session: SessionRow, admin: Claims): Pro
   return out
 }
 
-/** A payment receipt for a paid order, rendered with the same PDF code as the cash-sale receipt. */
-export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer; filename: string; number: string; amount: number }> {
+/** A payment receipt for a paid order, rendered with the same PDF code as the cash-sale receipt, in the order's currency. */
+export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer; filename: string; number: string; amount: number; currency: string }> {
   const o = await queryOne<any>(
     `SELECT o.id::text, o.user_id::text, o.customer_phone, o.order_number, o.invoice_number, o.invoice_date, o.created_at, o.payment_mode, o.payment_status, o.customer_name, o.notes,
-            o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst, o.total_amount, o.source,
+            o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst, o.total_amount, o.source, o.currency,
             (SELECT COALESCE(p.gateway_method, p.payment_method) FROM payments p WHERE p.order_id = o.id AND p.status = 'completed' ORDER BY p.created_at DESC LIMIT 1) AS paid_by
        FROM orders o WHERE o.id = $1`,
     [orderId]
@@ -104,13 +107,17 @@ export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer;
   if (!o) throw new InboxError('Order not found', 404)
   if (!mayContactBuyer(o.source)) throw new InboxError(NO_BUYER_CONTACT, 409)
   if (o.payment_status !== 'paid') throw new InboxError('A receipt needs a paid order', 409)
-  const [items, rows] = await Promise.all([
+  const [items, rows, region] = await Promise.all([
     queryMany<any>(`SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at`, [orderId]),
     queryMany<{ key: string; value: string }>(`SELECT key, value FROM site_settings WHERE key LIKE 'business_%'`),
+    getStoreRegion(),
   ])
   const s: Record<string, string> = {}
   for (const r of rows) s[r.key] = r.value || ''
-  const business: ReceiptBusinessSettings = { gstin: s.business_gstin || '', legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '' }
+  const business: ReceiptBusinessSettings = { gstin: s.business_gstin || '', legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '', region }
+  const currency: string = o.currency || region.currency
+  // A line saved without a rate reads 18% only under Indian GST.
+  const defaultRate = chargesGst(region) ? 18 : 0
   const number = o.invoice_number || o.order_number
   const locale = await recipientLocale({ userId: o.user_id, phone: o.customer_phone })
   const names = await nameTranslations(items.map((it: any) => it.product_name), locale)
@@ -127,6 +134,7 @@ export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer;
     igst_amount: num(o.igst_amount),
     is_igst: !!o.is_igst,
     total_amount: num(o.total_amount),
+    currency,
   }
   const lines: ReceiptItem[] = items.map((it: any) => ({
     product_name: withLocalName(productLabel(it, ' — '), it.product_name, names),
@@ -138,10 +146,10 @@ export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer;
     cgst_amount: num(it.cgst_amount),
     sgst_amount: num(it.sgst_amount),
     igst_amount: num(it.igst_amount),
-    gst_rate: num(it.gst_rate || 18),
+    gst_rate: num(it.gst_rate || defaultRate),
     buy_unit: it.buy_unit || null,
   }))
-  return { bytes: await generateReceiptPDF(order, lines, business), filename: `Receipt-${safe(number)}.pdf`, number, amount: order.total_amount }
+  return { bytes: await generateReceiptPDF(order, lines, business), filename: `Receipt-${safe(number)}.pdf`, number, amount: order.total_amount, currency }
 }
 
 /** Sending as staff takes the chat from the assistant, like replying does. */
@@ -167,7 +175,9 @@ export async function sendReceiptToChat(ctx: { session: SessionRow; agent: Agent
   if (!windowOf(ctx.session).open) throw windowClosed()
   const r = await buildReceiptPdf(orderId)
   const session = await takeChat(ctx.session, ctx.agent)
-  return postPdf(session, ctx.agent, { bytes: r.bytes, filename: r.filename, text: `Payment receipt ${r.number} · ${inr(r.amount)}`, entityType: 'receipt', entityId: orderId })
+  // INR reads as before (Indian grouping, up to two decimals); other currencies in their own symbol and digits.
+  const amount = moneyText(r.amount, r.currency, { maximumFractionDigits: 2 })
+  return postPdf(session, ctx.agent, { bytes: r.bytes, filename: r.filename, text: `Payment receipt ${r.number} · ${amount}`, entityType: 'receipt', entityId: orderId })
 }
 
 async function inChat(session: SessionRow, orderId: string): Promise<boolean> {
