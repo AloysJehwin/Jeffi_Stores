@@ -54,8 +54,15 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <div>{children}</div> }))
 vi.mock('@/components/ui/DatePicker', () => ({ default: () => <input aria-label="date" /> }))
+// The store's region; unset reads as India, as in every case above the last block.
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const orig = await importOriginal<any>()
+  return { ...orig, useStoreConfig: () => ({ ...orig.useStoreConfig(), region: store.region }) }
+})
 
 import ProductForm from '@/components/admin/ProductForm'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
 const mkLock = (o: any = {}) => ({ lock: null, loaded: true, isMine: true, claimable: false, readOnly: false, closed: false, viewers: [], epoch: 1, canTakeOver: false, canDiscard: true, busy: false, unsaved: null, setUnsaved: vi.fn(), markLocked: vi.fn(), refresh: vi.fn(), ...o })
@@ -173,5 +180,42 @@ describe('ProductForm draft and lock notices', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Read-only draft held by Priya')
     expect(nameInput().closest('fieldset')).toBeDisabled()
     expect(nameInput()).toBeDisabled()
+  })
+})
+
+describe('ProductForm outside India', () => {
+  beforeEach(() => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+  })
+  afterEach(() => {
+    store.region = undefined
+  })
+
+  it('has one list price and one price, and no GST rate, HSN or ex-GST fields', () => {
+    render(<ProductForm {...base} action={vi.fn()} />)
+    expect(document.querySelector('label[for="mrp_ex_gst"]')).toHaveTextContent(/^List price \*$/)
+    expect(document.querySelector('label[for="base_price"]')).toHaveTextContent(/^Price$/)
+    for (const id of ['mrp', 'price_ex_gst', 'gst_percentage', 'hsn_code']) expect(document.getElementById(id)).toBeNull()
+    expect(screen.queryByText('GST Rate *')).toBeNull()
+    expect(screen.getByText('Cost price (€)')).toBeInTheDocument()
+  })
+
+  it('keeps the typed price: no GST is added to it', () => {
+    render(<ProductForm {...base} action={vi.fn()} />)
+    fireEvent.change(document.getElementById('discount_pct')!, { target: { value: '0' } })
+    fireEvent.change(document.getElementById('mrp_ex_gst')!, { target: { value: '100' } })
+    expect(document.getElementById('base_price')).toHaveValue(100)
+  })
+
+  it('saves a rate of 0 and the stored HSN code whatever the product held', async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true, redirectTo: '/admin/products' })
+    const product = { name: 'Kopfhörer', gst_percentage: '18', hsn_code: '8518', base_price: 118, price_ex_gst: 100, mrp: 141.6, mrp_ex_gst: 120 }
+    render(<ProductForm {...base} action={action} draftId="d1" product={product} />)
+    expect(document.getElementById('base_price')).toHaveValue(100)
+    fireEvent.click(screen.getByRole('button', { name: /Draft/i }))
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    const fd: FormData = action.mock.calls[0][0]
+    expect(fd.get('gst_percentage')).toBe('0')
+    expect(fd.get('hsn_code')).toBe('8518')
   })
 })

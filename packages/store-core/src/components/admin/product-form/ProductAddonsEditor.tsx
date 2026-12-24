@@ -8,6 +8,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import SacField from '@/components/admin/tax/SacField'
 import Toggle from '@/components/ui/Toggle'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import {
   ADDON_DEFAULT_GST,
   ADDON_DEFAULT_SAC,
@@ -145,6 +146,8 @@ function AddonCard({
   disabled?: boolean
 }) {
   const t = useTranslations('admin.commerce')
+  // Outside India an add-on has no GST rate or SAC: its price is charged as entered.
+  const isIndia = useStoreIsIndia()
   const { leaves } = state
   const warranty = addon.kind === 'warranty'
   const uid = useId()
@@ -195,7 +198,7 @@ function AddonCard({
         <TextArea id={`${uid}-desc`} rows={2} value={addon.description ?? ''} disabled={disabled} maxLength={2000} onChange={e => set({ description: e.target.value })} className="resize-y" />
       </FormField>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <FormField label={t('productAddons.price')} htmlFor={`${uid}-price`} hint={t('productAddons.exGst', { amount: Number.isFinite(exGst) ? exGst.toFixed(2) : '0.00' })}>
+        <FormField label={t('productAddons.price')} htmlFor={`${uid}-price`} hint={isIndia ? t('productAddons.exGst', { amount: Number.isFinite(exGst) ? exGst.toFixed(2) : '0.00' }) : undefined}>
           <MoneyInput id={`${uid}-price`} min={0} value={Number.isFinite(addon.price) ? addon.price : ''} disabled={disabled} onChange={e => set({ price: num(e.target.value) })} />
         </FormField>
         {warranty && (
@@ -212,6 +215,7 @@ function AddonCard({
           </FormField>
         )}
       </div>
+      {isIndia && (
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-foreground-secondary">{t('productAddons.taxMode')}</span>
@@ -258,6 +262,7 @@ function AddonCard({
           </div>
         )}
       </div>
+      )}
       {warranty && (
         <div className="max-w-xs">
           <AdminSelect

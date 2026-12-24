@@ -1,6 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { ProductAddonsEditor, ProductAddonsHiddenInput, useProductAddons } from '@/components/admin/product-form/ProductAddonsEditor'
+import { defaultsForCountry } from '@/lib/region/store-region'
+
+// The store's region; unset reads as India.
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const orig = await importOriginal<any>()
+  return { ...orig, useStoreConfig: () => ({ ...orig.useStoreConfig(), region: store.region }) }
+})
 
 const LEAVES = [
   { variant_id: 'v1', variant_name: '1/2 inch', variant_sku: 'V-1', sub_variant_id: null, sub_variant_name: null, sku: null, price: 400 },
@@ -84,5 +92,20 @@ describe('ProductAddonsEditor', () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({ error: 'boom' }) } as never)
     render(<Harness kind="service" />)
     expect(await screen.findByText(/boom/)).toBeTruthy()
+  })
+})
+
+describe('ProductAddonsEditor outside India', () => {
+  afterEach(() => {
+    store.region = undefined
+  })
+
+  it('asks for no GST rate or SAC code and shows no ex-GST amount', async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(<Harness kind="service" />)
+    fireEvent.click(await screen.findByRole('button', { name: /Add service/i }))
+    expect(screen.queryByLabelText('SAC code')).toBeNull()
+    expect(screen.queryByText('GST')).toBeNull()
+    expect(screen.queryByText(/excluding GST/)).toBeNull()
   })
 })

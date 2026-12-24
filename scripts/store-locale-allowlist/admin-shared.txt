@@ -16,7 +16,6 @@ packages/store-core/src/components/admin/LineItemsSection.tsx money
 packages/store-core/src/components/admin/NotificationBell.tsx time
 packages/store-core/src/components/admin/PaymentDowntimeBanner.tsx time
 packages/store-core/src/components/admin/ProductBreakdownChart.tsx money
-packages/store-core/src/components/admin/ProductForm.tsx money time
 packages/store-core/src/components/admin/ProductStockMovements.tsx money time
 packages/store-core/src/components/admin/ProductSupplierList.tsx money
 packages/store-core/src/components/admin/RazorpayAccountCard.tsx time

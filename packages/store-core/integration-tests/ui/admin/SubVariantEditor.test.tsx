@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('@/components/admin/AdminSelect', () => ({
@@ -9,7 +9,15 @@ vi.mock('@/components/admin/AdminSelect', () => ({
   ),
 }))
 
+// The store's region; unset reads as India.
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const orig = await importOriginal<any>()
+  return { ...orig, useStoreConfig: () => ({ ...orig.useStoreConfig(), region: store.region }) }
+})
+
 import SubVariantEditor, { emptySubVariantDraft, autoSubVariantSku } from '@/components/admin/SubVariantEditor'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const pkgs = [{ value: 'corrugated_box', label: 'Corrugated box' }, { value: 'flat_poly_auto', label: 'Flat poly' }]
 
@@ -108,5 +116,21 @@ describe('SubVariantEditor', () => {
     expect(screen.getByPlaceholderText('e.g. Red')).toBeDisabled()
     expect(screen.getByRole('button', { name: '+ Add Sub-Variant' })).toBeDisabled()
     screen.getAllByTestId('select').forEach(s => expect(s).toBeDisabled())
+  })
+})
+
+describe('SubVariantEditor outside India', () => {
+  afterEach(() => {
+    store.region = undefined
+  })
+
+  it('shows one list price and one price, with no GST columns, and adds no GST to the price', () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const { onChange } = setup({ gstRate: 0, discountPct: '0' })
+    expect(screen.getByText('List price *')).toBeInTheDocument()
+    expect(screen.getByText('Price')).toBeInTheDocument()
+    for (const gone of ['MRP (incl. GST)', 'Price (incl. GST)', 'Price (Ex. GST)']) expect(screen.queryByText(gone)).toBeNull()
+    fireEvent.change(screen.getByPlaceholderText('From catalog'), { target: { value: '50' } })
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ mrp_ex_gst: '50', mrp: '50', price_ex_gst: '50', price: '50' }))
   })
 })
