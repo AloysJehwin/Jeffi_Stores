@@ -58,6 +58,7 @@ import {
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { computeShippingRate } from '@/lib/shipping/shipping-rate'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const mockComputeShippingRate = vi.mocked(computeShippingRate)
 const mockQueryMany = vi.mocked(queryMany)
@@ -668,6 +669,45 @@ describe('quoteShipping', () => {
     mockComputeShippingRate.mockResolvedValue(rate({ charge: 49.999 }))
     const result = await quoteShipping({ destinationPin: '492001', items: [], subtotal: 100 })
     expect(result.shipping).toBe(50)
+  })
+
+  describe('outside India', () => {
+    const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    afterEach(() => {
+      region.current = null
+    })
+
+    it('a country the zones refuse fails the quote, where India answers 0', async () => {
+      mockComputeShippingRate.mockResolvedValue(rate({ serviceable: false, source: 'unserviceable', refusal: 'country' }))
+      expect(await quoteShipping({ destinationPin: '492001', items: [], subtotal: 0 })).toEqual({ shipping: 0, codFee: 0 })
+      region.current = GERMANY
+      await expect(quoteShipping({ destinationPin: '94105', country: 'US', items: [], subtotal: 0 })).rejects.toMatchObject({
+        name: 'ShippingRefused',
+        reason: 'country',
+      })
+    })
+
+    it('a parcel too heavy for its zone fails the quote', async () => {
+      region.current = GERMANY
+      mockComputeShippingRate.mockResolvedValue(rate({ serviceable: false, source: 'unserviceable', refusal: 'weight' }))
+      await expect(quoteShipping({ destinationPin: '10115', country: 'DE', items: [], subtotal: 0 })).rejects.toMatchObject({ reason: 'weight' })
+    })
+
+    it('a failed quote fails the order instead of shipping free, where India answers 0', async () => {
+      mockComputeShippingRate.mockRejectedValue(new Error('db down'))
+      expect(await quoteShipping({ destinationPin: '492001', items: [], subtotal: 0 })).toEqual({ shipping: 0, codFee: 0 })
+      region.current = GERMANY
+      await expect(quoteShipping({ destinationPin: '10115', country: 'DE', items: [], subtotal: 0 })).rejects.toThrow('db down')
+    })
+
+    it('passes the address country to the rate and keeps a zone price of 0', async () => {
+      region.current = GERMANY
+      mockComputeShippingRate.mockResolvedValue(rate({ charge: 0, source: 'zone' }))
+      expect(await quoteShipping({ destinationPin: '1010', country: 'AT', items: [], subtotal: 0 })).toEqual({ shipping: 0, codFee: 0 })
+      expect(mockComputeShippingRate).toHaveBeenCalledWith(expect.objectContaining({ destinationPin: '1010', country: 'AT' }))
+      mockComputeShippingRate.mockResolvedValue(rate({ charge: 9.905, source: 'zone' }))
+      expect((await quoteShipping({ destinationPin: '1010', country: 'AT', items: [], subtotal: 0 })).shipping).toBe(9.91)
+    })
   })
 })
 

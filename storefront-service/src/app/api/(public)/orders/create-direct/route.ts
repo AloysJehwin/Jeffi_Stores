@@ -28,6 +28,7 @@ import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { addressCountryCode, countryNameFor } from '@/lib/shared/address-formats'
+import { ShippingRefused, type ShippingRefusal } from '@/lib/shipping/zones'
 
 const DirectItemSchema = z.object({
   productId: zUuid,
@@ -228,14 +229,19 @@ async function post(request: NextRequest) {
     }
 
     const destinationPin = String(shippingAddress?.postalCode || shippingAddress?.postal_code || '')
+    const destinationCountry = addressCountryCode(shippingAddress, region.country)
+    // Outside India the store's zones decide every delivery address, one without a postcode too (Hong Kong has none).
+    const delivers = destinationPin !== '' || (!region.isIndia && !!shippingAddress)
+    const refusalText = (reason: ShippingRefusal) =>
+      reason === 'weight' ? t('zones.tooHeavy') : reason === 'area' ? t('zones.areaNotServed') : t('zones.countryNotServed')
     // Serviceability gate: the buyer's pincode must be one the store's carrier actually delivers to.
     // The rate endpoint quotes a charge even for unserviceable pins, so this is checked
     // explicitly and authoritatively here — never trust the client's shown quote.
-    if (destinationPin) {
-      const service = await checkoutServiceability(destinationPin, { cod: !!isCod })
+    if (delivers) {
+      const service = await checkoutServiceability(destinationPin, { cod: !!isCod, country: destinationCountry })
       if (!service.serviceable) {
         return NextResponse.json(
-          { error: t('errors.order.pinNotServiceable'), unserviceable: true },
+          { error: region.isIndia ? t('errors.order.pinNotServiceable') : refusalText(service.miss ?? 'country'), unserviceable: true },
           { status: 422 }
         )
       }
@@ -250,9 +256,12 @@ async function post(request: NextRequest) {
     // is unavailable (Delhivery timeout/error → 0) but the client displayed a
     // shipping amount, fall back to that so the charged total matches the shown
     // total instead of silently dropping shipping to 0.
-    const quoted = destinationPin
-      ? await quoteShipping({
+    let quoted = { shipping: 0, codFee: 0 }
+    if (delivers) {
+      try {
+        quoted = await quoteShipping({
           destinationPin,
+          country: destinationCountry,
           items: [
             {
               productId: resolved.item.productId,
@@ -264,8 +273,14 @@ async function post(request: NextRequest) {
           subtotal,
           isCod,
         })
-      : { shipping: 0, codFee: 0 }
-    const quoteResolved = quoted.shipping > 0
+      } catch (err) {
+        // Only a store outside India gets here (India answers 0): a parcel its zone can't take is refused, anything else fails.
+        if (err instanceof ShippingRefused) return NextResponse.json({ error: refusalText(err.reason), unserviceable: true }, { status: 422 })
+        throw err
+      }
+    }
+    // Outside India the zone's price is final, 0 included.
+    const quoteResolved = quoted.shipping > 0 || (!region.isIndia && delivers)
     // Same-day is re-checked now (cut-off, stock, lane) and its price replaces the standard charge.
     const sameDay = await sameDayForOrder(
       parsed.data.deliverySpeed,
@@ -367,7 +382,7 @@ async function post(request: NextRequest) {
               shippingAddress.postalCode,
               shippingAddress.country || countryNameFor(region.country),
               false,
-              addressCountryCode(shippingAddress, region.country),
+              destinationCountry,
             ]
           )
           if (addressResult.rows[0]) {

@@ -1,6 +1,8 @@
 import 'server-only'
 import { queryOne } from '@/lib/shared/db'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
+import { zoneServiceability } from '@/lib/shipping/zone-check'
+import { addressCountryCode } from '@/lib/shared/address-formats'
 import { logActivity } from '@/lib/shared/activity'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { addressChangeBlockReason, snapshotAddress, sameAddress, ADDRESS_SNAPSHOT_COLUMNS, type AddressSnapshot } from './address-change'
@@ -25,7 +27,7 @@ export async function submitAddressChange(order: any, addressId: string, userId:
   const blocked = addressChangeBlockReason(order)
   if (blocked) return { ok: false, status: 400, error: blocked }
 
-  const address = await queryOne<any>(`SELECT id, ${ADDRESS_SNAPSHOT_COLUMNS} FROM addresses WHERE id = $1 AND user_id = $2`, [addressId, userId])
+  const address = await queryOne<any>(`SELECT id, country_code, ${ADDRESS_SNAPSHOT_COLUMNS} FROM addresses WHERE id = $1 AND user_id = $2`, [addressId, userId])
   if (!address) return { ok: false, status: 404, error: 'Address not found' }
 
   const newAddress = snapshotAddress(address)
@@ -33,8 +35,17 @@ export async function submitAddressChange(order: any, addressId: string, userId:
     return { ok: false, status: 400, error: 'This is already the delivery address for this order.' }
   }
 
-  // Same gate checkout applies, so an address change cannot route around it.
-  if (String(newAddress.postal_code) !== String(order.current_address?.postal_code ?? '')) {
+  // Same gate checkout applies, so an address change cannot route around it. Outside India the store's zones answer,
+  // for a new country as well as a new postcode; in India the carrier answers for a new pincode.
+  const pinChanged = String(newAddress.postal_code) !== String(order.current_address?.postal_code ?? '')
+  const zoned =
+    pinChanged || String(newAddress.country ?? '') !== String(order.current_address?.country ?? '')
+      ? await zoneServiceability(String(newAddress.postal_code ?? ''), addressCountryCode(address, '') || null)
+      : null
+  if (zoned && !zoned.serviceable) {
+    return { ok: false, status: 422, error: 'Delivery is not available to this address.', unserviceable: true }
+  }
+  if (!zoned && pinChanged) {
     const service = await checkPincodeServiceability(newAddress.postal_code)
     if (!service.serviceable) {
       return { ok: false, status: 422, error: service.error || 'Delivery is not available to this pincode.', unserviceable: true }

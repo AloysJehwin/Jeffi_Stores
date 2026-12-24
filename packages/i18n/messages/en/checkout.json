@@ -897,5 +897,15 @@
     "minOrderNote": "Minimum order {min} — add {more} more to proceed.",
     "inclGst": "incl. {amount} GST @ {rate}%",
     "freeAbove": "Free delivery on orders above {amount}"
+  },
+  "zones": {
+    "countryNotServed": "We don't deliver to this country. Please use a different delivery address.",
+    "areaNotServed": "We don't deliver to this area. Please use a different delivery address.",
+    "tooHeavy": "This order is too heavy for us to ship to this address. Please remove some items.",
+    "invalidPostcode": "Enter a valid postcode for this country.",
+    "invalidCountry": "Choose a valid country.",
+    "deliversHere": "We deliver to this address.",
+    "dutyTitle": "Import duties and taxes",
+    "dutyBody": "This order crosses a border. Duties, taxes and customs fees aren't included in this total and may be collected from you on delivery."
   }
 }

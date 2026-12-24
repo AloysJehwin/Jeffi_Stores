@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 const db = vi.hoisted(() => ({ queryOne: vi.fn(), queryMany: vi.fn(), withTransaction: vi.fn() }))
@@ -13,12 +13,21 @@ vi.mock('@/lib/shared/admin-notify', () => notify)
 vi.mock('@/lib/catalog/gst', () => ({ isInterState: vi.fn(), round2: (n: number) => n }))
 vi.mock('@/lib/shipping/edd', () => ({ transitDays: vi.fn(() => 0), eddSettingsFromValues: vi.fn(() => ({})) }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(), getBusinessValues: vi.fn() }))
+// India unless a test sets a store abroad; plain values, so clearAllMocks leaves them alone.
+const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown>, zones: [] as unknown[] }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
+vi.mock('@/lib/shipping/zones-load', () => ({ loadShippingZones: async () => store.zones }))
 
 import { submitAddressChange, ORDER_ADDRESS_SELECT } from '@/lib/orders/address-change-request'
 import { queryOne } from '@/lib/shared/db'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { logActivity } from '@/lib/shared/activity'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
+import { defaultsForCountry } from '@/lib/region/store-region'
+import { zoneFromRow } from '@/lib/shipping/zones'
 
 const addr = (over: Record<string, any> = {}) => ({
   id: 'addr-new',
@@ -178,5 +187,60 @@ describe('submitAddressChange edge branches', () => {
     if (r.ok) expect(r.request.id).toBe('req-9')
     // customer_name null -> 'Customer' fallback in the notification message
     expect(createAdminNotification).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('Customer') }))
+  })
+})
+
+// Abroad the store's zones decide, for a new country as well as a new postcode, and the Indian carrier is never asked.
+describe('submitAddressChange in a store abroad', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+  const deAddr = (over: Record<string, any> = {}) => addr({ city: 'Munich', state: '', postal_code: '80331', country: 'Germany', country_code: 'DE', ...over })
+  const deOrder = () => order({ current_address: { ...order().current_address, city: 'Berlin', state: '', postal_code: '10117', country: 'Germany' } })
+  const INSERTED = { id: 'req-1', created_at: '2026-01-01T00:00:00Z' }
+
+  beforeEach(() => {
+    store.zones = [zoneFromRow({ id: 'de', name: 'Germany', countries: ['DE'], base_rate: '4.90' })]
+  })
+  afterEach(() => {
+    store.region = null
+    store.zones = []
+  })
+
+  it('refuses a country in no zone, where India asks the carrier for the pincode', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(addr())
+    vi.mocked(checkPincodeServiceability).mockResolvedValueOnce({ serviceable: false, error: 'No reach' } as any)
+    expect(await submitAddressChange(order(), 'addr-new', 'u1')).toEqual({ ok: false, status: 422, error: 'No reach', unserviceable: true })
+
+    store.region = GERMANY
+    vi.mocked(checkPincodeServiceability).mockClear()
+    vi.mocked(queryOne).mockResolvedValueOnce(deAddr({ city: 'San Francisco', state: 'CA', postal_code: '94105', country: 'United States', country_code: 'US' }))
+    const r = await submitAddressChange(deOrder(), 'addr-new', 'u1')
+    expect(r).toEqual({ ok: false, status: 422, error: 'Delivery is not available to this address.', unserviceable: true })
+    expect(checkPincodeServiceability).not.toHaveBeenCalled()
+    expect(vi.mocked(queryOne).mock.calls.at(-1)?.[0]).toContain('country_code')
+  })
+
+  it('accepts a postcode a zone takes without the carrier, even for a COD order', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(addr()).mockResolvedValueOnce(INSERTED)
+    expect((await submitAddressChange(order(), 'addr-new', 'u1')).ok).toBe(true)
+    expect(checkPincodeServiceability).toHaveBeenCalledWith('411001')
+
+    store.region = GERMANY
+    vi.mocked(checkPincodeServiceability).mockClear()
+    vi.mocked(queryOne).mockResolvedValueOnce(deAddr()).mockResolvedValueOnce(INSERTED)
+    const r = await submitAddressChange({ ...deOrder(), payment_mode: 'cod' }, 'addr-new', 'u1')
+    expect(r.ok).toBe(true)
+    expect(checkPincodeServiceability).not.toHaveBeenCalled()
+  })
+
+  it('checks a new country even when the postcode is the same, where India skips an unchanged pincode', async () => {
+    const curPin = order().current_address.postal_code
+    vi.mocked(queryOne).mockResolvedValueOnce(addr({ postal_code: curPin, city: 'Delhi', state: 'DL', address_line1: 'Different' })).mockResolvedValueOnce(INSERTED)
+    expect((await submitAddressChange(order(), 'addr-new', 'u1')).ok).toBe(true)
+    expect(checkPincodeServiceability).not.toHaveBeenCalled()
+
+    store.region = GERMANY
+    vi.mocked(queryOne).mockResolvedValueOnce(deAddr({ postal_code: '10117', city: 'New York', state: 'NY', country: 'United States', country_code: 'US' }))
+    const r = await submitAddressChange(deOrder(), 'addr-new', 'u1')
+    expect(r).toMatchObject({ ok: false, status: 422, unserviceable: true })
   })
 })
