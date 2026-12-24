@@ -95,6 +95,19 @@ describe('POST /api/admin/orders/[id]/refunds/[refundId]/retry', () => {
     })
   })
 
+  it("refunds a yen order in whole yen and records the retry in the order's currency", async () => {
+    const client = useClient([{ ...failedRow, amount: '1500', currency: 'JPY' }])
+    const refund = vi.fn().mockResolvedValue({ id: 'rfnd_jp', status: 'processed' })
+    vi.mocked(getRazorpayForPayment).mockResolvedValue({ payments: { refund } } as never)
+    expect((await call()).status).toBe(200)
+    expect(refund).toHaveBeenCalledWith('pay_1', { amount: 1500, notes: { purpose: 'cancel', retry_of: 'rfnd_old' } })
+    expect(applyRouteRefund).toHaveBeenCalledWith(expect.objectContaining({ refundPaise: 1500 }))
+    const select = client.query.mock.calls.find(c => /FROM payment_refunds r JOIN/.test(c[0] as string))!
+    expect(select[0]).toContain('o.currency')
+    const insert = client.query.mock.calls.find(c => /INSERT INTO payment_refunds/.test(c[0] as string))!
+    expect(insert[0]).toContain('SELECT o.currency FROM orders o WHERE o.id = $4')
+  })
+
   it('records a non-processed retry as pending and survives a settlement error', async () => {
     const client = useClient([failedRow])
     vi.mocked(getRazorpayForPayment).mockResolvedValue({
