@@ -381,11 +381,11 @@ fake Live server (`ai-platform/gateway/test/fake-live.ts`) and connect to
 |---|---|---|
 | Exotel | outbound per-minute + AgentStream streaming (plan-dependent) | 0.6–1.2 |
 | Sarvam STT (saaras) | ~₹30 per audio hour, the caller's side streamed | ~0.5 |
-| Sarvam TTS (bulbul) | per character; ~350 spoken characters a minute | ~0.5 |
+| Sarvam TTS (bulbul:v3) | ₹3 per 1,000 characters; ~350 spoken characters a minute | ~1.05 |
 | Claude Haiku 5.5 | ~6 turns/min; the system prompt is cached, so mostly small uncached deltas + ~60 output tokens a turn | <0.05 |
-| **All-in** | | **~1.7–2.3** (plan target ₹1.7–2.4) |
+| **All-in** | | **~2.2–2.8** (plan target ₹1.7–2.4) |
 
-An unanswered call costs its greeting, made while the phone rings (about 150 characters, ≈ ₹0.2; on Gemini Live the
+An unanswered call costs its greeting, made while the phone rings (about 150 characters, ≈ ₹0.45; on Gemini Live the
 tokens of that one line). A voicemail call adds the answer seconds: it is cut within 8 s.
 
 ## Latency tuning knobs
