@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { recordEvent } from '../../events'
 import { nameOf } from '../../lead-facts'
-import { LINES, spokenTime } from '../../prompt'
+import { istStamp, LINES, spokenTime } from '../../prompt'
 import { nextWindowTime } from '../../worker'
 import { agentCallQuota, maskPhone, taskQuota, taskTime } from '../guards'
 import * as runs from '../runs'
@@ -150,6 +150,11 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
       // Asked for over the goodbye, after an outcome: the call back replaces it.
       if (ctx.job.status === 'completed') await (await import('../jobs')).changeOutcome(ctx.job.id, 'callback', { actor, now })
       return { ok: true, say: L.callback(spokenTime(at)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString(), workflow: true } }
+    }
+    // Asked for over the goodbye: any other job has closed with its outcome and rings nobody again, so the team does.
+    if (ctx.job?.status === 'completed') {
+      const at = callbackTime(a.when, now, true)
+      return leaveQuestion(ctx, `They want a call back: ${at ? istStamp(at) : a.when}.`)
     }
     if (!isEngaged(contact)) {
       // Before any interest: the dialler's own retry path (status callback + next_attempt_at).

@@ -219,6 +219,14 @@ describe('scheduleCallback in a workflow job and on a refused move', () => {
     expect(outcomes()).toEqual([['j1', 'callback']])
   })
 
+  it('asked for after the outcome of any other job it goes to the team, since that job rings nobody again', async () => {
+    const r = await scheduleCallback.run({ ...voice({ status: 'queued' }), job: { id: 'j2', source_ref: null, status: 'completed' } }, { when })
+    expect(r).toEqual({ ok: true, data: { recorded: true, next: expect.stringContaining('get back to them') } })
+    expect(events()).toEqual([{ kind: 'team_question', callId: 'c1', data: expect.objectContaining({ question: expect.stringMatching(/27 November.*5:00/) }) }])
+    expect(h.scheduleTask).not.toHaveBeenCalled()
+    expect(h.transition).not.toHaveBeenCalled()
+  })
+
   it('a workflow job with no call to record it on, or a time it cannot read, answers not ok', async () => {
     expect(await scheduleCallback.run({ ...ctx({}, { status: 'interested' }), job: wfJob }, { when })).toEqual({ ok: false, error: 'no_call' })
     expect(await scheduleCallback.run({ ...voice(), job: wfJob }, { when: 'soonish' })).toMatchObject({ ok: false, error: 'bad_time' })

@@ -42,7 +42,7 @@ How a workflow that places a phone call runs, from the trigger to the last node.
 
 `simulate/contract.ts` encodes what voice-service requires of the dial body and the session, and the fake reports violations as `call.problems`.
 
-`setOutcome` closes the job, but the call goes on when they speak over the goodbye. So a call finds its job by the call itself (`jobOfCall`; a ring-back by the call it replaces), open or closed, and opens no run beside it. An outcome set again, or a call back booked then, replaces the first one.
+`setOutcome` closes the job, but the call goes on when they speak over the goodbye. So a call finds its job by the call itself (`jobOfCall`; a ring-back by the call it replaces), open or closed, and opens no run beside it. An outcome set again, or a call back booked then, replaces the first one; outside a workflow that call back goes to the team.
 
 ## 5. Wait vs background tools, latency budget
 
