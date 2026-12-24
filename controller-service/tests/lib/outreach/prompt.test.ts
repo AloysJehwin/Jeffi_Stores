@@ -108,11 +108,33 @@ describe('the showcase-offer script', () => {
     expect(withRecordingNotice('  ', 'en')).toBe('')
   })
 
-  it('takes only a sentence about the call for the notice, never a name or a registration', () => {
+  it('takes only a sentence that says the call is recorded for the notice, in every language', () => {
     const notice = 'This call may be recorded so we get your details right.'
     expect(withRecordingNotice('Hi, Priya here. Is this City Records?', 'en')).toBe(`Hi, Priya here. ${notice} Is this City Records?`)
-    for (const t of ['உங்கள் பதிவு பற்றி பேசலாமா?', 'உங்கள் பதிவு பற்றி call பண்றேன்.', 'This is Priya, calling City Record Shop.']) expect(withRecordingNotice(t, 'ta'), t).toMatch(/call record/)
-    for (const t of ['இந்த அழைப்பு பதிவு செய்யப்படலாம்.', 'ఈ కాల్ రికార్డ్ అవ్వవచ్చు.', 'I am on a recorded line.']) expect(withRecordingNotice(t, 'ta'), t).toBe(t)
+    for (const t of [
+      'உங்கள் பதிவு பற்றி பேசலாமா?',
+      'உங்கள் பதிவு பற்றி call பண்றேன்.',
+      'This is Priya, calling City Record Shop.',
+      'Hi, this is a quick call about your record with us.',
+      'A quick call, as your shop is recorded as closed.',
+      'आपका business record करने के लिए call कर रही हूँ।',
+      'તમારા record થી call કરું છું.',
+    ])
+      expect(withRecordingNotice(t, 'ta'), t).toMatch(/call record ஆகலாம்/)
+    for (const t of [
+      'I am on a recorded line.',
+      "We're recording this call.",
+      'Your call may be monitored or recorded.',
+      'यह call quality के लिए record की जा रही है।',
+      'இந்த அழைப்பு பதிவு செய்யப்படலாம்.',
+      'ఈ కాల్ రికార్డ్ అవ్వవచ్చు.',
+      'ಈ ಕರೆ ರೆಕಾರ್ಡ್ ಆಗುತ್ತದೆ.',
+      'ഈ കോൾ റെക്കോർഡ് ചെയ്യപ്പെടാം.',
+      'हा कॉल रेकॉर्ड केला जाईल.',
+      'এই কলটি রেকর্ড করা হচ্ছে।',
+      'આ કૉલ રેકોર્ડ કરવામાં આવશે.',
+    ])
+      expect(withRecordingNotice(t, 'ta'), t).toBe(t)
   })
 
   it('looks for the notice in the greeting as it was written, before names are filled in', () => {
