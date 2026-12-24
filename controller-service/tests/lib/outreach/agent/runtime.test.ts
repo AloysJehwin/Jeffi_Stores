@@ -663,6 +663,13 @@ describe('onCallEnded', () => {
     expect(h.scheduleTask).not.toHaveBeenCalled()
   })
 
+  it("is not counted for the next job, when that one has the contact by the time the call ends", async () => {
+    callJob = jobRow()
+    openRun = runRow({ id: 'r2', job_id: 'j2', skill_ref: TWO_CALL.ref })
+    await onCallEnded(CALL, 'ended', NOW)
+    expect(h.scheduleTask).not.toHaveBeenCalled()
+  })
+
   it('never throws into the events route', async () => {
     h.query.mockRejectedValue(new Error('db down'))
     await expect(onCallEnded(CALL, 'ended', NOW)).resolves.toBeUndefined()

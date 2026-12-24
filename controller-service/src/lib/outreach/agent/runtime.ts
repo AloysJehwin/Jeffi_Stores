@@ -416,10 +416,12 @@ export async function onCallEnded(callId: string, type: string, now: Date = new 
     if (call.answered_at) await notePendingPreview(call.id, call.contact_id).catch(e => log('pending preview not noted', e))
     const contact = await freshContact(call.contact_id)
     if (contact) {
-      const open = await runs.getOpenRun(contact.id)
+      const [open, own] = await Promise.all([runs.getOpenRun(contact.id), jobOfCall(call.id)])
       // A workflow's call: its node closes the job and the workflow decides what follows (retry, call-back, WhatsApp), so no
       // second retry, follow-up task or queued job starts here. By the call, since its outcome has already closed the run.
-      if (((await jobOfCall(call.id)) ?? (await jobOfRun(open)))?.source_ref?.startsWith('workflow:')) return
+      if ((own ?? (await jobOfRun(open)))?.source_ref?.startsWith('workflow:')) return
+      // Its job is closed and the next one has the contact: this call's end is not about that one.
+      if (own && open?.job_id && open.job_id !== own.id) return
       if (isTaskContact(contact) && open?.job_id) return await onJobCallEnded(call, type, contact, open, now)
     }
     if (!contact || !ENGAGED.has(contact.status) || contact.handoff_at || (await stopped(contact))) return
