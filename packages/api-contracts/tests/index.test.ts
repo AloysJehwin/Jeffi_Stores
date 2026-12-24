@@ -119,7 +119,8 @@ describe('TemplateQuery + RenderDocumentRequest defaults', () => {
     const item = { description: 'X', quantity: 1, unit_price: 10 }
     expect(RenderDocumentRequest.safeParse({ seller, buyer, items: [] }).success).toBe(false)
     const ok = RenderDocumentRequest.parse({ seller, buyer, items: [item] })
-    expect(ok.currency).toBe('INR')
+    // No currency named: the document service prices it in the store's own.
+    expect(ok.currency).toBeUndefined()
     expect(ok.prices_include_gst).toBe(true)
   })
   it('RenderDocumentRequest takes any ISO currency, a party country and a tax regime', () => {

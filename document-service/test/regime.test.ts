@@ -41,4 +41,12 @@ describe('withRegionDefaults', () => {
     expect('tax_regime' in fromFrance).toBe(false)
     expect(documentGst(fromFrance)).toBe(false)
   })
+
+  it("prices a request that names no currency in the tenant's, and keeps one it names", () => {
+    const bare: RenderDocumentRequest = { ...req, currency: undefined }
+    expect(withRegionDefaults(bare, INDIA_REGION).currency).toBe('INR')
+    expect(withRegionDefaults(bare, DE).currency).toBe('EUR')
+    expect(withRegionDefaults({ ...req, currency: 'USD' }, DE).currency).toBe('USD')
+    expect(bare.currency).toBeUndefined()
+  })
 })

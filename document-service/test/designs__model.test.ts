@@ -60,6 +60,12 @@ describe('document model abroad and in India', () => {
     const req = { ...eur(), buyer: { name: 'Jonas', address: 'Marienplatz 1', city: 'München', pincode: '80331' } }
     expect((await model('invoice', req, 'Europe/Berlin')).buyer.lines).toEqual(['Marienplatz 1', '80331 München', 'Germany'])
   })
+
+  it("a request without a currency reads India's, as its seller does", async () => {
+    const india = await model('invoice', { ...inr(), currency: undefined }, 'Asia/Kolkata')
+    expect(india.money(1234.5)).toBe('₹1,234.50')
+    expect(india.amountWords).toMatch(/^Rupees .+ Only$/)
+  })
 })
 
 describe('moneyIn', () => {

@@ -9,9 +9,10 @@ export function documentGst(req: RegimeFields): boolean {
   return (req.seller.country ?? INDIA_REGION.country) === INDIA_REGION.country && (req.tax_regime ?? 'in_gst') === 'in_gst'
 }
 
-/** What a request leaves out: the seller is in the tenant's country, and there issues under the tenant's regime. */
-export function withRegionDefaults(req: RenderDocumentRequest, region: Pick<StoreRegion, 'country' | 'taxRegime'>): RenderDocumentRequest {
+/** What a request leaves out: the seller is in the tenant's country, and there issues under the tenant's regime; the
+ * amounts are in the tenant's currency. */
+export function withRegionDefaults(req: RenderDocumentRequest, region: Pick<StoreRegion, 'country' | 'taxRegime' | 'currency'>): RenderDocumentRequest & { currency: string } {
   const country = req.seller.country ?? region.country
   const taxRegime = req.tax_regime ?? (country === region.country ? region.taxRegime : undefined)
-  return { ...req, seller: { ...req.seller, country }, ...(taxRegime ? { tax_regime: taxRegime } : {}) }
+  return { ...req, currency: req.currency ?? region.currency, seller: { ...req.seller, country }, ...(taxRegime ? { tax_regime: taxRegime } : {}) }
 }

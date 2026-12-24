@@ -147,7 +147,7 @@ const badCurrency = (code: string) => Object.assign(new Error(currencyIssue(code
  * and zone stand in for what the request leaves out. */
 async function createDocument(ctx: { tenantId: string; apiKeyId?: string | null }, type: DocumentType, asked: RenderDocumentRequest): Promise<DocRow> {
   if (asked.template && !resolveDesign(asked.template)) throw badTemplate()
-  if (!isSupportedStoreCurrency(asked.currency)) throw badCurrency(asked.currency)
+  if (asked.currency !== undefined && !isSupportedStoreCurrency(asked.currency)) throw badCurrency(asked.currency)
   const { tenantId, apiKeyId } = ctx
   const region = await tenantRegion(tenantId)
   const body = withRegionDefaults(asked, region)
@@ -205,7 +205,7 @@ function bulkInputs(b: BulkDocumentsRequest) {
     if (!type.success) errors.push({ index, message: 'type is required (job or item): invoice, quotation, receipt, packing_slip, label or purchase_order' })
     else if (!body.success) errors.push({ index, message: body.error.issues.map(i => `${i.path.join('.') || 'item'}: ${i.message}`).join('; ') })
     else if (body.data.template && !resolveDesign(body.data.template)) errors.push({ index, message: `unknown template '${body.data.template}'` })
-    else if (!isSupportedStoreCurrency(body.data.currency)) errors.push({ index, message: `currency: ${currencyIssue(body.data.currency)}` })
+    else if (body.data.currency !== undefined && !isSupportedStoreCurrency(body.data.currency)) errors.push({ index, message: `currency: ${currencyIssue(body.data.currency)}` })
     return { type: type.data, body: body.data }
   })
   return { inputs, errors }

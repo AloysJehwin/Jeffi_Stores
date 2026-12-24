@@ -283,7 +283,8 @@ export const RenderDocumentRequest = z.object({
   prices_include_gst: z.boolean().default(true),
   notes: z.string().max(2000).optional(),
   terms: z.string().max(4000).optional(),
-  currency: z.string().regex(/^[A-Z]{3}$/, 'Use an ISO 4217 currency code, e.g. EUR').default('INR').describe('ISO 4217 code of every amount'),
+  currency: z.string().regex(/^[A-Z]{3}$/, 'Use an ISO 4217 currency code, e.g. EUR').optional()
+    .describe("ISO 4217 code of every amount. Omitted: your store's currency"),
   tax_regime: DocumentTaxRegime.optional()
     .describe("Omitted: your store's regime for a seller in its country, else in_gst for a seller in India and none elsewhere"),
   reference: z.string().max(120).optional(),

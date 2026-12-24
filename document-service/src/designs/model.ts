@@ -128,6 +128,8 @@ export async function buildModel(
   const { t } = text
   const gst = documentGst(req)
   const home = req.seller.country ?? INDIA_REGION.country
+  // The server fills in the store's currency (withRegionDefaults); a request without one reads India's, as the seller does.
+  const currency = req.currency ?? INDIA_REGION.currency
   const day = (s?: string) => {
     const d = documentDay(s, timeZone)
     return text.date(d, () => fmtDate(d, timeZone))
@@ -154,9 +156,9 @@ export async function buildModel(
     showPrices: type !== 'packing_slip' && type !== 'label',
     showTax: gst && (type === 'invoice' || type === 'quotation' || type === 'receipt' || type === 'purchase_order'),
     gst,
-    money: moneyIn(req.currency, text.locale),
+    money: moneyIn(currency, text.locale),
     totals,
-    amountWords: req.currency === INDIA_REGION.currency ? amountInWords(totals.total) : '',
+    amountWords: currency === INDIA_REGION.currency ? amountInWords(totals.total) : '',
     notes: req.notes,
     terms: req.terms,
     reference: req.reference,

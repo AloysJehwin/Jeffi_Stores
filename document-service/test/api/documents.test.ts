@@ -112,6 +112,20 @@ describe('POST /documents/:type', () => {
     expect(de.number).toMatch(/^INV\/\d{4}\/007$/)
   })
 
+  it("prices a request that names no currency in the tenant's: rupees in India, euros in Germany", async () => {
+    const payload = () => (dbClient.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO documents'))![1] as any[])[6]
+    const bare = { ...sampleRequest('invoice'), currency: undefined }
+    dbQuery.mockResolvedValueOnce({ rows: [docRow()] })
+    expect((await post('invoice', bare)).statusCode).toBe(200)
+    expect(payload()).toMatchObject({ currency: 'INR', tax_regime: 'in_gst' })
+
+    resetFakes()
+    region.tenantRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    dbQuery.mockResolvedValueOnce({ rows: [docRow()] })
+    expect((await post('invoice', bare)).statusCode).toBe(200)
+    expect(payload()).toMatchObject({ currency: 'EUR', tax_regime: 'none' })
+  })
+
   it('402s when the wallet is short', async () => {
     wallet.debit.mockResolvedValueOnce({ ok: false, balance: 0.5, needed: 1 })
     const res = await post('invoice', sampleRequest('invoice'))
