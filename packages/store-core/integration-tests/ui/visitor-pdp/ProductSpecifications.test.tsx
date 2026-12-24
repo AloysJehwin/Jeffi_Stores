@@ -45,7 +45,7 @@ describe('ProductSpecifications (render + branches)', () => {
     const { container, unmount } = render(<ProductSpecifications product={product} />)
     expect(container.textContent).toMatch(/HSN.*7318/i)
     unmount()
-    store.region = defaultsForCountry('DE')
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     const abroad = render(<ProductSpecifications product={product} />)
     expect(abroad.container.textContent).toContain('Black')
     expect(abroad.container.textContent).not.toMatch(/HSN|GST/i)

@@ -77,7 +77,7 @@ describe('PdpCompareSection', () => {
     const { unmount } = render(<PdpCompareSection currentProduct={product} relatedProducts={[]} />)
     expect(screen.getByText('HSN Code')).toBeInTheDocument()
     unmount()
-    store.region = defaultsForCountry('DE')
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     render(<PdpCompareSection currentProduct={product} relatedProducts={[]} />)
     expect(screen.getByText('Material')).toBeInTheDocument()
     expect(screen.queryByText('HSN Code')).not.toBeInTheDocument()
