@@ -433,7 +433,10 @@ function CheckoutPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [upi.error, upi.manual])
 
-  const fetchShipping = (postalCode: string) => {
+  // Outside India the store's zones price the address by its country (lib/shipping/zones).
+  const rateCountry = (a: any): string => (isIndia || !a ? '' : addressCountry(a))
+
+  const fetchShipping = (postalCode: string, country = '') => {
     if (isBuyNow && !buyNowItem) return
     if (!isBuyNow && allDigital) {
       setShippingCharge(0)
@@ -453,7 +456,7 @@ function CheckoutPage() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Auth-Portal': 'business' },
       credentials: 'include',
-      body: JSON.stringify({ destinationPin: postalCode, cartItems: items, subtotal }),
+      body: JSON.stringify({ destinationPin: postalCode, cartItems: items, subtotal, ...(country ? { country } : {}) }),
     })
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -479,7 +482,7 @@ function CheckoutPage() {
         const selectedAddr = data.addresses.find((a: any) => a.id === addressId)
         if (selectedAddr) {
           setAddress(selectedAddr)
-          if (!skipShipping) fetchShipping(selectedAddr.postal_code)
+          if (!skipShipping) fetchShipping(selectedAddr.postal_code, rateCountry(selectedAddr))
         } else {
           router.push(bp('/business/checkout/review'))
         }
@@ -495,8 +498,8 @@ function CheckoutPage() {
 
   // Re-fetch shipping when cart items change after address is already loaded
   useEffect(() => {
-    if (!address?.postal_code) return
-    fetchShipping(address.postal_code)
+    if (!address?.postal_code && !rateCountry(address)) return
+    fetchShipping(address.postal_code, rateCountry(address))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartItems])
 

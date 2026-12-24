@@ -24,6 +24,7 @@ import { addressCountry, countryLine, localityLine } from '@/lib/site/address-li
 import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummary'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
+import { crossesCustoms, type ShippingRefusal } from '@/lib/shipping/zones'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { manualChoice, manualMethodIdOf } from '@/lib/payments/manual-methods/catalog'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
@@ -73,6 +74,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const locale = useLocale()
   const localize = useLocalizedHref()
   const storeName = useStoreConfig().identity.name
+  // Outside India delivery is priced by the store's shipping zones (lib/shipping/zones).
+  const storeRegion = useStoreConfig().region
+  const abroad = storeRegion?.isIndia === false
+  const tzone = useTranslations('checkout.zones')
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -440,9 +445,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     ? cartSubtotal
     : Math.max(0, cartSubtotal - digitalLinesSubtotal(cartItems as any[], gstEnabled))
 
+  // Abroad the route needs the address's country, and a zone may take an address with no postcode.
+  const rateCountry = abroad && selectedAddress ? addressCountry(selectedAddress) : ''
+  const zoneRefusal = (reason?: ShippingRefusal) =>
+    reason === 'weight' ? tzone('tooHeavy') : reason === 'area' ? tzone('areaNotServed') : tzone('countryNotServed')
+
   useEffect(() => {
     const pin = selectedAddress?.postal_code
-    if (!pin || cartSubtotal === 0) {
+    if ((!pin && !rateCountry) || cartSubtotal === 0) {
       setShippingCharge(null)
       setShippingMeta(null)
       setShippingError('')
@@ -487,6 +497,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         cartItems: items,
         subtotal: physicalSubtotal,
         isCod: paymentMethod === 'cod',
+        ...(rateCountry ? { country: rateCountry } : {}),
       }),
     })
       .then(r => r.json())
@@ -496,7 +507,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         if (data.serviceable === false) {
           setShippingCharge(null)
           setShippingMeta(null)
-          setShippingError('Delivery is not available to this pincode.')
+          setShippingError(rateCountry ? zoneRefusal(data.refusal) : 'Delivery is not available to this pincode.')
         } else if (data.charge != null) {
           setShippingCharge(data.charge)
           setShippingMeta({ source: data.source, freeShippingThreshold: data.freeShippingThreshold })
@@ -504,7 +515,11 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       })
       .catch(() => setShippingError('Could not fetch rate'))
       .finally(() => setIsLoadingShipping(false))
-  }, [selectedAddress?.postal_code, cartSubtotal, physicalSubtotal, allDigital, paymentMethod])
+  }, [selectedAddress?.postal_code, rateCountry, cartSubtotal, physicalSubtotal, allDigital, paymentMethod])
+  // Abroad the refusal names the reason, never a pincode.
+  const notServiceableText = rateCountry ? shippingError || tzone('countryNotServed') : t('notServiceable')
+  // DAP: a delivery across a customs border may owe import duties on arrival, not in this total.
+  const dutyNotice = !!rateCountry && !allDigital && crossesCustoms(storeRegion?.country ?? '', rateCountry)
 
   const fastItems: FastQuoteItem[] =
     isBuyNow && buyNowItem
@@ -535,7 +550,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
   useEffect(() => {
     const pin = selectedAddress?.postal_code
-    if (!pin || allDigital) {
+    if ((!pin && !rateCountry) || allDigital) {
       setEdd(null)
       return
     }
@@ -548,7 +563,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       ? (buyNowItem?.handlingDays ?? 0)
       : Math.max(0, ...physical.map((i: any) => Number(i.products?.handling_days ?? 0)))
     setIsLoadingEdd(true)
-    fetch(`/api/products/edd?pin=${pin}&extraDays=${extraDays}&handlingDays=${handlingDays}`)
+    // Abroad the zone that prices the address also dates it, found by its country.
+    const where = rateCountry ? `pin=${encodeURIComponent(pin ?? '')}&country=${rateCountry}` : `pin=${pin}`
+    fetch(`/api/products/edd?${where}&extraDays=${extraDays}&handlingDays=${handlingDays}`)
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
         if (data?.edd) setEdd(data.edd)
@@ -557,6 +574,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       .finally(() => setIsLoadingEdd(false))
   }, [
     selectedAddress?.postal_code,
+    rateCountry,
     isBuyNow,
     buyNowItem?.extraDeliveryDays,
     buyNowItem?.handlingDays,
@@ -948,7 +966,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       return
     }
     if (!serviceable) {
-      showToast(t('notServiceable'), 'warning')
+      showToast(notServiceableText, 'warning')
       return
     }
     if (
@@ -1724,6 +1742,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     )}
                   </>
                 )}
+                {dutyNotice && (
+                  <div className="ui-card rounded-lg border border-border-default px-3 py-2 text-xs text-foreground-secondary">
+                    <p className="font-medium text-foreground">{tzone('dutyTitle')}</p>
+                    <p className="mt-0.5">{tzone('dutyBody')}</p>
+                  </div>
+                )}
                 <div className="border-t border-border-default pt-3">
                   <div className="flex justify-between text-xl font-bold text-foreground">
                     <span>{t('total')}</span>
@@ -1839,7 +1863,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 )}
                 {!serviceable && (
                   <p className="text-xs text-red-600 dark:text-red-400">
-                    {t('notServiceable')}
+                    {notServiceableText}
                   </p>
                 )}
               </div>

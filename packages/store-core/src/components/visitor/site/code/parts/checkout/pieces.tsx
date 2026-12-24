@@ -378,7 +378,7 @@ export function PaymentMethod({ c }: P) {
         )}
         {!serviceable && (
           <p className="text-sm text-red-600 dark:text-red-400">
-            {t('checkoutScreen.notServiceable')}
+            {c.notServiceableText ?? t('checkoutScreen.notServiceable')}
           </p>
         )}
       </div>
@@ -523,6 +523,12 @@ export function SummaryLines({ c }: P) {
           <span>
             {fmt.money(codFee)}
           </span>
+        </div>
+      )}
+      {c.dutyNotice && (
+        <div className="rounded-lg border border-border-default px-3 py-2 text-xs text-foreground-secondary">
+          <p className="font-medium text-foreground">{t('zones.dutyTitle')}</p>
+          <p className="mt-0.5">{t('zones.dutyBody')}</p>
         </div>
       )}
       <div className="border-t border-border-default pt-3">

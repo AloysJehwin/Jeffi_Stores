@@ -47,8 +47,14 @@ vi.mock('@/contexts/CartContext', () => ({
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'a@b.c', firstName: 'A', lastName: null, phone: null }, isLoading: false }) }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => async () => true }))
+// No region reads as India; a test sets one for a store elsewhere.
+const cfg = vi.hoisted(() => ({ region: undefined as any }))
 vi.mock('@/contexts/StoreConfigContext', () => ({
-  useStoreConfig: () => ({ flags: { razorpayEnabled: false, codEnabled: true, gstEnabled: true, upiEnabled: false }, identity: { name: 'Shop', email: 's@x.in', phone: '' } }),
+  useStoreConfig: () => ({
+    flags: { razorpayEnabled: false, codEnabled: true, gstEnabled: true, upiEnabled: false },
+    identity: { name: 'Shop', email: 's@x.in', phone: '' },
+    region: cfg.region,
+  }),
 }))
 vi.mock('@/components/visitor/FeaturedForYou', () => ({ default: () => null }))
 vi.mock('@/components/visitor/cart/MobileCheckoutBar', () => ({ default: () => null }))
@@ -79,12 +85,18 @@ import { AddressFormPart, DeliveryOptionsPart, OrderSummaryPart, PaymentStepPart
 import CartView from '@/components/visitor/site/code/parts/cart/CartView'
 import { CartPartsProvider } from '@/components/visitor/site/code/parts/cart/context'
 import { CartLinesPart, CartSummaryPart, CheckoutButtonPart } from '@/components/visitor/site/code/parts/cart/parts'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
+const PUNE = { id: 'a1', full_name: 'Test Person', address_line1: '1 Road', city: 'Pune', state: 'MH', postal_code: '411001', country: 'IN', phone: '999' }
 const calls: { url: string; body: any }[] = []
+const server = { address: PUNE as Record<string, unknown>, rate: {} as Record<string, unknown> }
 beforeEach(() => {
   calls.length = 0
   push.mockReset()
   search = 'intent=tok'
+  cfg.region = undefined
+  server.address = PUNE
+  server.rate = { charge: 40, codFee: 0, serviceable: true }
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -93,8 +105,8 @@ beforeEach(() => {
       const json =
         url.startsWith('/api/checkout/intents/') ? { mode: 'cart', addressId: 'a1', shippingCharge: 40 }
         : url === '/api/checkout/intents' ? { intent: 'new-intent' }
-        : url === '/api/user/addresses' ? { addresses: [{ id: 'a1', full_name: 'Test Person', address_line1: '1 Road', city: 'Pune', state: 'MH', postal_code: '411001', country: 'IN', phone: '999' }] }
-        : url === '/api/shipping/rate' ? { charge: 40, codFee: 0, serviceable: true }
+        : url === '/api/user/addresses' ? { addresses: [server.address] }
+        : url === '/api/shipping/rate' ? server.rate
         : url === '/api/orders/create' ? { order: { id: 'o1' } }
         : {}
       return { ok: true, status: 200, json: async () => json }
@@ -161,5 +173,37 @@ describe('cart and checkout parts', () => {
     expect(screen.getByText('Total')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /proceed to checkout/i }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/checkout/review?intent=new-intent'))
+  })
+})
+
+describe('checkout for a store abroad', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+  const LONDON = { ...PUNE, city: 'London', state: '', postal_code: 'SW1A 1AA', country: 'GB' }
+  const rateCalls = () => calls.filter(c => c.url === '/api/shipping/rate')
+
+  it('prices by the address country and warns of import duties across a border, unlike an Indian store', async () => {
+    render(<CheckoutView />)
+    expect(await screen.findByText('Test Person')).toBeTruthy()
+    await waitFor(() => expect(rateCalls().length).toBeGreaterThan(0))
+    expect(rateCalls().every(c => !('country' in c.body))).toBe(true)
+    expect(screen.queryByText('Import duties and taxes')).toBeNull()
+    cleanup()
+    calls.length = 0
+
+    cfg.region = GERMANY
+    server.address = LONDON
+    render(<CheckoutView />)
+    expect(await screen.findByText('Import duties and taxes')).toBeTruthy()
+    await waitFor(() => expect(rateCalls().length).toBeGreaterThan(0))
+    expect(rateCalls()[0].body).toMatchObject({ destinationPin: 'SW1A 1AA', country: 'GB' })
+  })
+
+  it('says why the zones refuse an address, never a pincode', async () => {
+    cfg.region = GERMANY
+    server.address = LONDON
+    server.rate = { serviceable: false, refusal: 'country' }
+    render(<CheckoutView />)
+    expect(await screen.findByText(/We don't deliver to this country/)).toBeTruthy()
+    expect(screen.queryByText(/pincode/i)).toBeNull()
   })
 })
