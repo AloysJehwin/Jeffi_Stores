@@ -56,8 +56,8 @@ export async function generatePurchaseOrderPDF(
   const gst = chargesGst(region)
   const currency = po.currency || region.currency
   const fmt = amountFormat(currency)
-  // The rupee keeps its sign; other currencies go by their code.
-  const money = (n: number) => (currency === INDIA_REGION.currency ? `₹${fmt(n)}` : `${currency} ${fmt(n)}`)
+  // The PDF font has no ₹ (it prints as ¹), so rupees go by Rs. and other currencies by their code.
+  const money = (n: number) => `${currency === INDIA_REGION.currency ? 'Rs.' : currency} ${fmt(n)}`
   // Stacked lines sit a little further apart for the taller Indian scripts.
   const step = local ? 14 : 12
 
@@ -110,9 +110,9 @@ export async function generatePurchaseOrderPDF(
       .fontSize(9)
       .font('Helvetica-Bold')
       .text(t('po.product'), 60, tableTop + (local ? 4 : 6))
-      .text(t('po.qty'), 360, tableTop + (local ? 4 : 6), { width: 50, align: 'right' })
-      .text(t('po.unitCost'), 420, tableTop + (local ? 4 : 6), { width: 70, align: 'right' })
-      .text(t('po.amount'), 500, tableTop + (local ? 4 : 6), { width: 40, align: 'right' })
+      .text(t('po.qty'), 330, tableTop + (local ? 4 : 6), { width: 50, align: 'right' })
+      .text(t('po.unitCost'), 385, tableTop + (local ? 4 : 6), { width: 75, align: 'right' })
+      .text(t('po.amount'), 465, tableTop + (local ? 4 : 6), { width: 75, align: 'right' })
 
     let y = tableTop + 22
     let totalAmount = 0
@@ -123,7 +123,9 @@ export async function generatePurchaseOrderPDF(
       const label = item.variant_name ? `${item.product_name} / ${item.variant_name}` : item.product_name
       // The supplier's own code for the item, on a second line under the name.
       const code = item.supplier_sku ? t('po.supplierCode', { code: item.supplier_sku }) : ''
-      const rowH = code ? 22 + step : 22
+      // A long name takes a second line and pushes the code and the end of the row down.
+      const nameH = Math.max(step, doc.font('Helvetica').fontSize(9).heightOfString(label, { width: 265 }))
+      const rowH = 22 - step + nameH + (code ? step : 0)
 
       if (y > 720) {
         doc.addPage()
@@ -134,27 +136,27 @@ export async function generatePurchaseOrderPDF(
         .fillColor('#374151')
         .fontSize(9)
         .font('Helvetica')
-        .text(label, 60, y + 6, { width: 290 })
-        .text(fmtQty(item.quantity), 360, y + 6, { width: 50, align: 'right' })
+        .text(label, 60, y + 6, { width: 265 })
+        .text(fmtQty(item.quantity), 330, y + 6, { width: 50, align: 'right' })
         .text(
           money(item.unit_cost),
-          420,
+          385,
           y + 6,
           {
-            width: 70,
+            width: 75,
             align: 'right',
           }
         )
         .text(
           money(lineTotal),
-          500,
+          465,
           y + 6,
           {
-            width: 40,
+            width: 75,
             align: 'right',
           }
         )
-      if (code) doc.fillColor('#6b7280').fontSize(8).text(code, 60, y + 6 + step, { width: 290 })
+      if (code) doc.fillColor('#6b7280').fontSize(8).text(code, 60, y + 6 + nameH, { width: 265 })
 
       doc
         .moveTo(50, y + rowH)

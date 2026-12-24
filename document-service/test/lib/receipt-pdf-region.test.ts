@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Records what the receipt prints; lib__receipt-pdf.test.ts renders real PDFs.
@@ -104,7 +105,7 @@ describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
     // MRP is India's printed price: abroad a discounted line shows its price before the discount.
     expect(abroad).toContain('Price EUR 1,200.00  Disc -EUR 200.00')
     expect(abroad.some(l => l.startsWith('MRP'))).toBe(false)
-    expect(india).toContain('MRP ₹1,200.00  Disc -₹200.00')
+    expect(india).toContain('MRP Rs. 1,200.00  Disc -Rs. 200.00')
 
     expect(abroad.some(l => l.startsWith('Amount in words'))).toBe(false)
     expect(india).toContain('Amount in words: One Thousand Rupees Only')
@@ -114,5 +115,18 @@ describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
 
     expect(abroad).toContain('Hauptstraße 5, 10115 Berlin, Germany')
     expect(india).toContain('Station Road, Raipur')
+  })
+
+  it('keeps an amount of lakhs on one line in the item rows and the totals', async () => {
+    const lakhs = 1234567
+    const dear = { ...item, quantity: 1, unit_price: lakhs, total_price: lakhs }
+    await generateReceiptPDF({ ...order, taxable_amount: lakhs, total_amount: lakhs }, [dear], business)
+    const amounts = vi.mocked(PDFDocument).mock.results
+      .flatMap(r => ((r.value as any)?.text?.mock.calls ?? []) as any[][])
+      .filter(([text]) => /^(Rs\. )?12,34,567\.00$/.test(String(text)))
+    // The real library, past the stand-in above.
+    const ruler = new (createRequire(import.meta.url)('pdfkit'))().font('Helvetica').fontSize(7)
+    expect(amounts).toHaveLength(4)
+    for (const [text, , , options] of amounts) expect(ruler.widthOfString(text)).toBeLessThanOrEqual(options.width)
   })
 })

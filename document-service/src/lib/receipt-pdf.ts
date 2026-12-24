@@ -98,7 +98,8 @@ export async function generateReceiptPDF(
   const currency = order.currency || region.currency
   const inr = currency === INDIA_REGION.currency
   const fmtAmt = amountFormat(currency)
-  const money = (n: number) => (inr ? `₹${fmtAmt(n)}` : `${currency} ${fmtAmt(n)}`)
+  // The PDF font has no ₹.
+  const money = (n: number) => `${inr ? 'Rs.' : currency} ${fmtAmt(n)}`
   // The sale's moment shows the day it fell on in the store's zone.
   const saleDay = documentDay(order.invoice_date, region.timeZone)
   const address = addressLine(business.address, region.country)
@@ -108,6 +109,8 @@ export async function generateReceiptPDF(
   const LINE_H = 9
   const FS = 7
   const FS_SM = 6.5
+  // Rate and amount hold a figure of ten lakhs with its paise on one line.
+  const colW = { item: CW - 118, qty: 30, rate: 42, amt: 46 }
   const wanted = documentLocale(order)
   const fonts = await scriptFonts(scriptsIn(wanted, [order, items, business]))
   // Without its script's font the document's own words stay English: readable, where they would print blank.
@@ -143,8 +146,7 @@ export async function generateReceiptPDF(
   // Measure each item's WRAPPED name height (long names wrap to multiple lines) so estH is an
   // upper bound. A flat per-item budget under-estimates and lets PDFKit auto-paginate mid-draw
   // (the page has a fixed height until the correction at the end), exploding a long receipt into
-  // hundreds of pages. Uses the same font/size/width as the item loop (colW.item = CW - 88).
-  const ITEM_COL_W = CW - 88
+  // hundreds of pages. Uses the same font/size/width as the item loop.
   const nameMeasureDoc = new PDFDocument({
     size: [W, 1000],
     margins: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
@@ -154,7 +156,7 @@ export async function generateReceiptPDF(
   nameMeasureDoc.font('Helvetica').fontSize(FS)
   let itemsH = 0
   for (const it of items) {
-    const nameH = nameMeasureDoc.heightOfString(it.product_name || '', { width: ITEM_COL_W })
+    const nameH = nameMeasureDoc.heightOfString(it.product_name || '', { width: colW.item })
     const discH = (it.discount_amount ?? 0) > 0 ? FS_SM + 1 : 0
     itemsH += nameH + discH + 2
   }
@@ -272,8 +274,7 @@ export async function generateReceiptPDF(
 
     ruler(true, 2)
 
-    const col = { item: x, qty: x + CW - 88, rate: x + CW - 54, amt: x + CW - 30 }
-    const colW = { item: CW - 88, qty: 34, rate: 24, amt: 30 }
+    const col = { item: x, qty: x + colW.item, rate: x + CW - colW.amt - colW.rate, amt: x + CW - colW.amt }
 
     doc.font('Helvetica-Bold').fontSize(FS)
     doc.text(t('receipt.item'), col.item, y, { width: colW.item, lineGap: 0 })
@@ -299,7 +300,7 @@ export async function generateReceiptPDF(
           .font('Helvetica')
           .fontSize(FS_SM)
           .text(discountLine(money(mrpTotal), `-${money(item.discount_amount!)}`), col.item, ry + nameH, {
-            width: colW.item,
+            width: CW,
             lineGap: 0,
           })
         doc.font('Helvetica').fontSize(FS)
@@ -320,11 +321,11 @@ export async function generateReceiptPDF(
       doc
         .font(font)
         .fontSize(fs)
-        .text(label, x, ry, { width: CW - 30, lineGap: 0 })
+        .text(label, x, ry, { width: CW - 80, lineGap: 0 })
       doc
         .font(font)
         .fontSize(fs)
-        .text(val, x + CW - 30, ry, { width: 30, align: 'right', lineGap: 0 })
+        .text(val, x + CW - 80, ry, { width: 80, align: 'right', lineGap: 0 })
       doc.font('Helvetica')
       y = ry + fs * tall + 2
     }
@@ -341,7 +342,7 @@ export async function generateReceiptPDF(
     }
 
     ruler(false, 1)
-    sumRow(t('receipt.total'), `${inr ? 'Rs.' : currency} ${fmtAmt(order.total_amount)}`, true)
+    sumRow(t('receipt.total'), money(order.total_amount), true)
     ruler(false, 1)
 
     y += 2

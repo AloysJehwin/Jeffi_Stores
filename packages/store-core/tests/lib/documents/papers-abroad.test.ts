@@ -105,9 +105,21 @@ describe('receipt', () => {
     const discounted: ReceiptItem[] = [{ ...items[0], unit_price: 600, discount_amount: 200 }]
     const india = await printed(() => generateReceiptPDF(order, discounted, business))
     const germany = await printed(() => generateReceiptPDF(order, discounted, { ...business, region: GERMANY }))
-    expect(india).toContain('MRP ₹1,200.00  Disc -₹200.00')
+    expect(india).toContain('MRP Rs. 1,200.00  Disc -Rs. 200.00')
     expect(germany).toContain('Price EUR 1,200.00  Disc -EUR 200.00')
     expect(germany.some(s => s.startsWith('MRP'))).toBe(false)
+  })
+
+  it('keeps an amount of lakhs on one line in the item rows and the totals', async () => {
+    const lakhs = 1234567
+    const text = vi.spyOn(PDFDocument.prototype, 'text')
+    const dear: ReceiptItem[] = [{ ...items[0], quantity: 1, unit_price: lakhs, total_price: lakhs }]
+    await generateReceiptPDF({ ...order, taxable_amount: lakhs, total_amount: lakhs }, dear, business)
+    const amounts = (text.mock.calls as any[][]).filter(([line]) => /^(Rs\. )?12,34,567\.00$/.test(String(line)))
+    text.mockRestore()
+    const ruler = new PDFDocument().font('Helvetica').fontSize(7)
+    expect(amounts).toHaveLength(4)
+    for (const [line, , , options] of amounts) expect(ruler.widthOfString(line)).toBeLessThanOrEqual(options.width)
   })
 })
 
