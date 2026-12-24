@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_THEME, googleFontsHref, normalizeTheme } from '@jeffi/site-blocks'
+import { DEFAULT_THEME, FONT_CHOICES, googleFontsHref, normalizeTheme } from '@jeffi/site-blocks'
 import { fontCssQuery, fontCssResponse, fontFileResponse, rewriteFontCss, selfHostedFontsHref } from '@/lib/site/self-hosted-fonts'
 
 const GOOGLE_CSS = `/* latin */
@@ -59,9 +59,30 @@ describe('fontCssResponse', () => {
     expect(res.headers.get('content-type')).toContain('text/css')
     expect(body).toContain('url(/api/fonts/file/s/inter/v18/')
     expect(body).not.toMatch(/google|gstatic/)
-    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe(`https://fonts.googleapis.com/css2?${query('Oswald', 'Lato')}`)
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe(
+      'https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Oswald:wght@400;500;600;700&display=swap'
+    )
     await fontCssResponse(url(query('Oswald', 'Lato')))
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a third family, keeps two fonts in either order as one stylesheet, and keeps at most 50', async () => {
+    vi.resetModules()
+    const { fontCssResponse: get } = await import('@/lib/site/self-hosted-fonts')
+    const fetch = vi.fn(async () => cssRes())
+    vi.stubGlobal('fetch', fetch)
+    expect((await get(url(`${query('Lora', 'Inter')}&family=Oswald:wght@400;500;600;700`))).status).toBe(400)
+    expect(fetch).not.toHaveBeenCalled()
+    await get(url(query('Lora', 'Inter')))
+    await get(url(query('Inter', 'Lora')))
+    expect(fetch).toHaveBeenCalledTimes(1)
+    const others = FONT_CHOICES.filter(f => f.name !== 'Inter' && f.name !== 'Lora')
+    const pairs = others.flatMap(f => [query('Inter', f.name), query('Lora', f.name)]).slice(0, 50)
+    for (const q of pairs) await get(url(q))
+    await get(url(pairs[49]))
+    expect(fetch).toHaveBeenCalledTimes(51)
+    await get(url(query('Lora', 'Inter')))
+    expect(fetch).toHaveBeenCalledTimes(52)
   })
 
   it('gives an empty stylesheet when Google cannot be reached or answers oddly', async () => {

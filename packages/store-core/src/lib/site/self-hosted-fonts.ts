@@ -13,11 +13,13 @@ const GOOGLE_FILES = 'https://fonts.gstatic.com/'
 // Google answers a browser's user agent with woff2; a bare server fetch would get TrueType.
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const FILE_PATH = /^s\/[a-z0-9]+\/v\d+\/[A-Za-z0-9_-]+\.woff2$/
-const MAX_FAMILIES = 4
+// A theme has two fonts at most (googleFontsHref writes one or two families).
+const MAX_FAMILIES = 2
 const MAX_CSS_CHARS = 512 * 1024
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 const TIMEOUT_MS = 4000
 const CSS_TTL_S = 86400
+const CSS_CACHE_MAX = 50
 const FILE_TTL_S = 31536000
 
 /** The theme's stylesheet on the store's own host: googleFontsHref's query, on FONT_CSS_PATH. */
@@ -31,13 +33,13 @@ function familyPart(raw: string): string | null {
   return f ? `family=${encodeURIComponent(f.name).replace(/%20/g, '+')}:wght@${f.weights}` : null
 }
 
-/** Google's query for a request's families, or null when anything in it is not a theme font. */
+/** Google's query for a request's families, sorted so their order is one stylesheet; null when anything in it is not a theme font. */
 export function fontCssQuery(params: URLSearchParams): string | null {
   if ([...params.keys()].some(k => k !== 'family' && k !== 'display') || (params.get('display') ?? 'swap') !== 'swap') return null
   const families = params.getAll('family')
   if (!families.length || families.length > MAX_FAMILIES) return null
   const parts = families.map(familyPart)
-  return parts.every(Boolean) ? `${[...new Set(parts)].join('&')}&display=swap` : null
+  return parts.every(Boolean) ? `${[...new Set(parts)].sort().join('&')}&display=swap` : null
 }
 
 /** Google's font file URLs pointed at FONT_FILE_PATH; null when any other absolute URL is left. */
@@ -50,6 +52,14 @@ const css = (body: string, maxAge: number) =>
   new Response(body, { headers: { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': `public, max-age=${maxAge}` } })
 const refused = () => new Response('Not a theme font', { status: 400, headers: { 'Cache-Control': 'no-store' } })
 const cssCache = new Map<string, { body: string; expires: number }>()
+
+// At most CSS_CACHE_MAX stylesheets: when full, the oldest goes (a Map keeps insertion order).
+function keepCss(query: string, body: string) {
+  cssCache.delete(query)
+  const oldest = cssCache.keys().next().value
+  if (cssCache.size >= CSS_CACHE_MAX && oldest !== undefined) cssCache.delete(oldest)
+  cssCache.set(query, { body, expires: Date.now() + CSS_TTL_S * 1000 })
+}
 
 /** GET FONT_CSS_PATH: Google's stylesheet for theme fonts, served from this host; empty when Google can't be reached. */
 export async function fontCssResponse(url: URL): Promise<Response> {
@@ -66,7 +76,7 @@ export async function fontCssResponse(url: URL): Promise<Response> {
     const text = await res.text()
     const body = text.length <= MAX_CSS_CHARS ? rewriteFontCss(text) : null
     if (body === null) throw new Error('fonts css rejected')
-    cssCache.set(query, { body, expires: Date.now() + CSS_TTL_S * 1000 })
+    keepCss(query, body)
     return css(body, CSS_TTL_S)
   } catch {
     // The page shows its fallback font: a font never holds up a page. Short-lived, so the next visit tries again.
