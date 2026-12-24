@@ -303,8 +303,11 @@ describe('addDetails data', () => {
     const opts = { unlimited: undefined, source: 'chat' }
     await addDetails.run(ctx({}, called), { contact: { phone: 'this number, the one called (WhatsApp number on this call)' } })
     expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, opts)
-    await addDetails.run(ctx({}, called), { contact: { use_called_number: true } })
-    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, opts)
+    for (const args of [{ contact: { use_called_number: true } }, { use_called_number: true }]) {
+      h.mergeBrief.mockClear()
+      await addDetails.run(ctx({}, called), addDetails.args.parse(args))
+      expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, opts)
+    }
     await addDetails.run(ctx({}, called), { contact: { whatsapp: 'same number', email: 'a@b.in' } })
     expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { whatsapp: '+91 9840012345', email: 'a@b.in' } }, undefined, opts)
   })

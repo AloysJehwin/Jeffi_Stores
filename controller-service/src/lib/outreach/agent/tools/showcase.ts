@@ -184,6 +184,8 @@ const addDetailsArgs = z.object({
   highlights: z.array(s(200)).max(6).optional(),
   // A spoken number comes spaced or with a country code, so these take more than a number's length and are cleaned below.
   contact: z.object({ phone: s(60).optional(), email: s(120).optional(), whatsapp: s(60).optional(), use_called_number: z.boolean().optional() }).optional(),
+  // Not in the schema below, but taken: a workflow's own step names it like this, and so does the prompt.
+  use_called_number: z.boolean().optional(),
   hours: s(200).optional(),
   address: s(300).optional(),
   style: s(200).optional(),
@@ -224,8 +226,8 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     // A number that is no number is dropped; the rest of the details are still saved. Words for the number being called
     // ("this number") and use_called_number take the contact's own number.
     const dropped: string[] = []
-    const { use_called_number, ...contactRest } = a.contact ?? {}
-    const contactIn = a.contact ? { ...contactRest } : undefined
+    const { use_called_number = a.use_called_number, ...contactRest } = a.contact ?? {}
+    const contactIn = a.contact || use_called_number ? { ...contactRest } : undefined
     const called = cleanNumber(contact.phone ?? '')
     for (const k of ['phone', 'whatsapp'] as const) {
       const raw = contactIn?.[k]

@@ -111,7 +111,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
       { caller: 'Hello?' },
       { caller: 'Yes, that is us. Yes, send it on WhatsApp.', tools: [{ tool: 'startPreview', args: { business_name: 'Sri Ganesh Sweets', whatsapp_consent: true, consent_quote: 'Yes, send it on WhatsApp.' } }], say: 'It is on your WhatsApp now.' },
       { caller: 'And what does it cost later?', tools: [{ tool: 'askTeam', args: { question: asked } }], say: 'Our team will check and get back to you. Shall we show this number on the website?' },
-      { caller: 'Yes, this number is fine.', tools: [{ tool: 'addDetails', args: { contact: { use_called_number: true } } }], say: 'Done, thank you.' },
+      { caller: 'Yes, this number is fine.', tools: [{ tool: 'addDetails', args: { use_called_number: true } }], say: 'Done, thank you.' },
     ],
   }
 

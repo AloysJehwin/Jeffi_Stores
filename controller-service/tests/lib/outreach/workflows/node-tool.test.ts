@@ -35,6 +35,22 @@ describe('runNodeTool', () => {
     expect(h.execute.mock.calls[0][0].scope[TOOL_ARGS_KEY]).not.toHaveProperty('to')
   })
 
+  it('takes a field the model put inside an object, as the built-in tool has it, and nothing else from there', async () => {
+    h.node = {
+      id: 't1',
+      type: 'contacts',
+      config: { operation: 'update', toolName: 'addDetails', siteDetails: { phone: "{{= $fromAI('phone', '', 'string', '') }}", hours: "{{= $fromAI('hours', '', 'string', '') }}", useCalledNumber: "{{= $fromAI('use_called_number', '', 'boolean', false) }}" } },
+    }
+    const given = async (args: unknown) => {
+      await runNodeTool({ runId: 'r1', nodeId: 't1', args })
+      return h.execute.mock.lastCall![0].scope[TOOL_ARGS_KEY]
+    }
+    expect(await given({ contact: { use_called_number: true, opted_out: true } })).toEqual({ use_called_number: true })
+    expect(await given({ hours: '9 to 9', contact: { hours: 'closed', phone: '98400 12345' } })).toEqual({ hours: '9 to 9', phone: '98400 12345' })
+    expect(await given({ hours: { phone: '98400 12345' } })).toEqual({ hours: { phone: '98400 12345' } })
+    expect(await given([{ hours: '9 to 9' }])).toEqual({})
+  })
+
   it('a call that has ended is not a live one', async () => {
     h.call = { id: 'call1', ended_at: '2026-12-24T06:00:00.000Z' }
     await run()

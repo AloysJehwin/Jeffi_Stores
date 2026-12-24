@@ -39,11 +39,21 @@ const clip = (v: unknown): string => {
   return s.length > TEXT_CAP ? `${s.slice(0, TEXT_CAP)}…` : s
 }
 
-/** Only the declared $fromAI keys travel, so the model cannot set anything else. */
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/**
+ * Only the declared $fromAI keys travel, so the model cannot set anything else. One inside an object that is not declared
+ * counts too: an agent's text may name it the way the built-in tool takes it (contact.use_called_number).
+ */
 function declared(config: Record<string, unknown>, raw: unknown): Record<string, unknown> {
-  const given = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+  const given = isObject(raw) ? raw : {}
+  const params = fromAIParams(config)
+  const inside = Object.entries(given).flatMap(([k, v]) => (isObject(v) && !params.some(p => p.key === k) ? [v] : []))
   const out: Record<string, unknown> = {}
-  for (const p of fromAIParams(config)) if (given[p.key] !== undefined && given[p.key] !== null) out[p.key] = given[p.key]
+  for (const { key } of params) {
+    const from = [given, ...inside].find(o => o[key] !== undefined && o[key] !== null)
+    if (from) out[key] = from[key]
+  }
   return out
 }
 
