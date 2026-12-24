@@ -42,3 +42,25 @@ describe('computeTotals — discounts, charges, round off, paid', () => {
   })
 })
 const round = (n: number) => Math.round(n * 100) / 100
+
+describe('computeTotals outside Indian GST', () => {
+  const items = [{ description: 'x', quantity: 2, unit_price: 500, gst_rate: 18, discount: 0 }]
+  const charges = [{ label: 'Shipping', amount: 50, gst_rate: 18 }]
+
+  it('reads every rate as 0 for a seller abroad, where the same lines in India carry GST', () => {
+    const india = computeTotals({ ...base, prices_include_gst: false, buyer: { name: 'B', state: 'Tamil Nadu' }, items, charges })
+    expect(india.cgst + india.sgst).toBe(189); expect(india.total).toBe(1239)
+    const de = computeTotals({
+      ...base, prices_include_gst: false, currency: 'EUR', seller: { name: 'S', country: 'DE', state: 'Berlin' }, buyer: { name: 'B', state: 'Bayern' }, items, charges,
+    })
+    expect([de.cgst, de.sgst, de.igst, de.is_igst]).toEqual([0, 0, 0, false])
+    expect(de.taxable).toBe(1050); expect(de.total).toBe(1050)
+    expect(de.lines[0].gst_rate).toBe(0)
+    expect(de.charges[0]).toMatchObject({ gst_rate: 0, tax: 0, total: 50 })
+  })
+
+  it('keeps an inclusive price whole for an Indian seller who asks for no regime', () => {
+    const t = computeTotals({ ...base, tax_regime: 'none', buyer: { name: 'B', state: 'Karnataka' }, items: [{ description: 'x', quantity: 1, unit_price: 1180, gst_rate: 18, discount: 0 }] })
+    expect(t.taxable).toBe(1180); expect(t.cgst + t.sgst + t.igst).toBe(0); expect(t.is_igst).toBe(false); expect(t.total).toBe(1180)
+  })
+})

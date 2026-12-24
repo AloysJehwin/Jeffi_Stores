@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { auth, boot, dbQuery, dbClient, docRow, PDF, resetFakes, storage, wallet } from './harness'
+import { auth, boot, dbQuery, dbClient, docRow, PDF, region, resetFakes, storage, wallet } from './harness'
 import { sampleRequest } from '../../src/designs/sample'
+import { defaultsForCountry, type StoreRegion } from '@jeffi/i18n'
 import { resetProbes } from '@jeffi/tenancy/src/probes'
 
 vi.mock('fastify', async orig => (await import('./harness')).fastifyCapture(orig as any))
@@ -9,6 +10,7 @@ vi.mock('@jeffi/bulk', async () => (await import('./harness')).bulk)
 vi.mock('@jeffi/wallet', async () => (await import('./harness')).wallet)
 vi.mock('../../src/storage.js', async () => (await import('./harness')).storage)
 vi.mock('../../src/designs/settings.js', async () => (await import('./harness')).settings)
+vi.mock('../../src/lib/store-region.js', async orig => (await import('./harness')).regionMock(orig as any))
 vi.mock('../../src/tenant/public.js', () => ({ publicRoutes: async () => {} }))
 vi.mock('../../src/admin/index.js', () => ({ adminRoutes: async () => {} }))
 
@@ -76,6 +78,38 @@ describe('POST /documents/:type', () => {
     expect(res.statusCode).toBe(400)
     expect(res.json().error).toBe('unknown_template')
     expect(wallet.debit).not.toHaveBeenCalled()
+  })
+
+  it('400s on a currency stores cannot use, before debiting', async () => {
+    const res = await post('invoice', { ...sampleRequest('invoice'), currency: 'XYZ' })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().error).toBe('unsupported_currency')
+    expect(wallet.debit).not.toHaveBeenCalled()
+  })
+
+  it("fills in the tenant's country and regime: GST in India, none and the calendar year in Germany", async () => {
+    const insert = () => {
+      const call = dbClient.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO documents'))!
+      const [, , , , number, , payload, totals] = call[1] as any[]
+      return { number, payload, totals }
+    }
+    dbQuery.mockResolvedValueOnce({ rows: [docRow()] })
+    expect((await post('invoice', sampleRequest('invoice'))).statusCode).toBe(200)
+    const india = insert()
+    expect(india.payload).toMatchObject({ currency: 'INR', tax_regime: 'in_gst', seller: { country: 'IN' } })
+    expect(india.totals.igst).toBeGreaterThan(0)
+    expect(india.number).toMatch(/^INV\/\d{2}-\d{2}\/007$/)
+
+    resetFakes()
+    const DE: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    region.tenantRegion.mockResolvedValue(DE)
+    dbQuery.mockResolvedValueOnce({ rows: [docRow()] })
+    expect((await post('invoice', { ...sampleRequest('invoice'), currency: 'EUR' })).statusCode).toBe(200)
+    const de = insert()
+    expect(de.payload).toMatchObject({ currency: 'EUR', tax_regime: 'none', seller: { country: 'DE' } })
+    expect([de.totals.cgst, de.totals.sgst, de.totals.igst]).toEqual([0, 0, 0])
+    expect(de.totals.total).toBe(de.totals.subtotal)
+    expect(de.number).toMatch(/^INV\/\d{4}\/007$/)
   })
 
   it('402s when the wallet is short', async () => {

@@ -1,7 +1,6 @@
 import { Document, Page, View, Text, Image } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
 import type { DocModel, LineView, PartyView } from './model.js'
-import { money } from './model.js'
 import { FONT_PAIRINGS } from './fonts.js'
 import type { FontKey } from './model.js'
 
@@ -94,19 +93,22 @@ export function Meta({ m, t, align = 'left' }: { m: DocModel; t: Theme; align?: 
 
 type Col = { key: string; label: string; w: number; align: 'left' | 'right' | 'center'; get: (l: LineView, i: number) => string }
 
-function columns(m: DocModel): Col[] {
+export function columns(m: DocModel): Col[] {
   const tr = m.text.t
+  const { money } = m
   const idx: Col = { key: 'i', label: '#', w: 0.05, align: 'left', get: (_l, i) => String(i + 1) }
   const desc = (w: number): Col => ({ key: 'd', label: tr('design.item'), w, align: 'left', get: l => l.description })
   const qty: Col = { key: 'q', label: tr('design.qty'), w: 0.08, align: 'right', get: l => `${l.quantity}${l.unit ? ' ' + l.unit : ''}` }
+  // HSN is a GST code: only Indian GST documents print it, and the description takes its width elsewhere.
+  const hsn = (w: number): Col[] => (m.gst ? [{ key: 'h', label: 'HSN', w, align: 'left', get: l => l.hsn ?? '—' }] : [])
   if (!m.showPrices) {
-    return [idx, desc(0.55), { key: 'h', label: 'HSN', w: 0.14, align: 'left', get: l => l.hsn ?? '—' }, { ...qty, w: 0.14 },
+    return [idx, desc(m.gst ? 0.55 : 0.69), ...hsn(0.14), { ...qty, w: 0.14 },
       { key: 'c', label: tr('design.packed'), w: 0.12, align: 'center', get: () => '' }]
   }
   // A Disc. column only when some line is discounted (its own discount plus its share of the document's).
   const disc = m.lines.some(l => l.discount > 0)
   const discCol: Col = { key: 'x', label: tr('design.discShort'), w: 0.1, align: 'right', get: l => (l.discount > 0 ? `−${money(l.discount)}` : '—') }
-  return [idx, desc((m.showTax ? 0.33 : 0.5) - (disc ? 0.1 : 0)), { key: 'h', label: 'HSN', w: 0.1, align: 'left', get: l => l.hsn ?? '—' }, qty,
+  return [idx, desc((m.showTax ? 0.33 : 0.5) + (m.gst ? 0 : 0.1) - (disc ? 0.1 : 0)), ...hsn(0.1), qty,
     { key: 'r', label: tr('design.rate'), w: 0.12, align: 'right', get: l => money(l.rate) },
     ...(disc ? [discCol] : []),
     ...(m.showTax ? [{ key: 'g', label: 'GST', w: 0.08, align: 'right', get: (l: LineView) => `${l.gstRate}%` } as Col,
@@ -164,6 +166,7 @@ export function TotalsBlock({ m, t, variant = 'lined', width = 220 }: { m: DocMo
   if (!m.showPrices) return null
   const x = m.totals
   const tr = m.text.t
+  const { money } = m
   const grand = variant === 'band'
   return (
     <View wrap={false} style={{
@@ -192,7 +195,7 @@ export function TotalsBlock({ m, t, variant = 'lined', width = 220 }: { m: DocMo
 }
 
 export function AmountWords({ m, t }: { m: DocModel; t: Theme }) {
-  if (!m.showPrices) return null
+  if (!m.showPrices || !m.amountWords) return null
   return <Text style={{ fontFamily: t.body, fontSize: 7.5, color: t.muted, marginTop: 8, fontStyle: 'normal' }}>{m.amountWords}</Text>
 }
 

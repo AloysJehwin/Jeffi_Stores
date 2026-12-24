@@ -109,7 +109,28 @@ describe('tenantRegion', () => {
       rows: [{ country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }],
     })
     const feb = new Date('2027-02-10T12:00:00Z')
-    expect(documentFinancialYear(feb, await tenantRegion('t-de'))).toBe('2027')
+    expect(documentFinancialYear(feb, await tenantRegion('t-de-fy'))).toBe('2027')
     expect(documentFinancialYear(feb, INDIA_REGION)).toBe('26-27')
+  })
+
+  it('keeps a read region a minute, and retries one it could not read', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-12-24T10:00:00Z'))
+      const row = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }
+      cp.query.mockResolvedValue({ rows: [row] })
+      expect(await tenantRegion('t-kept')).toEqual(DE)
+      expect(await tenantRegion('t-kept')).toEqual(DE)
+      expect(cp.query).toHaveBeenCalledTimes(1)
+      vi.setSystemTime(new Date('2026-12-24T10:01:01Z'))
+      expect(await tenantRegion('t-kept')).toEqual(DE)
+      expect(cp.query).toHaveBeenCalledTimes(2)
+
+      cp.query.mockReset().mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce({ rows: [row] })
+      expect(await tenantRegion('t-retry')).toEqual(INDIA_REGION)
+      expect(await tenantRegion('t-retry')).toEqual(DE)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

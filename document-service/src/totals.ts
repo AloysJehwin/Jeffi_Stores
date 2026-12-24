@@ -1,5 +1,6 @@
 import type { RenderDocumentRequest } from '@jeffi/api-contracts'
 import { calculateGST, isInterState, getStateCode, round2 } from '@jeffi/gst'
+import { documentGst } from './regime.js'
 
 export interface LineTotals {
   description: string
@@ -50,8 +51,11 @@ function tax(amount: number, rate: number, inclusive: boolean, igst: boolean) {
 }
 
 export function computeTotals(req: RenderDocumentRequest): Totals {
+  // Outside Indian GST every rate reads 0: the price is the price.
+  const gst = documentGst(req)
+  const rate = (r: number) => (gst ? r : 0)
   const sellerCode = req.seller.state ? getStateCode(req.seller.state) : (req.seller.gstin?.slice(0, 2) ?? '')
-  const igst = !!req.buyer.state && !!sellerCode && isInterState(req.buyer.state, sellerCode)
+  const igst = gst && !!req.buyer.state && !!sellerCode && isInterState(req.buyer.state, sellerCode)
   const inclusive = req.prices_include_gst
 
   const gross = req.items.map(it => round2(it.unit_price * it.quantity))
@@ -66,18 +70,18 @@ export function computeTotals(req: RenderDocumentRequest): Totals {
   if (share.length) share[share.length - 1] = round2(docDiscount - share.slice(0, -1).reduce((a, n) => a + n, 0))
 
   const lines: LineTotals[] = req.items.map((it, i) => {
-    const t = tax(round2(net[i] - share[i]), it.gst_rate, inclusive, igst)
+    const t = tax(round2(net[i] - share[i]), rate(it.gst_rate), inclusive, igst)
     return {
       description: it.description, hsn: it.hsn ?? null, quantity: it.quantity, unit: it.unit ?? null,
-      unit_price: it.unit_price, gst_rate: it.gst_rate,
+      unit_price: it.unit_price, gst_rate: rate(it.gst_rate),
       discount: round2(own[i] + share[i]),
       discount_pct: it.discount_pct ?? (gross[i] > 0 ? round2((own[i] / gross[i]) * 100) : 0),
       taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, igst: t.igst, total: t.total,
     }
   })
   const charges: ChargeTotals[] = (req.charges ?? []).map(c => {
-    const t = tax(c.amount, c.gst_rate, inclusive, igst)
-    return { label: c.label, hsn: c.hsn ?? null, amount: c.amount, gst_rate: c.gst_rate, taxable: t.taxable, tax: t.tax, total: t.total }
+    const t = tax(c.amount, rate(c.gst_rate), inclusive, igst)
+    return { label: c.label, hsn: c.hsn ?? null, amount: c.amount, gst_rate: rate(c.gst_rate), taxable: t.taxable, tax: t.tax, total: t.total }
   })
 
   const add = (xs: number[]) => round2(xs.reduce((a, n) => a + n, 0))

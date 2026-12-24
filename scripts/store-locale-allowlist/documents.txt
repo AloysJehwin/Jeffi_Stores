@@ -3,7 +3,6 @@
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
 document-service/src/admin/po/list.ts money
-document-service/src/designs/families/corporate.tsx money
 document-service/src/designs/model.ts money
 document-service/src/designs/sample.ts money
 document-service/src/lib/format.ts money

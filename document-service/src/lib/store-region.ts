@@ -14,22 +14,31 @@ export async function getStoreRegion(): Promise<StoreRegion> {
   }
 }
 
-/** The public API's caller has no store settings: its region is its control-plane tenants row. India when unread. */
+const TENANT_TTL_MS = 60_000
+const tenantRegions = new Map<string, { at: number; region: StoreRegion }>()
+
+/** The public API's caller has no store settings: its region is its control-plane tenants row, kept a minute (a bulk
+ * job asks once per document). India when unread, and that is not kept. */
 export async function tenantRegion(tenantId: string): Promise<StoreRegion> {
+  const kept = tenantRegions.get(tenantId)
+  if (kept && Date.now() - kept.at < TENANT_TTL_MS) return kept.region
   try {
     const r = await controlPlanePool().query(
       'SELECT country, currency, time_zone, tax_regime, fy_start_month FROM tenants WHERE id = $1',
       [tenantId]
     )
     const row = r.rows[0]
-    if (!row) return INDIA_REGION
-    return parseStoreRegion({
-      [REGION_KEYS.country]: row.country,
-      [REGION_KEYS.currency]: row.currency,
-      [REGION_KEYS.timeZone]: row.time_zone,
-      [REGION_KEYS.taxRegime]: row.tax_regime,
-      [REGION_KEYS.fyStartMonth]: row.fy_start_month == null ? null : String(row.fy_start_month),
-    })
+    const region = row
+      ? parseStoreRegion({
+          [REGION_KEYS.country]: row.country,
+          [REGION_KEYS.currency]: row.currency,
+          [REGION_KEYS.timeZone]: row.time_zone,
+          [REGION_KEYS.taxRegime]: row.tax_regime,
+          [REGION_KEYS.fyStartMonth]: row.fy_start_month == null ? null : String(row.fy_start_month),
+        })
+      : INDIA_REGION
+    tenantRegions.set(tenantId, { at: Date.now(), region })
+    return region
   } catch {
     return INDIA_REGION
   }
