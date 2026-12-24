@@ -317,7 +317,7 @@ const TTL_MS = 30 * 1000
 const lastRegion = new Map<string, StoreRegion>()
 
 // Outside India these read false whatever site_settings says, as store-core's lib/region/country-policy masks them.
-const INDIA_ONLY_FLAGS = ['razorpayEnabled', 'codEnabled', 'gstEnabled', 'smsEnabled', 'whatsappEnabled', 'subscriptionsEnabled'] as const
+const INDIA_ONLY_FLAGS = ['razorpayEnabled', 'codEnabled', 'gstEnabled', 'smsEnabled', 'whatsappEnabled', 'subscriptionsEnabled', 'digitalProductsEnabled'] as const
 
 export function maskIndiaOnlyFlags(flags: FeatureFlags, region: Pick<StoreRegion, 'isIndia'>): FeatureFlags {
   if (region.isIndia) return flags

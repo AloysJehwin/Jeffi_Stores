@@ -23,6 +23,7 @@ const INDIA_ONLY_OFF = {
   smsEnabled: false,
   whatsappEnabled: false,
   subscriptionsEnabled: false,
+  digitalProductsEnabled: false,
 }
 
 beforeEach(() => {
