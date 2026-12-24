@@ -6035,6 +6035,10 @@
         "done": "Imported {imported} lines: {linked} linked, {suggested} to review",
         "nothingNew": "Nothing new: every line was already imported."
       }
+    },
+    "abroad": {
+      "taxId": "Tax ID",
+      "confirmationsDescription": "Payments sent straight to you by bank transfer, PayPal or Wise. Check each against your account, then approve or reject."
     }
   },
   "gst": {
@@ -6228,6 +6232,9 @@
       "feature": "Feature",
       "calls": "Calls",
       "spent": "Spent"
+    },
+    "abroad": {
+      "description": "Prepaid balance the platform debits for messaging and AI."
     }
   },
   "inflation": {

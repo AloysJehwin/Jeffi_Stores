@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
@@ -100,6 +101,8 @@ export default function WalletClient({
 }) {
   const t = useTranslations('admin.commerce')
   const formatters = useStoreFormatters()
+  // Delhivery ships only in India, so abroad the platform debits the wallet for messaging and AI alone.
+  const india = useStoreIsIndia()
   const categories = categoryLabels(t)
   const catLabel = (c: string) => categories[c] || c
   const canWrite = useCanWrite('delhivery:write')
@@ -227,7 +230,7 @@ export default function WalletClient({
     <PageBody>
       <PageHeader
         title={t('wallet.title')}
-        description={t('wallet.description')}
+        description={india ? t('wallet.description') : t('wallet.abroad.description')}
       />
 
       <TabActionsHost>

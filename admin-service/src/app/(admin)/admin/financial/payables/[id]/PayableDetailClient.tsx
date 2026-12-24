@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 import { ap } from '@/lib/shared/admin-path'
 import { Card, DataTable, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, PageBody, StatusBadge, type DataCol } from '@/components/admin/kit'
@@ -52,6 +53,7 @@ function PaymentCard({ p }: { p: any }) {
 
 export default function PayableDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const formatDate = useDay()
   const money = useWholeMoney()
   const [data, setData] = useState<any>(null)
@@ -126,7 +128,7 @@ export default function PayableDetailClient({ id }: { id: string }) {
           <Card title={t('financial.detail.billDetails')}>
             <Fields cols={1}>
               <Field label={t('financial.col.supplier')} value={e.supplier_name} />
-              {e.supplier_gstin && <Field label="GSTIN" value={e.supplier_gstin} mono copy={e.supplier_gstin} />}
+              {e.supplier_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={e.supplier_gstin} mono copy={e.supplier_gstin} />}
               {e.description && <Field label={t('financial.payables.description')} value={e.description} />}
               <Field label={t('financial.detail.billDate')} value={formatDate(e.expense_date)} />
               {e.due_date && (
