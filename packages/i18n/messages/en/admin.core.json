@@ -5006,7 +5006,14 @@
       "pincode": "Destination pincode",
       "result": "<b>{zone}</b>{state} · {handling} handling + {transit} transit = {total} days · <b>{date}</b><muted> from {origin}</muted>",
       "saving": "Saving…",
-      "reset": "Reset to defaults"
+      "reset": "Reset to defaults",
+      "abroad": {
+        "description": "How the expected delivery date is worked out at checkout, on product pages and on each order: the handling days, then the shipping zone's transit days.",
+        "restDays": {
+          "label": "Other destinations",
+          "hint": "Transit days where no shipping zone sets its own."
+        }
+      }
     },
     "templateVariables": {
       "title": "Insert variables",

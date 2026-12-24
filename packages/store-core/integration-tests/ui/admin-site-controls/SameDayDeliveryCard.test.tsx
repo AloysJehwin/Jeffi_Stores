@@ -12,6 +12,8 @@ vi.mock('@/contexts/ToastContext', () => ({
 
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+let isIndia = true
+vi.mock('@/hooks/useStoreIsIndia', () => ({ useStoreIsIndia: () => isIndia }))
 
 import SameDayDeliveryCard from '@/components/admin/site-controls/SameDayDeliveryCard'
 import { SAME_DAY_DEFAULTS } from '@/lib/shipping/same-day-settings'
@@ -40,6 +42,7 @@ describe('SameDayDeliveryCard', () => {
   beforeEach(() => {
     showToast.mockReset()
     canWrite = true
+    isIndia = true
   })
 
   it('shows a load error when the settings cannot be fetched', async () => {
@@ -81,5 +84,14 @@ describe('SameDayDeliveryCard', () => {
     render(<SameDayDeliveryCard />)
     await waitFor(() => expect(screen.getByLabelText('Order cut-off')).toBeDisabled())
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+  })
+
+  it('renders nothing and loads nothing for a store abroad', () => {
+    isIndia = false
+    const fetchMock = routedFetch()
+    vi.stubGlobal('fetch', fetchMock)
+    const { container } = render(<SameDayDeliveryCard />)
+    expect(container).toBeEmptyDOMElement()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { formatMoney } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import AdminSelect from '@/components/admin/AdminSelect'
 import TimeSelect from '@/components/admin/TimeSelect'
 import Toggle from '@/components/ui/Toggle'
@@ -18,7 +19,12 @@ type Warehouse = { id: string; name: string; pincode: string | null; is_default:
 const DEFAULT = '__default'
 const EXAMPLE_RATE = 100
 
+/** Faster delivery is booked with Delhivery to Indian PIN codes, so a store abroad has no card (and loads nothing). */
 export default function SameDayDeliveryCard() {
+  return useStoreIsIndia() ? <SameDayDeliveryForm /> : null
+}
+
+function SameDayDeliveryForm() {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const t = useTranslations('admin.core')
