@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), transition: vi.fn(), startDraft: vi.fn(), mergeBrief: vi.fn(), send: vi.fn(), getShowcaseById: vi.fn(), publishOrQueue: vi.fn() }))
+const h = vi.hoisted(() => ({ query: vi.fn(), transition: vi.fn(), startDraft: vi.fn(), mergeBrief: vi.fn(), send: vi.fn(), getShowcaseById: vi.fn(), publishOrQueue: vi.fn(), requestChange: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -12,11 +12,11 @@ vi.mock('@controller/lib/outreach/workflows/engine', () => ({
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/session', () => ({ knownBrief: vi.fn(), readVoiceSettings: vi.fn() }))
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachTemplate: h.send, windowOpen: vi.fn() }))
-vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {}, startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: vi.fn(), publish: vi.fn(), publishOrQueue: h.publishOrQueue }))
+vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {}, startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: h.requestChange, publish: vi.fn(), publishOrQueue: h.publishOrQueue }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
 
-import { addDetails, getSiteStatus, previewSeed, publishSite, startPreview } from '@controller/lib/outreach/agent/tools/showcase'
+import { addDetails, getSiteStatus, previewSeed, publishSite, requestChange, startPreview } from '@controller/lib/outreach/agent/tools/showcase'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
 import { LINES } from '@controller/lib/outreach/prompt'
 
@@ -67,6 +67,18 @@ describe('startPreview off a call', () => {
     h.send.mockRejectedValueOnce(new Error('network'))
     expect((await startPreview.run(ctx({ channel: 'voice' }), { business_name: 'Ravi' })).detail).toMatchObject({ whatsapp: 'failed', error: 'network' })
     expect(h.transition).not.toHaveBeenCalled()
+  })
+})
+
+describe('requestChange', () => {
+  it('says "done" only for a change they can see; one only noted, or with something to ask, the agent words itself', async () => {
+    const ask = (instruction: string) => requestChange.run(ctx({ channel: 'voice' }), { instruction })
+    h.requestChange.mockResolvedValueOnce({ ok: true, summary: 'Done.' })
+    expect(await ask('Make the headline bigger')).toMatchObject({ ok: true, say: LINES.en.changeDone })
+    h.requestChange.mockResolvedValueOnce({ ok: true, tell: true, summary: 'Noted for the full design.' })
+    expect(await ask('Show the hours at the top')).toEqual({ ok: true, data: { changed: false, note: 'Noted for the full design.' }, detail: { summary: 'Noted for the full design.' } })
+    h.requestChange.mockResolvedValueOnce({ ok: false, tell: true, summary: 'Ask for the hours.' })
+    expect(await ask('Show the hours again')).toEqual({ ok: false, error: 'Ask for the hours.', detail: { summary: 'Ask for the hours.' } })
   })
 })
 

@@ -136,6 +136,14 @@ describe('showcase step nodes', () => {
     expect(b.runFacts).toHaveBeenLastCalledWith('c', {}, expect.objectContaining({ whatTheyDo: 'refurbished phones' }))
   })
 
+  it('Business facts passes on no trade of the business they renamed', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: false, missing: ['whatTheyDo'], brief: {} })
+    const renamed = sctx({ whatTheyDo: 'Tailor' })
+    Object.assign(renamed.contact, { business_name: 'Lakshmi Sweets', category: 'Tailor', extra: { provenance: { businessName: { source: 'call', at: 'a', was: 'Kumar Tailors' } } } })
+    expect(await showcaseFacts.execute(renamed)).toMatchObject({ port: 'failed', output: { error: 'brief_incomplete' } })
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', {}, expect.not.objectContaining({ whatTheyDo: expect.anything() }))
+  })
+
   it('Business facts takes the address, hours and map link the run was given; its own address and hours win', async () => {
     b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: [], brief: {} })
     const given = (config: Record<string, unknown> = {}) => {

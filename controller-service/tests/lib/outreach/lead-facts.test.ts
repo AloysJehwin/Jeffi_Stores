@@ -25,6 +25,35 @@ describe('which value wins', () => {
     expect(corrections(write({ ...listed, business_name: 'Sri Ganesh Sweets' }, { businessName: 'Ganesh Sweets' }, 'call')).name).toBe(false)
   })
 
+  it('another spelling of the name is the same business, so what came with the lead stays', () => {
+    const other = (was: string, now: string) => corrections(write({ ...listed, business_name: was }, { businessName: now }, 'call')).name
+    const spellings = [['Annapoorna', 'Annapurna Hotel'], ['Lakshmi Tailors', 'Laxmi Tailoring'], ['Sri Balaji Mobiles', 'Sribalaji Mobiles'], ['Sweet House', 'Kumar Sweets'], ['Annapoorna Hotel', 'அன்னபூர்ணா ஹோட்டல்']]
+    for (const [a, b] of spellings) expect([other(a, b), other(b, a)], `${a} / ${b}`).toEqual([false, false])
+    // A trade or an everyday word in common makes them no more alike.
+    for (const [a, b] of [['Kumar Tailors', 'Lakshmi Tailors'], ['New City Mobiles', 'New Star Mobiles'], ['Sweet House', 'Mobile Shop']]) expect([other(a, b), other(b, a)], `${a} / ${b}`).toEqual([true, true])
+  })
+
+  it('the area the listed address names is the same place: address and hours stay', () => {
+    const c: FactsRow = { ...listed, address: '12 Main Road, Anna Nagar, Madurai 625020', extra: { hours: '9-9' } }
+    const moved = (row: FactsRow, city: string) => corrections(write(row, { city }, 'call')).place
+    for (const city of ['Anna Nagar', 'Annanagar, Madurai', 'Madhurai']) expect(moved(c, city), city).toBe(false)
+    for (const city of ['Whitefield, Bangalore', 'Chennai']) expect(moved(c, city), city).toBe(true)
+    expect(leadScope(write(c, { city: 'Anna Nagar' }, 'call'), {})).toMatchObject({ city: 'Anna Nagar', address: c.address, hours: '9-9' })
+    // An address they gave themselves does not say where the listed one is.
+    expect(moved(write(c, { address: '5 Lake Road, Kodaikanal' }, 'call'), 'Kodaikanal')).toBe(true)
+  })
+
+  it('no input brings back the trade of a business they renamed, or another than the one they gave', () => {
+    const renamed = write({ ...listed, business_name: 'Kumar Tailors', category: 'Tailor' }, { businessName: 'Lakshmi Sweets' }, 'call')
+    const again = write(renamed, { whatTheyDo: 'Tailor', category: 'Tailor' }, 'input', { refresh: true })
+    expect((again.extra as any).brief).toEqual({ said: { businessName: 'Lakshmi Sweets' } })
+    expect(leadScope(again, { category: 'Tailor' })).toMatchObject({ category: '', what_they_do: '' })
+    expect(leadScope(write(again, { whatTheyDo: 'Sweets and savouries' }, 'call'), { category: 'Tailor' })).toMatchObject({ category: 'Sweets and savouries', what_they_do: 'Sweets and savouries' })
+    const phones = write({ ...listed, category: null }, { category: 'Phone shop' }, 'call')
+    expect((write(phones, { whatTheyDo: 'Sweets for weddings' }, 'input').extra as any).brief).toBeUndefined()
+    expect((write(phones, { whatTheyDo: 'Refurbished phones with a warranty' }, 'input').extra as any).brief).toEqual({ whatTheyDo: 'Refurbished phones with a warranty' })
+  })
+
   it('a workflow test forgets what a person said and puts back what each fact replaced', async () => {
     const said = write(write(listed, { businessName: 'Refone', city: 'Whitefield', whatTheyDo: 'We sell refurbished phones', hours: '9-9' }, 'call'), { ownerName: 'Asha' }, 'input')
     const calls: [string, unknown[]][] = []

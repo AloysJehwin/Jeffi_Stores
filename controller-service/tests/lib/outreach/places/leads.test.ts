@@ -282,13 +282,13 @@ describe('sweepPlacesCache', () => {
     expect(h.event).toHaveBeenCalledWith(null, 'places_cache_swept', expect.objectContaining({ data: { removed: 3, cleared: 1, days: 30 } }), d)
   })
 
-  it('takes the listing\'s address and map off a draft made from it, never off a live site', async () => {
-    const d = db([], [{ id: 'c8', site_id: null }, { id: 'c9', site_id: 'site-9' }], [])
+  it('takes the listing\'s map and address off a draft made from it, never an address they gave or off a live site', async () => {
+    const d = db([], [{ id: 'c7', site_id: 'site-7', listed: false }, { id: 'c8', site_id: null, listed: true }, { id: 'c9', site_id: 'site-9', listed: true }], [])
     await sweepPlacesCache(d)
     const [draft] = sqlOf(d.query, /UPDATE showcase_sites/)
-    expect(draft[0]).toMatch(/"address": "", "mapUrl": ""/)
+    expect(draft[0]).toMatch(/WHEN id = ANY\(\$2::uuid\[\]\) THEN '\{"address": "", "mapUrl": ""\}' ELSE '\{"mapUrl": ""\}' END/)
     expect(draft[0]).toMatch(/status = 'draft'/)
-    expect(draft[1]).toEqual([['site-9']])
+    expect(draft[1]).toEqual([['site-7', 'site-9'], ['site-9']])
   })
 
   it('records nothing when nothing was stale', async () => {

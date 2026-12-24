@@ -318,6 +318,13 @@ describe('mergeBrief', () => {
     expect(h.site.business).toMatchObject({ address: '12 Anna Salai', hours: 'Mon-Sat 10-7' })
   })
 
+  it('keeps the trade they gave as a lead detail (updateLead) over the one the run came with', async () => {
+    h.db.contacts.set(CONTACT, { ...row(), category: 'Phone shop', extra: { ...row().extra, provenance: { whatTheyDo: { source: 'call', at: 'a', was: 'Photographer' } } } })
+    await mergeBrief(CONTACT, {}, { whatTheyDo: 'Sweet shop' })
+    expect(row()).toMatchObject({ category: 'Phone shop', extra: { brief: { whatTheyDo: 'Phone shop' } } })
+    expect(JSON.stringify(h.site.business)).not.toMatch(/sweet/i)
+  })
+
   it('looks for other pictures once they name another trade than the lead row', async () => {
     h.stock.mockClear()
     await mergeBrief(CONTACT, { whatTheyDo: 'We bake cakes' }, undefined, { source: 'call' })
@@ -426,6 +433,20 @@ describe('requestChange', () => {
     expect(h.site.business.address).toBe('14 Lake Road')
   })
 
+  it('shows it again when they want it back, and asks for one we no longer have', async () => {
+    h.db.contacts.set(CONTACT, { ...row(), address: '12 Anna Salai' })
+    await mergeBrief(CONTACT, { hours: '9-9' }, undefined, { source: 'call' })
+    await requestChange(CONTACT, 'Remove the address and the hours')
+    expect([h.site.business.address, h.site.business.hours].filter(Boolean)).toEqual([])
+    // Live by now, so nothing fills an empty detail by itself.
+    h.site.status = 'live'
+    expect(await requestChange(CONTACT, 'No, put the address back')).toEqual({ ok: true, summary: 'Done. The address will show on your website again.' })
+    expect(h.site.business.address).toBe('12 Anna Salai')
+    expect(await requestChange(CONTACT, 'Show the opening hours again')).toMatchObject({ ok: false, tell: true, summary: expect.stringContaining('ask') })
+    expect(row().extra.brief.leaveOut).toBeUndefined()
+    expect(h.tweakSection).not.toHaveBeenCalled()
+  })
+
   it('makes the other change of a request that also takes a detail off', async () => {
     h.site.business = { ...h.site.business, hours: '9-9' }
     h.askJson.mockResolvedValue({ target: 'section', section: 1 })
@@ -490,8 +511,7 @@ describe('requestChange', () => {
     expect(h.applyTheme).toHaveBeenLastCalledWith(expect.anything(), 'brutalist.safety-orange', { replace: true })
     expect(h.startRun).not.toHaveBeenCalled()
     const other = await requestChange(CONTACT, 'show our opening hours near the top')
-    expect(other.ok).toBe(true)
-    expect(other.summary).toMatch(/Noted/)
+    expect(other).toEqual({ ok: true, tell: true, summary: expect.stringContaining('Noted') })
   })
 
   it('asks again for an empty instruction', async () => {

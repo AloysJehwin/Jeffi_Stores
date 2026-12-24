@@ -21,7 +21,8 @@ import { startRun } from './build/run'
 import { dropSketchPhotos, fillSketch, startPictures } from './build/sketch-content'
 import { contactFacts, currentFacts, factStatsOf, heldBrief, mergeFacts, readFacts, writeFactStats, type BuildFacts } from './build/facts'
 import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource, type LeadFacts } from './lead-facts'
-import { applyChange, besides, noteChange, SORRY, takenOff } from './build/change'
+import { applyChange, noteChange, SORRY, type ChangeResult } from './build/change'
+import { askedBack, besides, takenOff } from './build/leave-out'
 import { requestRevision, type RevisionAsk } from './build/revision'
 
 // The in-call Showcase build (OUTREACH_AND_ECOM_ADS_PLAN.md §2–3), behind the call tools and the WhatsApp bot:
@@ -94,10 +95,10 @@ function seedBrief(seed?: BuildSeed): OutreachBrief {
   return out
 }
 
-/** What the lead came with as their trade: the run's, else the contact's category. None once they named another business (`named`: now) without saying what it does. */
+/** Their trade as far as we have it: what they said, else what the lead came with (the run's, then the contact's category). None once they named another business (`named`: now) without saying what it does. */
 function broughtTrade(c: OutreachContact, seed?: BuildSeed, named?: string | null): string {
-  const other = corrections(c).name || (!!named && otherName(nameOf(c), named))
-  return other && !personSaid(c, 'whatTheyDo') ? '' : seedText(seed?.whatTheyDo) || c.category || ''
+  if (personSaid(c, 'whatTheyDo') && c.category) return c.category
+  return corrections(c).name || (!!named && otherName(nameOf(c), named)) ? '' : seedText(seed?.whatTheyDo) || c.category || ''
 }
 
 /** The seed's real data (those with a value). */
@@ -265,7 +266,7 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
   }
   const given = Object.keys(person ? said : { ...seedBrief(seed), ...said })
   const r = await withContact(contactId, async (c, tx) => {
-    const trade = person ? broughtTrade(c, seed, said.businessName) : seedText(seed?.whatTheyDo) || c.category || ''
+    const trade = broughtTrade(c, seed, person ? said.businessName : null)
     const filled = planFacts(c, { ...leadOf(seedBrief(seed)), whatTheyDo: trade, category: trade, businessName: seed?.businessName, city: seed?.city }, 'input')
     const told = planFacts(withPlan(c, filled), leadOf(said), source, { refresh: true })
     const facts = joinPlans(filled, told)
@@ -296,8 +297,10 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
   return { building: isRunning(r.plan.next), missing: missingOf({ ...heldBrief(r.contact), ...(person ? {} : r.brief) }), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(hasSite || owned ? {} : { needsName: true }), ...(owned ? { revision } : {}) }
 }
 
+const detailNames = (keys: LeftOut[]) => keys.map(k => (k === 'hours' ? 'opening hours' : k)).join(' and ')
+
 /** Details they want off the site: the brief remembers it, and the page stops showing them. */
-async function takeOff(contactId: string, leaveOut: LeftOut[]): Promise<{ ok: boolean; summary: string }> {
+async function takeOff(contactId: string, leaveOut: LeftOut[]): Promise<ChangeResult> {
   const c = await withContact(contactId, async (c0, tx) => {
     const brief = mergeBriefs(readBrief(c0.extra), { leaveOut })
     await writeExtra(tx, c0.id, { brief })
@@ -305,10 +308,28 @@ async function takeOff(contactId: string, leaveOut: LeftOut[]): Promise<{ ok: bo
     return { ...c0, extra: { ...rec(c0.extra), brief } }
   })
   await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
-  return { ok: true, summary: `Done. The ${leaveOut.map(k => (k === 'hours' ? 'opening hours' : k)).join(' and ')} won't show on your website.` }
+  return { ok: true, summary: `Done. The ${detailNames(leaveOut)} won't show on your website.` }
 }
 
-export async function requestChange(contactId: string, instruction: string, opts?: { unlimited?: boolean }): Promise<{ ok: boolean; summary: string }> {
+/** Details they had taken off, wanted again: shown as we last had them. */
+async function putBack(contactId: string, keys: LeftOut[]): Promise<ChangeResult> {
+  const { c, lost } = await withContact(contactId, async (c0, tx) => {
+    const stored = readBrief(c0.extra)
+    const shown = { ...stored, leaveOut: (stored.leaveOut ?? []).filter(k => !keys.includes(k)) }
+    const held = heldBrief({ ...c0, extra: { ...rec(c0.extra), brief: shown } })
+    const back: Pick<StoredBrief, LeftOut> = {}
+    for (const k of keys) if (held[k]) back[k] = held[k]
+    const brief = mergeBriefs(shown, back)
+    await writeExtra(tx, c0.id, { brief })
+    if (Object.keys(back).length) await recordEvent(c0.id, 'change_applied', { actor: 'build', data: { shownAgain: Object.keys(back) } }, tx)
+    return { c: { ...c0, extra: { ...rec(c0.extra), brief } }, lost: keys.filter(k => !held[k]) }
+  })
+  await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
+  if (lost.length) return { ok: false, tell: true, summary: `We no longer have their ${detailNames(lost)}: ask, then save the answer with addDetails.` }
+  return { ok: true, summary: `Done. The ${detailNames(keys)} will show on your website again.` }
+}
+
+export async function requestChange(contactId: string, instruction: string, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
   let text = (typeof instruction === 'string' ? instruction : '').replace(/\s+/g, ' ').trim().slice(0, 300)
   if (text.length < 3) return { ok: false, summary: 'What would you like me to change on the site?' }
   try {
@@ -318,13 +339,19 @@ export async function requestChange(contactId: string, instruction: string, opts
     if (!contact || !site) return { ok: false, summary: "I haven't started your site yet. Let me do that first." }
     if (contact.status === 'claimed' || site.ownerId !== (await siteHolderId(contact))) return { ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }
     await recordEvent(contactId, 'change_requested', { actor: 'build', data: { instruction: text } })
+    let done: ChangeResult | null = null
     const off = takenOff(text)
     if (off.length) {
-      const done = await takeOff(contactId, off)
-      text = besides(text)
-      if (!text) return done
-      site = (await getShowcaseById(site.id)) ?? site
+      done = await takeOff(contactId, off)
+      text = besides(text, 'off')
     }
+    const back = askedBack(text).filter(k => readBrief(contact.extra).leaveOut?.includes(k))
+    if (back.length) {
+      done = await putBack(contactId, back)
+      text = besides(text, 'back')
+    }
+    if (done && (!text || !done.ok)) return done
+    if (done) site = (await getShowcaseById(site.id)) ?? site
     const build = readBuild(contact.extra)
     const session = await getStudioSession(site.ownerId, 'showcase', site.id)
     // Before the full design, or while one runs, the change goes into it.

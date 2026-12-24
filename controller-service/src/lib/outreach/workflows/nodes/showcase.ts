@@ -4,7 +4,7 @@ import { contactFacts, readFacts } from '../../build/facts'
 import { readBuild, isRunning } from '../../build/state'
 import * as steps from '../../build/steps'
 import { getContact } from '../../contacts'
-import { nameOf, personSaid } from '../../lead-facts'
+import { nameOf, personSaid, tradeOf } from '../../lead-facts'
 import { InvalidTransitionError, transition } from '../../state'
 import { currentRunLog } from '../run-log'
 import { at, callTool, errText, minutesOf } from './shared'
@@ -74,7 +74,7 @@ const triggerFacts = (data: unknown): build.BuildSeed => {
 function briefOf(ctx: Parameters<NodeExecutor['execute']>[0]): { seed: build.BuildSeed; whatTheyDo: string | undefined } {
   const own = seedOf(ctx.config)
   const seed: build.BuildSeed = { ...own, ...triggerFacts(ctx.run.context?.trigger?.data), ...(own.address ? { address: own.address } : {}), ...(own.hours ? { hours: own.hours } : {}) }
-  const kind = ctx.contact.category || seed.whatTheyDo || ''
+  const kind = tradeOf(ctx.contact, seed.whatTheyDo) ?? ''
   const learned = readBrief(ctx.contact.extra).whatTheyDo
   const whatTheyDo = personSaid(ctx.contact, 'whatTheyDo') ? undefined : composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
   if (kind) seed.whatTheyDo = kind.slice(0, 120)

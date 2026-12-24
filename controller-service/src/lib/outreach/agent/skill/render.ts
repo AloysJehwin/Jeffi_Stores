@@ -176,7 +176,7 @@ function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>): string[] {
   const rows = ([['What they do', f.whatTheyDo], ['City', f.city], ['Address', f.address], ['Hours', f.hours]] as const).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`)
   const out = rows.length
     ? [
-        `- On file, from their listing or the lead list. Once they agree this is their business, treat these as known: they go on the website as they are, so never ask for any of them. At most check the address once, in a few words, by its area or street.${has.has('addDetails') ? ' When they correct one, call addDetails with their words.' : ''}${has.has('requestChange') ? ' When they want one left off the website, call requestChange.' : ''}`,
+        `- On file, from their listing or the lead list. Once they agree this is their business, treat these as known${has.has('addDetails') || has.has('startPreview') ? ': they go on the website as they are' : ''}, so never ask for any of them. At most check the address once, in a few words, by its area or street.${has.has('addDetails') ? ' When they correct one, call addDetails with their words.' : ''}${has.has('requestChange') ? ' When they want one left off the website, call requestChange.' : ''}`,
         ...rows,
       ]
     : []

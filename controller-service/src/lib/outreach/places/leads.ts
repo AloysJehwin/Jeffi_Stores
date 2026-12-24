@@ -244,11 +244,18 @@ export async function sweepPlacesCache(db: Queryable = outreachPool()): Promise<
     `UPDATE outreach_contacts SET address = ${unlessSaid('outreach_contacts', 'address', 'address', 'NULL')},
             extra = ((CASE WHEN ${listed} THEN extra #- '{facts,address}' #- '{brief,address}' ELSE extra END) #- '{facts,mapsUrl}') - 'google_maps_url',
             place_fetched_at = NULL, updated_at = now()
-      WHERE ${stale('outreach_contacts')} RETURNING id, CASE WHEN ${listed} THEN showcase_site_id END AS site_id`,
+      WHERE ${stale('outreach_contacts')} RETURNING id, showcase_site_id AS site_id, ${listed} AS listed`,
     [PLACES_CACHE_DAYS]
   )
-  const drafts = (cleared.rows as { site_id?: string | null }[]).map(r => r.site_id).filter((x): x is string => !!x)
-  if (drafts.length) await db.query(`UPDATE showcase_sites SET business = business || '{"address": "", "mapUrl": ""}'::jsonb, updated_at = now() WHERE id = ANY($1::uuid[]) AND status = 'draft'`, [drafts])
+  // The map link is always the listing's; an address they gave themselves stays.
+  const drafts = (cleared.rows as { site_id?: string | null; listed?: boolean }[]).filter(r => r.site_id)
+  if (drafts.length) {
+    await db.query(
+      `UPDATE showcase_sites SET business = business || (CASE WHEN id = ANY($2::uuid[]) THEN '{"address": "", "mapUrl": ""}' ELSE '{"mapUrl": ""}' END)::jsonb, updated_at = now()
+        WHERE id = ANY($1::uuid[]) AND status = 'draft'`,
+      [drafts.map(r => r.site_id), drafts.filter(r => r.listed).map(r => r.site_id)]
+    )
+  }
   const lists = [...new Set((removed.rows as { list_id: string | null }[]).map(r => r.list_id).filter((x): x is string => !!x))]
   if (lists.length) {
     await db.query(`UPDATE outreach_lists l SET row_count = (SELECT count(*)::int FROM outreach_contacts c WHERE c.list_id = l.id), updated_at = now() WHERE l.id = ANY($1::uuid[])`, [lists])

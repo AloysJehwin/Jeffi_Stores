@@ -192,6 +192,8 @@ describe('what is already on file', () => {
     const plain = parseSkill('---\nname: x\ntools:\n  voice: [markOutcome]\n---\n## Voice\nHi').skill!
     const q = renderSystemPrompt(plain, ctx({ onFile, missing: ['hours'] }))
     expect(q).toContain('- Address: 12 Main Road')
+    // An agent that builds no website promises none.
+    expect(q).toContain('treat these as known, so never ask for any of them')
     expect(q).not.toContain('Not known yet')
     expect(q).not.toContain('call addDetails with their words')
   })

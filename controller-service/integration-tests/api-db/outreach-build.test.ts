@@ -110,7 +110,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     await sweepPlacesCache()
     let c = await contact()
     expect([c.address, c.place_fetched_at, c.extra.google_maps_url, c.extra.facts]).toEqual(['9 MG Road, Pune', null, undefined, { address: '9 MG Road, Pune' }])
-    expect((await site()).business.address).toBe('9 MG Road, Pune')
+    expect((await site()).business).toMatchObject({ address: '9 MG Road, Pune', mapUrl: '' })
 
     await stale('4 FC Road, Pune', { provenance: said })
     await onSite('4 FC Road, Pune')

@@ -1,3 +1,4 @@
+import { nameSimilarity } from '@controller/lib/kyb/match'
 import { mergeBriefs, readBrief, type OutreachBrief, type StoredBrief } from './build/brief'
 import { deriveProfession, kindLabel, kindOf } from './build/sketch-copy'
 import { flagValues, type Flags } from './flags'
@@ -91,7 +92,7 @@ export const personSaid = (c: { extra?: unknown } | null | undefined, key: FactK
 export const nameOf = (c: FactsRow) => (c.business_name && c.business_name !== c.phone ? c.business_name : '')
 
 const GENERIC = new Set(['shop', 'store', 'business', 'service', 'services', 'and', 'the', 'our', 'for'])
-const words = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(w => !GENERIC.has(w))
+const words = (s: string) => (s.toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? []).filter(w => !GENERIC.has(w))
 function otherTrade(was: string, now: string): boolean {
   const a = kindOf(was)
   const b = kindOf(now)
@@ -99,11 +100,28 @@ function otherTrade(was: string, now: string): boolean {
   const have = new Set(words(now))
   return !words(was).some(w => have.has(w))
 }
-// Two names of one business share a word ("Sri Ganesh Sweets", "Ganesh Sweets"); none in common is another business.
+// As said aloud, so the spellings of one word agree ("Lakshmi", "Laxmi"; "Annapoorna", "Annapurna").
+const sound = (s: string) =>
+  s.replace(/zh/g, 'l').replace(/x/g, 'ks').replace(/h/g, '').replace(/[cq]/g, 'k').replace(/f/g, 'p').replace(/w/g, 'v').replace(/y|ee/g, 'i').replace(/oo|ou/g, 'u').replace(/(.)\1+/g, '$1')
+// Words many names share, like the trade they tell none apart.
+const COMMON = new Set('sri shri shree sree new old hotel hotels stores shops traders trading enterprise enterprises agency agencies centre center house mart company group india sons brothers bros'.split(' '))
+const ownWords = (s: string) => words(s).filter(w => !COMMON.has(w) && !kindOf(w)).map(sound)
+function sameWord(a: string, b: string): boolean {
+  const short = Math.min(a.length, b.length)
+  return a === b || (short >= 4 && (a.includes(b) || b.includes(a))) || (short >= 5 && nameSimilarity(a, b) >= 0.7)
+}
+const latin = (s: string) => /[a-z]/i.test(s)
+/**
+ * Two names of one business share a word of their own, perhaps spelt another way ("Sri Ganesh Sweets", "Ganesha Sweets").
+ * A name that only says the trade ("Sweet shop") is another business only when the trades differ, and two scripts can't be compared.
+ */
 export function otherName(was: string, now: string): boolean {
-  const have = new Set(words(now))
-  const old = words(was)
-  return !!old.length && !!have.size && !old.some(w => have.has(w))
+  if (!words(was).length || !words(now).length || latin(was) !== latin(now)) return false
+  const a = ownWords(was)
+  const b = ownWords(now)
+  if (a.length && b.length) return !a.some(x => b.some(y => sameWord(x, y)))
+  const [old, kind] = [kindOf(was), kindOf(now)]
+  return !!old && !!kind && old !== kind
 }
 // A short kind from an account no profession could be read from: the kind's broad name, else its first words.
 function shortKind(account: string): string {
@@ -111,11 +129,24 @@ function shortKind(account: string): string {
   const cut = first.length <= 60 ? first : first.slice(0, 60).replace(/\s+\S*$/, '')
   return kindLabel(account) || cut.replace(/[\s.,;:!?]+$/, '')
 }
-function otherPlace(was: string, now: string): boolean {
-  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-  const a = norm(was)
-  const b = norm(now)
-  return !!a && !!b && !a.includes(b) && !b.includes(a)
+const parts = (s: string) => (s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(sound)
+const flat = (s: string) => sound(parts(s).join(''))
+/** The address names the place, however its words are spaced ("K.K. Nagar", "KK Nagar"); of "Anna Nagar, Madurai" the first part counts. */
+function inAddress(address: string, place: string): boolean {
+  const want = flat(place.split(',')[0])
+  const all = parts(address)
+  return !!want && all.some((_, i) => [1, 2, 3, 4].some(n => sound(all.slice(i, i + n).join('')) === want))
+}
+/** Another place than the lead came with. The area its own address names is the same place. */
+function otherPlace(was: string, now: string, address: string): boolean {
+  const a = flat(was)
+  const b = flat(now)
+  return !!a && !!b && !a.includes(b) && !b.includes(a) && !inAddress(address, now)
+}
+/** The address the lead came with, also once a person gave another. */
+function listedAddress(c: FactsRow): string {
+  const was = personSaid(c, 'address') ? readStamps(c.extra).address?.was : undefined
+  return was ?? [c.address, readBrief(c.extra).address, clean(rec(rec(c.extra).facts).address)].filter(Boolean).join(', ')
 }
 
 /** A person moved the lead off the input: another business, trade or place. The input's other details describe the old one. */
@@ -127,7 +158,7 @@ export function corrections(c: FactsRow): { name: boolean; trade: boolean; place
   return {
     name: !!n?.was && RANK[n.source] > 0 && otherName(n.was, nameOf(c)),
     trade: !!t?.was && RANK[t.source] > 0 && otherTrade(t.was, [c.category, readBrief(c.extra).whatTheyDo].filter(Boolean).join(' ')),
-    place: !!p?.was && RANK[p.source] > 0 && otherPlace(p.was, c.city ?? ''),
+    place: !!p?.was && RANK[p.source] > 0 && otherPlace(p.was, c.city ?? '', listedAddress(c)),
   }
 }
 
@@ -202,6 +233,8 @@ export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opt
       if (!short) continue
       const kind = c.category ?? ''
       const told = before.whatTheyDo ?? ''
+      // An input's trade is that of the business they left, or another than the one they gave.
+      if (source === 'input' && (had ? otherTrade(kind || told, account || short) : stale?.name)) continue
       // A composed account refreshed from inputs leaves the short kind alone.
       const setKind = wins ? !kind || !!clean(given.category) || person : !kind
       const setAccount = wins ? (account ? account : !had && told ? short : '') : !told ? account : ''
@@ -255,7 +288,7 @@ export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opt
       drop('highlights', 'audience')
     }
     if (plan.changed.includes('businessName') && otherName(nameOf(c), plan.columns.business_name ?? '')) drop('whatTheyDo', 'highlights', 'audience', 'address', 'hours')
-    else if (plan.changed.includes('city') && c.city && otherPlace(c.city, plan.columns.city ?? '')) drop('address', 'hours')
+    else if (plan.changed.includes('city') && c.city && otherPlace(c.city, plan.columns.city ?? '', listedAddress(c))) drop('address', 'hours')
   }
   if (JSON.stringify(brief) !== JSON.stringify(before)) plan.brief = brief
   return plan
@@ -354,12 +387,14 @@ export function leadScope(c: FactsRow | null, input: unknown): LeadScope {
   const stale = corrections(row)
   const extra = rec(row.extra)
   const moved = stale.place || stale.name
+  // Another business than the lead's: what the lead's did is not what this one does.
+  const unknownTrade = stale.name && !personSaid(row, 'whatTheyDo')
   const pick = (...values: unknown[]) => values.map(v => clean(v)).find(Boolean) ?? ''
   return {
     business_name: pick(nameOf(row), given.business_name),
     owner_name: pick(row.owner_name, given.owner_name),
-    category: pick(row.category, given.category),
-    what_they_do: pick(brief.whatTheyDo, row.category, given.category),
+    category: unknownTrade ? '' : pick(row.category, given.category),
+    what_they_do: unknownTrade ? '' : pick(brief.whatTheyDo, row.category, given.category),
     city: pick(row.city, given.city),
     address: moved && !personSaid(row, 'address') ? pick(brief.address) : pick(brief.address, row.address, given.address),
     hours: moved ? pick(brief.hours) : pick(brief.hours, extra.hours, extra.opening_hours, given.hours, given.opening_hours),

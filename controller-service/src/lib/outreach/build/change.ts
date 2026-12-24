@@ -11,7 +11,7 @@ import { BUDGET_INR } from '@controller/lib/site-studio/allowance'
 import { applyTheme } from '@controller/lib/site-studio/themes'
 import { buildRunning, claimRebuild, getStudioSession, saveStudioPage, settleRebuild, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
 import { recordEvent } from '../events'
-import { briefHash, mergeBriefs, readBrief, readyToBuild, type LeftOut } from './brief'
+import { briefHash, mergeBriefs, readBrief, readyToBuild } from './brief'
 import { outreachTweakModel, pushPage, startRun } from './run'
 import { directionOf, namesColourOrLook, pickTheme, wornTheme } from './sketch'
 import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra } from './state'
@@ -20,7 +20,8 @@ import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra } fr
 // tweak), the colours or look swapped for another theme palette (no AI, instant), or, for the whole page, folded into
 // the brief and designed again by the next generation. Platform-funded, never the owner's corrections allowance.
 
-export type ChangeResult = { ok: boolean; summary: string }
+/** `tell`: nothing shows yet, or something is to be asked, so the agent puts the summary in its own words instead of the "done" line. */
+export type ChangeResult = { ok: boolean; summary: string; tell?: boolean }
 type Route = { target: 'section'; id: string; label: string } | { target: 'colours' } | { target: 'page' }
 
 /** How long requestChange waits for a section change before saying it is on its way. */
@@ -72,30 +73,6 @@ Return JSON {"target": "section" | "colours" | "page", "section": the section's 
   return routeByWords(sections, text)
 }
 
-// "Remove the address", "don't show our opening hours", "they don't want the address on the site", "the address should not be shown".
-const NOT = String.raw`(?:do not|don'?t|does not|doesn'?t|not|never|no longer)`
-const off = (words: string) =>
-  new RegExp(
-    String.raw`\b(?:remove|hide|delete|omit|drop|without|leave (?:out|off)|take (?:off|out|down|away)|no need (?:to|for)|${NOT} (?:want|need|show|display|put|include|mention|list|add|write|publish))\b(?:\s+(?!near|next|beside|below|above|under|after|before|photos?|pictures?)[^\s.,;]+){0,4}?\s+(?:${words})\b(?!\s+(?:changed|moved|edited))` +
-      String.raw`|\bno (?:${words}) (?:on|in)\b` +
-      String.raw`|\b(?:${words})\b[^.,;]{0,30}(?:(?:\bnot|n'?t|\bnever) (?:be )?(?:shown|displayed|visible|listed|included|appear|show)|\bremoved|\bhidden)\b`,
-    'i'
-  )
-const DETAILS_OFF: [LeftOut, RegExp][] = [['address', off('address|location')], ['hours', off('hours|timings?|opening times?')]]
-
-/** The details a request wants off the site (no section change reaches them); [] for any other change. */
-export const takenOff = (text: string): LeftOut[] => (/\b(?:instead|replace|new)\b/i.test(text) ? [] : DETAILS_OFF.filter(([, re]) => re.test(text)).map(([k]) => k))
-
-const ASKS = /\b(?:make|change|add|put|show|use|move|write|replace|update|set|turn|give|remove|hide|delete)\b/i
-
-/** What a request with a detail to take off asks for besides: its other clauses that name a change; '' for none. */
-export const besides = (text: string): string =>
-  text
-    .split(/[.;,]|\b(?:and|also|then|but)\b/i)
-    .map(s => s.trim())
-    .filter(s => s.split(' ').length >= 3 && ASKS.test(s) && !takenOff(s).length)
-    .join(', ')
-
 /** A change about the whole look (a style, mood or colour) rather than a detail of the content. */
 const WHOLE_LOOK = /\b(style|look|feel|vibe|mood|colou?rs?|theme|palette|shade|warm|welcoming|friendly|cosy|cozy|traditional|classic|modern|elegant|bold|simple|clean|professional|playful|premium)\b/i
 const wholeLook = (text: string) => namesColourOrLook(text) || WHOLE_LOOK.test(text)
@@ -130,12 +107,12 @@ export async function noteChange(contactId: string, text: string, opts?: { unlim
   if (r.restyle) await restyleSketch(contactId, r.siteId, text).catch(err => console.warn(`[outreach-build] restyle failed for ${contactId}: ${errText(err)}`))
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
   if (r.restyle) return { ok: true, summary: "Done. I've changed the look of your preview. Have a look at it now." }
-  if (!r.ready) return { ok: true, summary: "Noted. I'll put that in when I design the full site." }
+  if (!r.ready) return { ok: true, tell: true, summary: "Noted. I'll put that in when I design the full site." }
   if (r.plan.action !== 'none' || isRunning(r.plan.next)) return { ok: true, summary: "Got it. I'm working that into the design now; it will show on your preview in a couple of minutes." }
-  if (r.plan.next.waitingOnAi) return { ok: true, summary: "Noted. The full design isn't available right now, so your preview shows the ready-made design. I've kept that for when it is." }
-  if (!r.plan.next.builtAt) return { ok: true, summary: "Noted. I'll keep that for the full design of your page." }
+  if (r.plan.next.waitingOnAi) return { ok: true, tell: true, summary: "Noted. The full design isn't available right now, so your preview shows the ready-made design. I've kept that for when it is." }
+  if (!r.plan.next.builtAt) return { ok: true, tell: true, summary: "Noted. I'll keep that for the full design of your page." }
   if (r.plan.next.builds >= maxBuilds) return { ok: false, summary: "I can't redesign the whole page again on this call. Once the site is yours you can change anything from your dashboard." }
-  return { ok: true, summary: "Noted. I'll put that in the next version of your page." }
+  return { ok: true, tell: true, summary: "Noted. I'll put that in the next version of your page." }
 }
 
 /** Another palette (or look) for the page: the theme changes, the sections stay. */
