@@ -1,8 +1,3 @@
 # Store-locale allowlist, business portal (W11): files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
-business-service/src/app/(business)/business/account/(home)/page.tsx time
-business-service/src/app/(business)/business/account/orders/[id]/page.tsx time
-business-service/src/app/(business)/business/account/orders/page.tsx time
-business-service/src/app/(business)/business/quotes/BusinessQuotesClient.tsx time
-business-service/src/app/(business)/business/quotes/[id]/page.tsx time
