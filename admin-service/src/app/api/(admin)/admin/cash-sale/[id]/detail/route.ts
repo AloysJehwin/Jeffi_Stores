@@ -3,7 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { logStockMovement } from '@/lib/orders/inventory'
-import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { restoreNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
 import { adminApi } from '@/lib/i18n/api-text'
 import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
 
@@ -151,6 +151,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             referenceId: id,
             currentStock: stockBefore,
           })
+          // Tracked stock is shelved from its batches below.
+          const flags = await client.query<{ perishable: boolean; serialized: boolean }>(
+            'SELECT perishable, serialized FROM products WHERE id = $1',
+            [item.product_id]
+          )
+          if (!flags.rows[0]?.perishable && !flags.rows[0]?.serialized)
+            await restoreNonPerishableShelfStock(client, item.product_id, item.variant_id || null, item.sub_variant_id || null, qty)
         }
       }
 
@@ -178,24 +185,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         if (synced.has(key)) continue
         synced.add(key)
         await syncPerishableStock(client, item.product_id, item.variant_id || null, item.sub_variant_id || null)
-      }
-
-      // Restore shelf_stock for non-perishable products
-      for (const item of items.rows) {
-        if (!item.product_id) continue
-        const perishRow = await client.query<{ perishable: boolean; serialized: boolean }>(
-          'SELECT perishable, serialized FROM products WHERE id = $1',
-          [item.product_id]
-        )
-        if (perishRow.rows[0]?.perishable || perishRow.rows[0]?.serialized) continue
-        await client.query(
-          `UPDATE shelf_stock
-           SET quantity = quantity + $1, updated_at = now()
-           WHERE product_id = $2
-             AND (variant_id = $3 OR ($3 IS NULL AND variant_id IS NULL))
-             AND (sub_variant_id = $4 OR ($4 IS NULL AND sub_variant_id IS NULL))`,
-          [parseFloat(item.quantity), item.product_id, item.variant_id || null, item.sub_variant_id || null]
-        )
       }
     })
 

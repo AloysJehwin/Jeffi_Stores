@@ -5,12 +5,15 @@ vi.mock('@/lib/orders/inventory', () => ({
   logStockMovement: vi.fn().mockResolvedValue(undefined),
   recomputeStockStatusForProduct: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/lib/catalog/shelf', () => ({ syncPerishableStock: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('@/lib/catalog/shelf', () => ({
+  syncPerishableStock: vi.fn().mockResolvedValue(undefined),
+  restoreNonPerishableShelfStock: vi.fn().mockResolvedValue(undefined),
+}))
 
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { withTransaction } from '@/lib/shared/db'
 import { logStockMovement } from '@/lib/orders/inventory'
-import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { restoreNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
 
 type Route = (sql: string, params: any[]) => any
 const PLAIN = { rows: [{ perishable: false, serialized: false }] }
@@ -107,14 +110,16 @@ describe('restoreOrderStock', () => {
 
   it('applies unit factor when dimension is count', async () => {
     const client = makeClient(sql => {
-      if (sql.includes('FROM order_items')) return { rows: [item({ quantity: '2', buy_unit: 'box' })] }
+      if (sql.includes('FROM order_items'))
+        return { rows: [item({ quantity: '2', buy_unit: 'box', warehouse_id: 'wh-2' })] }
       if (sql.includes('LEFT JOIN product_units pu ON')) return { rows: [{ factor: '10', dimension: 'count' }] }
       if (sql.includes('SELECT perishable, serialized')) return PLAIN
       if (sql.includes('FROM products WHERE id = $1 FOR UPDATE')) return { rows: [{ inventory_quantity: '0' }] }
     })
     await restoreOrderStock('ord-1')
     expect(logStockMovement).toHaveBeenCalledWith(client, expect.objectContaining({ quantityChange: 20 }))
-    expect(find(client, /UPDATE shelf_stock/).params[0]).toBe(20)
+    // All of it goes back to the shelves of the warehouse the line shipped from, in one call.
+    expect(vi.mocked(restoreNonPerishableShelfStock).mock.calls).toEqual([[client, 'p1', null, null, 20, 'wh-2']])
   })
 
   it('reports a plain line whose variant is no longer active instead of restoring it', async () => {
@@ -127,6 +132,7 @@ describe('restoreOrderStock', () => {
     const { skipped } = await restoreOrderStock('ord-1')
     expect(skipped).toEqual([expect.objectContaining({ variant_id: 'v1', reason: 'variant is no longer active' })])
     expect(find(client, /UPDATE product_variants SET inventory_quantity/)).toBeUndefined()
+    expect(restoreNonPerishableShelfStock).not.toHaveBeenCalled()
   })
 
   it('tracked: restores into the batch the sale consumed', async () => {
@@ -257,7 +263,7 @@ describe('restoreOrderStock', () => {
     await restoreOrderStock('ord-1')
     expect(find(client, /UPDATE products SET inventory_quantity = inventory_quantity/).params).toEqual([1, 'p1'])
     expect(syncPerishableStock).toHaveBeenCalledWith(client, 'p1', null, null)
-    expect(find(client, /UPDATE shelf_stock/)).toBeUndefined()
+    expect(restoreNonPerishableShelfStock).not.toHaveBeenCalled()
   })
 
   it('handles empty order_items (no-op)', async () => {

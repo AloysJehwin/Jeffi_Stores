@@ -15,11 +15,14 @@ vi.mock('@/lib/orders/inventory', () => ({
   logStockMovement: vi.fn(async () => {}),
   recomputeStockStatusForProduct: vi.fn(async () => {}),
 }))
-vi.mock('@/lib/catalog/shelf', () => ({ syncPerishableStock: vi.fn(async () => {}) }))
+vi.mock('@/lib/catalog/shelf', () => ({
+  syncPerishableStock: vi.fn(async () => {}),
+  restoreNonPerishableShelfStock: vi.fn(async () => {}),
+}))
 
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { restoreNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -253,7 +256,7 @@ describe('restoreOrderStock — serials + shelf sync + txClient', () => {
     }) }
     const r = await restoreOrderStock('o1', tx as any)
     expect(r.skipped).toEqual([])
-    // shelf_stock restore for a plain product ran on the given client
-    expect(tx.query.mock.calls.some(c => /UPDATE shelf_stock/.test(c[0]))).toBe(true)
+    // shelf restore for a plain product ran on the given client
+    expect(vi.mocked(restoreNonPerishableShelfStock)).toHaveBeenCalledWith(tx, 'p1', null, null, 5, undefined)
   })
 })

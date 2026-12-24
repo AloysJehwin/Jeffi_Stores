@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { publishProductDraft, openOrdersForProduct } from '@/lib/catalog/product-draft'
+import { alignShelvesWithStock } from '@/lib/catalog/shelf'
 import { RIBBON_TEXT_MAX, parseRibbon } from '@/lib/catalog/ribbon'
 import { generateProductSku, generateVariantSku } from '@/lib/catalog/sku'
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
@@ -919,29 +920,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         } else {
           await query('UPDATE products SET inventory_quantity = $1 WHERE id = $2', [converted, productId])
         }
-
-        // Keep shelf_stock rows — update total quantity across locations to match converted qty
-        const shelfRows = await queryOne<{ cnt: string }>(
-          `SELECT COUNT(*)::text AS cnt FROM shelf_stock WHERE product_id = $1`,
-          [productId]
-        )
-        const shelfCount = parseInt(shelfRows?.cnt ?? '0') || 0
-        if (shelfCount === 1) {
-          await query(`UPDATE shelf_stock SET quantity = $1, updated_at = now() WHERE product_id = $2`, [
-            converted,
-            productId,
-          ])
-        } else if (shelfCount > 1) {
-          // Distribute proportionally; zero out if converted is 0
-          await query(
-            `UPDATE shelf_stock SET quantity = CASE WHEN $1::numeric = 0 THEN 0
-             ELSE ROUND(quantity / NULLIF((SELECT SUM(quantity) FROM shelf_stock WHERE product_id = $2), 0) * $1::numeric, 4)
-           END, updated_at = now() WHERE product_id = $2`,
-            [converted, productId]
-          )
-        }
       }
-      // If serialized was toggled OFF, count in-stock serials → set as inventory_quantity, clean up serials + batches + shelf_stock
+      // If serialized was toggled OFF, count in-stock serials → set as inventory_quantity, clean up serials + batches
       if (prevRow?.serialized && !serialized) {
         // Capture per-grain counts BEFORE deleting the serials (order matters:
         // deleting first would leave nothing to count and strand the stock).
@@ -967,25 +947,6 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         // Only delete batches if NOT still perishable (perishable cleanup above handles that case)
         if (!perishable) {
           await query('DELETE FROM product_batches WHERE product_id = $1', [productId])
-          // Keep shelf_stock — update qty to match converted count
-          const shelfRows = await queryOne<{ cnt: string }>(
-            `SELECT COUNT(*)::text AS cnt FROM shelf_stock WHERE product_id = $1`,
-            [productId]
-          )
-          const shelfCount = parseInt(shelfRows?.cnt ?? '0') || 0
-          if (shelfCount === 1) {
-            await query(`UPDATE shelf_stock SET quantity = $1, updated_at = now() WHERE product_id = $2`, [
-              converted,
-              productId,
-            ])
-          } else if (shelfCount > 1) {
-            await query(
-              `UPDATE shelf_stock SET quantity = CASE WHEN $1::numeric = 0 THEN 0
-               ELSE ROUND(quantity / NULLIF((SELECT SUM(quantity) FROM shelf_stock WHERE product_id = $2), 0) * $1::numeric, 4)
-             END, updated_at = now() WHERE product_id = $2`,
-              [converted, productId]
-            )
-          }
         }
 
         // Write the converted stock back at the CORRECT grain so it shows in inventory.
@@ -1024,6 +985,10 @@ export async function updateProduct(productId: string, formData: FormData): Prom
           await query(`UPDATE products SET inventory_quantity = $1 WHERE id = $2`, [converted, productId])
         }
       }
+
+      // The bins stay: they follow the stock written back above.
+      if ((prevRow?.perishable && !perishable) || (prevRow?.serialized && !serialized && !perishable))
+        await alignShelvesWithStock(client, productId)
 
       // Runs after the tracking toggle-OFF cleanup above so nothing re-adds stock.
       if (isDigital) await normalizeDigitalProduct({ query }, productId)

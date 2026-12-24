@@ -22,13 +22,14 @@ vi.mock('@/lib/orders/inventory', () => ({
 
 vi.mock('@/lib/catalog/shelf', () => ({
   syncPerishableStock: vi.fn().mockResolvedValue(undefined),
-  decrementNonPerishableShelfStock: vi.fn().mockResolvedValue(undefined),
+  restoreNonPerishableShelfStock: vi.fn().mockResolvedValue(undefined),
 }))
 
 import { GET, PATCH } from '@admin/app/api/(admin)/admin/cash-sale/[id]/detail/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
+import { restoreNonPerishableShelfStock } from '@/lib/catalog/shelf'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -188,14 +189,15 @@ describe('PATCH /api/admin/cash-sale/[id]/detail', () => {
         .mockResolvedValueOnce({ rows: [] }) // batchMovements query
         .mockResolvedValueOnce({ rows: [{ inventory_quantity: 10 }] }) // SELECT products inventory
         .mockResolvedValueOnce({ rows: [] }) // UPDATE products
-        .mockResolvedValueOnce({ rows: [{ perishable: false, serialized: false }] }) // perishable check (sync loop)
-        .mockResolvedValueOnce({ rows: [{ perishable: false, serialized: false }] }) // perishable check (restore loop)
-        .mockResolvedValueOnce({ rows: [] }), // UPDATE shelf_stock
+        .mockResolvedValueOnce({ rows: [{ perishable: false, serialized: false }] }) // tracked? (shelf restore)
+        .mockResolvedValueOnce({ rows: [] }) // UPDATE product_serials
+        .mockResolvedValueOnce({ rows: [{ perishable: false, serialized: false }] }), // tracked? (sync loop)
     }
     mockWithTx.mockImplementation(async (fn: any) => fn(mockClient))
     const res = await PATCH(makePatchReq({ action: 'cancel' }), { params })
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.success).toBe(true)
+    expect(vi.mocked(restoreNonPerishableShelfStock).mock.calls).toEqual([[mockClient, 'p1', null, null, 5]])
   })
 })
