@@ -27,7 +27,6 @@ admin-service/src/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm.t
 admin-service/src/app/(admin)/admin/orders/[id]/_components/InitiateRefundButton.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MailLogsPanel.tsx money time
-admin-service/src/app/(admin)/admin/orders/[id]/_components/ManualTracking.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceActionDialogs.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/ProductAdjustments.tsx money time

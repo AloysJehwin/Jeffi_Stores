@@ -2,17 +2,19 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { ListPlus, Pencil, Trash2, Truck } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import { Badge, Dialog, FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit'
 import { phoneIcon, phonePair } from '@/components/admin/kit/phone-icon'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { fromZonedWall, zonedWall } from '@admin/app/(admin)/admin/coupons/_lib/store-clock'
 import {
   MANUAL_CARRIERS, MAX_CARRIER_NAME, MAX_LOCATION, MAX_NOTE, MAX_TRACKING_NUMBER, carrierById, carrierByName, isAutoTrackingLink, isTrackingUrl,
   trackingLink,
@@ -47,6 +49,16 @@ const rowIcon = 'control-sm control-icon relative hit-44 text-foreground-muted h
 function localDT(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+// The picker's clock: the store's abroad, the browser's in India as before.
+function usePickerClock() {
+  const region = useStoreConfig().region
+  const zone = region?.isIndia === false ? region.timeZone : null
+  return {
+    wall: (at: Date | string) => (zone ? zonedWall(zone, at) : localDT(new Date(at))),
+    moment: (typed: string) => (zone ? fromZonedWall(zone, typed) : new Date(typed).toISOString()),
+  }
 }
 
 function useWrite() {
@@ -95,7 +107,8 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
   // The link follows the carrier and number until it is typed over.
   const [url, setUrl] = useState(shipment?.url ?? '')
   const [ownUrl, setOwnUrl] = useState(!!shipment && !isAutoTrackingLink(known, shipment.number, shipment.url))
-  const [shippedAt, setShippedAt] = useState(() => localDT(new Date()))
+  const clock = usePickerClock()
+  const [shippedAt, setShippedAt] = useState(() => clock.wall(new Date()))
 
   const carrier = carrierById(carrierId)
   const link = ownUrl ? url : (trackingLink(carrier, number) ?? '')
@@ -112,7 +125,7 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
       carrier: carrierName,
       trackingNumber: number.trim(),
       trackingUrl: link.trim() || null,
-      ...(shipment ? {} : { shippedAt: new Date(shippedAt).toISOString() }),
+      ...(shipment ? {} : { shippedAt: clock.moment(shippedAt) }),
     }
     send(`/api/admin/orders/${orderId}/manual-tracking`, 'PUT', body, t('orders.tracking.saved'), onClose)
   }
@@ -191,7 +204,7 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
         </FormField>
         {!shipment && (
           <FormField label={t('orders.tracking.shippedAt')} hint={t('orders.tracking.shippedAtHint')} required>
-            <DateTimePicker value={shippedAt} onChange={setShippedAt} max={localDT(new Date())} className="w-full" />
+            <DateTimePicker value={shippedAt} onChange={setShippedAt} max={clock.wall(new Date())} className="w-full" />
           </FormField>
         )}
       </form>
@@ -204,7 +217,8 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
   const tc = useTranslations('common')
   const statusLabel = useStatusLabel()
   const { send, busy } = useWrite()
-  const [initialAt] = useState(() => localDT(update ? new Date(update.happenedAt) : new Date()))
+  const clock = usePickerClock()
+  const [initialAt] = useState(() => clock.wall(update ? update.happenedAt : new Date()))
   const [status, setStatus] = useState<string>(update?.status ?? '')
   const [at, setAt] = useState(initialAt)
   const [location, setLocation] = useState(update?.location ?? '')
@@ -220,7 +234,7 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
     const body = {
       status,
       // An untouched time keeps its seconds.
-      ...(update && at === initialAt ? {} : { happenedAt: new Date(at).toISOString() }),
+      ...(update && at === initialAt ? {} : { happenedAt: clock.moment(at) }),
       location: location.trim() || null,
       note: note.trim() || null,
       ...(abroad ? { needsAttention: attention } : {}),
@@ -258,7 +272,7 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
           />
         </FormField>
         <FormField label={t('orders.tracking.happenedAt')} required>
-          <DateTimePicker value={at} onChange={setAt} max={localDT(new Date())} className="w-full" />
+          <DateTimePicker value={at} onChange={setAt} max={clock.wall(new Date())} className="w-full" />
         </FormField>
         <FormField label={t('orders.tracking.location')} htmlFor="tracking-update-location">
           <TextInput id="tracking-update-location" value={location} onChange={e => setLocation(e.target.value)} maxLength={MAX_LOCATION} placeholder={t('orders.tracking.locationPlaceholder')} />
@@ -310,7 +324,7 @@ export function ManualTrackingActions({ orderId, shipment, canAdd }: { orderId: 
 /** The updates of an own-carrier shipment, newest first, each with fix and delete. */
 export function ManualTrackingUpdates({ orderId, updates, canWrite }: { orderId: string; updates: ManualUpdateRow[]; canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const statusLabel = useStatusLabel()
   const confirm = useConfirm()
   const { send, busy } = useWrite()
