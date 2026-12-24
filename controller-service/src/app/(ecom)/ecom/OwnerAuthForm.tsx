@@ -9,6 +9,10 @@ import { trackOwnerAuth } from '@controller/lib/client/ecom-analytics'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useEcomHref } from './EcomLink'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
+import { visitorGeo } from '@controller/lib/marketing/ecom-traffic/geo'
+import { HOME_COUNTRY, foreignNumber } from '@controller/lib/region/signup-countries'
+
+const NO_HEADERS = { get: () => null }
 
 // OTP + Google auth form for ecom owners. mode 'signup' collects a name; 'signin'
 // doesn't. Both hit the same ecom auth endpoints (findOrCreateOwner upserts).
@@ -29,6 +33,12 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
   const [errors, setErrors] = useState<{ name?: string; email?: string; otp?: string }>({})
   const { leaving, go } = useLeaveTo()
   const showcase = onboardQuery === 'service=showcase'
+  // Codes reach Indian numbers only for now (D11): a visitor from elsewhere, by the browser's zone or language, isn't offered the phone.
+  const [abroad, setAbroad] = useState(false)
+  useEffect(() => {
+    const { country } = visitorGeo(NO_HEADERS, Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language)
+    setAbroad(!!country && country !== HOME_COUNTRY)
+  }, [])
 
   const field = 'w-full rounded-xl bg-surface-elevated px-4 py-3 text-foreground ecom-field border-transparent'
   const input = `${field} text-[16px] sm:text-sm`
@@ -200,7 +210,7 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
         </div>
 
         <GoogleButton mode={mode} onboardQuery={onboardQuery} returnTo={returnTo} onError={m => showToast(m, 'error')} />
-        {!viaPhone && (
+        {!viaPhone && !abroad && (
           <button
             type="button"
             onClick={() => setViaPhone(true)}
@@ -365,6 +375,7 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
 
   async function sendPhone(e: React.FormEvent) {
     e.preventDefault()
+    if (foreignNumber(phone)) return setError(t('auth.indiaOnly'))
     if (!/^(\+?91)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ''))) return setError(t('auth.invalidMobile'))
     setError(undefined)
     if (await call('/api/ecom/auth/phone/send-otp', { phone })) setStep('code')
