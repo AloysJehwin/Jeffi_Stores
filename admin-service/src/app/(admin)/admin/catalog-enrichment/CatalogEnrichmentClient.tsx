@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState, Fragment } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { ProposedFills } from '@/components/admin/enrichment/ProposedFills'
 import { CheckCircle, XCircle, Loader2, Sparkles, Play, ChevronDown, ChevronUp } from 'lucide-react'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
@@ -73,7 +73,7 @@ function TagList({ tags, max = 4, className = '' }: { tags: string[] | null; max
 export default function CatalogEnrichmentPage() {
   const { showToast } = useToast()
   const t = useTranslations('admin.commerce')
-  const format = createFormatters(useLocale())
+  const format = useStoreFormatters()
   const columns = [t('enrichment.columns.product'), t('enrichment.columns.aiDescription'), t('enrichment.columns.useCases'), t('enrichment.columns.status'), t('enrichment.columns.proposed'), t('enrichment.columns.actions')]
   const listTab = useListTab()
   const tab = useSearchParams().get('tab') === 'entities' ? 'entities' : listTab

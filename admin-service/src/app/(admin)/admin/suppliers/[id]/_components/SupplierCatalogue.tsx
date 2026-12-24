@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Download, History, Plus, Upload } from 'lucide-react'
-import { createFormatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import RowActions from '@/components/admin/RowActions'
 import { Card } from '@/components/admin/kit/layout'
@@ -30,7 +30,7 @@ export default function SupplierCatalogue({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
   const toast = useActionToast()
   const [editing, setEditing] = useState<CatalogueLink | null>(null)
   const [adding, setAdding] = useState(false)

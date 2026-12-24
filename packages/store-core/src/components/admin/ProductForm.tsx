@@ -867,7 +867,7 @@ export default function ProductForm({
     }
     if (d.default_shipping_class) setShippingClass(d.default_shipping_class)
     if (d.default_package_type) setProductPackageType(d.default_package_type)
-    if (d.cod_allowed != null) setIsCodAllowed(!!d.cod_allowed)
+    if (isIndia && d.cod_allowed != null) setIsCodAllowed(!!d.cod_allowed)
     setPrefilledFrom(filled)
   }, [categoryId]) // eslint-disable-line react-hooks/exhaustive-deps
   // Age / Audience
@@ -2395,7 +2395,8 @@ export default function ProductForm({
   ]
     .filter(Boolean)
     .join('. ')
-  const visibleTabs: PfTab[] = ['basics', 'pricing', 'media', 'details', 'channels', 'seo']
+  // The Channels tab checks Indian marketplaces (Amazon India, Flipkart, Myntra, AJIO).
+  const visibleTabs: PfTab[] = isIndia ? ['basics', 'pricing', 'media', 'details', 'channels', 'seo'] : ['basics', 'pricing', 'media', 'details', 'seo']
   if (hasVariants) visibleTabs.push('variants')
   if (subVariantParents.length > 0) visibleTabs.push('subvariants')
   if (productId) visibleTabs.push('units')
@@ -5520,12 +5521,15 @@ export default function ProductForm({
                               <DatePicker value={discontinueDate} onChange={setDiscontinueDate} />
                             </div>
                           </div>
-                          <Toggle
-                            id="is_cod_allowed"
-                            checked={isCodAllowed}
-                            onChange={setIsCodAllowed}
-                            label={t('productForm.lifecycle.codAllowed')}
-                          />
+                          {/* Cash on delivery is India's. */}
+                          {isIndia && (
+                            <Toggle
+                              id="is_cod_allowed"
+                              checked={isCodAllowed}
+                              onChange={setIsCodAllowed}
+                              label={t('productForm.lifecycle.codAllowed')}
+                            />
+                          )}
                         </div>
                       </div>
                       {/* Shipping & Logistics */}

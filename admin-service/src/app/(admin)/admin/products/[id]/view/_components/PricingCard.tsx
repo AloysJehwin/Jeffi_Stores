@@ -1,5 +1,5 @@
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Card } from '@/components/admin/kit'
 import { GREEN, discountPct } from './product-view'
 
@@ -14,7 +14,7 @@ function Figure({ label, children, className = 'text-foreground' }: { label: str
 
 export function PricingCard({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
   const figures = [
     { label: 'MRP', val: p.mrp },
     { label: p.has_variants ? t('products.view.pricing.from') : t('products.view.fields.sellingPrice'), val: p.has_variants ? p.variant_min_price : p.base_price },

@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getAppRegion, getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { canonicalQuery, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { pageUrls } from '@/lib/admin/page-urls'
@@ -130,7 +130,7 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
   const [stats, summary] = await Promise.all([getProductBreakdowns(), getProductsSummary(q)])
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const f = createFormatters(await getLocale())
+  const [f, region] = await Promise.all([getStoreFormatters(), getAppRegion()])
 
   const featuredCount = stats.featured
   const activeCount = summary.active
@@ -146,7 +146,7 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
         <WidgetArea area="products.list.kpis">
           <Kpi
             label={t('products.stats.inventoryValue')}
-            value={`Rs. ${f.number(stats.inventoryValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            value={region.isIndia ? `Rs. ${f.number(stats.inventoryValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(stats.inventoryValue)}
             highlight
           />
           <Kpi label={t('products.stats.total')} value={f.number(totalCount)} />

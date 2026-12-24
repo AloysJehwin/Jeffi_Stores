@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { Badge } from '@/components/admin/kit/core'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
@@ -43,7 +43,7 @@ export default function CatalogueImportDialog({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
   const toast = useActionToast()
   // The preview POSTs too, so reading a file needs inventory:write like the import route.
   const canWrite = useCanWrite('inventory')

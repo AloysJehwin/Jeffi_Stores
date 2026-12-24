@@ -7,6 +7,8 @@ import { Banner, Kpi, when } from '@/components/admin/kit/core'
 import { duration, jobState, sheetUrl, sourceLabel, type GsheetStatus, type ImportJob } from './shared'
 import DataSourceOverviewSkeleton from './DataSourceOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 interface OverviewData {
   stats: {
@@ -35,12 +37,13 @@ interface OverviewData {
   reset?: number
 }
 
-const n = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '-' : v.toLocaleString('en-IN'))
-
 /** Default tab: catalogue size, 30-day import results, and jobs that need attention. */
 export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number; onGoto: (tab: 'import' | 'google_sheet' | 'history') => void }) {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
+  const f = useStoreFormatters()
+  const tz = useStoreConfig().region?.timeZone
+  const n = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '-' : f.number(v))
   const { data, loading, error, reload } = useOverviewData<OverviewData>(`/api/admin/data-source/overview?k=${refreshKey}`)
   if (error && !loading) {
     return (
@@ -64,11 +67,11 @@ export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number
     items.push({ key: 'reset', severity: 'critical', title: t('dataSource.overview.reset', { count: data.reset ?? 0 }), sub: t('dataSource.overview.staleJob') })
   }
   for (const j of stats.stuck) {
-    const sub = t('dataSource.overview.stuckSub', { source: sourceLabel(j.source, t), date: when(j.updated_at), reason: t('dataSource.overview.staleJob') })
+    const sub = t('dataSource.overview.stuckSub', { source: sourceLabel(j.source, t), date: when(j.updated_at, tz), reason: t('dataSource.overview.staleJob') })
     items.push({ key: `stuck:${j.id}`, severity: 'critical', title: t('dataSource.overview.stuck'), sub })
   }
   for (const j of stats.waiting) {
-    items.push({ key: `wait:${j.id}`, severity: 'warning', title: t('dataSource.overview.waiting'), sub: t('dataSource.overview.queuedAt', { source: sourceLabel(j.source, t), date: when(j.created_at) }) })
+    items.push({ key: `wait:${j.id}`, severity: 'warning', title: t('dataSource.overview.waiting'), sub: t('dataSource.overview.queuedAt', { source: sourceLabel(j.source, t), date: when(j.created_at, tz) }) })
   }
   if (gsheet.state === 'needs_reconnect') {
     items.push({ key: 'reauth', severity: 'critical', title: t('dataSource.overview.refused'), sub: t('dataSource.overview.reconnectHint') })
@@ -100,8 +103,8 @@ export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number
       <WidgetArea area="data_source.overview.kpis">
         <Kpi label={t('dataSource.overview.kpi.products')} value={n(catalog?.total)} sub={catalog ? t('dataSource.overview.activeCount', { count: n(catalog.active) }) : undefined} />
         <Kpi label={t('dataSource.overview.kpi.changed')} value={n(stats.created + stats.updated)} sub={t('dataSource.overview.newUpdated', { created: n(stats.created), updated: n(stats.updated) })} />
-        <Kpi label={t('dataSource.overview.kpi.lastImport')} value={lastImportTone} sub={stats.lastImport ? when(stats.lastImport.created_at) : undefined} />
-        <Kpi label={t('dataSource.overview.kpi.lastSync')} value={lastSyncTone} sub={gsheet.lastSync ? `${when(gsheet.lastSync.createdAt)}${syncTook ? `, ${syncTook}` : ''}` : undefined} />
+        <Kpi label={t('dataSource.overview.kpi.lastImport')} value={lastImportTone} sub={stats.lastImport ? when(stats.lastImport.created_at, tz) : undefined} />
+        <Kpi label={t('dataSource.overview.kpi.lastSync')} value={lastSyncTone} sub={gsheet.lastSync ? `${when(gsheet.lastSync.createdAt, tz)}${syncTook ? `, ${syncTook}` : ''}` : undefined} />
         <Kpi label={t('dataSource.overview.kpi.skipped')} value={n(stats.failedRows)} sub={stats.jobs ? t('dataSource.overview.ofJobs', { count: n(stats.withErrors + stats.failedJobs), total: n(stats.jobs) }) : undefined} highlight={stats.failedRows > 0} />
         <Kpi
           label={t('dataSource.overview.kpi.sheet')}

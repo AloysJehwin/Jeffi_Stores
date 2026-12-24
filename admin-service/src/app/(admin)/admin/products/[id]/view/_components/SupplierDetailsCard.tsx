@@ -3,12 +3,12 @@
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import CopySku from '@/components/ui/CopySku'
 import { Pager, usePagedRows } from '@/components/admin/kit'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { CollapsibleCard } from './CollapsibleCard'
 import { useSupplierDetails } from './hooks'
-import { inr2 } from './product-view'
 
 const NIL = '00000000-0000-0000-0000-000000000000'
 const PO_PAGE_SIZE = 5
@@ -67,7 +67,9 @@ function groupByLeaf(rows: any[], t: ReturnType<typeof useTranslations>) {
 
 function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; rows: any[]; best?: string; lowest?: number | null; last?: { price: number; date: string } | null }) {
   const t = useTranslations('admin.commerce')
+  // order_date is a DATE column: India's zone keeps its day in any store.
   const f = createFormatters(useLocale())
+  const m = useStoreFormatters()
   return (
     <div className="space-y-2">
       <p className="mb-1 text-[11px] font-medium text-foreground-secondary">{label}</p>
@@ -94,7 +96,7 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
                     {isBest && <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-accent-500">{t('products.view.suppliers.best')}</span>}
                     {row.supplier_sku && <div className="text-xs text-foreground-muted">{t('products.view.suppliers.supplierCode', { code: row.supplier_sku })}</div>}
                   </td>
-                  <td data-label={t('products.view.suppliers.buyPrice')} className="py-1.5 pr-3 text-right font-semibold text-foreground">{inr2(Number(row.unit_cost))}</td>
+                  <td data-label={t('products.view.suppliers.buyPrice')} className="py-1.5 pr-3 text-right font-semibold text-foreground">{m.money(Number(row.unit_cost))}</td>
                   <td data-label={t('products.view.suppliers.preferred')} className="py-1.5 pr-3 text-center">{row.is_preferred ? '★' : '—'}</td>
                   <td data-label="MOQ" className="py-1.5 pr-3 text-right text-foreground-muted">{row.moq ?? '—'}</td>
                   <td data-label={t('products.view.suppliers.leadDays')} className="py-1.5 text-right text-foreground-muted">{row.lead_time_days ?? '—'}</td>
@@ -109,13 +111,13 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
           {lowest != null && (
             <div className="min-w-[130px] flex-1 rounded-lg border border-border-default bg-surface px-3 py-2">
               <p className="text-[10px] font-medium uppercase tracking-wide text-foreground-muted">{t('products.view.suppliers.lowestPaid')}</p>
-              <p className="text-sm font-bold text-foreground">{inr2(lowest)}</p>
+              <p className="text-sm font-bold text-foreground">{m.money(lowest)}</p>
             </div>
           )}
           {last && (
             <div className="min-w-[130px] flex-1 rounded-lg border border-accent-500/30 bg-accent-500/5 px-3 py-2">
               <p className="text-[10px] font-medium uppercase tracking-wide text-accent-500">{t('products.view.suppliers.lastPrice')}</p>
-              <p className="text-sm font-bold text-accent-500">{inr2(last.price)}</p>
+              <p className="text-sm font-bold text-accent-500">{m.money(last.price)}</p>
               <p className="text-[10px] text-foreground-muted">{f.date(last.date)}</p>
             </div>
           )}
@@ -127,7 +129,9 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
 
 function PurchaseHistory({ rows }: { rows: any[] }) {
   const t = useTranslations('admin.commerce')
+  // order_date is a DATE column: India's zone keeps its day in any store.
   const f = createFormatters(useLocale())
+  const m = useStoreFormatters()
   const { shown, pager } = usePagedRows(rows, PO_PAGE_SIZE)
   if (rows.length === 0) return <Note>{t('products.view.suppliers.noHistory')}</Note>
   return (
@@ -171,8 +175,8 @@ function PurchaseHistory({ rows }: { rows: any[] }) {
                   )}
                 </td>
                 <td data-label={t('products.view.suppliers.qty')} className="py-1.5 pr-3 text-right text-foreground">{row.quantity}</td>
-                <td data-label={t('products.view.suppliers.unitCost')} className="py-1.5 pr-3 text-right text-foreground">{inr2(Number(row.unit_cost))}</td>
-                <td data-label={t('products.view.suppliers.total')} className="py-1.5 text-right text-foreground">{row.line_total_incl_gst != null ? inr2(Number(row.line_total_incl_gst)) : '—'}</td>
+                <td data-label={t('products.view.suppliers.unitCost')} className="py-1.5 pr-3 text-right text-foreground">{m.money(Number(row.unit_cost))}</td>
+                <td data-label={t('products.view.suppliers.total')} className="py-1.5 text-right text-foreground">{row.line_total_incl_gst != null ? m.money(Number(row.line_total_incl_gst)) : '—'}</td>
               </tr>
             ))}
           </tbody>

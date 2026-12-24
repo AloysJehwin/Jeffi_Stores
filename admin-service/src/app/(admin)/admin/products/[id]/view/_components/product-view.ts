@@ -27,9 +27,6 @@ export function shelfFor(rows: ShelfRow[], variantId: string | null, subVariantI
 
 export const primaryImage = (images: any[]) => images.find((i: any) => i.is_primary) || images[0] || null
 
-export const inr2 = (v: number) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(v)
-
 export const listOrNull = (v: unknown) => (Array.isArray(v) && v.length ? v.join(', ') : null)
 
 // Prefer the explicit product discount_pct; otherwise derive it from MRP vs selling price.

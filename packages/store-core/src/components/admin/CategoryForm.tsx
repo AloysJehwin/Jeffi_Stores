@@ -12,6 +12,7 @@ import GoogleTaxonomyPicker from './GoogleTaxonomyPicker'
 import EntityProfileFields from './EntityProfileFields'
 import CategoryFaqEditor from './CategoryFaqEditor'
 import { CATEGORY_PROFILE_FIELDS } from '@/lib/catalog/category-fields'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { RequireWrite, RequireAi } from '@/contexts/AdminScopesContext'
 import { useEditSession } from '@/hooks/useEditSession'
 import { DraftLockBanner, FormButton, FormFooter, FormSection, LockedFieldset, fieldInputCls, useActionToast } from '@/components/admin/kit'
@@ -219,6 +220,9 @@ const NAME_MAP: Record<string, string> = {
   components: 'Boxes',
 }
 
+// Abroad: no HSN, GST or cash-on-delivery defaults; the tax class stays.
+const INDIA_FIELDS = new Set(['default_hsn_code', 'hsn_prefixes', 'default_gst_rate', 'default_uqc', 'cod_allowed'])
+
 // `id` is the section name in the field specs; `key` picks the displayed words.
 const CATEGORY_SECTIONS = [
   { id: 'Display', key: 'display' },
@@ -278,6 +282,8 @@ export default function CategoryForm({
   lockId,
 }: CategoryFormProps) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
+  const profileFields = india ? CATEGORY_PROFILE_FIELDS : CATEGORY_PROFILE_FIELDS.filter(f => !INDIA_FIELDS.has(f.key))
   const tc = useTranslations('common')
   const isSubcat = !!category?.parent_category_id
   const isCurrentlyInherited = isSubcat && category?.return_allowed == null
@@ -766,8 +772,13 @@ export default function CategoryForm({
 
         {CATEGORY_SECTIONS.map(s => (
           // i18n-keys: admin.commerce.categoryForm.profile.*
-          <FormSection key={s.id} title={t(`categoryForm.profile.${s.key}.title`)} description={t(`categoryForm.profile.${s.key}.description`)} collapsible>
-            <EntityProfileFields specs={CATEGORY_PROFILE_FIELDS} section={s.id} values={category} />
+          <FormSection
+            key={s.id}
+            title={t(`categoryForm.profile.${s.key}.title`)}
+            description={india ? t(`categoryForm.profile.${s.key}.description`) : s.key === 'tax' ? t('categoryForm.abroad.tax') : s.key === 'fulfilment' ? t('categoryForm.abroad.fulfilment') : t(`categoryForm.profile.${s.key}.description`)}
+            collapsible
+          >
+            <EntityProfileFields specs={profileFields} section={s.id} values={category} />
           </FormSection>
         ))}
 

@@ -7,6 +7,8 @@ import { ScannerViewport } from '@/components/admin/scan/CameraScanner'
 import { toResolvableCode } from '@/lib/admin/scan-code'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Sheet, TextInput, useActionToast } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
@@ -99,14 +101,18 @@ function titleCase(s: string) {
   return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
-function fmt2(n: number | null) {
+// India keeps its Rs. figures; abroad `money` formats them in the store's currency.
+function fmt2(n: number | null, money?: (n: number) => string) {
   if (!n) return ''
-  return `Rs. ${Number(n).toFixed(2)}`
+  return money ? money(Number(n)) : `Rs. ${Number(n).toFixed(2)}`
 }
 
 export default function ScanClient() {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  const price = (n: number | null) => fmt2(n, india ? undefined : v => f.money(v))
   // i18n-keys: admin.commerce.scan.status.*
   const statusLabel = (s: string) => (STATUS_KEYS[s] ? t(`scan.status.${STATUS_KEYS[s]}`) : titleCase(s))
   const [stage, setStage] = useState<Stage>('idle')
@@ -466,22 +472,22 @@ export default function ScanClient() {
               </div>
 
               <div className="bg-surface-secondary rounded-xl p-3 space-y-1.5">
-                <p className="text-xs text-foreground-muted mb-1">{t('scan.product.pricing')}</p>
+                <p className="text-xs text-foreground-muted mb-1">{india ? t('scan.product.pricing') : t('scan.abroad.pricing')}</p>
                 {mrpIncGst && mrpIncGst !== incGst && (
                   <div className="flex justify-between items-center">
                     {/* i18n-ignore */}
-                    <span className="text-xs text-foreground-muted">MRP</span>
-                    <span className="text-sm text-foreground-muted line-through">{fmt2(mrpIncGst)}</span>
+                    <span className="text-xs text-foreground-muted">{india ? 'MRP' : t('scan.abroad.listPrice')}</span>
+                    <span className="text-sm text-foreground-muted line-through">{price(mrpIncGst)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-foreground-muted">{t('scan.product.sellingPrice')}</span>
-                  <span className="text-base font-bold text-secondary-400">{fmt2(incGst)}</span>
+                  <span className="text-base font-bold text-secondary-400">{price(incGst)}</span>
                 </div>
                 {product.gst_percentage > 0 && (
                   <div className="flex justify-between items-center border-t border-border-default pt-1.5">
                     <span className="text-xs text-foreground-muted">{t('scan.product.exGst', { rate: product.gst_percentage })}</span>
-                    <span className="text-xs text-foreground-muted">{fmt2(product.base_price)}</span>
+                    <span className="text-xs text-foreground-muted">{price(product.base_price)}</span>
                   </div>
                 )}
               </div>

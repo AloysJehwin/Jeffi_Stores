@@ -578,6 +578,12 @@ export default async function OrderDetailsPage({
                   </span>
                 </div>
                 )}
+                {!india && Number(order.tax_amount) > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-foreground-secondary">{t('orders.view.abroad.taxIncluded')}</span>
+                    <span className="text-foreground tabular-nums">{rs(order.tax_amount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-secondary">{t('orders.amounts.shipping')}</span>
                   <span className="text-foreground tabular-nums">
@@ -766,6 +772,7 @@ export default async function OrderDetailsPage({
                     orderId={order.id}
                     returnRequest={returnRequest}
                     replacementOrderNumber={returnRequest.replacement_order_number || null}
+                    currency={orderCurrency}
                   />
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyReview')}</p>
