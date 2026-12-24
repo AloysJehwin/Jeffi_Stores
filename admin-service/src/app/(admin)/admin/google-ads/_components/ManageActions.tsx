@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Ban, Check, Coins, ListPlus, Loader2, Pause, Play, Plus, Target, Trash2, Wallet, X } from 'lucide-react'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import { usePrompt } from '@/contexts/ConfirmContext'
@@ -16,6 +15,7 @@ import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { DATE_TIME, changeLogColumns, statusText } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Row actions for the console tables. Rendered only for admins with google_ads_campaigns:write;
 // destructive ones confirm first, and every change is validated with Google before it is made.
@@ -354,7 +354,7 @@ const STATUS_TONE: Record<ChangeRow['status'], string> = {
 /** Changes made from this console, newest first. */
 export function ChangeLogPanel() {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const [rows, setRows] = useState<ChangeRow[] | null>(null)
   const [liveTick, setLiveTick] = useState(0)
   useLiveRefresh(() => setLiveTick(n => n + 1))
@@ -388,7 +388,7 @@ export function ChangeLogPanel() {
             <tbody>
               {shown.map(r => (
                 <tr key={r.id} className="border-b border-border-default/60 last:border-0 align-top">
-                  <td data-label={t('googleAds.columns.when')} className="py-2 px-2 whitespace-nowrap">{formatDate(r.created_at, locale, DATE_TIME)}</td>
+                  <td data-label={t('googleAds.columns.when')} className="py-2 px-2 whitespace-nowrap">{sf.date(r.created_at, DATE_TIME)}</td>
                   <td className="py-2 px-2">
                     {r.summary}
                     {r.error && <p className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400 whitespace-pre-line mt-1">{r.error}</p>}

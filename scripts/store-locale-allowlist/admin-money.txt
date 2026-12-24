@@ -20,17 +20,12 @@ admin-service/src/app/(admin)/admin/customers/_components/status-maps.ts money
 admin-service/src/app/(admin)/admin/dashboard/_components/OpsInsights.tsx money
 admin-service/src/app/(admin)/admin/financial/_components/bank/AccountDialog.tsx money  # India-only: Indian bank statements (the Bank tab is hidden abroad)
 admin-service/src/app/(admin)/admin/financial/upi/UpiConfirmationsClient.tsx money time  # India-only: UPI
-admin-service/src/app/(admin)/admin/google-ads/_components/AlertsPanel.tsx time
-admin-service/src/app/(admin)/admin/google-ads/_components/AudiencesView.tsx time
 admin-service/src/app/(admin)/admin/google-ads/_components/CampaignWizard.tsx money
-admin-service/src/app/(admin)/admin/google-ads/_components/ConversionsView.tsx time
-admin-service/src/app/(admin)/admin/google-ads/_components/ManageActions.tsx money time
-admin-service/src/app/(admin)/admin/google-ads/_components/ReportViews.tsx time
+admin-service/src/app/(admin)/admin/google-ads/_components/ManageActions.tsx money
 admin-service/src/app/(admin)/admin/google-ads/_components/wizard/ExtensionsEditor.tsx money
 admin-service/src/app/(admin)/admin/google-ads/_components/wizard/StepAds.tsx money
 admin-service/src/app/(admin)/admin/google-ads/page.tsx money
 admin-service/src/app/(admin)/admin/gst/page.tsx money time  # India-only: GST
-admin-service/src/app/(admin)/admin/merchant/_components/GoogleMerchantPanel.tsx time
 admin-service/src/app/(admin)/admin/merchant/_components/SettingsTabs.tsx money
 admin-service/src/app/(admin)/admin/review-forms/[id]/submissions/page.tsx time
 admin-service/src/app/(admin)/admin/review-forms/[id]/view/page.tsx time

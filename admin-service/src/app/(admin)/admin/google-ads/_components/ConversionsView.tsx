@@ -1,8 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Ban, KeyRound, Plus, RefreshCw, RotateCcw, ShieldCheck, Upload } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
@@ -32,6 +31,8 @@ import { usePagedList } from '@/components/admin/kit/pager'
 import { LoadingLines, LoadingTable } from '@/components/admin/kit/skeleton'
 import { conversionActionColumns, statusText, uploadLogColumns } from './skeletons'
 import { useListSort } from '@/components/admin/kit/list-sort'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Server-side purchase conversions: where they upload, Google's view of the account, and the queue.
 
@@ -53,7 +54,7 @@ const Badge = ({ children, tone = 'muted' }: { children: React.ReactNode; tone?:
 }
 
 type T = ReturnType<typeof useTranslations>
-const when = (iso: string | null | undefined, locale: string) => (iso ? formatDate(iso, locale, { dateStyle: 'medium', timeStyle: 'short' }) : '-')
+const when = (iso: string | null | undefined, sf: Formatters) => (iso ? sf.date(iso, { dateStyle: 'medium', timeStyle: 'short' }) : '-')
 const actionId = (resource: string | null | undefined) => String(resource ?? '').split('/').pop() || '-'
 const reasonLabel = (r: string) => humanize(r.replace(/^PROCESSING_(ERROR|WARNING)_(REASON_)?/, ''))
 const reasons = (list: ReasonCount[]) => list.map(c => `${reasonLabel(c.reason)} x${c.count}`).join(', ')
@@ -83,7 +84,7 @@ async function send(t: T, url: string, method: 'POST' | 'DELETE', body?: unknown
 
 export default function ConversionsView({ d, currency }: { d: ConversionsSummary; currency: string }) {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const canWrite = useCanWrite('google_ads')
   const [summary, setSummary] = useState(d)
   const [google, setGoogle] = useState<GoogleConversionsData | null>(null)
@@ -228,7 +229,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
                 name: cfg.actionName || t('googleAds.conversions.fallbackAction'),
                 id: actionId(cfg.action),
                 account: formatCid(cfg.owner),
-                date: when(cfg.setAt, locale),
+                date: when(cfg.setAt, sf),
               })}
             </p>
           ) : cfg.action ? (
@@ -279,7 +280,7 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
             <p className="text-xs">
               {t.rich('googleAds.conversions.lastRun', {
                 muted: c => <span className="text-foreground-muted">{c}</span>,
-                date: when(cfg.lastRunAt, locale),
+                date: when(cfg.lastRunAt, sf),
                 uploaded: cfg.lastRun.uploaded,
                 retrying: cfg.lastRun.retrying,
                 failed: cfg.lastRun.failed,
@@ -435,7 +436,7 @@ function ApiChoice({
 
 function RequestsTable({ requests, error }: { requests: DataManagerRequest[] | null; error: string | null }) {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const head = {
     sent: t('googleAds.conversions.cols.sent'),
     kind: t('googleAds.columns.kind'),
@@ -454,7 +455,7 @@ function RequestsTable({ requests, error }: { requests: DataManagerRequest[] | n
         rowKey={r => r.requestId}
         empty={t('googleAds.conversions.noRequests')}
         cols={[
-          { key: 'sent', label: head.sent, render: r => when(r.createdAt, locale), sort: r => new Date(r.createdAt).getTime(), sortType: 'date' },
+          { key: 'sent', label: head.sent, render: r => when(r.createdAt, sf), sort: r => new Date(r.createdAt).getTime(), sortType: 'date' },
           { key: 'kind', label: head.kind, render: r => (r.kind === 'purchase' ? t('googleAds.conversions.purchases') : t('googleAds.conversions.adjustments')), sort: r => r.kind },
           { key: 'events', label: head.events, num: true, render: r => count(r.events), sort: r => r.events },
           {
@@ -495,15 +496,15 @@ function RequestsTable({ requests, error }: { requests: DataManagerRequest[] | n
 }
 
 /** Google's verdict on the request that sent an uploaded row. */
-function googleVerdict(r: UploadRow, t: T, locale: string): string | null {
+function googleVerdict(r: UploadRow, t: T, sf: Formatters): string | null {
   if (r.status !== 'uploaded' || !r.request_status) return null
   if (r.request_status === 'SUCCESS') return t('googleAds.conversions.verdict.confirmed')
-  if (r.request_status === 'PROCESSING') return t('googleAds.conversions.verdict.processing', { date: when(r.uploaded_at, locale) })
+  if (r.request_status === 'PROCESSING') return t('googleAds.conversions.verdict.processing', { date: when(r.uploaded_at, sf) })
   if (r.request_status === 'PARTIAL_SUCCESS') {
     const rejected = (r.request_errors ?? []).reduce((n, c) => n + c.count, 0)
     return t('googleAds.conversions.verdict.partial', { rejected, total: r.request_events ?? '?', reasons: reasons(r.request_errors ?? []) })
   }
-  return t('googleAds.conversions.verdict.noStatus', { date: when(r.uploaded_at, locale) })
+  return t('googleAds.conversions.verdict.noStatus', { date: when(r.uploaded_at, sf) })
 }
 
 function EnhancedNote({ google }: { google: GoogleConversionsData | null }) {
@@ -668,7 +669,7 @@ function UploadLogSection({
   onRetry: (ids?: number[]) => void
 }) {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const [status, setStatus] = useState<UploadStatus | ''>('')
   const logSort = useListSort('uploads')
   const list = usePagedList<UploadRow>({
@@ -724,7 +725,7 @@ function UploadLogSection({
             rowKey={r => String(r.id)}
             empty={t('googleAds.conversions.noQueue')}
             cols={[
-              { key: 'created', label: t('googleAds.columns.queued'), sortParam: 'created', sortType: 'date', render: r => when(r.created_at, locale) },
+              { key: 'created', label: t('googleAds.columns.queued'), sortParam: 'created', sortType: 'date', render: r => when(r.created_at, sf) },
               { key: 'order', label: t('googleAds.columns.order'), sortParam: 'order', render: r => r.order_number },
               {
                 key: 'kind',
@@ -758,11 +759,11 @@ function UploadLogSection({
                 render: r => (
                   <span className={`block max-w-[24rem] whitespace-normal md:min-w-[12rem] text-xs [overflow-wrap:anywhere] ${r.status === 'failed' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
                     {r.error ||
-                      googleVerdict(r, t, locale) ||
+                      googleVerdict(r, t, sf) ||
                       (r.status === 'uploaded'
-                        ? t('googleAds.conversions.uploadedAt', { date: when(r.uploaded_at, locale) })
+                        ? t('googleAds.conversions.uploadedAt', { date: when(r.uploaded_at, sf) })
                         : r.status === 'pending'
-                          ? t('googleAds.conversions.nextTry', { date: when(r.next_attempt_at, locale) })
+                          ? t('googleAds.conversions.nextTry', { date: when(r.next_attempt_at, sf) })
                           : '-')}
                   </span>
                 ),
