@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
-import { inr } from '@/components/admin/support/ops-api'
+import { useMoneyText } from '@/components/admin/support/ops-api'
 import { Btn, Pill, Section } from '@/components/admin/support/ops-ui'
 import type { ChatDues } from '@/lib/whatsapp/customer-money'
 import { chatPath, isWindowClosed, wa } from '../../thread/api'
@@ -15,6 +15,7 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 /** Unpaid orders (age, due), the total, the credit limit and used; "Send statement" posts one message with a payment link per order. */
 export default function CustomerDues({ chatId, windowOpen }: { chatId: string; windowOpen: boolean }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const timeZone = useStoreConfig().region?.timeZone
@@ -65,18 +66,18 @@ export default function CustomerDues({ chatId, windowOpen }: { chatId: string; w
                     #{o.number} <span className="text-foreground-muted">· {storeDate(o.date, locale, timeZone)} · {t('waApp.dues.ageDays', { n: o.ageDays })}</span>
                   </span>
                   {o.overdue && <Pill tone="red">{t('waApp.dues.overdue')}</Pill>}
-                  <span className="shrink-0 whitespace-nowrap font-medium text-foreground-primary">{inr(o.due)}</span>
+                  <span className="shrink-0 whitespace-nowrap font-medium text-foreground-primary">{money(o.due)}</span>
                 </div>
               ))}
               <div className="flex items-center justify-between border-t border-border-default pt-1 text-xs font-semibold">
                 <span>{t('waApp.dues.total')}</span>
-                <span>{inr(dues.totalDue)}</span>
+                <span>{money(dues.totalDue)}</span>
               </div>
             </div>
           )}
           {dues.credit && (
             <p className="text-xs text-foreground-secondary">
-              {t('waApp.dues.credit', { limit: inr(dues.credit.limit), used: inr(dues.credit.used), available: inr(dues.credit.available) })}{' '}
+              {t('waApp.dues.credit', { limit: money(dues.credit.limit), used: money(dues.credit.used), available: money(dues.credit.available) })}{' '}
               {dues.credit.overLimit && <Pill tone="red">{t('waApp.dues.overLimit')}</Pill>}
             </p>
           )}

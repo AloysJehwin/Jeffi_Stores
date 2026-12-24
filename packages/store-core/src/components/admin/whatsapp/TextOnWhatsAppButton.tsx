@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, MessageCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -11,7 +12,7 @@ import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton, FormField, TextArea } from '@/components/admin/kit/form'
 import TemplatePicker from '@/components/admin/support/TemplatePicker'
-import { inr } from '@/components/admin/support/ops-api'
+import { moneyText } from '@/components/admin/support/ops-api'
 import { firstNameOf } from '@/components/admin/support/templates'
 import OpsApiScope from '@/components/admin/whatsapp/app/thread/OpsApiScope'
 import { OPEN_TEMPLATE, type OrderChatInfo } from '@/lib/whatsapp/order-chat-types'
@@ -22,14 +23,14 @@ const DEFAULT_CLS = 'control-md border border-border-default bg-surface-elevated
 const linkCls = 'font-medium text-accent-600 dark:text-accent-400 hover:underline'
 
 /** The editable first message: greeting, the order with its lines and total, and the customer's link to it. */
-export function orderDraft(i: OrderChatInfo, t: T): string {
+export function orderDraft(i: OrderChatInfo, t: T, currency?: string): string {
   const name = firstNameOf(i.customer.name)
   const names = i.order.items.map(x => `${x.name} × ${Number(x.qty)}`).join(', ')
   const more = i.order.itemCount - i.order.items.length
   const items = more > 0 ? t('waApp.orderChat.draftMore', { items: names, count: more }) : names
   return [
     name ? t('waApp.orderChat.draftHello', { name }) : t('waApp.orderChat.draftHelloNoName'),
-    t('waApp.orderChat.draftAbout', { number: i.order.number, total: inr(i.order.total), items }),
+    t('waApp.orderChat.draftAbout', { number: i.order.number, total: moneyText(i.order.total, currency), items }),
     i.order.link ? t('waApp.orderChat.draftLink', { link: i.order.link }) : null,
   ]
     .filter(Boolean)
@@ -40,6 +41,7 @@ export function orderDraft(i: OrderChatInfo, t: T): string {
  *  WhatsApp page). Free text while the 24 h window is open, else an approved template opens the conversation. */
 export default function TextOnWhatsAppButton({ orderId, className = DEFAULT_CLS }: { orderId: string; className?: string }) {
   const t = useTranslations('admin.customers')
+  const currency = useStoreConfig().region?.currency
   const toast = useActionToast()
   const router = useRouter()
   const canWrite = useCanWrite('whatsapp')
@@ -61,7 +63,7 @@ export default function TextOnWhatsAppButton({ orderId, className = DEFAULT_CLS 
         if (dead) return
         if (!r.ok) return setError(d?.error || t('waApp.orderChat.loadFailed'))
         setInfo(d)
-        setText(orderDraft(d, t))
+        setText(orderDraft(d, t, currency))
       })
       .catch(() => !dead && setError(t('waApp.sendButton.network')))
     return () => {

@@ -4,12 +4,15 @@ import { DEFAULT_CURRENCY, DEFAULT_LOCALE, currencySymbol, numberTagFor } from '
 
 const rupees = (currency?: string) => !currency || currency === DEFAULT_CURRENCY
 const tagOf = (currency?: string) => numberTagFor(currency || DEFAULT_CURRENCY, DEFAULT_LOCALE)
-// A sign that ends in a letter (CHF) keeps a space before the amount.
-const signOf = (currency: string) => currencySymbol(currency).replace(/(\p{L})$/u, '$1 ')
+/** `currency`'s sign (₹ by default); one that ends in a letter (CHF) keeps a space before the amount. */
+export const signOf = (currency?: string) => currencySymbol(currency || DEFAULT_CURRENCY).replace(/(\p{L})$/u, '$1 ')
+/** `n` after `currency`'s sign (₹ by default), grouped as its amounts are; up to two decimals unless `options` say. */
+export const signed = (n: number, currency?: string, options: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }) =>
+  `${signOf(currency)}${n.toLocaleString(tagOf(currency), options)}`
 
 export const rs = (n: number, currency?: string) => {
   const amount = Math.round(n).toLocaleString(tagOf(currency))
-  return rupees(currency) ? `Rs ${amount}` : `${signOf(currency!)}${amount}`
+  return rupees(currency) ? `Rs ${amount}` : `${signOf(currency)}${amount}`
 }
 export const rsCompact = (n: number, currency?: string) => {
   if (!rupees(currency)) return new Intl.NumberFormat(tagOf(currency), { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }).format(n)

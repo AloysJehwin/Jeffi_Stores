@@ -12,7 +12,7 @@ import Popover from '@/components/ui/Popover'
 import type { AiInsight, CatalogMatch, OpsContext, OpsOrder, OpsQuotation, SupportNote } from '@/lib/support/inbox-types'
 import type { SupportEvent, SupportSession } from '@/lib/support/types'
 import { AcceptedQuotations, InsightCard } from './AiInsightCards'
-import { inr, useOpsApi, type SendBody } from './ops-api'
+import { useMoneyText, useOpsApi, type SendBody } from './ops-api'
 import { Btn, Pill, Section, statusWord } from './ops-ui'
 
 type Listener = (e: SupportEvent) => void
@@ -92,6 +92,7 @@ function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: str
 }
 
 function OrdersBlock({ sessionId, ctx, canWrite, windowGate, onSent }: { sessionId: string; ctx: OpsContext; canWrite: boolean; windowGate: { closed: Set<string>; mark: (k: string) => void }; onSent: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const timeZone = useStoreConfig().region?.timeZone
@@ -150,11 +151,11 @@ function OrdersBlock({ sessionId, ctx, canWrite, windowGate, onSent }: { session
               #{o.number}
             </a>
             <Pill tone={orderTone(o.status) as any}>{statusWord(o.status, t)}</Pill>
-            <span className="ml-auto text-xs tabular-nums text-foreground">{inr(o.total)}</span>
+            <span className="ml-auto text-xs tabular-nums text-foreground">{money(o.total)}</span>
           </div>
           <p className="text-[11px] text-foreground-muted mt-0.5">
             {dateOf(o.placedAt, locale, timeZone)}
-            {o.due > 0 ? <span className="text-amber-700 dark:text-amber-400"> · {t('support.ops.due', { amount: inr(o.due) })}</span> : ` · ${t('support.ops.paid')}`}
+            {o.due > 0 ? <span className="text-amber-700 dark:text-amber-400"> · {t('support.ops.due', { amount: money(o.due) })}</span> : ` · ${t('support.ops.paid')}`}
           </p>
           {o.items && <p className="text-[11px] text-foreground-muted truncate">{o.items}</p>}
           {orderBtns(o)}
@@ -165,6 +166,7 @@ function OrdersBlock({ sessionId, ctx, canWrite, windowGate, onSent }: { session
 }
 
 function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChanged }: { sessionId: string; ctx: OpsContext; canChat: boolean; canQuote: boolean; windowGate: { closed: Set<string>; mark: (k: string) => void }; onChanged: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const timeZone = useStoreConfig().region?.timeZone
@@ -200,7 +202,7 @@ function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChan
             <span className="text-xs font-semibold text-foreground">{q.number}</span>
             <Pill>{statusWord(q.status, t)}</Pill>
             {q.customerResponse && <Pill tone={q.customerResponse === 'accepted' ? 'green' : 'red'}>{q.customerResponse === 'accepted' ? t('support.ops.accepted') : t('support.ops.declined')}</Pill>}
-            <span className="ml-auto text-xs tabular-nums text-foreground">{inr(q.total)}</span>
+            <span className="ml-auto text-xs tabular-nums text-foreground">{money(q.total)}</span>
           </div>
           <p className="text-[11px] text-foreground-muted mt-0.5">{dateOf(q.date, locale, timeZone)}</p>
           <div className="flex flex-wrap gap-1 mt-1.5">
@@ -223,6 +225,7 @@ function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChan
 }
 
 function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canChat: boolean; onSent: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
@@ -294,7 +297,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
                 className="w-full text-left px-3 py-2 hover:bg-surface-secondary"
               >
                 <span className="block text-xs font-medium text-foreground truncate">{p.name}</span>
-                <span className="text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{inr(p.price)}{p.sku ? ` · ${p.sku}` : ''}</span>
+                <span className="text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{money(p.price)}{p.sku ? ` · ${p.sku}` : ''}</span>
               </button>
             </li>
           ))}
@@ -302,7 +305,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
       )}
       {chosen && (
         <div className="flex items-center gap-2 rounded-lg border border-primary-300 dark:border-primary-800 bg-primary-50/50 dark:bg-primary-900/10 px-2.5 py-1.5">
-          <p className="min-w-0 flex-1 text-xs text-foreground [overflow-wrap:anywhere]">{t('support.ops.confirmSend', { name: chosen.name, price: inr(chosen.price) })}</p>
+          <p className="min-w-0 flex-1 text-xs text-foreground [overflow-wrap:anywhere]">{t('support.ops.confirmSend', { name: chosen.name, price: money(chosen.price) })}</p>
           <Btn primary busy={sending} onClick={send}>{t('support.ops.send')}</Btn>
           <Btn onClick={() => setChosen(null)}>{t('support.ops.cancel')}</Btn>
         </div>
@@ -313,6 +316,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
 
 /** The operations panel beside a conversation: who the customer is, what the AI read, their orders and quotes, quick sends and notes. */
 export default function SupportOpsPanel({ sessionId, session, subscribe, className = '' }: Props) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const timeZone = useStoreConfig().region?.timeZone
@@ -428,7 +432,7 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
             <CustomerBlock sessionId={sessionId} ctx={ctx} canWrite={canChat} onContext={setCtx} />
             {ctx.dues.total > 0 && (
               <p className="text-xs text-amber-700 dark:text-amber-400 font-medium">
-                {t('support.ops.dueAcross', { amount: inr(ctx.dues.total), count: ctx.dues.orders, n: formatNumber(ctx.dues.orders) })}
+                {t('support.ops.dueAcross', { amount: money(ctx.dues.total), count: ctx.dues.orders, n: formatNumber(ctx.dues.orders) })}
               </p>
             )}
           </Section>
@@ -471,14 +475,14 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
                       {p.orderNumber ? `#${p.orderNumber}` : t('support.ops.payment')} <span className="text-foreground-muted">{statusWord(p.method, t)} · {dateOf(p.at, locale, timeZone)}</span>
                     </span>
                     <Pill tone={/paid|captured|success/i.test(p.status) ? 'green' : /fail/i.test(p.status) ? 'red' : 'amber'}>{statusWord(p.status, t)}</Pill>
-                    <span className="tabular-nums text-foreground">{inr(p.amount)}</span>
+                    <span className="tabular-nums text-foreground">{money(p.amount)}</span>
                   </li>
                 ))}
               </ul>
             )}
             <p className="text-xs text-foreground-secondary border-t border-border-default pt-1.5">
               {t.rich(ctx.dues.orders > 0 ? 'support.ops.duesAcross' : 'support.ops.dues', {
-                amount: inr(ctx.dues.total),
+                amount: money(ctx.dues.total),
                 count: ctx.dues.orders,
                 n: formatNumber(ctx.dues.orders),
                 b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,

@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { inr } from '@/components/admin/support/ops-api'
+import { useMoneyText } from '@/components/admin/support/ops-api'
 import { Btn, Pill, stockText, stockTone } from '@/components/admin/support/ops-ui'
 import { closeQuoteDraft, useQuoteDraft } from '@/components/admin/whatsapp/app/quote-draft-store'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
@@ -65,6 +65,7 @@ interface Props {
 
 /** AI → Quotation: the AI's lines matched to the catalog, edited here; nothing is created until "Create quotation" is clicked. */
 export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsProp, onClose }: Props) {
+  const money = useMoneyText()
   const target = useQuoteDraft()
   const chatId = chatProp ?? target?.chatId
   const messageIds = idsProp ?? target?.messageIds
@@ -202,7 +203,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
                         <span className="min-w-0 flex-1">
                           <span className="block text-xs font-medium text-foreground truncate">{l.picked.name}</span>
                           <span className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] tabular-nums text-foreground-secondary" title={t('waApp.quote.catalogPrice')}>{inr(l.picked.price)}</span>
+                            <span className="text-[11px] tabular-nums text-foreground-secondary" title={t('waApp.quote.catalogPrice')}>{money(l.picked.price)}</span>
                             <Pill tone={stockTone(l.picked.stockStatus)}>{stockText(l.picked.stockStatus, l.picked.stockQty)}</Pill>
                             <button type="button" onClick={() => patch(l.key, { changing: true })} className="text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:underline">{t('waApp.quote.change')}</button>
                           </span>
@@ -211,7 +212,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
                           {l.unit ? t('waApp.quote.qtyUnit', { unit: l.unit }) : t('waApp.quote.qty')}
                           <input type="number" min={0.01} step="any" value={l.qty} onChange={e => patch(l.key, { qty: Number(e.target.value) })} aria-label={t('waApp.quote.qtyFor', { name: l.picked.name })} className="mt-0.5 block w-16 h-8 px-2 rounded-lg border border-border-default bg-surface-elevated text-xs text-foreground tabular-nums" />
                         </label>
-                        <span className="shrink-0 w-16 text-right text-xs font-semibold tabular-nums text-foreground">{inr(l.picked.price * (l.qty > 0 ? l.qty : 0))}</span>
+                        <span className="shrink-0 w-16 text-right text-xs font-semibold tabular-nums text-foreground">{money(l.picked.price * (l.qty > 0 ? l.qty : 0))}</span>
                       </div>
                     ) : (
                       <div className="space-y-1.5">
@@ -222,7 +223,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
                                 <label className="flex items-center gap-2 rounded-lg border border-border-default px-2 py-1.5 cursor-pointer hover:bg-surface-secondary">
                                   <input type="radio" name={`pick-${l.key}`} checked={l.picked ? matchKey(l.picked) === matchKey(m) : false} onChange={() => choose(l.key, m)} aria-label={t('waApp.quote.use', { name: m.name })} className="accent-primary-500" />
                                   <span className="min-w-0 flex-1 text-xs text-foreground truncate">{m.name}</span>
-                                  <span className="text-[11px] tabular-nums text-foreground-secondary">{inr(m.price)}</span>
+                                  <span className="text-[11px] tabular-nums text-foreground-secondary">{money(m.price)}</span>
                                 </label>
                               </li>
                             ))}
@@ -244,7 +245,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
               </label>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-foreground-muted">{t('waApp.quote.rates', { count: ready.length, n: formatNumber(ready.length) })}</span>
-                <span className="font-semibold tabular-nums text-foreground">{t('waApp.quote.total', { amount: inr(total) })}</span>
+                <span className="font-semibold tabular-nums text-foreground">{t('waApp.quote.total', { amount: money(total) })}</span>
               </div>
               {unresolved > 0 && <p className="text-[11px] text-amber-700 dark:text-amber-400">{t('waApp.quote.unresolved')}</p>}
               {!canWrite && <p className="text-[11px] text-foreground-muted">{t('waApp.readOnly')}</p>}
