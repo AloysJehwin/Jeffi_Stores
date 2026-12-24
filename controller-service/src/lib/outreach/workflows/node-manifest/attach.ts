@@ -72,7 +72,7 @@ const RUNTIME: FieldSpec = {
 /** Tools whose result changes how the call goes on in the same turn: never in the background. */
 export const SYNC_ONLY_TOOLS: ReadonlySet<string> = new Set(['endCall', 'switchLanguage', 'scheduleCallback', 'recordConsent', 'markOutcome', 'logOutcome', 'setOutcome', 'getJob'])
 
-/** One tool.<name> per catalog tool the voice channel can use. Always-on tools (opt-out, hand-off) need no node. */
+/** One tool.<name> per catalog tool the voice channel can use. Always-on tools (opt-out, hand-off, team question) need no node. */
 const builtinTools = (): Record<string, NodeSpec> => {
   const out: Record<string, NodeSpec> = {}
   for (const [name, t] of Object.entries(TOOL_MANIFEST)) {

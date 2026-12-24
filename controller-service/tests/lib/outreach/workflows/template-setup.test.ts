@@ -135,7 +135,7 @@ describe('createFromTemplate', () => {
     expect(input).not.toHaveProperty('audience')
     expect(input.name).toBe('Showcase reach on call')
     const nodes = input.graph.nodes as { id: string; type: string; config: Record<string, any> }[]
-    expect(nodes.find(n => n.type === 'trigger.manual')!.config.inputs).toHaveLength(11)
+    expect(nodes.find(n => n.type === 'trigger.manual')!.config.inputs).toHaveLength(14)
     expect(nodes.find(n => n.id === 'call')!.config).toMatchObject({ to: '{{input.phone}}' })
     expect(nodes.find(n => n.id === 'agent_call')!.config).toMatchObject({ skillId: 'id-showcase-offer' })
   })
