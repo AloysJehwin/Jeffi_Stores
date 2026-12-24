@@ -14,7 +14,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => m.region }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: m.queryOne, queryMany: vi.fn(async () => []), query: vi.fn() }))
 vi.mock('@/lib/shared/redis', () => ({ default: m.redis }))
-vi.mock('@/lib/email/withdrawal', () => ({ sendWithdrawalConfirmation: m.confirm }))
+vi.mock('@/lib/email/withdrawal', () => ({ sendWithdrawalConfirmation: m.confirm, sendWithdrawalStaffMail: vi.fn() }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: m.notify }))
 vi.mock('@/lib/shared/auto-tasks', () => ({ createAutoTask: m.task }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: m.activity }))
