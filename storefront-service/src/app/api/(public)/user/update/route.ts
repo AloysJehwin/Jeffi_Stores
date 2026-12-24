@@ -4,27 +4,26 @@ import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { logActivity } from '@/lib/shared/activity'
-import { parseBody, zNonEmpty, zPhone, zDob } from '@/lib/shared/validate'
+import { parseBody, zNonEmpty, zPhone, zPhoneFor, zDob } from '@/lib/shared/validate'
 import { formatDob } from '@/lib/shared/format'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
-const UpdateUserSchema = z
-  .object({
-    firstName: zNonEmpty.optional(),
-    lastName: zNonEmpty.optional(),
-    phone: zPhone.optional(),
-    notificationChannel: z.enum(['email', 'sms', 'whatsapp']).optional(),
-    dateOfBirth: zDob.optional(),
-  })
-  .refine(
-    d =>
-      d.firstName !== undefined ||
-      d.lastName !== undefined ||
-      d.phone !== undefined ||
-      d.notificationChannel !== undefined ||
-      d.dateOfBirth !== undefined,
-    { message: 'At least one field must be provided' }
-  )
+const UserFields = z.object({
+  firstName: zNonEmpty.optional(),
+  lastName: zNonEmpty.optional(),
+  phone: zPhone.optional(),
+  notificationChannel: z.enum(['email', 'sms', 'whatsapp']).optional(),
+  dateOfBirth: zDob.optional(),
+})
+const anyField = (d: z.infer<typeof UserFields>) =>
+  d.firstName !== undefined ||
+  d.lastName !== undefined ||
+  d.phone !== undefined ||
+  d.notificationChannel !== undefined ||
+  d.dateOfBirth !== undefined
+const AT_LEAST_ONE = { message: 'At least one field must be provided' }
 
 async function patch(request: NextRequest) {
   const t = await getTranslations('account')
@@ -36,7 +35,10 @@ async function patch(request: NextRequest) {
 
     const userId = authUser.userId
     const body = await request.json()
-    const parsed = parseBody(UpdateUserSchema, body)
+    // The store's country sets the phone rule: 10 digits in India, any number abroad, saved E.164.
+    const region = await getStoreRegion()
+    const schema = UserFields.extend({ phone: zPhoneFor(region.country).optional() }).refine(anyField, AT_LEAST_ONE)
+    const parsed = parseBody(schema, body)
     if (!parsed.ok) return parsed.response
     const { firstName, lastName, phone, notificationChannel, dateOfBirth } = parsed.data
 
@@ -57,12 +59,10 @@ async function patch(request: NextRequest) {
 
     let normalizedPhone = phone === undefined ? existing.phone : null
     if (phone) {
-      const digits = phone.replace(/\D/g, '')
-      const cleaned = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-      if (cleaned.length !== 10) {
-        return NextResponse.json({ error: t('errors.user.invalidMobile') }, { status: 400 })
+      normalizedPhone = storedPhone(phone, region.country)
+      if (!normalizedPhone) {
+        return NextResponse.json({ error: t(region.isIndia ? 'errors.user.invalidMobile' : 'home.errors.phoneIntl') }, { status: 400 })
       }
-      normalizedPhone = cleaned
     }
 
     const resolvedChannel = notificationChannel !== undefined ? notificationChannel : existing.notification_channel

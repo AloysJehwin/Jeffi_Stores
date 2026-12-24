@@ -12,6 +12,8 @@ import { normalizeDob } from '@/lib/shared/format'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
@@ -43,12 +45,12 @@ async function post(request: NextRequest) {
 
     let normalizedPhone = null
     if (phone) {
-      const digits = phone.replace(/\D/g, '')
-      const cleaned = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-      if (cleaned.length !== 10) {
-        return NextResponse.json({ error: t('errors.invalidMobile') }, { status: 400 })
+      // An Indian store keeps 10 digits; a store abroad saves E.164.
+      const region = await getStoreRegion()
+      normalizedPhone = storedPhone(phone, region.country)
+      if (!normalizedPhone) {
+        return NextResponse.json({ error: t(region.isIndia ? 'errors.invalidMobile' : 'phone.invalidPhoneIntl') }, { status: 400 })
       }
-      normalizedPhone = cleaned
     }
 
     const existingUser = await queryOne("SELECT id FROM users WHERE email = $1 AND user_type != 'business'", [

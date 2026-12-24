@@ -10,6 +10,8 @@ import { POLICY_VERSION } from '@/lib/legals/policies'
 import { verifyGoogleCredential } from '@/lib/auth/google-verify'
 import { normalizeDob } from '@/lib/shared/format'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is not set')
 
@@ -38,14 +40,16 @@ async function post(request: NextRequest) {
     if (!firstName || !String(firstName).trim()) {
       return NextResponse.json({ error: 'First name is required' }, { status: 400 })
     }
-    if (!companyName || !gstNumber || !businessAddress || !industry) {
+    // A GSTIN is Indian: a store abroad takes an optional tax ID, saved as '' when left out.
+    const region = await getStoreRegion()
+    if (!companyName || (region.isIndia && !gstNumber) || !businessAddress || !industry) {
       return NextResponse.json({ error: 'All business fields are required' }, { status: 400 })
     }
 
-    const digits = String(phone || '').replace(/\D/g, '')
-    const cleanedPhone = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-    if (cleanedPhone.length !== 10) {
-      return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+    // An Indian store keeps 10 digits; a store abroad saves E.164.
+    const cleanedPhone = storedPhone(String(phone || ''), region.country)
+    if (!cleanedPhone) {
+      return NextResponse.json({ error: region.isIndia ? 'Enter a valid 10-digit mobile number' : 'Enter a valid mobile number' }, { status: 400 })
     }
 
     const normalizedDob = normalizeDob(dateOfBirth)
@@ -84,7 +88,7 @@ async function post(request: NextRequest) {
     await query(
       `INSERT INTO business_profiles (user_id, company_name, gst_number, business_address, industry)
        VALUES ($1, $2, $3, $4, $5)`,
-      [newUser.id, companyName.trim(), gstNumber.trim().toUpperCase(), businessAddress.trim(), industry.trim()]
+      [newUser.id, companyName.trim(), String(gstNumber ?? '').trim().toUpperCase(), businessAddress.trim(), industry.trim()]
     )
 
     logActivity({

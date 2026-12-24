@@ -13,6 +13,8 @@ import { normalizeDob, formatDob } from '@/lib/shared/format'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
@@ -34,10 +36,11 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.firstNameRequired') }, { status: 400 })
     }
 
-    const digits = String(phone || '').replace(/\D/g, '')
-    const cleanedPhone = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-    if (cleanedPhone.length !== 10) {
-      return NextResponse.json({ error: t('errors.invalidMobile') }, { status: 400 })
+    // An Indian store keeps 10 digits; a store abroad saves E.164.
+    const region = await getStoreRegion()
+    const cleanedPhone = storedPhone(String(phone || ''), region.country)
+    if (!cleanedPhone) {
+      return NextResponse.json({ error: t(region.isIndia ? 'errors.invalidMobile' : 'phone.invalidPhoneIntl') }, { status: 400 })
     }
 
     const normalizedDob = normalizeDob(dateOfBirth)

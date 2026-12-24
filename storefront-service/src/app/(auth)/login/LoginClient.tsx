@@ -4,7 +4,7 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { Suspense, useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { splitLocalePrefix } from '@jeffi/i18n'
+import { splitLocalePrefix, countryInfo } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
@@ -18,6 +18,10 @@ import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
 import { useSignInErrorText } from '@/components/auth/useSignInErrorText'
+import { countryCodeFor } from '@/lib/shared/address-formats'
+import { storedPhone, toE164 } from '@/lib/shared/phone'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export default function LoginClient({ embedded = false, bare = false }: { embedded?: boolean; bare?: boolean }) {
   return (
@@ -42,6 +46,10 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
   const { refreshCart } = useCart()
   const { showToast } = useToast()
   const config = useStoreConfig()
+  // An Indian store keeps its 10-digit rule; any other reads a number as typed and sends E.164.
+  const storeCountry = countryCodeFor(config.region?.country) ?? INDIA_REGION.country
+  const abroad = !isIndiaStore({ country: storeCountry })
+  const callingCode = countryInfo(storeCountry)?.callingCode ?? ''
   const { leaving, go } = useLeaveTo()
   // Which button started the sign-in, so that one keeps its spinner until the next page opens.
   const via = useRef<'google' | 'form' | null>(null)
@@ -166,7 +174,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
     }
   }
 
-  const identifierIsPhone = /^\d/.test(identifier.trim())
+  // Abroad a number may start with '+', and an email never counts as one.
+  const identifierIsPhone = abroad ? /^[+\d]/.test(identifier.trim()) && !identifier.includes('@') : /^\d/.test(identifier.trim())
 
   // The token rides via sessionStorage, never the URL.
   function goToGoogleSignup(accessToken: string, profile: { email: string; firstName: string; lastName: string }) {
@@ -186,13 +195,17 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
     }
     // When identifying by phone, that same number receives the OTP; otherwise a
     // separate mobile number is needed for SMS/WhatsApp delivery.
-    const deliveryPhone = identifierIsPhone ? idTrimmed.replace(/\D/g, '') : loginPhone
-    if (identifierIsPhone && deliveryPhone.length !== 10) {
-      setError(t('phone.invalidPhone'))
+    const deliveryPhone = abroad
+      ? (storedPhone(identifierIsPhone ? idTrimmed : loginPhone, storeCountry) ?? '')
+      : identifierIsPhone ? idTrimmed.replace(/\D/g, '') : loginPhone
+    const phoneOk = abroad ? deliveryPhone !== '' : deliveryPhone.length === 10
+    const invalidPhone = abroad ? t('phone.invalidPhoneIntl') : t('phone.invalidPhone')
+    if (identifierIsPhone && !phoneOk) {
+      setError(invalidPhone)
       return
     }
-    if (!identifierIsPhone && selectedChannel !== 'email' && loginPhone.length !== 10) {
-      setError(t('phone.invalidPhone'))
+    if (!identifierIsPhone && selectedChannel !== 'email' && !phoneOk) {
+      setError(invalidPhone)
       return
     }
     via.current = 'form'
@@ -205,7 +218,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
         credentials: 'include',
         body: JSON.stringify({
           identifier: idTrimmed,
-          phone: deliveryPhone.length === 10 ? `+91${deliveryPhone}` : undefined,
+          phone: phoneOk ? (toE164(deliveryPhone, storeCountry) ?? undefined) : undefined,
           channel: selectedChannel,
           isSignup: false,
         }),
@@ -297,7 +310,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email, phone: `+91${loginPhone}`, channel, isSignup: false }),
+        // An Indian store sends its code and whatever digits are held, as it always has.
+        body: JSON.stringify({ email, phone: abroad ? (toE164(loginPhone, storeCountry) ?? undefined) : `+${callingCode}${loginPhone}`, channel, isSignup: false }),
       })
       const data = await response.json()
       if (!response.ok) {
@@ -363,7 +377,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
       enabled: whatsappEnabled,
     },
   ]
-  const channelOptions = allChannelOptions.filter(o => o.enabled)
+  // SMS and WhatsApp reach only Indian numbers for now (isReachableBy), so a store abroad sends codes by email.
+  const channelOptions = allChannelOptions.filter(o => o.enabled && (!abroad || o.id === 'email'))
 
   const googleBusy = googleLoading || (leaving && via.current === 'google')
   const formBusy = isLoading || (leaving && via.current === 'form')
@@ -465,7 +480,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                       value={loginPhone}
                       onChange={e => {
                         const d = e.target.value.replace(/\D/g, '')
-                        setLoginPhone(d.length > 10 ? (d.length === 12 && d.startsWith('91') ? d.slice(2) : d.slice(0, 10)) : d)
+                        setLoginPhone(storedPhone(d, storeCountry) ?? d.slice(0, 10))
                       }}
                       className="ui-input w-full px-4 py-3 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       placeholder={t('login.mobilePlaceholder')}
