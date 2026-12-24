@@ -267,7 +267,7 @@ Generated columns on `tenants` table — no per-tenant SES identity needed (doma
 ### Group E — Remaining SaaS work (2026-08-17) — CODE COMPLETE ✅
 
 #### Storefront Google Auth (tenant subdomains) — FIXED
-- `controller-service/src/lib/google-oauth-popup.ts` — `stripAppSubdomain` now collapses ANY `*.jeffistores.in` subdomain (including tenant `{slug}.`) to root, so OAuth callback always reaches the registered `jeffistores.in/auth/google/callback` redirect URI. Popup postMessages token cross-subdomain via `'*'` target.
+- `controller-service/src/lib/google-oauth-popup.ts` — `stripAppSubdomain` now collapses ANY `*.jeffistores.in` subdomain (including tenant `{slug}.`) to root, so OAuth callback always reaches the registered `jeffistores.in/auth/google/callback` redirect URI. Our own hosts sign in on the same tab; the popup is for custom domains only, and the callback page posts the token to the exact origin of the page that opened it.
 
 #### Migration Fan-out — BUILT
 - `controller-service/src/lib/tenant-migrations.ts` — `runMigrationFanout(gitSha)` enumerates active tenants, connects per-tenant via IAM pool, applies desired-state schema (idempotent), records one `tenant_migration_runs` row per (tenant, gitSha). Skips already-applied. `getMigrationRuns()` for admin visibility.
