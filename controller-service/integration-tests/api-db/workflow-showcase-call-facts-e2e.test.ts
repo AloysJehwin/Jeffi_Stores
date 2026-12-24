@@ -5,8 +5,9 @@
 // What the caller said must win everywhere after the call: the lead's columns and provenance, the facts step, the site,
 // the photo search and the WhatsApp link (docs/plans/WORKFLOW_GENERIC_INPUTS.md "Which value wins"). A second lead's
 // address and hours come with it: they are on the site without being asked for, and a price question goes to the team
-// while the call goes on. The fake voice-service plays the calls through the real session builder, tools route and events
-// handler; the AI design run and the picture providers are mocked; WhatsApp stays in capture mode.
+// while the call goes on. A third changes their mind over the goodbye, after the outcome was set. The fake voice-service
+// plays the calls through the real session builder, tools route and events handler; the AI design run and the picture
+// providers are mocked; WhatsApp stays in capture mode.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
 import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
@@ -51,7 +52,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
   let engine: typeof import('@controller/lib/outreach/workflows/engine')
   let whatsapp: typeof import('@controller/lib/outreach/whatsapp')
   const suffix = crypto.randomBytes(3).toString('hex')
-  const [phone, phone2] = [7, 8].map(n => `+91${9_500_000_000 + (parseInt(suffix, 16) % 1_000_000) * 100 + n}`)
+  const [phone, phone2, phone3] = [7, 8, 9].map(n => `+91${9_500_000_000 + (parseInt(suffix, 16) % 1_000_000) * 100 + n}`)
   const actor = { id: null as string | null, label: `wf-facts-e2e-${suffix}` }
   const made = { workflows: [] as string[], skills: [] as string[] }
   let agentId = ''
@@ -115,6 +116,20 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     ],
   }
 
+  const changedMind: CallScript = {
+    turns: [
+      { caller: 'Hello?' },
+      { caller: 'I am busy now, call me tomorrow.', tools: [{ tool: 'setOutcome', args: { outcome: 'callback' } }] },
+      {
+        overGoodbye: true,
+        caller: 'Wait, just send it now. Yes, send it on WhatsApp.',
+        tools: [{ tool: 'startPreview', args: { business_name: 'Meena Tailoring', whatsapp_consent: true, consent_quote: 'Yes, send it on WhatsApp.' } }],
+        say: 'It is on your WhatsApp now.',
+      },
+      { caller: 'Got it, that is all.', tools: [{ tool: 'setOutcome', args: { outcome: 'interested' } }] },
+    ],
+  }
+
   /** One lead through the workflow: its call is played, then every step up to the end of the run. */
   async function play(row: Record<string, unknown>, script: CallScript) {
     const sim = new FakeVoiceService({ scripts: [script], autoStartMs: null })
@@ -159,7 +174,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
 
     const ps = await (await import('@controller/lib/outreach/program-state')).getProgramState(PROGRAM)
     programBefore = { enabled: ps.enabled, daily_cap: ps.daily_cap, concurrency: ps.concurrency, test_numbers: ps.test_numbers ?? [] }
-    await q(`UPDATE outreach_program_state SET enabled = true, daily_cap = 100000, concurrency = 100000, test_numbers = test_numbers || $2::text[] WHERE program = $1`, [PROGRAM, [phone, phone2]])
+    await q(`UPDATE outreach_program_state SET enabled = true, daily_cap = 100000, concurrency = 100000, test_numbers = test_numbers || $2::text[] WHERE program = $1`, [PROGRAM, [phone, phone2, phone3]])
     // A fresh test DB has no caller id, and voice-service refuses a dial without one.
     voiceConfigBefore = (await q(`SELECT value FROM platform_provider_settings WHERE tenant_id IS NULL AND key = 'voice_config'`)).rows[0] ?? null
     const exotel = { ...((voiceConfigBefore?.value as { exotel?: object } | undefined)?.exotel ?? {}), callerId: '+911401234567' }
@@ -191,7 +206,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     await quiet(q(`DELETE FROM showcase_preview_tokens WHERE site_id = ANY($1::uuid[])`, [sites]))
     await quiet(q(`DELETE FROM site_studio_sessions WHERE site_id = ANY($1::uuid[])`, [sites]))
     await quiet(q(`DELETE FROM admin_notifications WHERE link = ANY($1::text[])`, [contactIds.map(id => `/workflows/contacts/${id}`)]))
-    await quiet(q(`DELETE FROM outreach_contacts WHERE phone = ANY($1::text[])`, [[phone, phone2]]))
+    await quiet(q(`DELETE FROM outreach_contacts WHERE phone = ANY($1::text[])`, [[phone, phone2, phone3]]))
     await quiet(q(`DELETE FROM showcase_sites WHERE id = ANY($1::uuid[])`, [sites]))
     await quiet(q(`DELETE FROM outreach_skills WHERE id = ANY($1::uuid[])`, [made.skills]))
     if (voiceConfigBefore === null) await quiet(q(`DELETE FROM platform_provider_settings WHERE tenant_id IS NULL AND key = 'voice_config'`))
@@ -264,5 +279,20 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     expect(contact.consent_whatsapp_at).toBeTruthy()
     expect(await previewsTo(contact.id, since)).toHaveLength(1)
     expect(run.outcome).toBe('preview_sent')
+  }, 120_000)
+
+  it('keeps the tools and the job when they change their mind over the goodbye, and goes by the last outcome', async () => {
+    const since = new Date(Date.now() - 1000)
+    const { call, run, steps, contact } = await play({ business_name: 'Meena Tailoring', phone: phone3.slice(3), category: 'Tailor', source: 'google_maps', city: 'Madurai', language: 'en' }, changedMind)
+    expect(call.problems, 'the call plays cleanly').toEqual([])
+    expect(call.tools.map(t => [t.tool, t.ok, t.error ?? '', t.end ?? false])).toEqual([['setOutcome', true, '', true], ['startPreview', true, '', false], ['setOutcome', true, '', true]])
+    expect([call.hangupBy, call.endedWith]).toEqual(['agent', 'ended'])
+    expect(await previewsTo(contact.id, since)).toHaveLength(1)
+
+    // The workflow leaves by the last outcome, and no second run is left open to hold back its next call.
+    expect(steps.map(s => `${s.node_id}:${s.port}`)).toContain('call_result:interested')
+    expect(run.outcome).toBe('preview_sent')
+    expect((await q(`SELECT status, outcome FROM outreach_jobs WHERE contact_id = $1`, [contact.id])).rows).toEqual([{ status: 'completed', outcome: 'interested' }])
+    expect((await q(`SELECT status, job_id IS NOT NULL AS for_job FROM outreach_agent_runs WHERE contact_id = $1`, [contact.id])).rows).toEqual([{ status: 'completed', for_job: true }])
   }, 120_000)
 })

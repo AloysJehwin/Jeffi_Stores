@@ -19,7 +19,7 @@ import { allowedTools, llmSchemas } from './catalog'
 import { CONSENT_REFUSALS, nodeTakesConsent, takesConsent, withConsent, withConsentArgs } from './consent'
 import { agentCallQuota, deniesBeingAi, istDayStart, turnBudget } from './guards'
 import { invokeTool } from './invoke'
-import { cancelJob, completeJob, failJob, jobOfRun, liveJobOf, phoneBusy, setJobStatus, SHOWCASE_PROGRAM, toJob } from './jobs'
+import { cancelJob, completeJob, failJob, jobOfCall, jobOfRun, liveJobOf, phoneBusy, setJobStatus, SHOWCASE_PROGRAM, toJob } from './jobs'
 import { effectiveLimits, UNLIMITED_LIMITS } from './limits'
 import { getAgentModel } from './model'
 import * as runs from './runs'
@@ -104,10 +104,17 @@ export interface VoiceAgentContext {
   language: OutreachLanguage
 }
 
+/** A call keeps its job's run once the outcome has closed both: it goes on when they speak over the goodbye. */
+async function runOfCall(callId: string): Promise<{ run: AgentRunRow; skill: ResolvedSkill; job: JobRow } | null> {
+  const job = await jobOfCall(callId)
+  const run = job ? await runs.getJobRun(job.id) : null
+  return job && run ? { run, skill: await loadRunSkill(run), job } : null
+}
+
 export async function voiceAgentContext(callId: string, now: Date = new Date()): Promise<VoiceAgentContext | null> {
   const ctx = await loadCallContext(callId)
   if (!ctx) return null
-  const { run, skill, job } = await ensureRun(ctx.contact, now)
+  const { run, skill, job } = (await runOfCall(callId)) ?? (await ensureRun(ctx.contact, now))
   const unlimited = isTestJob(job)
   return {
     call: ctx.call,
@@ -411,8 +418,8 @@ export async function onCallEnded(callId: string, type: string, now: Date = new 
     if (contact) {
       const open = await runs.getOpenRun(contact.id)
       // A workflow's call: its node closes the job and the workflow decides what follows (retry, call-back, WhatsApp), so no
-      // second retry, follow-up task or queued job starts here.
-      if (open?.job_id && (await jobOfRun(open))?.source_ref?.startsWith('workflow:')) return
+      // second retry, follow-up task or queued job starts here. By the call, since its outcome has already closed the run.
+      if (((await jobOfCall(call.id)) ?? (await jobOfRun(open)))?.source_ref?.startsWith('workflow:')) return
       if (isTaskContact(contact) && open?.job_id) return await onJobCallEnded(call, type, contact, open, now)
     }
     if (!contact || !ENGAGED.has(contact.status) || contact.handoff_at || (await stopped(contact))) return

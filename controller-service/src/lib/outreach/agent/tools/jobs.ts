@@ -75,12 +75,17 @@ export const setOutcome: ToolDef<typeof setOutcomeArgs> = {
     if (!job) return { ok: false, error: 'no_job' }
     const outcomes = attachedOutcomes(job) ?? (await metaOf(job))?.outcomes ?? []
     if (outcomes.length && !outcomes.includes(a.outcome)) return { ok: false, error: 'unknown_outcome', data: { allowed: outcomes } }
-    if (job.outcome === a.outcome && job.status === 'completed') return { ok: true, data: { outcome: a.outcome } }
-    const { completeJob } = await import('../jobs')
-    const done = await completeJob(job.id, a.outcome, { note: a.note, actor, now })
-    if (!done) return { ok: false, error: 'job_closed' }
+    const voice = channel === 'voice'
+    const bye = voice ? { say: shopperBye(language), end: true } : {}
+    const data = { outcome: a.outcome }
+    if (job.status === 'completed' && job.outcome === a.outcome && !(voice && a.note)) return { ok: true, ...bye, data }
+    const { changeOutcome, completeJob } = await import('../jobs')
+    const opts = { note: a.note, actor, now }
+    // A call goes on when they speak over the goodbye: the last outcome counts, and the call ends again.
+    const done = (await completeJob(job.id, a.outcome, opts)) ?? (voice ? await changeOutcome(job.id, a.outcome, opts) : null)
+    if (!done) return { ok: false, error: 'job_closed', ...bye }
     if (call) await setCall(call.id, { summary: a.note ?? a.outcome })
-    return channel === 'voice' ? { ok: true, say: shopperBye(language), end: true, data: { outcome: a.outcome } } : { ok: true, data: { outcome: a.outcome } }
+    return { ok: true, ...bye, data }
   },
 }
 

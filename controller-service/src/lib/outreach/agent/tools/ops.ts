@@ -147,6 +147,8 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
       const at = callbackTime(a.when, now, await callsAnyHour(contact))
       if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
       await setCall(call.id, { outcome: 'callback', callback_at: at })
+      // Asked for over the goodbye, after an outcome: the call back replaces it.
+      if (ctx.job.status === 'completed') await (await import('../jobs')).changeOutcome(ctx.job.id, 'callback', { actor, now })
       return { ok: true, say: L.callback(spokenTime(at)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString(), workflow: true } }
     }
     if (!isEngaged(contact)) {

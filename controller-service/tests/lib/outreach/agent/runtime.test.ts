@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   callCounts: vi.fn(),
   place: vi.fn(),
   getOpenRun: vi.fn(),
+  getJobRun: vi.fn(),
   createRun: vi.fn(),
   recordTurn: vi.fn(),
   handOff: vi.fn(),
@@ -59,6 +60,7 @@ vi.mock('@controller/lib/outreach/claim', () => ({ createClaimToken: vi.fn() }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({
   getOpenRun: h.getOpenRun,
+  getJobRun: h.getJobRun,
   createRun: h.createRun,
   recordTurn: h.recordTurn,
   handOff: h.handOff,
@@ -105,6 +107,7 @@ const TWO_CALL = builtinSkill('showcase-two-call')
 const WA_ONLY = builtinSkill('showcase-whatsapp-only')
 
 const runRow = (o: Record<string, unknown> = {}) => ({ id: 'r1', contact_id: 'k1', skill_version_id: null, skill_ref: DEFAULT.ref, status: 'active', turns: 0, spend_paise: 0, ...o })
+const jobRow = (o: Record<string, unknown> = {}) => ({ id: 'j1', contact_id: 'k1', skill_id: 's1', status: 'completed', outcome: 'interested', source_ref: null, inputs: {}, refs: {}, context: {}, due_at: NOW, created_at: NOW, updated_at: NOW, ended_at: NOW, ...o })
 const contactRow = (o: Record<string, unknown> = {}) => ({
   id: 'k1', list_id: null, program: 'showcase-offer', phone: '+919876543210', business_name: 'Ravi Silks', owner_name: 'Ravi', category: 'Sarees', city: 'Chennai',
   language: 'en', status: 'preview_sent', attempts: 1, dnd_status: 'clear', consent_whatsapp_at: '2026-11-26T05:00:00Z', showcase_site_id: 's1', opted_out_at: null,
@@ -119,6 +122,8 @@ let callRow: Record<string, unknown> | null
 let agentCallEvent: boolean
 let liveCall: boolean
 let openRun: Record<string, unknown> | null
+/** The job the call was placed for. */
+let callJob: Record<string, unknown> | null
 let skill = DEFAULT
 
 const reply = (content: string, toolCalls: AgentModelReply['toolCalls'] = [], costPaise = 3): AgentModelReply => ({ content, toolCalls, costPaise })
@@ -143,6 +148,7 @@ beforeEach(() => {
   agentCallEvent = false
   liveCall = false
   openRun = runRow()
+  callJob = null
   skill = DEFAULT
   h.query.mockImplementation(async (sql: string, p: unknown[] = []) => {
     if (sql.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: contacts[p[0] as string] ? [contacts[p[0] as string]] : [] }
@@ -150,6 +156,7 @@ beforeEach(() => {
     if (sql.startsWith('SELECT id, contact_id, answered_at FROM outreach_calls') || sql.startsWith('SELECT id, status, outcome, summary')) return { rows: callRow ? [callRow] : [] }
     if (sql.includes("kind = 'agent_call'")) return { rows: agentCallEvent ? [{}] : [] }
     if (sql.startsWith('SELECT 1 FROM outreach_calls WHERE contact_id')) return { rows: liveCall ? [{}] : [] }
+    if (sql.startsWith('WITH RECURSIVE line')) return { rows: callJob && p[0] === CALL ? [callJob] : [] }
     if (sql.includes("data->>'tool' = 'startPreview'")) return { rows: h.startPreviews.slice(-1).map(data => ({ data })) }
     return { rows: [], rowCount: 1 }
   })
@@ -331,6 +338,20 @@ describe('voiceAgentContext', () => {
     expect(c.language).toBe('hi')
     h.loadCallContext.mockResolvedValue(null)
     expect(await voiceAgentContext(CALL, NOW)).toBeNull()
+  })
+
+  // They speak over the goodbye, and the call goes on after setOutcome has closed its job and run.
+  it('keeps the job and run the call was placed for once they are closed, whatever run the contact has open by then', async () => {
+    callJob = jobRow({ context: { testRecipient: true } })
+    h.getJobRun.mockResolvedValue(runRow({ id: 'r9', job_id: 'j1', status: 'completed' }))
+    h.loadCallContext.mockResolvedValue({ call: { id: CALL, contact_id: 'k1', language: 'en' }, contact: contactRow() })
+    for (const other of [null, runRow({ id: 'r2', job_id: 'j2' })]) {
+      openRun = other
+      const c = (await voiceAgentContext(CALL, NOW))!
+      expect([c.run.id, c.job?.id, c.unlimited]).toEqual(['r9', 'j1', true])
+    }
+    expect(h.getJobRun).toHaveBeenCalledWith('j1')
+    expect(h.createRun).not.toHaveBeenCalled()
   })
 })
 
@@ -632,6 +653,12 @@ describe('onCallEnded', () => {
     openRun = runRow({ status: 'handed_off' })
     await onCallEnded(CALL, 'ended', NOW)
     openRun = null
+    await onCallEnded(CALL, 'ended', NOW)
+    expect(h.scheduleTask).not.toHaveBeenCalled()
+  })
+
+  it("leaves a workflow's call to its workflow, also when the outcome has closed its run and another is open", async () => {
+    callJob = jobRow({ source_ref: 'workflow:w1:n:3' })
     await onCallEnded(CALL, 'ended', NOW)
     expect(h.scheduleTask).not.toHaveBeenCalled()
   })

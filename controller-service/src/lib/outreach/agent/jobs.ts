@@ -322,6 +322,22 @@ async function finish(id: string, status: 'completed' | 'failed' | 'cancelled', 
 export const completeJob = (id: string, outcome: string, opts: { note?: string | null; actor?: string; now?: Date } = {}): Promise<JobRow | null> =>
   finish(id, 'completed', outcome, opts.note ? { note: opts.note } : null, opts.actor ?? 'outreach:agent', opts.now ?? new Date())
 
+/**
+ * The last word on a call that went on after its outcome, because they spoke over the goodbye: the job stays completed and
+ * takes this outcome. It was already reported as finished, so that is not said again. Null when it is not a completed job.
+ */
+export async function changeOutcome(id: string, outcome: string, opts: { note?: string | null; actor?: string; now?: Date } = {}): Promise<JobRow | null> {
+  const r = await outreachPool().query(
+    `UPDATE outreach_jobs SET outcome = $2, result = COALESCE($3::jsonb, CASE WHEN outcome = $2 THEN result END), updated_at = $4
+      WHERE id = $1 AND status = 'completed' RETURNING *`,
+    [id, outcome, opts.note ? JSON.stringify({ note: opts.note }) : null, opts.now ?? new Date()]
+  )
+  if (!r.rows[0]) return null
+  const job = toJob(r.rows[0])
+  await recordEvent(job.contact_id, 'job_outcome', { actor: opts.actor ?? 'outreach:agent', data: { jobId: job.id, outcome, ...(opts.note ? { note: opts.note } : {}) } })
+  return job
+}
+
 /** The system gave up (unreachable, no consent, stale): the job fails with an outcome and a reason. */
 export const failJob = (id: string, outcome: string, reason: string, now: Date = new Date()): Promise<JobRow | null> =>
   finish(id, 'failed', outcome, { reason }, 'outreach:scheduler', now)
@@ -361,6 +377,21 @@ export async function setJobStatus(id: string, status: 'queued' | 'active' | 'wa
 /** The job a run serves, or null (a Showcase lead run, or no run). */
 export async function jobOfRun(run: Pick<AgentRunRow, 'job_id'> | null): Promise<JobRow | null> {
   return run?.job_id ? getJobById(run.job_id) : null
+}
+
+/** The job a call was placed or answered for, open or closed; a ring-back's is that of the call it replaces. Null for a call without one. */
+export async function jobOfCall(callId: string): Promise<JobRow | null> {
+  const r = await outreachPool().query(
+    `WITH RECURSIVE line(id) AS (
+       SELECT $1::uuid
+       UNION SELECT (e.data->>'fromCallId')::uuid FROM line l JOIN outreach_events e ON e.call_id = l.id AND e.kind = 'redial'
+     )
+     SELECT j.* FROM line l
+       JOIN outreach_events e ON e.call_id = l.id AND e.kind IN ('job_call', 'inbound_call_answered')
+       JOIN outreach_jobs j ON j.id = (e.data->>'jobId')::uuid LIMIT 1`,
+    [callId]
+  )
+  return r.rows[0] ? toJob(r.rows[0]) : null
 }
 
 /** The job the contact is in the middle of (active or waiting), if any. */

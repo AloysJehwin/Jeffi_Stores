@@ -117,7 +117,8 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
   (its `last-words.ts`).
 - **Going on after a goodbye.** The call never ends over what they are saying (10 s at most). When they say something over the
   agent's goodbye, or right after it, the end is off and they get their answer; the result of the tool that ended the call has
-  told the model to end it again when they are done. This happens three times in a call at most. An "ok, thank you, bye"
+  told the model to end it again when they are done. For the controller the call then still has the job its outcome closed,
+  and an outcome set again replaces the first. This happens three times in a call at most. An "ok, thank you, bye"
   (`BYES` in `greeting.py`) only answers the goodbye, so the call ends unless they go on within 0.8 s; after a goodbye for
   silence any word counts. A call that fails, has reached its time limit or is to be rung back ends whatever they say.
 - **Fillers.** A tool call that takes longer than 1.8 s plays a filler ("one moment" in the call's language). One set on
