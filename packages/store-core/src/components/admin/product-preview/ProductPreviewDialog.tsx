@@ -3,8 +3,8 @@
 import React, { useEffect, useCallback, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { currencySymbol } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Maximize2, Package, Star } from 'lucide-react'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
@@ -81,7 +81,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
   const region = useStoreConfig().region
   // India's preview has always read "Rs. 1,234.00"; a store abroad gets its currency's sign.
   const abroad = region?.isIndia === false
-  const rs = region && !region.isIndia ? currencySymbol(region.currency).replace(/(\p{L})$/u, '$1 ') : 'Rs. '
+  const rs = region && !region.isIndia ? signOf(region.currency) : 'Rs. '
   const fromPrice = (price: string) =>
     abroad ? tk('abroad.fromPrice', { price: `${rs}${price}` }) : t('shared.productPreview.fromPrice', { price })
   const host = useAdminHost()

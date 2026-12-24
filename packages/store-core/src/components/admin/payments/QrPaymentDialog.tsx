@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Dialog, FormButton } from '@/components/admin/kit'
 
@@ -64,7 +64,7 @@ export default function QrPaymentDialog({
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
-  const sign = currencySymbol(useStoreConfig().region?.currency ?? DEFAULT_CURRENCY)
+  const sign = signOf(useStoreConfig().region?.currency)
   const [status, setStatus] = useState<IntentStatus>('pending')
   const [error, setError] = useState('')
   const [secs, setSecs] = useState(0)

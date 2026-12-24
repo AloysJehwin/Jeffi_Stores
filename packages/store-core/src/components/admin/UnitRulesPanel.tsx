@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import IconButton from '@/components/ui/IconButton'
 import { useToast } from '@/contexts/ToastContext'
@@ -51,7 +51,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
-  const sign = currencySymbol(useStoreConfig().region?.currency ?? DEFAULT_CURRENCY)
+  const sign = signOf(useStoreConfig().region?.currency)
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('inventory')

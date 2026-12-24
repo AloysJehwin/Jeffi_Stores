@@ -3,9 +3,11 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import Toggle from '@/components/ui/Toggle'
 import CopySku from '@/components/ui/CopySku'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signed } from '@/components/admin/kit/format'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 
@@ -39,8 +41,10 @@ interface Props {
   onClose: () => void
 }
 
-function rs(n: number | null): string {
+// India's brochure has always printed "Rs.1,234.00"; another currency gets its sign.
+function rs(n: number | null, currency?: string): string {
   if (n == null) return '—'
+  if (currency && currency !== DEFAULT_CURRENCY) return signed(Number(n), currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return 'Rs.' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 function discountPct(mrp: number | null, price: number | null): number {
@@ -747,6 +751,7 @@ function PreviewPageCard({
   showPrices: boolean
 }) {
   const storeName = useStoreConfig().identity.name
+  const currency = useStoreConfig().region?.currency
   const heading = page.kind === 'matrix' ? 'Featured Products' : pageNum === 1 ? 'Products' : 'More Products'
   return (
     <div
@@ -779,14 +784,14 @@ function PreviewPageCard({
                   <div className="leading-tight">
                     {discountPct(p.mrp, p.base_price) > 0 && (
                       <div className="flex items-center gap-1">
-                        <span className="text-[6px] text-gray-400 line-through">{rs(p.mrp)}</span>
+                        <span className="text-[6px] text-gray-400 line-through">{rs(p.mrp, currency)}</span>
                         <span className="text-[6px] font-bold text-red-600">
                           {discountPct(p.mrp, p.base_price)}% OFF
                         </span>
                       </div>
                     )}
                     <span className="text-[8px] font-bold text-[#3d6b00] dark:text-green-400">
-                      {rs(p.base_price ?? p.mrp)}
+                      {rs(p.base_price ?? p.mrp, currency)}
                     </span>
                   </div>
                 ) : (
@@ -818,10 +823,10 @@ function PreviewPageCard({
               {showPrices && (
                 <div className="shrink-0 text-right leading-tight">
                   {discountPct(p.mrp, p.base_price) > 0 && (
-                    <div className="text-[6px] text-gray-400 line-through">{rs(p.mrp)}</div>
+                    <div className="text-[6px] text-gray-400 line-through">{rs(p.mrp, currency)}</div>
                   )}
                   <div className="text-[8px] font-bold text-[#3d6b00] dark:text-green-400">
-                    {rs(p.base_price ?? p.mrp)}
+                    {rs(p.base_price ?? p.mrp, currency)}
                   </div>
                   {discountPct(p.mrp, p.base_price) > 0 && (
                     <div className="text-[6px] font-bold text-red-600">{discountPct(p.mrp, p.base_price)}% OFF</div>

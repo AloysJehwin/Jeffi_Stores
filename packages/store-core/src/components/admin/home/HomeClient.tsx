@@ -7,7 +7,7 @@ import { useAdminAgent } from '@/contexts/AdminAgentContext'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
 import { ap } from '@/lib/shared/admin-path'
-import { formatINR } from '@/lib/shared/format'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { dayItems, dayLineParts, promptCards, type DayPeriod } from '@/lib/admin/home/brief'
 import type { HomeSnapshot } from '@/lib/admin/home/snapshot'
 import ChatHome from './ChatHome'
@@ -35,6 +35,7 @@ const TONE_TEXT = { red: 'text-red-600 dark:text-red-400', amber: 'text-foregrou
 export default function HomeClient({ name, period, snapshot: initial, jump, refresh }: Props) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const formatters = useStoreFormatters()
   const host = useAdminHost()
   const { chat, enabled } = useAdminAgent()
   const [snapshot, setSnapshot] = useState(initial)
@@ -80,7 +81,7 @@ export default function HomeClient({ name, period, snapshot: initial, jump, refr
       ) : (
         t('home.caughtUp')
       )}
-      {y && (y.orders > 0 || y.sales > 0) && <> {t('home.yesterday', { amount: formatINR(y.sales, 0), count: y.orders })}</>}
+      {y && (y.orders > 0 || y.sales > 0) && <> {t('home.yesterday', { amount: formatters.money(y.sales, { fractionDigits: 0 }), count: y.orders })}</>}
     </>
   )
 

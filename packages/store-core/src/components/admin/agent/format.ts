@@ -1,6 +1,6 @@
 import type { Tone } from '../kit/tones'
 
-export { parseNumber, fmtINR, fmtQty, fmtPct, humanizeKind, arr, ENTITY_ROUTES } from '@/lib/admin-agent/format'
+export { parseNumber, fmtQty, fmtPct, humanizeKind, arr, ENTITY_ROUTES } from '@/lib/admin-agent/format'
 
 export type BlockTone = 'neutral' | 'info' | 'success' | 'warn' | 'danger'
 

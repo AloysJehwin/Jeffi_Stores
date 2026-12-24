@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import type { RevenueTrend } from '@/lib/queries'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -22,7 +22,7 @@ const PAD = { top: 10, right: 8, bottom: 20, left: 34 }
 export default function RevenueTrendChart({ data: initial, query = '' }: { data: RevenueTrend; query?: string }) {
   const t = useTranslations('admin.commerce')
   const formatters = useStoreFormatters()
-  const sign = currencySymbol(useStoreConfig().region?.currency ?? DEFAULT_CURRENCY)
+  const sign = signOf(useStoreConfig().region?.currency)
   const periods = [
     { value: '3m', label: t('revenueChart.months3') },
     { value: '6m', label: t('revenueChart.months6') },

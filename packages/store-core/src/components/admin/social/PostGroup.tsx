@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { CalendarClock, ExternalLink, Megaphone, Pencil, RotateCcw, Send, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { numStr, signed } from '@/components/admin/kit/format'
 import IconButton from '@/components/ui/IconButton'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
@@ -20,11 +22,12 @@ const BASE = '/api/admin/social-posts'
 // Stored as the post's last_error by the server.
 const IG_REMOVED_NOTE = 'Deleted from Instagram'
 const PROMOTABLE = ['fb', 'ig', 'ig_reel']
-const money = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`
+const money = (v: number, currency?: string) => signed(Math.round(v), currency)
 
 /** One compose (all its networks) with per-post actions. */
 export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange: () => void }) {
   const t = useTranslations('admin.marketing')
+  const currency = useStoreConfig().region?.currency
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const canPromote = useCanWrite('meta_ads_campaigns') && canWrite
@@ -157,7 +160,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
               {(byPost[p.id] ?? []).map(pr => (
                 <p key={pr.id} className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted tabular-nums">
                   <Badge tone="blue">{t('socialPosts.post.promoted')}</Badge>
-                  <span>{t('socialPosts.post.promotedLine', { spend: money(pr.spend), results: pr.results.toLocaleString('en-IN'), type: pr.resultType ? t(`socialPosts.post.resultType.${pr.resultType}`) : '' })}</span>
+                  <span>{t('socialPosts.post.promotedLine', { spend: money(pr.spend, currency), results: numStr(pr.results, currency), type: pr.resultType ? t(`socialPosts.post.resultType.${pr.resultType}`) : '' })}</span>
                   <a className="underline" href={metaAdsPagePath(surface)}>{t('socialPosts.post.viewCampaign')}</a>
                 </p>
               ))}

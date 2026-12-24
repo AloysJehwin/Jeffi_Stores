@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -29,6 +29,7 @@ function SameDayDeliveryForm() {
   const canWrite = useCanWrite('settings:write')
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
+  const formatters = useStoreFormatters()
   const [settings, setSettings] = useState<SameDaySettings | null>(null)
   const [defaults, setDefaults] = useState<SameDaySettings | null>(null)
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
@@ -164,8 +165,8 @@ function SameDayDeliveryForm() {
           <FullSpan>
             <p className="text-xs text-foreground-muted">
               {t('siteControls.sameDay.example', {
-                rate: formatMoney(EXAMPLE_RATE, { fractionDigits: 0 }),
-                price: formatMoney(sameDayPrice(EXAMPLE_RATE, settings), { fractionDigits: 0 }),
+                rate: formatters.money(EXAMPLE_RATE, { fractionDigits: 0 }),
+                price: formatters.money(sameDayPrice(EXAMPLE_RATE, settings), { fractionDigits: 0 }),
               })}
             </p>
           </FullSpan>
