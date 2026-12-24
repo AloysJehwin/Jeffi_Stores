@@ -21,8 +21,8 @@ SECRET = "test-service-auth-secret"
 
 @pytest.fixture(autouse=True)
 def nothing_made_ahead(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Calls here ask no speech provider for their greeting and load no models. test_greeting.py puts the real
-    `prepare` back, with the provider faked."""
+    """Calls here ask no speech provider for their greeting and load no models. The greeting's own tests use the real
+    `prepare`, with the provider faked."""
     monkeypatch.setattr(greeting, "prepare", lambda call, *_: greeting.Greeting(call=call))
 
 

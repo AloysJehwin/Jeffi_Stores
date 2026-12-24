@@ -12,15 +12,12 @@ import { factStatsOf, isFactStat, mergeStats, type BuildFacts } from './facts'
 import { pickTheme, wornTheme } from './sketch'
 import { clashes, categoryName, deriveProfession, kindText, photoQueries, sketchCopy, statLine } from './sketch-copy'
 
-// What makes the sketch look finished while the call goes on: clean copy, services and numbers from what the owner
-// said (sketch-copy.ts), and pictures. Nothing waits for those: every place is searched in the stock libraries at the
-// same time, one left empty gets a mood picture made at draft quality (pictureFor's ai option, like the studio's
-// showcasePictures), and one that cannot be made in time a stock photo from another place's search. Each is saved as it
-// lands, so an open preview shows it at once. Making is paid by the platform (runPlatformFunded 'outreach' -> ai_usage
-// wallet_ref 'platform:outreach'), at most AI_PICTURE_CAP per site ever, each counted on the contact before it is made,
-// so retries and restarts never make more. Call it only while the site is still the sketch (no full design built or
-// running). Its pictures are marked `sketch`: the full build replaces them with pictures from the brief's art direction
-// (starter.ts).
+// What makes the sketch look finished while the call goes on: clean copy, services and numbers from what the owner said
+// (sketch-copy.ts), and pictures nothing waits for. Each place is searched in the stock libraries, then gets a mood
+// picture made at draft quality, then a stock photo from another place's search; each is saved as it lands, so an open
+// preview shows it at once. Making is paid by the platform (wallet_ref 'platform:outreach'), at most AI_PICTURE_CAP per
+// site ever, counted on the contact first so restarts never make more. Call it only while the site is still the sketch:
+// its pictures are marked `sketch`, and the full build replaces them (starter.ts).
 
 /** One place's stock search with its copy to our bucket; a later one still counts while the place is empty. */
 export const STOCK_LIMIT_MS = 6000

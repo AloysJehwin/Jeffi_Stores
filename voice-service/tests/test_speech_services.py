@@ -1,6 +1,6 @@
 """The speech services as a call uses them: Sarvam's connect while the call goes on, and a line made beforehand plays from
 the text-to-speech service's own place; and the call's voice detection. Stand-ins carry the few Pipecat names the services
-lean on; the last test checks the pinned classes still have them. test_greeting.py runs the real classes in a whole call."""
+lean on; the last test checks the pinned classes still have them. test_greeting_call.py runs the real classes in a whole call."""
 
 import asyncio
 import time

@@ -12,7 +12,8 @@ import numpy as np
 import pytest
 from conftest import FakeController, make_session
 from pipecat.frames.frames import TTSAudioRawFrame, TTSSpeakFrame, TTSStartedFrame, TTSStoppedFrame
-from test_greeting import COMPLETED, Provider, next_audio, prepare, service, serving, until
+from test_greeting import Provider, prepare, until
+from test_greeting_call import COMPLETED, next_audio, service, serving
 from test_inbound import CALLER
 from test_routing import EXOTEL_HANDSHAKE
 from websockets.asyncio.client import connect
