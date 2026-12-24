@@ -10,8 +10,9 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Table, count } from '@/components/admin/channels/ui'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { Kpi, Section, Table } from '@/components/admin/channels/ui'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { TASK_FIELDS, TASK_SEARCH } from '@/lib/filters/fields/tasks'
@@ -36,6 +37,7 @@ interface Data {
 
 // Tasks overview: open, overdue, throughput and load by assignee.
 export default function TasksOverview() {
+  const { formatKpi, count } = useStoreKpiFormats()
   const t = useTranslations('admin.customers')
   const [period, setPeriod] = usePeriod()
   const filters = useFilterQuery(OVERVIEW_FIELDS, { search: TASK_SEARCH.param, omit: ['from', 'to'] })
