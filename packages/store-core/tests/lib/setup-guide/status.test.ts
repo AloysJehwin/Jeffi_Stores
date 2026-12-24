@@ -6,7 +6,7 @@ vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: vi.f
 import { RESOLVERS, detectAll, visibleSteps, platformStatus, type StatusContext } from '@/lib/setup-guide/status'
 import { mergeStatus } from '@/lib/setup-guide/progress'
 import { STEPS, PLATFORM_ITEMS } from '@/lib/setup-guide/registry'
-import { HOW_TO } from '@/lib/setup-guide/how-to'
+import { HOW_TO, HOW_TO_ABROAD } from '@/lib/setup-guide/how-to'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
 
 const T = '11111111-1111-1111-1111-111111111111'
@@ -170,5 +170,23 @@ describe('setup guide: visibility', () => {
     expect(abroad).toEqual(all.filter(id => !INDIA_ONLY_SETUP_STEPS.includes(id)))
     expect(abroad).toContain('products')
     expect(abroad).toContain('wallet')
+  })
+
+  it('asks a store abroad for a shipping zone on the zones page, where India keeps its shipping charges', async () => {
+    const india = visibleSteps(T, null, { isIndia: true }).find(s => s.id === 'shipping-rates')
+    expect(india).toMatchObject({ title: 'Shipping charges', href: '/admin/settings/site-controls?tab=orders', optional: true })
+    const abroad = visibleSteps(T, null, { isIndia: false }).find(s => s.id === 'shipping-rates')
+    expect(abroad).toMatchObject({ title: 'Shipping zones', href: '/admin/settings/shipping', optional: false })
+    expect(HOW_TO_ABROAD['shipping-rates'].steps[0]).toContain('Shipping zones')
+
+    const zones = vi.fn(async () => 0)
+    expect(await run('shipping-rates', seededStore({ region: { isIndia: true }, activeZones: zones }))).toEqual({ status: 'todo', detail: 'Using the default shipping charges' })
+    expect(zones).not.toHaveBeenCalled()
+    expect(await run('shipping-rates', seededStore({ region: { isIndia: false }, activeZones: zones }))).toEqual({
+      status: 'todo',
+      detail: 'Add a shipping zone: checkout refuses every address until you do',
+    })
+    zones.mockResolvedValue(2)
+    expect((await run('shipping-rates', seededStore({ region: { isIndia: false }, activeZones: zones }))).status).toBe('done')
   })
 })
