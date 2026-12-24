@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 const { mockGet, mockSet, mockTransit, mockEnabled } = vi.hoisted(() => ({ mockGet: vi.fn(), mockSet: vi.fn(), mockTransit: vi.fn(), mockEnabled: vi.fn() }))
@@ -10,9 +10,16 @@ vi.mock('@/lib/shipping/providers', () => ({
   getProvider: () => ({ transitDays: mockTransit }),
   enabledProviders: mockEnabled,
 }))
+const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown>, zones: [] as unknown[] }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
+vi.mock('@/lib/shipping/zones-load', () => ({ loadShippingZones: async () => store.zones }))
 
 import { carrierTransitDays, resolveCheckoutEddBreakdown, resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { EDD_DEFAULTS, computeEddBreakdown } from '@/lib/shipping/edd'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const from = new Date('2026-12-01T10:00:00Z')
 
@@ -82,5 +89,62 @@ describe('resolveCheckoutEddBreakdown', () => {
 
   it('resolveCheckoutEdd returns the date string', async () => {
     expect(await resolveCheckoutEdd({ ...base, settings: EDD_DEFAULTS })).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+})
+
+describe('resolveCheckoutEddBreakdown outside India', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+  const zone = (o: Record<string, unknown>) => ({
+    id: String(o.name), postcodes: [], sortOrder: 0, baseRate: 5, weightBands: [], freeThreshold: null,
+    transitDaysMin: null, transitDaysMax: null, isActive: true, ...o,
+  })
+  // 23:30 UTC on Tuesday 1 December is already Wednesday 2 December in Berlin.
+  const late = new Date('2026-12-01T23:30:00Z')
+
+  beforeEach(() => {
+    store.region = GERMANY
+    store.zones = [
+      zone({ name: 'Germany', countries: ['DE'], transitDaysMin: 1, transitDaysMax: 3 }),
+      zone({ name: 'World', countries: ['*'], transitDaysMin: 5, transitDaysMax: 9 }),
+    ]
+  })
+  afterEach(() => {
+    store.region = null
+    store.zones = []
+  })
+
+  it('counts the zone\'s longest transit from the store\'s date, and never asks a carrier', async () => {
+    const b = await resolveCheckoutEddBreakdown({ pin: '10115', from: late, settings: { ...EDD_DEFAULTS, source: 'shiprocket' } })
+    expect(b.transitDays).toBe(3)
+    expect(b.edd).toBe('2026-12-07') // 2 handling + 3 transit from 2 December
+    expect(b.source).toBe('rules')
+    expect(mockEnabled).not.toHaveBeenCalled()
+    expect(mockTransit).not.toHaveBeenCalled()
+    // An Indian store keeps the server's calendar: 1 December + 2 handling + 10 metro.
+    store.region = null
+    const india = await resolveCheckoutEddBreakdown({ pin: '600001', originPin: '492001', from: late, settings: EDD_DEFAULTS })
+    expect(india.edd).toBe(computeEddBreakdown({ pin: '600001', originPin: '492001', from: late, settings: EDD_DEFAULTS }).edd)
+    expect(india.edd).toBe('2026-12-13')
+  })
+
+  it('finds the zone by the address\'s country, and the store\'s own when none is given', async () => {
+    expect((await resolveCheckoutEddBreakdown({ pin: '75001', country: 'FR', from: late, settings: EDD_DEFAULTS })).edd).toBe('2026-12-13')
+    expect((await resolveCheckoutEddBreakdown({ pin: '75001', from: late, settings: EDD_DEFAULTS })).transitDays).toBe(3)
+  })
+
+  it('skips the store\'s Sundays', async () => {
+    store.zones = [zone({ name: 'Germany', countries: ['DE'], transitDaysMin: 1, transitDaysMax: 1 })]
+    // 23:30 UTC on Friday 9 October is Saturday in Berlin: one day lands on Sunday, so Monday.
+    const settings = { ...EDD_DEFAULTS, handlingDays: 0, skipSundays: true }
+    const b = await resolveCheckoutEddBreakdown({ pin: '10115', from: new Date('2026-10-09T23:30:00Z'), settings })
+    expect(b.edd).toBe('2026-10-12')
+  })
+
+  it('uses the rest-of-country days when no zone takes the address or the zone names none', async () => {
+    store.zones = [zone({ name: 'Germany', countries: ['DE'] })]
+    expect((await resolveCheckoutEddBreakdown({ pin: '10115', from: late, settings: EDD_DEFAULTS })).transitDays).toBe(EDD_DEFAULTS.restDays)
+    expect((await resolveCheckoutEddBreakdown({ pin: '75001', country: 'FR', from: late, settings: EDD_DEFAULTS })).transitDays).toBe(
+      EDD_DEFAULTS.restDays
+    )
   })
 })

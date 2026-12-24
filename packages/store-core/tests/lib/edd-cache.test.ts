@@ -35,4 +35,15 @@ describe('edd-cache', () => {
     const result = await resolveEdd(true, 1, 0)
     expect(result).toBe('2026-07-25')
   })
+
+  it('sends the default address country for a store abroad only', async () => {
+    const reply = { ok: true, json: async () => ({ addresses: [{ is_default: true, postal_code: 'SW1A 1AA', country: 'GB' }], edd: '2026-07-25' }) }
+    mockFetch.mockResolvedValue(reply)
+    expect(await resolveEdd(true, 1, 0, undefined, true)).toBe('2026-07-25')
+    expect(String(mockFetch.mock.calls[1][0])).toBe('/api/products/edd?pin=SW1A+1AA&country=GB&handlingDays=1')
+    invalidateEddCache()
+    mockFetch.mockClear()
+    await resolveEdd(true, 1, 0)
+    expect(String(mockFetch.mock.calls[1][0])).toBe('/api/products/edd?pin=SW1A+1AA&handlingDays=1')
+  })
 })
