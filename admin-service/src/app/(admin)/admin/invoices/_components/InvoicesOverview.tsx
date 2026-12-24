@@ -68,7 +68,7 @@ export default function InvoicesOverview() {
         </p>
       )}
       {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
-      {!data ? loading && <InvoicesOverviewSkeleton /> : <Body d={data} />}
+      {!data ? loading && <InvoicesOverviewSkeleton india={india} /> : <Body d={data} />}
     </div>
   )
 }

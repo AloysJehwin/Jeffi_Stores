@@ -3,13 +3,13 @@ import { LoadingFacts, LoadingSection, PageLoading, Sk } from '@/components/admi
 
 const card = 'rounded-xl border border-border-default bg-surface-elevated'
 /** The product view page (image and pricing aside, the collapsed detail cards) while the product loads. */
-export default function ProductViewLoading() {
+export default function ProductViewLoading({ india = true }: { india?: boolean }) {
   const t = useTranslations('admin.commerce')
   // Details and Stock & Shipping start open; the rest are collapsed headers.
   const open = [
     {
       title: t('products.view.sections.details'),
-      labels: [t('products.view.fields.category'), t('products.view.fields.brand'), 'GST', t('products.detail.hsnCode'), t('products.view.fields.slug')],
+      labels: [t('products.view.fields.category'), t('products.view.fields.brand'), ...(india ? ['GST', t('products.detail.hsnCode')] : []), t('products.view.fields.slug')],
     },
     {
       title: t('products.view.sections.stockShipping'),
@@ -36,7 +36,7 @@ export default function ProductViewLoading() {
           <Sk className={`aspect-square ${card}`} />
           <LoadingSection title={t('products.view.pricing.title')}>
             <div className="grid grid-cols-2 gap-4">
-              {['MRP', t('products.view.fields.sellingPrice'), t('products.view.pricing.exGst')].map(l => (
+              {[india ? 'MRP' : t('products.abroad.listPrice'), t('products.view.fields.sellingPrice'), ...(india ? [t('products.view.pricing.exGst')] : [])].map(l => (
                 <div key={l}>
                   <p className="mb-1 text-xs text-foreground-muted">{l}</p>
                   <Sk className="h-5 w-20" />

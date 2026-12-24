@@ -13,6 +13,8 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const csv = request.nextUrl.searchParams.get('format') === 'csv'
+  // A store abroad asks with ?abroad=1 for the notes in tax words; the column keys are the same.
+  const india = request.nextUrl.searchParams.get('abroad') !== '1'
 
   await logAdminAudit({
     adminId: admin.adminId,
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest) {
   })
 
   if (csv) {
-    return new NextResponse(buildTemplateCsv(), {
+    return new NextResponse(buildTemplateCsv(india), {
       status: 200,
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
@@ -34,7 +36,7 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  const buf = await buildTemplateWorkbook()
+  const buf = await buildTemplateWorkbook(india)
 
   return new NextResponse(new Uint8Array(buf), {
     status: 200,

@@ -600,7 +600,7 @@ export default async function OrderDetailsPage({
                 )}
                 {Number(order.cod_fee_amount) > 0 && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-foreground-secondary">{t('orders.view.codFee')}</span>
+                    <span className="text-foreground-secondary">{india ? t('orders.view.codFee') : t('orders.view.abroad.codFee')}</span>
                     <span className="text-foreground tabular-nums">
                       {rs(order.cod_fee_amount)}
                     </span>
@@ -1101,9 +1101,10 @@ export default async function OrderDetailsPage({
                             <span className="min-w-0 text-right text-foreground [overflow-wrap:anywhere]">{paidWith(p)}</span>
                           </div>
                         )}
-                        {p.fee != null && (
+                        {/* Shown only when a fee was taken, in any country; abroad without the gateway's name. */}
+                        {Number(p.fee) > 0 && (
                           <div className="flex justify-between gap-3 text-sm">
-                            <span className="text-foreground-secondary">{t('orders.view.razorpayFee')}</span>
+                            <span className="text-foreground-secondary">{india ? t('orders.view.razorpayFee') : t('orders.view.abroad.paymentFee')}</span>
                             <span className="text-foreground tabular-nums">{rsFixed(p.fee)}</span>
                           </div>
                         )}

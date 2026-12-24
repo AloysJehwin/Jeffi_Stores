@@ -296,10 +296,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
   const canWrite = hasScope(role, scopes, 'products:write')
 
-  const [categories, brands, specFields] = await Promise.all([
+  const [categories, brands, specFields, region] = await Promise.all([
     getAllCategories(),
     getAllBrands(),
     getSpecFilterFields(),
+    getAppRegion(),
   ])
 
   const allCats: any[] = categories || []
@@ -311,7 +312,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const fields = productFields(
     categoryOptions,
     (brands || []).map((b: any) => ({ value: b.id, label: b.name })),
-    specFields
+    specFields,
+    region.isIndia
   )
   const q = normalizeQuery(PRODUCTS_ENTITY, sp)
   const t = await getTranslations('admin.commerce')

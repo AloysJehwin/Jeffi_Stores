@@ -44,7 +44,9 @@ export async function POST(request: NextRequest) {
 
       let spreadsheetId: string
       try {
-        spreadsheetId = await createSheetFromWorkbook('Product import', await buildTemplateWorkbook(), accessToken)
+        // ?abroad=1: the notes in tax words, as the download gives a store abroad.
+        const india = request.nextUrl.searchParams.get('abroad') !== '1'
+        spreadsheetId = await createSheetFromWorkbook('Product import', await buildTemplateWorkbook(india), accessToken)
       } catch (e) {
         const f = describeGoogleFailure(e, 'create the sheet in Google Drive')
         if (f.code === 'unknown' || f.code === 'unavailable') {
