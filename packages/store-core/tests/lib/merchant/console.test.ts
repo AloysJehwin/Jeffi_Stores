@@ -6,6 +6,8 @@ import { mapPerformance, mapPriceInsights, mapBestSellers, lastWeekStart } from 
 import { evaluateGmc, GMC_DEFAULTS, type GmcAlertSnapshot } from '@/lib/merchant/alerts'
 import { isValidGtin, priceProblems, exGstFor, applyServices, ActionSchema } from '@/lib/merchant/actions'
 import { marginAt } from '@/lib/merchant/console-data'
+import { REPORT_QUERIES } from '@/lib/merchant/console-api'
+import { feedTarget } from '@/lib/merchant/feed-target'
 
 describe('report mapping', () => {
   it('maps performance rows and merges duplicates per day, offer and method', () => {
@@ -38,9 +40,20 @@ describe('report mapping', () => {
     ])
   })
 
+  it("asks Google about the store's country, India's by default", () => {
+    expect(REPORT_QUERIES.priceCompetitiveness()).toContain("report_country_code = 'IN'")
+    expect(REPORT_QUERIES.priceCompetitiveness('DE')).toContain("report_country_code = 'DE'")
+    expect(REPORT_QUERIES.bestSellers('2026-10-05')).toContain("report_country_code = 'IN' AND report_granularity = 'WEEKLY' AND report_date = '2026-10-05'")
+    expect(REPORT_QUERIES.bestSellers('2026-10-05', 'DE')).toContain("report_country_code = 'DE' AND report_granularity = 'WEEKLY'")
+    expect(REPORT_QUERIES.bestSellers('2026-10-05', "x' OR '1'='1")).toContain("report_country_code = 'IN' AND")
+  })
+
   it('picks the Monday of the last complete week in India time', () => {
     expect(lastWeekStart(new Date('2026-10-16T10:00:00Z'))).toBe('2026-10-05')
     expect(lastWeekStart(new Date('2026-10-18T20:00:00Z'))).toBe('2026-10-12')
+    // Monday morning in India is still Sunday evening in California.
+    expect(lastWeekStart(new Date('2026-10-19T03:00:00Z'))).toBe('2026-10-12')
+    expect(lastWeekStart(new Date('2026-10-19T03:00:00Z'), 'America/Los_Angeles')).toBe('2026-10-05')
   })
 })
 
@@ -77,6 +90,7 @@ describe('Merchant actions', () => {
     expect(priceProblems(400, 1000, 0.8475, 300, false)).toEqual(['That is more than a 50% change from the current price; change it on the product page instead.'])
     expect(priceProblems(900, 1000, 0.8475, 800, false)[0]).toMatch(/below your cost/)
     expect(priceProblems(900, 1000, 0.8475, 800, true)).toEqual([])
+    expect(priceProblems(900, 1000, 0.8475, 800, false, '€800.00 before tax')).toEqual(['That price is below your cost (€800.00 before tax).'])
     expect(marginAt(1180, 1180, 1000, 700)).toBe(300)
   })
   it('keeps Google rate tables on existing services and adds flat-rate services', () => {
@@ -93,6 +107,17 @@ describe('Merchant actions', () => {
     ])
     expect(flat.services[0].rateGroups).toEqual([{ singleValue: { flatRate: { amountMicros: '70000000', currencyCode: 'INR' } } }])
     expect(next.services[1]).toMatchObject({ serviceName: 'Express', deliveryCountries: ['IN'], rateGroups: [{ singleValue: { flatRate: { amountMicros: '99000000' } } }] })
+  })
+  it("adds new services for a store abroad in its country and currency", () => {
+    const next = applyServices({ services: [] }, [
+      { name: 'Standard', flatRate: 4.9, minHandlingDays: 0, maxHandlingDays: 1, minTransitDays: 2, maxTransitDays: 4, active: true },
+    ], feedTarget({ country: 'DE', currency: 'EUR' }))
+    expect(next.services[0]).toMatchObject({
+      serviceName: 'Standard',
+      deliveryCountries: ['DE'],
+      currencyCode: 'EUR',
+      rateGroups: [{ singleValue: { flatRate: { amountMicros: '4900000', currencyCode: 'EUR' } } }],
+    })
   })
   it('rejects malformed actions at the schema', () => {
     expect(ActionSchema.safeParse({ action: 'product.price', offerId: 'a', price: -1 }).success).toBe(false)

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('@/lib/catalog/brand', () => ({ storeDescriptorForPrompt: vi.fn(async () => 'Acme Tools, an online store') }))
+const store = vi.hoisted(() => ({ country: 'IN' }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => ({ country: store.country }) }))
 
 import { enforceCopy, ensureShortDescription, writeAdCopy } from '@/lib/google-ads/ad-copy'
 import { adTextLength, clipAtWord, cleanAdText, enforceTexts, keywordProblem, cleanKeyword, textListProblems, LIMITS } from '@/lib/google-ads/limits'
@@ -106,6 +108,19 @@ describe('AI copy length enforcement', () => {
     expect(req.messages[0].content).toContain('at most 30 characters')
     expect(req.messages[1].content).toContain('Category: Drills')
     expect(r.headlines).toEqual(['Cordless Drills', 'word word word word word word'])
+  })
+
+  it("writes for shoppers in the store's own country", async () => {
+    const ai = vi.fn(async () => ({ content: '{"callouts":["Free returns"]}', provider: 'ollama' as const, model: 'm', latencyMs: 1, fallbackUsed: false }))
+    await writeAdCopy('callouts', {}, ai)
+    expect((ai.mock.calls[0] as any)[0].messages[0].content).toContain('for shoppers in India, in English')
+    store.country = 'DE'
+    try {
+      await writeAdCopy('callouts', {}, ai)
+      expect((ai.mock.calls[1] as any)[0].messages[0].content).toContain('for shoppers in Germany, in English')
+    } finally {
+      store.country = 'IN'
+    }
   })
 
   it('fails readably when the reply is not JSON', async () => {

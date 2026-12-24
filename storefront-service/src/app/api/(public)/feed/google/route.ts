@@ -10,6 +10,8 @@ import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google
 import { gmcAgeGroup, gmcCondition, gmcGender, gmcMultipack } from '@/lib/merchant/attributes'
 import { clipTitle, hasIdentifiers, listedPrices } from '@/lib/merchant/item-rules'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
+import { loadFeedPlan } from '@/lib/merchant/feed-plan'
+import { feedAmount, feedShipping, type FeedShipping } from '@/lib/merchant/feed-target'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,12 +27,18 @@ function escapeXml(str: string): string {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const idList = (v: string | null) => [...new Set((v ?? '').split(',').map(x => x.trim()).filter(x => UUID.test(x)))].slice(0, 500)
 
-function priceXml(selling: number, mrp: number | null, prior?: number | null): string {
+function priceXml(selling: number, mrp: number | null, prior: number | null | undefined, currency: string): string {
   const { price, salePrice } = listedPrices(selling, mrp, prior)
   return (
-    `\n      <g:price>${price.toFixed(2)} INR</g:price>` +
-    (salePrice != null ? `\n      <g:sale_price>${salePrice.toFixed(2)} INR</g:sale_price>` : '')
+    `\n      <g:price>${feedAmount(price, currency)}</g:price>` +
+    (salePrice != null ? `\n      <g:sale_price>${feedAmount(salePrice, currency)}</g:sale_price>` : '')
   )
+}
+
+// Abroad only, where Google needs the delivery to the store's country; India's feed never had one.
+function shippingXml(line: FeedShipping | null, currency: string): string {
+  if (!line) return ''
+  return `\n      <g:shipping>\n        <g:country>${line.country}</g:country>\n        <g:service>${line.service}</g:service>\n        <g:price>${feedAmount(line.price, currency)}</g:price>\n      </g:shipping>`
 }
 
 export async function GET(request: NextRequest) {
@@ -43,6 +51,8 @@ export async function GET(request: NextRequest) {
   }
 
   const baseUrl = await catalogBaseUrl()
+  const plan = await loadFeedPlan()
+  const currency = plan.target.currency
   // ?channel=meta_ads serves the Meta catalogue (its own brand approvals); ?brands= / ?categories=
   // (comma-separated ids, categories include their sub-categories) narrow the feed.
   const params = new URL(request.url).searchParams
@@ -110,7 +120,7 @@ export async function GET(request: NextRequest) {
     const cogs = (cost: any): string => {
       if (!feedSecret) return ''
       const n = Number(cost)
-      return n > 0 ? `\n      <g:cost_of_goods_sold>${n.toFixed(2)} INR</g:cost_of_goods_sold>` : ''
+      return n > 0 ? `\n      <g:cost_of_goods_sold>${feedAmount(n, currency)}</g:cost_of_goods_sold>` : ''
     }
 
     // Shared XML fragments
@@ -159,7 +169,7 @@ export async function GET(request: NextRequest) {
       <title>${escapeXml(clipTitle(`${product.name} - ${variant.variant_name}`))}</title>
       <description>${escapeXml(description)}</description>
       <link>${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(variant.sku)}</link>
-      <g:image_link>${escapeXml(vImage)}</g:image_link>${vAdditionalXml}${priceXml(Number(sellingPrice), variantMrp, feedPrior(product, variant.id))}
+      <g:image_link>${escapeXml(vImage)}</g:image_link>${vAdditionalXml}${priceXml(Number(sellingPrice), variantMrp, feedPrior(product, variant.id), currency)}${shippingXml(feedShipping(plan, { product, variant, price: Number(sellingPrice) }), currency)}
       <g:availability>${availability}</g:availability>
       <g:condition>${condition}</g:condition>
       <g:identifier_exists>${hasIdentifiers(variantGtin, variantMpn, brandName) ? 'yes' : 'no'}</g:identifier_exists>${
@@ -195,7 +205,7 @@ export async function GET(request: NextRequest) {
       <title>${escapeXml(clipTitle(product.name || ''))}</title>
       <description>${escapeXml(description)}</description>
       <link>${baseUrl}/products/${product.slug}</link>
-      <g:image_link>${escapeXml(imageUrl)}</g:image_link>${additionalImagesXml}${priceXml(Number(sellingPrice), productMrp, feedPrior(product))}
+      <g:image_link>${escapeXml(imageUrl)}</g:image_link>${additionalImagesXml}${priceXml(Number(sellingPrice), productMrp, feedPrior(product), currency)}${shippingXml(feedShipping(plan, { product, price: Number(sellingPrice) }), currency)}
       <g:availability>${availability}</g:availability>
       <g:condition>${condition}</g:condition>
       <g:identifier_exists>${hasIdentifiers(product.gtin, productMpn, brandName) ? 'yes' : 'no'}</g:identifier_exists>${

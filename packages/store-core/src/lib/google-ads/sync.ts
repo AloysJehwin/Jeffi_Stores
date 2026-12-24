@@ -5,6 +5,7 @@ import { googleAdsClientFor } from './credentials'
 import { billingStatus } from './account-create'
 import { refreshExperiments } from './experiments-read'
 import { isReviewRequest } from '@/lib/auth/review-request'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import {
   Q,
   mapAccountBudget,
@@ -52,12 +53,12 @@ export interface AdsSyncResult {
   finishedAt: string
 }
 
-/** YYYY-MM-DD for `d` in an IANA time zone (the account's reporting zone). */
+/** YYYY-MM-DD for `d` in an IANA time zone (the account's reporting zone); India's for a missing or unknown one. */
 export function dateInZone(d: Date, timeZone: string | null | undefined): string {
   try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: timeZone || 'Asia/Kolkata' }).format(d)
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timeZone || INDIA_REGION.timeZone }).format(d)
   } catch {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d)
+    return new Intl.DateTimeFormat('en-CA', { timeZone: INDIA_REGION.timeZone }).format(d)
   }
 }
 

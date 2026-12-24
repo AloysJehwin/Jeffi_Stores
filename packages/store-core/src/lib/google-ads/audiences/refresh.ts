@@ -5,6 +5,7 @@ import { googleAdsClientFromCreds, resolveGoogleAdsCreds } from '../credentials'
 import { DataManagerApiError, adsDestination, dataManagerClientFor, type DataManagerClient } from '../conversions/data-manager'
 import type { DataManagerIdentifier } from '../conversions/hash'
 import { AdsMutationError, idFrom, runMutation, type ChangeActor } from '../mutate'
+import { storeCallingCode } from '../account-region'
 import {
   SEGMENTS,
   SEGMENT_DEFS,
@@ -253,7 +254,7 @@ async function syncSegment(
 
   const q = segmentQuery(segment, segmentParams(segment, row.params))
   const rows = ((await db.query(q.sql, q.values)) as any).rows as SegmentRow[]
-  const members = toMembers(rows)
+  const members = toMembers(rows, await storeCallingCode())
   const diff = diffMembers(members, uploaded)
   const userList = await listFor()
   const dest = adsDestination({ operating: ads.customerId, login: ads.loginCustomerId, actionId: idFrom(userList) })

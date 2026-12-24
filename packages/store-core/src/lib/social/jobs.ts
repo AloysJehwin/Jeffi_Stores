@@ -1,8 +1,12 @@
 import crypto from 'crypto'
+import { DEFAULT_CURRENCY, numberTagFor } from '@jeffi/i18n'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { enqueueSocialPost, type SocialPlatform } from '@/lib/tenant-registry'
 import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
 import { queryMany } from '@/lib/shared/db'
+import { moneyCurrency, moneyText } from '@/lib/orders/store-money'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { authFor, listAccounts } from './accounts'
 import { isReviewRequest } from '@/lib/auth/review-request'
 import { networkOf, providerFor } from './providers'
@@ -164,11 +168,22 @@ export function triggersFor(p: ProductState, seen: Seen | undefined, minDropPct:
   return out
 }
 
-export function fillTemplate(tpl: string, p: { name: string; price: number; url: string; oldPrice?: number | null }): string {
+/** A price in a post, whole: India's "Rs 1,23,456" as always; elsewhere the store's own sign and grouping. */
+export function postPrice(v: number, currency: string = DEFAULT_CURRENCY): string {
+  const whole = Math.round(v)
+  const code = moneyCurrency(currency)
+  return code === DEFAULT_CURRENCY ? `Rs ${whole.toLocaleString(numberTagFor(code, 'en'))}` : moneyText(whole, code, { maximumFractionDigits: 0 })
+}
+
+export function fillTemplate(
+  tpl: string,
+  p: { name: string; price: number; url: string; oldPrice?: number | null },
+  currency: string = DEFAULT_CURRENCY
+): string {
   return tpl
     .replace(/\{name\}/g, p.name)
-    .replace(/\{price\}/g, `Rs ${Math.round(p.price).toLocaleString('en-IN')}`)
-    .replace(/\{old_price\}/g, p.oldPrice ? `Rs ${Math.round(p.oldPrice).toLocaleString('en-IN')}` : '')
+    .replace(/\{price\}/g, postPrice(p.price, currency))
+    .replace(/\{old_price\}/g, p.oldPrice ? postPrice(p.oldPrice, currency) : '')
     .replace(/\{url\}/g, p.url)
 }
 
@@ -193,6 +208,7 @@ export async function runAutopost(tenantId = getCurrentTenantId()): Promise<{ po
     const { productUrl } = await import('./product-url')
     const { storeBaseUrlAsync } = await import('@/lib/catalog/brand')
     const base = tenantId ? await storeBaseUrlAsync() : undefined
+    const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
     const templates = new Map<string, any>(
       (await pool.query(`SELECT id, caption, hashtags FROM social_templates WHERE ${t.sql}`, t.args)).rows.map((x: any) => [x.id, x])
     )
@@ -212,7 +228,7 @@ export async function runAutopost(tenantId = getCurrentTenantId()): Promise<{ po
             tenantId,
             productId: p.id,
             platform,
-            caption: tpl ? fillTemplate(tpl.caption, { name: p.name, price: p.price, url, oldPrice: prev?.price }) : null,
+            caption: tpl ? fillTemplate(tpl.caption, { name: p.name, price: p.price, url, oldPrice: prev?.price }, currency) : null,
             hashtags: tpl?.hashtags ?? null,
             imageUrl: p.image_url,
             groupId,

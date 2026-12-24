@@ -49,12 +49,13 @@ export interface UserIdentifier {
   hashedPhoneNumber?: string
 }
 
-/** One identifier per value (each UserIdentifier carries exactly one of email / phone). */
-export function userIdentifiers(email: string | null | undefined, phone: string | null | undefined): UserIdentifier[] {
+/** One identifier per value (each UserIdentifier carries exactly one of email / phone). `phoneCountry` is the calling
+ *  code a number without one is read in: the store's (India's when not given). */
+export function userIdentifiers(email: string | null | undefined, phone: string | null | undefined, phoneCountry?: string): UserIdentifier[] {
   const out: UserIdentifier[] = []
   const e = normalizeEmail(email)
   if (e) out.push({ userIdentifierSource: 'FIRST_PARTY', hashedEmail: sha256Hex(e) })
-  const p = normalizePhoneE164(phone)
+  const p = normalizePhoneE164(phone, phoneCountry)
   if (p) out.push({ userIdentifierSource: 'FIRST_PARTY', hashedPhoneNumber: sha256Hex(p) })
   return out
 }
@@ -62,11 +63,11 @@ export function userIdentifiers(email: string | null | undefined, phone: string 
 export type DataManagerIdentifier = { emailAddress: string } | { phoneNumber: string }
 
 /** Data Manager shape: one UserIdentifier per value, hex-encoded hashes (request encoding HEX). */
-export function dmUserIdentifiers(email: string | null | undefined, phone: string | null | undefined): DataManagerIdentifier[] {
+export function dmUserIdentifiers(email: string | null | undefined, phone: string | null | undefined, phoneCountry?: string): DataManagerIdentifier[] {
   const out: DataManagerIdentifier[] = []
   const e = normalizeEmail(email)
   if (e) out.push({ emailAddress: sha256Hex(e) })
-  const p = normalizePhoneE164(phone)
+  const p = normalizePhoneE164(phone, phoneCountry)
   if (p) out.push({ phoneNumber: sha256Hex(p) })
   return out
 }

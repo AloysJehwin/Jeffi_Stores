@@ -13,6 +13,8 @@ import {
   GMC_PUSH_DISABLED,
 } from './client'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
+import { loadFeedPlan } from './feed-plan'
+import type { FeedPlan } from './feed-target'
 import { SYNC_IN_PROGRESS_MESSAGE, groupSyncErrors, countSyncErrorItems, type MerchantSyncError } from './sync-errors'
 import { isReviewRequest } from '@/lib/auth/review-request'
 
@@ -24,6 +26,11 @@ const CONCURRENCY = 5
 const SYNC_LOCK_KEY = 84219573
 // Consecutive whole-chunk failures with the same message before the rest of the run is skipped.
 const MAX_REPEATED_BATCH_FAILURES = 3
+
+// Abroad the items, their ids and the data source follow the store's country. India's calls keep the arguments they
+// always had, so nothing about its products changes.
+const planOpts = (plan: FeedPlan) => (plan.abroad ? { plan } : {})
+const targetArgs = (plan: FeedPlan): [] | [FeedPlan['target']] => (plan.abroad ? [plan.target] : [])
 
 export class MerchantSyncInProgressError extends Error {
   constructor() {
@@ -167,9 +174,10 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
     return result
   }
 
+  const plan = await loadFeedPlan()
   let dataSource: string
   try {
-    dataSource = await resolveDataSource()
+    dataSource = await resolveDataSource(...targetArgs(plan))
   } catch (err: any) {
     errors.push({ sku: '__datasource__', error: err?.message || 'Merchant API data source unavailable' })
     return finish()
@@ -186,7 +194,7 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
 
   for (const product of products) {
     try {
-      const items = productToGmcItems(product, baseUrl, { velocity })
+      const items = productToGmcItems(product, baseUrl, { velocity, ...planOpts(plan) })
       if (!gate.allows(product.brand_id)) {
         skipped++
         for (const item of items) if (item.offerId) blockedOfferIds.add(item.offerId)
@@ -245,7 +253,7 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
       // offers for products that are gone.
       if (scope ? blockedOfferIds.has(offerId) : !activeOfferIds.has(offerId)) {
         try {
-          await deleteProductByOfferId(offerId, dataSource)
+          await deleteProductByOfferId(offerId, dataSource, ...targetArgs(plan))
           deleted++
         } catch (err: any) {
           errors.push({ sku: offerId, error: err.message })
@@ -269,10 +277,12 @@ export async function syncProductToMerchant(productId: string): Promise<void> {
   // Inactive products stay in the feed as out_of_stock (handled by productToGmcItems),
   // so we upsert them rather than delete.
   await attachPriorPrices([product])
-  const items = productToGmcItems(product, await catalogBaseUrl(), { velocity: await loadSalesVelocity() })
+  const plan = await loadFeedPlan()
+  const items = productToGmcItems(product, await catalogBaseUrl(), { velocity: await loadSalesVelocity(), ...planOpts(plan) })
+  const dataSource = plan.abroad ? await resolveDataSource(plan.target) : null
   for (const item of items) {
     if (gmcItemProblem(item)) continue
-    await insertProductInput(item)
+    await (dataSource ? insertProductInput(item, { dataSource }) : insertProductInput(item))
   }
 }
 

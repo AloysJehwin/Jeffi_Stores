@@ -7,6 +7,8 @@ import { freeDeliveryCallout } from './assets'
 import { shipToStates, INDIA_REGION_COUNT } from './geo'
 import { platformBrandName } from '@/lib/catalog/brand'
 import { buildEcomPresets, ecomOrigin, ecomPresetsAvailable, type EcomPreset } from './ecom-presets'
+import { accountCurrency, storeRegion } from './account-region'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 
 // Everything the campaign wizard needs from our own data in one read: store identity, a budget
 // suggestion from recent revenue, the states we ship to, categories, brands, custom label counts
@@ -42,9 +44,13 @@ export const AD_SPEND_SHARE = 0.1
 const MIN_SUGGESTED = 200
 const MAX_SUGGESTED = 50_000
 
-/** 10% of average daily revenue over the last 30 days, rounded to ₹50 and kept in a sane band. */
-export function suggestDailyBudget(revenue30d: number): number {
+/**
+ * 10% of average daily revenue over the last 30 days. In rupees: rounded to 50 and kept in a sane band. In another
+ * currency: whole units, at least one (the band is in rupees, and there is no exchange rate to move it).
+ */
+export function suggestDailyBudget(revenue30d: number, currency: string = DEFAULT_CURRENCY): number {
   const daily = revenue30d / 30
+  if (currency.trim().toUpperCase() !== DEFAULT_CURRENCY) return Math.max(1, Math.round(daily * AD_SPEND_SHARE))
   const raw = Math.round((daily * AD_SPEND_SHARE) / 50) * 50
   return Math.min(MAX_SUGGESTED, Math.max(MIN_SUGGESTED, raw))
 }
@@ -92,8 +98,8 @@ export async function storeFacts(): Promise<string[]> {
       import('@/lib/shipping/delivery-settings'),
       import('@/lib/catalog/site-controls'),
     ])
-    const [delivery, controls] = await Promise.all([getDeliverySettings(), getSiteControls()])
-    const free = freeDeliveryCallout(delivery.enabled, delivery.freeThreshold)
+    const [delivery, controls, region] = await Promise.all([getDeliverySettings(), getSiteControls(), storeRegion()])
+    const free = freeDeliveryCallout(delivery.enabled, delivery.freeThreshold, region.currency)
     if (free) facts.push(free)
     if (controls.flags.codEnabled) facts.push('Cash on delivery available')
     if (controls.flags.gstEnabled) facts.push('GST invoice on every order')
@@ -104,7 +110,8 @@ export async function storeFacts(): Promise<string[]> {
 }
 
 export async function loadWizardBootstrap(): Promise<WizardBootstrap> {
-  const [baseUrl, controls, revenue, states, categories, brands, images, labels, facts, account, ecomPresets] = await Promise.all([
+  const [region, baseUrl, controls, revenue, states, categories, brands, images, labels, facts, account, ecomPresets] = await Promise.all([
+    storeRegion(),
     catalogBaseUrl(),
     import('@/lib/catalog/site-controls').then(m => m.getSiteControls()).catch(() => null),
     queryOne<{ revenue: string; orders: number }>(
@@ -150,15 +157,16 @@ export async function loadWizardBootstrap(): Promise<WizardBootstrap> {
       name: adTextLength(name) <= LIMITS.businessName ? name : name.slice(0, LIMITS.businessName),
       baseUrl: baseUrl.replace(/\/+$/, ''),
       logoUrl: controls?.identity.logoUrl || null,
-      currency: account?.currency_code || 'INR',
+      currency: await accountCurrency(account),
     },
     budget: {
       revenue30d,
       orders30d: revenue?.orders ?? 0,
       dailyRevenue: Math.round(revenue30d / 30),
-      suggestedDaily: suggestDailyBudget(revenue30d),
+      suggestedDaily: suggestDailyBudget(revenue30d, region.currency),
     },
-    shipTo: { states, allIndia: !states.length || states.length >= INDIA_REGION_COUNT },
+    // allIndia reads "the whole country": no zone lists states, or (in India) the zones list every one of them.
+    shipTo: { states, allIndia: !states.length || (region.isIndia && states.length >= INDIA_REGION_COUNT) },
     categories: categories.map(c => ({ id: c.id, name: c.name, slug: c.slug, parentId: c.parent_category_id, products: c.products })),
     brands: brands.map(b => ({ name: b.name, products: b.products })),
     labels,

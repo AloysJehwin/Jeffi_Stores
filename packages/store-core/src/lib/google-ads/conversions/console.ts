@@ -18,7 +18,6 @@ import {
 // Read side of the Conversions tab: queue counts for the range, the upload log, and retrying failures.
 
 const defaultDb: Db = { query: (text, params) => query(text, params) }
-const TZ = 'Asia/Kolkata'
 
 const missingTable = (e: any) => e?.code === '42P01' || e?.code === '42703'
 
@@ -63,7 +62,7 @@ export async function loadConversionsSummary(range: DateRange, db: Db = defaultD
       `SELECT kind, status, COUNT(*)::int AS n,
               COALESCE(SUM(value) FILTER (WHERE kind = 'purchase' AND status = 'uploaded'), 0) AS uploaded_value
        FROM ads_conversion_uploads
-       WHERE (created_at AT TIME ZONE '${TZ}')::date BETWEEN $1::date AND $2::date
+       WHERE (created_at AT TIME ZONE (SELECT public.store_tz()))::date BETWEEN $1::date AND $2::date
        GROUP BY kind, status`,
       [range.from, range.to]
     )

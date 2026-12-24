@@ -5,7 +5,7 @@ vi.mock('@/lib/tenant-registry', () => ({ enqueueSocialPost: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
 vi.mock('@/lib/social/accounts', () => ({ authFor: vi.fn(), listAccounts: vi.fn() }))
 
-const { triggersFor, fillTemplate } = await import('@/lib/social/jobs')
+const { triggersFor, fillTemplate, postPrice } = await import('@/lib/social/jobs')
 const { evaluateSocial, SOCIAL_DEFAULTS } = await import('@/lib/social/alerts')
 
 const now = new Date('2026-10-16T10:00:00Z').getTime()
@@ -31,6 +31,11 @@ describe('fillTemplate', () => {
     expect(fillTemplate('{name} now {price} (was {old_price}) {url}', { name: 'Drill', price: 1999, oldPrice: 2499, url: 'https://s/p' })).toBe(
       'Drill now Rs 1,999 (was Rs 2,499) https://s/p'
     )
+  })
+  it('writes prices abroad in the store currency, whole', () => {
+    expect(fillTemplate('{price} (was {old_price})', { name: 'Drill', price: 19.6, oldPrice: 24.4, url: '' }, 'EUR')).toBe('€20 (was €24)')
+    expect(postPrice(123456, 'USD')).toBe('$123,456')
+    expect(postPrice(123456)).toBe('Rs 1,23,456')
   })
 })
 

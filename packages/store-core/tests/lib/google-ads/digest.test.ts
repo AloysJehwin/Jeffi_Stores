@@ -77,6 +77,13 @@ describe('weekly digest', () => {
     expect(html).toContain('+33%')
   })
 
+  it("reads an account abroad in its own currency's sign and grouping", async () => {
+    const d = await collectDigest(NOW)
+    const { subject, html } = renderDigest({ ...d, currency: 'EUR', current: { ...d.current, clicks: 1234567 } }, 'Acme', 'https://admin/google-ads?tab=overview')
+    expect(subject).toBe('Google Ads week 2026-10-12 to 2026-10-18: €2,000 spent, true ROAS 5.00x')
+    expect(html).toContain('1,234,567')
+  })
+
   it('sends once per week to admins with Google Ads access, with a link to the console', async () => {
     const r = await sendWeeklyDigest({ now: NOW })
     expect(r).toEqual({ status: 'sent', sent: 1, failed: 0 })

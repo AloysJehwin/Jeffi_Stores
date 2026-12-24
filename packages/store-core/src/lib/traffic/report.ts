@@ -1,5 +1,7 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { bucketKeys, fillSeries, istBounds, periodInfo, previousPeriod, trendBucket, type Period } from './period'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { bucketKeys, dayBounds, fillSeries, periodInfo, previousPeriod, trendBucket, type Period } from './period'
 import { classifyChannel, sourceLabel, CHANNEL_GROUPS } from './channels'
 import { parseUserAgent } from './user-agent'
 import {
@@ -120,8 +122,12 @@ const productHref = (id: string) => `/admin/products/${id}`
 
 // ── shared pieces ────────────────────────────────────────────────────────────
 
+// Days, buckets and hours are the store's, as in its other reports: bounds from its zone here, buckets from
+// public.store_tz() in the SQL (both read the same setting and fall back to India's).
+const boundsOf = async (p: Period) => dayBounds(p, (await getStoreRegion().catch(() => INDIA_REGION)).timeZone)
+
 async function coreTotals(p: Period): Promise<CoreTotals> {
-  const b = istBounds(p)
+  const b = await boundsOf(p)
   const [s, o] = await Promise.all([
     queryOne(
       `WITH ${SESSION_CTES}
@@ -153,9 +159,9 @@ async function coreTotals(p: Period): Promise<CoreTotals> {
 }
 
 async function sessionTuples(p: Period, withBucket: boolean, withNew: boolean): Promise<SessionTuple[]> {
-  const params: string[] = [...istBounds(p)]
+  const params: string[] = [...(await boundsOf(p))]
   if (withBucket) params.push(trendBucket(p))
-  const bucket = withBucket ? `to_char(date_trunc($3, s.started AT TIME ZONE 'Asia/Kolkata'), 'YYYY-MM-DD')` : `NULL::text`
+  const bucket = withBucket ? `to_char(date_trunc($3, s.started AT TIME ZONE (SELECT public.store_tz())), 'YYYY-MM-DD')` : `NULL::text`
   const rows = await queryMany(
     `WITH ${SESSION_CTES}${withNew ? NEW_CTES : ''}
      SELECT ${bucket} AS bucket, s.source, s.medium, s.campaign, s.gclick, s.ref_host,
@@ -196,7 +202,7 @@ async function orderTuples(p: Period): Promise<OrderTuple[]> {
      FROM orders o
      WHERE ${ORDER_RANGE} AND ${COUNTED}
      GROUP BY 1, 2, 3, 4, 5`,
-    istBounds(p)
+    await boundsOf(p)
   )
   return rows.map(r => ({
     source: r.source,
@@ -225,7 +231,7 @@ async function laggards(p: Period, limit: number) {
      FROM pv JOIN products p ON p.id = pv.product_id LEFT JOIN oi USING (product_id)
      WHERE COALESCE(oi.orders, 0) = 0
      ORDER BY pv.views DESC LIMIT ${limit}`,
-    istBounds(p)
+    await boundsOf(p)
   )
   return rows.map(r => ({ productId: r.product_id, name: r.name, views: num(r.views) }))
 }
@@ -244,7 +250,7 @@ async function searchTotals(p: Period): Promise<SearchTotals> {
             (SELECT COUNT(*) FROM firsts f WHERE EXISTS (
                SELECT 1 FROM orders o WHERE o.user_id = f.user_id AND o.created_at >= f.first_at
                  AND o.created_at < $2::timestamptz + INTERVAL '1 day' AND ${COUNTED}))::int AS purchasers`,
-    istBounds(p)
+    await boundsOf(p)
   )
   return {
     searches: num(r?.searches),
@@ -259,7 +265,7 @@ async function searchTotals(p: Period): Promise<SearchTotals> {
 
 export async function overviewReport(p: Period, ctx: ReportContext): Promise<OverviewData> {
   const prev = previousPeriod(p)
-  const b = istBounds(p)
+  const b = await boundsOf(p)
   const bucket = trendBucket(p)
   const [current, previous, sTuples, pTuples, oTuples, pOTuples, trendS, trendO, landing, products, lag, search] = await Promise.all([
     coreTotals(p),
@@ -269,13 +275,13 @@ export async function overviewReport(p: Period, ctx: ReportContext): Promise<Ove
     orderTuples(p),
     orderTuples(prev),
     queryMany(
-      `SELECT to_char(date_trunc($3, created_at AT TIME ZONE 'Asia/Kolkata'), 'YYYY-MM-DD') AS bucket,
+      `SELECT to_char(date_trunc($3, created_at AT TIME ZONE (SELECT public.store_tz())), 'YYYY-MM-DD') AS bucket,
               COUNT(DISTINCT session_id)::int AS sessions, COUNT(*)::int AS pageviews
        FROM page_events WHERE created_at >= $1::timestamptz AND created_at < $2::timestamptz GROUP BY 1`,
       [...b, bucket]
     ),
     queryMany(
-      `SELECT to_char(date_trunc($3, o.created_at AT TIME ZONE 'Asia/Kolkata'), 'YYYY-MM-DD') AS bucket, COUNT(*)::int AS orders
+      `SELECT to_char(date_trunc($3, o.created_at AT TIME ZONE (SELECT public.store_tz())), 'YYYY-MM-DD') AS bucket, COUNT(*)::int AS orders
        FROM orders o WHERE ${ORDER_RANGE} AND ${COUNTED} GROUP BY 1`,
       [...b, bucket]
     ),
@@ -360,7 +366,7 @@ export async function acquisitionReport(p: Period, ctx: ReportContext): Promise<
 }
 
 export async function behaviourReport(p: Period): Promise<BehaviourData> {
-  const b = istBounds(p)
+  const b = await boundsOf(p)
   const [pages, landing, types, depth, heat] = await Promise.all([
     queryMany(
       `WITH ${SESSION_CTES},
@@ -393,8 +399,8 @@ export async function behaviourReport(p: Period): Promise<BehaviourData> {
       b
     ),
     queryMany(
-      `SELECT EXTRACT(ISODOW FROM created_at AT TIME ZONE 'Asia/Kolkata')::int AS dow,
-              EXTRACT(HOUR FROM created_at AT TIME ZONE 'Asia/Kolkata')::int AS hour, COUNT(*)::int AS views
+      `SELECT EXTRACT(ISODOW FROM created_at AT TIME ZONE (SELECT public.store_tz()))::int AS dow,
+              EXTRACT(HOUR FROM created_at AT TIME ZONE (SELECT public.store_tz()))::int AS hour, COUNT(*)::int AS views
        FROM page_events WHERE created_at >= $1::timestamptz AND created_at < $2::timestamptz GROUP BY 1, 2`,
       b
     ),
@@ -430,7 +436,7 @@ async function funnelCounts(p: Period) {
      SELECT COUNT(*)::int AS sessions,
             ${FUNNEL_COLS}
      FROM sess s LEFT JOIN sconv c USING (session_id)`,
-    istBounds(p)
+    await boundsOf(p)
   )
   return {
     sessions: num(r?.sessions),
@@ -452,7 +458,7 @@ const FUNNEL_STEPS = [
 ] as const
 
 export async function funnelReport(p: Period, ctx: ReportContext): Promise<FunnelData> {
-  const b = istBounds(p)
+  const b = await boundsOf(p)
   const [cur, prev, tuples, intents, carts] = await Promise.all([
     funnelCounts(p),
     funnelCounts(previousPeriod(p)),
@@ -529,7 +535,7 @@ export async function funnelReport(p: Period, ctx: ReportContext): Promise<Funne
 }
 
 export async function productsReport(p: Period): Promise<ProductsData> {
-  const b = istBounds(p)
+  const b = await boundsOf(p)
   const [rows, wish, bis] = await Promise.all([
     queryMany(
       `WITH pv AS (
@@ -592,7 +598,7 @@ export async function productsReport(p: Period): Promise<ProductsData> {
 }
 
 export async function searchReport(p: Period): Promise<SearchData> {
-  const b = istBounds(p)
+  const b = await boundsOf(p)
   const [current, previous, terms, zero] = await Promise.all([
     searchTotals(p),
     searchTotals(previousPeriod(p)),
@@ -658,7 +664,7 @@ export async function searchReport(p: Period): Promise<SearchData> {
 }
 
 export async function audienceReport(p: Period): Promise<AudienceData> {
-  const b = istBounds(p)
+  const b = await boundsOf(p)
   const [ua, nr, li, states, cities] = await Promise.all([
     queryMany(
       `WITH ${SESSION_CTES}
@@ -731,7 +737,7 @@ export async function realtimeReport(ctx: ReportContext): Promise<RealtimeData> 
        GROUP BY session_id ORDER BY last_seen DESC LIMIT 500`
     ),
     queryMany(
-      `SELECT to_char(date_trunc('minute', created_at AT TIME ZONE 'Asia/Kolkata'), 'HH24:MI') AS minute, COUNT(*)::int AS views
+      `SELECT to_char(date_trunc('minute', created_at AT TIME ZONE (SELECT public.store_tz())), 'HH24:MI') AS minute, COUNT(*)::int AS views
        FROM page_events WHERE created_at >= NOW() - INTERVAL '30 minutes' GROUP BY 1 ORDER BY 1`
     ),
     queryMany(

@@ -21,7 +21,10 @@ export const INDIA_ONLY_SCOPES: readonly string[] = Object.freeze([
   'subscriptions:read', 'subscriptions:write',
 ])
 
-// Built for India first and not yet ready elsewhere: Google and Meta ads (with the Conversions API) and Merchant Center feeds.
+// Built for India first and not yet ready elsewhere. Google Ads: the admin's account form and campaign wizard still default
+// to rupees, India's clock and Indian targeting. Meta ads: budgets go out in hundredths and against India's minimum, wrong
+// for currencies Meta counts in whole units (yen, won). Merchant Center: the promotion form words a money-off title in
+// rupees. The product feed needs none of these scopes and already follows the store's country and currency.
 export const NOT_YET_INTL_SCOPES: readonly string[] = Object.freeze([
   'google_ads:read', 'google_ads:write', 'google_ads_campaigns:write',
   'meta_ads:read', 'meta_ads:write', 'meta_ads_campaigns:write',

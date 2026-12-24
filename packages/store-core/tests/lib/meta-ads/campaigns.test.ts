@@ -9,7 +9,7 @@ vi.mock('@/lib/social/posts', () => ({ getScopedPost: vi.fn() }))
 vi.mock('@/lib/meta-ads/owner', () => ({ isEcomMetaAds: () => false, metaChangeRunner: vi.fn(), socialOwnerOfMetaAds: () => null }))
 
 import { MadsCampaignSpecSchema, specProblems, type MadsCampaignInput } from '@/lib/meta-ads/campaign-spec'
-import { adSetParams, campaignParams, catalogCreativeParams, targetingOf } from '@/lib/meta-ads/campaigns'
+import { INDIA, adSetParams, campaignParams, catalogCreativeParams, homeLocation, targetingOf } from '@/lib/meta-ads/campaigns'
 import { editParams } from '@/lib/meta-ads/manage'
 import { enforceMetaCopy } from '@/lib/meta-ads/ad-copy'
 
@@ -24,6 +24,14 @@ const base: MadsCampaignInput = {
 }
 const spec = (over: Partial<MadsCampaignInput> = {}) => MadsCampaignSpecSchema.parse({ ...base, ...over })
 const NOW = new Date('2026-12-14T00:00:00Z')
+
+describe('default location', () => {
+  it('is the whole of the store country, India as before', () => {
+    expect(homeLocation('IN')).toEqual(INDIA)
+    expect(homeLocation(' de ')).toEqual({ key: 'DE', name: 'Germany', type: 'country', countryCode: 'DE' })
+    expect(homeLocation('XX')).toEqual(INDIA)
+  })
+})
 
 describe('new Meta campaign builders', () => {
   it('keeps every object paused and puts the budget on the ad set by default', () => {

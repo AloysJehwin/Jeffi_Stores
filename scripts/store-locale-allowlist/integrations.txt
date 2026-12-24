@@ -2,33 +2,4 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-packages/store-core/src/lib/channels/report-store.ts time
-packages/store-core/src/lib/client/analytics.ts money
-packages/store-core/src/lib/google-ads/account-create.ts money time
-packages/store-core/src/lib/google-ads/actions.ts money
-packages/store-core/src/lib/google-ads/alerts.ts money time
-packages/store-core/src/lib/google-ads/assets.ts money
-packages/store-core/src/lib/google-ads/attribution.ts time
-packages/store-core/src/lib/google-ads/conversions/actions.ts money time
-packages/store-core/src/lib/google-ads/conversions/console.ts time
-packages/store-core/src/lib/google-ads/conversions/rules.ts time
-packages/store-core/src/lib/google-ads/conversions/setup.ts money
-packages/store-core/src/lib/google-ads/conversions/upload.ts money
-packages/store-core/src/lib/google-ads/digest.ts money time
-packages/store-core/src/lib/google-ads/format.ts money
-packages/store-core/src/lib/google-ads/manage-data.ts money
-packages/store-core/src/lib/google-ads/margin-impact.ts time
-packages/store-core/src/lib/google-ads/report.ts time
-packages/store-core/src/lib/google-ads/sync.ts time
-packages/store-core/src/lib/merchant/actions.ts money
-packages/store-core/src/lib/merchant/console-api.ts money time
-packages/store-core/src/lib/merchant/mapper.ts money
-packages/store-core/src/lib/meta-ads/campaigns.ts money
-packages/store-core/src/lib/meta-ads/capi.ts money
-packages/store-core/src/lib/meta-ads/client.ts money
-packages/store-core/src/lib/meta-ads/sync.ts money
-packages/store-core/src/lib/social/jobs.ts money
-packages/store-core/src/lib/social/providers/gbp.ts money
-packages/store-core/src/lib/traffic/period.ts time
-packages/store-core/src/lib/traffic/report.ts time
-packages/store-core/src/lib/traffic/showcase-report.ts time
+packages/store-core/src/lib/traffic/showcase-report.ts time  # Showcase pages are an India-only product: their visits and leads count on India's clock

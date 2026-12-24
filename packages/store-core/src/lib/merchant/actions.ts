@@ -1,5 +1,8 @@
 import { z } from 'zod'
 import { query, queryOne } from '@/lib/shared/db'
+import { moneyText } from '@/lib/orders/store-money'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { runChange, type ChangeOutcome } from '@/lib/channels/change-log'
 import type { ChangeActor } from '@/lib/channels/types'
 import { GMC_PUSH_DISABLED, merchantConfigured } from './client'
@@ -14,6 +17,8 @@ import {
   toMicros,
 } from './console-api'
 import { syncProductToMerchant } from './sync'
+import { loadFeedTarget } from './feed-plan'
+import { INDIA_FEED, type FeedTarget } from './feed-target'
 
 // Changes made from the Merchant console. Each goes through runChange (validate, preview, apply,
 // change log). Catalogue fixes change our product and re-push that one product.
@@ -120,18 +125,19 @@ export function exGstFor(newPrice: number, price: number, priceExGst: number | n
   return Math.round(newPrice * (priceExGst / price) * 100) / 100
 }
 
-export function priceProblems(next: number, current: number, exRatio: number, cost: number | null, allowBelowCost: boolean): string[] {
+/** `costText` is how the cost reads in the message; India's "<cost> ex GST" when not given. */
+export function priceProblems(next: number, current: number, exRatio: number, cost: number | null, allowBelowCost: boolean, costText?: string): string[] {
   const out: string[] = []
   if (current > 0 && Math.abs(next - current) / current > 0.5) out.push('That is more than a 50% change from the current price; change it on the product page instead.')
-  if (cost != null && !allowBelowCost && next * exRatio < cost) out.push(`That price is below your cost (${cost.toFixed(2)} ex GST).`)
+  if (cost != null && !allowBelowCost && next * exRatio < cost) out.push(`That price is below your cost (${costText ?? `${cost.toFixed(2)} ex GST`}).`)
   return out
 }
 
-function promotionBody(a: Extract<MerchantAction, { action: 'promotion.create' }>) {
+function promotionBody(a: Extract<MerchantAction, { action: 'promotion.create' }>, target: FeedTarget) {
   return {
     promotionId: a.promotionId,
     contentLanguage: 'en',
-    targetCountry: 'IN',
+    targetCountry: target.country,
     redemptionChannel: ['ONLINE'],
     attributes: {
       productApplicability: 'ALL_PRODUCTS',
@@ -139,8 +145,8 @@ function promotionBody(a: Extract<MerchantAction, { action: 'promotion.create' }
       ...(a.code ? { genericRedemptionCode: a.code } : {}),
       longTitle: a.title,
       couponValueType: a.kind,
-      ...(a.kind === 'PERCENT_OFF' ? { percentOff: String(Math.round(a.value)) } : { moneyOffAmount: toMicros(a.value) }),
-      ...(a.minimumPurchase ? { minimumPurchaseAmount: toMicros(a.minimumPurchase) } : {}),
+      ...(a.kind === 'PERCENT_OFF' ? { percentOff: String(Math.round(a.value)) } : { moneyOffAmount: toMicros(a.value, target.currency) }),
+      ...(a.minimumPurchase ? { minimumPurchaseAmount: toMicros(a.minimumPurchase, target.currency) } : {}),
       promotionEffectiveTimePeriod: { startTime: a.start, endTime: a.end },
       promotionDestinations: ['FREE_LISTINGS', 'SHOPPING_ADS'],
     },
@@ -148,11 +154,11 @@ function promotionBody(a: Extract<MerchantAction, { action: 'promotion.create' }
 }
 
 /** Our simplified service list applied onto Google's settings: matching services (by name) keep
- * everything else Google has (rate tables, labels); new names become flat-rate India services. */
-export function applyServices(current: any, services: Extract<MerchantAction, { action: 'shipping.save' }>['services']) {
+ * everything else Google has (rate tables, labels); new names become flat-rate services to the store's country. */
+export function applyServices(current: any, services: Extract<MerchantAction, { action: 'shipping.save' }>['services'], target: FeedTarget = INDIA_FEED) {
   const existing = new Map<string, any>((current?.services ?? []).map((s: any) => [s.serviceName, s]))
   const next = services.map(s => {
-    const base = existing.get(s.name) ?? { serviceName: s.name, deliveryCountries: ['IN'], currencyCode: 'INR' }
+    const base = existing.get(s.name) ?? { serviceName: s.name, deliveryCountries: [target.country], currencyCode: target.currency }
     return {
       ...base,
       active: s.active,
@@ -165,7 +171,7 @@ export function applyServices(current: any, services: Extract<MerchantAction, { 
       },
       rateGroups: existing.has(s.name) && (base.rateGroups ?? []).some((g: any) => !g?.singleValue?.flatRate)
         ? base.rateGroups
-        : [{ singleValue: { flatRate: toMicros(s.flatRate) } }],
+        : [{ singleValue: { flatRate: toMicros(s.flatRate, base.currencyCode ?? target.currency) } }],
     }
   })
   return { ...(current ?? {}), services: next }
@@ -233,6 +239,8 @@ export async function runMerchantAction(a: MerchantAction, actor: ChangeActor, p
       const ex = o?.price_ex_gst == null ? null : Number(o.price_ex_gst)
       const exRatio = ex && price ? ex / price : 1
       const cost = o?.cost == null ? null : Number(o.cost)
+      const region = await getStoreRegion().catch(() => INDIA_REGION)
+      const costText = region.isIndia || cost == null ? undefined : `${moneyText(cost, region.currency)} before tax`
       const newEx = exGstFor(a.price, price, ex)
       return runChange(
         {
@@ -243,7 +251,7 @@ export async function runMerchantAction(a: MerchantAction, actor: ChangeActor, p
           summary: `Changed the price of "${o?.name ?? a.offerId}" from ${price.toFixed(2)} to ${a.price.toFixed(2)}`,
           before: { price, priceExGst: ex, marginPerUnit: cost == null ? null : Math.round((price * exRatio - cost) * 100) / 100 },
           after: { price: a.price, priceExGst: newEx, marginPerUnit: cost == null ? null : Math.round((a.price * exRatio - cost) * 100) / 100 },
-          validate: () => (o ? priceProblems(a.price, price, exRatio, cost, !!a.allowBelowCost) : ['No product in your catalogue matches this offer.']),
+          validate: () => (o ? priceProblems(a.price, price, exRatio, cost, !!a.allowBelowCost, costText) : ['No product in your catalogue matches this offer.']),
           apply: async () => {
             if (o!.variant_id) {
               await query(`UPDATE product_variants SET price = $2, price_ex_gst = COALESCE($3, price_ex_gst), updated_at = now() WHERE id = $1`, [o!.variant_id, a.price, newEx])
@@ -258,7 +266,7 @@ export async function runMerchantAction(a: MerchantAction, actor: ChangeActor, p
       )
     }
     case 'promotion.create': {
-      const body = promotionBody(a)
+      const body = promotionBody(a, await loadFeedTarget())
       return runChange(
         {
           channel: 'gmc',
@@ -314,7 +322,7 @@ export async function runMerchantAction(a: MerchantAction, actor: ChangeActor, p
     }
     case 'shipping.save': {
       const current = await getShippingSettings().catch(() => null)
-      const next = applyServices(current, a.services)
+      const next = applyServices(current, a.services, await loadFeedTarget())
       return runChange(
         {
           channel: 'gmc',
@@ -343,14 +351,15 @@ export async function runMerchantAction(a: MerchantAction, actor: ChangeActor, p
       )
     }
     case 'returns.create': {
+      const target = await loadFeedTarget()
       const policy = {
         label: a.label,
-        countries: ['IN'],
+        countries: [target.country],
         policy: { type: 'NUMBER_OF_DAYS_AFTER_DELIVERY', days: String(a.days) },
         returnMethods: ['BY_MAIL'],
         itemConditions: ['NEW'],
         returnPolicyUri: a.uri,
-        returnShippingFee: a.freeReturns ? { type: 'FREE' } : { type: 'FIXED', fixedFee: toMicros(a.fee ?? 0) },
+        returnShippingFee: a.freeReturns ? { type: 'FREE' } : { type: 'FIXED', fixedFee: toMicros(a.fee ?? 0, target.currency) },
         ...(a.refundDays ? { processRefundDays: a.refundDays } : {}),
       }
       return runChange(

@@ -1,6 +1,7 @@
 import 'server-only'
 import { query, queryOne } from '@/lib/shared/db'
-import { XLSX_NUMFMT, xlsxValue } from '@/lib/export/format'
+import { xlsxNumFmt, xlsxValue, type CellFormat } from '@/lib/export/format'
+import { cellsOf } from '@/lib/export/region'
 import { headerLines, makeTotals, totalsLabelKey, truncationNote, type ExportDocument } from '@/lib/export/render/common'
 import type { ColumnType } from '@/lib/export/types'
 import { gjson, jsonInit } from './client'
@@ -43,9 +44,9 @@ export async function sheetLink(exportKey: string): Promise<SheetLink | null> {
   }
 }
 
-/** Dates become Sheets serial numbers (IST wall clock), so the column sorts and filters as dates. */
-function cell(v: unknown, type?: ColumnType): Cell {
-  const x = xlsxValue(v, type)
+/** Dates become Sheets serial numbers (the store's wall clock), so the column sorts and filters as dates. */
+function cell(v: unknown, type: ColumnType | undefined, cells: CellFormat): Cell {
+  const x = xlsxValue(v, type, cells)
   if (x == null) return ''
   if (x instanceof Date) return x.getTime() / 86_400_000 + 25_569
   return typeof x === 'string' ? x.slice(0, MAX_CELL) : x
@@ -64,6 +65,7 @@ function tabName(title: string, used: Set<string>): string {
 async function tabsOf(doc: ExportDocument): Promise<Tab[]> {
   const used = new Set<string>()
   const lines = headerLines(doc)
+  const cells = cellsOf(doc.region)
   const tabs: Tab[] = []
   for (const [i, s] of doc.sections.entries()) {
     const rows: Cell[][] = lines.map(l => [l.label, l.value])
@@ -74,17 +76,17 @@ async function tabsOf(doc: ExportDocument): Promise<Tab[]> {
     for await (const batch of s.rows) {
       for (const r of batch) {
         totals.add(r)
-        rows.push(s.columns.map(c => cell(r[c.key], c.type)))
+        rows.push(s.columns.map(c => cell(r[c.key], c.type, cells)))
       }
     }
     const t = totals.result()
     if (t) {
       const labelKey = totalsLabelKey(s.columns, t)
-      rows.push(s.columns.map(c => (c.key === labelKey ? 'Total' : cell(t[c.key], c.type))))
+      rows.push(s.columns.map(c => (c.key === labelKey ? 'Total' : cell(t[c.key], c.type, cells))))
     }
     if (doc.branding.summary && s.summary?.length) {
       rows.push([])
-      for (const m of s.summary) rows.push([m.label, cell(m.value, m.type)])
+      for (const m of s.summary) rows.push([m.label, cell(m.value, m.type, cells)])
     }
     const note = truncationNote(doc)
     if (note && i === doc.sections.length - 1) rows.push([], [note])
@@ -94,7 +96,7 @@ async function tabsOf(doc: ExportDocument): Promise<Tab[]> {
       width: Math.max(2, s.columns.length),
       headRow,
       formats: s.columns.flatMap((c, column) => {
-        const pattern = c.type && XLSX_NUMFMT[c.type]
+        const pattern = xlsxNumFmt(c.type, cells)
         return pattern ? [{ column, type: numberType(c.type!), pattern }] : []
       }),
     })

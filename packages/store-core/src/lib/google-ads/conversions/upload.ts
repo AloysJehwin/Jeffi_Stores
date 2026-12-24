@@ -3,6 +3,8 @@ import { getClient, queryOne } from '@/lib/shared/db'
 import { GoogleAdsApiError, normalizeCustomerId, type GoogleAdsClient } from '../client'
 import { googleAdsClientFromCreds, resolveGoogleAdsCreds, type GoogleAdsCreds } from '../credentials'
 import { dmUserIdentifiers, userIdentifiers } from './hash'
+import { storeCallingCode } from '../account-region'
+import { moneyCurrency } from '@/lib/orders/store-money'
 import { sweepConversions, type Db } from './queue'
 import { accountTimeZone, actionIdOf, identifiersAllowed, readConversionConfig, readTrackingSettings } from './actions'
 import {
@@ -57,13 +59,13 @@ export class ConversionUploadInProgressError extends Error {
 
 // ---- Google Ads API payloads (fallback) ----
 
-export function buildClickConversion(r: DueRow, o: { action: string; timeZone: string; identifiers: boolean }) {
-  const ids = o.identifiers && r.ads_consent === true ? userIdentifiers(r.customer_email, r.customer_phone) : []
+export function buildClickConversion(r: DueRow, o: { action: string; timeZone: string; identifiers: boolean; phoneCountry?: string }) {
+  const ids = o.identifiers && r.ads_consent === true ? userIdentifiers(r.customer_email, r.customer_phone, o.phoneCountry) : []
   return {
     conversionAction: o.action,
     conversionDateTime: formatAdsDateTime(toDate(r.conversion_at) ?? new Date(), o.timeZone),
     conversionValue: Number(r.value),
-    currencyCode: r.currency_code || 'INR',
+    currencyCode: moneyCurrency(r.currency_code),
     orderId: r.order_number,
     ...pickClickIds(r),
     // No cookie choice recorded: unspecified, so the account's default applies.
@@ -79,7 +81,7 @@ export function buildAdjustment(r: DueRow, o: { action: string; timeZone: string
     orderId: r.order_number,
     adjustmentDateTime: formatAdsDateTime(toDate(r.adjustment_at) ?? new Date(), o.timeZone),
     ...(r.kind === 'restatement'
-      ? { restatementValue: { adjustedValue: Number(r.value), currencyCode: r.currency_code || 'INR' } }
+      ? { restatementValue: { adjustedValue: Number(r.value), currencyCode: moneyCurrency(r.currency_code) } }
       : {}),
   }
 }
@@ -96,15 +98,15 @@ export function consentFor(adsConsent: boolean | null | undefined): IngestEvent[
 }
 
 /** One purchase. Hashed email / phone only for buyers who accepted ad cookies, with enhanced conversions on. */
-export function buildPurchaseEvent(r: DueRow, identifiers: boolean): IngestEvent {
+export function buildPurchaseEvent(r: DueRow, identifiers: boolean, phoneCountry?: string): IngestEvent {
   const consent = consentFor(r.ads_consent)
-  const ids = identifiers && r.ads_consent === true ? dmUserIdentifiers(r.customer_email, r.customer_phone) : []
+  const ids = identifiers && r.ads_consent === true ? dmUserIdentifiers(r.customer_email, r.customer_phone, phoneCountry) : []
   return {
     transactionId: r.order_number,
     eventTimestamp: rfc3339(toDate(r.conversion_at) ?? new Date()),
     eventSource: 'WEB',
     conversionValue: Number(r.value),
-    currency: r.currency_code || 'INR',
+    currency: moneyCurrency(r.currency_code),
     adIdentifiers: pickClickIds(r) as IngestEvent['adIdentifiers'],
     ...(consent ? { consent } : {}),
     ...(ids.length ? { userData: { userIdentifiers: ids } } : {}),
@@ -119,7 +121,8 @@ export function buildAdjustmentEvent(
   r: DueRow,
   purchase: Pick<DueRow, 'conversion_at' | 'gclid' | 'gbraid' | 'wbraid'>,
   identifiers: boolean,
-  now: Date
+  now: Date,
+  phoneCountry?: string
 ): IngestEvent {
   return {
     ...buildPurchaseEvent(
@@ -131,7 +134,8 @@ export function buildAdjustmentEvent(
         wbraid: purchase.wbraid,
         value: r.kind === 'retraction' ? 0 : r.value,
       },
-      identifiers
+      identifiers,
+      phoneCountry
     ),
     lastUpdatedTimestamp: rfc3339(toDate(r.adjustment_at) ?? now),
   }
@@ -173,6 +177,8 @@ interface RunCtx {
   action: string
   timeZone: string
   identifiers: boolean
+  /** Calling code a customer's number without one is read in: the store's. */
+  phoneCountry?: string
   now: Date
   jobId: number
   run: UploadRunSummary
@@ -185,6 +191,7 @@ interface DmCtx {
   /** The destination for a conversion action (purchases: the chosen one; adjustments: their purchase's). */
   destinationFor: (action: string) => AdsDestination
   identifiers: boolean
+  phoneCountry?: string
   now: Date
   run: UploadRunSummary
   /** Set once a setup / auth problem stops the run; the rest of the queue waits. */
@@ -354,7 +361,7 @@ async function uploadPurchasesAdsApi(ctx: RunCtx): Promise<boolean> {
   const batch = await duePurchases(ctx.db, ctx.now, ctx.run)
   if (!batch) return true
   const { send, values, foldsById } = batch
-  const opts = { action: ctx.action, timeZone: ctx.timeZone, identifiers: ctx.identifiers }
+  const opts = { action: ctx.action, timeZone: ctx.timeZone, identifiers: ctx.identifiers, phoneCountry: ctx.phoneCountry }
   const conversions = send.map((r, i) => buildClickConversion({ ...r, value: values[i] }, opts))
   try {
     const res = await ctx.ads.post<any>(':uploadClickConversions', { conversions, partialFailure: true, jobId: ctx.jobId })
@@ -463,7 +470,7 @@ async function uploadPurchasesDm(ctx: DmCtx): Promise<void> {
   const batch = await duePurchases(ctx.db, ctx.now, ctx.run)
   if (!batch) return
   const items: Item[] = batch.send.map((row, i) => ({ row, value: batch.values[i] }))
-  const updates = await ingest(ctx, 'purchase', ctx.action, items, (it, ids) => buildPurchaseEvent({ ...it.row, value: it.value }, ids))
+  const updates = await ingest(ctx, 'purchase', ctx.action, items, (it, ids) => buildPurchaseEvent({ ...it.row, value: it.value }, ids, ctx.phoneCountry))
   const folded = foldedUpdates(updates, batch.foldsById)
   await applyUpdates(ctx.db, [...updates, ...folded], ctx.now)
   tally(ctx.run, updates)
@@ -481,7 +488,7 @@ async function uploadAdjustmentsDm(ctx: DmCtx): Promise<void> {
   }
   for (const [action, items] of byAction) {
     if (ctx.blocked) break
-    const updates = await ingest(ctx, 'adjustment', action, items, (it, ids) => buildAdjustmentEvent(it.row, it.purchase!, ids, ctx.now))
+    const updates = await ingest(ctx, 'adjustment', action, items, (it, ids) => buildAdjustmentEvent(it.row, it.purchase!, ids, ctx.now, ctx.phoneCountry))
     await applyUpdates(ctx.db, updates, ctx.now)
     tally(ctx.run, updates)
   }
@@ -569,6 +576,7 @@ export async function uploadConversions(
     const owner = normalizeCustomerId(cfg.owner) || ads.customerId
     const uploader = owner !== ads.customerId ? ads.forCustomer(owner) : ads
     run.identifiers = identifiersAllowed(await readTrackingSettings(uploader).catch(() => null))
+    const phoneCountry = await storeCallingCode()
 
     if (cfg.uploadApi === 'ads_api') {
       const ctx: RunCtx = {
@@ -577,6 +585,7 @@ export async function uploadConversions(
         action: cfg.action,
         timeZone: await accountTimeZone(db),
         identifiers: run.identifiers,
+        phoneCountry,
         now,
         jobId: jobIdFor(now),
         run,
@@ -603,6 +612,7 @@ export async function uploadConversions(
             actionId: actionIdOf(action),
           }),
         identifiers: run.identifiers,
+        phoneCountry,
         now,
         run,
         blocked: null,

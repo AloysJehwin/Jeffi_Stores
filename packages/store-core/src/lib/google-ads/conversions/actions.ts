@@ -1,6 +1,7 @@
 import { query } from '@/lib/shared/db'
 import { GoogleAdsApiError, normalizeCustomerId, type AdsRow, type GoogleAdsClient } from '../client'
 import type { Db } from './queue'
+import { storeRegion } from '../account-region'
 import {
   SERVER_ACTION_NAME,
   type ConversionConfig,
@@ -177,10 +178,10 @@ export async function setUploadApi(api: UploadApi, db: Db = defaultDb): Promise<
   return (r.rowCount ?? r.rows.length) > 0
 }
 
-/** The account time zone from the last sync (conversion times are sent in it). */
+/** The account time zone from the last sync (conversion times are sent in it); the store's before the first sync. */
 export async function accountTimeZone(db: Db = defaultDb): Promise<string> {
   const row = (await db.query(`SELECT time_zone FROM ads_account WHERE id = 1`)).rows[0]
-  return row?.time_zone || 'Asia/Kolkata'
+  return row?.time_zone || (await storeRegion()).timeZone
 }
 
 async function saveChoice(ads: GoogleAdsClient, a: GoogleConversionAction, db: Db): Promise<void> {
@@ -220,7 +221,7 @@ export async function chooseConversionAction(
 }
 
 /**
- * Find or create "Purchase (server)" (UPLOAD_CLICKS, PURCHASE, many per click, 90-day window, INR) in
+ * Find or create "Purchase (server)" (UPLOAD_CLICKS, PURCHASE, many per click, 90-day window, the store's currency) in
  * the conversion customer and upload to it. Secondary unless `primary`, so it never silently double counts.
  */
 export async function createServerConversionAction(
@@ -235,6 +236,7 @@ export async function createServerConversionAction(
   let action = await findAction(target, byName)
   let created = false
   if (!action) {
+    const { currency } = await storeRegion()
     try {
       await target.post('/conversionActions:mutate', {
         operations: [
@@ -247,7 +249,7 @@ export async function createServerConversionAction(
               countingType: 'MANY_PER_CLICK',
               clickThroughLookbackWindowDays: 90,
               primaryForGoal: opts.primary,
-              valueSettings: { defaultValue: 0, defaultCurrencyCode: 'INR', alwaysUseDefaultValue: false },
+              valueSettings: { defaultValue: 0, defaultCurrencyCode: currency, alwaysUseDefaultValue: false },
             },
           },
         ],
