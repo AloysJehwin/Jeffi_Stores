@@ -75,6 +75,8 @@ class Call:
     end_reason: str | None = None
     # What the call spent on AI, reported with the terminal event: llm tokens, stt seconds, tts characters.
     usage: dict[str, Any] = field(default_factory=dict)
+    # Its Gemini Live sessions' own totals, which `usage` adds up: the one dropped while the phone rang (True), the call's.
+    live_spent: dict[bool, dict[str, Any]] = field(default_factory=dict)
     # Conversation timing (talk_metrics.py), reported with the terminal event as `metrics`.
     metrics: dict[str, Any] | None = None
 

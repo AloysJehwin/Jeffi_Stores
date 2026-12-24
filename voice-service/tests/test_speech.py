@@ -3,6 +3,7 @@ Nothing connects: the pipecat services are built, never started."""
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from typing import Any
 
@@ -194,6 +195,47 @@ def test_a_model_sarvam_does_not_have_gives_way_to_the_next(settings: Settings) 
     assert speech.build_stt(cfg, settings, lang("ta"), {"model": "saras:v3"})[1] == "sarvam"
     tts, _ = speech.build_tts(cfg, settings, lang("ta"), "ta", "", {"model": "bulbul:v2"})
     assert tts._settings.model == "bulbul:v3"
+
+
+def voice_of(cfg: Any, settings: Settings, code: str, persona_voice: str = "", opts: dict[str, Any] | None = None) -> str:
+    tts, engine = speech.build_tts(cfg, settings, lang(code), code, persona_voice, opts)
+    assert engine == "sarvam"
+    return tts._settings.voice
+
+
+@pytest.mark.parametrize("old", ["anushka", "manisha", "vidya", "arya", "abhilash", "karun", "Hitesh"])
+def test_a_voice_only_bulbul_v2_had_gives_way(settings: Settings, old: str) -> None:
+    cfg = replace(cfg_for(settings, {"sarvam": {"voices": {"hi": "ritu", "ta": old}}}), tts_model="bulbul:v2")  # it runs as v3
+    assert voice_of(cfg, settings, "hi", old) == "ritu"  # the persona's: to the one set for the language
+    assert voice_of(cfg, settings, "ta", old) == "kavya"  # that one too: to the language's default
+    assert voice_of(cfg, settings, "en", "", {"voice": old}) == "priya"  # the node's
+
+
+def test_a_voice_pipecat_does_not_know_is_left_to_sarvam(settings: Settings) -> None:
+    assert voice_of(cfg_for(settings), settings, "ta", "gokul") == "gokul"
+
+
+def test_the_default_voices_are_the_models_own(settings: Settings) -> None:
+    from pipecat.services.sarvam.tts import TTS_MODEL_CONFIGS
+
+    from voice_service.pipeline import SUPPORTED_LANGS
+
+    assert set(speech.DEFAULT_SARVAM_VOICES) == set(SUPPORTED_LANGS)
+    for model in ("bulbul:v3", "bulbul:v3-beta"):
+        assert set(speech.DEFAULT_SARVAM_VOICES.values()) <= set(TTS_MODEL_CONFIGS[model].speakers)
+    # v4-flash has none of these: nobody's voice, or a v3 one, leaves it with its own default.
+    flash = {"model": "bulbul:v4-flash"}
+    for wanted in ("", "priya"):
+        assert voice_of(cfg_for(settings), settings, "hi", wanted, flash) == TTS_MODEL_CONFIGS["bulbul:v4-flash"].default_speaker
+
+
+def test_a_voice_of_another_model_is_logged_once(settings: Settings, caplog: pytest.LogCaptureFixture) -> None:
+    speech._warn_of_voice.cache_clear()
+    with caplog.at_level(logging.WARNING, logger="voice.speech"):
+        for _ in range(3):
+            assert speech.sarvam_voice("bulbul:v3", "ta-IN", "anushka", "") == "kavya"
+    (line,) = [r for r in caplog.records if r.name == "voice.speech"]
+    assert line.fields == {"model": "bulbul:v3", "voice": "anushka"}  # type: ignore[attr-defined]
 
 
 @pytest.mark.parametrize("engine", ["sarvam", "azure"])

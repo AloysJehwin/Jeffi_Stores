@@ -214,6 +214,7 @@ class LiveAhead(LiveClient):
         self.audio_ms: int | None = None  # how long it took from connecting to its first audio
         self._kept: asyncio.Queue[bytes | dict[str, Any] | None] = asyncio.Queue()  # None: the session is over
         self._released = asyncio.Event()
+        self._spoke = asyncio.Event()  # its first audio is here, or the session is over
         self._reading: asyncio.Task[None] | None = None
         self._staying: asyncio.Task[None] | None = None
 
@@ -230,11 +231,13 @@ class LiveAhead(LiveClient):
                 if isinstance(m, bytes):
                     if self.audio_ms is None:
                         self.audio_ms = round((time.monotonic() - t0) * 1000)
+                        self._spoke.set()
                 elif m.get("type") == "usage" and isinstance(m.get("usage"), dict):
                     self.final_usage = m["usage"]  # a running total: what there is if the session is lost
                 self._kept.put_nowait(m)
         finally:
             self._kept.put_nowait(None)
+            self._spoke.set()
 
     async def _stay(self) -> None:
         for _ in range(STAY_TIMES):
@@ -256,6 +259,14 @@ class LiveAhead(LiveClient):
         while (m := await self._kept.get()) is not None:
             yield m
             await asyncio.sleep(0)  # what was kept comes in one burst: let its first words out
+
+    async def silent(self, limit_s: float) -> bool:
+        """True when the session is open and the model has said nothing within `limit_s`."""
+        try:
+            await asyncio.wait_for(self._spoke.wait(), limit_s)
+        except TimeoutError:
+            return True
+        return False
 
     async def closed(self) -> None:
         """Returns once the session is over."""

@@ -10,6 +10,7 @@ from the services (connecting in the background, playing ready audio) is in spee
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 from .config import SPEECH_ENGINES
@@ -33,8 +34,8 @@ DEFAULT_AZURE_VOICES: dict[str, str] = {
     "gu": "gu-IN-DhwaniNeural",
 }
 
-# Sarvam bulbul:v3 speakers when Providers names none: female, like the personas (the model's own default, shubh, is
-# male). Every speaker reads every language.
+# Sarvam bulbul:v3 speakers when nobody names one the model has: female, like the personas (the model's own default,
+# shubh, is male). Every speaker reads every language.
 DEFAULT_SARVAM_VOICES: dict[str, str] = {"en": "priya", "hi": "priya", "ta": "kavya", "te": "shreya", "kn": "roopa",
                                          "ml": "simran", "mr": "ritu", "bn": "ishita", "gu": "neha"}
 
@@ -119,6 +120,29 @@ def azure_voice(cfg: VoiceConfig, language_code: str, persona_voice: str = "") -
     return persona_voice if is_azure_voice(persona_voice) else cfg.azure_voice_for(language_code)
 
 
+@lru_cache(maxsize=64)  # said once: every call of a campaign asks for the same one
+def _warn_of_voice(model: str, name: str) -> None:
+    log.warning("voice of another Sarvam model", model=model, voice=name)
+
+
+def sarvam_voice(model: str, language_code: str, *wanted: str) -> str:
+    """The first voice wanted that `model` may have, else the language's default ("" for a model with speakers of its own).
+    Bulbul v3 gives no speech for a v2 voice, which older settings still name. Only a name Pipecat lists for another model is
+    refused: its lists are shorter than Sarvam's."""
+    from pipecat.services.sarvam.tts import TTS_MODEL_CONFIGS
+
+    own = TTS_MODEL_CONFIGS[model].speakers
+    others = {name for m in TTS_MODEL_CONFIGS.values() for name in m.speakers} - set(own)
+    for name in wanted:
+        if not name or is_azure_voice(name):
+            continue
+        if name.lower() not in others:
+            return name
+        _warn_of_voice(model, name[:60])
+    default = DEFAULT_SARVAM_VOICES.get((language_code or "").split("-")[0].lower(), DEFAULT_SARVAM_VOICES["en"])
+    return default if default in own else ""
+
+
 def _build_tts(
     engine: str, cfg: VoiceConfig, settings: Any, language: Any, language_code: str, persona_voice: str, opts: dict[str, Any] | None = None
 ) -> Any:
@@ -145,10 +169,7 @@ def _build_tts(
     tts_settings = SarvamTTSService.Settings(model=model, language=language, pace=pace)
     if model.startswith("bulbul:v3"):
         tts_settings.temperature = settings.tts_temperature
-    voice = "" if is_azure_voice(persona_voice) else persona_voice
-    voice = voice or cfg.voice_for(language_code)
-    if not voice and model.startswith("bulbul:v3"):
-        voice = DEFAULT_SARVAM_VOICES.get((language_code or "").split("-")[0].lower(), DEFAULT_SARVAM_VOICES["en"])
+    voice = sarvam_voice(model, language_code, persona_voice, cfg.voice_for(language_code))
     if voice:
         tts_settings.voice = voice
     return tts_class(SarvamTTSService, background=True)(

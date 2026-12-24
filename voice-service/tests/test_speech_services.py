@@ -11,7 +11,14 @@ import numpy as np
 import pytest
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams, VADState
-from pipecat.frames.frames import InterruptionFrame, LLMContextFrame, TTSAudioRawFrame, TTSSpeakFrame, VADUserStoppedSpeakingFrame
+from pipecat.frames.frames import (
+    ErrorFrame,
+    InterruptionFrame,
+    LLMContextFrame,
+    TTSAudioRawFrame,
+    TTSSpeakFrame,
+    VADUserStoppedSpeakingFrame,
+)
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.frame_processor import FrameDirection
 from websockets.protocol import State
@@ -198,6 +205,17 @@ async def test_a_refused_connection_is_tried_once_more_before_it_is_reported(ser
     assert service._is_connected()
 
 
+async def test_an_error_that_is_not_the_connections_is_reported_at_once(service: Any) -> None:
+    service.refusals = 1
+    await service.setup(None)
+    await asyncio.sleep(0)  # the first handshake is under way
+    await service.push_error("Error processing frame")  # from the task that hands the service its frames
+    assert service.errors == ["Error processing frame"]
+    service.answers.set()
+    await service._opened()
+    assert service.errors == ["Error processing frame"] and service._is_connected()  # the refusal stayed quiet
+
+
 async def test_the_greeting_can_wait_for_the_connection_but_not_for_ever(service: Any) -> None:
     await service.setup(None)
     await asyncio.wait_for(wait_connected(service, 0.01), 1)
@@ -322,9 +340,24 @@ async def test_a_line_that_went_quiet_is_told_from_one_that_ended(due: bool) -> 
     tts = tts_class(Plays)()
     playback = SimpleNamespace(stop_frame_due=due)
     await tts._end_audio_context("c1", playback)  # nobody asked to know
-    tts.on_broken_off = lambda: done.append("broken off")
+    tts.on_broken_off = lambda line: done.append(f"{line} broke off")
     await tts._end_audio_context("c2", playback)
-    assert done == (["c1", "broken off", "c2"] if due else ["c1", "c2"])
+    assert done == (["c1", "c2 broke off", "c2"] if due else ["c1", "c2"])
+
+
+async def test_a_line_that_fails_is_told_before_the_error_goes_on() -> None:
+    done: list[Any] = []
+
+    class Plays(AzureTts):
+        async def _push_audio_context_item(self, _context_id: str, item: Any, _playback: Any) -> None:
+            done.append(item)
+
+    tts = tts_class(Plays)()
+    tts.on_broken_off = lambda line: done.append(f"{line} broke off")
+    audio, error = TTSAudioRawFrame(PCM, 8000, 1, context_id="c1"), ErrorFrame(error="cancelled")
+    for item in (audio, error):
+        await tts._push_audio_context_item("c1", item, None)
+    assert done == [audio, "c1 broke off", error]
 
 
 @pytest.mark.parametrize("interruptible", [True, False])
@@ -431,7 +464,7 @@ def test_the_pinned_services_still_have_what_this_leans_on() -> None:
     from pipecat.services.tts_service import _AudioContextPlayback
 
     connects = {"setup", "cleanup", "_connect", "_disconnect", "create_task", "cancel_task", "push_error"}
-    speaks = {"run_tts", "flush_audio", "_end_audio_context", "_handle_interruption"}
+    speaks = {"run_tts", "flush_audio", "_push_audio_context_item", "_end_audio_context", "_handle_interruption"}
     stt = stt_class(SarvamSTTService)(api_key="sarvam-test")
     tts = tts_class(SarvamTTSService, background=True)(api_key="sarvam-test")
     for of, names in (

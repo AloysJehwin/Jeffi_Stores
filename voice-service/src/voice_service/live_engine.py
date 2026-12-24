@@ -7,9 +7,9 @@ session whose `voiceEngine.kind` is `gemini_live`:
 Everything around the model is the pipeline's: CallRuntime, CallObserver, the ticker (silence, dead air, voicemail, time
 limit, background results), the recording gate, the tool dispatcher, transcript and trace. The gateway's server VAD drives
 turn-taking; the local VAD only feeds voicemail, silence and turn state. The greeting plays first and in full: caller audio
-is held until it has played. The session opens, and the model says the greeting, while the phone still rings (greeting.py);
-a call picked up before that opens its own. The fallback TTS (when Sarvam or Azure is set up) only says the apology once
-Live is gone.
+is held until it has played, or the model went quiet in the middle of it. The session opens, and the model says the greeting,
+while the phone still rings (greeting.py, which gives the call to the pipeline when the model says nothing); a call picked up
+before that opens its own. The fallback TTS (when Sarvam or Azure is set up) only says the apology once Live is gone.
 """
 
 from __future__ import annotations
@@ -117,18 +117,30 @@ def _num(v: Any) -> float:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
 
 
-def count_live(usage: dict[str, Any], u: Any) -> None:
-    """A session's running total, as the gateway reports it, into the call's usage."""
+def _sum(parts: list[Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for part in parts:
+        for k, v in (part or {}).items():
+            if isinstance(v, (int, float)):
+                out[k] = out.get(k, 0) + v
+    return out
+
+
+def count_live(call: Call, u: Any, dropped: bool = False) -> None:
+    """A session's running total, as the gateway reports it, into the call's usage. A session `dropped` while the phone rang
+    is counted beside the call's own, whichever reports last."""
     if not isinstance(u, dict):
         return
-    live = usage.setdefault("live", {"provider": "google", "model": "*"})
+    call.live_spent[dropped] = u
+    spent = [call.live_spent[k] for k in (True, False) if k in call.live_spent]
+    live = call.usage.setdefault("live", {"provider": "google", "model": "*"})
     live.update(
-        provider=str(u.get("provider") or live.get("provider") or "google"),
-        model=str(u.get("model") or live.get("model") or "*"),
-        units=[x for x in u.get("units") or [] if isinstance(x, dict)],
-        costInr=_num(u.get("costInr")),
-        tokens=dict(u.get("tokens") or {}),
-        audioSeconds=dict(u.get("audioSeconds") or {}),
+        provider=str(spent[-1].get("provider") or live.get("provider") or "google"),
+        model=str(spent[-1].get("model") or live.get("model") or "*"),
+        units=[x for s in spent for x in s.get("units") or [] if isinstance(x, dict)],
+        costInr=sum(_num(s.get("costInr")) for s in spent),
+        tokens=_sum([s.get("tokens") for s in spent]),
+        audioSeconds=_sum([s.get("audioSeconds") for s in spent]),
     )
 
 
@@ -157,6 +169,7 @@ class LiveBridge(FrameProcessor):
         self.asked_at = 0.0
         self.said_at = 0.0
         self.responding = False  # model audio of this turn is going down the line
+        self.opening = False  # and that turn is the greeting
         self.heard = False  # a user transcript arrived since the caller started speaking
         self.user_text = ""
         self.user_at: float | None = None
@@ -282,6 +295,8 @@ class LiveBridge(FrameProcessor):
     def on_bot_stopped(self, now: float) -> None:
         if self.greeting == "said":
             self.open_line(now)
+        elif self.greeting == "speaking":  # 3 s without audio: the model went quiet in the middle, they are heard again
+            self.rt.greeting.broken, self.responding, self.greeting = True, False, "done"
 
     def on_user_started(self, now: float) -> None:
         self.heard = False
@@ -320,7 +335,7 @@ class LiveBridge(FrameProcessor):
         if self.greeting == "asked":
             self.greeting = "speaking"
         if not self.responding:
-            self.responding = True
+            self.responding, self.opening = True, greeting
             self.flush_user()
             await self.push_frame(self.keep(TTSStartedFrame(), greeting))
         out = await self.down.resample(pcm, self.model_rate, LINE_RATE)
@@ -352,7 +367,7 @@ class LiveBridge(FrameProcessor):
         elif kind == "turn_complete":
             await self.on_turn_complete()
         elif kind in ("usage", "closed"):
-            count_live(self.rt.call.usage, msg.get("usage"))
+            count_live(self.rt.call, msg.get("usage"))
         elif kind == "resumed":
             log.info("live session resumed", callId=self.rt.call.call_id)
         elif kind == "error":
@@ -420,6 +435,8 @@ class LiveBridge(FrameProcessor):
                 await self.push_frame(self.keep(TTSAudioRawFrame(audio=tail, sample_rate=LINE_RATE, num_channels=1), greeting))
             if self.greeting == "speaking":
                 self.greeting, self.said_at = "said", time.monotonic()
+            if self.opening:
+                self.rt.greeting.whole = True
             # Queued behind the audio: the bot stops speaking (and the recording gate opens) when it has played.
             await self.push_frame(self.keep(TTSStoppedFrame(), greeting))
         self.flush_user()
@@ -456,7 +473,7 @@ class LiveBridge(FrameProcessor):
     async def on_closed(self) -> None:
         """The session ended. Ours: nothing to do. The gateway's: 1000 ends the call, anything else fails it."""
         was_alive, self.alive = self.alive, False
-        count_live(self.rt.call.usage, getattr(self.client, "final_usage", None))
+        count_live(self.rt.call, getattr(self.client, "final_usage", None))
         if self.closing or not was_alive:
             return
         for t in list(self.tools.values()):
@@ -509,8 +526,11 @@ def build_live(websocket: Any, rt: pl.CallRuntime, serializer: Any, client: Any,
         websocket=websocket,
         params=FastAPIWebsocketParams(audio_in_enabled=True, audio_out_enabled=True, add_wav_header=False, serializer=serializer),
     )
-    call.usage = {"live": {"provider": (ready.provider if ready else "") or "google", "model": (ready.model if ready else "") or s.live_model,
-                           "units": [], "costInr": 0.0, "tokens": {}, "audioSeconds": {}}}
+    # What was spent while the phone rang (the greeting's characters, a session that was dropped) stays counted.
+    call.usage.setdefault("live", {
+        "provider": (ready.provider if ready else "") or "google", "model": (ready.model if ready else "") or s.live_model,
+        "units": [], "costInr": 0.0, "tokens": {}, "audioSeconds": {},
+    })
     tts, tts_usage = None, None
     if cfg.sarvam_ready() or cfg.azure_ready():
         try:
@@ -545,8 +565,9 @@ def build_live(websocket: Any, rt: pl.CallRuntime, serializer: Any, client: Any,
         proc = getattr(frame, "processor", None)
         detail = mask_text(str(getattr(frame, "error", "") or ""))[:200] or None
         if tts is not None and proc is tts:
-            log.warning("fallback voice failed", callId=call.call_id)
-            rt.tts = None  # it only ever says the apology
+            log.warning("fallback voice failed", callId=call.call_id, usable=tts.is_usable)
+            if not tts.is_usable:  # else it connects again when it has the apology to say, the only thing it ever says
+                rt.tts = None
             return
         rt.note("pipeline_error", detail=detail)
         if bool(getattr(frame, "fatal", False)) or (proc is not None and not getattr(proc, "is_usable", True)):
@@ -607,8 +628,8 @@ async def connect(call: Call, s: Any, session: Session, client_class: type[LiveC
 
 async def run_call(websocket: Any, rt: pl.CallRuntime, serializer: Any) -> None:
     """The call's engine: Gemini Live when the session asks for it and the gateway takes it, else the pipeline. With no
-    usable pipeline a session refused or lost while the phone rang is tried again; refused then too, it is an `error`
-    outcome, with the apology when a speech engine can say it."""
+    usable pipeline a session refused, silent or lost while the phone rang is tried again; refused then too, it is an
+    `error` outcome, with the apology when a speech engine can say it."""
     if live_wanted(rt.session) is None:
         await pl.run_pipeline(websocket, rt, serializer)
         return

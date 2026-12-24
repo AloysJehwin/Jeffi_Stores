@@ -261,7 +261,8 @@ class CallService:
         return {"providerCallId": pid}
 
     def _prepare(self, call: Call, rt: Runtime) -> None:
-        """While it rings: the session, and the greeting made from it, so nothing is held up when they answer."""
+        """While it rings: the session, and the greeting made from it, so nothing is held up when they answer. For a call that
+        came in, the session and the models alone (greeting.prepare)."""
         rt.session_task = asyncio.ensure_future(self.controller.get_session(call.call_id))
         rt.session_task.add_done_callback(lambda t: t.cancelled() or t.exception())
         rt.greeting = greeting.prepare(call, rt.cfg, self.settings, rt.session_task, self.http)

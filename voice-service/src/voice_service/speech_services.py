@@ -9,8 +9,8 @@
   the queue, interruptions, the transcript and the recording gate can't tell it from a line spoken live.
 - A line that broke off is told from one that ended: to Pipecat's "bot stopped", and the recording gate, both are the same.
 - Azure's voice makes a line that may not be interrupted to its end: Pipecat's service stops whatever it is making.
-- ReplyHold, before the model, keeps a reply from starting ahead of the greeting, and from following a hello the greeting
-  has answered.
+- ReplyHold, before the model, keeps a reply from starting ahead of the greeting, and from following a hello (or a "who is
+  this?") the greeting has answered.
 - CallVAD hears a hello right at the start, which Pipecat's voice detection can't.
 """
 
@@ -27,7 +27,7 @@ from typing import Any
 import numpy as np
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADState
-from pipecat.frames.frames import InterruptionFrame, LLMContextFrame, TTSAudioRawFrame, VADUserStoppedSpeakingFrame
+from pipecat.frames.frames import ErrorFrame, InterruptionFrame, LLMContextFrame, TTSAudioRawFrame, VADUserStoppedSpeakingFrame
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from websockets.protocol import State
 
@@ -70,7 +70,7 @@ class _BackgroundConnect(_Service):
         await super()._connect()
 
     async def push_error(self, error_msg: str, *args: Any, **kw: Any) -> None:
-        if self._first_try:
+        if self._first_try and asyncio.current_task() is self._opening:  # what another task reports isn't the connection
             log.warning("speech connection refused, trying once more", service=type(self).__name__, error=mask_text(str(error_msg))[:200])
             return
         await super().push_error(error_msg, *args, **kw)
@@ -166,10 +166,10 @@ class _TtsInBackground(_BackgroundConnect):
 
 
 class _CallLines(_Service):
-    """Speaks one line from audio made beforehand (greeting.ReadyAudio): no request, no connection, no characters. Tells when
-    a line went quiet before the provider had ended it (`on_broken_off`)."""
+    """Speaks one line from audio made beforehand (greeting.ReadyAudio): no request, no connection, no characters. Tells which
+    line the provider failed in, or went quiet in before it had ended it (`on_broken_off`)."""
 
-    on_broken_off: Callable[[], None] | None = None
+    on_broken_off: Callable[[str], None] | None = None
     _ready: Any = None
     _ready_context: str | None = None
 
@@ -190,10 +190,19 @@ class _CallLines(_Service):
         if context_id is None or context_id != self._ready_context:
             await super().flush_audio(context_id)
 
+    async def _push_audio_context_item(self, context_id: str, item: Any, playback: Any) -> None:
+        if isinstance(item, ErrorFrame):  # Azure ends a line that failed like any other
+            self._broke_off(context_id)
+        await super()._push_audio_context_item(context_id, item, playback)
+
     async def _end_audio_context(self, context_id: str, playback: Any) -> None:
-        if playback.stop_frame_due and self.on_broken_off is not None:
-            self.on_broken_off()
+        if playback.stop_frame_due:
+            self._broke_off(context_id)
         await super()._end_audio_context(context_id, playback)
+
+    def _broke_off(self, context_id: str) -> None:
+        if self.on_broken_off is not None:
+            self.on_broken_off(context_id)
 
 
 class _MakesLinesWhole(_Service):

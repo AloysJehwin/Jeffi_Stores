@@ -1,12 +1,13 @@
 """The greeting, made while the phone rings: its audio, in the call's own voice, and the turn-taking models, so that on
 pick-up the first words wait for no provider and no model.
 
-CallService starts it beside the session fetch (`prepare`), for placed and incoming calls. What failed or isn't ready is
-done when the call runs, as if nothing had been tried: the greeting is then spoken live. One of the two says it, never both
-and never neither. It lives on the call's runtime only; a call nobody answers drops it.
+CallService starts it beside the session fetch (`prepare`); for an incoming call, where no phone rings, only the models are
+loaded. What failed or isn't ready is done when the call runs, as if nothing had been tried: the greeting is then spoken
+live. One of the two says it, never both and never neither. It lives on the call's runtime only; a call nobody answers
+drops it.
 
-It also says when to start speaking (conversation.GreetingCue), which words it has answered itself (`answers`), and logs
-where the time went, one line per call.
+It also says when to start speaking (conversation.GreetingCue), which words it has answered itself (`answers`), whether it
+was heard to its end (`whole`, `broken`), and logs where the time went, one line per call.
 """
 
 from __future__ import annotations
@@ -44,22 +45,61 @@ OVERLAP_S = 0.5  # said this early in the greeting, it was said without hearing 
 WRITTEN_S = 4.0  # this far into the greeting, everything said before it has been transcribed
 START_S = 3.5  # Pipecat gives a line up when no audio has come for 3 s; the rest is for audio that came just in time
 GIVE_UP_S = 30.0  # from the line opening, whatever holds it up
+LIVE_SILENT_S = 3.0  # a Live model asked for it while the phone rings that has said nothing by then won't
 
-# A hello as the speech-to-text writes it, in the languages we call in.
-HELLOS = frozenset(
-    unicodedata.normalize("NFC", w)
-    for w in (
-        "hello helo hallo halo hullo hi hey namaste namaskar namaskaram vanakkam "
-        "हेलो हैलो हलो हॅलो नमस्ते नमस्कार ஹலோ ஹெலோ வணக்கம் హలో హెలో నమస్తే నమస్కారం ಹಲೋ ಹೆಲೋ ನಮಸ್ತೆ ನಮಸ್ಕಾರ "
-        "ഹലോ ഹെലോ നമസ്കാരം হ্যালো হেলো নমস্কার নমস্তে હેલો હલો નમસ્તે નમસ્કાર"
-    ).split()
-)
 _BETWEEN_WORDS = re.compile(r"[\s,.!?;:।॥…'\"“”‘’()–—-]+")
 
 
+def _words(text: str) -> list[str]:
+    return [w for w in _BETWEEN_WORDS.split(unicodedata.normalize("NFC", text.lower())) if w]
+
+
+# How people pick up the phone, as the speech-to-text writes it, in the languages we call in. A "no", a "don't", a "later" or
+# a "busy" belongs in none of these lists: the model must hear it.
+HELLOS = frozenset(_words(
+    "hello helo hallo halo hullo alo allo hi hey namaste namaskar namaskaram vanakkam "
+    "हेलो हैलो हलो हॅलो हेल्लो हैल्लो अलो नमस्ते नमस्कार ஹலோ ஹெலோ ஹல்லோ அலோ வணக்கம் "
+    "హలో హెలో హల్లో అలో నమస్తే నమస్కారం ಹಲೋ ಹೆಲೋ ಹಲ್ಲೋ ಅಲೋ ನಮಸ್ತೆ ನಮಸ್ಕಾರ ഹലോ ഹെലോ ഹല്ലോ ആലോ നമസ്കാരം "
+    "হ্যালো হেলো নমস্কার নমস্তে હેલો હલો હેલ્લો નમસ્તે નમસ્કાર"
+))
+YES = frozenset(_words(
+    "yes yeah yep ya ok okay haan han haanji ji हाँ हां हा हाँजी हांजी जी ओके यस हो होय ஆமா ஆமாம் ஆமாங்க ம் ஓகே எஸ் "
+    "అవును అవునండి ఆ హా ఓకే ఎస్ ಹೌದು ಹಾ ಹಾಂ ಓಕೆ ಎಸ್ അതെ അതേ ആ ഓക്കെ യെസ് হ্যাঁ হাঁ জি ওকে ইয়েস હા હાં જી ઓકે યસ"
+))
+
+
+def _besides(text: str) -> str:
+    """What is left of it without the hellos and the yes-words."""
+    return " ".join(w for w in _words(text) if w not in HELLOS and w not in YES)
+
+
+# "Tell me", "who is this". Reduced like what is compared with them: Marathi's yes is a word of the Hindi "कौन बोल रहे हो".
+PICK_UPS = frozenset(_besides(p) for p in (
+    "tell me, speaking, go ahead, who is this, who's this, who is it, who is speaking, who's speaking, who is calling, "
+    "who's calling, who are you, boliye, bolo, bataiye, kaun, kaun hai, sollunga, cheppandi, "
+    "बोलिए, बोलिये, बोलो, बताइए, बताइये, बताओ, कहिए, कहिये, कौन, कौन है, कौन बोल रहा है, कौन बोल रहे हैं, कौन बोल रहे हो, "
+    "कौन बात कर रहा है, कौन बात कर रहे हैं, आप कौन, आप कौन हैं, आप कौन बोल रहे हैं, "
+    "சொல்லுங்க, சொல்லுங்கள், சொல்லு, யாரு, யார், யாருங்க, யாரு பேசுறது, யார் பேசுறது, யாரு பேசறது, யார் பேசறீங்க, "
+    "யாரு பேசறீங்க, யாரு பேசுறீங்க, யார் பேசுறீங்க, நீங்க யாரு, நீங்க யார், "
+    "చెప్పండి, చెప్పు, ఎవరు, ఎవరండి, ఎవరు మాట్లాడుతున్నారు, ఎవరు మాట్లాడేది, మీరు ఎవరు, మీరెవరు, "
+    "ಹೇಳಿ, ಹೇಳು, ಯಾರು, ಯಾರು ಮಾತಾಡ್ತಿರೋದು, ಯಾರು ಮಾತಾಡ್ತಾ ಇರೋದು, ಯಾರು ಮಾತಾಡೋದು, ನೀವು ಯಾರು, "
+    "പറയൂ, പറയു, പറഞ്ഞോളൂ, ആരാ, ആരാണ്, ആരാ സംസാരിക്കുന്നത്, ആരാണ് സംസാരിക്കുന്നത്, ആരാ വിളിക്കുന്നത്, "
+    "ആരാണ് വിളിക്കുന്നത്, നിങ്ങൾ ആരാ, നിങ്ങൾ ആരാണ്, "
+    "बोला, सांगा, कोण, कोण आहे, कोण बोलतंय, कोण बोलतोय, कोण बोलत आहे, आपण कोण, तुम्ही कोण, "
+    "বলুন, বলো, বলেন, কে, কে বলছেন, কে কথা বলছেন, আপনি কে, "
+    "બોલો, કહો, કોણ, કોણ છે, કોણ બોલે છે, કોણ બોલો છો, તમે કોણ"
+).split(","))
+
+
 def only_hello(text: str) -> bool:
-    words = [w for w in _BETWEEN_WORDS.split(unicodedata.normalize("NFC", text.lower())) if w]
+    words = _words(text)
     return bool(words) and all(w in HELLOS for w in words)
+
+
+def picks_up(text: str) -> bool:
+    """A hello, a yes, "tell me", "who is this": at most one of PICK_UPS, and nothing we don't know."""
+    rest = _besides(text)
+    return rest in PICK_UPS if rest else bool(_words(text))
 
 
 @dataclass(frozen=True)
@@ -153,6 +193,8 @@ class Greeting:
     live: Any = None  # gateway_live.LiveAhead, asked for the greeting and holding what the model says
     live_refused: str | None = None  # why there is none
     source: str | None = None  # "ready" (made ahead) | "live"
+    line: str | None = None  # its audio context, when the pipeline's text-to-speech says it
+    whole: bool = False  # its end is sure: made ahead, played to it, or the Live model has said it all
     made_ms: int | None = None
     # Monotonic times.
     picked_up_at: float | None = None
@@ -167,6 +209,7 @@ class Greeting:
     _live_tried: asyncio.Event = field(default_factory=asyncio.Event)
     _voice: asyncio.Task[ReadyAudio | None] | None = None
     _loading: asyncio.Task[None] | None = None
+    _dropping: asyncio.Task[None] | None = None  # the closing of a Live session that said nothing
     _closing: asyncio.Task[None] | None = None
     _logged: bool = False
 
@@ -196,7 +239,8 @@ class Greeting:
 
     async def _hold_live(self, s: Settings, session: Session) -> None:
         """Opens the call's Gemini Live session, asks it for the greeting and holds both until the call takes them
-        (take_live cancels the wait). Returns when it was refused, or lost while the phone still rang."""
+        (take_live cancels the wait). Returns when it was refused, said nothing for LIVE_SILENT_S, or was lost while the
+        phone still rang."""
         from websockets.exceptions import ConnectionClosed
 
         from . import live_engine as le
@@ -211,9 +255,20 @@ class Greeting:
         except ConnectionClosed:
             pass  # closed() reports it
         self._live_tried.set()
+        if await client.silent(LIVE_SILENT_S):
+            self.live, self.live_refused = None, "no_greeting"
+            log.warning("live session said nothing while the phone rang", callId=self.call.call_id)
+            self._dropping = asyncio.ensure_future(self._end_live(client, dropped=True))  # the audio doesn't wait for it
+            return
         await client.closed()
         self.live, self.live_refused = None, close_reason(client.close_code)
-        le.count_live(self.call.usage, client.final_usage)
+        le.count_live(self.call, client.final_usage, dropped=True)
+
+    async def _end_live(self, client: Any, dropped: bool = False) -> None:
+        from .live_engine import count_live
+
+        await client.close()
+        count_live(self.call, client.final_usage, dropped)
 
     async def _load(self, s: Settings, session_task: asyncio.Task[Session]) -> None:
         """This call's own turn-taking models (ONNX sessions), loaded off the event loop."""
@@ -287,19 +342,32 @@ class Greeting:
             self._changed.set()
             self.log_timing()
 
+    def voice_started(self, line: str | None) -> None:
+        """The pipeline's voice began a line. The first is the greeting: nothing is said before it."""
+        if self.queued_at is not None and self.line is None:
+            self.line = line
+
+    def voice_ended(self, line: str | None) -> None:
+        """`line` has played to the end its voice gave it."""
+        if line is not None and line == self.line and not self.broken:
+            self.whole = True
+
+    def voice_broke(self, line: str) -> None:
+        """It failed or went quiet in `line`. When that is the greeting (told before voice_started, or after), it is broken
+        off; one made ahead is whole whatever happens to its voice."""
+        if self.source == "live" and self.queued_at is not None and not self.whole and self.line in (None, line):
+            self.broken = True
+
     @property
     def to_come(self) -> bool:
         """The line is open and it hasn't been heard yet: nothing else may be said."""
         return self.opened_at is not None and self.started_at is None
 
     async def under_way(self) -> bool:
-        """Waits until it is heard; False when it won't be."""
-        while self.started_at is None and not self.over and not self.lost(time.monotonic()):
+        """Waits until it is heard; False when the call ends first, as it does over a greeting that is `lost`."""
+        while self.started_at is None and not self.over:
             self._changed.clear()
-            try:
-                await asyncio.wait_for(self._changed.wait(), START_S)
-            except TimeoutError:
-                pass
+            await self._changed.wait()
         return self.started_at is not None
 
     def lost(self, now: float) -> bool:
@@ -310,12 +378,16 @@ class Greeting:
         return no_sound or (self.opened_at is not None and now - self.opened_at >= GIVE_UP_S)
 
     def answers(self, said: str, now: float) -> bool:
-        """It is the reply to `said`, all they have said so far: they said it before it began, whatever it was, or only
-        hello over it. The model's own would play right behind it, two turns in a row. For the same words the answer
-        stays yes, whoever asks (ReplyHold, and the observer that would miss the reply), and in either order."""
+        """It is the reply to `said`, all they have said so far: a hello, before it or over it, or another way to pick up
+        the phone, said before it began (over it, a yes may be the answer to its question). The model's own would play right
+        behind it, two turns in a row. Any other words are the model's, they may be "don't call me again". For the same
+        words the answer stays yes, whoever asks (ReplyHold, and the observer that would miss the reply), and in either
+        order."""
         if said == self._answered:
             return True
-        if self.finished_at is not None or self.lost(now) or not (self._came_first(now) or only_hello(said)):
+        if self.finished_at is not None or self.lost(now):
+            return False
+        if not (only_hello(said) or (self._came_first(now) and picks_up(said))):
             return False
         self._answered = said
         return True
@@ -348,10 +420,9 @@ class Greeting:
             if t is not None:
                 t.cancel()
         if client is not None:
-            from .live_engine import count_live
-
-            await client.close()
-            count_live(self.call.usage, client.final_usage)
+            await self._end_live(client)
+        if self._dropping is not None:
+            await asyncio.wait({self._dropping})
 
     def log_timing(self) -> None:
         """Where the time before the first word went, in ms from the line opening. Once per call."""
@@ -371,8 +442,10 @@ class Greeting:
 
 
 def prepare(call: Call, cfg: VoiceConfig, settings: Settings, session_task: asyncio.Task[Session], http: httpx.AsyncClient) -> Greeting:
-    """Starts making this call's greeting; the audio waits for the session, which says what to say and in which voice."""
+    """Starts making this call's greeting; the audio waits for the session, which says what to say and in which voice. An
+    incoming call is on the line already: its audio, or its Live session, would come too late and be paid for twice."""
     g = Greeting(call=call)
-    g._voice = asyncio.ensure_future(g._make(cfg, settings, session_task, http))
+    if not call.inbound:
+        g._voice = asyncio.ensure_future(g._make(cfg, settings, session_task, http))
     g._loading = asyncio.ensure_future(g._load(settings, session_task))
     return g

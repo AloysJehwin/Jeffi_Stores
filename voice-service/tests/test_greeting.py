@@ -209,15 +209,24 @@ async def test_what_waits_for_it_goes_on_once_it_is_heard(settings: Settings) ->
     assert await asyncio.wait_for(waiting, 5) is True and not g.to_come
 
 
-async def test_what_waits_for_it_is_told_when_it_will_not_be_heard(settings: Settings) -> None:
-    ending, stuck = Greeting(), Greeting()
-    ending.open(time.monotonic(), settings, time.monotonic())
-    waiting = asyncio.ensure_future(ending.under_way())
+async def test_what_waits_for_it_goes_on_when_it_is_heard_just_after_its_limit(settings: Settings) -> None:
+    g = Greeting()
+    g.open(time.monotonic(), settings, time.monotonic())
+    g.queued_at = time.monotonic() - START_S
+    waiting = asyncio.ensure_future(g.under_way())
     await asyncio.sleep(0.01)
-    ending.stop()
+    assert g.lost(time.monotonic()) and not waiting.done()  # the ticker's next step would end the call
+    g.started(time.monotonic())
+    assert await asyncio.wait_for(waiting, 5) is True and not g.lost(time.monotonic())
+
+
+async def test_what_waits_for_it_is_told_when_it_will_not_be_heard(settings: Settings) -> None:
+    g = Greeting()
+    g.open(time.monotonic(), settings, time.monotonic())
+    waiting = asyncio.ensure_future(g.under_way())
+    await asyncio.sleep(0.01)
+    g.stop()
     assert await asyncio.wait_for(waiting, 5) is False
-    stuck.open(time.monotonic() - GIVE_UP_S, settings, time.monotonic())
-    assert await asyncio.wait_for(stuck.under_way(), 5) is False
 
 
 async def test_a_call_that_ends_first_is_not_greeted(settings: Settings) -> None:
@@ -247,6 +256,41 @@ def test_one_line_says_where_the_time_went(settings: Settings, caplog: pytest.Lo
     }
 
 
+# ── whether it was heard to its end ──
+
+
+def spoken(source: str = "live") -> Greeting:
+    g = Greeting(source=source, queued_at=100.0)
+    g.voice_started("greeting")
+    return g
+
+
+def test_only_its_own_line_ends_it_or_breaks_it() -> None:
+    g = spoken()
+    g.voice_started("reply")
+    g.voice_broke("reply")
+    g.voice_ended("reply")
+    assert not g.broken and not g.whole
+    g.voice_ended("greeting")
+    assert g.whole and not g.broken
+
+
+def test_once_broken_it_is_not_whole_however_its_line_ends() -> None:
+    g = spoken()
+    g.voice_broke("greeting")
+    g.voice_ended("greeting")
+    assert g.broken and not g.whole
+    early = Greeting(source="live", queued_at=100.0)
+    early.voice_broke("greeting")  # told before its start is
+    assert early.broken
+
+
+def test_audio_made_ahead_does_not_break() -> None:
+    g = spoken("ready")
+    g.voice_broke("greeting")
+    assert not g.broken
+
+
 # ── whether it was the answer ──
 
 
@@ -266,14 +310,38 @@ def said_by(settings: Settings, *spells: tuple[bool, float]) -> Greeting:
 @pytest.mark.parametrize(
     ("text", "hello"),
     [("Hello?", True), ("hello, hello", True), ("ஹலோ? ஹலோ?", True), ("வணக்கம்.", True), ("हैलो।", True), ("నమస్కారం", True),
-     ("ಹಲೋ", True), ("ഹലോ", True), ("হ্যালো", True), ("હેલો", True), ("हॅलो", True), ("", False), ("Yes", False),
-     ("Hello, who is this?", False), ("ஹலோ, சொல்லுங்க", False), ("हाँ हैलो", False)],
+     ("ಹಲೋ", True), ("ഹലോ", True), ("হ্যালো", True), ("હેલો", True), ("हॅलो", True), ("Alo? Allo?", True), ("அலோ, ஹல்லோ", True),
+     ("हैल्लो! हेल्लो", True), ("అలో, హల్లో", True), ("ಅಲೋ, ಹಲ್ಲೋ", True), ("ആലോ, ഹല്ലോ", True), ("હેલ્લો", True), ("", False),
+     ("Yes", False), ("Hello, who is this?", False), ("ஹலோ, சொல்லுங்க", False), ("हाँ हैलो", False)],
 )
 def test_a_hello_in_every_language_and_nothing_else(text: str, hello: bool) -> None:
     assert only_hello(text) is hello
 
 
-def test_it_answers_whatever_they_said_before_it_began(settings: Settings) -> None:
+@pytest.mark.parametrize("text", [
+    "Yes?", "Hello, who's this?", "Yes, tell me.", "Haan ji, boliye", "हाँ, बोलिए।", "हेलो, कौन बोल रहा है?", "जी, बताइए",
+    "ஹலோ, சொல்லுங்க", "ஆமா, யாரு பேசுறது?", "హలో, చెప్పండి", "ఎవరు మాట్లాడుతున్నారు?", "ಹಲೋ, ಯಾರು?", "ಹೌದು, ಹೇಳಿ",
+    "ഹലോ, ആരാണ്?", "പറയൂ", "हॅलो, कोण बोलतंय?", "हो, बोला", "হ্যালো, কে বলছেন?", "হ্যাঁ, বলুন", "હેલો, કોણ બોલે છે?", "હા, બોલો",
+])
+def test_it_answers_the_ways_people_pick_up_but_not_over_it(settings: Settings, text: str) -> None:
+    assert Greeting().answers(text, 101.0)  # still to come
+    assert said_by(settings, (True, 101.3), (False, 103.0)).answers(text, 103.0)  # written down once it plays
+    over = said_by(settings, (True, 101.0), (False, 102.6), (True, 103.4), (False, 104.0))
+    assert not over.answers(text, 104.0)  # it may be the answer to its question
+
+
+@pytest.mark.parametrize("text", [
+    "Don't call me again.", "Hello, don't call me again.", "Yes, but later", "Hello? I'm busy", "No.",
+    "Who is this? Not interested.", "Speaking. Who is this?",
+    "हेलो, मुझे दोबारा कॉल मत करना।", "जी नहीं", "बाद में बोलिए", "ஹலோ, இனிமே எனக்கு கால் பண்ணாதீங்க",
+    "வேண்டாம்", "హలో, వద్దు", "ಬೇಡ", "ഹലോ, വേണ്ട", "नको", "হ্যালো, না", "હા, ના",
+])
+def test_other_words_are_the_models_to_answer(settings: Settings, text: str) -> None:
+    assert not Greeting().answers(text, 101.0)
+    assert not said_by(settings, (True, 101.3), (False, 103.0)).answers(text, 103.0)
+
+
+def test_it_answers_how_they_picked_up_before_it_began(settings: Settings) -> None:
     waiting = Greeting()
     assert waiting.answers("Who is this?", 101.0)  # still to come
     g = said_by(settings, (False, 100.2), (True, 101.3), (False, 104.0))

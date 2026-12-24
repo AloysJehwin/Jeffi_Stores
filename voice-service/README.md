@@ -88,20 +88,24 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
     (`conversation.GreetingCue`; the `VOICE_GREETING_*` knobs below). It listens to each window the VAD judges, not to the
     VAD's events, which can't come in the first 0.7 s of a line.
   - *Not ready.* Audio that isn't there at that moment gets 0.3 s more, then the greeting is spoken live, as soon as
-    Sarvam's connection is open; the same when making it failed. It is always exactly one of the two. An incoming call has
-    less time to make it: no phone rings.
-  - *Their hello.* A greeting that asks them something is the reply to what they said before it, and to a hello said over
-    it: the model makes none of its own, which would play right behind it. It answers what they say next.
-  - *No sound.* When no audio has come for it 3.5 s after its turn, the call ends (`tts_error`): whatever played next
-    would open the recording without the notice.
+    Sarvam's connection is open; the same when making it failed. It is always exactly one of the two.
+  - *Their hello.* A greeting that asks them something is itself the reply to a hello, before it or over it, and to the other
+    ways people pick up ("yes", "tell me", "who is this", in all nine languages) before it: the model makes none of its own,
+    which would play right behind it. Any other words reach the model, and its answer waits behind the greeting, so a "don't
+    call me again" is always heard.
+  - *No sound.* When no audio has come for it 3.5 s after its turn, or 6 s when Sarvam's connection isn't open yet, the call
+    ends (`tts_error`): whatever played next would open the recording without the notice.
+  - *Broken off.* Spoken live, it counts as heard only when the voice itself finished it. When that fails or goes quiet in the
+    middle, Claude says in a few words who is calling and carries on, and the call isn't recorded.
   - It is not interruptible, because it carries the recording notice, and nothing is said before it is heard: a reply to
     something they said before it waits.
 - **Recording consent.** Nothing is recorded until the greeting has played to the end (`recording.py`,
-  `RecordingGate`), so nothing at all on a call that fails before that or whose voice breaks off in it; then both sides
-  are recorded, mixed to mono, encoded to MP3 and stored at `[S3_KEY_PREFIX/]outreach/recordings/{callId}.mp3`.
+  `RecordingGate`), so nothing at all on a call that fails before that or whose greeting broke off; then both sides are
+  recorded, mixed to mono, encoded to MP3 and stored at `[S3_KEY_PREFIX/]outreach/recordings/{callId}.mp3`.
 - **Incoming calls.** A media stream for no call placed here is someone calling one of our numbers, and the controller
   says whether a workflow answers. If none does, they hear its line in their own language and the call ends. The stream
-  waits (up to 3 s) only while a call is being placed, whose answer may not be back yet.
+  waits (up to 3 s) only while a call is being placed, whose answer may not be back yet. No phone rings here, so only the
+  turn-taking models are loaded ahead and the greeting is spoken live.
 - **Barge-in.** The user turn starts on Silero VAD speech after `VOICE_VAD_START_S` (0.2 s) and interrupts the bot.
 - **Turn-taking.** End of turn is semantic (Smart Turn v3): after `VOICE_TURN_SILENCE_S` (0.48 s) of silence the model
   judges whether the sentence is finished; "my shop is called… um" is held for up to `VOICE_TURN_MAX_WAIT_S` (2 s).
@@ -152,12 +156,13 @@ A call runs one of two engines, picked at call start from the session's `voiceEn
 
 The Live session, too, is opened while the phone rings and asked for the greeting then. What the model says is held until
 it is the greeting's turn, by the same rules. If nobody answers, the session is closed and what it spent is reported. If
-the gateway refuses it, or loses it while the phone still rings, the pipeline takes the call, with a greeting made ahead in
-the same way (what a lost session spent stays in the call's `usage`); with no usable pipeline, Live is tried once more at
-the pick-up.
+the gateway refuses it, or loses it while the phone still rings, or the model says nothing within 3 s of being asked, the
+pipeline takes the call, with a greeting made ahead in the same way (what that session spent stays in the call's `usage`);
+with no usable pipeline, Live is tried once more at the pick-up.
 
 What Live keeps from the pipeline: the greeting first and in full (the model is asked to say the session `greeting`
-word for word; caller audio is held until it has played, then the recording gate opens), barge-in (the gateway's
+word for word; caller audio is held until it has played, then the recording gate opens, or until the model has been quiet
+for 3 s in the middle of it, which keeps the gate shut), barge-in (the gateway's
 `interrupted` flushes queued audio and marks the agent turn cut off), the persona (`systemPrompt` as the model's
 instructions, unchanged), the session language (`hi`, `ta`… bare, English as `en-IN`), tools through the same
 dispatcher (a controller `say` goes back in the result for the model to speak verbatim; `end` and `redialLanguage` as
@@ -165,7 +170,7 @@ above; the per-turn cap), silence check-in and goodbye, the time limit, dead air
 voicemail (beep and monologue on the caller's audio; phrases once the greeting is over, since Live hears nothing before),
 background results, transcript events and the trace. A slow tool plays no filler under Live. Usage goes in the terminal
 event as `usage.live` (`provider`, `model`, `units`, `costInr`, `tokens`, `audioSeconds`, as the gateway metered it),
-with no STT, TTS or LLM parts.
+with no STT or LLM part, and `tts` only for characters another voice was asked for (the apology, a greeting made ahead).
 
 When Live is asked for but `AI_GATEWAY_URL` / `AI_GATEWAY_TOKEN` are unset, or the gateway refuses (`401`, `404`,
 `409 provider_inactive`, `503 session_limit`…) or doesn't answer `ready` within 5 s, the call runs the pipeline instead
@@ -270,8 +275,8 @@ what is missing.
 | `VOICE_LIVE_GREETING_TIMEOUT_S` | `8` | no greeting audio from Live by then: the call fails (`live_no_greeting`) |
 | `LOG_LEVEL` | `INFO` | `DEBUG` logs transcripts |
 
-Voice per call: the session's `persona.voiceId`, else the Providers tab's `sarvam.voices[language]`, else Bulbul's
-default.
+Voice per call: the session's `persona.voiceId`, else the Providers tab's `sarvam.voices[language]`, else the language's
+default (`speech.py`). A voice of another Bulbul model is passed over, and logged: v3 has none of v2's.
 
 ## Founder setup checklist
 
