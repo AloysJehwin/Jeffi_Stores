@@ -21,7 +21,7 @@ export interface CatalogMatch {
   /** Product name, with the variant's name when it is one. */
   name: string
   sku: string | null
-  /** ₹, the catalog's selling price. */
+  /** The catalog's selling price, in the store's currency. */
   price: number
   mrp: number | null
   stockStatus: string
