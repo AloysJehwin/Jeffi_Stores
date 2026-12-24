@@ -881,3 +881,56 @@ EXCEPTION WHEN invalid_parameter_value THEN
   RETURN 'Asia/Kolkata';
 END
 $$;
+
+
+--
+-- Name: price_as_entered(); Type: FUNCTION; Schema: public; Owner: -
+-- Outside India a price is charged as entered: the ex-GST copies take the entered prices and the tax rate is 0, so a
+-- reader that takes the ex-GST price with GST off (pickUnitPrice, addonChargedPrice) charges what the owner typed.
+-- Its triggers fire only WHEN (public.store_country() <> 'IN'), so an Indian store is never touched.
+--
+
+CREATE FUNCTION public.price_as_entered() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'products' THEN
+    NEW.gst_percentage := 0;
+    NEW.price_ex_gst := NEW.base_price;
+    NEW.mrp_ex_gst := NEW.mrp;
+    NEW.subscription_price_ex_gst := NEW.subscription_price;
+  ELSIF TG_TABLE_NAME = 'product_addons' THEN
+    NEW.gst_rate := 0;
+  ELSE
+    -- product_variants, product_sub_variants
+    NEW.price_ex_gst := NEW.price;
+    NEW.mrp_ex_gst := NEW.mrp;
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+
+--
+-- Name: reprice_as_entered(); Type: FUNCTION; Schema: public; Owner: -
+-- Re-saves the rows price_as_entered() would change, for a store that has just left India (set-store-region runs it in
+-- the same transaction). Does nothing in an Indian store or on rows already as entered.
+--
+
+CREATE FUNCTION public.reprice_as_entered() RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF public.store_country() = 'IN' THEN
+    RETURN;
+  END IF;
+  UPDATE public.products SET base_price = base_price
+   WHERE gst_percentage IS DISTINCT FROM 0 OR price_ex_gst IS DISTINCT FROM base_price
+      OR mrp_ex_gst IS DISTINCT FROM mrp OR subscription_price_ex_gst IS DISTINCT FROM subscription_price;
+  UPDATE public.product_variants SET price = price
+   WHERE price_ex_gst IS DISTINCT FROM price OR mrp_ex_gst IS DISTINCT FROM mrp;
+  UPDATE public.product_sub_variants SET price = price
+   WHERE price_ex_gst IS DISTINCT FROM price OR mrp_ex_gst IS DISTINCT FROM mrp;
+  UPDATE public.product_addons SET gst_rate = gst_rate WHERE gst_rate IS DISTINCT FROM 0;
+END
+$$;
