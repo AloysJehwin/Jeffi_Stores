@@ -1,11 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
-import { motion, useReducedMotion } from 'motion/react'
-import { Loader2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import { useToast } from '@/contexts/ToastContext'
@@ -28,22 +25,18 @@ import {
 import type { KybView } from '@controller/lib/kyb/view'
 import { ChoiceCards, ChoiceChips } from '../../_ui'
 import { PhoneInput, isValidPhone } from '../../_ui/phone'
-import { Badge, fieldInput, fieldLabel, noteCls, primaryBtn } from '../../onboard/ui'
-import { putKyb, kybCall } from './api'
+import { Badge, fieldInput, fieldLabel, noteCls } from '../../onboard/ui'
+import { putKyb } from './api'
 import DocCard from './DocCard'
 import { ITEM_TONE, VerificationChecklist } from './KybChecklist'
 import BusinessStats from './BusinessStats'
+import { Block, Field, SaveRow, TextField, described, errCls, useLiveKyb } from './parts'
 
 // The console's Business verification: one checklist of what each service needs, then every section of the KYB
 // answers with its documents and their automatic checks. Checks still running are polled until they finish.
 
 type Profile = KybView['profile']
 type Section = 'details' | 'pan' | 'gst' | 'website' | 'messaging'
-
-const errCls = 'mt-1 text-xs org-burgundy-text [overflow-wrap:anywhere]'
-const lockedInput = 'w-full cursor-not-allowed rounded-xl border border-border-default bg-surface-secondary px-3.5 py-2.5 text-[16px] text-foreground-secondary focus:outline-none sm:text-sm'
-const POLL_MS = 3000
-const MAX_POLLS = 60
 
 const stateOption = (v: string) => canonicalState(v) || v.trim()
 
@@ -87,110 +80,14 @@ const usageFrom = (p: Profile): Usage => {
   return { purposes: m.purposes ?? [], volume: m.volume ?? '', optIn: m.optIn ?? '', sample: m.sample ?? '', accept: m.policyVersion === MESSAGING_POLICY_VERSION && !!m.acceptedAt }
 }
 const usageKey = (u: Usage) => JSON.stringify([[...u.purposes].sort(), u.volume, u.optIn.trim(), u.sample.trim(), u.accept])
-const readyKey = (v: KybView) => (Object.keys(v.services) as KybService[]).map(s => `${s}:${v.services[s].ready}`).join(',')
-
-// i18n-keys: controller.ecom.business.badge.*
-function Block({ id, order, title, item, description, children }: { id: string; order: number; title: string; item?: ItemStatus; description?: ReactNode; children: ReactNode }) {
-  const t = useTranslations('controller.ecom')
-  const reduce = useReducedMotion()
-  const tone = item ? ITEM_TONE[item.state] : null
-  // Only a problem to fix: what is still to do is the section itself.
-  const fix = item?.problem && (item.state === 'invalid' || item.state === 'rejected')
-  return (
-    <motion.section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6"
-      initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: order * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 id={`${id}-title`} className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
-          {title}
-        </h2>
-        {tone && <Badge tone={tone}>{t(`business.badge.${item!.state}`)}</Badge>}
-      </div>
-      {description && <p className="mt-2 max-w-2xl text-sm text-foreground-secondary">{description}</p>}
-      {fix && <p className="mt-2 text-sm org-burgundy-text [overflow-wrap:anywhere]">{item!.problem}</p>}
-      <div className="mt-5">{children}</div>
-    </motion.section>
-  )
-}
-
-function Field({ id, label, optional, hint, error, className = '', children }: { id: string; label: string; optional?: boolean; hint?: ReactNode; error?: string; className?: string; children: ReactNode }) {
-  const t = useTranslations('controller.ecom')
-  return (
-    <div className={className}>
-      <label htmlFor={id} className={fieldLabel}>
-        {label}
-        {optional && <span className="font-normal text-foreground-muted"> {t('business.optional')}</span>}
-      </label>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className={errCls}>
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-foreground-muted">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
-/** aria props for an input whose Field shows an error or a hint. */
-const described = (id: string, error?: string, hint?: unknown) => ({
-  'aria-invalid': error ? true : undefined,
-  'aria-describedby': error ? `${id}-error` : hint ? `${id}-hint` : undefined,
-})
-
-function TextField({ id, label, value, onChange, error, hint, locked, optional, className, input }: {
-  id: string
-  label: string
-  value: string
-  onChange: (v: string) => void
-  error?: string
-  hint?: ReactNode
-  locked?: boolean
-  optional?: boolean
-  className?: string
-  input?: InputHTMLAttributes<HTMLInputElement>
-}) {
-  const t = useTranslations('controller.ecom')
-  const note = locked ? t('business.locked') : hint
-  return (
-    <Field id={id} label={label} optional={optional} hint={note} error={error} className={className}>
-      <input
-        id={id}
-        className={locked ? lockedInput : fieldInput}
-        value={value}
-        readOnly={locked}
-        onChange={e => onChange(e.target.value)}
-        {...described(id, error, note)}
-        {...input}
-      />
-    </Field>
-  )
-}
-
-function SaveRow({ dirty, busy, onSave, error, label }: { dirty: boolean; busy: boolean; onSave: () => void; error?: string; label?: string }) {
-  const t = useTranslations('controller.ecom')
-  return (
-    <div className="mt-5 flex flex-wrap items-center gap-3">
-      <button type="button" className={primaryBtn} disabled={!dirty || busy} onClick={onSave}>
-        {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-        {busy ? t('business.saving') : (label ?? t('business.save'))}
-      </button>
-      {dirty && !busy && <span className="text-xs text-foreground-muted">{t('business.unsaved')}</span>}
-      {error && <p className="w-full text-sm org-burgundy-text [overflow-wrap:anywhere]">{error}</p>}
-    </div>
-  )
-}
 
 // i18n-keys: controller.ecom.business.errors.*, controller.ecom.business.gstExempt.*, controller.ecom.business.entity.*, controller.ecom.business.purposes.*, controller.ecom.business.volumes.*
 // i18n-keys: controller.ecom.business.docs.*, controller.ecom.business.pan.issuedTo.*, controller.ecom.business.messaging.policy.*, controller.ecom.business.apiError.*, controller.ecom.business.badge.*
 export default function BusinessClient({ initial, focus, slug, hasStore, today }: { initial: KybView; focus: KybService | null; slug: string; hasStore: boolean; today: string }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
-  const router = useRouter()
   const { showToast } = useToast()
-  const [kyb, setKyb] = useState(initial)
+  const { kyb, apply, stalled } = useLiveKyb(initial)
   const [details, setDetails] = useState(() => detailsFrom(initial.profile))
   const [pan, setPan] = useState(str(initial.profile.pan))
   const [panLeft, setPanLeft] = useState(false)
@@ -201,39 +98,6 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
   const [usage, setUsage] = useState(() => usageFrom(initial.profile))
   const [errs, setErrs] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState<Section | null>(null)
-  const [polls, setPolls] = useState(0)
-  // Bumped by every answer a write brings, so a poll that started before it can't put older data back.
-  const gen = useRef(0)
-  const lastReady = useRef(readyKey(initial))
-
-  const apply = (next: KybView) => {
-    gen.current++
-    setKyb(next)
-    setPolls(0)
-  }
-
-  const pending = kyb.docs.some(d => d.analysisStatus === 'pending')
-  useEffect(() => {
-    if (!pending || polls >= MAX_POLLS) return
-    const timer = setTimeout(async () => {
-      const g = gen.current
-      const r = await kybCall('/api/ecom/kyb')
-      if (r.ok && g === gen.current) {
-        gen.current++
-        setKyb(r.kyb)
-      }
-      setPolls(n => n + 1)
-    }, POLL_MS)
-    return () => clearTimeout(timer)
-  }, [pending, polls])
-
-  // A service becoming ready (or not) changes the console's banner and the Services page.
-  useEffect(() => {
-    const k = readyKey(kyb)
-    if (k === lastReady.current) return
-    lastReady.current = k
-    router.refresh()
-  }, [kyb, router])
 
   const locked = new Set(kyb.locked)
   const p = kyb.profile
@@ -365,7 +229,6 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
 
   // ── Documents ──
   const docOf = (type: string) => kyb.docs.find(d => d.docType === type)
-  const stalled = pending && polls >= MAX_POLLS
   const nameBlock = !p.legalName ? t('business.nameBlock') : null
   const docProps = { today, stalled, onKyb: apply }
   const regOptions = registrationDocsFor(savedEntity)
