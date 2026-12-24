@@ -1853,7 +1853,8 @@
       "cash": "নগদ",
       "upi": "UPI",
       "upiQr": "UPI (QR স্ক্যান)",
-      "credit": "বাকি"
+      "credit": "বাকি",
+      "card": "কার্ড"
     },
     "source": {
       "online": "অনলাইন",
@@ -1938,6 +1939,7 @@
       "state": "রাজ্য",
       "statePlaceholder": "তামিলনাড়ু",
       "postalCode": "পিন কোড",
+      "taxId": "ট্যাক্স আইডি",
       "buyerHeading": "ক্রেতা <muted>(বিল যাঁর নামে)</muted>",
       "buyerTitle": "ক্রেতা (বিল যাঁর নামে)",
       "sameAsConsignee": "প্রাপকের মতোই",
@@ -2481,12 +2483,14 @@
       "cash": "নগদ",
       "upiQr": "UPI (QR স্ক্যান)",
       "upiQrShort": "UPI (QR)",
-      "credit": "বাকি"
+      "credit": "বাকি",
+      "card": "কার্ড"
     },
     "receiptModes": {
       "cash": "নগদ",
       "upi": "UPI",
-      "upiQr": "UPI QR"
+      "upiQr": "UPI QR",
+      "card": "কার্ড"
     },
     "paymentStatus": {
       "paid": "পরিশোধিত",
@@ -3605,7 +3609,13 @@
       "approve": "ঠিকানা বদল অনুমোদন করুন",
       "reject": "প্রত্যাখ্যান করুন (ঠিকানা রাখুন)",
       "earlier": "আগের অনুরোধ",
-      "note": "নোট: {note}"
+      "note": "নোট: {note}",
+      "abroad": {
+        "paid": "এই অর্ডারে নেওয়া ডেলিভারি চার্জ: {amount}",
+        "newCharge": "অনুরোধ করা ঠিকানায় ডেলিভারির খরচ হবে {amount}।",
+        "noZone": "আপনার কোনো শিপিং জোনই এই পার্সেল অনুরোধ করা ঠিকানায় পৌঁছে দেয় না।",
+        "kept": "অর্ডারে নেওয়া ডেলিভারি চার্জ একই থাকবে। অনুমোদনের পর ডেলিভারির আনুমানিক সময় নতুন জোনের ট্রানজিট দিন অনুযায়ী হবে।"
+      }
     },
     "update": {
       "status": {
@@ -3765,6 +3775,8 @@
         "delayed": "দেরি হয়েছে"
       },
       "paymentStatus": "পেমেন্ট: {status}",
+      "withdrawalOpen": "চুক্তি থেকে সরে আসার বার্তা এসেছে",
+      "withdrawalHandled": "চুক্তি থেকে সরে আসার বার্তা সামলানো হয়েছে",
       "replacementFor": "<link>#{number}</link>-এর প্রতিস্থাপন",
       "placed": "অর্ডার করা হয়েছে",
       "sourceOrder": "{source} অর্ডার",
@@ -3864,7 +3876,10 @@
         "handledByPlatform": "প্ল্যাটফর্ম সামলায়"
       },
       "changeLog": "পরিবর্তনের লগ",
-      "statusHistory": "অবস্থার ইতিহাস"
+      "statusHistory": "অবস্থার ইতিহাস",
+      "abroad": {
+        "quantityLine": "পরিমাণ: {qty} × {price}"
+      }
     },
     "bankProof": {
       "title": "ব্যাঙ্ক ট্রান্সফার",
@@ -4039,6 +4054,8 @@
       "bankName": "ব্যাঙ্কের নাম",
       "accountNumber": "অ্যাকাউন্ট নম্বর",
       "upiId": "UPI ID",
+      "taxId": "ট্যাক্স আইডি",
+      "bic": "BIC / SWIFT",
       "namePlaceholder": "সাপ্লায়ার বা কোম্পানির নাম",
       "ifscPlaceholder": "যেমন HDFC0001234",
       "bankNamePlaceholder": "IFSC থেকে নিজে থেকে ভরবে",
@@ -4084,6 +4101,7 @@
       "account": "অ্যাকাউন্ট",
       "noContact": "যোগাযোগের তথ্য নেই",
       "noGstin": "GSTIN নেই",
+      "noTaxId": "ট্যাক্স আইডি নেই",
       "termsAndPos": "{days} দিন · {count, plural, one {{count}টি PO} other {{count}টি PO}}",
       "view": "সাপ্লায়ার দেখুন",
       "deactivate": "নিষ্ক্রিয় করুন",
@@ -4166,6 +4184,7 @@
       "editMyDraft": "আমার খসড়া সম্পাদনা করুন",
       "contact": "যোগাযোগ",
       "gstPayment": "GST ও পেমেন্ট",
+      "taxPayment": "ট্যাক্স ও পেমেন্ট",
       "summary": "সারাংশ",
       "notes": "নোট",
       "phone": "ফোন",
@@ -4635,6 +4654,10 @@
       "openCatalogue": "ক্যাটালগ খুলুন",
       "loadFailed": "এই সাপ্লায়ারের প্রোডাক্ট লোড করা যায়নি।",
       "addedToast": "{count, plural, one {{count}টি প্রোডাক্ট যোগ হয়েছে} other {{count}টি প্রোডাক্ট যোগ হয়েছে}}"
+    },
+    "abroad": {
+      "lineTotal": "লাইন মোট",
+      "perUnit": "প্রতি {unit}"
     }
   },
   "coupons": {
@@ -4684,6 +4707,7 @@
     "form": {
       "percentageOption": "শতাংশ (%)",
       "fixedOption": "নির্দিষ্ট অঙ্ক (₹)",
+      "fixedOptionCurrency": "নির্দিষ্ট অঙ্ক ({currency})",
       "codeAndDiscount": "কোড ও ছাড়",
       "code": "কুপন কোড",
       "codePlaceholder": "যেমন REVIEW10",
@@ -4691,9 +4715,11 @@
       "discountValue": "ছাড়ের মান",
       "valuePlaceholder": "যেমন 10",
       "maxDiscount": "সর্বোচ্চ ছাড় (₹)",
+      "maxDiscountCurrency": "সর্বোচ্চ ছাড় ({currency})",
       "optionalCap": "ঐচ্ছিক সীমা",
       "limits": "সীমা",
       "minPurchase": "ন্যূনতম কেনাকাটা (₹)",
+      "minPurchaseCurrency": "ন্যূনতম কেনাকাটা ({currency})",
       "optional": "ঐচ্ছিক",
       "totalUsageLimit": "মোট ব্যবহারের সীমা",
       "unlimited": "সীমাহীন",
@@ -4756,6 +4782,7 @@
     "table": {
       "percentOff": "{value}% ছাড়",
       "rupeesOff": "₹{value} ছাড়",
+      "amountOff": "{value} ছাড়",
       "deleteTitle": "কুপন মুছুন",
       "deleteMessage": "কুপন \"{code}\" মুছবেন? এই কাজ আর ফেরানো যাবে না।",
       "deleteFailed": "কুপন মোছা যায়নি",
@@ -5849,6 +5876,11 @@
         "done": "{imported}টি লাইন ইমপোর্ট হয়েছে: {linked}টি লিঙ্ক হয়েছে, {suggested}টি যাচাই বাকি",
         "nothingNew": "নতুন কিছু নেই: প্রতিটি লাইন আগেই ইমপোর্ট হয়েছে।"
       }
+    },
+    "abroad": {
+      "taxId": "ট্যাক্স আইডি",
+      "confirmationsDescription": "ব্যাঙ্ক ট্রান্সফার, PayPal বা Wise-এ সরাসরি আপনাকে পাঠানো পেমেন্ট। প্রতিটি আপনার অ্যাকাউন্টের সঙ্গে মিলিয়ে অনুমোদন বা বাতিল করুন।",
+      "insightsNoun": "রেভিনিউ + রিফান্ড ({currency})"
     }
   },
   "gst": {
@@ -6042,6 +6074,9 @@
       "feature": "ফিচার",
       "calls": "কল",
       "spent": "খরচ"
+    },
+    "abroad": {
+      "description": "প্রিপেড ব্যালেন্স, যা থেকে প্ল্যাটফর্ম মেসেজিং ও AI-এর টাকা কাটে।"
     }
   },
   "inflation": {
@@ -6056,6 +6091,8 @@
       "mrpInclGst": "MRP (GST সহ)",
       "sellingExGst": "বিক্রয় মূল্য (GST ছাড়া)",
       "sellingInclGst": "বিক্রয় মূল্য (GST সহ)",
+      "listPrice": "তালিকা মূল্য",
+      "sellingPrice": "বিক্রয় মূল্য",
       "category": "বিভাগ",
       "products": "পণ্য",
       "appliedBy": "কে প্রয়োগ করেছেন",
@@ -6728,7 +6765,34 @@
     "description": "রিটার্নের হার, কারণ ও রিফান্ড, এবং যাচাই, ট্র্যাক ও মূল্যায়নের জন্য সক্রিয় অনুরোধ",
     "tabs": {
       "overview": "ওভারভিউ",
-      "list": "রিটার্ন অনুরোধ"
+      "list": "রিটার্ন অনুরোধ",
+      "withdrawals": "চুক্তি থেকে সরে আসা"
+    },
+    "withdrawals": {
+      "intro": "আপনার স্টোরের পেজ থেকে আসা, চুক্তি থেকে সরে আসার বার্তা। অর্ডারটি দেখুন এবং প্রতিটি সময়মতো এসেছে কি না যাচাই করুন, রিফান্ড নিজে দিন, তারপর সামলানো চিহ্নিত করুন।",
+      "show": "দেখান",
+      "status": {
+        "open": "বাকি",
+        "handled": "সামলানো হয়েছে",
+        "all": "সব"
+      },
+      "received": "এসেছে: {when}",
+      "order": "অর্ডার",
+      "noMatch": "এই নম্বর ও ইমেলের সঙ্গে কোনো অর্ডার মেলেনি",
+      "items": "আইটেম",
+      "wholeOrder": "পুরো অর্ডার",
+      "email": "ইমেল",
+      "handledBy": "{name} সামলেছেন, {when}",
+      "handledOn": "সামলানো হয়েছে: {when}",
+      "markHandled": "সামলানো চিহ্নিত করুন",
+      "handledToast": "সামলানো হয়েছে বলে চিহ্নিত",
+      "empty": {
+        "open": "চুক্তি থেকে সরে আসার কোনো বার্তা বাকি নেই",
+        "handled": "চুক্তি থেকে সরে আসার কোনো বার্তা এখনও সামলানো হয়নি",
+        "all": "চুক্তি থেকে সরে আসার কোনো বার্তা এখনও নেই"
+      },
+      "emptyBody": "গ্রাহকেরা আপনার স্টোরের পেজ থেকে চুক্তি থেকে সরে আসার যে বার্তা পাঠান, তা এখানে দেখা যায়।",
+      "noun": "বার্তা"
     },
     "insights": {
       "title": "রিটার্ন অনুরোধ",
@@ -7699,7 +7763,11 @@
       "discountRange": "ছাড় ০ থেকে ১০০% এর মধ্যে হতে হবে।",
       "priceRequired": "প্রকাশ করতে বিক্রয়মূল্য আবশ্যক।",
       "aboveMrp": "বিক্রয়মূল্য (₹{price}) MRP (₹{mrp}) এর চেয়ে বেশি হতে পারে না।",
-      "exGstAboveMrp": "GST ছাড়া বিক্রয়মূল্য (₹{price}) GST ছাড়া MRP (₹{mrp}) এর চেয়ে বেশি হতে পারে না।"
+      "exGstAboveMrp": "GST ছাড়া বিক্রয়মূল্য (₹{price}) GST ছাড়া MRP (₹{mrp}) এর চেয়ে বেশি হতে পারে না।",
+      "aboveListPrice": "বিক্রয়মূল্য ({price}) তালিকা মূল্য ({mrp}) এর চেয়ে বেশি হতে পারে না।",
+      "notNumberListPrice": "তালিকা মূল্য একটি সংখ্যা হতে হবে।",
+      "negativeListPrice": "তালিকা মূল্য ঋণাত্মক হতে পারে না।",
+      "tooLargeListPrice": "তালিকা মূল্য অনেক বড়।"
     },
     "gst": {
       "slab": "GST হার {rates}% এর মধ্যে একটি হতে হবে।"

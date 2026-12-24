@@ -360,6 +360,9 @@
       "sending": "அனுப்புகிறது…",
       "sendTo": "{segment}: {n} பேருக்கு அனுப்பு",
       "requiredHint": "அனுப்ப பொருளும் தலைப்பும் தேவை."
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -938,6 +941,10 @@
       "apply": "பயன்படுத்து",
       "done": "{count, plural, one {{count} வாடிக்கையாளர் புதுப்பிக்கப்பட்டார்} other {{count} வாடிக்கையாளர்கள் புதுப்பிக்கப்பட்டனர்}}",
       "failed": "செயல் தோல்வியடைந்தது. மீண்டும் முயலவும்."
+    },
+    "abroad": {
+      "amountOff": "{amount} தள்ளுபடி",
+      "couponAmount": "{code} — {amount} தள்ளுபடி"
     }
   },
   "campaigns": {
@@ -1277,6 +1284,9 @@
       "variables": "மாறிகள்:",
       "creating": "உருவாக்குகிறது…",
       "loading": "புதிய பிரச்சாரம் ஏற்றப்படுகிறது"
+    },
+    "abroad": {
+      "amountOff": "{amount} தள்ளுபடி"
     }
   },
   "senders": {
@@ -5081,6 +5091,10 @@
       "referrals": "பரிந்துரைப் பதிவுகள்",
       "weekday": "வார நாள் போக்கு",
       "weekly": "செயல்பாடு · வாரவாரியாக"
+    },
+    "abroad": {
+      "amountPerPoint": "ஒரு புள்ளிக்கான செலவு ({sign})",
+      "pointValue": "1 புள்ளியின் மதிப்பு ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5358,16 @@
         "quickReplies": "விரைவுப் பதில்கள்",
         "replyPlaceholder": "பதிலைத் தட்டச்சு செய்யவும்… (அனுப்ப Enter, புதிய வரிக்கு Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "மின்னஞ்சல், நிறுவனம், வரி அடையாள எண் மூலம் தேடுங்கள்...",
+      "taxId": "வரி அடையாள எண்",
+      "counterPerItem": "பொருள் வாரியான எதிர் விலை (வரி உட்பட)",
+      "unitPrice": "{price}/அலகு",
+      "lineCustomerTotal": "வாடிக்கையாளர் விலை மொத்தம்: <b>{amount}</b>",
+      "lineRequestedTotal": "கேட்ட மொத்தம்: <b>{amount}</b>",
+      "saves": "{amount} சேமிப்பு",
+      "total": "மொத்தம்: <b>{amount}</b>"
     }
   },
   "notes": {
@@ -5723,6 +5747,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount}-க்குக் கீழ்",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} மற்றும் அதற்கு மேல்"
     }
   }
 }

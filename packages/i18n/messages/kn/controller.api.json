@@ -98,5 +98,6 @@
   "teamWaSystemHandoff": "ಒಂದು ವರ್ಕ್‌ಫ್ಲೋ ತಂಡಕ್ಕೆ ಹಸ್ತಾಂತರಿಸಿದೆ: {reason}",
   "teamWaSystemHandoffTo": "ಒಂದು ವರ್ಕ್‌ಫ್ಲೋ {to} ಅವರಿಗೆ ಹಸ್ತಾಂತರಿಸಿದೆ: {reason}",
   "teamWaSystemTakeover": "{name} ವರ್ಕ್‌ಫ್ಲೋದಿಂದ ವಹಿಸಿಕೊಂಡರು",
-  "teamWaSystemHandback": "{name} ವರ್ಕ್‌ಫ್ಲೋಗೆ ಹಿಂತಿರುಗಿಸಿದರು"
+  "teamWaSystemHandback": "{name} ವರ್ಕ್‌ಫ್ಲೋಗೆ ಹಿಂತಿರುಗಿಸಿದರು",
+  "codesReachIndianNumbersOnly": "ಸದ್ಯಕ್ಕೆ ಕೋಡ್‌ಗಳು ಭಾರತೀಯ ಸಂಖ್ಯೆಗಳಿಗೆ ಮಾತ್ರ ತಲುಪುತ್ತವೆ. ನಿಮ್ಮ ಇಮೇಲ್ ಬಳಸಿ."
 }

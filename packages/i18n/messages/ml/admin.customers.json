@@ -360,6 +360,9 @@
       "sending": "അയയ്ക്കുന്നു…",
       "sendTo": "{segment}: {n} പേർക്ക് അയയ്ക്കുക",
       "requiredHint": "അയയ്ക്കാൻ വിഷയവും തലക്കെട്ടും വേണം."
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -938,6 +941,10 @@
       "apply": "പ്രയോഗിക്കുക",
       "done": "{count, plural, one {{count} ഉപഭോക്താവിനെ അപ്ഡേറ്റ് ചെയ്തു} other {{count} ഉപഭോക്താക്കളെ അപ്ഡേറ്റ് ചെയ്തു}}",
       "failed": "പ്രവർത്തനം പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുക."
+    },
+    "abroad": {
+      "amountOff": "{amount} കിഴിവ്",
+      "couponAmount": "{code} — {amount} കിഴിവ്"
     }
   },
   "campaigns": {
@@ -1277,6 +1284,9 @@
       "variables": "വേരിയബിളുകൾ:",
       "creating": "ഉണ്ടാക്കുന്നു…",
       "loading": "പുതിയ കാമ്പെയ്ൻ ലോഡ് ചെയ്യുന്നു"
+    },
+    "abroad": {
+      "amountOff": "{amount} കിഴിവ്"
     }
   },
   "senders": {
@@ -5081,6 +5091,10 @@
       "referrals": "റഫറൽ സൈൻ-അപ്പുകൾ",
       "weekday": "ആഴ്ചദിന രീതി",
       "weekly": "പ്രവർത്തനം · ആഴ്ചതോറും"
+    },
+    "abroad": {
+      "amountPerPoint": "ഒരു പോയിന്റിന് ചെലവ് ({sign})",
+      "pointValue": "1 പോയിന്റിന്റെ മൂല്യം ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5358,16 @@
         "quickReplies": "ദ്രുത മറുപടികൾ",
         "replyPlaceholder": "മറുപടി ടൈപ്പ് ചെയ്യുക… (അയയ്ക്കാൻ Enter, പുതിയ വരിക്ക് Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "ഇമെയിൽ, കമ്പനി, ടാക്സ് ഐഡി വഴി തിരയുക...",
+      "taxId": "ടാക്സ് ഐഡി",
+      "counterPerItem": "ഓരോ ഇനത്തിന്റെയും കൗണ്ടർ വില (നികുതി ഉൾപ്പെടെ)",
+      "unitPrice": "{price}/യൂണിറ്റ്",
+      "lineCustomerTotal": "ഉപഭോക്തൃ വില ആകെ: <b>{amount}</b>",
+      "lineRequestedTotal": "ആവശ്യപ്പെട്ടത് ആകെ: <b>{amount}</b>",
+      "saves": "{amount} ലാഭം",
+      "total": "ആകെ: <b>{amount}</b>"
     }
   },
   "notes": {
@@ -5723,6 +5747,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount}-ൽ താഴെ",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount}-ഉം അതിനു മുകളിലും"
     }
   }
 }

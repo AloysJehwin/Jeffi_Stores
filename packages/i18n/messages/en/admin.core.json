@@ -5163,7 +5163,11 @@
       "registration": "Registration number",
       "registrationHint": "Optional. The register and number your business is entered under. Your legal notice shows it.",
       "phoneNeeded": "A store in the EU must show a phone number in its legal notice. Add one here; shoppers see it only on your legal pages.",
-      "emailNeeded": "Your legal notice needs an email address shoppers can write to. Until you add one, it shows a no-reply address."
+      "emailNeeded": "Your legal notice needs an email address shoppers can write to. Until you add one, it shows a no-reply address.",
+      "orderPending": "Paid orders wait for you to confirm them.",
+      "orderConfirmed": "Orders confirm once you approve the payment; you move them to processing, which checks and deducts stock.",
+      "delivery": "Default weights for products that have none of their own.",
+      "warehouse": "Orders ship from the default warehouse, and returns go back to it."
     }
   },
   "homepage": {

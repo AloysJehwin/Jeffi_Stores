@@ -1853,7 +1853,8 @@
       "cash": "रोख",
       "upi": "UPI",
       "upiQr": "UPI (QR स्कॅन)",
-      "credit": "उधारी"
+      "credit": "उधारी",
+      "card": "कार्ड"
     },
     "source": {
       "online": "ऑनलाइन",
@@ -1938,6 +1939,7 @@
       "state": "राज्य",
       "statePlaceholder": "तमिळनाडू",
       "postalCode": "पिन कोड",
+      "taxId": "टॅक्स आयडी",
       "buyerHeading": "खरेदीदार <muted>(बिल कोणाच्या नावे)</muted>",
       "buyerTitle": "खरेदीदार (बिल कोणाच्या नावे)",
       "sameAsConsignee": "माल घेणाऱ्याप्रमाणेच",
@@ -2481,12 +2483,14 @@
       "cash": "रोख",
       "upiQr": "UPI (QR स्कॅन)",
       "upiQrShort": "UPI (QR)",
-      "credit": "उधार"
+      "credit": "उधार",
+      "card": "कार्ड"
     },
     "receiptModes": {
       "cash": "रोख",
       "upi": "UPI",
-      "upiQr": "UPI QR"
+      "upiQr": "UPI QR",
+      "card": "कार्ड"
     },
     "paymentStatus": {
       "paid": "भरले",
@@ -3605,7 +3609,13 @@
       "approve": "पत्ता बदल मंजूर करा",
       "reject": "नाकारा (पत्ता तसाच ठेवा)",
       "earlier": "आधीच्या विनंत्या",
-      "note": "टीप: {note}"
+      "note": "टीप: {note}",
+      "abroad": {
+        "paid": "या ऑर्डरवर घेतलेले डिलिव्हरी शुल्क: {amount}",
+        "newCharge": "मागितलेल्या पत्त्यावर डिलिव्हरीचे शुल्क {amount} होईल.",
+        "noZone": "तुमचा कोणताही शिपिंग झोन हे पार्सल मागितलेल्या पत्त्यावर पोहोचवत नाही.",
+        "kept": "ऑर्डरवर घेतलेले डिलिव्हरी शुल्क तेच राहील. मंजुरीनंतर डिलिव्हरीचा अंदाज नवीन झोनच्या ट्रान्झिट दिवसांनुसार असेल."
+      }
     },
     "update": {
       "status": {
@@ -3765,6 +3775,8 @@
         "delayed": "उशीर झाला"
       },
       "paymentStatus": "पेमेंट: {status}",
+      "withdrawalOpen": "करारातून माघार घेण्याची सूचना मिळाली",
+      "withdrawalHandled": "करारातून माघार घेण्याची सूचना हाताळली",
       "replacementFor": "<link>#{number}</link> च्या बदल्यात",
       "placed": "ऑर्डर दिल्याची वेळ",
       "sourceOrder": "{source} ऑर्डर",
@@ -3864,7 +3876,10 @@
         "handledByPlatform": "प्लॅटफॉर्म हाताळतो"
       },
       "changeLog": "बदल नोंद",
-      "statusHistory": "स्थितीचा इतिहास"
+      "statusHistory": "स्थितीचा इतिहास",
+      "abroad": {
+        "quantityLine": "प्रमाण: {qty} × {price}"
+      }
     },
     "bankProof": {
       "title": "बँक ट्रान्सफर",
@@ -4039,6 +4054,8 @@
       "bankName": "बँकेचे नाव",
       "accountNumber": "खाते क्रमांक",
       "upiId": "UPI ID",
+      "taxId": "टॅक्स आयडी",
+      "bic": "BIC / SWIFT",
       "namePlaceholder": "पुरवठादार किंवा कंपनीचे नाव",
       "ifscPlaceholder": "उदा. HDFC0001234",
       "bankNamePlaceholder": "IFSC वरून आपोआप भरले जाईल",
@@ -4084,6 +4101,7 @@
       "account": "खाते",
       "noContact": "संपर्क नाही",
       "noGstin": "GSTIN नाही",
+      "noTaxId": "टॅक्स आयडी नाही",
       "termsAndPos": "{days} दिवस · {count, plural, one {{count} PO} other {{count} PO}}",
       "view": "पुरवठादार पहा",
       "deactivate": "निष्क्रिय करा",
@@ -4166,6 +4184,7 @@
       "editMyDraft": "माझा मसुदा संपादित करा",
       "contact": "संपर्क",
       "gstPayment": "GST आणि पेमेंट",
+      "taxPayment": "टॅक्स आणि पेमेंट",
       "summary": "सारांश",
       "notes": "नोंदी",
       "phone": "फोन",
@@ -4635,6 +4654,10 @@
       "openCatalogue": "कॅटलॉग उघडा",
       "loadFailed": "या पुरवठादाराचे प्रॉडक्ट लोड करता आले नाहीत.",
       "addedToast": "{count, plural, one {{count} प्रॉडक्ट जोडले} other {{count} प्रॉडक्ट जोडले}}"
+    },
+    "abroad": {
+      "lineTotal": "ओळीची एकूण रक्कम",
+      "perUnit": "प्रति {unit}"
     }
   },
   "coupons": {
@@ -4684,6 +4707,7 @@
     "form": {
       "percentageOption": "टक्केवारी (%)",
       "fixedOption": "ठरावीक रक्कम (₹)",
+      "fixedOptionCurrency": "ठरावीक रक्कम ({currency})",
       "codeAndDiscount": "कोड आणि सवलत",
       "code": "कूपन कोड",
       "codePlaceholder": "उदा. REVIEW10",
@@ -4691,9 +4715,11 @@
       "discountValue": "सवलतीचे मूल्य",
       "valuePlaceholder": "उदा. 10",
       "maxDiscount": "कमाल सवलत (₹)",
+      "maxDiscountCurrency": "कमाल सवलत ({currency})",
       "optionalCap": "ऐच्छिक मर्यादा",
       "limits": "मर्यादा",
       "minPurchase": "किमान खरेदी (₹)",
+      "minPurchaseCurrency": "किमान खरेदी ({currency})",
       "optional": "ऐच्छिक",
       "totalUsageLimit": "एकूण वापर मर्यादा",
       "unlimited": "अमर्यादित",
@@ -4756,6 +4782,7 @@
     "table": {
       "percentOff": "{value}% सवलत",
       "rupeesOff": "₹{value} सवलत",
+      "amountOff": "{value} सवलत",
       "deleteTitle": "कूपन हटवा",
       "deleteMessage": "कूपन \"{code}\" हटवायचे? ही क्रिया पूर्ववत करता येणार नाही.",
       "deleteFailed": "कूपन हटवता आले नाही",
@@ -5849,6 +5876,11 @@
         "done": "{imported} ओळी इम्पोर्ट झाल्या: {linked} लिंक झाल्या, {suggested} तपासायच्या",
         "nothingNew": "नवीन काही नाही: प्रत्येक ओळ आधीच इम्पोर्ट झाली होती."
       }
+    },
+    "abroad": {
+      "taxId": "टॅक्स आयडी",
+      "confirmationsDescription": "बँक ट्रान्सफर, PayPal किंवा Wise ने थेट तुम्हाला आलेली पेमेंट. प्रत्येक तुमच्या खात्याशी जुळवून मंजूर करा किंवा नाकारा.",
+      "insightsNoun": "महसूल + रिफंड ({currency})"
     }
   },
   "gst": {
@@ -6042,6 +6074,9 @@
       "feature": "फीचर",
       "calls": "कॉल",
       "spent": "खर्च"
+    },
+    "abroad": {
+      "description": "प्रीपेड शिल्लक, ज्यातून प्लॅटफॉर्म मेसेजिंग आणि AI साठी रक्कम कापतो."
     }
   },
   "inflation": {
@@ -6056,6 +6091,8 @@
       "mrpInclGst": "MRP (GST सह)",
       "sellingExGst": "विक्री किंमत (GST शिवाय)",
       "sellingInclGst": "विक्री किंमत (GST सह)",
+      "listPrice": "सूची किंमत",
+      "sellingPrice": "विक्री किंमत",
       "category": "श्रेणी",
       "products": "उत्पादने",
       "appliedBy": "कोणी लागू केले",
@@ -6728,7 +6765,34 @@
     "description": "रिटर्न दर, कारणे आणि परतावे, तसेच तपासायच्या, ट्रॅक करायच्या आणि मूल्यांकन करायच्या सक्रिय विनंत्या",
     "tabs": {
       "overview": "आढावा",
-      "list": "रिटर्न विनंत्या"
+      "list": "रिटर्न विनंत्या",
+      "withdrawals": "करारातून माघार"
+    },
+    "withdrawals": {
+      "intro": "तुमच्या स्टोअरच्या पेजवरून आलेल्या, करारातून माघार घेण्याच्या सूचना. ऑर्डर तपासा आणि प्रत्येक सूचना वेळेत आली का ते पाहा, रिफंड स्वतः द्या, मग हाताळले म्हणून खूण करा.",
+      "show": "दाखवा",
+      "status": {
+        "open": "प्रलंबित",
+        "handled": "हाताळले",
+        "all": "सर्व"
+      },
+      "received": "मिळाली: {when}",
+      "order": "ऑर्डर",
+      "noMatch": "या क्रमांकाशी आणि ईमेलशी जुळणारी ऑर्डर सापडली नाही",
+      "items": "वस्तू",
+      "wholeOrder": "संपूर्ण ऑर्डर",
+      "email": "ईमेल",
+      "handledBy": "{name} यांनी हाताळले, {when}",
+      "handledOn": "हाताळले: {when}",
+      "markHandled": "हाताळले म्हणून खूण करा",
+      "handledToast": "हाताळले म्हणून चिन्हांकित केले",
+      "empty": {
+        "open": "करारातून माघार घेण्याची कोणतीही सूचना बाकी नाही",
+        "handled": "करारातून माघार घेण्याची कोणतीही सूचना अजून हाताळलेली नाही",
+        "all": "करारातून माघार घेण्याची कोणतीही सूचना अजून नाही"
+      },
+      "emptyBody": "ग्राहक तुमच्या स्टोअरच्या पेजवरून करारातून माघार घेण्याच्या ज्या सूचना पाठवतात, त्या इथे दिसतात.",
+      "noun": "सूचना"
     },
     "insights": {
       "title": "रिटर्न विनंत्या",
@@ -7699,7 +7763,11 @@
       "discountRange": "सवलत 0 ते 100% दरम्यान असली पाहिजे.",
       "priceRequired": "प्रकाशित करण्यासाठी विक्री किंमत आवश्यक आहे.",
       "aboveMrp": "विक्री किंमत (₹{price}) MRP (₹{mrp}) पेक्षा जास्त असू शकत नाही.",
-      "exGstAboveMrp": "GST वगळून विक्री किंमत (₹{price}) GST वगळून MRP (₹{mrp}) पेक्षा जास्त असू शकत नाही."
+      "exGstAboveMrp": "GST वगळून विक्री किंमत (₹{price}) GST वगळून MRP (₹{mrp}) पेक्षा जास्त असू शकत नाही.",
+      "aboveListPrice": "विक्री किंमत ({price}) सूची किंमतीपेक्षा ({mrp}) जास्त असू शकत नाही.",
+      "notNumberListPrice": "सूची किंमत एक संख्या असली पाहिजे.",
+      "negativeListPrice": "सूची किंमत ऋण असू शकत नाही.",
+      "tooLargeListPrice": "सूची किंमत खूप मोठी आहे."
     },
     "gst": {
       "slab": "GST दर {rates}% पैकी एक असली पाहिजे."

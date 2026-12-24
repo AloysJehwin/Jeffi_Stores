@@ -360,6 +360,9 @@
       "sending": "भेजा जा रहा है…",
       "sendTo": "{segment}: {n} को भेजें",
       "requiredHint": "भेजने के लिए विषय और हेडलाइन ज़रूरी हैं।"
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -938,6 +941,10 @@
       "apply": "लागू करें",
       "done": "{count, plural, one {{count} ग्राहक अपडेट हुआ} other {{count} ग्राहक अपडेट हुए}}",
       "failed": "कार्रवाई विफल रही। फिर कोशिश करें।"
+    },
+    "abroad": {
+      "amountOff": "{amount} छूट",
+      "couponAmount": "{code} — {amount} छूट"
     }
   },
   "campaigns": {
@@ -1277,6 +1284,9 @@
       "variables": "वेरिएबल:",
       "creating": "बन रहा है…",
       "loading": "नया कैंपेन लोड हो रहा है"
+    },
+    "abroad": {
+      "amountOff": "{amount} की छूट"
     }
   },
   "senders": {
@@ -5081,6 +5091,10 @@
       "referrals": "रेफ़रल साइन-अप",
       "weekday": "हफ़्ते के दिनों का रुझान",
       "weekly": "गतिविधि · साप्ताहिक"
+    },
+    "abroad": {
+      "amountPerPoint": "प्रति पॉइंट खर्च ({sign})",
+      "pointValue": "1 पॉइंट का मूल्य ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5358,16 @@
         "quickReplies": "झटपट जवाब",
         "replyPlaceholder": "जवाब लिखें… (भेजने के लिए Enter, नई लाइन के लिए Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "ईमेल, कंपनी, टैक्स आईडी से खोजें...",
+      "taxId": "टैक्स आईडी",
+      "counterPerItem": "हर आइटम का काउंटर भाव (टैक्स सहित)",
+      "unitPrice": "{price}/यूनिट",
+      "lineCustomerTotal": "ग्राहक भाव का कुल: <b>{amount}</b>",
+      "lineRequestedTotal": "माँग का कुल: <b>{amount}</b>",
+      "saves": "{amount} की बचत",
+      "total": "कुल: <b>{amount}</b>"
     }
   },
   "notes": {
@@ -5723,6 +5747,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount} से कम",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} और उससे ज़्यादा"
     }
   }
 }

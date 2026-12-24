@@ -1305,5 +1305,17 @@
   "live": {
     "waiting": "इस पेज पर नए बदलाव हैं",
     "apply": "अभी अपडेट करें"
+  },
+  "abroad": {
+    "listPrice": "सूची मूल्य",
+    "listPriceRequired": "सूची मूल्य *",
+    "price": "कीमत",
+    "priceRequired": "कीमत *",
+    "priceFormula": "सूची मूल्य × (1 − छूट%)",
+    "discountOffList": "छूट % (सूची मूल्य पर)",
+    "discountHint": "सूची मूल्य और छूट % डालें: सभी वेरिएंट की कीमत अपने-आप भर जाएगी।",
+    "costPrice": "लागत कीमत ({currency})",
+    "subscriptionPricesHint": "हर साइकल में एक बार वाली कीमत लेने के लिए खाली छोड़ें। प्रति साइकल अधिकतम {max}।",
+    "fromPrice": "{price} से शुरू"
   }
 }

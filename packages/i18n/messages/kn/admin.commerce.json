@@ -1853,7 +1853,8 @@
       "cash": "ನಗದು",
       "upi": "UPI",
       "upiQr": "UPI (QR ಸ್ಕ್ಯಾನ್)",
-      "credit": "ಸಾಲ"
+      "credit": "ಸಾಲ",
+      "card": "ಕಾರ್ಡ್"
     },
     "source": {
       "online": "ಆನ್‌ಲೈನ್",
@@ -1938,6 +1939,7 @@
       "state": "ರಾಜ್ಯ",
       "statePlaceholder": "ತಮಿಳುನಾಡು",
       "postalCode": "ಪಿನ್ ಕೋಡ್",
+      "taxId": "ತೆರಿಗೆ ಐಡಿ",
       "buyerHeading": "ಖರೀದಿದಾರ <muted>(ಬಿಲ್ ಯಾರಿಗೆ)</muted>",
       "buyerTitle": "ಖರೀದಿದಾರ (ಬಿಲ್ ಯಾರಿಗೆ)",
       "sameAsConsignee": "ಸರಕು ಪಡೆಯುವವರಂತೆಯೇ",
@@ -2481,12 +2483,14 @@
       "cash": "ನಗದು",
       "upiQr": "UPI (QR ಸ್ಕ್ಯಾನ್)",
       "upiQrShort": "UPI (QR)",
-      "credit": "ಉದ್ರಿ"
+      "credit": "ಉದ್ರಿ",
+      "card": "ಕಾರ್ಡ್"
     },
     "receiptModes": {
       "cash": "ನಗದು",
       "upi": "UPI",
-      "upiQr": "UPI QR"
+      "upiQr": "UPI QR",
+      "card": "ಕಾರ್ಡ್"
     },
     "paymentStatus": {
       "paid": "ಪಾವತಿಸಲಾಗಿದೆ",
@@ -3605,7 +3609,13 @@
       "approve": "ವಿಳಾಸ ಬದಲಾವಣೆ ಅನುಮೋದಿಸಿ",
       "reject": "ತಿರಸ್ಕರಿಸಿ (ವಿಳಾಸ ಉಳಿಸಿ)",
       "earlier": "ಹಿಂದಿನ ವಿನಂತಿಗಳು",
-      "note": "ಟಿಪ್ಪಣಿ: {note}"
+      "note": "ಟಿಪ್ಪಣಿ: {note}",
+      "abroad": {
+        "paid": "ಈ ಆರ್ಡರ್‌ಗೆ ಪಾವತಿಸಿದ ಡೆಲಿವರಿ ಶುಲ್ಕ: {amount}",
+        "newCharge": "ವಿನಂತಿಸಿದ ವಿಳಾಸಕ್ಕೆ ಡೆಲಿವರಿ ಶುಲ್ಕ {amount} ಆಗುತ್ತದೆ.",
+        "noZone": "ನಿಮ್ಮ ಯಾವ ಶಿಪ್ಪಿಂಗ್ ವಲಯವೂ ಈ ಪಾರ್ಸೆಲ್ ಅನ್ನು ವಿನಂತಿಸಿದ ವಿಳಾಸಕ್ಕೆ ಡೆಲಿವರಿ ಮಾಡುವುದಿಲ್ಲ.",
+        "kept": "ಆರ್ಡರ್‌ಗೆ ಪಾವತಿಸಿದ ಡೆಲಿವರಿ ಶುಲ್ಕ ಹಾಗೆಯೇ ಇರುತ್ತದೆ. ಅನುಮೋದಿಸಿದ ನಂತರ ಡೆಲಿವರಿ ಅಂದಾಜು ಹೊಸ ವಲಯದ ಸಾಗಣೆ ದಿನಗಳನ್ನು ಅನುಸರಿಸುತ್ತದೆ."
+      }
     },
     "update": {
       "status": {
@@ -3765,6 +3775,8 @@
         "delayed": "ವಿಳಂಬವಾಗಿದೆ"
       },
       "paymentStatus": "ಪಾವತಿ: {status}",
+      "withdrawalOpen": "ಒಪ್ಪಂದದಿಂದ ಹಿಂದೆ ಸರಿಯುವ ಸೂಚನೆ ಬಂದಿದೆ",
+      "withdrawalHandled": "ಒಪ್ಪಂದದಿಂದ ಹಿಂದೆ ಸರಿಯುವ ಸೂಚನೆ ನಿರ್ವಹಿಸಲಾಗಿದೆ",
       "replacementFor": "<link>#{number}</link> ಗೆ ಬದಲಿ",
       "placed": "ಆರ್ಡರ್ ಮಾಡಿದ್ದು",
       "sourceOrder": "{source} ಆರ್ಡರ್",
@@ -3864,7 +3876,10 @@
         "handledByPlatform": "ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ನಿರ್ವಹಿಸುತ್ತದೆ"
       },
       "changeLog": "ಬದಲಾವಣೆ ದಾಖಲೆ",
-      "statusHistory": "ಸ್ಥಿತಿ ಇತಿಹಾಸ"
+      "statusHistory": "ಸ್ಥಿತಿ ಇತಿಹಾಸ",
+      "abroad": {
+        "quantityLine": "ಪ್ರಮಾಣ: {qty} × {price}"
+      }
     },
     "bankProof": {
       "title": "ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ",
@@ -4039,6 +4054,8 @@
       "bankName": "ಬ್ಯಾಂಕ್ ಹೆಸರು",
       "accountNumber": "ಖಾತೆ ಸಂಖ್ಯೆ",
       "upiId": "UPI ID",
+      "taxId": "ತೆರಿಗೆ ಐಡಿ",
+      "bic": "BIC / SWIFT",
       "namePlaceholder": "ಸರಬರಾಜುದಾರ ಅಥವಾ ಕಂಪನಿ ಹೆಸರು",
       "ifscPlaceholder": "ಉದಾ. HDFC0001234",
       "bankNamePlaceholder": "IFSC ಯಿಂದ ತಾನಾಗಿ ತುಂಬುತ್ತದೆ",
@@ -4084,6 +4101,7 @@
       "account": "ಖಾತೆ",
       "noContact": "ಸಂಪರ್ಕ ಇಲ್ಲ",
       "noGstin": "GSTIN ಇಲ್ಲ",
+      "noTaxId": "ತೆರಿಗೆ ಐಡಿ ಇಲ್ಲ",
       "termsAndPos": "{days} ದಿನ · {count, plural, one {{count} PO} other {{count} PO ಗಳು}}",
       "view": "ಸರಬರಾಜುದಾರರನ್ನು ನೋಡಿ",
       "deactivate": "ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ",
@@ -4166,6 +4184,7 @@
       "editMyDraft": "ನನ್ನ ಕರಡು ತಿದ್ದಿ",
       "contact": "ಸಂಪರ್ಕ",
       "gstPayment": "GST ಮತ್ತು ಪಾವತಿ",
+      "taxPayment": "ತೆರಿಗೆ ಮತ್ತು ಪಾವತಿ",
       "summary": "ಸಾರಾಂಶ",
       "notes": "ಟಿಪ್ಪಣಿಗಳು",
       "phone": "ಫೋನ್",
@@ -4635,6 +4654,10 @@
       "openCatalogue": "ಕ್ಯಾಟಲಾಗ್ ತೆರೆಯಿರಿ",
       "loadFailed": "ಈ ಸರಬರಾಜುದಾರರ ಉತ್ಪನ್ನಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.",
       "addedToast": "{count, plural, one {{count} ಉತ್ಪನ್ನ ಸೇರಿಸಲಾಗಿದೆ} other {{count} ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ}}"
+    },
+    "abroad": {
+      "lineTotal": "ಸಾಲಿನ ಒಟ್ಟು",
+      "perUnit": "ಪ್ರತಿ {unit} ಗೆ"
     }
   },
   "coupons": {
@@ -4684,6 +4707,7 @@
     "form": {
       "percentageOption": "ಶೇಕಡಾವಾರು (%)",
       "fixedOption": "ನಿಗದಿತ ಮೊತ್ತ (₹)",
+      "fixedOptionCurrency": "ನಿಗದಿತ ಮೊತ್ತ ({currency})",
       "codeAndDiscount": "ಕೋಡ್ ಮತ್ತು ರಿಯಾಯಿತಿ",
       "code": "ಕೂಪನ್ ಕೋಡ್",
       "codePlaceholder": "ಉದಾ. REVIEW10",
@@ -4691,9 +4715,11 @@
       "discountValue": "ರಿಯಾಯಿತಿ ಮೌಲ್ಯ",
       "valuePlaceholder": "ಉದಾ. 10",
       "maxDiscount": "ಗರಿಷ್ಠ ರಿಯಾಯಿತಿ (₹)",
+      "maxDiscountCurrency": "ಗರಿಷ್ಠ ರಿಯಾಯಿತಿ ({currency})",
       "optionalCap": "ಐಚ್ಛಿಕ ಮಿತಿ",
       "limits": "ಮಿತಿಗಳು",
       "minPurchase": "ಕನಿಷ್ಠ ಖರೀದಿ (₹)",
+      "minPurchaseCurrency": "ಕನಿಷ್ಠ ಖರೀದಿ ({currency})",
       "optional": "ಐಚ್ಛಿಕ",
       "totalUsageLimit": "ಒಟ್ಟು ಬಳಕೆ ಮಿತಿ",
       "unlimited": "ಅನಿಯಮಿತ",
@@ -4756,6 +4782,7 @@
     "table": {
       "percentOff": "{value}% ರಿಯಾಯಿತಿ",
       "rupeesOff": "₹{value} ರಿಯಾಯಿತಿ",
+      "amountOff": "{value} ರಿಯಾಯಿತಿ",
       "deleteTitle": "ಕೂಪನ್ ಅಳಿಸಿ",
       "deleteMessage": "ಕೂಪನ್ \"{code}\" ಅಳಿಸಬೇಕೇ? ಈ ಕ್ರಿಯೆಯನ್ನು ಹಿಂತಿರುಗಿಸಲಾಗದು.",
       "deleteFailed": "ಕೂಪನ್ ಅಳಿಸಲು ವಿಫಲವಾಗಿದೆ",
@@ -5849,6 +5876,11 @@
         "done": "{imported} ಸಾಲುಗಳು ಇಂಪೋರ್ಟ್ ಆದವು: {linked} ಲಿಂಕ್ ಆದವು, {suggested} ಪರಿಶೀಲನೆ ಬಾಕಿ",
         "nothingNew": "ಹೊಸದೇನೂ ಇಲ್ಲ: ಎಲ್ಲಾ ಸಾಲುಗಳು ಈಗಾಗಲೇ ಇಂಪೋರ್ಟ್ ಆಗಿವೆ."
       }
+    },
+    "abroad": {
+      "taxId": "ತೆರಿಗೆ ಐಡಿ",
+      "confirmationsDescription": "ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ, PayPal ಅಥವಾ Wise ಮೂಲಕ ನೇರವಾಗಿ ನಿಮಗೆ ಬಂದ ಪಾವತಿಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ನಿಮ್ಮ ಖಾತೆಯೊಂದಿಗೆ ಹೋಲಿಸಿ ಅನುಮೋದಿಸಿ ಅಥವಾ ತಿರಸ್ಕರಿಸಿ.",
+      "insightsNoun": "ಆದಾಯ + ರೀಫಂಡ್‌ಗಳು ({currency})"
     }
   },
   "gst": {
@@ -6042,6 +6074,9 @@
       "feature": "ವೈಶಿಷ್ಟ್ಯ",
       "calls": "ಕರೆಗಳು",
       "spent": "ಖರ್ಚು"
+    },
+    "abroad": {
+      "description": "ಮೆಸೇಜಿಂಗ್ ಮತ್ತು AI ಗಾಗಿ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಕಡಿತಗೊಳಿಸುವ ಪ್ರೀಪೇಯ್ಡ್ ಬಾಕಿ."
     }
   },
   "inflation": {
@@ -6056,6 +6091,8 @@
       "mrpInclGst": "MRP (GST ಸೇರಿ)",
       "sellingExGst": "ಮಾರಾಟ ಬೆಲೆ (GST ಹೊರತು)",
       "sellingInclGst": "ಮಾರಾಟ ಬೆಲೆ (GST ಸೇರಿ)",
+      "listPrice": "ಪಟ್ಟಿ ಬೆಲೆ",
+      "sellingPrice": "ಮಾರಾಟ ಬೆಲೆ",
       "category": "ವರ್ಗ",
       "products": "ಉತ್ಪನ್ನಗಳು",
       "appliedBy": "ಅನ್ವಯಿಸಿದವರು",
@@ -6728,7 +6765,34 @@
     "description": "ರಿಟರ್ನ್ ದರ, ಕಾರಣಗಳು ಮತ್ತು ಮರುಪಾವತಿಗಳು, ಹಾಗೂ ಪರಿಶೀಲಿಸಲು, ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಮತ್ತು ಮೌಲ್ಯಮಾಪನ ಮಾಡಬೇಕಾದ ಸಕ್ರಿಯ ವಿನಂತಿಗಳು",
     "tabs": {
       "overview": "ಅವಲೋಕನ",
-      "list": "ರಿಟರ್ನ್ ವಿನಂತಿಗಳು"
+      "list": "ರಿಟರ್ನ್ ವಿನಂತಿಗಳು",
+      "withdrawals": "ಒಪ್ಪಂದದಿಂದ ಹಿಂದೆ ಸರಿಯುವುದು"
+    },
+    "withdrawals": {
+      "intro": "ನಿಮ್ಮ ಸ್ಟೋರ್ ಪುಟದಿಂದ ಬಂದ, ಒಪ್ಪಂದದಿಂದ ಹಿಂದೆ ಸರಿಯುವ ಸೂಚನೆಗಳು. ಆರ್ಡರ್ ಮತ್ತು ಪ್ರತಿ ಸೂಚನೆ ಸಮಯಕ್ಕೆ ಬಂದಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ, ರೀಫಂಡ್ ನೀವೇ ಮಾಡಿ, ನಂತರ ನಿರ್ವಹಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿ.",
+      "show": "ತೋರಿಸಿ",
+      "status": {
+        "open": "ಬಾಕಿ",
+        "handled": "ನಿರ್ವಹಿಸಲಾಗಿದೆ",
+        "all": "ಎಲ್ಲಾ"
+      },
+      "received": "ಬಂದಿದೆ: {when}",
+      "order": "ಆರ್ಡರ್",
+      "noMatch": "ಈ ಸಂಖ್ಯೆ ಮತ್ತು ಇಮೇಲ್‌ಗೆ ಹೊಂದುವ ಆರ್ಡರ್ ಇಲ್ಲ",
+      "items": "ಐಟಂಗಳು",
+      "wholeOrder": "ಇಡೀ ಆರ್ಡರ್",
+      "email": "ಇಮೇಲ್",
+      "handledBy": "{name} ನಿರ್ವಹಿಸಿದ್ದಾರೆ, {when}",
+      "handledOn": "ನಿರ್ವಹಿಸಲಾಗಿದೆ: {when}",
+      "markHandled": "ನಿರ್ವಹಿಸಲಾಗಿದೆ ಎನ್ನಿ",
+      "handledToast": "ನಿರ್ವಹಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ",
+      "empty": {
+        "open": "ಒಪ್ಪಂದದಿಂದ ಹಿಂದೆ ಸರಿಯುವ ಯಾವ ಸೂಚನೆಯೂ ಬಾಕಿ ಇಲ್ಲ",
+        "handled": "ಒಪ್ಪಂದದಿಂದ ಹಿಂದೆ ಸರಿಯುವ ಯಾವ ಸೂಚನೆಯೂ ಇನ್ನೂ ನಿರ್ವಹಿಸಿಲ್ಲ",
+        "all": "ಒಪ್ಪಂದದಿಂದ ಹಿಂದೆ ಸರಿಯುವ ಯಾವ ಸೂಚನೆಯೂ ಇನ್ನೂ ಇಲ್ಲ"
+      },
+      "emptyBody": "ನಿಮ್ಮ ಸ್ಟೋರ್ ಪುಟದ ಮೂಲಕ ಕಳುಹಿಸಿದ, ಒಪ್ಪಂದದಿಂದ ಹಿಂದೆ ಸರಿಯುವ ಸೂಚನೆಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+      "noun": "ಸೂಚನೆಗಳು"
     },
     "insights": {
       "title": "ರಿಟರ್ನ್ ವಿನಂತಿಗಳು",
@@ -7699,7 +7763,11 @@
       "discountRange": "ರಿಯಾಯಿತಿ 0 ರಿಂದ 100% ರ ನಡುವೆ ಇರಬೇಕು.",
       "priceRequired": "ಪ್ರಕಟಿಸಲು ಮಾರಾಟ ಬೆಲೆ ಅಗತ್ಯ.",
       "aboveMrp": "ಮಾರಾಟ ಬೆಲೆ (₹{price}) MRP (₹{mrp}) ಗಿಂತ ಹೆಚ್ಚಿರಬಾರದು.",
-      "exGstAboveMrp": "GST ಇಲ್ಲದ ಮಾರಾಟ ಬೆಲೆ (₹{price}) GST ಇಲ್ಲದ MRP (₹{mrp}) ಗಿಂತ ಹೆಚ್ಚಿರಬಾರದು."
+      "exGstAboveMrp": "GST ಇಲ್ಲದ ಮಾರಾಟ ಬೆಲೆ (₹{price}) GST ಇಲ್ಲದ MRP (₹{mrp}) ಗಿಂತ ಹೆಚ್ಚಿರಬಾರದು.",
+      "aboveListPrice": "ಮಾರಾಟ ಬೆಲೆ ({price}) ಪಟ್ಟಿ ಬೆಲೆ ({mrp}) ಗಿಂತ ಹೆಚ್ಚಿರಬಾರದು.",
+      "notNumberListPrice": "ಪಟ್ಟಿ ಬೆಲೆ ಒಂದು ಸಂಖ್ಯೆಯಾಗಿರಬೇಕು.",
+      "negativeListPrice": "ಪಟ್ಟಿ ಬೆಲೆ ಋಣಾತ್ಮಕವಾಗಿರಬಾರದು.",
+      "tooLargeListPrice": "ಪಟ್ಟಿ ಬೆಲೆ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ."
     },
     "gst": {
       "slab": "GST ದರವು {rates}% ರಲ್ಲಿ ಒಂದಾಗಿರಬೇಕು."

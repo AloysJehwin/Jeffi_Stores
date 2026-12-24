@@ -360,6 +360,9 @@
       "sending": "పంపుతోంది…",
       "sendTo": "{segment}: {n} మందికి పంపండి",
       "requiredHint": "పంపడానికి సబ్జెక్ట్, హెడ్‌లైన్ అవసరం."
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -938,6 +941,10 @@
       "apply": "వర్తింపజేయండి",
       "done": "{count, plural, one {{count} కస్టమర్ అప్‌డేట్ అయ్యారు} other {{count} కస్టమర్‌లు అప్‌డేట్ అయ్యారు}}",
       "failed": "చర్య విఫలమైంది. మళ్లీ ప్రయత్నించండి."
+    },
+    "abroad": {
+      "amountOff": "{amount} తగ్గింపు",
+      "couponAmount": "{code} — {amount} తగ్గింపు"
     }
   },
   "campaigns": {
@@ -1277,6 +1284,9 @@
       "variables": "వేరియబుల్‌లు:",
       "creating": "సృష్టిస్తోంది…",
       "loading": "కొత్త క్యాంపెయిన్ లోడ్ అవుతోంది"
+    },
+    "abroad": {
+      "amountOff": "{amount} తగ్గింపు"
     }
   },
   "senders": {
@@ -5081,6 +5091,10 @@
       "referrals": "రిఫరల్ సైన్-అప్‌లు",
       "weekday": "వారపు రోజుల ధోరణి",
       "weekly": "యాక్టివిటీ · వారవారీ"
+    },
+    "abroad": {
+      "amountPerPoint": "ప్రతి పాయింట్‌కు ఖర్చు ({sign})",
+      "pointValue": "1 పాయింట్ విలువ ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5358,16 @@
         "quickReplies": "త్వరిత ప్రత్యుత్తరాలు",
         "replyPlaceholder": "ప్రత్యుత్తరం టైప్ చేయండి… (పంపడానికి Enter, కొత్త లైన్‌కు Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "ఇమెయిల్, కంపెనీ, పన్ను ఐడితో వెతకండి...",
+      "taxId": "పన్ను ఐడి",
+      "counterPerItem": "ఐటమ్ వారీగా కౌంటర్ ధర (పన్నుతో)",
+      "unitPrice": "{price}/యూనిట్",
+      "lineCustomerTotal": "కస్టమర్ ధర మొత్తం: <b>{amount}</b>",
+      "lineRequestedTotal": "కోరిన మొత్తం: <b>{amount}</b>",
+      "saves": "{amount} ఆదా",
+      "total": "మొత్తం: <b>{amount}</b>"
     }
   },
   "notes": {
@@ -5723,6 +5747,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount} కంటే తక్కువ",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} మరియు అంతకంటే ఎక్కువ"
     }
   }
 }

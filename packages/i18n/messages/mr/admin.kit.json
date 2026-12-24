@@ -1305,5 +1305,17 @@
   "live": {
     "waiting": "या पेजवर नवीन बदल आहेत",
     "apply": "आता अपडेट करा"
+  },
+  "abroad": {
+    "listPrice": "सूची किंमत",
+    "listPriceRequired": "सूची किंमत *",
+    "price": "किंमत",
+    "priceRequired": "किंमत *",
+    "priceFormula": "सूची किंमत × (1 − सूट%)",
+    "discountOffList": "सूट % (सूची किंमतीवर)",
+    "discountHint": "सूची किंमत आणि सूट % टाका: सर्व व्हेरियंटची किंमत आपोआप भरेल.",
+    "costPrice": "खरेदी किंमत ({currency})",
+    "subscriptionPricesHint": "प्रत्येक सायकलला एकदाच खरेदीची किंमत आकारण्यासाठी रिकामे ठेवा. प्रति सायकल कमाल {max}.",
+    "fromPrice": "{price} पासून"
   }
 }

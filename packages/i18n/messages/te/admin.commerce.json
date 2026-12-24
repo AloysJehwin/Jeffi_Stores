@@ -1853,7 +1853,8 @@
       "cash": "నగదు",
       "upi": "UPI",
       "upiQr": "UPI (QR స్కాన్)",
-      "credit": "అరువు"
+      "credit": "అరువు",
+      "card": "కార్డ్"
     },
     "source": {
       "online": "ఆన్‌లైన్",
@@ -1938,6 +1939,7 @@
       "state": "రాష్ట్రం",
       "statePlaceholder": "తమిళనాడు",
       "postalCode": "పోస్టల్ కోడ్",
+      "taxId": "పన్ను ఐడి",
       "buyerHeading": "కొనుగోలుదారు <muted>(బిల్ ఎవరికి)</muted>",
       "buyerTitle": "కొనుగోలుదారు (బిల్ ఎవరికి)",
       "sameAsConsignee": "సరుకు అందుకునేవారి లాగే",
@@ -2481,12 +2483,14 @@
       "cash": "నగదు",
       "upiQr": "UPI (QR స్కాన్)",
       "upiQrShort": "UPI (QR)",
-      "credit": "అరువు"
+      "credit": "అరువు",
+      "card": "కార్డ్"
     },
     "receiptModes": {
       "cash": "నగదు",
       "upi": "UPI",
-      "upiQr": "UPI QR"
+      "upiQr": "UPI QR",
+      "card": "కార్డ్"
     },
     "paymentStatus": {
       "paid": "చెల్లించారు",
@@ -3605,7 +3609,13 @@
       "approve": "చిరునామా మార్పు ఆమోదించండి",
       "reject": "తిరస్కరించండి (చిరునామా ఉంచండి)",
       "earlier": "మునుపటి అభ్యర్థనలు",
-      "note": "గమనిక: {note}"
+      "note": "గమనిక: {note}",
+      "abroad": {
+        "paid": "ఈ ఆర్డర్‌పై చెల్లించిన డెలివరీ ఛార్జీ: {amount}",
+        "newCharge": "కోరిన చిరునామాకు డెలివరీ ఛార్జీ {amount} అవుతుంది.",
+        "noZone": "మీ షిప్పింగ్ జోన్‌లలో ఏదీ ఈ పార్సెల్‌ను కోరిన చిరునామాకు డెలివరీ చేయదు.",
+        "kept": "ఆర్డర్‌పై చెల్లించిన డెలివరీ ఛార్జీ అలాగే ఉంటుంది. ఆమోదించాక డెలివరీ అంచనా కొత్త జోన్ ట్రాన్సిట్ రోజుల ప్రకారం ఉంటుంది."
+      }
     },
     "update": {
       "status": {
@@ -3765,6 +3775,8 @@
         "delayed": "ఆలస్యమైంది"
       },
       "paymentStatus": "చెల్లింపు: {status}",
+      "withdrawalOpen": "ఒప్పందం నుండి వైదొలగే ప్రకటన అందింది",
+      "withdrawalHandled": "ఒప్పందం నుండి వైదొలగే ప్రకటన పూర్తయింది",
       "replacementFor": "<link>#{number}</link> కు మార్పిడి",
       "placed": "ఆర్డర్ చేసిన సమయం",
       "sourceOrder": "{source} ఆర్డర్",
@@ -3864,7 +3876,10 @@
         "handledByPlatform": "ప్లాట్‌ఫారమ్ నిర్వహిస్తుంది"
       },
       "changeLog": "మార్పుల లాగ్",
-      "statusHistory": "స్థితి చరిత్ర"
+      "statusHistory": "స్థితి చరిత్ర",
+      "abroad": {
+        "quantityLine": "పరిమాణం: {qty} × {price}"
+      }
     },
     "bankProof": {
       "title": "బ్యాంక్ బదిలీ",
@@ -4039,6 +4054,8 @@
       "bankName": "బ్యాంక్ పేరు",
       "accountNumber": "ఖాతా నంబర్",
       "upiId": "UPI ID",
+      "taxId": "పన్ను ఐడి",
+      "bic": "BIC / SWIFT",
       "namePlaceholder": "సరఫరాదారు లేదా కంపెనీ పేరు",
       "ifscPlaceholder": "ఉదా. HDFC0001234",
       "bankNamePlaceholder": "IFSC నుండి ఆటోమేటిక్‌గా నింపబడుతుంది",
@@ -4084,6 +4101,7 @@
       "account": "ఖాతా",
       "noContact": "సంప్రదింపు వివరాలు లేవు",
       "noGstin": "GSTIN లేదు",
+      "noTaxId": "పన్ను ఐడి లేదు",
       "termsAndPos": "{days} రోజులు · {count, plural, one {{count} PO} other {{count} PO లు}}",
       "view": "సరఫరాదారుని చూడండి",
       "deactivate": "నిలిపివేయండి",
@@ -4166,6 +4184,7 @@
       "editMyDraft": "నా డ్రాఫ్ట్ సవరించండి",
       "contact": "సంప్రదింపు",
       "gstPayment": "GST & చెల్లింపు",
+      "taxPayment": "పన్ను & చెల్లింపు",
       "summary": "సారాంశం",
       "notes": "గమనికలు",
       "phone": "ఫోన్",
@@ -4635,6 +4654,10 @@
       "openCatalogue": "క్యాటలాగ్ తెరవండి",
       "loadFailed": "ఈ సరఫరాదారు ప్రోడక్ట్‌లను లోడ్ చేయలేకపోయాం.",
       "addedToast": "{count, plural, one {{count} ప్రోడక్ట్ జోడించబడింది} other {{count} ప్రోడక్ట్‌లు జోడించబడ్డాయి}}"
+    },
+    "abroad": {
+      "lineTotal": "లైన్ మొత్తం",
+      "perUnit": "ఒక్కో {unit}కు"
     }
   },
   "coupons": {
@@ -4684,6 +4707,7 @@
     "form": {
       "percentageOption": "శాతం (%)",
       "fixedOption": "స్థిర మొత్తం (₹)",
+      "fixedOptionCurrency": "స్థిర మొత్తం ({currency})",
       "codeAndDiscount": "కోడ్ & డిస్కౌంట్",
       "code": "కూపన్ కోడ్",
       "codePlaceholder": "ఉదా. REVIEW10",
@@ -4691,9 +4715,11 @@
       "discountValue": "డిస్కౌంట్ విలువ",
       "valuePlaceholder": "ఉదా. 10",
       "maxDiscount": "గరిష్ఠ డిస్కౌంట్ (₹)",
+      "maxDiscountCurrency": "గరిష్ఠ డిస్కౌంట్ ({currency})",
       "optionalCap": "ఐచ్ఛిక పరిమితి",
       "limits": "పరిమితులు",
       "minPurchase": "కనీస కొనుగోలు (₹)",
+      "minPurchaseCurrency": "కనీస కొనుగోలు ({currency})",
       "optional": "ఐచ్ఛికం",
       "totalUsageLimit": "మొత్తం వినియోగ పరిమితి",
       "unlimited": "అపరిమితం",
@@ -4756,6 +4782,7 @@
     "table": {
       "percentOff": "{value}% తగ్గింపు",
       "rupeesOff": "₹{value} తగ్గింపు",
+      "amountOff": "{value} తగ్గింపు",
       "deleteTitle": "కూపన్ తొలగించు",
       "deleteMessage": "కూపన్ \"{code}\"ను తొలగించాలా? ఈ చర్యను రద్దు చేయలేరు.",
       "deleteFailed": "కూపన్ తొలగించలేకపోయాం",
@@ -5849,6 +5876,11 @@
         "done": "{imported} లావాదేవీలు ఇంపోర్ట్ అయ్యాయి: {linked} లింక్ అయ్యాయి, {suggested} తనిఖీ చేయాల్సినవి",
         "nothingNew": "కొత్తవి ఏమీ లేవు: ప్రతి లావాదేవీ ఇప్పటికే ఇంపోర్ట్ అయింది."
       }
+    },
+    "abroad": {
+      "taxId": "పన్ను ఐడి",
+      "confirmationsDescription": "బ్యాంక్ బదిలీ, PayPal లేదా Wise ద్వారా నేరుగా మీకు వచ్చిన చెల్లింపులు. ప్రతిదాన్నీ మీ ఖాతాతో సరిచూసి ఆమోదించండి లేదా తిరస్కరించండి.",
+      "insightsNoun": "ఆదాయం + రీఫండ్‌లు ({currency})"
     }
   },
   "gst": {
@@ -6042,6 +6074,9 @@
       "feature": "ఫీచర్",
       "calls": "కాల్స్",
       "spent": "ఖర్చు"
+    },
+    "abroad": {
+      "description": "మెసేజింగ్, AI కోసం ప్లాట్‌ఫామ్ డెబిట్ చేసే ప్రీపెయిడ్ బ్యాలెన్స్."
     }
   },
   "inflation": {
@@ -6056,6 +6091,8 @@
       "mrpInclGst": "MRP (GSTతో)",
       "sellingExGst": "అమ్మకపు ధర (GST లేకుండా)",
       "sellingInclGst": "అమ్మకపు ధర (GSTతో)",
+      "listPrice": "జాబితా ధర",
+      "sellingPrice": "అమ్మకపు ధర",
       "category": "వర్గం",
       "products": "ఉత్పత్తులు",
       "appliedBy": "వర్తింపజేసినవారు",
@@ -6728,7 +6765,34 @@
     "description": "రిటర్న్ రేటు, కారణాలు, రీఫండ్‌లు, అలాగే సమీక్షించి, ట్రాక్ చేసి, విలువ కట్టాల్సిన యాక్టివ్ అభ్యర్థనలు",
     "tabs": {
       "overview": "అవలోకనం",
-      "list": "రిటర్న్ అభ్యర్థనలు"
+      "list": "రిటర్న్ అభ్యర్థనలు",
+      "withdrawals": "ఒప్పందం నుండి వైదొలగడం"
+    },
+    "withdrawals": {
+      "intro": "మీ స్టోర్ పేజీ నుండి వచ్చిన, ఒప్పందం నుండి వైదొలగే ప్రకటనలు. ఆర్డర్‌ను, ప్రతి ప్రకటన సమయానికి వచ్చిందో లేదో చూసి, రీఫండ్ మీరే చేసి, తర్వాత పూర్తయినట్లు గుర్తించండి.",
+      "show": "చూపించు",
+      "status": {
+        "open": "పెండింగ్",
+        "handled": "పూర్తయింది",
+        "all": "అన్నీ"
+      },
+      "received": "అందింది: {when}",
+      "order": "ఆర్డర్",
+      "noMatch": "ఈ నంబర్‌కు, ఇమెయిల్‌కు సరిపోలే ఆర్డర్ లేదు",
+      "items": "ఐటమ్‌లు",
+      "wholeOrder": "మొత్తం ఆర్డర్",
+      "email": "ఇమెయిల్",
+      "handledBy": "{name} పూర్తి చేశారు, {when}",
+      "handledOn": "పూర్తయింది: {when}",
+      "markHandled": "పూర్తయినట్లు గుర్తించండి",
+      "handledToast": "పూర్తి చేసినట్లు గుర్తించబడింది",
+      "empty": {
+        "open": "ఒప్పందం నుండి వైదొలగే ప్రకటనలు ఏవీ పెండింగ్‌లో లేవు",
+        "handled": "ఒప్పందం నుండి వైదొలగే ప్రకటనలు ఇంకా ఏవీ పూర్తి చేయలేదు",
+        "all": "ఒప్పందం నుండి వైదొలగే ప్రకటనలు ఇంకా లేవు"
+      },
+      "emptyBody": "మీ స్టోర్ పేజీ ద్వారా పంపిన, ఒప్పందం నుండి వైదొలగే ప్రకటనలు ఇక్కడ కనిపిస్తాయి.",
+      "noun": "ప్రకటనలు"
     },
     "insights": {
       "title": "రిటర్న్ అభ్యర్థనలు",
@@ -7699,7 +7763,11 @@
       "discountRange": "తగ్గింపు 0 నుండి 100% మధ్య ఉండాలి.",
       "priceRequired": "ప్రచురించడానికి అమ్మకపు ధర అవసరం.",
       "aboveMrp": "అమ్మకపు ధర (₹{price}) MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు.",
-      "exGstAboveMrp": "GST లేకుండా అమ్మకపు ధర (₹{price}) GST లేకుండా MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు."
+      "exGstAboveMrp": "GST లేకుండా అమ్మకపు ధర (₹{price}) GST లేకుండా MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు.",
+      "aboveListPrice": "అమ్మకపు ధర ({price}) జాబితా ధర ({mrp}) కంటే ఎక్కువ ఉండకూడదు.",
+      "notNumberListPrice": "జాబితా ధర ఒక సంఖ్య అయి ఉండాలి.",
+      "negativeListPrice": "జాబితా ధర ప్రతికూలంగా ఉండకూడదు.",
+      "tooLargeListPrice": "జాబితా ధర చాలా పెద్దది."
     },
     "gst": {
       "slab": "GST రేటు {rates}% లో ఒకటి అయి ఉండాలి."

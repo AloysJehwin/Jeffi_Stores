@@ -360,6 +360,9 @@
       "sending": "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…",
       "sendTo": "{segment}: {n} ಮಂದಿಗೆ ಕಳುಹಿಸಿ",
       "requiredHint": "ಕಳುಹಿಸಲು ವಿಷಯ ಮತ್ತು ಶೀರ್ಷಿಕೆ ಬೇಕು."
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -938,6 +941,10 @@
       "apply": "ಅನ್ವಯಿಸಿ",
       "done": "{count, plural, one {{count} ಗ್ರಾಹಕರನ್ನು ನವೀಕರಿಸಲಾಗಿದೆ} other {{count} ಗ್ರಾಹಕರನ್ನು ನವೀಕರಿಸಲಾಗಿದೆ}}",
       "failed": "ಕ್ರಿಯೆ ವಿಫಲವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+    },
+    "abroad": {
+      "amountOff": "{amount} ರಿಯಾಯಿತಿ",
+      "couponAmount": "{code} — {amount} ರಿಯಾಯಿತಿ"
     }
   },
   "campaigns": {
@@ -1277,6 +1284,9 @@
       "variables": "ವೇರಿಯಬಲ್‌ಗಳು:",
       "creating": "ರಚಿಸಲಾಗುತ್ತಿದೆ…",
       "loading": "ಹೊಸ ಅಭಿಯಾನ ಲೋಡ್ ಆಗುತ್ತಿದೆ"
+    },
+    "abroad": {
+      "amountOff": "{amount} ರಿಯಾಯಿತಿ"
     }
   },
   "senders": {
@@ -5081,6 +5091,10 @@
       "referrals": "ರೆಫರಲ್ ಸೈನ್-ಅಪ್‌ಗಳು",
       "weekday": "ವಾರದ ದಿನಗಳ ಪ್ರವೃತ್ತಿ",
       "weekly": "ಚಟುವಟಿಕೆ · ವಾರವಾರು"
+    },
+    "abroad": {
+      "amountPerPoint": "ಪ್ರತಿ ಪಾಯಿಂಟ್‌ಗೆ ಖರ್ಚು ({sign})",
+      "pointValue": "1 ಪಾಯಿಂಟ್ ಮೌಲ್ಯ ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5358,16 @@
         "quickReplies": "ತ್ವರಿತ ಪ್ರತ್ಯುತ್ತರಗಳು",
         "replyPlaceholder": "ಪ್ರತ್ಯುತ್ತರ ಟೈಪ್ ಮಾಡಿ… (ಕಳುಹಿಸಲು Enter, ಹೊಸ ಸಾಲಿಗೆ Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "ಇಮೇಲ್, ಕಂಪನಿ, ತೆರಿಗೆ ಐಡಿಯಿಂದ ಹುಡುಕಿ...",
+      "taxId": "ತೆರಿಗೆ ಐಡಿ",
+      "counterPerItem": "ಪ್ರತಿ ಐಟಂನ ಕೌಂಟರ್ ಬೆಲೆ (ತೆರಿಗೆ ಸೇರಿ)",
+      "unitPrice": "{price}/ಯೂನಿಟ್",
+      "lineCustomerTotal": "ಗ್ರಾಹಕ ಬೆಲೆ ಒಟ್ಟು: <b>{amount}</b>",
+      "lineRequestedTotal": "ಕೋರಿದ ಒಟ್ಟು: <b>{amount}</b>",
+      "saves": "{amount} ಉಳಿತಾಯ",
+      "total": "ಒಟ್ಟು: <b>{amount}</b>"
     }
   },
   "notes": {
@@ -5723,6 +5747,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount} ಗಿಂತ ಕಡಿಮೆ",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} ಮತ್ತು ಅದಕ್ಕಿಂತ ಹೆಚ್ಚು"
     }
   }
 }

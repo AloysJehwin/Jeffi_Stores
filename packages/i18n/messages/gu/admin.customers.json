@@ -360,6 +360,9 @@
       "sending": "મોકલી રહ્યું છે…",
       "sendTo": "{segment}: {n} જણને મોકલો",
       "requiredHint": "મોકલવા વિષય અને હેડલાઇન જરૂરી."
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -938,6 +941,10 @@
       "apply": "લાગુ કરો",
       "done": "{count, plural, one {{count} ગ્રાહક અપડેટ થયા} other {{count} ગ્રાહકો અપડેટ થયા}}",
       "failed": "ક્રિયા નિષ્ફળ ગઈ. ફરી પ્રયાસ કરો."
+    },
+    "abroad": {
+      "amountOff": "{amount} ડિસ્કાઉન્ટ",
+      "couponAmount": "{code} — {amount} ડિસ્કાઉન્ટ"
     }
   },
   "campaigns": {
@@ -1277,6 +1284,9 @@
       "variables": "વેરિએબલ:",
       "creating": "બને છે…",
       "loading": "નવી ઝુંબેશ લોડ થાય છે"
+    },
+    "abroad": {
+      "amountOff": "{amount} ડિસ્કાઉન્ટ"
     }
   },
   "senders": {
@@ -5081,6 +5091,10 @@
       "referrals": "રેફરલ સાઇન-અપ",
       "weekday": "અઠવાડિયાના દિવસોનું વલણ",
       "weekly": "પ્રવૃત્તિ · સાપ્તાહિક"
+    },
+    "abroad": {
+      "amountPerPoint": "પોઇન્ટ દીઠ ખર્ચ ({sign})",
+      "pointValue": "1 પોઇન્ટનું મૂલ્ય ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5358,16 @@
         "quickReplies": "ઝડપી જવાબો",
         "replyPlaceholder": "જવાબ લખો… (મોકલવા Enter, નવી લાઇન માટે Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "ઇમેઇલ, કંપની, ટેક્સ આઈડીથી શોધો...",
+      "taxId": "ટેક્સ આઈડી",
+      "counterPerItem": "દરેક આઇટમનો કાઉન્ટર ભાવ (ટેક્સ સાથે)",
+      "unitPrice": "{price}/યુનિટ",
+      "lineCustomerTotal": "ગ્રાહક ભાવનો કુલ: <b>{amount}</b>",
+      "lineRequestedTotal": "માગનો કુલ: <b>{amount}</b>",
+      "saves": "{amount} ની બચત",
+      "total": "કુલ: <b>{amount}</b>"
     }
   },
   "notes": {
@@ -5723,6 +5747,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount} થી ઓછું",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} અને તેથી વધુ"
     }
   }
 }

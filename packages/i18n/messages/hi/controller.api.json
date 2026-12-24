@@ -98,5 +98,6 @@
   "teamWaSystemHandoff": "एक वर्कफ़्लो ने टीम को सौंपा: {reason}",
   "teamWaSystemHandoffTo": "एक वर्कफ़्लो ने {to} को सौंपा: {reason}",
   "teamWaSystemTakeover": "{name} ने वर्कफ़्लो से संभाल लिया",
-  "teamWaSystemHandback": "{name} ने वर्कफ़्लो को लौटा दिया"
+  "teamWaSystemHandback": "{name} ने वर्कफ़्लो को लौटा दिया",
+  "codesReachIndianNumbersOnly": "अभी कोड केवल भारतीय नंबरों पर पहुँचते हैं। अपना ईमेल इस्तेमाल करें।"
 }

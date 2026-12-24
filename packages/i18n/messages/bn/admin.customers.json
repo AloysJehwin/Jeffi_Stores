@@ -360,6 +360,9 @@
       "sending": "পাঠানো হচ্ছে…",
       "sendTo": "{segment}: {n} জনকে পাঠান",
       "requiredHint": "পাঠাতে বিষয় ও শিরোনাম লাগবে।"
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -938,6 +941,10 @@
       "apply": "প্রয়োগ করুন",
       "done": "{count, plural, one {{count} জন গ্রাহক আপডেট হয়েছে} other {{count} জন গ্রাহক আপডেট হয়েছে}}",
       "failed": "কাজটি ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"
+    },
+    "abroad": {
+      "amountOff": "{amount} ছাড়",
+      "couponAmount": "{code} — {amount} ছাড়"
     }
   },
   "campaigns": {
@@ -1277,6 +1284,9 @@
       "variables": "ভেরিয়েবল:",
       "creating": "তৈরি হচ্ছে…",
       "loading": "নতুন ক্যাম্পেইন লোড হচ্ছে"
+    },
+    "abroad": {
+      "amountOff": "{amount} ছাড়"
     }
   },
   "senders": {
@@ -5081,6 +5091,10 @@
       "referrals": "রেফারেল সাইন-আপ",
       "weekday": "সপ্তাহের দিনের ধারা",
       "weekly": "কার্যকলাপ · সাপ্তাহিক"
+    },
+    "abroad": {
+      "amountPerPoint": "প্রতি পয়েন্টে খরচ ({sign})",
+      "pointValue": "1 পয়েন্টের মূল্য ({sign})"
     }
   },
   "business": {
@@ -5344,6 +5358,16 @@
         "quickReplies": "দ্রুত উত্তর",
         "replyPlaceholder": "উত্তর লিখুন… (পাঠাতে Enter, নতুন লাইনের জন্য Shift+Enter)"
       }
+    },
+    "abroad": {
+      "search": "ইমেল, কোম্পানি, ট্যাক্স আইডি দিয়ে খুঁজুন...",
+      "taxId": "ট্যাক্স আইডি",
+      "counterPerItem": "প্রতি আইটেমের পাল্টা দাম (ট্যাক্স সহ)",
+      "unitPrice": "{price}/ইউনিট",
+      "lineCustomerTotal": "গ্রাহক দামের মোট: <b>{amount}</b>",
+      "lineRequestedTotal": "চাওয়া মোট: <b>{amount}</b>",
+      "saves": "{amount} সাশ্রয়",
+      "total": "মোট: <b>{amount}</b>"
     }
   },
   "notes": {
@@ -5723,6 +5747,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "{amount}-এর কম",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} ও তার বেশি"
     }
   }
 }
