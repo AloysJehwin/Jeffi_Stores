@@ -5,21 +5,21 @@ vi.mock('@/lib/auth/jwt', () => ({
 }))
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
+  queryMany: vi.fn(),
 }))
 vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/lib/shared/validate', () => ({
+vi.mock('@/lib/shared/validate', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/shared/validate')>()),
   parseBody: vi.fn(),
-  zNonEmpty: { optional: () => ({}) },
-  zPhone: { optional: () => ({}) },
-  zDob: { optional: () => ({}) },
 }))
 
 import { PATCH } from '@storefront/app/api/(public)/user/update/route'
 import * as jwt from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
 import * as validate from '@/lib/shared/validate'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 const AUTH_USER = { userId: 'user-1' }
 const EXISTING_USER = { first_name: 'Jane', last_name: 'Doe', phone: '9876543210' }
@@ -42,6 +42,7 @@ function makePatch(body: object) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  invalidateStoreRegionCache()
 })
 
 describe('PATCH /api/user/update', () => {
@@ -133,6 +134,20 @@ describe('PATCH /api/user/update', () => {
     const res = await PATCH(makePatch({ phone: '919876543210' }) as any)
     expect(res.status).toBe(200)
     expect(db.queryOne).toHaveBeenLastCalledWith(expect.any(String), expect.arrayContaining(['9876543210']))
+  })
+
+  it('saves a German store\'s number in its international form', async () => {
+    const { parseBody } = await vi.importActual<typeof import('@/lib/shared/validate')>('@/lib/shared/validate')
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    vi.mocked(validate.parseBody).mockImplementationOnce(parseBody as any)
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }] as any)
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce(EXISTING_USER as any)
+      .mockResolvedValueOnce(UPDATED_USER as any)
+
+    const res = await PATCH(makePatch({ phone: '030 1234567' }) as any)
+    expect(res.status).toBe(200)
+    expect(db.queryOne).toHaveBeenLastCalledWith(expect.any(String), expect.arrayContaining(['+49301234567']))
   })
 
   it('returns 400 for invalid phone length', async () => {

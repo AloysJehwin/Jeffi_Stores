@@ -6,21 +6,21 @@ vi.mock('@/lib/auth/jwt', () => ({
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
   queryOne: vi.fn(),
+  queryMany: vi.fn(),
 }))
 vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/lib/shared/validate', () => ({
+vi.mock('@/lib/shared/validate', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/shared/validate')>()),
   parseBody: vi.fn(),
-  zNonEmpty: { optional: () => ({}) },
-  zPhone: { optional: () => ({}) },
-  zIndianPin: { optional: () => ({}) },
 }))
 
 import { PATCH, DELETE } from '@storefront/app/api/(public)/user/addresses/[id]/route'
 import * as jwt from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
 import * as validate from '@/lib/shared/validate'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 const AUTH_USER = { userId: 'user-1' }
 const PARAMS = { params: Promise.resolve({ id: 'addr-42' }) }
@@ -50,6 +50,7 @@ function makeDelete() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  invalidateStoreRegionCache()
 })
 
 // ── PATCH ─────────────────────────────────────────────────────────────────────
@@ -140,6 +141,18 @@ describe('PATCH /api/user/addresses/[id]', () => {
     const res = await PATCH(makePatch({ ...VALID_PATCH_BODY, phone: '919876543210' }) as any, PARAMS)
     expect(res.status).toBe(200)
     expect(db.queryOne).toHaveBeenCalledWith(expect.any(String), expect.arrayContaining(['+919876543210']))
+  })
+
+  it('saves a German store\'s address with its country and an international number', async () => {
+    const { parseBody } = await vi.importActual<typeof import('@/lib/shared/validate')>('@/lib/shared/validate')
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    vi.mocked(validate.parseBody).mockImplementationOnce(parseBody as any)
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }] as any)
+    vi.mocked(db.queryOne).mockResolvedValue({ id: 'addr-42' } as any)
+
+    const res = await PATCH(makePatch({ full_name: 'Erika Muster', phone: '030 1234567', address_line1: 'Teststraße 1', city: 'Berlin', postal_code: '10115', country_code: 'DE' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    expect(vi.mocked(db.queryOne).mock.calls[0][1]).toEqual(expect.arrayContaining(['10115', 'Germany', '+49301234567', 'DE']))
   })
 
   it('returns 404 when address not found', async () => {
