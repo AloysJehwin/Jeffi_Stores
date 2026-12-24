@@ -69,6 +69,7 @@
     "bankName": "ব্যাঙ্কের নাম",
     "accountNo": "অ্যাকাউন্ট নং",
     "branchIfsc": "শাখা ও IFS কোড",
+    "branchBic": "শাখা ও BIC",
     "customerSeal": "গ্রাহকের সিল ও স্বাক্ষর",
     "forName": "{name}-এর পক্ষে",
     "signatory": "অনুমোদিত স্বাক্ষরকারী",
@@ -90,6 +91,7 @@
     "rate": "দর",
     "amount": "টাকা",
     "mrpDiscount": "MRP {mrp}  ছাড় {discount}",
+    "priceDiscount": "দাম {price}  ছাড় {discount}",
     "taxableAmount": "করযোগ্য পরিমাণ",
     "total": "মোট",
     "amountInWords": "কথায় পরিমাণ: {words}",
@@ -190,6 +192,7 @@
       "label": "এই শিপিং লেবেল অনলাইনে দেখতে স্ক্যান করুন বা খুলুন",
       "purchase_order": "এই ক্রয় আদেশ অনলাইনে দেখতে স্ক্যান করুন বা খুলুন"
     },
+    "scanInvoice": "এই চালান অনলাইনে দেখতে স্ক্যান করুন বা খুলুন",
     "order": "অর্ডার",
     "items": "পণ্য",
     "numberShort": "নং",

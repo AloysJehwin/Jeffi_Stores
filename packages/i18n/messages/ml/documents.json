@@ -69,6 +69,7 @@
     "bankName": "ബാങ്കിന്റെ പേര്",
     "accountNo": "അക്കൗണ്ട് നമ്പർ",
     "branchIfsc": "ശാഖയും IFS കോഡും",
+    "branchBic": "ശാഖയും BIC-യും",
     "customerSeal": "ഉപഭോക്താവിന്റെ മുദ്രയും ഒപ്പും",
     "forName": "{name}-നു വേണ്ടി",
     "signatory": "അംഗീകൃത ഒപ്പുകാരൻ",
@@ -90,6 +91,7 @@
     "rate": "നിരക്ക്",
     "amount": "തുക",
     "mrpDiscount": "MRP {mrp}  കിഴിവ് {discount}",
+    "priceDiscount": "വില {price}  കിഴിവ് {discount}",
     "taxableAmount": "നികുതി വിധേയ തുക",
     "total": "ആകെ",
     "amountInWords": "അക്ഷരത്തിൽ തുക: {words}",
@@ -190,6 +192,7 @@
       "label": "ഈ ഷിപ്പിംഗ് ലേബൽ ഓൺലൈനിൽ കാണാൻ സ്കാൻ ചെയ്യുക അല്ലെങ്കിൽ തുറക്കുക",
       "purchase_order": "ഈ പർച്ചേസ് ഓർഡർ ഓൺലൈനിൽ കാണാൻ സ്കാൻ ചെയ്യുക അല്ലെങ്കിൽ തുറക്കുക"
     },
+    "scanInvoice": "ഈ ഇൻവോയ്സ് ഓൺലൈനിൽ കാണാൻ സ്കാൻ ചെയ്യുക അല്ലെങ്കിൽ തുറക്കുക",
     "order": "ഓർഡർ",
     "items": "ഇനങ്ങൾ",
     "numberShort": "നം.",

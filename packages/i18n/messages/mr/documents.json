@@ -69,6 +69,7 @@
     "bankName": "बँकेचे नाव",
     "accountNo": "खाते क्र.",
     "branchIfsc": "शाखा व IFS कोड",
+    "branchBic": "शाखा व BIC",
     "customerSeal": "ग्राहकाचा शिक्का व स्वाक्षरी",
     "forName": "{name} करिता",
     "signatory": "अधिकृत स्वाक्षरीकर्ता",
@@ -90,6 +91,7 @@
     "rate": "दर",
     "amount": "रक्कम",
     "mrpDiscount": "MRP {mrp}  सूट {discount}",
+    "priceDiscount": "किंमत {price}  सूट {discount}",
     "taxableAmount": "करपात्र रक्कम",
     "total": "एकूण",
     "amountInWords": "अक्षरी रक्कम: {words}",
@@ -190,6 +192,7 @@
       "label": "हे शिपिंग लेबल ऑनलाइन पाहण्यासाठी स्कॅन करा किंवा उघडा",
       "purchase_order": "हा खरेदी आदेश ऑनलाइन पाहण्यासाठी स्कॅन करा किंवा उघडा"
     },
+    "scanInvoice": "हे बीजक ऑनलाइन पाहण्यासाठी स्कॅन करा किंवा उघडा",
     "order": "ऑर्डर",
     "items": "वस्तू",
     "numberShort": "क्र.",

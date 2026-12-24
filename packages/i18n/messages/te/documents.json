@@ -69,6 +69,7 @@
     "bankName": "బ్యాంక్ పేరు",
     "accountNo": "ఖాతా నం.",
     "branchIfsc": "శాఖ & IFS కోడ్",
+    "branchBic": "శాఖ & BIC",
     "customerSeal": "కస్టమర్ ముద్ర మరియు సంతకం",
     "forName": "{name} తరఫున",
     "signatory": "అధీకృత సంతకందారు",
@@ -90,6 +91,7 @@
     "rate": "ధర",
     "amount": "మొత్తం",
     "mrpDiscount": "MRP {mrp}  తగ్గింపు {discount}",
+    "priceDiscount": "ధర {price}  తగ్గింపు {discount}",
     "taxableAmount": "పన్ను పడే మొత్తం",
     "total": "మొత్తం",
     "amountInWords": "అక్షరాలలో మొత్తం: {words}",
@@ -190,6 +192,7 @@
       "label": "ఈ షిప్పింగ్ లేబుల్‌ను ఆన్‌లైన్‌లో చూడటానికి స్కాన్ చేయండి లేదా తెరవండి",
       "purchase_order": "ఈ కొనుగోలు ఆర్డర్‌ను ఆన్‌లైన్‌లో చూడటానికి స్కాన్ చేయండి లేదా తెరవండి"
     },
+    "scanInvoice": "ఈ ఇన్వాయిస్‌ను ఆన్‌లైన్‌లో చూడటానికి స్కాన్ చేయండి లేదా తెరవండి",
     "order": "ఆర్డర్",
     "items": "వస్తువులు",
     "numberShort": "నం.",

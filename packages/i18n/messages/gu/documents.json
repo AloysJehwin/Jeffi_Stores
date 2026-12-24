@@ -69,6 +69,7 @@
     "bankName": "બેંકનું નામ",
     "accountNo": "ખાતા નં.",
     "branchIfsc": "શાખા અને IFS કોડ",
+    "branchBic": "શાખા અને BIC",
     "customerSeal": "ગ્રાહકનો સિક્કો અને સહી",
     "forName": "{name} વતી",
     "signatory": "અધિકૃત સહીકર્તા",
@@ -90,6 +91,7 @@
     "rate": "ભાવ",
     "amount": "રકમ",
     "mrpDiscount": "MRP {mrp}  છૂટ {discount}",
+    "priceDiscount": "કિંમત {price}  છૂટ {discount}",
     "taxableAmount": "કરપાત્ર રકમ",
     "total": "કુલ",
     "amountInWords": "શબ્દોમાં રકમ: {words}",
@@ -190,6 +192,7 @@
       "label": "આ શિપિંગ લેબલ ઑનલાઇન જોવા સ્કેન કરો અથવા ખોલો",
       "purchase_order": "આ ખરીદ ઓર્ડર ઑનલાઇન જોવા સ્કેન કરો અથવા ખોલો"
     },
+    "scanInvoice": "આ ઇન્વૉઇસ ઑનલાઇન જોવા સ્કેન કરો અથવા ખોલો",
     "order": "ઓર્ડર",
     "items": "વસ્તુઓ",
     "numberShort": "નં.",

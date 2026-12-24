@@ -69,6 +69,7 @@
     "bankName": "बैंक का नाम",
     "accountNo": "खाता सं.",
     "branchIfsc": "शाखा और IFS कोड",
+    "branchBic": "शाखा और BIC",
     "customerSeal": "ग्राहक की मुहर और हस्ताक्षर",
     "forName": "{name} की ओर से",
     "signatory": "अधिकृत हस्ताक्षरकर्ता",
@@ -90,6 +91,7 @@
     "rate": "दर",
     "amount": "राशि",
     "mrpDiscount": "MRP {mrp}  छूट {discount}",
+    "priceDiscount": "कीमत {price}  छूट {discount}",
     "taxableAmount": "कर योग्य राशि",
     "total": "कुल",
     "amountInWords": "शब्दों में राशि: {words}",
@@ -190,6 +192,7 @@
       "label": "यह शिपिंग लेबल ऑनलाइन देखने के लिए स्कैन करें या खोलें",
       "purchase_order": "यह खरीद आदेश ऑनलाइन देखने के लिए स्कैन करें या खोलें"
     },
+    "scanInvoice": "यह चालान ऑनलाइन देखने के लिए स्कैन करें या खोलें",
     "order": "ऑर्डर",
     "items": "वस्तुएँ",
     "numberShort": "सं.",
