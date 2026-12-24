@@ -4,6 +4,4 @@
 
 packages/store-core/src/lib/social/jobs.ts money
 packages/store-core/src/lib/social/providers/gbp.ts money
-packages/store-core/src/lib/traffic/period.ts time
-packages/store-core/src/lib/traffic/report.ts time
 packages/store-core/src/lib/traffic/showcase-report.ts time
