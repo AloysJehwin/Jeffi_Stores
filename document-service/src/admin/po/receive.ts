@@ -4,7 +4,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, getClient } from '@jeffi/tenancy'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
-import { round2 } from '../../lib/gst'
+import { roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement, updateWeightedAvgCost, recomputeStockStatusForProduct } from '../../lib/inventory'
 import { adjustStock, syncPerishableStock, getOrCreateOpenShelf } from '../../lib/shelf'
 import { sendPOReceiveNotificationEmail } from '../../lib/mail'
@@ -383,6 +383,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
              WHERE gi.grn_id = $1`,
             [grnId]
           )
+          // The bill is in the PO's own currency, its amounts at that currency's minor unit.
           const receivedTax = taxResult.rows.reduce(
             (s, r) => s + (parseFloat(r.quantity_received) * parseFloat(r.unit_cost) * parseFloat(r.tax_rate)) / 100,
             0
@@ -397,9 +398,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               expenseNumber,
               po.supplier_name,
               `GRN ${grnNumber} — PO ${po.po_number}`,
-              round2(receivedAmount),
-              round2(receivedTax),
-              round2(receivedAmount + receivedTax),
+              roundStoreMoney(receivedAmount, po.currency),
+              roundStoreMoney(receivedTax, po.currency),
+              roundStoreMoney(receivedAmount + receivedTax, po.currency),
               receiveDate,
               id,
               grnId,

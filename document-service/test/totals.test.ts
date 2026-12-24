@@ -64,3 +64,28 @@ describe('computeTotals outside Indian GST', () => {
     expect(t.taxable).toBe(1180); expect(t.cgst + t.sgst + t.igst).toBe(0); expect(t.is_igst).toBe(false); expect(t.total).toBe(1180)
   })
 })
+
+describe('computeTotals in a currency without decimals', () => {
+  const jp = { ...base, currency: 'JPY', prices_include_gst: false, seller: { name: 'S', country: 'JP', state: 'Tokyo' }, buyer: { name: 'B', state: 'Osaka' } }
+  const tea = (unit_price: number) => ({ description: 'Tea', quantity: 1, unit_price, gst_rate: 0, discount: 0, discount_pct: 10 })
+
+  it('¥999 less 10% is ¥899', () => {
+    const t = computeTotals({ ...jp, items: [tea(999)] })
+    expect(t.lines[0]).toMatchObject({ discount: 100, taxable: 899, total: 899 })
+    expect(t).toMatchObject({ subtotal: 999, line_discount: 100, total: 899 })
+  })
+
+  it('whole-yen lines add up to the total, a document discount included', () => {
+    const t = computeTotals({ ...jp, items: [tea(106), tea(216), tea(56)], discount: { percent: 5 } })
+    expect(t.lines.map(l => l.total)).toEqual([90, 184, 48])
+    expect(t.doc_discount).toBe(17)
+    expect(t.total).toBe(322)
+    expect(t.total).toBe(t.lines.reduce((a, l) => a + l.total, 0))
+  })
+
+  it('an Indian seller billing in yen takes whole-yen GST out of an inclusive price', () => {
+    const t = computeTotals({ ...base, currency: 'JPY', buyer: { name: 'B', state: 'Karnataka' }, items: [{ description: 'x', quantity: 1, unit_price: 1000, gst_rate: 18, discount: 0 }] })
+    expect(t.lines[0]).toMatchObject({ taxable: 847, igst: 153, total: 1000 })
+    expect(t).toMatchObject({ taxable: 847, igst: 153, total: 1000 })
+  })
+})

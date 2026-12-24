@@ -89,12 +89,11 @@ export async function POST(request: NextRequest) {
     const fields = { ...body, items: undefined }
 
     const { gstEnabled } = await getFeatureFlags()
-    // Server computes amounts (rate is per base piece; count units scale by factor).
-    const rows = items.map(item => quotationLineRow(item, gstEnabled))
-    const totals = quotationTotals(rows)
-
-    // The number's month and the quote's date are the store's, not the server's.
+    // The number's month, the quote's date and its currency are the store's, not the server's.
     const region = await getStoreRegion()
+    // Server computes amounts (rate is per base piece; count units scale by factor).
+    const rows = items.map(item => quotationLineRow(item, gstEnabled, region.currency))
+    const totals = quotationTotals(rows, region.currency)
     const now = new Date()
     const prefix = quoteNumberPrefix(now, region)
 

@@ -1,5 +1,6 @@
-import { INDIA_REGION, calendarDay, currencyDigits, numberTagFor, zonedToday, type StoreRegion } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, numberTagFor, roundMoney, zonedToday, type StoreRegion } from '@jeffi/i18n'
 import { countryName } from './address-lines'
+import { round2 } from './gst'
 
 // What a store's document takes from its region: the day it shows, how its amounts print, whether Indian GST prints,
 // and how the seller's address ends.
@@ -23,6 +24,24 @@ export function columnDay(value: Date | string): string {
 
 /** Only Indian GST adds tax to a typed price or takes it out of one; only its documents print GSTIN, HSN and CGST/SGST/IGST. */
 export const chargesGst = (region: Pick<StoreRegion, 'taxRegime'>): boolean => region.taxRegime === 'in_gst'
+
+// Amounts at the currency's minor unit, as store-core's lib/orders/store-money does. INR keeps round2 (toFixed): it and
+// roundMoney differ by a paisa on some GST amounts, so Indian documents never move. No currency is the columns' INR.
+const moneyCode = (currency: string | null | undefined): string =>
+  (typeof currency === 'string' ? currency.trim().toUpperCase() : '') || DEFAULT_CURRENCY
+
+/** INR (or none): amounts keep the rupee rules, round2 and the plain products, for where a formula has no other form. */
+export const roundsAsRupees = (currency: string | null | undefined): boolean => moneyCode(currency) === DEFAULT_CURRENCY
+
+/** round2 for INR, roundMoney for the rest (whole yen for JPY). */
+export function roundStoreMoney(amount: number, currency: string | null | undefined): number {
+  return roundsAsRupees(currency) ? round2(amount) : roundMoney(amount, moneyCode(currency))
+}
+
+/** A line amount the code keeps unrounded: INR keeps it, the rest round at their minor unit so lines add up to the total. */
+export function roundStoreLine(amount: number, currency: string | null | undefined): number {
+  return roundsAsRupees(currency) ? amount : roundMoney(amount, moneyCode(currency))
+}
 
 /** Amounts without the currency, in its digits and grouped as its readers group them (INR 1,23,456.00, EUR 123,456.00). */
 export function amountFormat(currency: string): (n: number) => string {

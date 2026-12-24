@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { requireAdminScope } from '../../auth'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
+import { roundStoreLine } from '../../lib/doc-region'
 import { sendRfqConvertedToQuotationEmail } from '../../lib/mail-business'
 import { lockNewDraft } from '../../lib/draft-locks'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
@@ -191,7 +192,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     const qty = Number(item.quantity)
-    const amount = lineItemExGst(qty, baseRateExGst, discountPct)
+    // Whole yen in a JPY store, as the quote's own lines and the invoice it converts to.
+    const amount = roundStoreLine(lineItemExGst(qty, baseRateExGst, discountPct), region.currency)
     const itemCgst = (amount * (gstRate / 2)) / 100
     const itemSgst = (amount * (gstRate / 2)) / 100
 

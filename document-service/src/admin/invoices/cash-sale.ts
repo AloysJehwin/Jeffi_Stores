@@ -6,8 +6,8 @@ import {
   calculateGST,
   generateInvoiceNumber,
   getNextInvoiceSequence,
-  round2,
 } from '../../lib/gst'
+import { roundStoreMoney } from '../../lib/doc-region'
 import { getFeatureFlags } from '../../lib/site-controls'
 import { chargesGst, documentFinancialYear, getStoreRegion, lineGstRate } from '../../lib/store-region'
 import { findDigitalProductIds } from '../../lib/digital-guard'
@@ -107,6 +107,8 @@ export async function POST(request: NextRequest) {
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
     // Under any regime but Indian GST the typed price is the price: every line's rate reads 0.
     const region = await getStoreRegion()
+    // Amounts at the store currency's minor unit, as the sale is stored in it (whole yen in JPY).
+    const money = (n: number) => roundStoreMoney(n, region.currency)
 
     const processedItems = items.map((item: any, idx: number) => {
       const unitPrice = parseFloat(item.unit_price) || 0
@@ -120,10 +122,10 @@ export async function POST(request: NextRequest) {
       if (!gstEnabled) {
         // Strip GST out of the entered incl price, apply discount, no tax added.
         const exUnit = gstRate > 0 ? unitPrice / (1 + gstRate / 100) : unitPrice
-        const lineTotal = round2(lineItemExGst(effectiveQty, exUnit, discPct))
+        const lineTotal = money(lineItemExGst(effectiveQty, exUnit, discPct))
         subtotal += lineTotal
-        const mrpLineTotal = round2(effectiveQty * unitPrice)
-        const discountAmount = discPct > 0 ? round2(mrpLineTotal - lineTotal) : 0
+        const mrpLineTotal = money(effectiveQty * unitPrice)
+        const discountAmount = discPct > 0 ? money(mrpLineTotal - lineTotal) : 0
         return {
           product_id: item.product_id || null,
           product_name: item.product_name || '',
@@ -149,7 +151,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const lineTotal = round2(lineItemFromMrpIncl(effectiveQty, unitPrice, discPct, gstRate))
+      const lineTotal = money(lineItemFromMrpIncl(effectiveQty, unitPrice, discPct, gstRate))
       const gst = calculateGST(lineTotal, gstRate, orderIsIgst)
 
       subtotal += lineTotal
@@ -158,8 +160,8 @@ export async function POST(request: NextRequest) {
       totalSgst += gst.sgst
       totalIgst += gst.igst
 
-      const mrpLineTotal = round2(effectiveQty * unitPrice)
-      const discountAmount = discPct > 0 ? round2(mrpLineTotal - lineTotal) : 0
+      const mrpLineTotal = money(effectiveQty * unitPrice)
+      const discountAmount = discPct > 0 ? money(mrpLineTotal - lineTotal) : 0
 
       return {
         product_id: item.product_id || null,
@@ -176,17 +178,17 @@ export async function POST(request: NextRequest) {
         unit_price: unitPrice,
         total_price: lineTotal,
         discount_amount: discountAmount,
-        taxable_amount: round2(gst.taxableAmount),
-        cgst_amount: round2(gst.cgst),
-        sgst_amount: round2(gst.sgst),
-        igst_amount: round2(gst.igst),
-        tax_amount: round2(gst.cgst + gst.sgst + gst.igst),
+        taxable_amount: money(gst.taxableAmount),
+        cgst_amount: money(gst.cgst),
+        sgst_amount: money(gst.sgst),
+        igst_amount: money(gst.igst),
+        tax_amount: money(gst.cgst + gst.sgst + gst.igst),
         temp_id: item.temp_id || null,
       }
     })
 
-    const taxAmount = round2(totalCgst + totalSgst + totalIgst)
-    const totalAmount = round2(subtotal)
+    const taxAmount = money(totalCgst + totalSgst + totalIgst)
+    const totalAmount = money(subtotal)
     if (qr) {
       const mismatch = amountMismatch(totalAmount, qr)
       if (mismatch) return mismatch
@@ -241,10 +243,10 @@ export async function POST(request: NextRequest) {
           subtotal,
           taxAmount,
           totalAmount,
-          round2(totalTaxable),
-          round2(totalCgst),
-          round2(totalSgst),
-          round2(totalIgst),
+          money(totalTaxable),
+          money(totalCgst),
+          money(totalSgst),
+          money(totalIgst),
           notes || null,
         ]
       )

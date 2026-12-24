@@ -1,6 +1,7 @@
 import type { RenderDocumentRequest } from '@jeffi/api-contracts'
 import { calculateGST, isInterState, getStateCode, round2 } from '@jeffi/gst'
 import { documentGst } from './regime.js'
+import { roundStoreMoney } from './lib/doc-region.js'
 
 export interface LineTotals {
   description: string
@@ -42,12 +43,12 @@ export interface Totals {
   lines: LineTotals[]
 }
 
-/** GST on an amount; inter-state (buyer state ≠ seller state) → IGST, else CGST+SGST. */
-function tax(amount: number, rate: number, inclusive: boolean, igst: boolean) {
-  const t = inclusive ? calculateGST(amount, rate, igst).totalTax : round2((amount * rate) / 100)
-  const taxable = inclusive ? round2(amount - t) : amount
-  const half = round2(t / 2)
-  return { taxable, tax: t, cgst: igst ? 0 : half, sgst: igst ? 0 : round2(t - half), igst: igst ? t : 0, total: round2(taxable + t) }
+/** GST on an amount; inter-state (buyer state ≠ seller state) → IGST, else CGST+SGST. `r` rounds at the currency's minor unit. */
+function tax(amount: number, rate: number, inclusive: boolean, igst: boolean, r: (n: number) => number) {
+  const t = r(inclusive ? calculateGST(amount, rate, igst).totalTax : (amount * rate) / 100)
+  const taxable = inclusive ? r(amount - t) : amount
+  const half = r(t / 2)
+  return { taxable, tax: t, cgst: igst ? 0 : half, sgst: igst ? 0 : r(t - half), igst: igst ? t : 0, total: r(taxable + t) }
 }
 
 export function computeTotals(req: RenderDocumentRequest): Totals {
@@ -57,57 +58,59 @@ export function computeTotals(req: RenderDocumentRequest): Totals {
   const sellerCode = req.seller.state ? getStateCode(req.seller.state) : (req.seller.gstin?.slice(0, 2) ?? '')
   const igst = gst && !!req.buyer.state && !!sellerCode && isInterState(req.buyer.state, sellerCode)
   const inclusive = req.prices_include_gst
+  // Amounts at the currency's minor unit (whole yen in JPY); INR keeps round2.
+  const r = (n: number) => roundStoreMoney(n, req.currency)
 
-  const gross = req.items.map(it => round2(it.unit_price * it.quantity))
-  const own = req.items.map((it, i) => it.discount_pct != null ? round2((gross[i] * it.discount_pct) / 100) : Math.min(it.discount, gross[i]))
-  const net = gross.map((g, i) => round2(g - own[i]))
-  const netSum = round2(net.reduce((a, n) => a + n, 0))
+  const gross = req.items.map(it => r(it.unit_price * it.quantity))
+  const own = req.items.map((it, i) => it.discount_pct != null ? r((gross[i] * it.discount_pct) / 100) : Math.min(it.discount, gross[i]))
+  const net = gross.map((g, i) => r(g - own[i]))
+  const netSum = r(net.reduce((a, n) => a + n, 0))
 
   // Document discount spread by each line's share; the last line takes the rounding remainder.
   const d = req.discount
-  const docDiscount = d ? Math.min(netSum, round2(d.amount ?? (netSum * (d.percent ?? 0)) / 100)) : 0
-  const share = net.map(n => (netSum > 0 ? round2((docDiscount * n) / netSum) : 0))
-  if (share.length) share[share.length - 1] = round2(docDiscount - share.slice(0, -1).reduce((a, n) => a + n, 0))
+  const docDiscount = d ? Math.min(netSum, r(d.amount ?? (netSum * (d.percent ?? 0)) / 100)) : 0
+  const share = net.map(n => (netSum > 0 ? r((docDiscount * n) / netSum) : 0))
+  if (share.length) share[share.length - 1] = r(docDiscount - share.slice(0, -1).reduce((a, n) => a + n, 0))
 
   const lines: LineTotals[] = req.items.map((it, i) => {
-    const t = tax(round2(net[i] - share[i]), rate(it.gst_rate), inclusive, igst)
+    const t = tax(r(net[i] - share[i]), rate(it.gst_rate), inclusive, igst, r)
     return {
       description: it.description, hsn: it.hsn ?? null, quantity: it.quantity, unit: it.unit ?? null,
       unit_price: it.unit_price, gst_rate: rate(it.gst_rate),
-      discount: round2(own[i] + share[i]),
-      discount_pct: it.discount_pct ?? (gross[i] > 0 ? round2((own[i] / gross[i]) * 100) : 0),
+      discount: r(own[i] + share[i]),
+      discount_pct: it.discount_pct ?? (gross[i] > 0 ? round2((own[i] / gross[i]) * 100) : 0), // a percentage, not money
       taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, igst: t.igst, total: t.total,
     }
   })
   const charges: ChargeTotals[] = (req.charges ?? []).map(c => {
-    const t = tax(c.amount, rate(c.gst_rate), inclusive, igst)
+    const t = tax(c.amount, rate(c.gst_rate), inclusive, igst, r)
     return { label: c.label, hsn: c.hsn ?? null, amount: c.amount, gst_rate: rate(c.gst_rate), taxable: t.taxable, tax: t.tax, total: t.total }
   })
 
-  const add = (xs: number[]) => round2(xs.reduce((a, n) => a + n, 0))
+  const add = (xs: number[]) => r(xs.reduce((a, n) => a + n, 0))
   const lineTax = (k: 'cgst' | 'sgst' | 'igst') => add(lines.map(l => l[k]))
   const chargeTax = add(charges.map(c => c.tax))
-  const half = round2(chargeTax / 2)
-  const exact = round2(add(lines.map(l => l.total)) + add(charges.map(c => c.total)))
+  const half = r(chargeTax / 2)
+  const exact = r(add(lines.map(l => l.total)) + add(charges.map(c => c.total)))
   const total = req.round_off ? Math.round(exact) : exact
   const lineDiscount = add(own)
-  const paid = round2(Math.min(req.amount_paid ?? 0, total))
+  const paid = r(Math.min(req.amount_paid ?? 0, total))
   return {
     subtotal: add(gross),
     line_discount: lineDiscount,
     doc_discount: docDiscount,
     doc_discount_label: d ? (d.label || (d.percent != null ? `Discount (${d.percent}%)` : 'Discount')) : null,
-    discount: round2(lineDiscount + docDiscount),
+    discount: r(lineDiscount + docDiscount),
     charges,
     charges_total: add(charges.map(c => c.amount)),
-    taxable: round2(add(lines.map(l => l.taxable)) + add(charges.map(c => c.taxable))),
-    cgst: round2(lineTax('cgst') + (igst ? 0 : half)),
-    sgst: round2(lineTax('sgst') + (igst ? 0 : round2(chargeTax - half))),
-    igst: round2(lineTax('igst') + (igst ? chargeTax : 0)),
-    round_off: round2(total - exact),
+    taxable: r(add(lines.map(l => l.taxable)) + add(charges.map(c => c.taxable))),
+    cgst: r(lineTax('cgst') + (igst ? 0 : half)),
+    sgst: r(lineTax('sgst') + (igst ? 0 : r(chargeTax - half))),
+    igst: r(lineTax('igst') + (igst ? chargeTax : 0)),
+    round_off: r(total - exact),
     total,
     amount_paid: paid,
-    balance_due: round2(total - paid),
+    balance_due: r(total - paid),
     is_igst: igst,
     lines,
   }

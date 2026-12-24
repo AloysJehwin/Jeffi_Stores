@@ -7,8 +7,8 @@ import {
   isInterState,
   generateInvoiceNumber,
   getNextInvoiceSequence,
-  round2,
 } from '../../lib/gst'
+import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { deductOrderStock, checkLineStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { CUSTOM_UNIT_MAX, formatShortfall, type Shortfall } from '../../lib/invoice-line-items'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
@@ -87,6 +87,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const gstEnabled = (await getFeatureFlags()).gstEnabled
     // Under any regime but Indian GST the quoted rate is the price: every line's rate reads 0.
     const region = await getStoreRegion()
+    // The invoice is in the quote's currency (as the order row below), its amounts at that currency's minor unit.
+    const currency: string = quotation.currency || region.currency
+    const money = (n: number) => roundStoreMoney(n, currency)
     // Basic-plan tenants have no inventory module (flag locked off). When off, skip
     // stock validation + deduction so the conversion is never blocked by unmanaged stock.
     const { inventoryValidationEnabled } = await getFeatureFlags()
@@ -143,7 +146,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // so the invoice line is priced on baseQty too — quote total == invoice total.
       const baseQty = isCountWithFactor ? rawQty * factor : rawQty
       const rate = parseFloat(item.rate)
-      const exGstLineTotal = lineItemExGst(baseQty, rate, parseFloat(item.discount_pct) || 0)
+      const exGstLineTotal = roundStoreLine(lineItemExGst(baseQty, rate, parseFloat(item.discount_pct) || 0), currency)
       const gstRate = gstEnabled && chargesGst(region) ? lineGstRate(item.gst_rate) : 0
 
       let cgst = 0,
@@ -193,19 +196,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         buy_unit: isCustom ? sellUnit : item.buy_unit || null,
         buy_mode: 'unit',
         mrp: rate,
-        unit_price: gstEnabled ? round2(discountedRate * (1 + gstRate / 100)) : round2(discountedRate),
-        total_price: round2(incGstLineTotal),
-        taxable_amount: round2(exGstLineTotal),
-        cgst_amount: round2(cgst),
-        sgst_amount: round2(sgst),
-        igst_amount: round2(igst),
-        tax_amount: round2(lineTax),
+        unit_price: gstEnabled ? money(discountedRate * (1 + gstRate / 100)) : money(discountedRate),
+        total_price: money(incGstLineTotal),
+        taxable_amount: money(exGstLineTotal),
+        cgst_amount: money(cgst),
+        sgst_amount: money(sgst),
+        igst_amount: money(igst),
+        tax_amount: money(lineTax),
       }
     })
 
-    const taxAmount = round2(totalCgst + totalSgst + totalIgst)
+    const taxAmount = money(totalCgst + totalSgst + totalIgst)
     // Same formula as the quotation total (subtotal + unrounded tax, rounded once).
-    const totalAmount = round2(subtotal + totalCgst + totalSgst + totalIgst)
+    const totalAmount = money(subtotal + totalCgst + totalSgst + totalIgst)
     if (qr) {
       const mismatch = amountMismatch(totalAmount, qr)
       if (mismatch) return mismatch
@@ -283,10 +286,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           addressId,
           subtotal,
           taxAmount,
-          round2(totalTaxable),
-          round2(totalCgst),
-          round2(totalSgst),
-          round2(totalIgst),
+          money(totalTaxable),
+          money(totalCgst),
+          money(totalSgst),
+          money(totalIgst),
           totalAmount,
           enableDelivery,
           `Converted from quotation ${quotation.quote_number}`,
