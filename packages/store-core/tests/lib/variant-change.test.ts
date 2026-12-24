@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
+  queryMany: vi.fn().mockResolvedValue([]),
   withTransaction: vi.fn(),
 }))
 
@@ -123,7 +124,7 @@ describe('loadVariantPriceRow', () => {
     expect(res).toBe(row)
     const sql = mockQueryOne.mock.calls[0][0] as string
     expect(sql).toContain('product_sub_variants')
-    expect(mockQueryOne.mock.calls[0][1]).toEqual(['sv-1', 'prod-1'])
+    expect(mockQueryOne.mock.calls[0][1]).toEqual(['sv-1', 'prod-1', null])
   })
 
   it('loads variant when only variantId provided', async () => {
@@ -133,7 +134,7 @@ describe('loadVariantPriceRow', () => {
     expect(res).toBe(row)
     const sql = mockQueryOne.mock.calls[0][0] as string
     expect(sql).toContain('product_variants')
-    expect(mockQueryOne.mock.calls[0][1]).toEqual(['v-1', 'prod-1'])
+    expect(mockQueryOne.mock.calls[0][1]).toEqual(['v-1', 'prod-1', null])
   })
 
   it('returns null when neither id provided', async () => {

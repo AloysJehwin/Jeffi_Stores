@@ -65,6 +65,7 @@
   "failedToDeleteProduct": "পণ্য মোছা যায়নি।",
   "variantNotFound": "ভেরিয়েন্ট পাওয়া যায়নি",
   "subVariantNotFound": "সাব-ভেরিয়েন্ট পাওয়া যায়নি",
+  "variantNotSoldByUnit": "এই ভেরিয়েন্ট \"{unit}\" ইউনিটে বিক্রি হয় না। অন্য একটি ভেরিয়েন্ট বেছে নিন।",
   "failedToFetchReviews": "রিভিউ আনা যায়নি",
   "invalidAction": "অ্যাকশন সঠিক নয়",
   "failedToUpdateReview": "রিভিউ আপডেট করা যায়নি",

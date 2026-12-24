@@ -134,7 +134,7 @@ export default function OrderActions({ chat, ctx, reload }: { chat: SupportSessi
     setVariantId('')
     const it = info?.items.find(i => i.id === id)
     if (!it?.productId) return
-    const r = await call<{ variants: any[]; subVariants: any[] }>(`${A}/${orderId}/variant-change?productId=${it.productId}`)
+    const r = await call<{ variants: any[]; subVariants: any[] }>(`${A}/${orderId}/variant-change?productId=${it.productId}&orderItemId=${id}`)
     if (!r.ok) return toast.error(why(r, t('waApp.orders.variantsFailed')))
     setVariants([
       ...(r.data.variants ?? []).map((v: any) => ({ id: v.id, name: v.name, effectivePrice: Number(v.effectivePrice), kind: 'variant' as const })),

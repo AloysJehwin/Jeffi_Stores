@@ -65,6 +65,7 @@
   "failedToDeleteProduct": "ಉತ್ಪನ್ನವನ್ನು ಅಳಿಸಲು ವಿಫಲವಾಗಿದೆ.",
   "variantNotFound": "ವೇರಿಯಂಟ್ ಸಿಗಲಿಲ್ಲ",
   "subVariantNotFound": "ಸಬ್-ವೇರಿಯಂಟ್ ಸಿಗಲಿಲ್ಲ",
+  "variantNotSoldByUnit": "ಈ ವೇರಿಯಂಟ್ \"{unit}\" ಘಟಕದಲ್ಲಿ ಮಾರಾಟವಾಗುವುದಿಲ್ಲ. ಬೇರೆ ವೇರಿಯಂಟ್ ಆರಿಸಿ.",
   "failedToFetchReviews": "ವಿಮರ್ಶೆಗಳನ್ನು ಪಡೆಯಲು ಆಗಲಿಲ್ಲ",
   "invalidAction": "ಅಮಾನ್ಯ ಕ್ರಿಯೆ",
   "failedToUpdateReview": "ವಿಮರ್ಶೆ ನವೀಕರಿಸಲು ಆಗಲಿಲ್ಲ",

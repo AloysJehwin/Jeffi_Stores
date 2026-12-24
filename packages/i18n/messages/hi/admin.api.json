@@ -65,6 +65,7 @@
   "failedToDeleteProduct": "प्रोडक्ट हटाया नहीं जा सका।",
   "variantNotFound": "वेरिएंट नहीं मिला",
   "subVariantNotFound": "सब-वेरिएंट नहीं मिला",
+  "variantNotSoldByUnit": "यह वेरिएंट \"{unit}\" यूनिट में नहीं बिकता। कोई दूसरा वेरिएंट चुनें।",
   "failedToFetchReviews": "रिव्यू नहीं लाए जा सके",
   "invalidAction": "अमान्य कार्रवाई",
   "failedToUpdateReview": "रिव्यू अपडेट नहीं हो सका",

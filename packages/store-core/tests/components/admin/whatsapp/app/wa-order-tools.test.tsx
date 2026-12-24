@@ -46,6 +46,7 @@ beforeEach(() => {
       return json({ orderId: 'o9', orderNumber: 'OFF-9', invoiceNumber: 'INV-9', total: 500, posted: true, documents: { invoice: true, receipt: true } })
     }
     if (url.includes('/sell/order')) return json({ order: INFO })
+    if (url.includes('/variant-change?')) return json({ variants: [{ id: 'v2', name: 'Large', effectivePrice: 1200 }], subVariants: [] })
     if (url.endsWith('/send')) return json({ message: { id: 'm1' } })
     return json({ success: true })
   })
@@ -125,6 +126,19 @@ describe('WaOrderTools', () => {
     await waitFor(() => expect(calls('PATCH')).toEqual([['/api/orders/o1', { status: 'cancelled' }]]))
     fireEvent.click(await screen.findByText('Put it in the message box'))
     expect(h.fill).toHaveBeenCalledWith('s1', expect.stringContaining('#1001'))
+  })
+
+  it("order actions: a variant change asks for that line's own prices, then proposes the picked one", async () => {
+    render(<WaOrderTools chat={CHAT} onChatChange={vi.fn()} />)
+    fireEvent.click(await screen.findByText('Order actions'))
+    await screen.findByLabelText('Order'); choose('Order', /^#1001/)
+    fireEvent.click(await screen.findByText('Change a variant'))
+    choose('Item', /Hammer/)
+    await screen.findByLabelText('New variant')
+    expect(calls('GET').map(([u]) => u)).toContain('/api/admin/orders/o1/variant-change?productId=p1&orderItemId=i1')
+    choose('New variant', /Large/)
+    fireEvent.click(screen.getByText('Propose change'))
+    await waitFor(() => expect(calls('POST')).toContainEqual(['/api/admin/orders/o1/variant-change', { orderItemId: 'i1', newVariantId: 'v2', newSubVariantId: null, settlePayment: true }]))
   })
 
   it('order actions: ask-unavailable calls its own endpoint and sends no second message of ours', async () => {

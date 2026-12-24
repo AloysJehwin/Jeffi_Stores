@@ -12,7 +12,8 @@ vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn() }))
 vi.mock('@/lib/shared/notify', () => ({ notifyVariantChangeRequested: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/email', () => ({ sendVariantChangeRequestedEmail: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn().mockResolvedValue(undefined) }))
-vi.mock('@/lib/orders/variant-change', () => ({
+vi.mock('@/lib/orders/variant-change', async orig => ({
+  ...(await orig<typeof import('@/lib/orders/variant-change')>()),
   computeVariantChangePreview: vi.fn(),
   loadVariantPriceRow: vi.fn(),
 }))
@@ -87,6 +88,21 @@ describe('GET variant-change', () => {
     expect(body.gstEnabled).toBe(true)
     expect(body.variants[0].effectivePrice).toBe(120)
     expect(body.subVariants[0].effectivePrice).toBe(60)
+    expect(vi.mocked(db.queryMany).mock.calls[0][1]).toEqual(['prod-1', null])
+  })
+
+  it('prices the variants by the box for a line bought by the box, and leaves out those not sold so', async () => {
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ buy_mode: 'box', currency: 'INR' } as any)
+    vi.mocked(db.queryMany)
+      .mockResolvedValueOnce([
+        { id: 'v1', price: '120.00', price_ex_gst: '100.00', unit_factor: '10.000000' },
+        { id: 'v2', price: '90.00', price_ex_gst: null, unit_factor: null },
+      ] as any)
+      .mockResolvedValueOnce([] as any)
+    const body = await (await GET(makeGet('?productId=prod-1&orderItemId=item-1'), PARAMS)).json()
+    expect(vi.mocked(db.queryOne).mock.calls[0][1]).toEqual(['item-1', 'order-1'])
+    expect(vi.mocked(db.queryMany).mock.calls[0][1]).toEqual(['prod-1', 'box'])
+    expect(body.variants.map((v: any) => [v.id, v.effectivePrice])).toEqual([['v1', 1200]])
   })
 
   it('500 on thrown error', async () => {
@@ -201,6 +217,19 @@ describe('POST variant-change', () => {
     vi.mocked(vc.loadVariantPriceRow).mockResolvedValue(null as any)
     const res = await POST(makePost({ orderItemId: UUID, newVariantId: UUID2 }), PARAMS)
     expect(res.status).toBe(404)
+  })
+
+  it('refuses a variant that is not sold by the unit the line was bought in', async () => {
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce(ORDER as any)
+      .mockResolvedValueOnce(null as any)
+      .mockResolvedValueOnce({ ...ITEM, buy_mode: 'box', buy_unit: 'box' } as any)
+    vi.mocked(vc.loadVariantPriceRow).mockResolvedValue({ ...NEWV, unit_factor: null } as any)
+    const res = await POST(makePost({ orderItemId: UUID, newVariantId: UUID2 }), PARAMS)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('"box"')
+    expect(vc.loadVariantPriceRow).toHaveBeenCalledWith(UUID2, null, 'prod-1', 'box')
+    expect(db.queryOne).toHaveBeenCalledTimes(3) // nothing saved
   })
 
   it('creates request (online collect) and sends email + notify', async () => {

@@ -20,7 +20,7 @@ import {
   applyVariantChange,
   settleVariantChangePayment,
 } from '@/lib/orders/variant-change'
-import { queryOne } from '@/lib/shared/db'
+import { queryMany, queryOne } from '@/lib/shared/db'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { logActivity } from '@/lib/shared/activity'
 
@@ -49,6 +49,22 @@ describe('computeVariantChangePreview', () => {
     expect(r.priceDiff).toBe(0)
     expect(r.settlementType).toBe('none')
   })
+
+  // A line bought by the box of 10 stores the box price.
+  const boxRow = { ...priceRow, unit_factor: '10.000000' }
+  it('compares box with box: the same price gives no difference', () => {
+    const r = computeVariantChangePreview({ oldUnitPrice: 2360, qty: 3, newV: boxRow as any, gstEnabled: true })
+    expect(r).toMatchObject({ newUnitPrice: 2360, priceDiff: 0, settlementType: 'none' })
+  })
+  it('asks for ten times the difference for a dearer box', () => {
+    const r = computeVariantChangePreview({ oldUnitPrice: 1180, qty: 2, newV: boxRow as any, gstEnabled: true })
+    expect(r).toMatchObject({ newUnitPrice: 2360, priceDiff: 2360, settlementType: 'collect' })
+  })
+  it('prices the box without GST when GST is off, and in whole yen', () => {
+    expect(computeVariantChangePreview({ oldUnitPrice: 2000, qty: 1, newV: boxRow as any, gstEnabled: false }).priceDiff).toBe(0)
+    const yen = { ...priceRow, price: 333, price_ex_gst: null, unit_factor: '1' }
+    expect(computeVariantChangePreview({ oldUnitPrice: 300, qty: 2.5, newV: yen as any, gstEnabled: false, currency: 'JPY' }).priceDiff).toBe(83)
+  })
 })
 
 describe('loadVariantPriceRow', () => {
@@ -56,13 +72,21 @@ describe('loadVariantPriceRow', () => {
     vi.mocked(queryOne).mockResolvedValueOnce(priceRow as any)
     await loadVariantPriceRow('v1', 'sv1', 'p1')
     expect(vi.mocked(queryOne).mock.calls[0][0]).toMatch(/FROM product_sub_variants/)
-    expect(vi.mocked(queryOne).mock.calls[0][1]).toEqual(['sv1', 'p1'])
+    expect(vi.mocked(queryOne).mock.calls[0][1]).toEqual(['sv1', 'p1', null])
   })
   it('variant path', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce(priceRow as any)
     await loadVariantPriceRow('v1', null, 'p1')
     expect(vi.mocked(queryOne).mock.calls[0][0]).toMatch(/FROM product_variants/)
-    expect(vi.mocked(queryOne).mock.calls[0][1]).toEqual(['v1', 'p1'])
+    expect(vi.mocked(queryOne).mock.calls[0][1]).toEqual(['v1', 'p1', null])
+  })
+  it("reads the factor of the line's unit among the option's own units", async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(priceRow as any)
+    await loadVariantPriceRow(null, 'sv1', 'p1', 'box')
+    const [sql, params] = vi.mocked(queryOne).mock.calls[0]
+    expect(sql).toMatch(/pu\.unit = \$3::text LIMIT 1\) END AS unit_factor/)
+    expect(sql).toContain('(psv.variant_id)::uuid') // the parent's units count when the sub-variant has none
+    expect(params).toEqual(['sv1', 'p1', 'box'])
   })
   it('null when neither given', async () => {
     expect(await loadVariantPriceRow(null, null, 'p1')).toBeNull()
@@ -119,6 +143,21 @@ describe('applyVariantChange', () => {
     expect(ou[1][6]).toBe(472)
     expect(mockClient.query.mock.calls.some(c => /SET status = 'applied'/.test(c[0]))).toBe(true)
     expect(vi.mocked(logActivity)).toHaveBeenCalled()
+  })
+  it('keeps a line bought by the box at the box price and counts its pieces', async () => {
+    script({ item: { ...item, quantity: '3', buy_mode: 'box', buy_unit: 'box' }, newV: { ...priceRow, unit_factor: '10.000000' } })
+    const unit = { product_id: 'p1', variant_id: null, sub_variant_id: null, dimension: 'count' }
+    vi.mocked(queryMany).mockResolvedValueOnce([{ ...unit, unit: 'pc', factor: '1', is_base: true }, { ...unit, unit: 'box', factor: '10.000000', is_base: false }] as any)
+    expect(await applyVariantChange('vc1')).toEqual({ applied: true })
+    expect(vi.mocked(queryOne).mock.calls[0][1]).toEqual(['v2', 'p1', 'box'])
+    const upd = mockClient.query.mock.calls.find(c => /UPDATE order_items SET\s+variant_id/.test(c[0]))!
+    expect(upd[1].slice(5, 7)).toEqual([2360, 7080]) // unit_price, total_price
+    expect(upd[1].slice(14)).toEqual(['box', 10, 30, 'it1']) // sold_unit, sold_unit_factor, base_quantity, id
+  })
+  it('refuses an option that is not sold by the box', async () => {
+    script({ item: { ...item, buy_mode: 'box', buy_unit: 'box' }, newV: { ...priceRow, unit_factor: null } })
+    expect(await applyVariantChange('vc1')).toEqual({ applied: false, reason: 'new_variant_unavailable' })
+    expect(mockClient.query.mock.calls.some(c => /UPDATE/.test(c[0].replace('FOR UPDATE', '')))).toBe(false)
   })
   it("'none' settlement keeps the quoted new_unit_price", async () => {
     script({ vcr: { ...vcr, settlement_type: 'none', new_unit_price: 150 } })

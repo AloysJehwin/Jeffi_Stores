@@ -65,6 +65,7 @@
   "failedToDeleteProduct": "Failed to delete product",
   "variantNotFound": "Variant not found",
   "subVariantNotFound": "Sub-variant not found",
+  "variantNotSoldByUnit": "This variant is not sold in the unit \"{unit}\". Pick another variant.",
   "failedToFetchReviews": "Failed to fetch reviews",
   "invalidAction": "Invalid action",
   "failedToUpdateReview": "Failed to update review",

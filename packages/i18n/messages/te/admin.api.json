@@ -65,6 +65,7 @@
   "failedToDeleteProduct": "ఉత్పత్తిని తొలగించడం విఫలమైంది.",
   "variantNotFound": "వేరియంట్ కనబడలేదు",
   "subVariantNotFound": "సబ్-వేరియంట్ కనబడలేదు",
+  "variantNotSoldByUnit": "ఈ వేరియంట్ \"{unit}\" యూనిట్‌లో అమ్మరు. వేరే వేరియంట్‌ను ఎంచుకోండి.",
   "failedToFetchReviews": "సమీక్షలు పొందలేకపోయాం",
   "invalidAction": "చెల్లని చర్య",
   "failedToUpdateReview": "సమీక్షను అప్‌డేట్ చేయలేకపోయాం",

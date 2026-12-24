@@ -65,6 +65,7 @@
   "failedToDeleteProduct": "ഉൽപ്പന്നം ഇല്ലാതാക്കാനായില്ല.",
   "variantNotFound": "വേരിയന്റ് കണ്ടെത്താനായില്ല",
   "subVariantNotFound": "സബ്-വേരിയന്റ് കണ്ടെത്താനായില്ല",
+  "variantNotSoldByUnit": "ഈ വേരിയന്റ് \"{unit}\" യൂണിറ്റിൽ വിൽക്കുന്നില്ല. മറ്റൊരു വേരിയന്റ് തിരഞ്ഞെടുക്കുക.",
   "failedToFetchReviews": "റിവ്യൂകൾ ലഭിച്ചില്ല",
   "invalidAction": "അസാധുവായ പ്രവർത്തനം",
   "failedToUpdateReview": "റിവ്യൂ അപ്ഡേറ്റ് ചെയ്യാനായില്ല",

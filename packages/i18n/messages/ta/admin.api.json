@@ -65,6 +65,7 @@
   "failedToDeleteProduct": "தயாரிப்பை நீக்க முடியவில்லை.",
   "variantNotFound": "வகை கிடைக்கவில்லை",
   "subVariantNotFound": "துணை வகை கிடைக்கவில்லை",
+  "variantNotSoldByUnit": "இந்த வகை \"{unit}\" அலகில் விற்கப்படுவதில்லை. வேறு வகையைத் தேர்ந்தெடுக்கவும்.",
   "failedToFetchReviews": "மதிப்புரைகளைப் பெற முடியவில்லை",
   "invalidAction": "தவறான செயல்",
   "failedToUpdateReview": "மதிப்புரையைப் புதுப்பிக்க முடியவில்லை",

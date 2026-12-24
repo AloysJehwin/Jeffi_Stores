@@ -42486,5 +42486,6 @@
   "business.abroad.quote.listPrice": "claude (session translation)",
   "auth.login.identifierPlaceholderIntl": "claude (session translation)",
   "storefront.skeleton.auth.identifierPlaceholderIntl": "claude (session translation)",
-  "marketing.dataDeletion.receivedOn": "claude (session translation)"
+  "marketing.dataDeletion.receivedOn": "claude (session translation)",
+  "admin.api.variantNotSoldByUnit": "claude (session translation)"
 }
