@@ -8,6 +8,7 @@
 - A line whose audio was made beforehand (greeting.py) plays from the text-to-speech service's own place, as its speech:
   the queue, interruptions, the transcript and the recording gate can't tell it from a line spoken live.
 - A line that broke off is told from one that ended: to Pipecat's "bot stopped", and the recording gate, both are the same.
+- Azure's voice makes a line that may not be interrupted to its end: Pipecat's service stops whatever it is making.
 - ReplyHold, before the model, keeps a reply from starting ahead of the greeting, and from following a hello the greeting
   has answered.
 - CallVAD hears a hello right at the start, which Pipecat's voice detection can't.
@@ -195,6 +196,29 @@ class _CallLines(_Service):
         await super()._end_audio_context(context_id, playback)
 
 
+class _MakesLinesWhole(_Service):
+    """For a service whose own part in an interruption is to stop the line it is making (Azure's), also one that may not be
+    interrupted: the greeting would lose its end, the recording notice, and pass for heard."""
+
+    _service: Any  # the Pipecat class this is mixed into
+    _making: str | None = None
+
+    async def run_tts(self, text: str, context_id: str) -> AsyncGenerator[Any, None]:
+        self._making = context_id
+        try:
+            async for f in super().run_tts(text, context_id):
+                yield f
+        finally:
+            self._making = None
+
+    async def _handle_interruption(self, frame: InterruptionFrame, direction: FrameDirection) -> None:
+        line = self._tts_contexts.get(self._making)
+        if line is not None and not line.interruptible:
+            await super(self._service, self)._handle_interruption(frame, direction)  # only what every service does
+        else:
+            await super()._handle_interruption(frame, direction)
+
+
 @lru_cache(maxsize=None)
 def stt_class(service: Any) -> Any:
     """Sarvam's speech-to-text service, connecting in the background."""
@@ -204,8 +228,8 @@ def stt_class(service: Any) -> Any:
 @lru_cache(maxsize=None)
 def tts_class(service: Any, background: bool = False) -> Any:
     """A text-to-speech service that can play a ready line; `background` (Sarvam): it also connects in the background."""
-    mixins = (_CallLines, _TtsInBackground) if background else (_CallLines,)
-    return type(service.__name__, (*mixins, service), {})
+    mixins = (_CallLines, _TtsInBackground if background else _MakesLinesWhole)
+    return type(service.__name__, (*mixins, service), {"_service": service})
 
 
 def said_so_far(context: Any) -> str | None:

@@ -129,6 +129,30 @@ class SarvamTts(FakeService):
         await self._disconnect()
 
 
+class AnyTts(SarvamTts):
+    """With what every text-to-speech service does at an interruption."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._tts_contexts: dict[str, Any] = {}
+        self.did: list[str] = []
+
+    async def _handle_interruption(self, _frame: Any, _direction: FrameDirection) -> None:
+        self.did.append("lines dropped")
+
+
+class AzureTts(AnyTts):
+    """Azure's stops the line it is making on top of that, and a line takes as long as the provider needs for it."""
+
+    async def run_tts(self, text: str, context_id: str) -> Any:
+        await self.answers.wait()
+        yield None
+
+    async def _handle_interruption(self, frame: Any, direction: FrameDirection) -> None:
+        await super()._handle_interruption(frame, direction)
+        self.did.append("stopped")
+
+
 @pytest.fixture(params=["stt", "tts"])
 def service(request: pytest.FixtureRequest) -> Any:
     return stt_class(SarvamStt)() if request.param == "stt" else tts_class(SarvamTts, background=True)()
@@ -303,6 +327,20 @@ async def test_a_line_that_went_quiet_is_told_from_one_that_ended(due: bool) -> 
     assert done == (["c1", "broken off", "c2"] if due else ["c1", "c2"])
 
 
+@pytest.mark.parametrize("interruptible", [True, False])
+async def test_an_interruption_leaves_a_line_that_may_not_be_cut_in_the_making(interruptible: bool) -> None:
+    tts = tts_class(AzureTts)()
+    tts._tts_contexts["c1"] = SimpleNamespace(interruptible=interruptible)
+    line = asyncio.ensure_future(say(tts, "Hello"))
+    await asyncio.sleep(0)
+    await tts._handle_interruption(InterruptionFrame(), DOWN)
+    assert tts.did == (["lines dropped", "stopped"] if interruptible else ["lines dropped"])
+    tts.answers.set()
+    await line
+    await tts._handle_interruption(InterruptionFrame(), DOWN)  # it is all made, and only plays on
+    assert tts.did[-1] == "stopped"
+
+
 # ── the model after the greeting ──
 
 
@@ -393,7 +431,7 @@ def test_the_pinned_services_still_have_what_this_leans_on() -> None:
     from pipecat.services.tts_service import _AudioContextPlayback
 
     connects = {"setup", "cleanup", "_connect", "_disconnect", "create_task", "cancel_task", "push_error"}
-    speaks = {"run_tts", "flush_audio", "_end_audio_context"}
+    speaks = {"run_tts", "flush_audio", "_end_audio_context", "_handle_interruption"}
     stt = stt_class(SarvamSTTService)(api_key="sarvam-test")
     tts = tts_class(SarvamTTSService, background=True)(api_key="sarvam-test")
     for of, names in (
@@ -403,5 +441,6 @@ def test_the_pinned_services_still_have_what_this_leans_on() -> None:
     ):
         assert {n for n in names if not callable(getattr(of, n, None))} == set(), of.__name__
     assert type(stt).__name__ == "SarvamSTTService" and not stt._is_connected() and hasattr(stt._settings, "vad_signals")
-    assert type(tts).__name__ == "SarvamTTSService" and not tts._is_connected()
+    assert type(tts).__name__ == "SarvamTTSService" and not tts._is_connected() and tts._tts_contexts == {}
+    assert "_handle_interruption" in vars(AzureTTSService)  # else _MakesLinesWhole can go
     assert stt.is_usable is True and tts.is_usable is True and _AudioContextPlayback().stop_frame_due is False
