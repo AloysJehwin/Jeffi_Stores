@@ -32,6 +32,7 @@ import { useBusiness, useUpdateChannelsLabel } from '../../src/components/accoun
 import { businessDiscountPreview } from '../../src/api/business'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { manualChoice } from '../../src/api/manualPay'
+import { fieldPhone } from '../../src/lib/storePhone'
 import { invalidateEddCache } from '../../src/lib/edd'
 import { trackBeginCheckout } from '../../src/lib/analytics'
 import { calendarDate } from '../../src/lib/format'
@@ -844,7 +845,7 @@ export default function CheckoutReviewScreen() {
         strict
         defaults={{
           full_name: user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '',
-          phone: user?.phone ? user.phone.replace(/^\+91/, '') : '',
+          phone: fieldPhone(user?.phone),
           is_default: true,
         }}
         onClose={() => setShowAddressModal(false)}

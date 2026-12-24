@@ -3,8 +3,11 @@ import { View } from 'react-native'
 import { useTranslations } from 'use-intl'
 import { abandonSignup, acceptPolicies, phoneSendOtp, phoneVerifyOtp, updateProfile } from '../../api/account'
 import { refreshUser } from './hooks'
-import { DobInput, isValidDob, PolicyConsent } from './ui'
+import { DobInput, dobAccepted, PolicyConsent, useDobOptional } from './ui'
 import { Button, Label, ModalSheet, Notice, OtpField, PhoneField, SheetHeader, Text, TextButton } from '../../ui'
+import { toE164 } from '../../lib/phone'
+import { phoneErrorKey, phoneOk } from '../../lib/storePhone'
+import { useStoreRegion } from '../../stores/regionStore'
 
 // Mirror of controller-service components/visitor/PhoneVerifyModal.tsx, as a sheet. It's a required
 // step, so only "Cancel" (or the back button) closes it.
@@ -28,8 +31,12 @@ export default function PhoneVerifyModal({
 }) {
   const tr = useTranslations('mobile.phoneVerify')
   const shared = useTranslations('mobile.accountShared')
+  const region = useStoreRegion()
+  const abroad = !region.isIndia
+  const dobOptional = useDobOptional()
   const [stage, setStage] = useState<'phone' | 'otp'>('phone')
-  const [phone, setPhone] = useState(initialPhone.replace(/\D/g, '').slice(-10))
+  // A store abroad holds the number as E.164; an Indian store its 10 digits.
+  const [phone, setPhone] = useState(abroad ? (toE164(initialPhone, region.country) ?? '') : initialPhone.replace(/\D/g, '').slice(-10))
   const [otp, setOtp] = useState('')
   const [dob, setDob] = useState('')
   const [policyAccepted, setPolicyAccepted] = useState(false)
@@ -51,9 +58,9 @@ export default function PhoneVerifyModal({
 
   async function sendOtp() {
     setError('')
-    if (phone.length !== 10) return setError(shared('errors.invalidMobile'))
+    if (!phoneOk(phone)) return setError(shared(phoneErrorKey()))
     if (requiresPolicy && !policyAccepted) return setError(shared('errors.acceptPolicies'))
-    if (requiresDob && !isValidDob(dob)) return setError(shared('errors.invalidDob'))
+    if (requiresDob && !dobAccepted(dob)) return setError(shared('errors.invalidDob'))
     setLoading(true)
     try {
       const res = await phoneSendOtp(phone)
@@ -79,7 +86,7 @@ export default function PhoneVerifyModal({
       const res = await phoneVerifyOtp(phone, otp)
       if (!res.ok) throw new Error(res.data.error || tr('errors.verifyFailed'))
       if (requiresPolicy && policyAccepted) await acceptPolicies()
-      if (requiresDob) await updateProfile({ dateOfBirth: dob }).catch((e: Error) => {
+      if (requiresDob && dob) await updateProfile({ dateOfBirth: dob }).catch((e: Error) => {
         throw new Error(e.message || tr('errors.dobFailed'))
       })
       await refreshUser()
@@ -93,6 +100,8 @@ export default function PhoneVerifyModal({
 
   const subtitle = () => {
     if (stage !== 'otp') return requiresPolicy ? tr('subtitleAddPolicy') : tr('subtitleAdd')
+    // Abroad the number already carries its code.
+    if (abroad) return sentVia === 'email' ? tr('intl.subtitleEmail', { phone }) : sentVia === 'whatsapp' ? tr('intl.subtitleWhatsapp', { phone }) : tr('intl.subtitleSms', { phone })
     if (sentVia === 'email') return tr('subtitleEmail', { phone })
     return sentVia === 'whatsapp' ? tr('subtitleWhatsapp', { phone }) : tr('subtitleSms', { phone })
   }
@@ -115,15 +124,17 @@ export default function PhoneVerifyModal({
             value={phone}
             onChange={setPhone}
             autoFocus
-            error={phone.length > 0 && phone.length !== 10 ? shared('errors.invalidMobile') : null}
+            error={phone.length > 0 && !phoneOk(phone) ? shared(phoneErrorKey()) : null}
           />
-          {requiresDob && <DobInput label={tr('dateOfBirth')} required value={dob} onChange={setDob} />}
+          {requiresDob && (
+            <DobInput label={dobOptional ? tr('intl.dateOfBirthOptional') : tr('dateOfBirth')} required={!dobOptional} value={dob} onChange={setDob} />
+          )}
           {requiresPolicy && <PolicyConsent checked={policyAccepted} onChange={setPolicyAccepted} />}
           <Button
             label={tr('sendOtp')}
             loadingLabel={tr('sending')}
             loading={loading}
-            disabled={phone.length !== 10 || (requiresPolicy && !policyAccepted) || (requiresDob && !isValidDob(dob))}
+            disabled={!phoneOk(phone) || (requiresPolicy && !policyAccepted) || (requiresDob && !dobAccepted(dob))}
             onPress={sendOtp}
           />
         </View>

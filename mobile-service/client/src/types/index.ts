@@ -144,6 +144,8 @@ export interface Address {
   state: string
   postal_code: string
   country: string
+  /** ISO code; older rows and older servers have none (India). */
+  country_code?: string | null
   address_type: 'shipping' | 'billing' | 'both'
   is_default: boolean
 }

@@ -3,12 +3,15 @@ import { View } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
+import { INDIA_REGION } from '@jeffi/i18n'
 import { createAddress, deleteAddress, listAddresses, updateAddress } from '../../src/api/addresses'
 import type { Address } from '../../src/types'
 import { showToast } from '../../src/stores/toastStore'
 import FeaturedProducts from '../../src/components/account/FeaturedProducts'
 import { useRequireAuth } from '../../src/components/account/hooks'
-import AddressSheet, { emptyAddressForm as emptyForm, usePincodeLookup, type AddressFormData as FormData } from '../../src/components/account/AddressSheet'
+import AddressSheet, { addressPhoneOk, emptyAddressForm as emptyForm, usePincodeLookup, type AddressFormData as FormData } from '../../src/components/account/AddressSheet'
+import { fieldPhone } from '../../src/lib/storePhone'
+import { useStoreRegion } from '../../src/stores/regionStore'
 import { status } from '../../src/theme'
 import { Badge, BodySmall, Button, Card, Chip, ChipGroup, confirm, EmptyState, IconButton, List, Screen, Skeleton, Subheading } from '../../src/ui'
 
@@ -65,6 +68,8 @@ export default function AddressesScreen() {
   const [formData, setFormData] = useState<FormData>({ ...emptyForm })
   const { pinLookupState, setPinLookupState, localities, setLocalities, handlePincodeChange } = usePincodeLookup(setFormData)
   const [filterType, setFilterType] = useState('all')
+  const storeCountry = useStoreRegion().country
+  const storeIsIndia = storeCountry === INDIA_REGION.country
 
   const filtered = useMemo(
     () => (filterType === 'all' ? addresses : addresses.filter(a => a.address_type === filterType || a.address_type === 'both')),
@@ -82,7 +87,7 @@ export default function AddressesScreen() {
   }
 
   const handleSubmit = async () => {
-    if (formData.phone.length !== 10) return showToast(shared('errors.invalidMobile'), 'error')
+    if (!addressPhoneOk(formData.phone, storeCountry)) return showToast(shared(storeIsIndia ? 'errors.invalidMobile' : 'errors.invalidPhone'), 'error')
     setIsSaving(true)
     try {
       const body = formData as unknown as Omit<Address, 'id'>
@@ -103,7 +108,7 @@ export default function AddressesScreen() {
     setFormData({
       ...emptyForm,
       full_name: [user.firstName, user.lastName].filter(Boolean).join(' '),
-      phone: (user.phone || '').replace(/^\+91/, ''),
+      phone: fieldPhone(user.phone),
     })
     setPinLookupState('idle')
     setLocalities([])
@@ -122,7 +127,9 @@ export default function AddressesScreen() {
       state: a.state,
       postal_code: a.postal_code,
       country: a.country,
-      phone: (a.phone || '').replace(/^\+91/, ''),
+      // An Indian store's Indian rows keep today's body; any other country goes by its code.
+      ...(a.country_code && a.country_code !== INDIA_REGION.country ? { country_code: a.country_code } : {}),
+      phone: fieldPhone(a.phone),
       is_default: a.is_default,
     })
     setPinLookupState('found')

@@ -655,6 +655,13 @@
       "update": "Update",
       "restart": "Restart",
       "notNow": "Not now"
+    },
+    "country": {
+      "search": "Search countries",
+      "noMatch": "No country matches your search",
+      "codeTitle": "Country code",
+      "codeLabel": "Country code {country}, +{code}",
+      "phoneLength": "Enter a valid number for {country}"
     }
   },
   "wishlist": {
@@ -2038,7 +2045,9 @@
         "addressRequired": "Enter the business address",
         "pinInvalid": "Enter a valid 6-digit PIN code",
         "cityState": "Enter the city and state"
-      }
+      },
+      "taxId": "Tax ID (optional)",
+      "taxIdPlaceholder": "VAT or company tax number"
     },
     "industries": {
       "manufacturing": "Manufacturing",
@@ -2066,7 +2075,8 @@
       "resendFailed": "Failed to resend the code",
       "signUpFailed": "Sign-up failed",
       "businessRejected": "Your business account application was not approved. Please contact support."
-    }
+    },
+    "dateOfBirthOptional": "Date of birth (optional)"
   },
   "profile": {
     "title": "Profile",
@@ -2128,6 +2138,30 @@
       "landmark": "Landmark (Optional)",
       "landmarkPlaceholder": "Nearby landmark",
       "setDefault": "Set as default address"
+    },
+    "intl": {
+      "country": "Country",
+      "line1Placeholder": "Street and house number",
+      "line2": "Apartment, suite, unit",
+      "city": "City",
+      "region": {
+        "state": "State",
+        "province": "Province",
+        "county": "County",
+        "emirate": "Emirate",
+        "region": "Region",
+        "prefecture": "Prefecture"
+      },
+      "postcode": {
+        "zip": "ZIP code",
+        "postal": "Postal code",
+        "postcode": "Postcode",
+        "eircode": "Eircode"
+      },
+      "optional": "{label} (optional)",
+      "example": "e.g. {example}",
+      "postcodeInvalid": "Check the format of this code",
+      "postcodeInvalidExample": "Check the format, for example {example}"
     }
   },
   "security": {
@@ -2242,6 +2276,12 @@
       "otpLength": "Enter the 6-digit OTP",
       "verifyFailed": "Failed to verify OTP",
       "dobFailed": "Failed to save date of birth"
+    },
+    "intl": {
+      "subtitleEmail": "Enter the 6-digit code we emailed you to verify {phone}.",
+      "subtitleWhatsapp": "Enter the 6-digit code sent on WhatsApp to {phone}.",
+      "subtitleSms": "Enter the 6-digit code sent by SMS to {phone}.",
+      "dateOfBirthOptional": "Date of Birth (optional)"
     }
   },
   "reviewForm": {
@@ -2301,7 +2341,8 @@
       "invalidDob": "Enter a valid date of birth",
       "firstNameRequired": "First name is required",
       "acceptPolicies": "Please accept the Privacy Policy and Terms & Conditions",
-      "sendOtpFailed": "Failed to send OTP"
+      "sendOtpFailed": "Failed to send OTP",
+      "invalidPhone": "Enter a valid phone number"
     },
     "dob": {
       "title": "Date of birth",

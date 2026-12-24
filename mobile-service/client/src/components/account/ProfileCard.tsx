@@ -9,6 +9,8 @@ import { fmtDate } from '../../lib/format'
 import { showToast } from '../../stores/toastStore'
 import { refreshUser, useAccountUser, useFeatureFlags } from './hooks'
 import { DobInput, isValidDob } from './ui'
+import { fieldPhone, phoneErrorKey, phoneOk } from '../../lib/storePhone'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import PhoneVerifyModal from './PhoneVerifyModal'
 import { Button, Card, Divider, Heading, Notice, PhoneField, Text, TextButton, TextField } from '../../ui'
 
@@ -63,10 +65,11 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
   const common = useTranslations('common')
   const user = useAccountUser()
   const nudge = useDobNudge()
+  const isIndia = useStoreIsIndia()
   const blank = () => ({
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',
-    phone: (user?.phone || '').replace(/^\+91/, ''),
+    phone: fieldPhone(user?.phone),
     dob: user?.dateOfBirth || '',
   })
   const [isEditing, setIsEditing] = useState(initialEditing)
@@ -84,9 +87,9 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
 
   const handleSave = async () => {
     if (!formData.firstName.trim()) return setMessage(shared('errors.firstNameRequired'))
-    if (formData.phone && formData.phone.length !== 10) return setMessage(shared('errors.invalidMobile'))
+    if (formData.phone && !phoneOk(formData.phone)) return setMessage(shared(phoneErrorKey()))
     if (formData.dob && !isValidDob(formData.dob)) return setMessage(shared('errors.invalidDob'))
-    const currentPhone = (user.phone || '').replace(/^\+91/, '')
+    const currentPhone = fieldPhone(user.phone)
     const phoneNeedsVerify = !!formData.phone && (formData.phone !== currentPhone || !user.phoneVerified)
     setIsSaving(true)
     setMessage('')
@@ -153,7 +156,7 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
           </View>
           <Divider />
           <View className="gap-2.5">
-            <Row label={tr('phone')} value={user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'} />
+            <Row label={tr('phone')} value={user.phone ? (!isIndia || user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'} />
             <Row label={tr('dateOfBirth')} value={dobText} />
             <Row label={tr('memberSince')} value={memberSince} />
           </View>

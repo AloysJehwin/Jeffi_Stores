@@ -20,6 +20,7 @@ import BuyAgainRow from '../../src/components/account/BuyAgainRow'
 import { DobNudge, useDobNudge } from '../../src/components/account/ProfileCard'
 import { orderStatusLabel } from '../../src/components/account/ui'
 import { StoreSwitch } from '../../src/components/layout/StoreSwitch'
+import { useStoreIsIndia } from '../../src/stores/regionStore'
 import { useAccountNavItems, useAccountUser, useBusiness, useSignOut } from '../../src/components/account/hooks'
 import {
   Badge, BodySmall, Button, Card, Chip, ChipGroup, EmptyState, IconButton, ListGroup, ListRow, Screen, ScreenHeader, Section, statusTone, Text,
@@ -153,6 +154,7 @@ export default function AccountScreen() {
   const navItems = useAccountNavItems()
   const { isBusiness } = useBusiness()
   const nudge = useDobNudge()
+  const isIndia = useStoreIsIndia()
 
   const { data: dashboard } = useQuery({ queryKey: ['account-dashboard', user?.id ?? null], queryFn: getDashboard, enabled: !!user })
   const historyKey = ['search-history', user?.id ?? null]
@@ -165,7 +167,8 @@ export default function AccountScreen() {
 
   const spent = dashboard ? money(dashboard.stats.total_spent, 'whole') : '—'
   const addr = dashboard?.defaultAddress
-  const phone = user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : null
+  // Abroad the number is saved whole (E.164).
+  const phone = user.phone ? (!isIndia || user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : null
   const subtitles: Record<string, string | undefined> = {
     '/account': phone ?? tr('profileHint'),
     '/account/addresses': dashboard ? (addr ? `${addr.full_name} · ${addr.city} ${addr.postal_code}` : tr('noAddress')) : undefined,

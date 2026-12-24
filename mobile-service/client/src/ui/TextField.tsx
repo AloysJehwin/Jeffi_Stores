@@ -129,28 +129,3 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
     </View>
   )
 })
-
-/** +91 and a 10-digit number. */
-export const PhoneField = forwardRef<TextInputInstance, Omit<TextFieldProps, 'onChangeText' | 'onChange' | 'value'> & { value: string; onChange: (v: string) => void }>(
-  function PhoneField({ value, onChange, ...props }, ref) {
-    const tr = useTranslations('mobile.ui')
-    return (
-      <TextField
-        ref={ref}
-        value={value}
-        onChangeText={v => onChange(v.replace(/\D/g, '').slice(0, 10))}
-        keyboardType="phone-pad"
-        textContentType="telephoneNumber"
-        autoComplete="tel"
-        maxLength={10}
-        placeholder={tr('mobilePlaceholder')}
-        prefix={
-          <View className="mr-3 flex-row items-center border-r border-border-default pr-3">
-            <Text className="text-base font-semibold text-foreground-secondary">+91</Text>
-          </View>
-        }
-        {...props}
-      />
-    )
-  },
-)
