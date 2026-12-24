@@ -2,7 +2,7 @@ import { withTransaction } from '@/lib/shared/db'
 import { productLabel } from '@/lib/catalog/product-label'
 import type { PoolClient } from 'pg'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { decrementNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
 import { toSellingUnit, toBaseQuantity, serialCountForBaseQuantity, type SellingUnit } from '@/lib/catalog/selling-unit'
 import { buildShortfall, type Shortfall } from '@/lib/documents/invoice-line-items'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
@@ -113,6 +113,8 @@ interface OrderItemRow {
   sold_unit?: string | null
   sold_unit_factor?: string | number | null
   base_quantity?: string | number | null
+  /** Where the line ships from, once routing or an admin picked one. */
+  warehouse_id?: string | null
 }
 
 export async function deductOrderStock(
@@ -287,7 +289,8 @@ async function deductInTx(client: PoolClient, orderId: string, opts: DeductOptio
 
   const items = await client.query<OrderItemRow>(
     `SELECT id, product_id, variant_id, sub_variant_id, product_name, variant_name, quantity, buy_unit,
-            sold_unit, sold_unit_factor, base_quantity
+            sold_unit, sold_unit_factor, base_quantity,
+            COALESCE(warehouse_id, (SELECT warehouse_id FROM orders WHERE id = $1)) AS warehouse_id
        FROM order_items WHERE order_id = $1 AND is_digital = FALSE`,
     [orderId]
   )
@@ -571,6 +574,15 @@ async function deductPlain(
     referenceId: orderId,
     currentStock: before,
   })
+  await decrementNonPerishableShelfStock(
+    client,
+    item.product_id,
+    item.variant_id,
+    item.sub_variant_id,
+    baseQty,
+    item.warehouse_id,
+    orderId
+  )
   // If inventory_sync is ON, flip stock_status to match the new quantity (e.g. the
   // storefront buy button goes Out of Stock at qty 0). No-op when OFF.
   await recomputeStockStatusForProduct(client, item.product_id)

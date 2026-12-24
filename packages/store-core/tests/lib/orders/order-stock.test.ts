@@ -257,6 +257,6 @@ describe('restoreOrderStock — serials + shelf sync + txClient', () => {
     const r = await restoreOrderStock('o1', tx as any)
     expect(r.skipped).toEqual([])
     // shelf restore for a plain product ran on the given client
-    expect(vi.mocked(restoreNonPerishableShelfStock)).toHaveBeenCalledWith(tx, 'p1', null, null, 5, undefined)
+    expect(vi.mocked(restoreNonPerishableShelfStock)).toHaveBeenCalledWith(tx, 'p1', null, null, 5, undefined, 'o1')
   })
 })

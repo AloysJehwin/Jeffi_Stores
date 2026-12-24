@@ -30,6 +30,7 @@ vi.mock('@/lib/orders/inventory', () => ({
 }))
 vi.mock('@/lib/catalog/shelf', () => ({
   syncPerishableStock: vi.fn().mockResolvedValue(undefined),
+  decrementNonPerishableShelfStock: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/email', () => ({
   sendInvoiceFinalizedEmail: vi.fn().mockResolvedValue(undefined),

@@ -157,7 +157,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             [item.product_id]
           )
           if (!flags.rows[0]?.perishable && !flags.rows[0]?.serialized)
-            await restoreNonPerishableShelfStock(client, item.product_id, item.variant_id || null, item.sub_variant_id || null, qty)
+            await restoreNonPerishableShelfStock(client, item.product_id, item.variant_id || null, item.sub_variant_id || null, qty, null, id)
         }
       }
 

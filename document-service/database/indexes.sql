@@ -226,6 +226,14 @@ CREATE INDEX shelf_locations_warehouse_idx ON public.shelf_locations USING btree
 
 
 --
+-- Name: shelf_stock_transactions_reference_idx; Type: INDEX; Schema: public; Owner: -
+-- The bins an order or sale took its stock from (cancel, packing).
+--
+
+CREATE INDEX shelf_stock_transactions_reference_idx ON public.shelf_stock_transactions USING btree (reference_id) WHERE (reference_id IS NOT NULL);
+
+
+--
 -- Name: purchase_order_items sub_variant index; Type: INDEX; Schema: public; Owner: -
 --
 

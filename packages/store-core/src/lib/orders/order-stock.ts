@@ -317,7 +317,7 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
       })
       // Tracked stock is shelved from its batches below.
       if (!tracked)
-        await restoreNonPerishableShelfStock(client, item.product_id, variantId, subVariantId, qty, item.warehouse_id)
+        await restoreNonPerishableShelfStock(client, item.product_id, variantId, subVariantId, qty, item.warehouse_id, orderId)
     }
 
     // Serials come back to stock only where stock can still be held; the rest are

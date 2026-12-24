@@ -740,7 +740,7 @@ describe('syncPerishableStock', () => {
 // A transaction client over one product's bins, which come back in the order given, as the queries sort them.
 function binClient(
   bins: [location: string, quantity: string][],
-  opts: { stock?: string; openShelf?: string; grains?: Record<string, string | null>[] } = {}
+  opts: { stock?: string; openShelf?: string; sold?: string; grains?: Record<string, string | null>[] } = {}
 ) {
   const calls: { sql: string; params: any[] }[] = []
   const query = vi.fn(async (sql: string, params: any[] = []): Promise<{ rows: any[] }> => {
@@ -748,6 +748,7 @@ function binClient(
     if (sql.includes('FOR UPDATE OF ss'))
       return { rows: bins.map(([loc, quantity]) => ({ id: `row-${loc}`, location_id: loc, quantity })) }
     if (sql.includes('SUM(ss.quantity)')) return { rows: opts.grains ?? [] }
+    if (sql.includes('FROM shelf_stock_transactions')) return { rows: opts.sold ? [{ location_id: opts.sold }] : [] }
     if (sql.startsWith('SELECT inventory_quantity FROM')) return { rows: [{ inventory_quantity: opts.stock ?? '0' }] }
     if (sql.includes("aisle_code = 'OPEN'")) return { rows: opts.openShelf ? [{ id: opts.openShelf }] : [] }
     if (sql.includes('WHERE location_id = $1'))
@@ -755,7 +756,7 @@ function binClient(
     return { rows: [] }
   })
   const writes = () => calls.filter(c => c.sql.startsWith('UPDATE shelf_stock')).map(c => c.params)
-  const inserts = () => calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock')).map(c => c.params)
+  const inserts = () => calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock (')).map(c => c.params)
   return { client: { query }, calls, writes, inserts }
 }
 
@@ -799,6 +800,16 @@ describe('decrementNonPerishableShelfStock', () => {
     expect(calls[0].params).toEqual(['prod-1', null, null, 'wh-2'])
   })
 
+  it('logs each bin it takes from against the order it is for', async () => {
+    const { client, calls } = binClient([['A', '2.000'], ['B', '4.000']])
+    await decrementNonPerishableShelfStock(client, 'prod-1', null, null, 3, null, 'order-1')
+    const log = calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock_transactions')).map(c => c.params)
+    expect(log).toEqual([
+      ['A', 'prod-1', null, null, -2, 0, 'order-1'],
+      ['B', 'prod-1', null, null, -1, 3, 'order-1'],
+    ])
+  })
+
   it('runs in a transaction of its own without a client', async () => {
     const { client, writes } = binClient([['A', '5.000']])
     vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
@@ -808,7 +819,14 @@ describe('decrementNonPerishableShelfStock', () => {
 })
 
 describe('restoreNonPerishableShelfStock', () => {
-  it('puts everything back into one bin, the one touched last', async () => {
+  it('goes back into the bin its order took it from, even one the sale emptied', async () => {
+    const { client, writes, inserts } = binClient([['A', '3.000']], { stock: '9.000', sold: 'B' })
+    await restoreNonPerishableShelfStock(client, 'prod-1', null, null, 2, null, 'order-1')
+    expect(writes()).toEqual([])
+    expect(inserts()).toEqual([['B', 'prod-1', null, null, 2]])
+  })
+
+  it('puts everything back into one bin, the one touched last, when no sale was logged', async () => {
     const { client, calls, writes, inserts } = binClient([['A', '3.000'], ['B', '4.000']], { stock: '9.000' })
     await restoreNonPerishableShelfStock(client, 'prod-1', null, null, 2, 'wh-2')
     expect(writes()).toEqual([[5, 'row-A']])
@@ -818,7 +836,7 @@ describe('restoreNonPerishableShelfStock', () => {
     expect(bins.params).toEqual(['prod-1', null, null, 'wh-2'])
   })
 
-  it('goes on the open shelf when the sale emptied the last bin', async () => {
+  it('goes on the open shelf when no bin is left', async () => {
     const { client, calls, inserts } = binClient([], { stock: '2.000', openShelf: 'open-1' })
     await restoreNonPerishableShelfStock(client, 'prod-1', 'var-1', null, 2)
     expect(calls[0].sql).toContain('FROM product_variants')

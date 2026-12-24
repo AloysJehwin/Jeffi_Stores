@@ -198,6 +198,6 @@ describe('PATCH /api/admin/cash-sale/[id]/detail', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.success).toBe(true)
-    expect(vi.mocked(restoreNonPerishableShelfStock).mock.calls).toEqual([[mockClient, 'p1', null, null, 5]])
+    expect(vi.mocked(restoreNonPerishableShelfStock).mock.calls).toEqual([[mockClient, 'p1', null, null, 5, null, 'sale-1']])
   })
 })

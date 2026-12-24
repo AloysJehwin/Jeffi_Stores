@@ -138,13 +138,19 @@ async function benchItems(session: SessionRow): Promise<PackItem[]> {
       ORDER BY oi.created_at, oi.id`,
     [session.orderId, session.warehouseId]
   )
+  // The bins a deducted order's stock came off first, then the fullest ones.
   const bins = session.warehouseId && rows.length
     ? await queryMany(
-        `SELECT ss.product_id, ss.variant_id, sl.display_code
-           FROM shelf_stock ss JOIN shelf_locations sl ON sl.id = ss.location_id
-          WHERE sl.warehouse_id = $1 AND ss.quantity > 0 AND ss.product_id = ANY($2::uuid[])
-          ORDER BY ss.quantity DESC`,
-        [session.warehouseId, rows.map(r => r.product_id).filter(Boolean)]
+        `SELECT product_id, variant_id, display_code FROM (
+           SELECT t.product_id, t.variant_id, sl.display_code, 0 AS pass, -t.quantity_change AS quantity
+             FROM shelf_stock_transactions t JOIN shelf_locations sl ON sl.id = t.location_id
+            WHERE t.reference_id = $3 AND t.reason = 'sale' AND sl.warehouse_id = $1
+           UNION ALL
+           SELECT ss.product_id, ss.variant_id, sl.display_code, 1, ss.quantity
+             FROM shelf_stock ss JOIN shelf_locations sl ON sl.id = ss.location_id
+            WHERE sl.warehouse_id = $1 AND ss.quantity > 0 AND ss.product_id = ANY($2::uuid[])) b
+          ORDER BY pass, quantity DESC`,
+        [session.warehouseId, rows.map(r => r.product_id).filter(Boolean), session.orderId]
       )
     : []
   const num = (v: unknown) => (v == null ? null : Number(v))

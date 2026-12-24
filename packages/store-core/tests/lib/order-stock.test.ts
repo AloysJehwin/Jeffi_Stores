@@ -119,7 +119,7 @@ describe('restoreOrderStock', () => {
     await restoreOrderStock('ord-1')
     expect(logStockMovement).toHaveBeenCalledWith(client, expect.objectContaining({ quantityChange: 20 }))
     // All of it goes back to the shelves of the warehouse the line shipped from, in one call.
-    expect(vi.mocked(restoreNonPerishableShelfStock).mock.calls).toEqual([[client, 'p1', null, null, 20, 'wh-2']])
+    expect(vi.mocked(restoreNonPerishableShelfStock).mock.calls).toEqual([[client, 'p1', null, null, 20, 'wh-2', 'ord-1']])
   })
 
   it('reports a plain line whose variant is no longer active instead of restoring it', async () => {

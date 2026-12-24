@@ -15,7 +15,10 @@ vi.mock('@/lib/orders/inventory', () => ({
   logStockMovement: vi.fn(async () => {}),
   recomputeStockStatusForProduct: vi.fn(async () => {}),
 }))
-vi.mock('@/lib/catalog/shelf', () => ({ syncPerishableStock: vi.fn(async () => {}) }))
+vi.mock('@/lib/catalog/shelf', () => ({
+  syncPerishableStock: vi.fn(async () => {}),
+  decrementNonPerishableShelfStock: vi.fn(async () => {}),
+}))
 
 import {
   InsufficientStockError,
@@ -27,7 +30,7 @@ import {
   deductStockForLines,
 } from '@/lib/orders/inventory-deduct'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { decrementNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -154,6 +157,7 @@ describe('deductOrderStock (idempotency + plain deduct)', () => {
     const dec = mockClient.query.mock.calls.find(c => /UPDATE products SET inventory_quantity = inventory_quantity - \$1/.test(c[0]))!
     expect(dec[1]).toEqual([5, 'p1'])
     expect(vi.mocked(logStockMovement)).toHaveBeenCalledWith(mockClient, expect.objectContaining({ transactionType: 'sale', quantityChange: -5, currentStock: 20 }))
+    expect(vi.mocked(decrementNonPerishableShelfStock)).toHaveBeenCalledWith(mockClient, 'p1', null, null, 5, undefined, 'o1')
     expect(vi.mocked(recomputeStockStatusForProduct)).toHaveBeenCalledWith(mockClient, 'p1')
   })
   it('throws InsufficientStockError when plain stock is short', async () => {

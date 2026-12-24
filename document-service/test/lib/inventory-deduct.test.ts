@@ -12,6 +12,7 @@ vi.mock('../../src/lib/inventory.js', () => ({
 
 vi.mock('../../src/lib/shelf.js', () => ({
   syncPerishableStock: vi.fn().mockResolvedValue(undefined),
+  decrementNonPerishableShelfStock: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('../../src/lib/product-label.js', () => ({
@@ -29,6 +30,7 @@ import {
   type LineItem,
 } from '../../src/lib/inventory-deduct.js'
 import { logStockMovement } from '../../src/lib/inventory.js'
+import { decrementNonPerishableShelfStock } from '../../src/lib/shelf.js'
 
 const mockLog = vi.mocked(logStockMovement)
 
@@ -114,6 +116,22 @@ describe('InsufficientStockError', () => {
     expect(e.code).toBe('OUT_OF_STOCK')
     expect(e.name).toBe('InsufficientStockError')
     expect(e).toBeInstanceOf(Error)
+  })
+})
+
+// ── deductStockForLines → deductPlain ─────────────────────────────────────
+describe('deductStockForLines — plain product', () => {
+  it('takes the base quantity off the stock and off the shelves', async () => {
+    const query = vi.fn(async (sql: string, _params?: any[]) => {
+      if (/SELECT perishable, serialized FROM products/i.test(sql)) return { rows: [{ perishable: false, serialized: false }] }
+      if (/SELECT inventory_quantity FROM products/i.test(sql)) return { rows: [{ inventory_quantity: '30' }] }
+      return { rows: [] }
+    })
+    const client = { query }
+    await deductStockForLines(client as any, 'sale-1', [line({ quantity: 2, base_quantity: 24 })])
+    const update = query.mock.calls.find(([sql]) => /UPDATE products SET inventory_quantity/i.test(sql))
+    expect(update?.[1]).toEqual([24, 'p1'])
+    expect(decrementNonPerishableShelfStock).toHaveBeenCalledWith(client, 'p1', null, null, 24, undefined, 'sale-1')
   })
 })
 

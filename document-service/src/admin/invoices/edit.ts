@@ -375,7 +375,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
               item.product_id!,
               item.variant_id || null,
               item.sub_variant_id || null,
-              extraQty
+              extraQty,
+              null,
+              id
             )
           }
         }

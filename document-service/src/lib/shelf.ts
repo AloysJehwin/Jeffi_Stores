@@ -720,6 +720,7 @@ export async function moveStock(
 // Takes a sale of a plain (not perishable, not serialized) product off the shelves, one bin at a time until the
 // quantity is used up. The order is packing's: the warehouse the line ships from (else the default one), and there the
 // fullest bin, the one its pick list names. Stock that was never shelved is no error.
+// With the order or sale it is for, each bin is logged, so a cancel and the packing station know where the stock was.
 // Pass an active transaction client, or null to run in a transaction of its own.
 export async function decrementNonPerishableShelfStock(
   txClient: any | null,
@@ -727,12 +728,13 @@ export async function decrementNonPerishableShelfStock(
   variantId: string | null,
   subVariantId: string | null,
   qty: number,
-  warehouseId?: string | null
+  warehouseId?: string | null,
+  referenceId?: string | null
 ): Promise<void> {
   if (qty <= 0) return
   const run = async (c: any) => {
     const bins = await c.query(
-      `SELECT ss.id, ss.quantity
+      `SELECT ss.id, ss.location_id, ss.quantity
        FROM shelf_stock ss
        JOIN shelf_locations sl ON sl.id = ss.location_id
        JOIN warehouses w ON w.id = sl.warehouse_id
@@ -751,6 +753,14 @@ export async function decrementNonPerishableShelfStock(
       const take = Math.min(held, left)
       left -= take
       await c.query(`UPDATE shelf_stock SET quantity = $1, updated_at = now() WHERE id = $2`, [held - take, bin.id])
+      if (!referenceId) continue
+      // The log counts whole units.
+      await c.query(
+        `INSERT INTO shelf_stock_transactions
+           (location_id, product_id, variant_id, sub_variant_id, quantity_change, quantity_after, reason, reference_id)
+         VALUES ($1, $2, $3, $4, ROUND($5::numeric), ROUND($6::numeric), 'sale', $7)`,
+        [bin.location_id, productId, variantId, subVariantId, -take, held - take, referenceId]
+      )
     }
     // A bin sold down to 0 goes, as in adjustStock and moveStock.
     await c.query(

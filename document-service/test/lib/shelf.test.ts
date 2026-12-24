@@ -374,7 +374,7 @@ describe('decrementNonPerishableShelfStock', () => {
   function bins(...held: [id: string, quantity: string][]) {
     const client = fakeClient()
     client.query.mockImplementation(async (sql: string) => ({
-      rows: sql.includes('FOR UPDATE OF ss') ? held.map(([id, quantity]) => ({ id, quantity })) : [],
+      rows: sql.includes('FOR UPDATE OF ss') ? held.map(([id, quantity]) => ({ id, location_id: `loc-${id}`, quantity })) : [],
     }))
     const writes = () => client.calls.filter(c => c.sql.startsWith('UPDATE shelf_stock')).map(c => c.params)
     return { client, writes }
@@ -403,6 +403,15 @@ describe('decrementNonPerishableShelfStock', () => {
     const { client, writes } = bins(['A', '2.000'], ['B', '1.000'])
     await decrementNonPerishableShelfStock(client, 'p1', null, null, 10)
     expect(writes()).toEqual([[0, 'A'], [0, 'B']])
+  })
+  it('logs each bin it takes from against the order or sale it is for', async () => {
+    const { client } = bins(['A', '2.000'], ['B', '4.000'])
+    await decrementNonPerishableShelfStock(client, 'p1', null, null, 3, null, 'sale-1')
+    const log = client.calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock_transactions')).map(c => c.params)
+    expect(log).toEqual([
+      ['loc-A', 'p1', null, null, -2, 0, 'sale-1'],
+      ['loc-B', 'p1', null, null, -1, 3, 'sale-1'],
+    ])
   })
   it('opens its own transaction when no client passed', async () => {
     const { client, writes } = bins(['A', '2.000'])
