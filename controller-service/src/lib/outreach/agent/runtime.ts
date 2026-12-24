@@ -536,7 +536,7 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
   await pool.query(`INSERT INTO outreach_calls (id, contact_id, provider, language, status) VALUES ($1, $2, $3, $4, 'queued')`, [callId, contact.id, provider, language])
   await pool.query(`UPDATE outreach_contacts SET last_call_id = $2, updated_at = now() WHERE id = $1`, [contact.id, callId])
   // A task call is an 'agent_call' (counted by the quota); a job's call is a 'job_call'.
-  await recordEvent(contact.id, what.kind === 'task' ? 'agent_call' : 'job_call', { callId, actor: AGENT_ACTOR, data: what.kind === 'task' ? { taskId: what.task.id, language } : { jobId: what.job.id, language } })
+  await recordEvent(contact.id, what.kind === 'task' ? 'agent_call' : 'job_call', { callId, actor: AGENT_ACTOR, data: what.kind === 'task' ? { taskId: what.task.id, language, ...(job ? { jobId: job.id } : {}) } : { jobId: what.job.id, language } })
   // Linked before dialling, so the first events already reach the run's log.
   if (link) {
     await linkCallToStep(callId, link)

@@ -328,7 +328,7 @@ export const completeJob = (id: string, outcome: string, opts: { note?: string |
  */
 export async function changeOutcome(id: string, outcome: string, opts: { note?: string | null; actor?: string; now?: Date } = {}): Promise<JobRow | null> {
   const r = await outreachPool().query(
-    `UPDATE outreach_jobs SET outcome = $2, result = COALESCE($3::jsonb, CASE WHEN outcome = $2 THEN result END), updated_at = $4
+    `UPDATE outreach_jobs SET outcome = $2, result = COALESCE($3::jsonb, CASE WHEN outcome = $2 THEN result END), updated_at = $4, ended_at = $4
       WHERE id = $1 AND status = 'completed' RETURNING *`,
     [id, outcome, opts.note ? JSON.stringify({ note: opts.note }) : null, opts.now ?? new Date()]
   )
@@ -387,7 +387,7 @@ export async function jobOfCall(callId: string): Promise<JobRow | null> {
        UNION SELECT (e.data->>'fromCallId')::uuid FROM line l JOIN outreach_events e ON e.call_id = l.id AND e.kind = 'redial'
      )
      SELECT j.* FROM line l
-       JOIN outreach_events e ON e.call_id = l.id AND e.kind IN ('job_call', 'inbound_call_answered')
+       JOIN outreach_events e ON e.call_id = l.id AND e.kind IN ('job_call', 'agent_call', 'inbound_call_answered')
        JOIN outreach_jobs j ON j.id = (e.data->>'jobId')::uuid LIMIT 1`,
     [callId]
   )

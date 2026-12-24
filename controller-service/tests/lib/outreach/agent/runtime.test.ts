@@ -692,6 +692,14 @@ describe('dialAgentCall', () => {
     expect(h.query.mock.calls.some(c => /attempts/.test(String(c[0])))).toBe(false)
   })
 
+  it('names the job it is about, so it keeps that job once the outcome has closed it', async () => {
+    openRun = runRow({ job_id: 'j1' })
+    const rest = h.query.getMockImplementation()!
+    h.query.mockImplementation(async (sql: string, p: unknown[] = []) => (sql.startsWith('SELECT * FROM outreach_jobs WHERE id') ? { rows: [jobRow({ status: 'waiting' })] } : rest(sql, p)))
+    await dial()
+    expect(eventOf('agent_call').data).toEqual({ taskId: 't9', language: 'en', jobId: 'j1' })
+  })
+
   it('waits for the next window when it is outside calling hours', async () => {
     const r = await dial({}, new Date('2026-11-27T16:30:00Z')) // 22:00 IST
     expect(r).toEqual({ reschedule: new Date('2026-11-28T04:00:00Z'), reason: 'outside_window' })

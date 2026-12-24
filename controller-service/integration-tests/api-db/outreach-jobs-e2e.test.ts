@@ -6,7 +6,7 @@
 // direct calls to the session builder, the tools runner and the events handler (what voice-service's internal routes
 // wrap). voice-service's placeCall is mocked; WhatsApp stays in capture mode; nothing is dialled or sent.
 // Scenario 1: a delivered prepaid order, rating 5, consent, review link (feedback/request), outcome review_link_sent.
-// Scenario 2: another order, rating 2 with a comment -> a staff task, outcome complaint.
+// Scenario 2: another order, rating 2 with a comment -> a staff task, a call back at the time they said last, outcome complaint.
 // Each call goes on once after its outcome, as when they speak over the goodbye: it keeps its closed job, also in the
 // ring-back of a language switch.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
@@ -324,6 +324,21 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     expect(bogus.body.ok).toBe(false)
     expect((await job(job2)).status).toBe('active')
 
+    // "Ring me at two. No, at three": one call back, about the same job.
+    const contactId = (await job(job2)).contact_id
+    const later = (hours: number) => new Date(noonTomorrow.getTime() + hours * 3_600_000)
+    for (const hours of [2, 3]) expect((await tool(call2, 'scheduleCallback', { when: later(hours).toISOString() })).body).toMatchObject({ ok: true, end: true })
+    await events.handleCallEvent(call2, { type: 'ended', data: { durationS: 40 } }, noonTomorrow)
+    expect((await job(job2)).status).toBe('waiting')
+    expect((await cp.query(`SELECT due_at FROM outreach_agent_tasks WHERE contact_id = $1 AND status = 'pending'`, [contactId])).rows).toEqual([{ due_at: later(3) }])
+    await runtime.runDueAgentTasks(later(3), 100)
+    const back = (await callOf(contactId)).id
+    expect(back).not.toBe(call2)
+    call2 = back
+    expect(h.placeCall).toHaveBeenLastCalledWith(expect.objectContaining({ callId: call2, to: phone }))
+    expect((await runtime.buildVoiceSession(call2, later(3)))!.systemPrompt).toContain(order2.number)
+    await events.handleCallEvent(call2, { type: 'answered' }, later(3))
+
     const done = await tool(call2, 'setOutcome', { outcome: 'complaint', note: 'arrived broken' })
     expect(done.body.ok).toBe(true)
     expect(done.body.end).toBe(true)
@@ -335,7 +350,6 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     // They take it back over the goodbye: the last outcome counts, and the job is not reported finished a second time.
     const better = await tool(call2, 'setOutcome', { outcome: 'rated_on_call', note: 'fine after all' })
     expect(better.body).toEqual({ ...done.body, data: { outcome: 'rated_on_call' } })
-    const contactId = (await job(job2)).contact_id
     expect(await job(job2)).toMatchObject({ status: 'completed', outcome: 'rated_on_call', result: { note: 'fine after all' } })
     expect((await cp.query(`SELECT summary FROM outreach_calls WHERE id = $1`, [call2])).rows[0].summary).toBe('fine after all')
     const jobEvents = (await cp.query(`SELECT kind, data->>'outcome' AS outcome FROM outreach_events WHERE contact_id = $1 AND data->>'jobId' = $2 AND kind IN ('job_completed', 'job_outcome') ORDER BY id`, [contactId, job2])).rows
@@ -349,8 +363,8 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     expect([hindi.language, hindi.skillRef]).toEqual(['hi', `${skillSlug}@v1`])
     expect(hindi.systemPrompt).toContain(order2.number)
     await events.handleCallEvent(call3, { type: 'answered' }, noonTomorrow)
-    expect((await tool(call3, 'setOutcome', { outcome: 'complaint' })).body).toMatchObject({ ok: true, end: true })
-    expect(await job(job2)).toMatchObject({ status: 'completed', outcome: 'complaint', result: null })
+    expect((await toolsMod.runTool(call3, 'setOutcome', { outcome: 'complaint' }, later(4))).body).toMatchObject({ ok: true, end: true })
+    expect(await job(job2)).toMatchObject({ status: 'completed', outcome: 'complaint', result: null, ended_at: later(4) })
     await events.handleCallEvent(call3, { type: 'ended', data: { durationS: 20 } }, noonTomorrow)
 
     // One run per job, and none left open to hold the phone.

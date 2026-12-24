@@ -13,7 +13,7 @@ async function metaOf(job: NonNullable<ToolContext['job']>) {
 }
 
 /** The outcomes a workflow's call node declared (exits: outcomes); they replace the agent's own list for that call. */
-const attachedOutcomes = (job: NonNullable<ToolContext['job']>): string[] | null => {
+export const attachedOutcomes = (job: NonNullable<ToolContext['job']>): string[] | null => {
   const o = (job.context as { agent?: { outcomes?: string[] } } | undefined)?.agent?.outcomes
   return Array.isArray(o) && o.length ? o : null
 }
@@ -69,7 +69,7 @@ export const setOutcome: ToolDef<typeof setOutcomeArgs> = {
   },
   voice: {
     description:
-      'Record how this call ended, using one of its outcomes, and close it. It thanks them, says goodbye and hangs up for you, so never say goodbye yourself. Only when the call is done or they want to go; never because they asked something you cannot answer.',
+      'Record how this call ended, using one of its outcomes, and close it. It thanks them, says goodbye and hangs up for you, so never say goodbye yourself. Only when the call is done or they want to go; never because they asked something you cannot answer. If they speak over the goodbye and you talk on, record it again at the end: the same outcome, unless they changed their mind.',
   },
   async run({ job, call, language, actor, channel, now }, a): Promise<ToolResult> {
     if (!job) return { ok: false, error: 'no_job' }

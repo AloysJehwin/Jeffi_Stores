@@ -9,6 +9,7 @@ import * as runs from '../runs'
 import type { ToolContext, ToolDef, ToolResult } from '../types'
 import { outreachPool } from '../../db'
 import { ALL, applyOptOut, callbackTime, callsAnyHour, isEngaged, moveOrAlready, nv, refusal, s, setCall, str, tryMove } from './common'
+import { attachedOutcomes } from './jobs'
 
 /**
  * Puts a hand-off or a question in front of the team: a store owner's in the owner inbox, where staff answer owners, anyone
@@ -139,24 +140,27 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
     required: ['when'],
   },
   async run(ctx, a) {
-    const { call, contact, language, now, limits, actor, run, channel } = ctx
+    const { call, contact, job, language, now, limits, actor, run, channel } = ctx
     const L = LINES[language]
+    // The job of a workflow step that waits for this call. One handed to an agent has no such step, so its agent rings again.
+    const step = job?.source_ref?.startsWith('workflow:') && (!call || call.workflow_run_id) ? job : null
+    // The team took them over, or the job is closed and they asked over its goodbye: no agent rings them again, so the team does.
+    if (contact.handoff_at || (job?.ended_at && !step)) {
+      const at = callbackTime(a.when, now, true)
+      return leaveQuestion(ctx, `They want a call back: ${at ? istStamp(at) : a.when}.`)
+    }
     // A workflow re-dials by itself from the call's callback time: no dialler retry and no task, or the lead gets two calls.
-    if (ctx.job?.source_ref?.startsWith('workflow:')) {
+    if (step) {
       if (!call) return { ok: false, error: 'no_call' }
       const at = callbackTime(a.when, now, await callsAnyHour(contact))
       if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
       await setCall(call.id, { outcome: 'callback', callback_at: at })
-      // Asked for over the goodbye, after an outcome: the call back replaces it.
-      if (ctx.job.status === 'completed') await (await import('../jobs')).changeOutcome(ctx.job.id, 'callback', { actor, now })
+      // Asked for over the goodbye, after an outcome: the call back replaces it, unless the call has no exit for one.
+      const exits = attachedOutcomes(step)
+      if (step.status === 'completed' && (!exits || exits.includes('callback') || exits.includes('later'))) await (await import('../jobs')).changeOutcome(step.id, 'callback', { actor, now })
       return { ok: true, say: L.callback(spokenTime(at)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString(), workflow: true } }
     }
-    // Asked for over the goodbye: any other job has closed with its outcome and rings nobody again, so the team does.
-    if (ctx.job?.status === 'completed') {
-      const at = callbackTime(a.when, now, true)
-      return leaveQuestion(ctx, `They want a call back: ${at ? istStamp(at) : a.when}.`)
-    }
-    if (!isEngaged(contact)) {
+    if (!isEngaged(contact) && !job) {
       // Before any interest: the dialler's own retry path (status callback + next_attempt_at).
       if (contact.attempts >= limits.maxCallAttempts) {
         await tryMove(contact.id, 'failed', call?.id ?? null, { data: { reason: 'callback_after_max_attempts' } }, actor)
@@ -172,12 +176,14 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
       if (call) await setCall(call.id, { outcome: 'callback', callback_at: at })
       return { ok: true, say: L.callback(spokenTime(at)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString() } }
     }
-    // An engaged contact: an agent task, counted against the agent's own call and task limits.
+    // An engaged contact, or an agent's job: a task of its run, counted against the agent's own call and task limits.
     const q = (await agentCallQuota(contact.id, limits, now)) ?? (await taskQuota(contact.id, limits))
     if (q) return { ...refusal(q, ctx, L.callbackCapped), ...(channel === 'voice' ? { end: true } : {}) }
     const at = callbackTime(a.when, now, await callsAnyHour(contact))
     if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
     if (!run) return { ok: false, error: 'no_run' }
+    // "No, make it six": one call, at the time they said last.
+    await runs.cancelTasks(contact.id, 'rebooked', 'call')
     await runs.scheduleTask({ runId: run.id, contactId: contact.id, kind: 'call', dueAt: at, reason: 'callback', createdBy: actor })
     return { ok: true, say: L.callback(spokenTime(at)), end: true, data: { callbackAt: at.toISOString() }, detail: { callbackAt: at.toISOString() } }
   },
