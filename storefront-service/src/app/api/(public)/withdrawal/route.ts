@@ -16,9 +16,9 @@ export const dynamic = 'force-dynamic'
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 
 const Declaration = z.object({
-  name: z.string().trim().min(1).max(200),
-  order: z.string().trim().min(1).max(200),
-  items: z.string().trim().max(2000).nullish(),
+  name: z.string().trim().min(1).max(100),
+  order: z.string().trim().min(1).max(100),
+  items: z.string().trim().max(1000).nullish(),
   email: z.string().trim().max(254).email(),
   locale: z.string().max(10).nullish(),
 })

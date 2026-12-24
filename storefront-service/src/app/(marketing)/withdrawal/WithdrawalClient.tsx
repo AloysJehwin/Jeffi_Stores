@@ -77,16 +77,16 @@ export default function WithdrawalClient() {
             <p className="text-sm text-foreground-secondary">{t('withdrawal.intro')}</p>
             <div>
               <label htmlFor="withdrawal-name" className={LABEL}>{t('withdrawal.name')}</label>
-              <input id="withdrawal-name" required maxLength={200} autoComplete="name" value={form.name} onChange={set('name')} className={INPUT} />
+              <input id="withdrawal-name" required maxLength={100} autoComplete="name" value={form.name} onChange={set('name')} className={INPUT} />
             </div>
             <div>
               <label htmlFor="withdrawal-order" className={LABEL}>{t('withdrawal.order')}</label>
-              <input id="withdrawal-order" required maxLength={200} aria-describedby="withdrawal-order-hint" value={form.order} onChange={set('order')} className={INPUT} />
+              <input id="withdrawal-order" required maxLength={100} aria-describedby="withdrawal-order-hint" value={form.order} onChange={set('order')} className={INPUT} />
               <p id="withdrawal-order-hint" className="mt-1 text-xs text-foreground-muted">{t('withdrawal.orderHint')}</p>
             </div>
             <div>
               <label htmlFor="withdrawal-items" className={LABEL}>{t('withdrawal.items')}</label>
-              <textarea id="withdrawal-items" rows={3} maxLength={2000} aria-describedby="withdrawal-items-hint" value={form.items} onChange={set('items')} className={INPUT} />
+              <textarea id="withdrawal-items" rows={3} maxLength={1000} aria-describedby="withdrawal-items-hint" value={form.items} onChange={set('items')} className={INPUT} />
               <p id="withdrawal-items-hint" className="mt-1 text-xs text-foreground-muted">{t('withdrawal.itemsHint')}</p>
             </div>
             <div>
