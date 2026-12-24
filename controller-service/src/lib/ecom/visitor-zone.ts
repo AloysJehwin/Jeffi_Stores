@@ -2,7 +2,11 @@
 // header and Google crawls from the US, so the server always renders India's page; the client only adds to it once it
 // knows the zone. An unknown zone counts as India. Client-safe: no server imports.
 
-const INDIA_ZONES = new Set(['Asia/Kolkata', 'Asia/Calcutta'])
+import { visitorGeo } from '@controller/lib/marketing/ecom-traffic/geo'
+
+// India's zone names, current and old, from visitorGeo's table: the one the sign-up form's country guess reads.
+const NO_EDGE = { get: () => null }
+const isIndiaZone = (zone: string) => visitorGeo(NO_EDGE, zone).country === 'IN'
 const PLACE = /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Brazil|Canada|Chile|Europe|Indian|Mexico|Pacific|US)\/./
 
 // The EEA (with the EU's outermost regions and Åland), the UK, Switzerland and Brazil, where the ecom host asks before
@@ -58,5 +62,5 @@ export const isConsentZone = (zone: string | null | undefined): boolean => conse
 
 /** A zone of a real place outside India, which has one zone. Empty, UTC, Etc/* and unrecognised names read as India. */
 export function isAbroadZone(zone: string | null | undefined): boolean {
-  return !!zone && !INDIA_ZONES.has(zone) && (PLACE.test(zone) || CONSENT_ZONES.has(zone))
+  return !!zone && !isIndiaZone(zone) && (PLACE.test(zone) || CONSENT_ZONES.has(zone))
 }
