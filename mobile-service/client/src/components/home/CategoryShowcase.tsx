@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router'
 import { useTranslations } from 'use-intl'
 import { Grid, SectionHeading, useColumnWidth } from './layout'
 import { useImageSource } from '../../hooks/useImageSource'
-import { money, num } from '../../lib/format'
+import { money } from '../../lib/format'
 import type { HomeData, HomeSection, SectionProps } from '../../types/home'
 
 // Mirror of controller-service components/visitor/home/CategoryShowcase.tsx.

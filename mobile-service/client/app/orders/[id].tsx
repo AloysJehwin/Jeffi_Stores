@@ -34,6 +34,7 @@ import { PaymentNotices } from '../../src/components/orders/Payment'
 import { invoiceUrl, RETURN_STATUSES, returnEligibility, returnTitle } from '../../src/components/orders/shared'
 import { Button, EmptyState, List, Screen } from '../../src/ui'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
+import { currentRegion } from '../../src/stores/regionStore'
 import { useCartStore } from '../../src/stores/cartStore'
 import { showToast } from '../../src/stores/toastStore'
 import { accent } from '../../src/theme'
@@ -239,7 +240,7 @@ export default function OrderDetailScreen() {
         try {
           const r = await RazorpayCheckout.open({
             description: trPay('razorpay.withLabel', { label, number: order.orderNumber }),
-            currency: data.currency || 'INR',
+            currency: data.currency || currentRegion().currency,
             key: data.key_id || '',
             amount: String(data.amount ?? 0),
             order_id: data.razorpayOrderId,

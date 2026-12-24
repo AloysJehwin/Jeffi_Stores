@@ -34,7 +34,7 @@ export default function TrustStrip({ section, data }: SectionProps) {
   const saved = section.items && section.items.length > 0 ? section.items : null
   // Abroad: no GST invoice, cash on delivery or UPI (Indian promises), and no free-delivery tile without a threshold.
   const free = data.freeShippingThreshold > 0
-  const source: { icon: string; label?: string }[] = isIndia
+  const source = isIndia
     ? (saved ?? defaults)
     : saved
       ? saved.filter(item => !indianPromise(item.label) && (free || !(item.label ?? '').includes('{amount}')))
