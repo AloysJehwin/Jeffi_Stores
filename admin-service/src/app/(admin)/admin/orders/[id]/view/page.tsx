@@ -69,6 +69,7 @@ import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/P
 import { ManualTrackingActions, ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/shipping/manual-tracking'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { isEuropeanStore } from '@/lib/legals/europe'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
 const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
@@ -218,7 +219,13 @@ export default async function OrderDetailsPage({
   const manualUpdates = manualShipment ? await listTrackingUpdates(order.id).catch(() => []) : []
   const canAddTracking = canWrite && !marketplace && !isAllDigital && !order.awb_number && MANUAL_SHIPPABLE.includes(order.status)
   // Delhivery and Shiprocket ship from India only: abroad staff add the carrier's tracking by hand.
-  const india = (await getStoreRegion()).isIndia
+  const region = await getStoreRegion()
+  const india = region.isIndia
+  // Declarations of withdrawal on this order (stores in Europe), open until staff mark them handled.
+  const withdrawals = isEuropeanStore(region.country)
+    ? await queryMany<{ open: boolean }>('SELECT handled_at IS NULL AS open FROM withdrawal_requests WHERE order_id = $1', [order.id]).catch(() => [])
+    : []
+  const withdrawalOpen = withdrawals.some(w => w.open)
   // Redraws the tracking widget after an edit.
   const manualKey = manualShipment
     ? [manualShipment.carrier, manualShipment.number, manualShipment.url, ...manualUpdates.map(u => [u.id, u.status, u.happenedAt, u.location, u.note].join(':'))].join('|')
@@ -333,6 +340,11 @@ export default async function OrderDetailsPage({
           {order.subscription_id && (
             <Link href={ap(`/admin/subscriptions/${order.subscription_id}`, host)}>
               <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
+            </Link>
+          )}
+          {withdrawals.length > 0 && (
+            <Link href={ap('/admin/returns?tab=withdrawals', host)}>
+              <Badge tone={withdrawalOpen ? 'amber' : 'muted'}>{t(withdrawalOpen ? 'orders.view.withdrawalOpen' : 'orders.view.withdrawalHandled')}</Badge>
             </Link>
           )}
         </>

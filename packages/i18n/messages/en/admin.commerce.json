@@ -3953,6 +3953,8 @@
         "delayed": "Delayed"
       },
       "paymentStatus": "Payment: {status}",
+      "withdrawalOpen": "Withdrawal received",
+      "withdrawalHandled": "Withdrawal handled",
       "replacementFor": "Replacement for <link>#{number}</link>",
       "placed": "Placed",
       "sourceOrder": "{source} order",
@@ -6928,7 +6930,34 @@
     "description": "Return rate, reasons and refunds, and the active requests to review, track and valuate",
     "tabs": {
       "overview": "Overview",
-      "list": "Return requests"
+      "list": "Return requests",
+      "withdrawals": "Withdrawals"
+    },
+    "withdrawals": {
+      "intro": "Declarations of withdrawal from your store's withdrawal page. Check the order and whether each came in time, refund by hand, then mark it handled.",
+      "show": "Show",
+      "status": {
+        "open": "Open",
+        "handled": "Handled",
+        "all": "All"
+      },
+      "received": "Received {when}",
+      "order": "Order",
+      "noMatch": "No order matched this number and email",
+      "items": "Items",
+      "wholeOrder": "The whole order",
+      "email": "Email",
+      "handledBy": "Handled by {name} on {when}",
+      "handledOn": "Handled on {when}",
+      "markHandled": "Mark handled",
+      "handledToast": "Marked as handled",
+      "empty": {
+        "open": "No open withdrawals",
+        "handled": "No handled withdrawals yet",
+        "all": "No withdrawals yet"
+      },
+      "emptyBody": "Declarations sent through your store's withdrawal page show up here.",
+      "noun": "withdrawals"
     },
     "insights": {
       "title": "Return requests",
