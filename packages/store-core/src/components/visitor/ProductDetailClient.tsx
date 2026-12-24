@@ -10,6 +10,7 @@ import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import ProductImageGallery from './ProductImageGallery'
 import { ownerRibbon } from '@/lib/catalog/ribbon'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import dynamic from 'next/dynamic'
 import { DocumentList } from '@/components/media/MediaItemView'
 
@@ -48,6 +49,8 @@ export const DeliveryInfo = ({
   const threshold = useShopperPrices().plain(freeShippingThreshold)
   // UPI, net banking and wallets are India's; abroad the payment card keeps only the secure-checkout lines.
   const abroad = useStoreConfig().region?.isIndia === false
+  // No courier collects returns abroad, and in Europe a shopper may send goods back without their packaging.
+  const europe = isEuropeanStore(useStoreConfig().region?.country)
   const storeEmail = useStoreConfig().identity?.email
   const [activePolicy, setActivePolicy] = useState<null | {
     label: string
@@ -100,7 +103,7 @@ export const DeliveryInfo = ({
       sub: returnAllowed ? t('returns.sub', { days: returnDays }) : t('returns.subNo'),
       detail: returnAllowed ? t('returns.detail', { days: returnDays }) : t('returns.detailNo'),
       bullets: returnAllowed
-        ? [t('returns.raise', { days: returnDays }), t('returns.unused'), t('returns.refund'), t('returns.pickup')]
+        ? [t('returns.raise', { days: returnDays }), ...(europe ? [] : [t('returns.unused')]), ...(abroad ? [] : [t('returns.refund'), t('returns.pickup')])]
         : [t('returns.review'), t('returns.damaged'), t('returns.wrong'), t('returns.team')],
       color: returnAllowed
         ? 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400'

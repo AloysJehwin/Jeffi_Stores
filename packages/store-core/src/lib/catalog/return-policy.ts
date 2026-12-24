@@ -1,4 +1,6 @@
 import { queryMany } from '@/lib/shared/db'
+import { minReturnDays } from '@/lib/legals/europe'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { resolveReturnPolicy, type ReturnPolicy, type ReturnPolicySource } from './return-policy-rules'
 
 export type { ReturnPolicy } from './return-policy-rules'
@@ -26,6 +28,7 @@ export async function getOrderItemsPolicy(orderId: string): Promise<OrderItemPol
     parent_return_window_days: number | null
     parent_replacement_allowed: boolean | null
     parent_replacement_window_days: number | null
+    buyer_type?: string | null
   }>(
     `SELECT
        oi.product_id::text,
@@ -42,7 +45,8 @@ export async function getOrderItemsPolicy(orderId: string): Promise<OrderItemPol
        pc.return_allowed AS parent_return_allowed,
        pc.return_window_days AS parent_return_window_days,
        pc.replacement_allowed AS parent_replacement_allowed,
-       pc.replacement_window_days AS parent_replacement_window_days
+       pc.replacement_window_days AS parent_replacement_window_days,
+       (SELECT u.user_type FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = oi.order_id) AS buyer_type
      FROM order_items oi
      LEFT JOIN products p ON p.id = oi.product_id
      LEFT JOIN brands b ON b.id = p.brand_id
@@ -51,6 +55,7 @@ export async function getOrderItemsPolicy(orderId: string): Promise<OrderItemPol
      WHERE oi.order_id = $1::uuid`,
     [orderId]
   )
+  const minDays = rows.length ? minReturnDays((await getStoreRegion()).country) : 0
 
   return rows.map(r => ({
     product_id: r.product_id,
@@ -75,6 +80,7 @@ export async function getOrderItemsPolicy(orderId: string): Promise<OrderItemPol
         replacement_allowed: r.parent_replacement_allowed,
         replacement_window_days: r.parent_replacement_window_days,
       },
+      minReturnDays: r.buyer_type === 'business' ? 0 : minDays,
     }),
   }))
 }

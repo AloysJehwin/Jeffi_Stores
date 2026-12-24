@@ -20,5 +20,8 @@ export function isEuMember(country?: string | null): boolean {
   return EU.has(codeOf(country))
 }
 
+/** The fewest days a shopper has to send goods back: 14 in a store in Europe, where they may withdraw from the purchase. */
+export const minReturnDays = (country?: string | null): number => (isEuropeanStore(country) ? 14 : 0)
+
 /** A store in Europe's legal notice page (§ 5 DDG), linked from the footer beside the withdrawal button. */
 export const LEGAL_NOTICE = 'legal-notice'

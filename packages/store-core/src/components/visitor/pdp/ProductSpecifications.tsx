@@ -45,8 +45,9 @@ export default function ProductSpecifications({ product }: { product: SpecSource
   const t = useTranslations('storefront.product.specs')
   const locale = useLocale()
   const { handling, groups } = buildSpecGroups(product, t, locale)
-  // GST rates and HSN codes are Indian: stores abroad get the card without those rows.
-  const indian = [t('labels.gstRate'), t('labels.hsnCode')]
+  // GST rates and HSN codes are Indian, and a store in Europe may have to give more days than the product says (the
+  // returns tile names them): stores abroad get the card without those rows.
+  const indian = [t('labels.gstRate'), t('labels.hsnCode'), t('labels.returnWindow')]
   const india = <SpecCard handling={handling} groups={groups} />
   if (!groups.some(g => g.rows.some(row => indian.includes(row.label)))) return india
   const abroad = groups.map(g => ({ ...g, rows: g.rows.filter(row => !indian.includes(row.label)) })).filter(g => g.rows.length > 0)

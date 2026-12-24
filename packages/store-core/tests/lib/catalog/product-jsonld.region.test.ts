@@ -22,4 +22,11 @@ describe('returnPolicyLd by store country', () => {
     expect(returnPolicyLd(forbidden, 'DE')?.applicableCountry).toBe('DE')
     expect(returnPolicyLd({}, 'DE')).toBeUndefined()
   })
+
+  it('follows the product page where shoppers have a minimum of days', () => {
+    const days = (p: object) => returnPolicyLd(p, 'DE', 14)?.merchantReturnDays
+    expect([days({}), days({ return_window_days: 7 }), days({ return_window_days: 30 })]).toEqual([14, 14, 30])
+    expect(returnPolicyLd({ return_window_days: 0 }, 'DE', 14)?.returnPolicyCategory).toMatch(/NotPermitted/)
+    expect(returnPolicyLd(forbidden, 'DE', 14)).toEqual(returnPolicyLd(forbidden, 'DE'))
+  })
 })

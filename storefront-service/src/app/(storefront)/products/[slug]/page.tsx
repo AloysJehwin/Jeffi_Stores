@@ -42,6 +42,7 @@ import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrl
 import { loadProductAddons } from '@/lib/catalog/product-addons'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
 import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
+import { minReturnDays } from '@/lib/legals/europe'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { cachedProductPage } from '@/lib/catalog/catalog-cache'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
@@ -200,7 +201,7 @@ function buildProductJsonLd(product: any, baseUrl: string, currency: string, cou
   const subjectOf = mediaStructuredData(resolveMedia(product.media ?? []), product.name, product.description)
   const hasVariants = product.has_variants && product.product_variants?.length > 0
   const itemCondition = itemConditionLd(product)
-  const returns = returnPolicyLd(product, country)
+  const returns = returnPolicyLd(product, country, minReturnDays(country))
 
   const offers = hasVariants
     ? product.product_variants.map((v: any) => {
