@@ -1,7 +1,8 @@
 /* eslint-disable no-console */
-// The test store's settings, from what live uses: its store renderer (renderTenantWorkload), its controller manifest
-// and its edge rules, turned into one env file per service and Traefik's route file (README.md). Runs in the tools
-// container on the box. Secrets are made once and kept in the test Key Vault, under live's names.
+// The test stores' settings, from what live uses: its store renderer (renderTenantWorkload), its controller manifest
+// and its edge rules, turned into one env file per service and Traefik's route file (README.md). The store abroad's
+// files go to abroad/. Runs in the tools container on the box. Secrets are made once and kept in the test Key Vault,
+// under live's names.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -23,6 +24,7 @@ const need = (name: string): string => {
   return v
 }
 const SLUG = need('SLUG')
+const ABROAD = `${SLUG}-de` // compose.yml's names for it; test-store.sh gives the same one to stores.ts
 const ROOT = need('ROOT_DOMAIN')
 const SCHEME = need('SCHEME')
 const OUT = need('OUT')
@@ -108,7 +110,7 @@ function flatten(vars: EnvVar[], refs: Record<string, string>): Env {
 }
 
 // On every service, over whatever the manifests and the vault say.
-const testEnv = (service: string): Env => ({
+const testEnv = (service: string, slug = SLUG): Env => ({
   OTEL_SDK_DISABLED: 'true',
   OTEL_SERVICE_NAME: `test-${service}`,
   // Who it is in each cloud (cloud.sh): its own buckets, CDN and vault, and nothing else.
@@ -120,10 +122,10 @@ const testEnv = (service: string): Env => ({
   VAULT_S3_BUCKET: cloud.private, DOCUMENTS_BUCKET: cloud.private, PLATFORM_S3_BUCKET: cloud.private,
   // Where it lives.
   PLATFORM_DOMAIN: ROOT, PLATFORM_ROOT_DOMAIN: ROOT, PUBLIC_BASE_URL: url(`public.${ROOT}`),
-  APP_URL: url(`${SLUG}.${ROOT}`), NEXT_PUBLIC_BASE_URL: url(`${SLUG}.${ROOT}`), ADMIN_BASE_URL: url(`admin-${SLUG}.${ROOT}`),
+  APP_URL: url(`${slug}.${ROOT}`), NEXT_PUBLIC_BASE_URL: url(`${slug}.${ROOT}`), ADMIN_BASE_URL: url(`admin-${slug}.${ROOT}`),
   CONTROLLER_PUBLIC_URL: url(CONTROLLER_HOST), CONTROLLER_OWNER_EMAILS: [OWNER_EMAIL, ...TEAM].join(','),
-  // Every store on live signs in under .jeffistores.in; this one keeps its cookies to its own names.
-  ...(PUBLIC ? { COOKIE_DOMAIN: `${SLUG}.${ROOT}` } : {}),
+  // Every store on live signs in under .jeffistores.in; these keep their cookies to their own names.
+  ...(PUBLIC ? { COOKIE_DOMAIN: `${slug}.${ROOT}` } : {}),
   // Mail goes to the mailbox container, which answers as Amazon's mail server with a certificate of the box's CA.
   NODE_EXTRA_CA_CERTS: CA, SES_SMTP_USER: 'test', SES_SMTP_PASSWORD: 'test', ADMIN_EMAIL: 'platform@example.com', ECOM_FROM_EMAIL: 'platform@example.com',
   // Nothing it does may reach a customer, a marketplace or a cloud account.
@@ -154,7 +156,8 @@ function edgeConfig(objs: K8sObject[]) {
       const used = (route.middlewares ?? []).map(m => m.name).filter(m => !PUBLIC || !m.endsWith('-client-cert'))
       for (const m of used) if (!middlewares[m]) throw new Error(`30-edge.yaml has no middleware ${m}`)
       services[name] = { loadBalancer: { servers: [{ url: `http://${name}:${port}` }], serversTransport: 'backend' } }
-      routers[`${r.metadata.name}-${i}`] = { rule: route.match, entryPoints: ['web'], service: name, middlewares: used, ...(route.priority ? { priority: route.priority } : {}) }
+      // Each store's routes have the same names, in a namespace of its own.
+      routers[`${r.metadata.namespace ?? 'platform'}-${r.metadata.name}-${i}`] = { rule: route.match, entryPoints: ['web'], service: name, middlewares: used, ...(route.priority ? { priority: route.priority } : {}) }
     })
   }
   const transport = edge.find(o => o.kind === 'ServersTransport')
@@ -187,20 +190,18 @@ const writeEnv = (service: string, env: Env) => {
   write(`${service}.env`, Object.entries(env).map(([k, v]) => `${k}=${v}\n`).join(''))
 }
 
-async function main() {
-  const { redis, app } = await secretBlobs()
-  const dbPassword = await getOrCreateTenantDbPassword(SLUG)
-  const dbAppPassword = await getOrCreateTenantDbAppPassword(SLUG)
-  const refs = { 'redis/password': redis, [`${SLUG}-postgres/app-password`]: dbAppPassword }
-
+/** One store's objects as live renders them, with its services' env files written under `dir`. Each has its own Redis. */
+async function renderStore(slug: string, dir: string, redis: { password: string; host: string }): Promise<K8sObject[]> {
+  const dbPassword = await getOrCreateTenantDbPassword(slug)
+  const refs = { 'redis/password': redis.password, [`${slug}-postgres/app-password`]: await getOrCreateTenantDbAppPassword(slug) }
   const objs = renderTenantWorkload({
-    slug: SLUG, plan: PLAN, hosts: tenantHostnames(SLUG, PLAN), layout: 'services', compute: { ...PRESET, layout: 'services' },
+    slug, plan: PLAN, hosts: tenantHostnames(slug, PLAN), layout: 'services', compute: { ...PRESET, layout: 'services' },
     platform: { secrets: 'secretsmanager', dbIamAuth: false, dbSsl: 'verify', dbSslCa: CA },
   })
   // compose.yml's services, by the Deployment each stands for. A new one in live must be added there by hand.
   const services: Record<string, string> = {
-    [`${SLUG}-storefront-service`]: 'storefront', [`${SLUG}-admin-service`]: 'admin', [`${SLUG}-business-service`]: 'business',
-    [`${SLUG}-messaging-service`]: 'messaging', [`${SLUG}-document-service`]: 'documents', redis: 'redis', [`${SLUG}-postgres`]: 'store-db',
+    [`${slug}-storefront-service`]: 'storefront', [`${slug}-admin-service`]: 'admin', [`${slug}-business-service`]: 'business',
+    [`${slug}-messaging-service`]: 'messaging', [`${slug}-document-service`]: 'documents', redis: 'redis', [`${slug}-postgres`]: 'store-db',
   }
   const deployments = objs.filter(o => o.kind === 'Deployment')
   const unknown = deployments.map(d => d.metadata.name).filter(n => !services[n])
@@ -210,22 +211,36 @@ async function main() {
   for (const d of deployments) {
     const service = services[d.metadata.name]
     if (service === 'redis' || service === 'store-db') continue // compose.yml runs these itself
-    writeEnv(service, { ...flatten(container(d).env, refs), ...testEnv(service) })
+    const env = flatten(container(d).env, refs)
+    if (env.REDIS_URL) env.REDIS_URL = env.REDIS_URL.replace('@redis:', `@${redis.host}:`)
+    writeEnv(`${dir}${service}`, { ...env, ...testEnv(service, slug) })
   }
+  writeEnv(`${dir}store-db`, { POSTGRES_USER: 'jeffi', POSTGRES_PASSWORD: dbPassword, POSTGRES_DB: 'jeffi_stores' })
+  console.log(`settings for ${slug}.${ROOT}: ${Object.values(services).join(', ')}, ${objs.filter(o => o.kind === 'IngressRoute').length} route sets`)
+  return objs
+}
+
+async function main() {
+  const { redis, app } = await secretBlobs()
+  const objs = [
+    ...(await renderStore(SLUG, '', { password: redis, host: 'redis' })),
+    ...(await renderStore(ABROAD, 'abroad/', { password: redis, host: 'redis-abroad' })),
+  ]
   const controller = manifests('40-controller-service.yaml').find(o => o.kind === 'Deployment')
   writeEnv('controller', {
-    ...flatten(container(controller).env, refs),
+    ...flatten(container(controller).env, { 'redis/password': redis }),
     ...testEnv('controller'),
     DB_IAM_AUTH: 'false', RDS_IAM_AUTH: 'false', CONTROL_PLANE_IAM_AUTH: 'false', DB_SSL: 'verify', DB_SSL_CA: CA,
     MESSAGING_URL: `http://${SLUG}-messaging-service:3101`, DOCUMENTS_URL: `http://${SLUG}-document-service:3102`,
     // There is no flagship store here: its share of a scheduled job fails at once and the test store's runs.
     CRON_FLAGSHIP_BASE: 'http://127.0.0.1:9', CRON_HOST: ROOT,
+    // Live's stay closed until its founder opens them; here is where they are tried.
+    INTL_SIGNUPS_ENABLED: 'true',
   })
   writeEnv('redis', { REDIS_PASSWORD: redis })
-  writeEnv('store-db', { POSTGRES_USER: 'jeffi', POSTGRES_PASSWORD: dbPassword, POSTGRES_DB: 'jeffi_stores' })
   write('app-db.pw', app)
   write('routes/store.yml', JSON.stringify(edgeConfig([...objs, controllerRoutes()]), null, 1))
-  console.log(`settings for ${SLUG}.${ROOT}: ${Object.values(services).join(', ')}, controller, ${objs.filter(o => o.kind === 'IngressRoute').length} route sets`)
+  console.log(`settings for ${CONTROLLER_HOST}`)
 }
 
 main().catch(e => {

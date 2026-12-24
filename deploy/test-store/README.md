@@ -3,14 +3,16 @@
 One Enterprise store (`teststore`) with its own controller, on the Razer box, so a change is tried there and not on live.
 Docker Compose runs the same images' code, settings, routes and database steps as live; only the hosts, buckets, vault and
 keys differ. Design and limits: [`docs/plans/RAZER_TEST_STORE.md`](../../docs/plans/RAZER_TEST_STORE.md).
+A second, German store (`teststore-de`, EUR, Europe/Berlin) shares its platform and is up only while it is tested ([below](#the-store-abroad)).
 
 | File | What it is |
 |---|---|
 | `setup.sh` | Prepares the box, once; run again to take new copies of the fixed files |
-| `test-store.sh` | The box's command (`/usr/local/sbin/test-store`): `release`, or its stages `build`, `db`, `roll`, `finish`; `status`, `mail`, `job`, `stop`, `start` |
+| `test-store.sh` | The box's command (`/usr/local/sbin/test-store`): `release`, or its stages `build`, `db`, `roll`, `finish`; `status`, `mail`, `logs`, `job`, `abroad`, `stop`, `start` |
 | `compose.yml` | The services, their networks and memory limits |
 | `settings.ts` | Live's renderer output turned into one env file per service, and Traefik's routes |
-| `db.sh`, `store.ts` | The platform database; the store's own database and its registration |
+| `stores.ts` | The two stores' made-up owners, addresses and business details |
+| `db.sh`, `store.ts` | The platform database; a store's own database and its registration |
 | `provision.ts` | The provisioning engine's own steps on it: business details, settings, owner certificate, go-live, first site |
 | `cloud.sh`, `aws.yaml`, `azure.bicep` | The box's AWS role, test buckets and CDN; its Azure identity and test vault |
 | `identity.mjs` | Signs the one-hour tokens that role and identity take. No cloud key is stored anywhere |
@@ -41,10 +43,24 @@ sudo SSH_AUTH_SOCK="$SSH_AUTH_SOCK" ssh -F /dev/null $(ssh -G razer-gpu | awk '/
 - The admin checks the owner's client certificate as on live. On localhost the box's edge presents it, so the browser needs
   none; that is safe only while the edge is reached over SSH. The first admin sign-in sets up your second factor.
 - Scheduled jobs never run by themselves: `test-store job <id>`.
+- What a service last wrote: `test-store logs <service> [lines]`.
 - Back to the version before: `test-store release <that commit>`. The database changes stay, as on live.
 - Every push to `feat/feature-release` is released here. Another branch: Actions → Test store → Run workflow on it, or
   `gh workflow run test-store.yml --ref <branch>`.
 - `compose.yml`, `test-store.sh` and `identity.mjs` never change through a release: run `setup.sh` again to take new ones.
+
+## The store abroad
+`test-store abroad up` makes or updates `teststore-de` at the current commit, from the images and settings of the last release, and
+`test-store abroad down` stops it (its data stays). Take it down after testing: it adds about 2.5 GB to a box that is short of
+memory. A release does not touch it; run `up` again to move it on.
+
+- Its storefront, admin and business portal are `teststore-de`, `admin-teststore-de` and `teststore-de.business`, on the box only: live's
+  edge passes on none of them. The runner opens them there (`scripts/razer/run.mjs shots … --abroad`).
+- Its owner is `owner-de@example.com`; the team owns it too. It starts with no order, so staff can still change its country and
+  currency on the controller's store page, to try a third one. The first order, invoice or payment locks both.
+- `test-store certificate abroad` gives its owner's certificate, `test-store logs storefront-abroad` a service's output.
+- Sign-ups from outside India are open on the box's controller (`INTL_SIGNUPS_ENABLED` in `settings.ts`), and on live only once its
+  founder opens them.
 
 ## Address
 Live's edge passes `teststore.jeffistores.in` and its sister hosts to the box over Tailscale

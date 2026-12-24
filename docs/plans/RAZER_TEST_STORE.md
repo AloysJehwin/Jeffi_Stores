@@ -50,6 +50,11 @@ that wait, only the newest is released. Run by hand, the workflow takes any comm
 | The box and the home network | Firewall rules keep the store's containers and builds off both and off the tailnet. |
 | Live's OCR and pictures on the same box | Memory limits on every container, images built one at a time in a builder with a ceiling. |
 
+## A store abroad (2026-12-24)
+The same platform also holds a German store, `teststore-de` (EUR, Europe/Berlin), for changes that only stores outside India
+show. It has its own database, Redis and services, and is up only while it is tested, because the box is short of memory
+(`deploy/test-store/README.md`, The store abroad).
+
 ## What it does not show
 - Creating a store's servers on AWS or Azure, and live's Kubernetes rollout itself.
 - AI features: there is no AI gateway beside the store yet.

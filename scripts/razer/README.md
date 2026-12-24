@@ -49,8 +49,8 @@ node scripts/razer/run.mjs shots --app storefront --paths /products --base previ
 `shots` options: `--widths 375,360,412,768` (default; DPR 3 at 375 and 360, 2.625 at 412, 2 at 768, all with `isMobile` and
 touch), `--base <url>` (default: the deployed test store's host for the app), `--as <email>` (who signs in to admin,
 controller or business, default `runner@example.com`; the storefront stays signed out unless `--as` names a shopper),
-`--guest` (no sign-in), `--fresh-login`, `--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's
-status, final URL, and, when the page scrolls sideways, `wide`: the outermost elements that stick out (up to 12, each with
+`--guest` (no sign-in), `--abroad` (the German store, while `sudo test-store abroad up` has it running), `--fresh-login`,
+`--no-full` (viewport only), `--wait <ms>` before each shot. `shots.json` gives each page's status, final URL, and, when the page scrolls sideways, `wide`: the outermost elements that stick out (up to 12, each with
 two ancestors and its left→right edges), found after the unclip, so what only the admin's `<main>` held in is listed too. A
 scroller holds in only what is laid out inside it: an absolute element placed against a box further out (an `sr-only`
 label in a scrolling table) escapes it and is listed. A page that scrolls inside an element

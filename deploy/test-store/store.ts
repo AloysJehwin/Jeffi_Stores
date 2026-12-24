@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-// The test store's database and its row in the platform's registry, where live's provisioning engine would start a
+// A test store's (SLUG's) database and its row in the platform's registry, where live's provisioning engine would start a
 // server for them: schema, starter rows and the jeffi_app login in its own Postgres. Uses the engine's own pieces and
 // made-up data only; provision.ts then runs the engine's other steps. Safe to run again: it adds what is missing and
 // leaves what a tester changed. Runs in the tools container.
@@ -13,8 +13,10 @@ import { nodeDbHost, NODE_DB_USER, TENANT_DB_NAME, tenantDbSecretRef, withTenant
 import { buildTenantSchemaSql, buildTenantSeedSql } from '@controller/lib/tenant-migrations-schema'
 import { migrationFiles } from '@controller/lib/db-files'
 import path from 'node:path'
+import { testStore } from './stores'
 
 const slug = process.env.SLUG!
+const store = testStore(slug)
 const ca = process.env.NODE_EXTRA_CA_CERTS!
 process.env.DB_SSL_CA ||= ca // tenant-admin-pool checks the store database's certificate when it is set
 const auth = { iamAuth: false, dbSecretRef: tenantDbSecretRef(slug) }
@@ -38,11 +40,11 @@ async function storeDatabase() {
   await ensureStoreAppRole(slug)
   const products = await withTenantAdminPool(target, async pool => Number((await pool.query('SELECT count(*) AS n FROM products')).rows[0].n))
   if (!products) {
-    await seedTenantData(target.endpoint, TENANT_DB_NAME, process.env.SEED_PROFILE || 'Electronics & Gadgets', auth)
+    await seedTenantData(target.endpoint, TENANT_DB_NAME, store.business.product_categories!, auth)
     console.log('store database: starter catalogue added')
   }
   await withTenantAdminPool(target, async pool => {
-    await seedDefaultWarehouse(pool, { name: 'Test warehouse', pincode: '560001', address: '1 Test Street, Bengaluru, Karnataka', phone: '9000000000', contactName: 'Test Owner' })
+    await seedDefaultWarehouse(pool, store.warehouse)
     // Copied into its settings once; the address is the one thing in them a move changes.
     await pool.query(`UPDATE site_settings SET value = $1 WHERE key = 'business_web' AND value LIKE $2`, [`${slug}.${process.env.ROOT_DOMAIN}`, `${slug}.%`])
   })
@@ -57,9 +59,9 @@ async function register() {
     const tenant = (
       await pool.query(
         `INSERT INTO tenants (slug, display_name, plan_id, status, own_razorpay, payment_required, instance_state)
-         VALUES ($1, 'Test Store', $2, 'active', true, false, 'running')
+         VALUES ($1, $3, $2, 'active', true, false, 'running')
          ON CONFLICT (slug) DO UPDATE SET plan_id = EXCLUDED.plan_id, status = 'active', payment_required = false, updated_at = now() RETURNING id`,
-        [slug, plan]
+        [slug, plan, store.name]
       )
     ).rows[0].id
     await pool.query(

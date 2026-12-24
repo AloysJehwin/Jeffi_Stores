@@ -16,8 +16,9 @@ export const PG_URL = db => `postgresql://jeffi:jeffi@127.0.0.1:${PG.port}/${db}
 export const EDGE = 13000 // the test store's Traefik on the box
 export const ROOT_DOMAIN = 'jeffistores.in'
 export const SLUG = 'teststore'
-export const HOSTS = { storefront: SLUG, admin: `admin-${SLUG}`, business: `${SLUG}.business`, controller: `controller-${SLUG}` }
-export const CERT_HOSTS = new Set([HOSTS.admin, HOSTS.controller].map(h => `${h}.${ROOT_DOMAIN}`))
+export const ABROAD = `${SLUG}-de` // the German store, up only while it is tested (sudo test-store abroad up)
+export const hostsOf = slug => ({ storefront: slug, admin: `admin-${slug}`, business: `${slug}.business`, controller: `controller-${SLUG}` })
+export const HOSTS = hostsOf(SLUG)
 export const MAILPIT = 'http://127.0.0.1:13025'
 export const OWNER = 'owner@example.com'
 export const RUNNER = 'runner@example.com' // the runner's own made-up member (deploy/test-store/settings.ts TEAM)

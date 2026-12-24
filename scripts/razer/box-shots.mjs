@@ -7,7 +7,7 @@ import https from 'node:https'
 import net from 'node:net'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
+import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, ABROAD, HOSTS, hostsOf, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
 
 // ── the local edge: https for the test store's hosts on the box, as live's edge would, cert header included ─────────
 export function edgeTls() {
@@ -20,13 +20,13 @@ export function edgeTls() {
   return { key: fs.readFileSync(key), cert: fs.readFileSync(crt) }
 }
 
-// The owner's client certificate, public part only, as the headers live's edge passes on. Read on the box, kept on the
-// box (mode 600), never printed.
-export function ownerCertHeaders(refresh = false) {
-  const f = `${SECRET}/owner-cert.json`
+// A store's owner's client certificate, public part only, as the headers live's edge passes on. Read on the box, kept on
+// the box (mode 600), never printed.
+export function ownerCertHeaders({ refresh = false, abroad = false } = {}) {
+  const f = `${SECRET}/owner-cert${abroad ? '-abroad' : ''}.json`
   const cached = readJson(f)
   if (cached && !refresh && Date.now() - cached.at < 86400000) return cached.headers
-  const r = spawnSync('sudo', ['-n', '/usr/local/sbin/test-store', 'certificate'], { maxBuffer: 1 << 22 })
+  const r = spawnSync('sudo', ['-n', '/usr/local/sbin/test-store', 'certificate', ...(abroad ? ['abroad'] : [])], { maxBuffer: 1 << 22 })
   const pass = /password:\s*(\S+)/.exec(r.stderr.toString())?.[1]
   if (r.status !== 0 || !pass || !r.stdout.length) throw new Error('could not read the owner certificate (sudo test-store certificate)')
   let pem = ''
@@ -46,15 +46,18 @@ export function ownerCertHeaders(refresh = false) {
 }
 
 /** https://<test store host> → the box's edge (or a preview's port), with the forwarded headers live's edge adds. */
-export async function startEdge({ routes = {}, onUse, deployedApi = false } = {}) {
-  const certHeaders = ownerCertHeaders()
+export async function startEdge({ routes = {}, onUse, deployedApi = false, abroad = false } = {}) {
+  // The controller takes the Indian store's certificate; each admin its own store's.
+  const at = h => `${h}.${ROOT_DOMAIN}`
+  const home = ownerCertHeaders()
+  const certs = { [at(HOSTS.admin)]: home, [at(HOSTS.controller)]: home, ...(abroad && { [at(hostsOf(ABROAD).admin)]: ownerCertHeaders({ abroad }) }) }
   // --deployed-api: a preview serves its pages, the deployed store its /api/ (same host, same database).
   const target = (host, url = '') => (deployedApi && url.startsWith('/api/') ? EDGE : routes[host] ?? EDGE)
   const fwd = (req, host) => {
     const h = { ...req.headers }
     for (const k of Object.keys(h)) if (k.startsWith('x-forwarded-') || k === 'x-real-ip') delete h[k]
     Object.assign(h, { 'x-forwarded-proto': 'https', 'x-forwarded-port': '443', 'x-forwarded-host': host, 'x-forwarded-for': '127.0.0.1', 'x-real-ip': '127.0.0.1' })
-    if (CERT_HOSTS.has(host)) Object.assign(h, certHeaders)
+    if (certs[host]) Object.assign(h, certs[host])
     // A request that outlives its page (a keepalive fetch, a beacon) is sent by the browser itself: its launch user agent
     // covers the user agent but not these hints, which still name the box's Linux. Give it the device's, as its pages send.
     if (/Android/.test(h['user-agent'] || '')) Object.assign(h, { 'sec-ch-ua-platform': '"Android"', 'sec-ch-ua-mobile': /Mobile/.test(h['user-agent']) ? '?1' : '?0' })
@@ -346,18 +349,20 @@ export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
   for (let i = 0; i < a.length; i++) {
     const k = a[i].replace(/^--/, '')
-    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api', 'tour'].includes(k)) o[k] = true
+    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api', 'tour', 'abroad'].includes(k)) o[k] = true
     else o[k] = a[++i]
   }
   const app = o.app
-  if (!HOSTS[app]) die(`--app is one of: ${Object.keys(HOSTS).join(', ')}`)
+  const hosts = o.abroad ? hostsOf(ABROAD) : HOSTS
+  if (!hosts[app]) die(`--app is one of: ${Object.keys(hosts).join(', ')}`)
+  if (o.abroad && o.base) die("--abroad shoots the deployed German store; a preview runs on the Indian one's settings")
   if (!o.paths) die('--paths /a,/b is needed')
   const widths = o.widths.split(',').map(Number)
   const paths = o.paths.split(',').map(p => (p.startsWith('/') ? p : `/${p}`))
   const email = (o.as || RUNNER).toLowerCase()
   // The storefront's pages are public: a shopper signs in only when --as names one.
   if (app === 'storefront' && !o.as) o.guest = true
-  let base = `https://${HOSTS[app]}.${ROOT_DOMAIN}`
+  let base = `https://${hosts[app]}.${ROOT_DOMAIN}`
   const routes = {}
   if (o.base?.startsWith('preview:')) {
     const pv = readJson(`${ROOT}/previews/${slugOf(checkBranch(o.base.slice(8)))}-${app}.json`)
@@ -373,7 +378,7 @@ export async function cmdShots(a) {
   // The business app's own API is only /api/health and /ready: its sign-in and data calls are served by the store's
   // other services, which a preview doesn't run.
   if (app === 'business' && Object.keys(routes).length) o['deployed-api'] = true
-  const edge = await startEdge({ routes, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
+  const edge = await startEdge({ routes, abroad: o.abroad, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
   const pw = await playwright()
   // One browser per device, launched with its user agent: the context's override doesn't reach requests that outlive a
   // page (the support chat's leaving beats), and the store revokes a session seen from two devices (23 Dec, /support).
@@ -414,7 +419,7 @@ export async function cmdShots(a) {
       // A preview's own login can fail (Turbopack's admin auth routes, webpack's memory), so sign in on the deployed
       // store, same host and database, and shoot the preview with that session. The controller's deployed login wants a
       // certificate a preview (development) does not, so it signs in on its preview.
-      const host = `${HOSTS[app]}.${ROOT_DOMAIN}`
+      const host = `${hosts[app]}.${ROOT_DOMAIN}`
       const pvPort = app === 'controller' ? undefined : routes[host]
       if (pvPort) delete routes[host]
       try { await SIGN_IN[app](page, base, email) } catch (e) {
