@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, zonedParts } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, formatDate, zonedParts } from '@jeffi/i18n'
 import { Bell, Mail, MessageSquare, MessageCircle, Sparkles, Loader2, Pencil, Paperclip, Send, X, Save } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Popover from '@/components/ui/Popover'
@@ -121,9 +121,17 @@ export default function NewMessagePage() {
   const tc = useTranslations('common')
   const locale = useLocale()
   // Counts in the store's grouping; abroad a schedule time is the store's wall clock, as the mailer routes read it.
-  const { number: formatNumber } = useStoreFormatters()
+  const { number: formatNumber, money: formatMoney } = useStoreFormatters()
   const storeRegion = useStoreConfig().region
   const india = useStoreIsIndia()
+  // VIP and loyal are cut at 50,000 and 25,000 of the store's own money (filters/entities/customers.ts); abroad the label says so in its currency.
+  const shortMoney = (n: number) => formatNumber(n, { style: 'currency', currency: storeRegion?.currency || DEFAULT_CURRENCY, notation: 'compact', maximumFractionDigits: 1 })
+  const segmentLabel = (v: string) =>
+    india || (v !== 'vip' && v !== 'loyal')
+      ? t(`messaging.new.segmentOption.${v}`)
+      : v === 'vip'
+        ? t('messaging.abroad.vip', { amount: shortMoney(50000) })
+        : t('messaging.abroad.loyal', { amount: shortMoney(25000) })
   const router = useRouter()
   const { showToast, showConfirm } = useToast()
   const [step, setStep] = useState(1)
@@ -1086,10 +1094,13 @@ export default function NewMessagePage() {
                       { value: '', label: t('messaging.new.coupon.none') },
                       ...coupons.map(c => ({
                         value: c.id,
-                        label: t(c.discount_type === 'percentage' ? 'messaging.new.coupon.percentOff' : 'messaging.new.coupon.amountOff', {
-                          code: c.code,
-                          value: Number(c.discount_value),
-                        }),
+                        label:
+                          india || c.discount_type === 'percentage'
+                            ? t(c.discount_type === 'percentage' ? 'messaging.new.coupon.percentOff' : 'messaging.new.coupon.amountOff', {
+                                code: c.code,
+                                value: Number(c.discount_value),
+                              })
+                            : t('messaging.abroad.amountOff', { code: c.code, amount: formatMoney(Number(c.discount_value)) }),
                       })),
                     ]}
                   />
@@ -1366,7 +1377,7 @@ export default function NewMessagePage() {
               {audienceType === 'segment' && (
                 <AdminSelect
                   label={t('messaging.new.audience.segment')}
-                  options={SEGMENT_VALUES.map(v => ({ value: v, label: t(`messaging.new.segmentOption.${v}`) }))}
+                  options={SEGMENT_VALUES.map(v => ({ value: v, label: segmentLabel(v) }))}
                   value={segment}
                   onChange={setSegment}
                 />

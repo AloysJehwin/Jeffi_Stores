@@ -8,6 +8,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { CampaignEditLoading } from './CampaignLoading'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import Link from 'next/link'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
@@ -88,6 +90,9 @@ interface CouponOption {
 
 export default function CampaignDetailClient({ kind }: { kind: string }) {
   const t = useTranslations('admin.customers')
+  // Coupon amounts and the sample push read in the store's currency abroad; India's as before.
+  const india = useStoreIsIndia()
+  const sf = useStoreFormatters()
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -369,7 +374,9 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
       const off =
         c.discount_type === 'percentage'
           ? t('campaigns.percentOff', { percent: String(c.discount_value) })
-          : t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+          : india
+            ? t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+            : t('campaigns.abroad.amountOff', { amount: sf.money(Number(c.discount_value)) })
       return { value: c.id, label: `${c.code} — ${off}${c.description ? ` (${c.description})` : ''}` }
     }),
   ]
@@ -434,7 +441,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   const pushVars = {
     ...previewVars,
     items: 'Sample Product and 1 more',
-    headline: `${SAMPLE_VARS.productName} is now ₹${SAMPLE_VARS.newPrice}`,
+    headline: india ? `${SAMPLE_VARS.productName} is now ₹${SAMPLE_VARS.newPrice}` : `${SAMPLE_VARS.productName} is now ${sf.money(Number(SAMPLE_VARS.newPrice))}`,
   }
   // Full themed document for the preview iframe, so the selected layout (Fresh vs Promo…) renders
   // with its own shell + CSS. renderLayoutPreview also fills {store_name}/{store_web} via previewVars.

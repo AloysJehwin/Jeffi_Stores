@@ -360,6 +360,9 @@
       "sending": "Sending…",
       "sendTo": "Send to {n} {segment}",
       "requiredHint": "Subject and headline required to send."
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -940,7 +943,8 @@
       "failed": "Action failed. Please try again."
     },
     "abroad": {
-      "amountOff": "{amount} off"
+      "amountOff": "{amount} off",
+      "couponAmount": "{code} — {amount} off"
     }
   },
   "campaigns": {
@@ -1280,6 +1284,9 @@
       "variables": "Variables:",
       "creating": "Creating…",
       "loading": "Loading new campaign"
+    },
+    "abroad": {
+      "amountOff": "{amount} off"
     }
   },
   "senders": {
