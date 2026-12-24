@@ -19,6 +19,9 @@ export function expectedFor(doc: Pick<KybDocRow, 'doc_type' | 'doc_number' | 'ex
     // A proprietorship's PAN is the proprietor's own, in their name.
     return { number: kyc?.pan ?? null, names: entity === 'proprietor' ? [kyc?.authorized_name, legal] : [legal, trade], entity }
   if (doc.doc_type === 'gst_cert') return { number: kyc?.gst_number ?? null, names: [legal, trade], entity }
+  // Outside India (lib/kyb/intl.ts): the ID is the signatory's own; the proof of address carries the postcode given.
+  if (doc.doc_type === 'photo_id') return { number: null, names: [kyc?.authorized_name, legal], entity }
+  if (doc.doc_type === 'address_proof') return { number: kyc?.address_pincode ?? null, names: [legal, trade, kyc?.authorized_name], entity }
   const proprietor = entity === 'proprietor' ? [kyc?.authorized_name] : []
   return { number: doc.doc_number, names: [legal, trade, ...proprietor], expiresOn: doc.expires_on, entity }
 }

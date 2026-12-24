@@ -235,7 +235,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
           ) : (
             <p className="text-sm text-foreground-secondary">{t('invoices.detail.noQr')}</p>
           )}
-          <button type="button" onClick={generateQr} disabled={qrLoading} className="text-xs text-foreground-secondary underline underline-offset-2 hover:text-foreground disabled:opacity-50">
+          <button type="button" onClick={generateQr} disabled={qrLoading} className="relative hit-44 text-xs text-foreground-secondary underline underline-offset-2 hover:text-foreground disabled:opacity-50">
             {qrLoading ? t('invoices.detail.regenerating') : t('invoices.detail.regenerate')}
           </button>
         </div>
@@ -302,7 +302,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                       </div>
                       <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-foreground-secondary">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-foreground-secondary">
                       <span className="tabular-nums">{t('invoices.detail.qtyPrice', { qty: qty(item), price: f.money(parseFloat(item.unit_price)) })}</span>
                       <span>GST {Number(item.gst_rate)}%</span>
                     </div>

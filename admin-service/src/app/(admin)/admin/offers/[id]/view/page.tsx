@@ -14,6 +14,8 @@ import { offerDrafts } from '@/lib/admin/offer-drafts'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { startOfferDraft } from './actions'
+import { Pencil } from 'lucide-react'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 
 export const dynamic = 'force-dynamic'
 
@@ -98,8 +100,8 @@ export default async function OfferDetailPage({ params }: { params: Promise<{ id
         <RequireWrite scope="coupons">
           <form action={start}>
             <input type="hidden" name="_back" value={back} />
-            <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-              {drafts.some(d => d.authorId === me) ? t('offers.detail.editMyDraft') : tc('actions.edit')}
+            <button type="submit" title={drafts.some(d => d.authorId === me) ? t('offers.detail.editMyDraft') : tc('actions.edit')} className={`control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 ${phoneIcon}`}>
+              <Pencil className="h-4 w-4" /> {drafts.some(d => d.authorId === me) ? t('offers.detail.editMyDraft') : tc('actions.edit')}
             </button>
           </form>
         </RequireWrite>

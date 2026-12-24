@@ -5,6 +5,7 @@ import SessionGuard from '@/components/security/SessionGuard'
 import Script from 'next/script'
 import { getHost } from '@/lib/tenancy/get-host'
 import { getStoreIdentity, getSiteControls } from '@/lib/catalog/site-controls'
+import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeStorefrontContent, shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import { cssVarsRule, googleFontsHref, themeCssVars } from '@jeffi/site-blocks'
@@ -21,6 +22,7 @@ import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { appFromHost } from '@/lib/tenant-registry'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
+import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
 import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
@@ -30,6 +32,7 @@ import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { schemes } from '@jeffi/design-tokens'
 import IntlProvider from '@/components/i18n/IntlProvider'
 import { requestLocale } from '@/lib/i18n/server'
+import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { storeAlternates } from '@/lib/i18n/alternates'
 import { scriptFontCss } from './script-fonts'
 import { currentPoweredByVisible } from '@/lib/branding/powered-by-server'
@@ -95,8 +98,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   // Read the browser-safe store config on the server so the very first render
   // (SSR + hydration) already has the true DB-backed values — no client fetch
-  // flash on price/GST. Mirrors the /api/store-config payload shape.
-  const c = await getSiteControls()
+  // flash on price/GST. Mirrors the /api/store-config payload shape. The region: the store's, India's on the platform.
+  const [c, region] = await Promise.all([getSiteControls(), getAppRegion()])
   const aiStorefrontEnabled = await storefrontAiAllowed().catch(() => false)
   const { resolveTenant } = await import('@/lib/tenancy/tenant-context')
   const tenant = await resolveTenant().catch(() => null)
@@ -211,6 +214,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       codEnabled: c.flags.codEnabled,
       bankTransferEnabled: c.flags.bankTransferEnabled,
       razorpayBankTransferEnabled: c.flags.razorpayBankTransferEnabled,
+      manualPaymentsEnabled: c.flags.manualPaymentsEnabled,
       gstEnabled: c.flags.gstEnabled,
       ondeviceSummaryEnabled: c.flags.ondeviceSummaryEnabled,
       ondeviceFinetuneEnabled: c.flags.ondeviceFinetuneEnabled,
@@ -225,6 +229,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       poweredBy: await currentPoweredByVisible(!c.flags.poweredByEnabled),
     },
     ecomOrigin: ecomOrigin(),
+    storefrontOrigin: app === 'business' ? await storeBaseUrlAsync().catch(() => undefined) : undefined,
     orderAutoCancelMinutes: c.values.orderAutoCancelMinutes,
     storefront: {
       featuredLimit: c.storefront.featuredLimit,
@@ -232,6 +237,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       metaTagline: (await localizeStorefrontContent(c.storefront, await contentLocaleForRequest())).metaTagline,
     },
     chrome: siteChrome,
+    manualMethods: c.flags.manualPaymentsEnabled ? usableManualMethods(c.manualMethods ?? []).map(publicManualMethod) : [],
+    region,
   }
   const { locale, dir } = await requestLocale()
   const fontCss = scriptFontCss(locale)

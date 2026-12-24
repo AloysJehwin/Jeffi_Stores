@@ -1,7 +1,9 @@
 // Money, numbers, dates and lists on Intl. Never format these by hand or inside a message.
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, intlTag } from './config'
+import { currencyDigits, numberTagFor } from './currency'
 
-// Money and numbers read the same in every language: Indian grouping, Latin digits.
+// Plain numbers read the same in every language: Indian grouping, Latin digits. Money, and formatters bound to a
+// currency, take their tag from numberTagFor instead.
 const NUMBER_TAG = 'en-IN'
 
 export type DateInput = Date | string | number
@@ -26,16 +28,25 @@ function toDate(value: DateInput): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-export function formatMoney(amount: number, options: { currency?: string; fractionDigits?: number } = {}): string {
-  return new Intl.NumberFormat(NUMBER_TAG, {
+function numberIn(tag: string, value: number, options?: Intl.NumberFormatOptions): string {
+  return new Intl.NumberFormat(tag, options).format(value)
+}
+
+/** Decimals follow the currency (none for JPY, two for INR); `fractionDigits` caps them, as before. */
+export function formatMoney(amount: number, options: { currency?: string; fractionDigits?: number; locale?: string } = {}): string {
+  const currency = options.currency || DEFAULT_CURRENCY
+  const digits = currencyDigits(currency)
+  const maximumFractionDigits = options.fractionDigits ?? digits
+  return numberIn(numberTagFor(currency, options.locale || DEFAULT_LOCALE), amount, {
     style: 'currency',
-    currency: options.currency || DEFAULT_CURRENCY,
-    maximumFractionDigits: options.fractionDigits ?? 2,
-  }).format(amount)
+    currency,
+    minimumFractionDigits: Math.min(digits, maximumFractionDigits),
+    maximumFractionDigits,
+  })
 }
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
-  return new Intl.NumberFormat(NUMBER_TAG, options).format(value)
+  return numberIn(NUMBER_TAG, value, options)
 }
 
 /** 0.18 reads as 18%. */
@@ -76,14 +87,16 @@ export function pluralCategory(count: number, locale: string = DEFAULT_LOCALE): 
   return new Intl.PluralRules(intlTag(locale)).select(count)
 }
 
-/** The formatters bound to one language, time zone and currency. */
+/** The formatters bound to one language, time zone and currency. Numbers group like the currency's amounts. */
 export function createFormatters(locale: string, defaults: FormatterDefaults = {}) {
   const timeZone = defaults.timeZone || TIME_ZONE
+  const currency = defaults.currency || DEFAULT_CURRENCY
+  const tag = numberTagFor(currency, locale)
   return {
     money: (amount: number, options?: { currency?: string; fractionDigits?: number }) =>
-      formatMoney(amount, { currency: defaults.currency, ...options }),
-    number: formatNumber,
-    percent: formatPercent,
+      formatMoney(amount, { ...options, currency: options?.currency || currency, locale }),
+    number: (value: number, options?: Intl.NumberFormatOptions) => numberIn(tag, value, options),
+    percent: (ratio: number, maximumFractionDigits = 2) => numberIn(tag, ratio, { style: 'percent', maximumFractionDigits }),
     date: (value: DateInput, options?: Intl.DateTimeFormatOptions) => formatDate(value, locale, options, timeZone),
     time: (value: DateInput) => formatDate(value, locale, TIME_FORMAT, timeZone),
     dateTime: (value: DateInput) => formatDate(value, locale, { ...DATE_FORMAT, ...TIME_FORMAT }, timeZone),

@@ -29,7 +29,7 @@ export default async function ShowcaseAccessibilityPage() {
       <div className="showcase-site">
         <a href="#main-content" className="skip-link">{tc('skipToContent')}</a>
         <nav aria-label={t('accessibility.backLabel')} className="mx-auto max-w-3xl px-4 pt-6">
-          <Link href="/" className="inline-flex min-h-[24px] items-center text-sm font-medium text-accent-600 underline underline-offset-2">{t('accessibility.back', { name: site.business.name })}</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center break-words text-sm font-medium text-accent-600 underline underline-offset-2">{t('accessibility.back', { name: site.business.name })}</Link>
         </nav>
         <main id="main-content" tabIndex={-1}>
           <AccessibilityStatement name={site.business.name} email={site.business.email || null} kind="showcase" />

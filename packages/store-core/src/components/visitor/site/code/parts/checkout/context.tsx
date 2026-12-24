@@ -13,6 +13,7 @@ import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/d
 import { urlCoupon, withCoupon } from '@/components/visitor/coupons/terms'
 import { trackBeginCheckout } from '@/lib/client/analytics'
 import { razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { manualChoice, manualMethodIdOf, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useFastDelivery } from '@/components/shared/DeliverySpeed'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
@@ -99,6 +100,8 @@ export interface CheckoutParts {
   finalTotal: number
   codAvailable: boolean
   bankAvailable: boolean
+  /** The store's manual methods (PayPal, Wise…) this order may use. */
+  manualMethods: PublicManualMethod[]
   noPaymentMethod: boolean
   isOnlinePay: boolean
   submitDisabled: boolean
@@ -130,6 +133,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const isCodSiteEnabled = useStoreConfig().flags.codEnabled
   const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
   const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
+  const isManualSiteEnabled = !!useStoreConfig().flags.manualPaymentsEnabled
+  const storeManualMethods = useStoreConfig().manualMethods
   const storeIdentity = useStoreConfig().identity
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
@@ -502,14 +507,17 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       isCodSiteEnabled &&
       !hasDigital &&
       (isBuyNow || (cartItems.length > 0 && cartItems.every((i: any) => i.products?.is_cod_allowed !== false)))
-    const offline = codOk ? 'cod' : isBankSiteEnabled && !hasDigital ? 'bank_transfer' : null
+    const methods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
+    const offline = codOk ? 'cod' : isBankSiteEnabled && !hasDigital ? 'bank_transfer' : methods[0] ? manualChoice(methods[0].id) : null
+    const manualId = manualMethodIdOf(paymentMethod)
     if (paymentMethod === 'upi' && !upiEnabled) setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
     else if (paymentMethod === 'razorpay' && !isRazorpayEnabled) setPaymentMethod(upiEnabled ? 'upi' : (offline ?? 'razorpay'))
     else if (paymentMethod === 'cod' && !codOk) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? 'cod'))
     else if (paymentMethod === 'bank_transfer' && !(isBankSiteEnabled && !hasDigital)) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? 'bank_transfer'))
+    else if (manualId && !methods.some(m => m.id === manualId)) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? paymentMethod))
     // UPI is the default; adopt it when the flag arrives after first render, unless the customer already chose.
     else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) setPaymentMethod('upi')
-  }, [paymentMethod, isRazorpayEnabled, isCodSiteEnabled, isBankSiteEnabled, isBuyNow, cartItems, hasDigital, upiEnabled])
+  }, [paymentMethod, isRazorpayEnabled, isCodSiteEnabled, isBankSiteEnabled, isBuyNow, cartItems, hasDigital, upiEnabled, isManualSiteEnabled, storeManualMethods])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -800,7 +808,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       (paymentMethod === 'upi' && !upiEnabled) ||
       (paymentMethod === 'razorpay' && !isRazorpayEnabled) ||
       (paymentMethod === 'cod' && !codAvailable) ||
-      (paymentMethod === 'bank_transfer' && !bankAvailable)
+      (paymentMethod === 'bank_transfer' && !bankAvailable) ||
+      (chosenManualId != null && !chosenManual)
     ) {
       setError(t('checkoutScreen.problem.noMethod'))
       setIsSubmitting(false)
@@ -876,7 +885,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           phone: address.phone,
         },
         notes,
-        paymentMethod,
+        paymentMethod: chosenManual ? 'manual_method' : paymentMethod,
+        manualMethodId: chosenManual?.id ?? null,
         couponId: couponId || null,
         discountAmount: discountAmount || 0,
         shippingAmount: deliveryCharge ?? 0,
@@ -923,7 +933,9 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       }
 
       if (!isBuyNow) clearCart()
-      router.push(paymentMethod === 'bank_transfer' ? `/pay/bank/${data.order.id}` : `/account/orders/confirmation?orderId=${data.order.id}`)
+      router.push(
+        paymentMethod === 'bank_transfer' ? `/pay/bank/${data.order.id}` : chosenManual ? `/pay/manual/${data.order.id}` : `/account/orders/confirmation?orderId=${data.order.id}`
+      )
     } catch (err: any) {
       showToast(err.message, 'error')
       setIsSubmitting(false)
@@ -947,7 +959,10 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       : cartItems.length > 0 && cartItems.every((item: any) => item.products?.is_cod_allowed !== false))
 
   const bankAvailable = isBankSiteEnabled && !hasDigital
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !upiEnabled
+  const manualMethods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
+  const chosenManualId = manualMethodIdOf(paymentMethod)
+  const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !upiEnabled && manualMethods.length === 0
   const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi'
   const submitDisabled =
     isSubmitting ||
@@ -955,7 +970,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded)) ||
     (paymentMethod === 'cod' && !codAvailable) ||
-    (paymentMethod === 'bank_transfer' && !bankAvailable)
+    (paymentMethod === 'bank_transfer' && !bankAvailable) ||
+    (chosenManualId != null && !chosenManual)
 
   const phase: CheckoutParts['phase'] = pendingVerify
     ? 'verifying'
@@ -1018,6 +1034,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     finalTotal,
     codAvailable,
     bankAvailable,
+    manualMethods,
     noPaymentMethod,
     isOnlinePay,
     submitDisabled,

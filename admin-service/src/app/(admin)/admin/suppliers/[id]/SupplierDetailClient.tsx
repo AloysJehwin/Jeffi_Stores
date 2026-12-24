@@ -19,6 +19,7 @@ import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import SupplierCatalogue from './_components/SupplierCatalogue'
 
 type Tab = 'pos' | 'expenses' | 'products' | 'changes'
 const VALID_TABS: Tab[] = ['pos', 'expenses', 'products', 'changes']
@@ -85,12 +86,12 @@ export default function SupplierDetailClient({
       })
       .catch(() => setLoading(false))
   }, [id])
-  useLiveRefresh(() =>
+  const reload = () =>
     fetch(`/api/admin/suppliers/${id}`)
       .then(r => r.json())
       .then(j => j?.supplier && setData(j))
       .catch(() => {})
-  )
+  useLiveRefresh(reload)
 
   const listHref = ap('/admin/suppliers?tab=suppliers&active=true')
 
@@ -175,14 +176,6 @@ export default function SupplierDetailClient({
   )
   const variantSort = (r: any) => String(r.sub_variant_name || r.variant_name || '')
   const variantCell = (r: any) => <span className={muted}>{r.sub_variant_name || r.variant_name || '—'}</span>
-  const linkedCols: DataCol<any>[] = [
-    { key: 'product', label: t('suppliers.detail.cols.product'), sort: r => String(r.product_name ?? ''), render: productLink },
-    { key: 'variant', label: t('suppliers.detail.cols.variantSub'), sort: variantSort, render: variantCell },
-    { key: 'cost', label: t('suppliers.detail.cols.buyPrice'), num: true, sort: r => parseFloat(r.unit_cost || '0'), render: r => money(r.unit_cost) },
-    { key: 'pref', label: t('suppliers.detail.cols.preferred'), sort: r => (r.is_preferred ? 0 : 1), render: r => <span className={muted}>{r.is_preferred ? '★' : '—'}</span> },
-    { key: 'moq', label: 'MOQ', num: true, hideBelow: 'md', sort: r => Number(r.moq ?? 0), render: r => <span className={muted}>{r.moq ?? '—'}</span> },
-    { key: 'lead', label: t('suppliers.detail.cols.leadDays'), num: true, hideBelow: 'md', sort: r => Number(r.lead_time_days ?? 0), render: r => <span className={muted}>{r.lead_time_days ?? '—'}</span> },
-  ]
   const purchasedCols: DataCol<any>[] = [
     { key: 'product', label: t('suppliers.detail.cols.product'), sort: r => String(r.product_name ?? ''), render: productLink },
     { key: 'variant', label: t('suppliers.detail.cols.variant'), sort: variantSort, render: variantCell },
@@ -288,18 +281,7 @@ export default function SupplierDetailClient({
 
         {tab === 'products' && (
           <div className="space-y-4">
-            <Card title={t('suppliers.detail.linked')} flush>
-              <DataTable
-                autoCards
-                sortNs="linked"
-                paged
-                rows={linkedProducts}
-                cols={linkedCols}
-                rowKey={r => `${r.product_id}-${r.variant_id || ''}-${r.sub_variant_id || ''}-${linkedProducts.indexOf(r)}`}
-                empty={t('suppliers.detail.emptyLinked')}
-                bare
-              />
-            </Card>
+            <SupplierCatalogue supplierId={id} rows={linkedProducts} canWrite={canInventoryWrite} onChanged={reload} />
             <Card title={t('suppliers.detail.purchased')} flush>
               <DataTable
                 autoCards

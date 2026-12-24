@@ -35,6 +35,8 @@ import { listSignInMethodsAdmin } from '@/lib/auth/social/config'
 import { signInHosts, signInRedirectUris } from '@/lib/auth/social/hosts'
 import { credentialOwnerId } from '@/lib/integrations/owner'
 import UpiCollectionCard from '@/components/admin/UpiCollectionCard'
+import ManualPaymentMethodsCard from '@/components/admin/site-controls/ManualPaymentMethodsCard'
+import { MANUAL_PAYMENTS_SWITCH } from '@/lib/payments/manual-methods/catalog'
 import SiteControlsTabs from '@/components/admin/site-controls/SiteControlsTabs'
 import { Suspense } from 'react'
 import LanguagesPanel from '../_components/LanguagesPanel'
@@ -45,6 +47,7 @@ import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { getProviderPolicy } from '@/lib/providers/policy'
 import { getReferralSettings } from '@/lib/referrals/settings'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const providerLabel = (p: string) => (p === 'aws' ? 'AWS' : 'Twilio')
 
@@ -53,7 +56,8 @@ export const revalidate = 0
 
 async function loadInvoiceKeys(): Promise<Record<string, string>> {
   const rows = await queryMany<{ key: string; value: string }>(
-    `SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%' OR key IN ('invoice_prefix', 'min_order_amount')`
+    `SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%' OR key IN ('invoice_prefix', 'min_order_amount', $1)`,
+    [MANUAL_PAYMENTS_SWITCH]
   )
   const m: Record<string, string> = {}
   for (const r of rows) m[r.key] = r.value ?? ''
@@ -81,12 +85,15 @@ export default async function SiteControlsPage({
   const moved = siteControlsMovedTo(typeof sp.tab === 'string' ? sp.tab : null)
   if (moved) redirect(ap(moved, host))
 
-  const [c, loyalty, referral, providerPolicy] = await Promise.all([
+  const [c, loyalty, referral, providerPolicy, region] = await Promise.all([
     getSiteControls(),
     getLoyaltySettings(),
     getReferralSettings(),
     getProviderPolicy(),
+    getStoreRegion(),
   ])
+  // Outside India the India-only switches read off whatever is saved (lib/region/country-policy), so they aren't shown.
+  const india = region.isIndia
   const inv = await loadInvoiceKeys()
   const [signInMethods, signInUris] = await Promise.all([
     listSignInMethodsAdmin(await credentialOwnerId()).catch(() => []),
@@ -325,6 +332,8 @@ export default async function SiteControlsPage({
               label: t('siteControls.tabs.payments'),
               content: (
                 <>
+                  {india ? (
+                  <>
                   <div>
                     <SectionCard
                       title={t('siteControls.payments.title')}
@@ -428,6 +437,16 @@ export default async function SiteControlsPage({
                         />
                       </FullSpan>
                     </SectionCard>
+                  </div>
+                  </>
+                  ) : (
+                    <p className="text-sm text-foreground-muted">{t('siteControls.region.payments')}</p>
+                  )}
+                  <div>
+                    <ManualPaymentMethodsCard
+                      initial={c.manualMethods ?? []}
+                      switchOn={(inv[MANUAL_PAYMENTS_SWITCH] || '').toLowerCase() === 'true'}
+                    />
                   </div>
                 </>
               ),
@@ -576,6 +595,8 @@ export default async function SiteControlsPage({
                             description={t('siteControls.notifications.description')}
                             columns
                           >
+                            {india ? (
+                            <>
                             <FullSpan>
                               <ToggleControl
                                 settingKey="feature_sms_enabled"
@@ -596,6 +617,12 @@ export default async function SiteControlsPage({
                                 lockedHint={c.locks.whatsapp && t(`siteControls.messagingLocks.${c.locks.whatsapp}`)}
                               />
                             </FullSpan>
+                            </>
+                            ) : (
+                              <FullSpan>
+                                <p className="text-xs text-foreground-muted">{t('siteControls.region.messaging')}</p>
+                              </FullSpan>
+                            )}
                             {!isTenant && (
                               <FullSpan>
                                 <TextControl
@@ -632,6 +659,7 @@ export default async function SiteControlsPage({
                               </FullSpan>
                               </>
                             )}
+                            {india && (
                             <FullSpan>
                               <p className="text-xs text-foreground-muted">
                                 {t('siteControls.notifications.providers', {
@@ -640,6 +668,7 @@ export default async function SiteControlsPage({
                                 })}
                               </p>
                             </FullSpan>
+                            )}
                           </SectionCard>
                         </div>
                       </>

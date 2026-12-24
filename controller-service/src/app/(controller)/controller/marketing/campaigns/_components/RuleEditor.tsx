@@ -90,7 +90,7 @@ export default function RuleEditor({ rules, catalog, onChange, disabled }: { rul
           />
           <div className="min-w-0">{valueInput(r, i)}</div>
           {!disabled && (
-            <button type="button" onClick={() => onChange({ ...rules, conditions: rules.conditions.filter((_, j) => j !== i) })} aria-label={t('campaigns.rules.remove')} title={t('campaigns.rules.remove')} className="justify-self-end text-foreground-muted hover:text-red-600">
+            <button type="button" onClick={() => onChange({ ...rules, conditions: rules.conditions.filter((_, j) => j !== i) })} aria-label={t('campaigns.rules.remove')} title={t('campaigns.rules.remove')} className="inline-flex items-center justify-center justify-self-end max-md:h-11 max-md:w-11 text-foreground-muted hover:text-red-600">
               <Trash2 className="h-4 w-4" />
             </button>
           )}

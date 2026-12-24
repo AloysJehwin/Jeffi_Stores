@@ -11,11 +11,12 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, count } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, count } from '@/components/admin/channels/ui'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import { LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 import { LoadingAttention } from '../../products/_components/loading-parts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // i18n-keys: admin.customers.agent.overview.kpi.*
 const KPIS = ['conversations', 'prompts', 'tools', 'actions', 'pending', 'spend']
@@ -53,7 +54,7 @@ export default function AgentOverview() {
       )}
       {data && (
         <>
-          <KpiGrid>
+          <WidgetArea area="agent.overview.kpis">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -64,7 +65,7 @@ export default function AgentOverview() {
                 sub={k.sub}
               />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
             <Section title={t('agent.overview.toolsUsed')}>

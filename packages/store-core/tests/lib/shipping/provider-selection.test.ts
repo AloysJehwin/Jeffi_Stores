@@ -13,6 +13,8 @@ vi.mock('@/lib/integrations/resolve', () => ({
 }))
 vi.mock('@/lib/shipping/providers/delhivery', () => ({ delhiveryProvider: { id: 'delhivery', label: 'Delhivery' } }))
 vi.mock('@/lib/shipping/providers/shiprocket', () => ({ shiprocketProvider: { id: 'shiprocket', label: 'Shiprocket' } }))
+const mockRegion = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: mockRegion }))
 
 import { carrierForBooking, getProvider, providerForOrder, defaultProvider, enabledProviders, invalidateDefaultProvider } from '@/lib/shipping/providers'
 import { invalidateCourierRegistry } from '@/lib/shipping/providers/registry'
@@ -22,6 +24,7 @@ beforeEach(() => {
   invalidateDefaultProvider()
   invalidateCourierRegistry()
   mockCp.mockResolvedValue({ rows: [] })
+  mockRegion.mockResolvedValue({ country: 'IN', isIndia: true })
 })
 
 describe('provider selection', () => {
@@ -94,5 +97,38 @@ describe('carrierForBooking', () => {
     expect((await carrierForBooking('t1', { cod: true })).ok).toBe(false)
     flags('flagship', false, false)
     expect((await carrierForBooking('t1', { cod: true })).ok).toBe(true)
+  })
+})
+
+describe('outside India', () => {
+  beforeEach(() => {
+    mockRegion.mockResolvedValue({ country: 'DE', isIndia: false })
+    mockDelhivery.mockResolvedValue('tok')
+    mockShiprocket.mockResolvedValue({ email: 'a', password: 'b' })
+  })
+
+  it('defaults to the manual carrier, even over a saved Delhivery or Shiprocket', async () => {
+    mockQueryOne.mockResolvedValueOnce(null)
+    expect((await defaultProvider('t1')).id).toBe('manual')
+    invalidateDefaultProvider()
+    mockQueryOne.mockResolvedValueOnce({ value: 'shiprocket' })
+    expect((await defaultProvider('t1')).id).toBe('manual')
+  })
+
+  it('keeps each store its own default', async () => {
+    mockQueryOne.mockResolvedValue(null)
+    expect((await defaultProvider('t-de')).id).toBe('manual')
+    mockRegion.mockResolvedValue({ country: 'IN', isIndia: true })
+    expect((await defaultProvider('t-in')).id).toBe('delhivery')
+  })
+
+  it('lists neither Delhivery nor Shiprocket, whatever credentials resolve', async () => {
+    expect((await enabledProviders('t1')).map(p => p.id)).toEqual([])
+  })
+
+  it('refuses a booking on an India-only carrier', async () => {
+    const r = await carrierForBooking('t1', { cod: false, requested: 'delhivery' })
+    expect(r.ok).toBe(false)
+    expect((r as any).error).toMatch(/within India/)
   })
 })

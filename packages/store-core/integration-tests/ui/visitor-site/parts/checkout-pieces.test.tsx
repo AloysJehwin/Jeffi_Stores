@@ -165,9 +165,10 @@ describe('DeliveryAddress / OrderNotes', () => {
     expect(screen.getByRole('link', { name: 'Change' })).toHaveAttribute('href', '/checkout/review')
   })
 
-  it('omits the optional address lines', () => {
-    render(<DeliveryAddress c={parts({ address: { full_name: 'B', address_line1: 'x', city: 'c', state: 's', postal_code: '1', phone: '2' } })} />)
+  it('omits the optional address lines, and the phone line when there is no phone', () => {
+    render(<DeliveryAddress c={parts({ address: { full_name: 'B', address_line1: 'x', city: 'c', state: 's', postal_code: '1', phone: '' } })} />)
     expect(screen.queryByText(/Landmark/)).toBeNull()
+    expect(screen.queryByText(/Phone/)).toBeNull()
   })
 
   it('edits the order notes', () => {

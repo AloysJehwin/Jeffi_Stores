@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 
 import Link from 'next/link'
+import { Inbox } from 'lucide-react'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { queryMany, queryOne } from '@/lib/shared/db'
@@ -372,7 +373,7 @@ export default async function BusinessProductsPage({
             <FilterSidebar facets={facets} categories={allCats} offers={filterOffers} basePath={basePath} />
           </aside>
 
-          <div className="lg:col-span-3 py-6">
+          <div className="lg:col-span-3 min-w-0 py-4 sm:py-6">
             <div className="mb-4">
               <h1 className="text-2xl md:text-3xl font-bold text-secondary-500 dark:text-foreground">{t('title')}</h1>
               <p className="text-foreground-secondary text-sm mt-1">{t('subtitle')}</p>
@@ -413,20 +414,18 @@ export default async function BusinessProductsPage({
                 })()}
               </>
             ) : (
-              <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
-                <svg
-                  className="mx-auto h-24 w-24 text-foreground-muted mb-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1}
-                    d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-                  />
-                </svg>
+              <>
+              <div className="mb-4 lg:hidden">
+                <MobileFilterSheet
+                  categories={allCats}
+                  brands={brands as any[]}
+                  facets={facets}
+                  offers={filterOffers}
+                  basePath={basePath}
+                />
+              </div>
+              <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
+                <Inbox className="mx-auto h-16 w-16 sm:h-24 sm:w-24 text-foreground-muted mb-4" strokeWidth={1} />
                 <h3 className="text-xl font-semibold text-foreground mb-2">{t('emptyTitle')}</h3>
                 <p className="text-foreground-secondary mb-6">
                   {t('emptyBody')}
@@ -438,6 +437,7 @@ export default async function BusinessProductsPage({
                   {t('viewAll')}
                 </Link>
               </div>
+              </>
             )}
 
             <RecentlyViewed title={t('recentlyViewed')} minItems={2} limit={6} basePath={basePath} />

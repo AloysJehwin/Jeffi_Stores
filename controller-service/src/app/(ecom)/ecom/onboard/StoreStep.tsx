@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, type Dispatch, type SetStateAction } from 'react'
-import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useLocale, useTranslations } from 'next-intl'
+import { SUPPORTED_STORE_CURRENCIES, formatMoney } from '@jeffi/i18n'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { ChoiceChips } from '../_ui'
 import { PhoneInput } from '../_ui/phone'
 import { Card } from '../dashboard/_components/Card'
@@ -15,6 +16,7 @@ import { ABOUT_MAX, TAGLINE_MAX, type StoreContact, type StoreDetails } from './
 import { SELLING_CATEGORIES, type ComplianceState } from '@controller/lib/catalog/compliance'
 import { STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, socialUrl, type StoreSocialNetwork } from '@/lib/catalog/store-socials'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
+import { signupTimeZones } from '@controller/lib/region/signup-countries'
 
 // The Store step: everything the generated site needs about the store (name, address, logo, tagline and story,
 // contacts, social links), what it sells and the licences that needs, and an optional own domain.
@@ -27,6 +29,15 @@ export interface DomainPick {
   name: string
   priceInr: number
   renewalPriceInr: number
+}
+
+/** A store outside India: its currency, and its time zone where the country has several. */
+export interface StoreRegionPick {
+  country: string
+  currency: string | null
+  timeZone: string | null
+  onCurrency: (code: string) => void
+  onTimeZone: (zone: string) => void
 }
 
 const SOCIAL_HINT: Record<StoreSocialNetwork, string> = {
@@ -56,6 +67,7 @@ export default function StoreStep({
   onCompliance,
   domainPick,
   onDomainPick,
+  region = null,
 }: {
   /** A services workspace adding a store: its subdomain is already reserved. */
   upgrade: boolean
@@ -74,6 +86,8 @@ export default function StoreStep({
   onCompliance: Dispatch<SetStateAction<ComplianceState>>
   domainPick: DomainPick | null
   onDomainPick: (d: DomainPick | null) => void
+  /** Only for a store outside India; null keeps the step as it always was. */
+  region?: StoreRegionPick | null
 }) {
   const t = useTranslations('controller.ecom')
   const tc = useTranslations('common')
@@ -108,6 +122,11 @@ export default function StoreStep({
 
   return (
     <div className="space-y-4">
+      {region && (
+        <Rise i={0}>
+          <StoreRegionCard region={region} />
+        </Rise>
+      )}
       <Rise i={0}>
         <Card title={t('onboard.store.yourStore')}>
           <div className="space-y-5">
@@ -219,7 +238,7 @@ export default function StoreStep({
               {categories.length === 0 && <p className="text-xs text-foreground-muted mt-2">{t('onboard.store.selectOne')}</p>}
             </div>
             <div className="border-t border-border-default pt-5">
-              <CompliancePanel categories={categories} value={compliance} onChange={onCompliance} />
+              <CompliancePanel categories={categories} value={compliance} onChange={onCompliance} restrictedOnly={!!region} />
             </div>
           </div>
         </Card>
@@ -370,5 +389,54 @@ export default function StoreStep({
         </Card>
       </Rise>
     </div>
+  )
+}
+
+function StoreRegionCard({ region }: { region: StoreRegionPick }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
+  const names = (() => {
+    try {
+      return new Intl.DisplayNames([locale], { type: 'currency' })
+    } catch {
+      return null
+    }
+  })()
+  const currencyName = (code: string) => {
+    try {
+      return names?.of(code) ?? code
+    } catch {
+      return code
+    }
+  }
+  const zones = signupTimeZones(region.country)
+  return (
+    <Card title={t('onboard.region.storeCard')}>
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="min-w-0">
+          <label htmlFor="store-currency" className={lbl}>{t('onboard.region.currency')}</label>
+          <AdminSelect
+            id="store-currency"
+            value={region.currency ?? ''}
+            onChange={region.onCurrency}
+            placeholder={t('onboard.region.currencyPick')}
+            options={SUPPORTED_STORE_CURRENCIES.map(code => ({ value: code, label: `${code} · ${currencyName(code)}` }))}
+            hint={t('onboard.region.currencyHint')}
+          />
+        </div>
+        {zones.length > 1 && (
+          <div className="min-w-0">
+            <label htmlFor="store-zone" className={lbl}>{t('onboard.region.timeZone')}</label>
+            <AdminSelect
+              id="store-zone"
+              value={region.timeZone ?? ''}
+              onChange={region.onTimeZone}
+              options={zones.map(z => ({ value: z, label: (z.split('/').pop() ?? z).replace(/_/g, ' '), hint: z }))}
+              hint={t('onboard.region.timeZoneHint')}
+            />
+          </div>
+        )}
+      </div>
+    </Card>
   )
 }

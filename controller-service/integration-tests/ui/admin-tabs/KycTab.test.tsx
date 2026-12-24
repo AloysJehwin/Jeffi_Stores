@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 vi.mock('@controller/components/admin/ecom/tabs/KycActionButtons', () => ({
   default: (p: any) => (
     <div data-testid="kyc-actions">
-      {p.mode}|store={String(p.store)}|{p.labels?.store ?? '-'}
+      {p.mode}|store={String(p.store)}|{p.labels?.store ?? '-'}|abroad={String(!!p.abroad)}
     </div>
   ),
 }))
@@ -115,5 +115,13 @@ describe('KycTab', () => {
     render(<KycTab tenant={tenant({ service_types: ['messaging'] })} kyc={kyc({ product_categories: null })} kyb={kybView} />)
     expect(screen.queryByText('Licences & certificates')).toBeNull()
     expect(screen.getByTestId('kyc-actions')).toHaveTextContent('store=false')
+  })
+
+  it("tells the approval when the store is outside India, for its Optional default", () => {
+    const { unmount } = render(<KycTab tenant={tenant()} kyc={kyc()} kyb={kybView} />)
+    expect(screen.getByTestId('kyc-actions')).toHaveTextContent('abroad=false')
+    unmount()
+    render(<KycTab tenant={tenant()} kyc={kyc()} kyb={{ ...kybView, country: 'DE' }} />)
+    expect(screen.getByTestId('kyc-actions')).toHaveTextContent('abroad=true')
   })
 })

@@ -12,7 +12,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, KpiGrid, Section, count, pct } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, count, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
 import type { ReviewFormState, ReviewFormTotals } from '@/lib/overviews/review-forms'
@@ -20,6 +20,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { REVIEW_FORM_FIELDS, REVIEW_FORM_SEARCH } from '@/lib/filters/fields/review-forms'
 import ReviewFormsOverviewLoading from './ReviewFormsOverviewLoading'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Form {
   id: string
@@ -67,7 +68,7 @@ export default function ReviewFormsOverview() {
         !error && <ReviewFormsOverviewLoading />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="review_forms.overview.kpis">
             <Kpi label={t('reviewForms.overview.activeForms')} value={count(data.state.active)} sub={t('reviewForms.overview.inTotal', { count: count(data.state.forms) })} />
             <Kpi
               label={t('reviewForms.submissions')}
@@ -99,7 +100,7 @@ export default function ReviewFormsOverview() {
               delta={delta(c.coupons, p.coupons)}
               sub={t('reviewForms.overview.pendingReview', { count: count(data.state.pending) })}
             />
-          </KpiGrid>
+          </WidgetArea>
 
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 

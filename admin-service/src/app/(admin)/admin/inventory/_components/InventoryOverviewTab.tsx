@@ -16,7 +16,6 @@ import {
   Badge,
   Banner,
   Kpi,
-  KpiGrid,
   Section,
   Table,
   api,
@@ -44,6 +43,7 @@ import {
   type PresetId,
   type Range,
 } from './inventoryOverviewPeriod'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const CATEGORY_PALETTE = [
   'rgb(59 130 246)',
@@ -703,7 +703,7 @@ export default function InventoryOverviewTab() {
       </Section>
 
       <div className="space-y-3">
-        <KpiGrid>
+        <WidgetArea area="inventory.overview.kpis">
           <Kpi
             label={t('inventory.overview.stockAtCost')}
             value={money(stock.valueCost)}
@@ -735,8 +735,8 @@ export default function InventoryOverviewTab() {
             value={count(po.overdueCount)}
             sub={po.overdueCount ? t('inventory.overview.late', { value: money(po.overdueValue) }) : t('inventory.overview.onSchedule')}
           />
-        </KpiGrid>
-        <KpiGrid>
+        </WidgetArea>
+        <WidgetArea area="inventory.overview.kpis_2">
           <Kpi
             label={t('inventory.overview.unitsSold')}
             value={qtyFmt(sales.units)}
@@ -769,7 +769,7 @@ export default function InventoryOverviewTab() {
             delta={change(mv.out, mv.outPrev)}
             sub={t('inventory.overview.ledgerEntries', { count: count(mv.events) })}
           />
-        </KpiGrid>
+        </WidgetArea>
       </div>
 
       <div id="reorder" className="scroll-mt-20">
@@ -790,7 +790,7 @@ export default function InventoryOverviewTab() {
         </Section>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <WidgetArea area="inventory.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {segments.length ? (
           <StockValueDonutCard segments={segments} total={money(stock.valueCost)} />
         ) : (
@@ -805,9 +805,9 @@ export default function InventoryOverviewTab() {
             <p className="text-sm text-foreground-muted text-center py-8">{t('inventory.overview.noStock')}</p>
           </Section>
         )}
-      </div>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <WidgetArea area="inventory.overview.trends" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-3">
           <MovementTrendCard data={mv.daily} hint={t('inventory.overview.unitsPerDay')} />
           {mv.byType.length > 0 && (
@@ -839,7 +839,7 @@ export default function InventoryOverviewTab() {
               : t('inventory.overview.poSummary', { orders: count(po.orderedCount), value: money(po.orderedValue), suppliers: count(po.activeSuppliers) })}
           </p>
         </div>
-      </div>
+      </WidgetArea>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div id="dead-stock" className="scroll-mt-20">

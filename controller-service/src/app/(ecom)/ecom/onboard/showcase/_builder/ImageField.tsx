@@ -100,7 +100,7 @@ export default function ImageField({
             type="button"
             onClick={() => onChange(null)}
             aria-label={t('showcase.upload.remove', { label })}
-            className="ecom-focus absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm hover:text-foreground"
+            className="ecom-focus absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full border border-border-default bg-surface-elevated text-foreground-muted shadow-sm hover:text-foreground before:absolute before:-inset-2.5 before:content-['']"
           >
             <X className="h-3.5 w-3.5" />
           </button>

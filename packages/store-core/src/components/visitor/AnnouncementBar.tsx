@@ -69,7 +69,7 @@ export default function AnnouncementBar() {
             type="button"
             onClick={() => setUserPaused(p => !p)}
             aria-label={userPaused ? t('play') : t('pause')}
-            className="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current opacity-90 hover:opacity-100"
+            className="relative hit-44 ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current opacity-90 hover:opacity-100"
           >
             {userPaused ? <Play className="h-3 w-3" aria-hidden="true" /> : <Pause className="h-3 w-3" aria-hidden="true" />}
           </button>

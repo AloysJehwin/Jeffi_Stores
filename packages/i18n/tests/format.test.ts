@@ -50,4 +50,49 @@ describe('formatters', () => {
     expect(f.number(10)).toBe('10')
     expect(f.percent(1)).toBe('100%')
   })
+
+  it('writes each currency with its own decimals, the Western way in English', () => {
+    expect(formatMoney(1234.5, { currency: 'JPY' })).toBe('¥1,235')
+    expect(formatMoney(1234.5, { currency: 'USD' })).toBe('$1,234.50')
+    expect(formatMoney(1234.5, { currency: 'EUR' })).toBe('€1,234.50')
+    expect(formatMoney(1234.5, { currency: 'GBP' })).toBe('£1,234.50')
+    expect(formatMoney(1234567.5, { currency: 'USD' })).toBe('$1,234,567.50')
+  })
+
+  it('keeps rupees in Indian grouping in every language', () => {
+    expect(formatMoney(1234567.5, { currency: 'INR' })).toBe('₹12,34,567.50')
+    expect(formatMoney(1234567.5, { locale: 'hi' })).toBe('₹12,34,567.50')
+    expect(formatMoney(1234567.5, { currency: 'inr', locale: 'ta' })).toBe('₹12,34,567.50')
+    expect(formatMoney(1234.5, { fractionDigits: 1 })).toBe('₹1,234.5')
+  })
+
+  it('treats fractionDigits as a cap on the currency decimals', () => {
+    expect(formatMoney(1234.5, { currency: 'USD', fractionDigits: 0 })).toBe('$1,235')
+    expect(formatMoney(1234.567, { currency: 'USD', fractionDigits: 3 })).toBe('$1,234.567')
+    expect(formatMoney(1234.5, { currency: 'JPY', fractionDigits: 2 })).toBe('¥1,234.5')
+  })
+
+  it('binds a store currency and zone to every amount, number and date', () => {
+    const f = createFormatters('en', { currency: 'USD', timeZone: 'America/New_York' })
+    expect(f.money(1234567.5)).toBe('$1,234,567.50')
+    expect(f.money(1234.5, { fractionDigits: 0 })).toBe('$1,235')
+    expect(f.money(2, { currency: undefined })).toBe('$2.00')
+    expect(f.number(1234567)).toBe('1,234,567')
+    expect(f.percent(0.185)).toBe('18.5%')
+    // 15:45 on the 4th in New York, while India is already on the 5th.
+    expect(f.date(AT)).toBe('04 Mar 2026')
+    expect(f.time(AT)).toContain('3:45')
+    expect(createFormatters('en', { currency: 'JPY' }).money(1234.5)).toBe('¥1,235')
+    expect(createFormatters('hi', { currency: 'USD' }).money(1234567.5)).toBe('$12,34,567.50')
+  })
+
+  it('leaves Indian stores exactly as they were', () => {
+    const f = createFormatters('en')
+    expect(f.money(1234567.5)).toBe('₹12,34,567.50')
+    expect(f.money(1234567.5, { fractionDigits: 0 })).toBe('₹12,34,568')
+    expect(f.number(1234567)).toBe('12,34,567')
+    expect(f.percent(0.18)).toBe('18%')
+    expect(f.date(AT)).toBe('05 Mar 2026')
+    expect(createFormatters('ta', { currency: 'INR', timeZone: 'Asia/Kolkata' }).money(1234567.5)).toBe('₹12,34,567.50')
+  })
 })

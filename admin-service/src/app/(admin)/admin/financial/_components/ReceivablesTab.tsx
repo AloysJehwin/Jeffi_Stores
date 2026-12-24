@@ -10,7 +10,6 @@ import { useActionToast, SplitRow } from '@/components/admin/kit'
 import {
   Banner,
   Kpi,
-  KpiGrid,
   Section,
   Table,
   btnGhost,
@@ -18,6 +17,7 @@ import {
   money,
   type Col,
 } from '@/components/admin/channels/ui'
+import { CardTable } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { ReceivablesTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard } from '@/components/admin/kit/charts'
@@ -29,7 +29,8 @@ import {
   useFinancePeriod,
   type FinanceOverviewContract,
 } from './finance'
-import { pinLastCol, type T } from './shared'
+import type { T } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
 // each row deep-links into orders/customers and the mark-paid button hits the existing write route.
@@ -183,7 +184,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.receivables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}
           value={money(c.outstanding, 2)}
@@ -205,8 +206,9 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
           delta={delta(c.invoice_count, p.invoice_count)}
           invert
         />
-      </KpiGrid>
+      </WidgetArea>
 
+      <WidgetArea area="financial.receivables.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -228,6 +230,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.topDebtors')}>
         <Table
@@ -239,9 +242,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       </Section>
 
       <Section title={t('financial.section.overdueInvoices')}>
-        <div className={pinLastCol}>
-          <Table rows={d.overdue} cols={overdueCols} rowKey={r => r.order_id} empty={t('financial.receivables.nothingOverdue')} />
-        </div>
+        <CardTable rows={d.overdue} cols={overdueCols} rowKey={r => r.order_id} empty={t('financial.receivables.nothingOverdue')} />
       </Section>
     </div>
   )

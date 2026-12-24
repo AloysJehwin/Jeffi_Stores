@@ -7,6 +7,7 @@ import { getTranslations } from 'next-intl/server'
 import { verifyBusinessToken } from '@/lib/auth/jwt'
 import { bp } from '@/lib/shared/business-path'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { storeAddressLine, storeBaseUrlAsync } from '@/lib/catalog/brand'
 
 export async function generateMetadata() {
   const storeName = (await getStoreIdentity()).name
@@ -33,6 +34,10 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
   const site = await renderSitePage({ audience: 'business', page: 'support' }, await searchParams)
   if (site) return site
   const storeIdentity = await getStoreIdentity()
+  // The store's own address; none set → no address row, never another store's.
+  const storeAddress = await storeAddressLine()
+  // Policy pages live on the store's storefront, not the business host.
+  const legal = `${await storeBaseUrlAsync().catch(() => '')}/legal`
   const user = await getAuthUser()
   const hdrs = await headers()
   const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? ''
@@ -52,7 +57,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
         {/* Info strip — 3 columns */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 md:mb-10">
           {/* Contact */}
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-4">
             <h2 className="font-bold text-foreground text-sm">{t('contactUs')}</h2>
 
             <div>
@@ -65,25 +70,25 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
               </a>
             </div>
 
-            <div>
-              <p className="text-xs text-foreground-muted mb-1">{t('address')}</p>
-              <p className="text-sm font-medium text-foreground leading-snug">
-                Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092
-              </p>
-            </div>
+            {storeAddress && (
+              <div>
+                <p className="text-xs text-foreground-muted mb-1">{t('address')}</p>
+                <p className="text-sm font-medium text-foreground leading-snug [overflow-wrap:anywhere]">{storeAddress}</p>
+              </div>
+            )}
 
             <div className="pt-1 border-t border-border-default">
               <p className="text-xs text-foreground-muted mb-1.5">{t('hours')}</p>
               <div className="space-y-1">
-                <div className="flex justify-between text-xs">
+                <div className="flex justify-between gap-3 text-xs">
                   <span className="text-foreground-secondary">{t('weekdays')}</span>
                   <span className="text-foreground font-medium">{t('weekdayHours')}</span>
                 </div>
-                <div className="flex justify-between text-xs">
+                <div className="flex justify-between gap-3 text-xs">
                   <span className="text-foreground-secondary">{t('saturday')}</span>
                   <span className="text-foreground font-medium">{t('saturdayHours')}</span>
                 </div>
-                <div className="flex justify-between text-xs">
+                <div className="flex justify-between gap-3 text-xs">
                   <span className="text-foreground-secondary">{t('sunday')}</span>
                   <span className="text-red-500 font-medium">{t('closed')}</span>
                 </div>
@@ -92,7 +97,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
           </div>
 
           {/* Quick Links */}
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
             <h2 className="font-bold text-foreground text-sm mb-3">{t('quickLinks')}</h2>
             <div className="divide-y divide-border-default">
               {[
@@ -106,7 +111,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
                 <a
                   key={link.href}
                   href={link.href}
-                  className="flex items-center justify-between py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
+                  className="flex items-center justify-between gap-3 min-h-11 py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
                 >
                   {link.label}
                   <svg
@@ -123,23 +128,23 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
           </div>
 
           {/* Legal */}
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
             <h2 className="font-bold text-foreground text-sm mb-3">{t('legalTitle')}</h2>
             <div className="divide-y divide-border-default">
               {[
-                { label: t('policies.privacy'), href: '/legal/privacy-policy' },
-                { label: t('policies.terms'), href: '/legal/terms-and-conditions' },
-                { label: t('policies.returns'), href: '/legal/return-refund-policy' },
-                { label: t('policies.shipping'), href: '/legal/shipping-policy' },
-                { label: t('policies.cancellation'), href: '/legal/cancellation-policy' },
-                { label: t('policies.warranty'), href: '/legal/warranty-policy' },
-                { label: tn('faq'), href: '/legal/faq' },
-                { label: t('policies.grievance'), href: '/legal/grievance-redressal' },
+                { label: t('policies.privacy'), href: `${legal}/privacy-policy` },
+                { label: t('policies.terms'), href: `${legal}/terms-and-conditions` },
+                { label: t('policies.returns'), href: `${legal}/return-refund-policy` },
+                { label: t('policies.shipping'), href: `${legal}/shipping-policy` },
+                { label: t('policies.cancellation'), href: `${legal}/cancellation-policy` },
+                { label: t('policies.warranty'), href: `${legal}/warranty-policy` },
+                { label: tn('faq'), href: `${legal}/faq` },
+                { label: t('policies.grievance'), href: `${legal}/grievance-redressal` },
               ].map(link => (
                 <a
                   key={link.href}
                   href={link.href}
-                  className="flex items-center justify-between py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
+                  className="flex items-center justify-between gap-3 min-h-11 py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
                 >
                   {link.label}
                   <svg
@@ -169,7 +174,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
             <SupportChat portalHeader="business" />
           </div>
         ) : (
-          <div className="bg-surface-elevated rounded-2xl border border-border-default py-16 text-center shadow-sm">
+          <div className="bg-surface-elevated rounded-2xl border border-border-default px-4 py-10 sm:py-16 text-center shadow-sm">
             <div className="w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg className="w-8 h-8 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
@@ -186,7 +191,7 @@ export default async function BusinessSupportPage({ searchParams }: { searchPara
             </p>
             <a
               href={bp('/business/signin', host)}
-              className="inline-block bg-primary-500 hover:bg-primary-600 text-white px-8 py-2.5 rounded-lg font-semibold text-sm transition-colors"
+              className="inline-flex items-center justify-center min-h-11 bg-primary-500 hover:bg-primary-600 text-white px-8 py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
               {tn('signIn')}
             </a>

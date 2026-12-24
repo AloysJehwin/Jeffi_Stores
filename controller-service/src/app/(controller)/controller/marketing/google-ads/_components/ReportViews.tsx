@@ -125,19 +125,19 @@ export function CampaignsView({ rows, canWrite, onChanged }: { rows: CampaignRow
       key: 'actions',
       label: t('googleAds.campaigns.cols.actions'),
       render: r => (
-        <span className="flex gap-2">
+        <span className="flex flex-wrap gap-x-3 gap-y-0">
           {r.status === 'ENABLED' ? (
-            <button type="button" className="text-xs text-accent-700 hover:underline" disabled={busy} onClick={() => act(r.campaignId, { action: 'pause' })}>
+            <button type="button" className="text-xs text-accent-700 hover:underline max-md:min-h-11" disabled={busy} onClick={() => act(r.campaignId, { action: 'pause' })}>
               {t('googleAds.campaigns.pause')}
             </button>
           ) : (
-            <button type="button" className="text-xs text-accent-700 hover:underline" onClick={() => setOpen({ id: r.campaignId, kind: 'enable' })}>
+            <button type="button" className="text-xs text-accent-700 hover:underline max-md:min-h-11" onClick={() => setOpen({ id: r.campaignId, kind: 'enable' })}>
               {t('googleAds.campaigns.enable')}
             </button>
           )}
           <button
             type="button"
-            className="text-xs text-accent-700 hover:underline"
+            className="text-xs text-accent-700 hover:underline max-md:min-h-11"
             onClick={() => {
               setBudget(r.budget == null ? '' : String(r.budget))
               setOpen({ id: r.campaignId, kind: 'budget' })

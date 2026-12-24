@@ -11,7 +11,7 @@ import { PageHeader } from '@/components/admin/kit/layout'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChannelAlerts } from '@/components/admin/channels/ChannelPanels'
-import { Badge, Banner, Empty, Kpi, KpiGrid, RangePresets, Section, TabActionsHost, TabActionsPortal, Tabs, api, btnGhost, btnPrimary, change, count, lastDays, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Banner, Empty, Kpi, RangePresets, Section, TabActionsHost, TabActionsPortal, Tabs, api, btnGhost, btnPrimary, change, count, lastDays, money, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import ColumnMapper, { localizedFields } from './ColumnMapper'
 import { ExportButton } from '@/components/admin/export/ExportButton'
@@ -22,6 +22,7 @@ import { AD_FIELDS, type AdsChannel } from '@/lib/marketplace-ads/columns'
 import type { MadsTab } from '@/lib/marketplace-ads/console'
 import type { PreviewResult } from '@/lib/marketplace-ads/import'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Tab = 'overview' | 'campaigns' | 'products' | 'import' | 'alerts'
 
@@ -81,7 +82,7 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
   }, [key, tab, range, info.api, t])
 
   const portalLink = (
-    <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" className={`${btnGhost} ${phoneIcon}`}>
+    <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" title={portalName(t, channel)} className={`${btnGhost} ${phoneIcon}`}>
       <ExternalLink className="w-4 h-4" /> {t.rich('marketplace.adsConsole.openPortal', { open: chunks => <span className="hidden sm:inline">{chunks}</span>, portal: portalName(t, channel) })}
     </a>
   )
@@ -96,7 +97,7 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
           channel === 'flipkart_ads' ? (
             <div className="flex flex-wrap items-center gap-2">
               <span data-tour="marketplaceAds.portal" className="inline-flex">{portalLink}</span>
-              <a data-tour="marketplaceAds.create" href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} ${phoneIcon}`}>
+              <a data-tour="marketplaceAds.create" href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" title={t('marketplace.adsConsole.flipkartCreate')} className={`${btnPrimary} ${phoneIcon}`}>
                 <ExternalLink className="w-4 h-4 max-md:hidden" />
                 <Plus aria-hidden className="w-4 h-4 md:hidden" /> {t('marketplace.adsConsole.flipkartCreate')}
               </a>
@@ -178,7 +179,7 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
       const p = d.previous
       return (
         <div className="space-y-5">
-          <KpiGrid>
+          <WidgetArea area={`marketplace.${channel}.ads.kpis`}>
             <Kpi label={t('marketplace.adsConsole.cols.spend')} value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
             <Kpi label={t('marketplace.adsConsole.cols.adSales')} value={money(k.sales)} delta={change(k.sales, p.sales)} />
             <Kpi label="ACoS" value={pct(k.acos)} sub={t('marketplace.adsConsole.acosSub')} highlight />
@@ -186,7 +187,8 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
             <Kpi label="CTR" value={pct(k.ctr, 2)} sub={t('marketplace.adsConsole.clicksOf', { clicks: count(k.clicks), impressions: count(k.impressions) })} />
             <Kpi label="CPC" value={money(k.cpc, 2)} />
             <Kpi label={t('marketplace.adsConsole.cols.orders')} value={count(k.orders)} sub={t('marketplace.adsConsole.unitsSub', { count: count(k.units) })} />
-          </KpiGrid>
+          </WidgetArea>
+          <WidgetArea area={`marketplace.${channel}.ads.trend`} kind="blocks" cols={1}>
           <Section title={t('marketplace.adsConsole.byDay')}>
             {d.daily.length ? (
               <TrendChart points={d.daily.map((x: any) => ({ label: x.date, cost: x.cost, sales: x.sales, clicks: x.clicks }))} series={series(t)} ariaLabel={t('marketplace.adsConsole.chartLabel', { channel: info.title })} />
@@ -194,6 +196,7 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
               <Empty msg={t('marketplace.adsConsole.noRows')} />
             )}
           </Section>
+          </WidgetArea>
           <p className="text-xs text-foreground-muted">
             {t('marketplace.adsConsole.coverage', { from: d.coverage.from, to: d.coverage.to })}
             {d.lastImport &&
@@ -370,7 +373,7 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
           title={t('marketplace.adsConsole.importReport')}
           action={
             file && (
-              <button type="button" className={btnGhost} onClick={reset} aria-label={t('marketplace.adsConsole.startOver')}>
+              <button type="button" className={btnGhost} onClick={reset} aria-label={t('marketplace.adsConsole.startOver')} title={t('marketplace.adsConsole.startOver')}>
                 <X className="w-4 h-4" /> <span className="hidden sm:inline">{t('marketplace.adsConsole.startOver')}</span>
               </button>
             )
@@ -458,7 +461,7 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
                   </div>
                   {!pv.problems.length && (
                     <>
-                      <KpiGrid>
+                      <WidgetArea area={`marketplace.${channel}.ads.kpis_2`}>
                         <Kpi label={t('marketplace.adsConsole.cols.rows')} value={count(pv.rowCount)} sub={pv.skipped ? t('marketplace.adsConsole.totalSkipped', { count: count(pv.skipped) }) : undefined} />
                         <Kpi label={t('marketplace.adsConsole.cols.spend')} value={money(pv.totals.cost)} />
                         <Kpi label={t('marketplace.adsConsole.cols.adSales')} value={money(pv.totals.sales)} />
@@ -468,7 +471,7 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
                           value={pv.range ? t('marketplace.adsConsole.range', { from: pv.range.from, to: pv.range.to }) : '-'}
                           sub={pv.existingRows ? t('marketplace.adsConsole.rowsThere', { count: count(pv.existingRows) }) : t('marketplace.adsConsole.noneThere')}
                         />
-                      </KpiGrid>
+                      </WidgetArea>
                       <Table
                         rows={pv.rows}
                         rowKey={(r: any) => String(r.line)}

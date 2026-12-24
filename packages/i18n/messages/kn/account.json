@@ -187,7 +187,8 @@
       "add": "ಸೇರಿಸಿ",
       "uploading": "ಫೋಟೋಗಳು ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿವೆ...",
       "submit": "ವಿನಂತಿ ಸಲ್ಲಿಸಿ",
-      "cancel": "ರದ್ದುಮಾಡಿ"
+      "cancel": "ರದ್ದುಮಾಡಿ",
+      "removePhoto": "ಫೋಟೋ ತೆಗೆದುಹಾಕಿ"
     },
     "edd": {
       "delivered": "ಡೆಲಿವರಿ ಆಗಿದೆ",
@@ -282,7 +283,10 @@
     "submit": "ವಿಮರ್ಶೆಗಳನ್ನು ಸಲ್ಲಿಸಿ",
     "ratingRequired": "ದಯವಿಟ್ಟು ಸ್ಟಾರ್ ರೇಟಿಂಗ್ ಆಯ್ಕೆಮಾಡಿ",
     "commentRequired": "ದಯವಿಟ್ಟು ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ",
-    "submitFailed": "{product} ವಿಮರ್ಶೆ ಸಲ್ಲಿಸಲು ಆಗಲಿಲ್ಲ"
+    "submitFailed": "{product} ವಿಮರ್ಶೆ ಸಲ್ಲಿಸಲು ಆಗಲಿಲ್ಲ",
+    "close": "ಮುಚ್ಚಿ",
+    "addPhoto": "ಫೋಟೋ ಸೇರಿಸಿ",
+    "rateStars": "5 ರಲ್ಲಿ {count} ನಕ್ಷತ್ರಗಳು"
   },
   "errors": {
     "orders": {
@@ -886,5 +890,31 @@
       "title": "ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ",
       "body": "ಈ ಸೈನ್ ಇನ್ ಲಿಂಕ್‌ನ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ. <link>ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</link>."
     }
+  },
+  "addressFormat": {
+    "country": "ದೇಶ",
+    "choose": "ಆಯ್ಕೆಮಾಡಿ…",
+    "line1Placeholder": "ರಸ್ತೆ ಮತ್ತು ಮನೆ ಸಂಖ್ಯೆ",
+    "line2": "ಅಪಾರ್ಟ್‌ಮೆಂಟ್, ಸೂಟ್, ಯೂನಿಟ್",
+    "city": "ನಗರ",
+    "region": {
+      "state": "ರಾಜ್ಯ",
+      "province": "ಪ್ರಾಂತ್ಯ",
+      "county": "ಕೌಂಟಿ",
+      "emirate": "ಎಮಿರೇಟ್",
+      "region": "ಪ್ರದೇಶ",
+      "prefecture": "ಪ್ರಿಫೆಕ್ಚರ್"
+    },
+    "postcode": {
+      "zip": "ಜಿಪ್ ಕೋಡ್",
+      "postal": "ಪೋಸ್ಟಲ್ ಕೋಡ್",
+      "postcode": "ಪೋಸ್ಟ್‌ಕೋಡ್",
+      "eircode": "ಏರ್‌ಕೋಡ್"
+    },
+    "required": "{label} *",
+    "optional": "{label} (ಐಚ್ಛಿಕ)",
+    "example": "ಉದಾ. {example}",
+    "postcodeInvalid": "ಈ ಕೋಡ್‌ನ ಫಾರ್ಮ್ಯಾಟ್ ಪರಿಶೀಲಿಸಿ",
+    "postcodeInvalidExample": "ಫಾರ್ಮ್ಯಾಟ್ ಪರಿಶೀಲಿಸಿ, ಉದಾಹರಣೆಗೆ {example}"
   }
 }

@@ -1,8 +1,12 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
+import { regionMaskedScopes } from '@/lib/region/country-policy'
 
-// In-process cache: tenantId → { scopes: Set<string>, plan: string, expiresAt: number }
-const cache = new Map<string, { scopes: Set<string>; plan: string; expiresAt: number }>()
+// In-process cache: tenantId → { scopes, plan, regionMasked, expiresAt }. regionMasked: scopes the store's country
+// rules out, which no plan unlocks.
+type PlanEntry = { scopes: Set<string>; plan: string; regionMasked: ReadonlySet<string> }
+const cache = new Map<string, PlanEntry & { expiresAt: number }>()
+const NONE: ReadonlySet<string> = new Set()
 const TTL_MS = 60_000
 
 // Plans in tier order — used to determine upgrade path
@@ -30,15 +34,15 @@ async function getScopeMinPlan(): Promise<Record<string, string>> {
   return map
 }
 
-async function loadTenantScopes(tenantId: string): Promise<{ scopes: Set<string>; plan: string }> {
+async function loadTenantScopes(tenantId: string): Promise<PlanEntry> {
   const pool = controlPlanePool()
   const res = await pool.query(
-    `SELECT p.slug AS plan, array_agg(pf.scope_key) AS scopes
+    `SELECT p.slug AS plan, t.country, array_agg(pf.scope_key) AS scopes
      FROM tenants t
      JOIN plans p ON p.id = t.plan_id
      LEFT JOIN plan_features pf ON pf.plan_id = t.plan_id
      WHERE t.id = $1
-     GROUP BY p.slug`,
+     GROUP BY p.slug, t.country`,
     [tenantId]
   )
   const row = res.rows[0]
@@ -48,13 +52,17 @@ async function loadTenantScopes(tenantId: string): Promise<{ scopes: Set<string>
     if (tenantId === FLAGSHIP_TENANT_ID) {
       console.warn('[plan-gate] no tenants row for the flagship; using every store scope')
       const { TENANT_SCOPE_KEYS } = await import('@/lib/auth/scopes')
-      return { scopes: new Set<string>(TENANT_SCOPE_KEYS), plan: 'enterprise' }
+      return { scopes: new Set<string>(TENANT_SCOPE_KEYS), plan: 'enterprise', regionMasked: NONE }
     }
-    return { scopes: new Set(), plan: 'basic' }
+    return { scopes: new Set(), plan: 'basic', regionMasked: NONE }
   }
+  // Outside India the India-only scopes are off whatever the plan lists; no country reads India.
+  const regionMasked = regionMaskedScopes({ country: row.country })
+  const sold: string[] = row.scopes?.filter(Boolean) ?? []
   return {
     plan: row.plan,
-    scopes: new Set<string>(row.scopes?.filter(Boolean) ?? []),
+    scopes: new Set<string>(regionMasked.size ? sold.filter(s => !regionMasked.has(s)) : sold),
+    regionMasked,
   }
 }
 
@@ -80,15 +88,12 @@ export interface PlanGateResult {
  *   if (!gate.allowed) return NextResponse.json({ error: `Upgrade to ${gate.upgradeRequired}` }, { status: 403 })
  */
 export async function planGate(tenantId: string, scopeKey: string): Promise<PlanGateResult> {
-  let entry = getCached(tenantId)
-  if (!entry) {
-    const { scopes, plan } = await loadTenantScopes(tenantId)
-    entry = { scopes, plan, expiresAt: Date.now() + TTL_MS }
-    cache.set(tenantId, entry)
-  }
+  const entry = await loadEntry(tenantId)
 
   const allowed = entry.scopes.has(scopeKey)
   if (allowed) return { allowed: true, plan: entry.plan, upgradeRequired: null }
+  // Not offered in the store's country: no upgrade to name.
+  if (entry.regionMasked.has(scopeKey)) return { allowed: false, plan: entry.plan, upgradeRequired: null }
 
   const minPlanMap = await getScopeMinPlan()
   const upgradeRequired = minPlanMap[scopeKey] ?? null
@@ -111,14 +116,20 @@ export async function planGateAll(tenantId: string, scopeKeys: string[]): Promis
  * Get the full plan info for a tenant (plan slug + all scopes).
  * Useful for rendering plan-gated UI sections.
  */
-export async function getTenantPlan(tenantId: string): Promise<{ plan: string; scopes: Set<string> }> {
+export async function getTenantPlan(
+  tenantId: string
+): Promise<{ plan: string; scopes: Set<string>; regionMasked?: ReadonlySet<string> }> {
+  const entry = await loadEntry(tenantId)
+  return { plan: entry.plan, scopes: entry.scopes, regionMasked: entry.regionMasked }
+}
+
+async function loadEntry(tenantId: string): Promise<PlanEntry> {
   let entry = getCached(tenantId)
   if (!entry) {
-    const { scopes, plan } = await loadTenantScopes(tenantId)
-    entry = { scopes, plan, expiresAt: Date.now() + TTL_MS }
+    entry = { ...(await loadTenantScopes(tenantId)), expiresAt: Date.now() + TTL_MS }
     cache.set(tenantId, entry)
   }
-  return { plan: entry.plan, scopes: entry.scopes }
+  return entry
 }
 
 /**

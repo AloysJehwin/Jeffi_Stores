@@ -2,12 +2,16 @@
 // that. Pure: the console, the owner and admin routes, and the service approval gates all evaluate the same rules.
 import { checkCin, checkGstin, checkLlpin, checkPan, checkUdyam, formatLlpin, formatUdyam, isEntityType, type EntityType, type IdCheck } from './ids'
 import type { DocAnalysis } from './extract'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { addressIssue, addressProblem, taxIdIssue, taxIdProblem } from './intl'
 
 /** tenant_compliance_documents.category for KYB documents; everything else there is a selling licence. */
 export const KYB_CATEGORY = 'KYB'
 
 export type KybService = 'showcase' | 'documents' | 'messaging' | 'store'
-export type KybItem = 'profile' | 'pan' | 'gst' | 'registration' | 'website' | 'messaging_use' | 'bank' | 'licences'
+/** A store outside India: a photo ID and proof of address instead of the PAN, and a tax ID (lib/kyb/intl.ts). */
+export type IntlKybItem = 'photo_id' | 'address_proof' | 'tax_id'
+export type KybItem = 'profile' | 'pan' | 'gst' | 'registration' | 'website' | 'messaging_use' | 'bank' | 'licences' | IntlKybItem
 
 /**
  * A showcase site is a public page about the business: it needs no verification beyond its name and a contact.
@@ -15,11 +19,22 @@ export type KybItem = 'profile' | 'pan' | 'gst' | 'registration' | 'website' | '
  * payments and ships, so it adds the payout account and the licences for what it sells. A registration proof is
  * asked only of a business without GST (the GST certificate proves registration otherwise).
  */
-export const SERVICE_ITEMS: Record<KybService, KybItem[]> = {
+export const SERVICE_ITEMS: Record<KybService, Exclude<KybItem, IntlKybItem>[]> = {
   showcase: [],
   documents: ['profile', 'pan', 'gst', 'registration'],
   messaging: ['profile', 'pan', 'gst', 'registration', 'website', 'messaging_use'],
   store: ['profile', 'pan', 'gst', 'registration', 'bank', 'licences'],
+}
+
+/**
+ * The same outside India (D18): no PAN, GST or payout account (payouts are manual there), and the registration counts
+ * only when the business has one.
+ */
+export const INTL_SERVICE_ITEMS: Record<KybService, KybItem[]> = {
+  showcase: [],
+  documents: ['profile', 'photo_id', 'address_proof', 'tax_id', 'registration'],
+  messaging: ['profile', 'photo_id', 'address_proof', 'tax_id', 'registration', 'website', 'messaging_use'],
+  store: ['profile', 'photo_id', 'address_proof', 'tax_id', 'registration', 'licences'],
 }
 
 export const SERVICE_LABEL: Record<KybService, string> = {
@@ -38,6 +53,9 @@ export const ITEM_LABEL: Record<KybItem, string> = {
   messaging_use: 'How you will message people',
   bank: 'Payout bank account',
   licences: 'Licences for what you sell',
+  photo_id: 'Photo ID',
+  address_proof: 'Proof of address',
+  tax_id: 'Tax ID',
 }
 
 // ── Business details: the wizard and the console offer the same choices ──
@@ -154,6 +172,23 @@ export const KYB_DOCS: Record<string, KybDocType> = {
     numberLabel: 'Registration number',
     entities: ['trust', 'society'],
     hint: 'The registered deed or the registration certificate.',
+  },
+  // Outside India (lib/kyb/intl.ts).
+  photo_id: {
+    id: 'photo_id',
+    label: 'Photo ID (passport, national ID card or driving licence)',
+    hint: 'A clear photo or scan of the side with your photo and name. It must not have expired.',
+  },
+  address_proof: {
+    id: 'address_proof',
+    label: 'Proof of address',
+    hint: 'A utility bill, bank statement or tax letter from the last three months, with the business’s or your name and the address you entered.',
+  },
+  business_reg: {
+    id: 'business_reg',
+    label: 'Business registration certificate or register extract',
+    numberLabel: 'Registration number',
+    hint: 'The certificate or company register extract that shows the registration number.',
   },
 }
 
@@ -277,6 +312,8 @@ export interface KybFacts {
   bankVerified: boolean
   /** The store's licences: action (rejected or lapsed), fine, or null when it has no store. */
   licences: 'action' | 'ok' | null
+  /** The store's country (ISO code); India when left out. */
+  country?: string | null
 }
 
 export interface ServiceStatus {
@@ -289,8 +326,11 @@ export interface ServiceStatus {
   todo: KybItem[]
 }
 
+/** Every item's status; the international ones only for a store outside India. */
+export type KybItems = Record<Exclude<KybItem, IntlKybItem>, ItemStatus> & Partial<Record<IntlKybItem, ItemStatus>>
+
 export interface KybEvaluation {
-  items: Record<KybItem, ItemStatus>
+  items: KybItems
   services: Record<KybService, ServiceStatus>
 }
 
@@ -323,6 +363,7 @@ function docState(doc: KybDoc | undefined, label: string, approvedKyc: boolean):
 }
 
 export function evaluateKyb(f: KybFacts): KybEvaluation {
+  if (!isIndiaStore({ country: f.country ?? '' })) return evaluateIntlKyb(f, String(f.country).trim().toUpperCase())
   const p = f.profile
   const entity = entityOf(p)
   const approved = p?.status === 'approved'
@@ -385,10 +426,76 @@ export function evaluateKyb(f: KybFacts): KybEvaluation {
   const licences: ItemStatus =
     f.licences === 'action' ? { state: 'invalid', problem: 'A licence was rejected or has expired. Upload the current one.' } : f.licences === 'ok' ? { state: 'complete' } : { state: 'not_needed' }
 
-  const items: Record<KybItem, ItemStatus> = { profile, pan, gst, registration, website, messaging_use: messagingUse, bank, licences }
+  const items: KybItems = { profile, pan, gst, registration, website, messaging_use: messagingUse, bank, licences }
   const services = Object.fromEntries(
     (Object.keys(SERVICE_ITEMS) as KybService[]).map(s => {
       const required = SERVICE_ITEMS[s]
+      const todo = required.filter(i => !DONE.includes(items[i].state))
+      return [s, { required, ready: todo.length === 0, verified: required.every(i => VERIFIED.includes(items[i].state)), todo }]
+    })
+  ) as Record<KybService, ServiceStatus>
+  return { items, services }
+}
+
+/** evaluateKyb for a store outside India (lib/kyb/intl.ts): its own address rules, documents and tax ID. */
+function evaluateIntlKyb(f: KybFacts, country: string): KybEvaluation {
+  const p = f.profile
+  const approved = p?.status === 'approved'
+  const docs = new Map(f.docs.map(d => [d.doc_type, d]))
+  const settled = (s: ItemStatus): ItemStatus => (approved && s.state === 'complete' ? { ...s, state: 'approved' } : s)
+  const notNeeded: ItemStatus = { state: 'not_needed' }
+
+  const profile = ((): ItemStatus => {
+    if (!p) return { state: 'missing', problem: 'Add your business details.' }
+    const gaps = [!p.business_name?.trim() && 'legal name', !p.address_line?.trim() && 'address', !p.authorized_name?.trim() && 'authorised signatory'].filter(Boolean)
+    if (gaps.length) return { state: 'missing', problem: `Add your ${gaps.join(', ')}.` }
+    const issue = addressIssue(country, { line1: p.address_line!, city: p.address_city ?? '', region: p.address_state ?? '', postcode: p.address_pincode ?? '' })
+    if (issue) return { state: issue === 'regionCheck' || issue === 'postcodeCheck' ? 'invalid' : 'missing', problem: addressProblem(country, issue) }
+    return settled({ state: 'complete' })
+  })()
+
+  const taxId = ((): ItemStatus => {
+    const issue = taxIdIssue(country, p?.pan)
+    if (issue) return { state: issue === 'vatMissing' ? 'missing' : 'invalid', problem: taxIdProblem(country, p?.pan) ?? undefined }
+    return p?.pan ? settled({ state: 'complete' }) : notNeeded
+  })()
+
+  // Counted only when the business gave a registration number, which comes with its certificate.
+  const registration = ((): ItemStatus => {
+    const doc = docs.get('business_reg')
+    if (!doc) return notNeeded
+    const n = docNumberProblem(doc.doc_type, doc.doc_number)
+    if (n) return { state: 'invalid', problem: n, docType: doc.doc_type }
+    return docState(doc, 'business registration document', approved)
+  })()
+
+  const website = ((): ItemStatus => {
+    const w = websiteProblem(p?.website)
+    return w ? { state: 'missing', problem: w } : settled({ state: 'complete' })
+  })()
+  const messagingUse = ((): ItemStatus => {
+    const m = messagingUseProblem(p?.messaging_use)
+    return m ? { state: 'missing', problem: m } : settled({ state: 'complete' })
+  })()
+  const licences: ItemStatus =
+    f.licences === 'action' ? { state: 'invalid', problem: 'A licence was rejected or has expired. Upload the current one.' } : f.licences === 'ok' ? { state: 'complete' } : notNeeded
+
+  const items: Record<KybItem, ItemStatus> = {
+    profile,
+    pan: notNeeded,
+    gst: notNeeded,
+    registration,
+    website,
+    messaging_use: messagingUse,
+    bank: notNeeded,
+    licences,
+    photo_id: docState(docs.get('photo_id'), 'photo ID', approved),
+    address_proof: docState(docs.get('address_proof'), 'proof of address', approved),
+    tax_id: taxId,
+  }
+  const services = Object.fromEntries(
+    (Object.keys(INTL_SERVICE_ITEMS) as KybService[]).map(s => {
+      const required = INTL_SERVICE_ITEMS[s]
       const todo = required.filter(i => !DONE.includes(items[i].state))
       return [s, { required, ready: todo.length === 0, verified: required.every(i => VERIFIED.includes(items[i].state)), todo }]
     })

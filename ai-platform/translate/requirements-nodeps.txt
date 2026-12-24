@@ -1,3 +1,7 @@
 # IndicTrans2's own pre- and post-processing, installed without its dependencies: the server loads only its
 # processor module, because the package itself imports transformers (and fails to on current releases).
 indictranstoolkit==1.1.1
+# The indicnlp modules that processor imports. Its declared deps add sphinx-argparse and sphinx-rtd-theme (docs
+# tooling): on Python 3.12 sphinx keeps docutils below 0.23, which carries CVE-2026-144963/144966. Its runtime deps
+# (morfessor, numpy, pandas) are in requirements.in.
+indic-nlp-library-itt==0.1.1

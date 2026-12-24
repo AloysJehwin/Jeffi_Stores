@@ -325,6 +325,10 @@
       "weightLabel": "चार्ज किया गया वज़न (kg)",
       "amountLabel": "चार्ज की गई रकम (₹)",
       "pricing": "कीमत निकाली जा रही है…"
+    },
+    "manual": {
+      "carrier": "कूरियर: <v>{carrier}</v>",
+      "number": "ट्रैकिंग नंबर: <v>{number}</v>"
     }
   },
   "paymentCallback": {
@@ -818,5 +822,66 @@
     "lineShipsLater": "{days, plural, one {{days} दिन} other {{days} दिन}} देर से भेजा जाएगा",
     "lineCharge": "{amount} अतिरिक्त डिलीवरी शुल्क",
     "included": "कुछ विकल्पों का {amount} अतिरिक्त डिलीवरी शुल्क शामिल है"
+  },
+  "manualPay": {
+    "label": "मैन्युअल भुगतान",
+    "rowHint": "स्टोर को सीधे भुगतान करें, फिर हमें भुगतान की जानकारी भेजें",
+    "title": "{method} से भुगतान करें",
+    "amountLabel": "भुगतान की रकम",
+    "orderRef": "अगर भुगतान में नोट जोड़ सकते हैं, तो उसमें {number} लिखें।",
+    "qrAlt": "{method} से भुगतान के लिए QR कोड",
+    "openLink": "भुगतान लिंक खोलें",
+    "unavailable": "भुगतान का यह तरीका अब उपलब्ध नहीं है। कृपया स्टोर से संपर्क करें।",
+    "recordTitle": "हमें अपने भुगतान के बारे में बताएँ",
+    "referenceLabel": "ट्रांज़ैक्शन ID",
+    "referenceOptional": "ट्रांज़ैक्शन ID (वैकल्पिक)",
+    "referenceHint": "इस भुगतान के लिए {method} में दिखने वाली ID या रेफ़रेंस।",
+    "amountField": "चुकाई गई रकम",
+    "dateLabel": "भुगतान की तारीख",
+    "filesRequired": "भुगतान का स्क्रीनशॉट जोड़ें: JPG, PNG, WEBP या PDF, अधिकतम {max} फ़ाइलें, कुल {size} MB।",
+    "filesOptional": "स्क्रीनशॉट से हमें आपका भुगतान ढूँढने में मदद मिलती है (वैकल्पिक): JPG, PNG, WEBP या PDF, अधिकतम {max} फ़ाइलें, कुल {size} MB।",
+    "submit": "भुगतान की जानकारी भेजें",
+    "card": {
+      "waiting": "{method} से {amount} का भुगतान करें, फिर हमें भुगतान की जानकारी भेजें।",
+      "send": "भुगतान की जानकारी भेजें",
+      "resend": "जानकारी दोबारा भेजें"
+    },
+    "errors": {
+      "reference": "अपने भुगतान की ट्रांज़ैक्शन ID डालें।",
+      "referenceOrFile": "ट्रांज़ैक्शन ID डालें या भुगतान का स्क्रीनशॉट जोड़ें।",
+      "notManual": "यह ऑर्डर इस तरीके से भुगतान की प्रतीक्षा में नहीं है।",
+      "unavailable": "भुगतान का यह तरीका अभी उपलब्ध नहीं है। कृपया कोई और तरीका चुनें।"
+    },
+    "types": {
+      "paypal": "PayPal",
+      "wise": "Wise",
+      "intl_bank": "अंतरराष्ट्रीय बैंक ट्रांसफ़र",
+      "zelle": "Zelle",
+      "venmo": "Venmo",
+      "cash_app": "Cash App",
+      "interac": "Interac e-Transfer",
+      "pix": "PIX",
+      "mpesa": "M-Pesa",
+      "other": "अन्य"
+    },
+    "fields": {
+      "account": {
+        "paypal": "PayPal ईमेल या लिंक",
+        "wise": "Wise ईमेल या खाता",
+        "intl_bank": "IBAN / खाता संख्या",
+        "zelle": "Zelle ईमेल या मोबाइल नंबर",
+        "venmo": "Venmo यूज़रनेम",
+        "cash_app": "$Cashtag",
+        "interac": "Interac e-Transfer ईमेल",
+        "pix": "PIX कुंजी",
+        "mpesa": "M-Pesa नंबर या टिल नंबर",
+        "other": "भुगतान प्राप्तकर्ता"
+      },
+      "holder": "खाताधारक",
+      "bankName": "बैंक",
+      "swift": "SWIFT / BIC",
+      "routing": "रूटिंग नंबर / सॉर्ट कोड",
+      "bankAddress": "बैंक का पता"
+    }
   }
 }

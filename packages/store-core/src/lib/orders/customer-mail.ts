@@ -25,6 +25,8 @@ type OrderRow = {
   awb_number: string | null
   tracking_number: string | null
   delhivery_shipment_id: string | null
+  courier_name: string | null
+  shipping_provider: string | null
   edd: string | null
   address: Record<string, string | null> | null
   payment_link_url: string | null
@@ -36,7 +38,7 @@ const loadOrder = (id: string) =>
   queryOne<OrderRow>(
     `SELECT o.id, o.order_number, o.status, o.payment_status, o.user_id::text, o.created_at, o.total_amount,
             o.customer_name, o.customer_email, u.email AS u_email, u.first_name AS u_first, u.last_name AS u_last,
-            o.tracking_url, o.awb_number, o.tracking_number, o.delhivery_shipment_id::text,
+            o.tracking_url, o.awb_number, o.tracking_number, o.delhivery_shipment_id::text, o.courier_name, o.shipping_provider,
             COALESCE(o.courier_edd, o.estimated_delivery_date)::text AS edd, o.shipping_address_snapshot AS address,
             o.payment_link_url, o.payment_link_status,
             (SELECT SUM(ri.refund_amount) FROM return_request_items ri JOIN return_requests rr ON rr.id = ri.return_request_id
@@ -148,7 +150,8 @@ export async function orderMailVars(orderId: string, opts: { itemId?: string | n
       total: inr(o.total_amount),
       order_url: await orderUrl(o.id, o.user_id),
       tracking_url: o.tracking_url ?? '',
-      courier: o.delhivery_shipment_id || o.awb_number ? 'Delhivery' : '',
+      // An own-carrier shipment names its own carrier.
+      courier: o.shipping_provider === 'manual' ? (o.courier_name ?? '') : o.delhivery_shipment_id || o.awb_number ? 'Delhivery' : '',
       awb: o.awb_number || o.tracking_number || '',
       expected_delivery: day(o.edd),
       refund_amount: inr(o.refund ?? o.total_amount),

@@ -12,6 +12,7 @@ import type { BrandCounts, RunRow } from '@/lib/gtin-sync/types'
 import PrefixDecisions from './PrefixDecisions'
 import SheetImport from './SheetImport'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Payload {
   brands: BrandCoverage[]
@@ -180,12 +181,12 @@ export default function CatalogBarcodesPanel() {
 
       {tab === 'overview' && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <WidgetArea area="products.barcodes.kpis" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi label={t('barcodes.kpi.units')} value={n(totals.units)} />
             <Kpi label={t('barcodes.kpi.withGtin')} value={n(totals.withGtin)} sub={pctOf(totals.withGtin, totals.units)} />
             <Kpi label={t('barcodes.kpi.withAsin')} value={n(totals.withAsin)} sub={pctOf(totals.withAsin, totals.units)} />
             <Kpi label={t('barcodes.kpi.missing')} value={n(missing)} sub={pctOf(missing, totals.units)} highlight={missing > 0} />
-          </div>
+          </WidgetArea>
 
           <section className="space-y-2 rounded-xl border border-border-default p-4">
             <h3 className="text-sm font-semibold text-foreground">{t('barcodes.coverage.bySource')}</h3>

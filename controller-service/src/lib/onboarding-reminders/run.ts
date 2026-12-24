@@ -39,6 +39,8 @@ const CANDIDATES = `
     FROM owners o
     JOIN LATERAL (SELECT * FROM onboarding_drafts d WHERE d.owner_id = o.id ORDER BY d.updated_at DESC LIMIT 1) d ON true
    WHERE d.status = 'draft'
+     -- Waitlisted owners (a country not open yet) have nothing to finish.
+     AND COALESCE(d.data->'region'->>'waitlist', '') <> 'true'
      AND COALESCE(o.email, '') <> ''
      AND d.updated_at <= now() - interval '24 hours'
      AND d.created_at > now() - interval '30 days'
@@ -55,6 +57,7 @@ const CLAIM = `
   INSERT INTO onboarding_reminders (owner_id, reminder_number, draft_updated_at, token)
   SELECT $1::uuid, $2::smallint, d.updated_at, $4::text FROM onboarding_drafts d
    WHERE d.owner_id = $1 AND d.status = 'draft' AND date_trunc('milliseconds', d.updated_at) = date_trunc('milliseconds', $3::timestamptz)
+     AND COALESCE(d.data->'region'->>'waitlist', '') <> 'true'
      AND NOT EXISTS (SELECT 1 FROM owner_tenants ot WHERE ot.owner_id = $1)
      AND NOT EXISTS (SELECT 1 FROM owners o JOIN ecom_marketing_suppressions s ON s.channel = 'email' AND s.value = lower(o.email) WHERE o.id = $1)
   ON CONFLICT (owner_id, reminder_number) DO NOTHING

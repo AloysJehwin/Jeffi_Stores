@@ -166,7 +166,7 @@ export default async function ComparePage({
       <div className="bg-surface min-h-screen flex items-center justify-center">
         <div className="text-center space-y-3">
           <p className="text-foreground-muted">{t('compare.page.none')}</p>
-          <Link href="/products" className="text-accent-500 hover:underline text-sm">
+          <Link href="/products" className="relative hit-44 text-accent-500 hover:underline text-sm">
             {t('listing.browseProducts')}
           </Link>
         </div>
@@ -210,7 +210,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
       {!cards && (
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
-          <nav className="flex items-center gap-2 text-sm">
+          <nav className="flex flex-wrap items-center gap-2 text-sm">
             <Link href="/" className="text-foreground-muted hover:text-accent-500">
               {t('product.breadcrumb.home')}
             </Link>
@@ -228,7 +228,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
       <div className="container mx-auto px-4 py-6 sm:py-8">
         {cards?.styles}
         {(!cards || products.length < 4) && (
-        <div className={`flex items-center mb-6 ${cards ? 'justify-end' : 'justify-between'}`}>
+        <div className={`flex flex-wrap items-center gap-3 mb-6 ${cards ? 'justify-end' : 'justify-between'}`}>
           {!cards && <h1 className="ui-heading text-2xl font-bold text-foreground">{t('compare.page.title')}</h1>}
           {products.length < 4 && (
             <CompareAddButton currentIds={ids} categoryId={(products[0] as any)?.category_id ?? null} />
@@ -241,7 +241,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
             <thead>
               <tr className="border-b border-border-default">
                 {/* Label column */}
-                <th className="w-36 sm:w-44 p-4 text-left text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary" />
+                <th className="sticky left-0 z-[1] w-28 sm:w-44 p-3 sm:p-4 text-left text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary" />
                 {products.map((p: any, i: number) => {
                   const card = cards?.nodes[p.id]
                   if (card) {
@@ -355,7 +355,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                     key={id}
                     className={`border-b border-border-default last:border-0 ${rowIdx % 2 === 0 ? 'bg-surface' : 'bg-surface-elevated'}`}
                   >
-                    <td className="p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top whitespace-nowrap">
+                    <td className="sticky left-0 z-[1] p-3 sm:p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top max-sm:break-words sm:whitespace-nowrap">
                       {label}
                     </td>
                     {products.map((p: any, colIdx: number) => {
@@ -378,7 +378,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
         </div>
 
         <div className="mt-6 text-center">
-          <Link href="/products" className="text-sm text-accent-500 hover:underline">
+          <Link href="/products" className="relative hit-44 text-sm text-accent-500 hover:underline">
             {t('compare.page.back')}
           </Link>
         </div>

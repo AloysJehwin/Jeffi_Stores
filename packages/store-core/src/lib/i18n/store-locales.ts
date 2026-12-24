@@ -1,5 +1,5 @@
 // A store's languages, kept in site_settings. With nothing set a store offers English only.
-import { DEFAULT_LOCALE, LOCALES, isLocale, type Locale } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, LOCALES, isOffered, type Locale } from '@jeffi/i18n'
 import { query, queryMany } from '@/lib/shared/db'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 
@@ -13,10 +13,13 @@ const ENGLISH_ONLY: StoreLocales = { defaultLocale: DEFAULT_LOCALE, enabled: [DE
 const TTL_MS = 30_000
 const cache = new Map<string, { value: StoreLocales; expiresAt: number }>()
 
+// A beta language is the owner's choice; a hidden one is offered nowhere, so it drops out (and saving drops it too).
+const usable = (code: unknown): code is Locale => isOffered(code, { beta: true })
+
 /** The default is always offered. */
 export function parseStoreLocales(defaultValue?: string | null, enabledValue?: string | null): StoreLocales {
-  const listed = (enabledValue ?? '').split(',').map(v => v.trim()).filter(isLocale)
-  const defaultLocale = isLocale(defaultValue) ? defaultValue : DEFAULT_LOCALE
+  const listed = (enabledValue ?? '').split(',').map(v => v.trim()).filter(usable)
+  const defaultLocale = usable(defaultValue) ? defaultValue : DEFAULT_LOCALE
   return { defaultLocale, enabled: LOCALES.filter(l => l === defaultLocale || listed.includes(l)) }
 }
 

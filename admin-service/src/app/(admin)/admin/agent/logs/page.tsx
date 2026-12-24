@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatNumber } from '@jeffi/i18n'
-import { Bot, RefreshCw, CheckCircle2, XCircle } from 'lucide-react'
+import { Bot, RefreshCw, CheckCircle2, XCircle, ChevronDown } from 'lucide-react'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { EmptyState } from '@/components/admin/kit/states'
@@ -122,6 +122,7 @@ export default function AgentLogsPage() {
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : msg.id)}
+                    aria-expanded={isExpanded}
                     className="w-full px-4 py-3 flex items-start gap-3 text-left hover:bg-surface-secondary/50 transition-colors"
                   >
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent-500 to-secondary-500 flex items-center justify-center shrink-0">
@@ -147,7 +148,7 @@ export default function AgentLogsPage() {
                         {msg.tool_calls.map(tc => tc.tool).join(', ')}
                       </p>
                     </div>
-                    <span className="text-[10px] text-foreground-muted shrink-0">{isExpanded ? '▲' : '▼'}</span>
+                    <ChevronDown aria-hidden className={`mt-1 h-4 w-4 shrink-0 text-foreground-muted transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                   </button>
                   {isExpanded && (
                     <div className="border-t border-border-default divide-y divide-border-default">

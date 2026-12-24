@@ -26,7 +26,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'No email address on file for this supplier' }, { status: 400 })
 
     const poItems = await queryMany<any>(
-      `SELECT poi.quantity, poi.unit_cost,
+      `SELECT poi.quantity, poi.unit_cost, poi.supplier_sku,
               COALESCE(poi.product_name, p.name) AS product_name,
               pv.variant_name
        FROM purchase_order_items poi
@@ -49,6 +49,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         variant_name: it.variant_name,
         quantity: parseFloat(it.quantity),
         unit_cost: parseFloat(it.unit_cost),
+        supplier_sku: it.supplier_sku || null,
       })),
       viewUrl
     )

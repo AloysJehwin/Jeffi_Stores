@@ -347,6 +347,7 @@ export const RECEIVABLES_EXPORT = defineExport({
 
 const TXN_METHODS: Record<string, string> = {
   bank_transfer: 'Bank transfer',
+  manual_method: 'Manual payment method',
   upi: 'UPI',
   cash: 'Cash',
   cheque: 'Cheque',

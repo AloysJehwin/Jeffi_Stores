@@ -1,16 +1,13 @@
 import type { CartLine } from '../../api/cart'
 import { inr } from '../../lib/format'
+import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
 
 // Cart pricing exactly as the web's CartContext (getCartTotal / getCartTax) and digital-lines.ts compute it.
 
 export const money = (n: number | string | null | undefined) => `₹${inr(n)}`
 
-/** "ft2" → "ft²" (the web's UnitLabel superscript). */
-export function unitText(label: string | null | undefined): string {
-  if (!label) return ''
-  const m = label.match(/^(.+?)2$/)
-  return m ? `${m[1]}²` : label
-}
+/** ft2 → ft², "Pack of 12" as typed (unitSymbol, the web's rule). */
+export const unitText = (label: string | null | undefined): string => unitSymbol(label)
 
 /** Trim float noise: 1.500000 → "1.5". */
 export const qtyText = (q: number | string) => Number(Number(q).toFixed(6)).toString()

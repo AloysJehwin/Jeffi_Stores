@@ -24,7 +24,7 @@ export default function CompareBar() {
     >
       <div className="container mx-auto px-4 py-3 flex items-center gap-3">
         {/* Product thumbnails */}
-        <div className="flex-1 flex items-center gap-2 overflow-x-auto min-w-0">
+        <div className="flex-1 flex items-center gap-2 overflow-x-auto min-w-0 py-2 -my-2 pr-2">
           {compareList.map(p => (
             <div key={p.id} className="relative flex-shrink-0 group">
               <div className="ui-media w-12 h-12 rounded-lg border border-border-default bg-surface-secondary overflow-hidden">
@@ -49,7 +49,7 @@ export default function CompareBar() {
               </div>
               <button
                 onClick={() => removeFromCompare(p.id)}
-                className="ui-btn absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity shadow before:absolute before:-inset-2.5 before:content-['']"
+                className="ui-btn absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 transition-opacity shadow before:absolute before:-inset-2.5 before:content-['']"
                 aria-label={t('remove', { name: p.name })}
               >
                 <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">

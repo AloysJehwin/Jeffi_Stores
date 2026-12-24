@@ -28,6 +28,7 @@ vi.mock('@/lib/ai/stock-credits', () => ({ pageCredits: () => [], pictureCredits
 vi.mock('@/lib/site/data', () => ({ runWithSiteData: (_d: unknown, fn: () => unknown) => fn() }))
 vi.mock('@/lib/showcase/site-data', () => ({ showcaseSiteData: (v: { leadEndpoint: string | null }) => ({ lead: v.leadEndpoint }) }))
 vi.mock('@showcase/app/SiteSections', () => ({
+  PHONE_FIELDS_CSS: '',
   default: ({ doc, data }: { doc: { order: string[] }; data: { lead: string | null } }) =>
     createElement('div', { 'data-sections': doc.order.join(','), 'data-lead': String(data.lead) }),
 }))

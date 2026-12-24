@@ -92,7 +92,9 @@ export function RunsTable({ workflowId, graph, canWrite, refreshKey = 0 }: { wor
     load()
   }, [load, refreshKey])
   useEffect(() => {
-    const t = setInterval(load, 15000)
+    const t = setInterval(() => {
+      if (!document.hidden) load()
+    }, 15000)
     return () => clearInterval(t)
   }, [load])
 
@@ -107,7 +109,9 @@ export function RunsTable({ workflowId, graph, canWrite, refreshKey = 0 }: { wor
         </div>
       }
     >
-      {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : !rows ? <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" /> : <RunsRows rows={rows} workflowId={workflowId} graph={graph} canWrite={canWrite} onChanged={load} />}
+      {/* A failed reload keeps the rows on screen. */}
+      {error && <p className={rows ? 'mb-2 text-xs text-red-600 dark:text-red-400' : 'text-sm text-red-600 dark:text-red-400'}>{error}</p>}
+      {!rows ? !error && <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" /> : <RunsRows rows={rows} workflowId={workflowId} graph={graph} canWrite={canWrite} onChanged={load} />}
     </Card>
   )
 }
@@ -137,8 +141,10 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
     let live = true
     api<RunDetail>(`${WF_API}/runs/${runId}`).then(({ ok, data }) => {
       if (!live) return
-      if (ok) setD(data)
-      else setError(data.error || tr('loadOneFailed'))
+      if (ok) {
+        setD(data)
+        setError(null)
+      } else setError(data.error || tr('loadOneFailed'))
     })
     return () => {
       live = false
@@ -163,7 +169,7 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
 
   return (
     <Card title={tr('run')} hint={hint()} action={<span className="flex items-center gap-1"><IconButton icon={ExternalLink} label={tr('openRunPage')} href={runPath(runId)} /><IconButton icon={X} label={tr('closeRun')} onClick={onClose} /></span>}>
-      {error ? (
+      {error && !d ? (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       ) : !d ? (
         <div className="h-48 animate-pulse rounded-lg bg-surface-secondary" />
@@ -173,8 +179,9 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
             {withPhone(d.subject?.label ?? d.contact?.name ?? d.contact?.business_name, d.contact?.phone) || '-'}
             {d.run.error && <span className="ml-2 text-red-600 dark:text-red-400">{d.run.error}</span>}
           </p>
+          {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
           <ApprovalBar run={d.run} onDecided={() => setReload(n => n + 1)} />
-          {graph && <RunGraph graph={graph} steps={d.steps} run={d.run} className="h-[360px]" />}
+          {graph && <RunGraph graph={graph} steps={d.steps} run={d.run} className="h-[360px]" viewportKey={`run-panel:${d.run.workflow_id}`} />}
           <ol className="space-y-2" aria-label={tr('stepLog')}>
             {d.steps.length === 0 && <li className="text-sm text-foreground-muted">{tr('noSteps')}</li>}
             {d.steps.map(s => (

@@ -37,7 +37,7 @@ function MessageBubble({ m, mine, label, showTicks, onRetry, onDecide, onChip, o
   if (m.sender === 'system') {
     return (
       <div className="flex justify-center my-1">
-        <span title={fullTimeLabel(m.at, locale)} className="text-[11px] text-foreground-muted bg-surface-secondary border border-border-default rounded-full px-3 py-1 max-w-[85%] text-center">
+        <span title={fullTimeLabel(m.at, locale)} className="text-[11px] text-foreground-muted bg-surface-secondary border border-border-default rounded-full px-3 py-1 min-w-0 max-w-[85%] text-center [overflow-wrap:anywhere]">
           {m.text}
         </span>
       </div>
@@ -49,8 +49,9 @@ function MessageBubble({ m, mine, label, showTicks, onRetry, onDecide, onChip, o
   return (
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[85%] sm:max-w-[75%] min-w-0 ${mine ? 'items-end' : 'items-start'} flex flex-col`}>
+        {/* max-w-full: this column sizes the bubble to its content, so a no-wrap card line would push it off-screen. */}
         <div
-          className={`relative rounded-2xl px-3 pt-2 pb-1.5 text-sm shadow-sm min-w-[84px] ${
+          className={`relative max-w-full rounded-2xl px-3 pt-2 pb-1.5 text-sm shadow-sm min-w-[84px] ${
             mine ? 'bg-primary-500 text-white rounded-br-md' : 'bg-surface-elevated border border-border-default text-foreground rounded-bl-md'
           } ${onlyMedia ? 'p-1' : ''}`}
         >

@@ -49,8 +49,8 @@ export default async function TranslationStatusCard() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[420px]">
+        <div className="md:overflow-x-auto">
+          <table className="table-stack w-full md:min-w-[420px]">
             <thead>
               <tr className="border-b border-border-default">
                 <th className="px-2 py-1.5 text-left text-xs font-medium text-foreground-secondary">{t('languages.content.status.language')}</th>
@@ -64,15 +64,15 @@ export default async function TranslationStatusCard() {
             <tbody>
               {locales.map(l => (
                 <tr key={l.locale} className="border-b border-border-default last:border-0">
-                  <td className="px-2 py-1.5 text-sm text-foreground">
+                  <td className="px-2 py-1.5 text-sm font-medium text-foreground md:font-normal">
                     <span lang={l.locale} className="font-medium">{LOCALE_INFO[l.locale].label}</span>
                     {t(`languages.names.${l.locale}`) !== LOCALE_INFO[l.locale].label && <span className="ml-2 text-xs text-foreground-muted">{t(`languages.names.${l.locale}`)}</span>}
                   </td>
-                  <td className={td}>{n(l.ready)}</td>
-                  <td className={td}>{n(l.pending)}</td>
-                  <td className={td}>{n(l.failed)}</td>
-                  <td className={td}>{n(l.stale)}</td>
-                  <td className={td}>{n(l.human)}</td>
+                  <td data-label={t('languages.content.status.ready')} className={td}>{n(l.ready)}</td>
+                  <td data-label={t('languages.content.status.pending')} className={td}>{n(l.pending)}</td>
+                  <td data-label={t('languages.content.status.failed')} className={td}>{n(l.failed)}</td>
+                  <td data-label={t('languages.content.status.stale')} className={td}>{n(l.stale)}</td>
+                  <td data-label={t('languages.content.status.human')} className={td}>{n(l.human)}</td>
                 </tr>
               ))}
             </tbody>

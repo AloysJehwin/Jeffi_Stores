@@ -177,6 +177,12 @@ ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_kind_check CHECK (kind IN
 ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_cloud_check CHECK (cloud IN ('aws','azure'));
 ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_flagship_id_check
     CHECK ((kind = 'flagship') = (id = '00000000-0000-0000-0000-000000000000'::uuid));
+-- The store's region: the formats lib/region and public.store_country() / store_currency() / store_tz() accept.
+ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_country_check CHECK (country ~ '^[A-Z]{2}$');
+ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_currency_check CHECK (currency ~ '^[A-Z]{3}$');
+ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_time_zone_check CHECK (time_zone ~ '^[A-Za-z][A-Za-z0-9_+/-]*$');
+ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_tax_regime_check CHECK (tax_regime IN ('in_gst','simple','none'));
+ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_fy_start_month_check CHECK (fy_start_month BETWEEN 1 AND 12);
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_tenant_channel_audience_key UNIQUE (tenant_id, channel, audience);
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_channel_check

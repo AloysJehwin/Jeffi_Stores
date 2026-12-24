@@ -34,9 +34,11 @@ export function ProgressHeader({ counts }: { counts: StatusCounts }) {
           {t('setupParts.progress', { done: counts.done, total: base })}
         </p>
         <p className="text-xs text-foreground-muted">
-          {counts.needs_attention > 0 && <span className="text-red-600 dark:text-red-400">{t('setupParts.needAttention', { count: counts.needs_attention })} · </span>}
-          {counts.in_progress > 0 && <span>{t('setupParts.waiting', { count: counts.in_progress })} · </span>}
-          {counts.skipped > 0 && <span>{t('setupParts.skippedCount', { count: counts.skipped })}</span>}
+          {[
+            counts.needs_attention > 0 && <span key="a" className="text-red-600 dark:text-red-400">{t('setupParts.needAttention', { count: counts.needs_attention })}</span>,
+            counts.in_progress > 0 && <span key="w">{t('setupParts.waiting', { count: counts.in_progress })}</span>,
+            counts.skipped > 0 && <span key="s">{t('setupParts.skippedCount', { count: counts.skipped })}</span>,
+          ].filter(Boolean).flatMap((part, i) => (i ? [' · ', part] : [part]))}
         </p>
       </div>
       <div className="h-2 rounded-full bg-surface-secondary overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
@@ -203,7 +205,7 @@ function PlatformRow({ item, busy, onSave }: { item: ResolvedPlatformItem; busy:
       {manual && <p className="text-xs text-blue-700 dark:text-blue-400">{manual}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <ManualControls state={item.manual?.state ?? null} canWrite busy={busy} onSave={m => onSave(item.id, m)} />
-        <button type="button" className={btnGhost} aria-expanded={guide} onClick={() => setGuide(g => !g)}>
+        <button type="button" className={`${btnGhost} max-md:h-11`} aria-expanded={guide} onClick={() => setGuide(g => !g)}>
           {t('setupParts.howToGet')}
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${guide ? 'rotate-180' : ''}`} />
         </button>

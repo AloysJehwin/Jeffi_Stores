@@ -375,8 +375,8 @@ export function ChangeLogPanel() {
         <p className="text-sm text-foreground-muted text-center py-6">{t('googleAds.manageActions.noChanges')}</p>
       ) : (
         <>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="md:overflow-x-auto">
+          <table className="table-stack w-full text-sm">
             <thead>
               <tr className="border-b border-border-default text-xs text-foreground-muted text-left">
                 <th className="py-2 px-2 font-medium">{t('googleAds.columns.when')}</th>
@@ -388,15 +388,15 @@ export function ChangeLogPanel() {
             <tbody>
               {shown.map(r => (
                 <tr key={r.id} className="border-b border-border-default/60 last:border-0 align-top">
-                  <td className="py-2 px-2 whitespace-nowrap">{formatDate(r.created_at, locale, DATE_TIME)}</td>
+                  <td data-label={t('googleAds.columns.when')} className="py-2 px-2 whitespace-nowrap">{formatDate(r.created_at, locale, DATE_TIME)}</td>
                   <td className="py-2 px-2">
                     {r.summary}
                     {r.error && <p className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400 whitespace-pre-line mt-1">{r.error}</p>}
                   </td>
-                  <td className="py-2 px-2">
+                  <td data-label={t('googleAds.columns.result')} className="py-2 px-2">
                     <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_TONE[r.status] ?? ''}`}>{statusText(t, r.status)}</span>
                   </td>
-                  <td className="py-2 px-2 text-xs text-foreground-muted">{r.admin_email || '-'}</td>
+                  <td data-label={t('googleAds.columns.by')} className="py-2 px-2 text-xs text-foreground-muted">{r.admin_email || '-'}</td>
                 </tr>
               ))}
             </tbody>

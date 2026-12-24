@@ -5,10 +5,11 @@ import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
 import { warehousesInsights } from './warehouses-insights'
 import { usePeriod, PeriodBar, useOverviewData, AttentionList, type AttentionItem } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid } from '@/components/admin/channels/ui'
+import { Kpi } from '@/components/admin/channels/ui'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import WarehousesOverviewSkeleton from './WarehousesOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Warehouses overview: routing volume, unassigned orders, provider sync health and pickups.
 export default function WarehousesOverview() {
@@ -25,11 +26,11 @@ export default function WarehousesOverview() {
       {loading && !data && <WarehousesOverviewSkeleton />}
       {data && (
         <>
-          <KpiGrid>
+          <WidgetArea area="warehouses.overview.kpis">
             {data.kpis.map(k => (
               <Kpi key={k.key} label={k.label} value={formatKpi(k.value, k.format)} delta={k.delta} invert={k.invert} sub={k.sub} />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         </>
       )}

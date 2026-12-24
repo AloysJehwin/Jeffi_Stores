@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import Popover from '@/components/ui/Popover'
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function AccountSearch({ placeholder, suggestions, value, onChange }: Props) {
+  const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -33,7 +35,9 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
           />
         </svg>
         <input
-          type="text"
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
           value={value}
           onChange={e => {
             onChange(e.target.value)
@@ -41,7 +45,7 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
           }}
           onFocus={() => setOpen(true)}
           placeholder={placeholder}
-          className="ui-input w-full pl-9 pr-8 py-2 text-sm rounded-lg bg-surface-elevated border border-border-default text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500 transition-colors"
+          className="ui-input w-full pl-9 pr-8 py-2 text-sm rounded-lg bg-surface-elevated border border-border-default text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500 transition-colors [&::-webkit-search-cancel-button]:appearance-none"
         />
         {value && (
           <button
@@ -50,7 +54,8 @@ export default function AccountSearch({ placeholder, suggestions, value, onChang
               onChange('')
               setOpen(false)
             }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
+            aria-label={tc('actions.clear')}
+            className="hit-44 absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

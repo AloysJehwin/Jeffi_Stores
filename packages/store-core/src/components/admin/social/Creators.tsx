@@ -114,16 +114,17 @@ export default function Creators() {
     {
       key: 'post',
       label: t('socialPosts.insights.post'),
+      wrap: true,
       render: (p: Post) =>
         p.permalink ? (
-          <a href={p.permalink} target="_blank" rel="noreferrer" title={p.caption || undefined} className="block max-w-[260px] truncate text-accent-500 hover:underline">
+          <a href={p.permalink} target="_blank" rel="noreferrer" title={p.caption || undefined} className="line-clamp-2 max-w-[260px] text-accent-500 hover:underline">
             {p.caption ? p.caption.slice(0, 60) : t('socialPosts.post.viewPost')}
           </a>
         ) : (
           (p.caption ?? '-')
         ),
     },
-    { key: 'date', label: t('socialPosts.creators.posted'), render: (p: Post) => when(p.createdAt) },
+    { key: 'date', label: t('socialPosts.creators.posted'), hideUnder: 'sm' as const, render: (p: Post) => when(p.createdAt) },
     {
       key: 'ads',
       label: t('socialPosts.creators.partnershipAds'),

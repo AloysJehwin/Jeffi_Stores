@@ -42,6 +42,9 @@
     "check:theme-classes": "node scripts/check-theme-classes.mjs",
     "check:ai-routing": "node scripts/check-ai-routing.mjs",
     "test:ai-routing": "node --test scripts/check-ai-routing.test.mjs",
+    "check:store-money": "node scripts/check-store-money.mjs",
+    "check:store-time": "node scripts/check-store-time.mjs",
+    "test:store-locale": "node --test scripts/check-store-locale.test.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
     "i18n:translate": "node scripts/i18n-translate.mjs",
     "test:i18n": "node --test scripts/i18n-check.test.mjs",
@@ -135,7 +138,7 @@
     "nodemailer": "^10.6.1",
     "openai": "^6.37.0",
     "otplib": "^13.4.0",
-    "papaparse": "5.5.3",
+    "papaparse": "5.7.2",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.4.299",
     "pdfkit": "^0.18.0",
@@ -194,7 +197,7 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "axios": "^1.20.0",
+    "axios": "^1.21.0",
     "brace-expansion@^1.0.0": "^1.1.21",
     "brace-expansion@^2.0.0": "^2.1.7",
     "brace-expansion@^5.0.0": "^5.0.12",

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -42,6 +42,7 @@ export default function PackingSlipsMobileList({
   setReady,
   onDownload,
 }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const f = createFormatters(useLocale())
   const fmtDate = (s: string) => f.date(s, { day: '2-digit', month: 'short', year: 'numeric' })
@@ -69,9 +70,7 @@ export default function PackingSlipsMobileList({
       {
         key: 'order',
         label: t('packingSlips.mobile.viewOrder'),
-        onSelect: () => {
-          window.location.href = ap(`/admin/orders/${order.id}/view`)
-        },
+        href: ap(`/admin/orders/${order.id}/view`),
       },
       {
         key: 'select',
@@ -88,6 +87,8 @@ export default function PackingSlipsMobileList({
           key={order.id}
           accent={selectedIds.has(order.id)}
           ariaLabel={t('packingSlips.mobile.openOrder', { number: order.order_number })}
+          href={ap(`/admin/orders/${order.id}/view`)}
+          name={`#${order.order_number}`}
           onTap={() => setSelected(order)}
         >
           <div className="flex items-start gap-2">

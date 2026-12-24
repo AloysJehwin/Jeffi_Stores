@@ -19,7 +19,7 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
           )}
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-6">
           <div>
             <h1 className="text-xl font-bold text-gray-800">{t('reviewPage.title')}</h1>
             <p className="text-sm text-gray-500 mt-1">{t('reviewPage.subtitle')}</p>
@@ -36,7 +36,7 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
             </p>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map(n => (
-                <span key={n} className="text-4xl leading-none">
+                <span key={n} className="inline-flex items-center justify-center min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 text-4xl leading-none">
                   <span className={rating >= n ? 'text-yellow-400' : 'text-gray-200'}>★</span>
                 </span>
               ))}
@@ -49,7 +49,7 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
             </p>
             <div className="flex flex-wrap gap-2">
               {REVIEW_TAGS.map(({ value, key }) => (
-                <span key={value} className="px-3 py-1.5 rounded-full text-xs font-medium border bg-gray-50 text-gray-600 border-gray-200">
+                <span key={value} className="inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border bg-gray-50 text-gray-600 border-gray-200">
                   {t(`reviews.tags.${key}`)}
                 </span>
               ))}

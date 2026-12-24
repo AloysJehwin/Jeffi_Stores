@@ -325,6 +325,10 @@
       "weightLabel": "চার্জ করা ওজন (kg)",
       "amountLabel": "চার্জ করা অঙ্ক (₹)",
       "pricing": "দাম হিসাব হচ্ছে…"
+    },
+    "manual": {
+      "carrier": "কুরিয়ার: <v>{carrier}</v>",
+      "number": "ট্র্যাকিং নম্বর: <v>{number}</v>"
     }
   },
   "paymentCallback": {
@@ -818,5 +822,66 @@
     "lineShipsLater": "{days, plural, one {{days} দিন} other {{days} দিন}} পরে পাঠানো হবে",
     "lineCharge": "{amount} অতিরিক্ত ডেলিভারি চার্জ",
     "included": "কিছু বিকল্পের {amount} অতিরিক্ত ডেলিভারি চার্জ যুক্ত আছে"
+  },
+  "manualPay": {
+    "label": "ম্যানুয়াল পেমেন্ট",
+    "rowHint": "সরাসরি স্টোরকে পেমেন্ট করুন, তারপর আমাদের পেমেন্টের বিবরণ পাঠান",
+    "title": "{method} দিয়ে পেমেন্ট করুন",
+    "amountLabel": "পেমেন্টের পরিমাণ",
+    "orderRef": "পেমেন্টে নোট যোগ করতে পারলে সেখানে {number} লিখুন।",
+    "qrAlt": "{method} দিয়ে পেমেন্টের QR কোড",
+    "openLink": "পেমেন্ট লিঙ্ক খুলুন",
+    "unavailable": "এই পেমেন্ট পদ্ধতিটি আর উপলব্ধ নয়। স্টোরের সঙ্গে যোগাযোগ করুন।",
+    "recordTitle": "আপনার পেমেন্টের কথা আমাদের জানান",
+    "referenceLabel": "ট্রানজ্যাকশন ID",
+    "referenceOptional": "ট্রানজ্যাকশন ID (ঐচ্ছিক)",
+    "referenceHint": "এই পেমেন্টের জন্য {method} যে ID বা রেফারেন্স দেখায়।",
+    "amountField": "পেমেন্ট করা পরিমাণ",
+    "dateLabel": "পেমেন্টের তারিখ",
+    "filesRequired": "পেমেন্টের একটি স্ক্রিনশট যোগ করুন: JPG, PNG, WEBP বা PDF, সর্বাধিক {max}টি ফাইল, মোট {size} MB।",
+    "filesOptional": "স্ক্রিনশট থাকলে আপনার পেমেন্ট খুঁজে পেতে আমাদের সুবিধা হয় (ঐচ্ছিক): JPG, PNG, WEBP বা PDF, সর্বাধিক {max}টি ফাইল, মোট {size} MB।",
+    "submit": "পেমেন্টের বিবরণ পাঠান",
+    "card": {
+      "waiting": "{method} দিয়ে {amount} পেমেন্ট করুন, তারপর আমাদের পেমেন্টের বিবরণ পাঠান।",
+      "send": "পেমেন্টের বিবরণ পাঠান",
+      "resend": "আবার বিবরণ পাঠান"
+    },
+    "errors": {
+      "reference": "আপনার পেমেন্টের ট্রানজ্যাকশন ID লিখুন।",
+      "referenceOrFile": "ট্রানজ্যাকশন ID লিখুন বা পেমেন্টের স্ক্রিনশট যোগ করুন।",
+      "notManual": "এই অর্ডারটি এই পদ্ধতিতে কোনো পেমেন্টের অপেক্ষায় নেই।",
+      "unavailable": "এই পেমেন্ট পদ্ধতিটি এই মুহূর্তে উপলব্ধ নয়। অনুগ্রহ করে অন্য একটি বেছে নিন।"
+    },
+    "types": {
+      "paypal": "PayPal",
+      "wise": "Wise",
+      "intl_bank": "আন্তর্জাতিক ব্যাঙ্ক ট্রান্সফার",
+      "zelle": "Zelle",
+      "venmo": "Venmo",
+      "cash_app": "Cash App",
+      "interac": "Interac e-Transfer",
+      "pix": "PIX",
+      "mpesa": "M-Pesa",
+      "other": "অন্যান্য"
+    },
+    "fields": {
+      "account": {
+        "paypal": "PayPal ইমেল বা লিঙ্ক",
+        "wise": "Wise ইমেল বা অ্যাকাউন্ট",
+        "intl_bank": "IBAN / অ্যাকাউন্ট নম্বর",
+        "zelle": "Zelle ইমেল বা মোবাইল নম্বর",
+        "venmo": "Venmo ইউজারনেম",
+        "cash_app": "$Cashtag",
+        "interac": "Interac e-Transfer ইমেল",
+        "pix": "PIX কী",
+        "mpesa": "M-Pesa নম্বর বা টিল নম্বর",
+        "other": "যাঁকে পেমেন্ট করবেন"
+      },
+      "holder": "অ্যাকাউন্টধারী",
+      "bankName": "ব্যাঙ্ক",
+      "swift": "SWIFT / BIC",
+      "routing": "রাউটিং নম্বর / সর্ট কোড",
+      "bankAddress": "ব্যাঙ্কের ঠিকানা"
+    }
   }
 }

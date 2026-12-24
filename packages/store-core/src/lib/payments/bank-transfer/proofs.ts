@@ -1,6 +1,7 @@
 import 'server-only'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import type { OcrFields, ProofChecks } from './match'
+import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 
 /** A refusal the customer or the reviewer is told about; `code` picks the message. */
 export class BankProofError extends Error {
@@ -38,10 +39,13 @@ export interface BankProof {
   decided_by: string | null
   decided_at: string | null
   created_at: string
+  /** The manual method paid with, as it stood when the proof was sent; null for a bank transfer. `utr` then holds
+   *  the shopper's reference, '' when none was given. */
+  method: PublicManualMethod | null
 }
 
 const COLS = `id, order_id, status, utr, amount, to_char(paid_on, 'YYYY-MM-DD') AS paid_on, files, ocr_status, ocr_fields, checks,
-  reject_reason, decided_by, decided_at, created_at`
+  reject_reason, decided_by, decided_at, created_at, method`
 
 export const getProof = (id: string) => queryOne<BankProof>(`SELECT ${COLS} FROM bank_transfer_proofs WHERE id = $1`, [id])
 
@@ -62,13 +66,14 @@ export async function insertProof(p: {
   paidOn: string
   files: ProofFile[]
   checks: ProofChecks
+  method?: PublicManualMethod | null
 }): Promise<BankProof | null> {
   return queryOne<BankProof>(
-    `INSERT INTO bank_transfer_proofs (id, order_id, utr, amount, paid_on, files, checks)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO bank_transfer_proofs (id, order_id, utr, amount, paid_on, files, checks, method)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (order_id) WHERE status = 'pending' DO NOTHING
      RETURNING ${COLS}`,
-    [p.id, p.orderId, p.utr, p.amount.toFixed(2), p.paidOn, JSON.stringify(p.files), JSON.stringify(p.checks)]
+    [p.id, p.orderId, p.utr, p.amount.toFixed(2), p.paidOn, JSON.stringify(p.files), JSON.stringify(p.checks), p.method ? JSON.stringify(p.method) : null]
   )
 }
 
@@ -119,10 +124,10 @@ export async function listProofs(opts: { status: ProofStatus | null; orderId?: s
   const count = await queryOne<{ n: number }>(`SELECT count(*)::int AS n FROM bank_transfer_proofs p ${sql}`, params)
   const items = await queryMany<ProofRow>(
     `SELECT p.id, p.order_id, p.status, p.utr, p.amount, to_char(p.paid_on, 'YYYY-MM-DD') AS paid_on, p.files, p.ocr_status, p.ocr_fields, p.checks,
-            p.reject_reason, p.decided_by, p.decided_at, p.created_at,
+            p.reject_reason, p.decided_by, p.decided_at, p.created_at, p.method,
             o.order_number, o.total_amount, o.status AS order_status, o.payment_status, o.customer_name, o.customer_email,
             (SELECT string_agg(DISTINCT o2.order_number, ', ') FROM bank_transfer_proofs p2 JOIN orders o2 ON o2.id = p2.order_id
-              WHERE upper(p2.utr) = upper(p.utr) AND p2.order_id <> p.order_id AND p2.status <> 'rejected') AS utr_also_on
+              WHERE p.utr <> '' AND upper(p2.utr) = upper(p.utr) AND p2.order_id <> p.order_id AND p2.status <> 'rejected') AS utr_also_on
        FROM bank_transfer_proofs p JOIN orders o ON o.id = p.order_id
        ${sql}
       ORDER BY (p.status = 'pending') DESC, p.created_at DESC

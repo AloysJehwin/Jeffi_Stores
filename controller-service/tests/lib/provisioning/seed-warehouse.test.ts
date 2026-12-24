@@ -39,6 +39,17 @@ describe('seedDefaultWarehouse', () => {
     expect(sql.some(q => q.includes('warehouse_provider_locations'))).toBe(false)
   })
 
+  it('writes the country only for a store outside India', async () => {
+    const india = fakePool(false)
+    await seedDefaultWarehouse(india.pool, { name: 'Acme' })
+    expect(india.sql.find(q => q.startsWith('INSERT INTO warehouses'))).not.toContain('country')
+    const de = fakePool(false)
+    await seedDefaultWarehouse(de.pool, { name: 'Acme', pincode: '10115', country: 'Germany' })
+    const wh = de.sql.findIndex(q => q.startsWith('INSERT INTO warehouses'))
+    expect(de.sql[wh]).toContain('contact_name, country, is_active')
+    expect(de.params[wh]).toEqual(['Acme', 'ACME', null, '10115', null, null, 'Germany'])
+  })
+
   it('keeps a restored store’s own warehouses', async () => {
     const { pool, sql } = fakePool(true)
     expect(await seedDefaultWarehouse(pool, { name: 'Acme' })).toBe('exists')

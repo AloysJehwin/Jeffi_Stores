@@ -6,6 +6,12 @@ const handleUpiStart = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAnyUser }))
 vi.mock('@/lib/payments/upi/handlers', () => ({ handleUpiStart }))
+// No tenant (India) unless a test names one.
+const resolveTenant = vi.hoisted(() => vi.fn(async (): Promise<any> => null))
+vi.mock('@/lib/tenancy/tenant-context', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/tenancy/tenant-context')>()),
+  resolveTenant,
+}))
 
 import { POST } from '@storefront/app/api/(public)/payments/upi/start/route'
 
@@ -42,5 +48,14 @@ describe('POST /api/payments/upi/start', () => {
   it('passes a handler error response through', async () => {
     handleUpiStart.mockResolvedValue(NextResponse.json({ error: 'UPI unavailable' }, { status: 503 }))
     expect((await post()).status).toBe(503)
+  })
+
+  it('409s outside India before auth, and reaches no handler', async () => {
+    resolveTenant.mockResolvedValueOnce({ tenantId: 't-de', slug: 'acme', displayName: 'Acme', country: 'DE' })
+    const res = await post()
+    expect(res.status).toBe(409)
+    expect((await res.json()).code).toBe('not_available_in_region')
+    expect(authenticateAnyUser).not.toHaveBeenCalled()
+    expect(handleUpiStart).not.toHaveBeenCalled()
   })
 })

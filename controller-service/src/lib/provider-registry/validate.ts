@@ -10,7 +10,7 @@ import {
 /** Names coded in the platform, per kind: a custom row may not take one. */
 export const BUILTIN_SLUGS: Record<ProviderKind, readonly string[]> = {
   ai: ['anthropic', 'razer', 'ollama', 'azure', 'google', 'replicate', 'sarvam', 'pexels', 'pixabay'],
-  courier: ['delhivery', 'shiprocket'],
+  courier: ['delhivery', 'shiprocket', 'manual'],
   sms: ['twilio', 'aws'],
   whatsapp: ['twilio', 'aws', 'meta'],
   places: ['google_places'],

@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { studioSkeleton } from '@/components/visitor/skeletons/studio'
 
-const LABEL = 'p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top whitespace-nowrap'
+const LABEL = 'sticky left-0 z-[1] p-3 sm:p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top max-sm:break-words sm:whitespace-nowrap'
 const COLS = [0, 1, 2]
 
 export default async function Loading() {
@@ -27,9 +27,9 @@ function CompareSkeleton() {
       </div>
 
       <div className="container mx-auto px-4 py-6 sm:py-8">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <h1 className="ui-heading text-2xl font-bold text-foreground">{t('compare.page.title')}</h1>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-default bg-surface text-sm font-medium text-foreground-muted">
+          <span className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-border-default bg-surface text-sm font-medium text-foreground-muted">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
@@ -41,7 +41,7 @@ function CompareSkeleton() {
           <table className="w-full min-w-[640px]">
             <thead>
               <tr className="border-b border-border-default">
-                <th className="w-36 sm:w-44 p-4 bg-surface-secondary" />
+                <th className="sticky left-0 z-[1] w-28 sm:w-44 p-3 sm:p-4 bg-surface-secondary" />
                 {COLS.map(i => (
                   <th key={i} className="p-4 text-left align-top">
                     <div className="space-y-2">

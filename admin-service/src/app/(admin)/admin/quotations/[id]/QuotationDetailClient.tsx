@@ -151,7 +151,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                     </div>
                     <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</span>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-foreground-secondary">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-foreground-secondary">
                     <span className="tabular-nums">{t('quotations.detail.qtyPrice', { qty: parseFloat(item.quantity), unit: item.unit || 'PCS', price: f.money(parseFloat(item.rate)) })}</span>
                     <span>GST {Number(item.gst_rate)}%</span>
                   </div>

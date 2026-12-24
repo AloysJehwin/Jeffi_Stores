@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
-import { Library, Plus } from 'lucide-react'
+import { ChevronLeft, Library, Plus } from 'lucide-react'
 import { Tabs, TabAction } from '@/components/admin/channels/ui'
 import TemplateEditor, {
   toEditorTemplate,
@@ -171,6 +171,13 @@ export default function MessagingTemplatesClient() {
     updateUrl({ slug: null })
   }
 
+  // Below lg the list and the editor show one at a time: bring the editor's top into view when a template opens.
+  const editorRef = useRef<HTMLElement>(null)
+  const editing = !!selected
+  useEffect(() => {
+    if (editing && window.matchMedia('(max-width: 1023.98px)').matches) editorRef.current?.scrollIntoView({ block: 'start' })
+  }, [editing])
+
   function closeEditor() {
     setSelected(null)
     setSelectedStandard(false)
@@ -303,7 +310,7 @@ export default function MessagingTemplatesClient() {
         className="admin-split grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 items-start"
         style={{ '--admin-split-offset': '15.5rem' } as React.CSSProperties}
       >
-        <aside className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden lg:flex lg:flex-col lg:max-h-full">
+        <aside className={`bg-surface-elevated rounded-xl border border-border-default overflow-hidden lg:flex lg:flex-col lg:max-h-full ${selected ? 'max-lg:hidden' : ''}`}>
           <div data-tour="templates.filter" className="p-3 border-b border-border-default">
             <input
               className={INPUT}
@@ -392,7 +399,7 @@ export default function MessagingTemplatesClient() {
           {!loading && <Pager className="px-3 pb-3" control={paged.pager} noun={t('messagingTemplates.noun')} />}
         </aside>
 
-        <section data-tour="templates.editor" className="admin-pane min-w-0 lg:max-h-full bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
+        <section ref={editorRef} data-tour="templates.editor" className={`admin-pane min-w-0 scroll-mt-4 lg:max-h-full bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 ${selected ? '' : 'max-lg:hidden'}`}>
           {!selected && (
             <div className="py-16 text-center">
               <p className="text-sm font-medium text-foreground">{t('messagingTemplates.selectTitle')}</p>
@@ -401,6 +408,9 @@ export default function MessagingTemplatesClient() {
           )}
           {selected && (
             <>
+              <button type="button" onClick={closeEditor} className="relative hit-44 -mt-1 mb-3 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground lg:hidden">
+                <ChevronLeft aria-hidden className="h-3.5 w-3.5" /> {t('messagingTemplates.title')}
+              </button>
               <div className="min-w-0 mb-5">
                 <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
                   {t(`messaging.channels.${selected.channel}`)}

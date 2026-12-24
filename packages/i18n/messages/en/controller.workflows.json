@@ -3656,6 +3656,7 @@
     "description": "Workflows of nodes and agents, run by executions on lists and inputs. Build a workflow, start an execution, and watch every run.",
     "tabs": {
       "workflows": "Workflows",
+      "kpis": "KPIs",
       "executions": "Executions",
       "runs": "Runs",
       "insights": "Insights",
@@ -4056,6 +4057,7 @@
   "runPage": {
     "rerunFailed": "Could not re-run",
     "refresh": "Refresh",
+    "stale": "Could not refresh. Showing what was last loaded.",
     "rerun": "Re-run",
     "rerunFromNode": "Re-run from a node",
     "openWorkflow": "Open workflow",
@@ -4164,6 +4166,7 @@
     "rows": "{count, plural, one {{count} row} other {{count} rows}}",
     "startedOf": "{started} of {total} started",
     "counts": "{running} running · {waiting} waiting · {completed} completed · {failed} failed",
+    "countsCancelled": "{count} cancelled",
     "now": "Now",
     "open": "Open execution",
     "openPage": "Open execution page",
@@ -4226,6 +4229,7 @@
       "waiting": "Waiting",
       "completed": "Completed",
       "failed": "Failed",
+      "cancelledRuns": "Cancelled",
       "listSource": "List: {name}",
       "scheduled": "Scheduled {when}",
       "by": "By {name}",
@@ -4390,6 +4394,265 @@
       "errorsHint": "failed steps in this range",
       "noMessage": "No message",
       "noErrors": "No failed steps in this range."
+    }
+  },
+  "kpis": {
+    "title": "KPIs",
+    "pageTitle": "Workflow KPIs",
+    "open": "KPIs",
+    "backToWorkflow": "Back to the workflow",
+    "loadFailed": "Couldn't load the KPIs",
+    "loading": "Loading KPIs…",
+    "filters": {
+      "workflowAria": "Workflow",
+      "allWorkflows": "All workflows",
+      "archived": "{name} (archived)",
+      "versionAria": "Workflow version",
+      "allVersions": "All versions",
+      "version": "v{version}",
+      "versionNote": "v{version} · {note}",
+      "programAria": "Program",
+      "allPrograms": "All programs",
+      "agentAria": "Agent version",
+      "allAgents": "All agent versions",
+      "ownerAria": "Owner",
+      "allOwners": "All owners"
+    },
+    "info": {
+      "button": "How {label} is measured",
+      "measured": "How it's measured",
+      "improve": "How to improve"
+    },
+    "sections": {
+      "calls": "Calls",
+      "callsHint": "Against the previous period of the same length. Outcome rates are out of answered calls.",
+      "talk": "How the agent talks",
+      "talkHint": "{measured} of {answered} answered calls measured by the voice service.",
+      "notMeasured": "Not measured yet",
+      "notMeasuredHint": "The voice service times each call from its next release; calls before it have no timing.",
+      "channels": "Other channels",
+      "channelsHint": "Messages, Showcase and sign-ups for the same period and filters.",
+      "runs": "Workflow runs",
+      "runsHint": "From the daily run stats, which outlive the 30-day run history.",
+      "runsNotSplit": "Run stats are kept per workflow and day, so they can't be split by version, program or agent."
+    },
+    "sub": {
+      "dialled": "{count} placed by us",
+      "answered": "{count} answered",
+      "calls": "{count} calls",
+      "putOff": "{ai} AI words · {human} asked for a person · {early} hung up early",
+      "objections": "{count} objections",
+      "totalCost": "{value} in all",
+      "measured": "{count} measured",
+      "runs": "{completed} completed · {failed} failed",
+      "steps": "{count} steps"
+    },
+    "metrics": {
+      "calls": {
+        "label": "Calls",
+        "measured": "Every outreach call in the period, placed or received (IST days). Calls of test and dry runs are left out while their run is kept.",
+        "improve": "More calls come from more contacts in the lists and wider calling hours in the call step."
+      },
+      "answerRate": {
+        "label": "Answer rate",
+        "measured": "Calls we placed that a person answered, out of all calls we placed. Voicemail doesn't count as answered.",
+        "improve": "Call in the hours contacts pick up, keep one caller ID, and retry unanswered numbers on another day."
+      },
+      "acceptRate": {
+        "label": "Accepted",
+        "measured": "Answered calls that ended interested or published, out of answered calls.",
+        "improve": "Give the offer in one line, ask about the business early and answer the usual objection in the agent's skill."
+      },
+      "nextStepRate": {
+        "label": "Next step",
+        "measured": "Answered calls that ended accepted or with a call-back agreed, out of answered calls.",
+        "improve": "When a caller is unsure, have the agent ask for a time to call back instead of letting the call end undecided."
+      },
+      "aiPutOffRate": {
+        "label": "AI put-off",
+        "measured": "Answered calls where the caller asked whether it was a robot or a recording, asked for a person, or hung up within 30 seconds without a decision.",
+        "improve": "Greet like a person, say who is calling and why in the first sentence, keep the first reply short and offer a call-back from the team."
+      },
+      "avgDuration": {
+        "label": "Average answered call",
+        "measured": "The mean length of answered calls.",
+        "improve": "Longer calls usually mean an engaged caller; many very short ones point at the opening."
+      },
+      "questionsPerCall": {
+        "label": "Questions per call",
+        "measured": "Agent lines with a question mark, averaged over answered calls where the agent spoke.",
+        "improve": "Aim for two to four: ask about the business before pitching. Many more can feel like an interrogation."
+      },
+      "cutInShare": {
+        "label": "Caller cut in",
+        "measured": "Answered calls where the caller talked over the agent at least once and cut its line short.",
+        "improve": "Shorter agent turns and a pause after each question leave room for the caller."
+      },
+      "objectionRecovery": {
+        "label": "Objections recovered",
+        "measured": "Calls whose objection flag held a real objection (not none or unclear) that still ended with a next step.",
+        "improve": "Add an answer for each frequent objection (see what the calls settled) to the agent's skill."
+      },
+      "costPerNextStep": {
+        "label": "Cost per next step",
+        "measured": "Telephony and AI cost of every call in the period, divided by the calls that ended with a next step.",
+        "improve": "Raise the next-step rate or cut wasted dials: wrong numbers, repeated no-answers and early hang-ups."
+      },
+      "talkShare": {
+        "label": "Agent talk share",
+        "measured": "The agent's share of the talking on each measured call, averaged over those calls.",
+        "improve": "Around 40–50% is healthy; above 65% the agent is lecturing. Ask more, talk less."
+      },
+      "monologue": {
+        "label": "Longest monologue",
+        "measured": "The agent's longest stretch without the caller speaking, median over measured calls.",
+        "improve": "Keep agent turns under about 20 seconds and break long explanations with a question."
+      },
+      "replyDelay": {
+        "label": "Reply wait (p90)",
+        "measured": "How long the caller waits for the agent to start replying once they stop: each call's 90th percentile, median over calls.",
+        "improve": "Under 1.5 seconds feels natural. Shorter prompts, faster speech models and fillers help."
+      },
+      "overTalk": {
+        "label": "Agent talked over",
+        "measured": "Measured calls where the agent started speaking while the caller was still talking, for 0.3 seconds or more.",
+        "improve": "Let turn detection wait for the caller to finish before the agent speaks."
+      },
+      "runs": {
+        "label": "Runs",
+        "measured": "Workflow runs started in the period, from the daily run stats (kept 400 days, test and dry runs left out).",
+        "improve": "Runs follow the triggers: lists added, schedules and inbound messages or calls."
+      },
+      "successRate": {
+        "label": "Run success rate",
+        "measured": "Completed runs out of runs that finished: completed, failed or cancelled.",
+        "improve": "Open Executions for the failed runs and fix the step that fails most."
+      },
+      "stepFailureRate": {
+        "label": "Step failure rate",
+        "measured": "Step errors out of steps run. Each day keeps its ten most common errors, so this can read slightly low.",
+        "improve": "Add retries or an error branch to the steps that fail, and check their credentials and templates."
+      },
+      "medianRun": {
+        "label": "Median run time",
+        "measured": "Each day's median run time, weighted by the runs that finished that day.",
+        "improve": "Waits and call-backs make runs long by design; Insights shows the slow steps."
+      }
+    },
+    "funnel": {
+      "title": "Call funnel",
+      "hint": "Each step is part of the one before.",
+      "calls": "Calls",
+      "answered": "Answered",
+      "conversation": "Talked 30 s or decided",
+      "decided": "Decision",
+      "nextStep": "Next step",
+      "ofPrevious": "{rate} of the step before"
+    },
+    "mix": {
+      "title": "How answered calls ended",
+      "hint": "Out of answered calls, by the outcome each call recorded.",
+      "total": "answered",
+      "accepted": "Accepted",
+      "callLater": "Call later",
+      "declined": "Declined",
+      "undecided": "Undecided",
+      "wrongNumber": "Wrong number",
+      "custom": "Workflow outcomes",
+      "none": "No decision"
+    },
+    "trend": {
+      "title": "Calls over time",
+      "hint": "Calls, answered calls, next steps and AI put-offs.",
+      "aria": "Calls over time",
+      "calls": "Calls",
+      "answered": "Answered",
+      "nextStep": "Next step",
+      "putOff": "AI put-off"
+    },
+    "groups": {
+      "workflows": "By workflow",
+      "versions": "By workflow version",
+      "agents": "By agent version",
+      "hint": "The same KPIs side by side, most answered calls first.",
+      "empty": "No calls to compare.",
+      "deleted": "Deleted workflow",
+      "versionOf": "{name} · v{version}",
+      "cols": {
+        "name": "Name",
+        "calls": "Calls",
+        "answered": "Answered",
+        "accepted": "Accepted",
+        "nextStep": "Next step",
+        "putOff": "AI put-off",
+        "questions": "Questions",
+        "duration": "Average call"
+      }
+    },
+    "flags": {
+      "title": "What the calls settled",
+      "hint": "Values the call flags recorded on answered calls.",
+      "empty": "No call flags recorded.",
+      "names": {
+        "interest": "Interest",
+        "mood": "Mood",
+        "objection": "Objection",
+        "follow_up": "Follow-up",
+        "decision_maker": "Decision maker"
+      }
+    },
+    "tools": {
+      "title": "Agent tools",
+      "hint": "Tools the agent used on these calls.",
+      "empty": "No tool calls.",
+      "cols": {
+        "tool": "Tool",
+        "calls": "Calls",
+        "ok": "Worked",
+        "failed": "Failed",
+        "topError": "Most common error"
+      }
+    },
+    "channels": {
+      "notRecorded": "Not recorded",
+      "names": {
+        "whatsapp": "WhatsApp",
+        "sms": "SMS",
+        "email": "Email",
+        "showcase": "Showcase",
+        "signups": "Store sign-ups"
+      },
+      "metrics": {
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "replied": "Replied",
+        "clicked": "Clicked",
+        "optedOut": "Opted out",
+        "converted": "Converted",
+        "failed": "Failed",
+        "previews": "Previews sent",
+        "previewOpens": "Preview opens",
+        "published": "Published",
+        "visits": "Site visits",
+        "enquiries": "Enquiries",
+        "claimed": "Claimed",
+        "transferred": "Moved to a store"
+      },
+      "measured": {
+        "whatsapp": "Outreach WhatsApp messages sent in the period. Delivered and read come from Meta's receipts; replied, opted out and converted count contacts, out of contacts reached. Converted means their site was published or claimed. Link clicks aren't recorded.",
+        "sms": "Outreach SMS sent in the period, with the operators' delivery receipts. Converted counts contacts whose site was published or claimed. Reads, replies, clicks and SMS opt-outs aren't recorded.",
+        "email": "Outreach emails sent by workflows. Converted counts contacts whose site was published or claimed. Delivery, opens, clicks, replies and unsubscribes aren't recorded.",
+        "showcase": "Preview links sent and sites published for contacts; visits and enquiries come from the live sites' sessions. Opening a preview isn't tracked.",
+        "signups": "Contacts who claimed their Showcase site, or had it moved to their own store, in the period."
+      },
+      "improve": {
+        "whatsapp": "Send in working hours, keep templates short with one clear button, and answer replies quickly.",
+        "sms": "Keep the DLT template short with the link early; use SMS where WhatsApp can't reach.",
+        "email": "Use a subject that names the business, and one link.",
+        "showcase": "Send the preview right after a good call, while the owner is still interested.",
+        "signups": "Follow published sites up with a reminder to claim them."
+      }
     }
   },
   "settings": {

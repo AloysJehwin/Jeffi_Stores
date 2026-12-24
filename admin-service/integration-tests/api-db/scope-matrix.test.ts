@@ -142,6 +142,7 @@ const WRITES: Array<[string, string, string, string]> = [
   ['credentials:write', 'PUT', 'settings/providers', 'credentials:read'],
   ['templates:write', 'POST', 'messaging-templates', 'templates:read'],
   ['team_hub:write', 'POST', 'team-hub/channels', 'team_hub:read'],
+  ['dashboard:write', 'PUT', 'analytics/dashboards/[id]/shares', 'dashboard:read'],
 ]
 
 // Scopes with no representative route here, and why.
@@ -153,6 +154,7 @@ const SKIPPED: Record<string, string> = {
   'templates:read': 'messaging-templates proxies to messaging-service, which is not running here',
   'tasks:write': 'no route checks it: the Tasks page edits tasks through customers/[id]/tasks, gated on customers:write',
   'merchant_sync:settings_write': 'merchant/console/actions chooses write vs settings_write from the action in the body',
+  'page_defaults:write': 'analytics/layouts checks it only when the body or query asks for the store-wide default (route tests cover it)',
 }
 
 // Endpoints of the top role: refused to the role below whatever it holds.
@@ -209,6 +211,7 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'amazon/console/price': () => import('@admin/app/api/(admin)/admin/amazon/console/price/route') as any,
   'amazon/console/refresh': () => import('@admin/app/api/(admin)/admin/amazon/console/refresh/route') as any,
   'amazon/orders/import': () => import('@admin/app/api/(admin)/admin/amazon/orders/import/route') as any,
+  'analytics/dashboards/[id]/shares': () => import('@admin/app/api/(admin)/admin/analytics/dashboards/[id]/shares/route') as any,
   'audit': () => import('@admin/app/api/(admin)/admin/audit/route') as any,
   'audit/overview': () => import('@admin/app/api/(admin)/admin/audit/overview/route') as any,
   'brands/[id]/publish': () => import('@admin/app/api/(admin)/admin/brands/[id]/publish/route') as any,

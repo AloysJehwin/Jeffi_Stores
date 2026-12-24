@@ -6,7 +6,7 @@ import { PAYMENT_STATUS } from '@/components/admin/kit/status'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber } from '@jeffi/i18n'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -41,6 +41,7 @@ function fmt(n: number) {
 }
 
 export default function CashSaleMobileList({ sales, canWrite, cancellingId, paymentColors, onCancel }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = createFormatters(useLocale())
@@ -60,9 +61,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
       {
         key: 'detail',
         label: t('cashSale.mobile.viewDetail'),
-        onSelect: () => {
-          window.location.href = ap(`/admin/cash-sale/${sale.id}/view`)
-        },
+        href: ap(`/admin/cash-sale/${sale.id}/view`),
       },
     ]
     if (sale.status !== 'cancelled' && canWrite) {
@@ -86,6 +85,8 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
         <MobileListCard
           key={sale.id}
           ariaLabel={t('cashSale.mobile.openSale', { number: sale.invoice_number || sale.order_number })}
+          href={ap(`/admin/cash-sale/${sale.id}/view`)}
+          name={sale.invoice_number || sale.order_number}
           onTap={() => setActive(sale)}
         >
           <div className="min-w-0 space-y-1.5">

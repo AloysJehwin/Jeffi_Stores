@@ -18,6 +18,7 @@ import { SETTINGS_HUB_TABS, visibleSettingsHubTabs } from '@/lib/admin/settings-
 import { ADMIN_NAV, navLinkLocked, navLinkVisible } from '@/lib/admin/nav'
 import { buildAdminSearchIndex } from '@/lib/admin/search/registry'
 import { localizeNavLinks, localizeSearchEntries } from '@/lib/admin/nav-i18n'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export async function generateMetadata() {
   const { name } = await getStoreIdentity()
@@ -45,11 +46,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const scopes: string[] = session?.scopes || []
 
   const settingsTabs = visibleSettingsHubTabs(role, scopes)
+  // India-only pages (Pickup requests) leave the sidebar and search for a store elsewhere.
+  const region = await getStoreRegion().catch(() => undefined)
 
   // Plan-locked pages stay in their place, flagged.
   const lockedScopes = session?.lockedScopes
   const filteredNavLinks = ADMIN_NAV.flatMap(link => {
-    if (navLinkVisible(link, role, scopes)) {
+    if (navLinkVisible(link, role, scopes, region)) {
       return [
         link.href === '/admin/settings'
           ? {
@@ -60,7 +63,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           : link,
       ]
     }
-    return navLinkLocked(link, role, scopes, lockedScopes) ? [{ ...link, locked: true }] : []
+    return navLinkLocked(link, role, scopes, lockedScopes, region) ? [{ ...link, locked: true }] : []
   })
 
   const t = await getTranslations('admin.core')
@@ -127,7 +130,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const navLinks = localizeNavLinks(filteredNavLinks, t)
-  const searchEntries = localizeSearchEntries(buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, shortcuts: controls.shortcuts }), t)
+  const searchEntries = localizeSearchEntries(buildAdminSearchIndex({ role, scopes, lockedScopes, region, showWallet, shortcuts: controls.shortcuts }), t)
   // What the chat may load by itself; see TrustedMediaContext.
   const mediaHosts = await import('@/lib/shared/s3').then(s3 => s3.publicMediaHosts()).catch(() => [])
 

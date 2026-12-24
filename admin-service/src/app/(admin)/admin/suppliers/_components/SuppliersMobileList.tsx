@@ -1,10 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Eye, Power } from 'lucide-react'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -36,8 +35,8 @@ interface Props {
 }
 
 export default function SuppliersMobileList({ suppliers, canWrite, onToggleActive }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
-  const router = useRouter()
   const [selected, setSelected] = useState<Supplier | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
@@ -47,7 +46,7 @@ export default function SuppliersMobileList({ suppliers, canWrite, onToggleActiv
         key: 'view',
         label: t('suppliers.mobile.view'),
         icon: <Eye className="w-4 h-4" />,
-        onSelect: () => router.push(ap(`/admin/suppliers/${supplier.id}/view`)),
+        href: ap(`/admin/suppliers/${supplier.id}/view`),
       },
     ]
     if (canWrite) {
@@ -70,6 +69,8 @@ export default function SuppliersMobileList({ suppliers, canWrite, onToggleActiv
         <MobileListCard
           key={supplier.id}
           ariaLabel={t('suppliers.mobile.open', { name: supplier.name })}
+          href={ap(`/admin/suppliers/${supplier.id}/view`)}
+          name={supplier.name}
           onTap={() => setSelected(supplier)}
         >
           <SupplierMobileCardBody supplier={supplier} />

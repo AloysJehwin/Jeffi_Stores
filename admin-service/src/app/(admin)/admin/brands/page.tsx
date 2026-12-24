@@ -6,14 +6,14 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { buildWhere, normalizeQuery, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
-import { Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { TabAction } from '@/components/admin/channels/ui'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
 import { BRANDS_ENTITY } from '@/lib/filters/entities/brands'
 import { BRAND_ALIASES, BRAND_FIELDS, BRAND_SEARCH } from '@/lib/filters/fields/brands'
-import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
+import { Kpi, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import BrochureButton from '@/components/admin/BrochureButton'
 import DraftRowActions from '@/components/admin/DraftRowActions'
 import { draftLockChips } from '@/lib/admin/draft-locks'
@@ -23,6 +23,7 @@ import { TabMemory } from '../products/_components/catalog-overview'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { requireListAccess } from '@/lib/admin/list-access'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -76,11 +77,11 @@ async function BrandsStats({ q }: { q: FilterQuery }) {
 
   return (
     <div className="animate-fade-in space-y-4">
-      <KpiGrid>
+      <WidgetArea area="brands.list.kpis">
         <Kpi label={t('brands.stats.total')} value={f.number(totalBrands)} highlight />
         <Kpi label={tc('status.active')} value={f.number(activeBrands)} />
         <Kpi label={tc('status.inactive')} value={f.number(inactiveBrands)} />
-      </KpiGrid>
+      </WidgetArea>
     </div>
   )
 }
@@ -116,14 +117,7 @@ async function BrandPendingDrafts() {
         <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
           <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
             <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
-              <svg
-                className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
+              <ChevronRight aria-hidden className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90" />
               {t('brands.drafts.ready', { count: pendingDraftsCount })}
             </span>
             <span className="text-xs text-foreground-muted">{t('brands.drafts.notPublished')}</span>

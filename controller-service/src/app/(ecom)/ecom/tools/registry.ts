@@ -8,3 +8,20 @@ export const TOOLS = [
 ] as const
 
 export type ToolKey = (typeof TOOLS)[number]['key']
+
+// The tools that fit an app page's subject, for its "Related free tools" links.
+export const APP_TOOLS: Record<string, ToolKey[]> = {
+  gst: ['gst', 'invoice'],
+  invoices: ['invoice', 'gst'],
+  'cash-sale': ['invoice', 'qr'],
+  quotations: ['gst', 'margin'],
+  payments: ['qr'],
+  financial: ['margin', 'gst'],
+  'b2b-pricing': ['margin', 'gst'],
+  coupons: ['margin'],
+  offers: ['margin'],
+  returns: ['policy'],
+  'site-builder': ['policy'],
+}
+
+export const toolsForApp = (appSlug: string) => (APP_TOOLS[appSlug] ?? []).map(k => TOOLS.find(t => t.key === k)!)

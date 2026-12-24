@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
 import { ListBusy, useListNav } from '@/components/admin/kit'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import BankProofsClient from './BankProofsClient'
 import UpiConfirmationsClient from './UpiConfirmationsClient'
 
@@ -15,9 +16,11 @@ export default function PaymentConfirmationsTabs() {
   const { replace: tabReplace, pending: tabPending } = useListNav()
   const pathname = usePathname()
   const tab: Tab = searchParams.get('tab') === 'bank' ? 'bank' : 'upi'
+  // Proofs for PayPal, Wise and the other manual methods share the bank transfer queue.
+  const manual = !!useStoreConfig().flags.manualPaymentsEnabled
   const tabs: { id: Tab; label: string }[] = [
     { id: 'upi', label: t('financial.confirmations.tabs.upi') },
-    { id: 'bank', label: t('financial.confirmations.tabs.bank') },
+    { id: 'bank', label: manual ? t('manualPay.tab') : t('financial.confirmations.tabs.bank') },
   ]
 
   return (

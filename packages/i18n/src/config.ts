@@ -1,25 +1,30 @@
 // The one list of supported languages. Adding one: an entry here and its catalogs in messages/<code>/.
 export type Direction = 'ltr' | 'rtl'
 
+/** live: offered everywhere and indexed. beta: offered where a store enables it, never indexed. hidden: offered nowhere. */
+export type LocaleStatus = 'live' | 'beta' | 'hidden'
+
 export type LocaleInfo = {
   /** Name in its own script, shown in the language switcher. */
   label: string
   english: string
+  /** Right after `english`: scripts/lib/i18n-catalogs.mjs reads each entry as one line. */
+  status: LocaleStatus
   dir: Direction
   /** Tag handed to Intl for words (dates, relative time, lists). Latin digits everywhere. */
   intl: string
 }
 
 export const LOCALE_INFO = {
-  en: { label: 'English', english: 'English', dir: 'ltr', intl: 'en-IN' },
-  hi: { label: 'हिन्दी', english: 'Hindi', dir: 'ltr', intl: 'hi-IN-u-nu-latn' },
-  ta: { label: 'தமிழ்', english: 'Tamil', dir: 'ltr', intl: 'ta-IN-u-nu-latn' },
-  te: { label: 'తెలుగు', english: 'Telugu', dir: 'ltr', intl: 'te-IN-u-nu-latn' },
-  kn: { label: 'ಕನ್ನಡ', english: 'Kannada', dir: 'ltr', intl: 'kn-IN-u-nu-latn' },
-  ml: { label: 'മലയാളം', english: 'Malayalam', dir: 'ltr', intl: 'ml-IN-u-nu-latn' },
-  mr: { label: 'मराठी', english: 'Marathi', dir: 'ltr', intl: 'mr-IN-u-nu-latn' },
-  bn: { label: 'বাংলা', english: 'Bengali', dir: 'ltr', intl: 'bn-IN-u-nu-latn' },
-  gu: { label: 'ગુજરાતી', english: 'Gujarati', dir: 'ltr', intl: 'gu-IN-u-nu-latn' },
+  en: { label: 'English', english: 'English', status: 'live', dir: 'ltr', intl: 'en-IN' },
+  hi: { label: 'हिन्दी', english: 'Hindi', status: 'live', dir: 'ltr', intl: 'hi-IN-u-nu-latn' },
+  ta: { label: 'தமிழ்', english: 'Tamil', status: 'live', dir: 'ltr', intl: 'ta-IN-u-nu-latn' },
+  te: { label: 'తెలుగు', english: 'Telugu', status: 'live', dir: 'ltr', intl: 'te-IN-u-nu-latn' },
+  kn: { label: 'ಕನ್ನಡ', english: 'Kannada', status: 'live', dir: 'ltr', intl: 'kn-IN-u-nu-latn' },
+  ml: { label: 'മലയാളം', english: 'Malayalam', status: 'live', dir: 'ltr', intl: 'ml-IN-u-nu-latn' },
+  mr: { label: 'मराठी', english: 'Marathi', status: 'live', dir: 'ltr', intl: 'mr-IN-u-nu-latn' },
+  bn: { label: 'বাংলা', english: 'Bengali', status: 'live', dir: 'ltr', intl: 'bn-IN-u-nu-latn' },
+  gu: { label: 'ગુજરાતી', english: 'Gujarati', status: 'live', dir: 'ltr', intl: 'gu-IN-u-nu-latn' },
 } as const satisfies Record<string, LocaleInfo>
 
 export type Locale = keyof typeof LOCALE_INFO
@@ -52,4 +57,21 @@ export function localeDir(locale: string): Direction {
 
 export function intlTag(locale: string): string {
   return LOCALE_INFO[asLocale(locale)].intl
+}
+
+/** A code's readiness; null when it is not a supported code. */
+export function localeStatus(locale: unknown): LocaleStatus | null {
+  // Read through the wide type: every entry is live today, and a literal type would hide the other states.
+  return isLocale(locale) ? (LOCALE_INFO as Record<Locale, LocaleInfo>)[locale].status : null
+}
+
+/** Whether a code is on offer: a live one, or a beta one where a store has enabled it. Never a hidden one. */
+export function isOffered(locale: unknown, { beta = false }: { beta?: boolean } = {}): boolean {
+  const status = localeStatus(locale)
+  return status === 'live' || (beta && status === 'beta')
+}
+
+/** The codes on offer in LOCALE_INFO order: the live ones, and the beta ones too with `beta`. */
+export function offeredLocales({ beta = false }: { beta?: boolean } = {}): Locale[] {
+  return LOCALES.filter(locale => isOffered(locale, { beta }))
 }

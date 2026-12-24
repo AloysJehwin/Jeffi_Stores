@@ -42,13 +42,13 @@ export default function SetupProgressCard({ guide, host }: { guide: SetupGuideRe
       <ul className="divide-y divide-border-default">
         {next.map(s => (
           <li key={s.id}>
-            <Link href={ap('/admin/setup', host)} className="flex items-center gap-2 py-2 min-w-0 group">
+            <Link href={ap('/admin/setup', host)} className="flex min-h-11 items-center gap-2 py-2 min-w-0 group">
               <span className="w-28 shrink-0">
                 <span className={badgeCls(s.status === 'needs_attention' ? 'red' : s.status === 'in_progress' ? 'blue' : 'muted')}>
                   {s.status === 'needs_attention' ? t('setup.filters.needsAttention') : s.status === 'in_progress' ? t('setup.filters.waiting') : t('setup.filters.todo')}
                 </span>
               </span>
-              <span title={titleOf(s)} className="min-w-0 flex-1 truncate text-sm text-foreground group-hover:text-accent-600">{titleOf(s)}</span>
+              <span title={titleOf(s)} className="min-w-0 flex-1 text-sm text-foreground group-hover:text-accent-600 max-sm:line-clamp-2 max-sm:break-words sm:truncate">{titleOf(s)}</span>
               <ChevronRight className="w-4 h-4 shrink-0 text-foreground-muted" />
             </Link>
           </li>

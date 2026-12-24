@@ -187,7 +187,8 @@
       "add": "జోడించండి",
       "uploading": "ఫోటోలు అప్‌లోడ్ అవుతున్నాయి...",
       "submit": "అభ్యర్థన సమర్పించండి",
-      "cancel": "రద్దు చేయండి"
+      "cancel": "రద్దు చేయండి",
+      "removePhoto": "ఫోటోను తీసివేయి"
     },
     "edd": {
       "delivered": "డెలివరీ అయింది",
@@ -282,7 +283,10 @@
     "submit": "సమీక్షలు సమర్పించండి",
     "ratingRequired": "దయచేసి స్టార్ రేటింగ్ ఎంచుకోండి",
     "commentRequired": "దయచేసి వ్యాఖ్య రాయండి",
-    "submitFailed": "{product} సమీక్ష సమర్పించలేకపోయాం"
+    "submitFailed": "{product} సమీక్ష సమర్పించలేకపోయాం",
+    "close": "మూసివేయి",
+    "addPhoto": "ఫోటో జోడించు",
+    "rateStars": "5లో {count} నక్షత్రాలు"
   },
   "errors": {
     "orders": {
@@ -886,5 +890,31 @@
       "title": "లింక్ గడువు ముగిసింది",
       "body": "ఈ సైన్ ఇన్ లింక్ గడువు ముగిసింది లేదా ఇప్పటికే వాడబడింది. <link>మళ్లీ ప్రయత్నించండి</link>."
     }
+  },
+  "addressFormat": {
+    "country": "దేశం",
+    "choose": "ఎంచుకోండి…",
+    "line1Placeholder": "వీధి మరియు ఇంటి నంబర్",
+    "line2": "అపార్ట్‌మెంట్, సూట్, యూనిట్",
+    "city": "నగరం",
+    "region": {
+      "state": "రాష్ట్రం",
+      "province": "ప్రావిన్స్",
+      "county": "కౌంటీ",
+      "emirate": "ఎమిరేట్",
+      "region": "ప్రాంతం",
+      "prefecture": "ప్రిఫెక్చర్"
+    },
+    "postcode": {
+      "zip": "జిప్ కోడ్",
+      "postal": "పోస్టల్ కోడ్",
+      "postcode": "పోస్ట్‌కోడ్",
+      "eircode": "ఎయిర్‌కోడ్"
+    },
+    "required": "{label} *",
+    "optional": "{label} (ఐచ్ఛికం)",
+    "example": "ఉదా. {example}",
+    "postcodeInvalid": "ఈ కోడ్ ఫార్మాట్‌ను తనిఖీ చేయండి",
+    "postcodeInvalidExample": "ఫార్మాట్‌ను తనిఖీ చేయండి, ఉదాహరణకు {example}"
   }
 }

@@ -36,7 +36,10 @@ export const cleanUtr = (v: string) => v.replace(/\s+/g, '').toUpperCase()
 
 function findUtr(text: string, typed: string): { value: string | null; check: CheckResult } {
   const upper = text.toUpperCase()
-  if (typed && upper.replace(/[^A-Z0-9]/g, '').includes(typed)) return { value: typed, check: 'match' }
+  // A manual-method reference may carry dashes; nothing typed is nothing to compare.
+  const want = typed.replace(/[^A-Z0-9]/g, '')
+  if (!want) return { value: null, check: 'not_found' }
+  if (upper.replace(/[^A-Z0-9]/g, '').includes(want)) return { value: typed, check: 'match' }
   const labelled = /(?:UTR|RRN|REFERENCE|REF\.?|TRANSACTION\s*ID|TXN\.?\s*ID|TXN)\s*(?:NO\.?|NUMBER|ID|#)?\s*[:\-.]?\s*([A-Z0-9]{8,35})/g
   for (const m of upper.matchAll(labelled)) {
     if ((m[1].match(/\d/g)?.length ?? 0) >= 6) return { value: m[1], check: 'mismatch' }
@@ -85,6 +88,8 @@ function findAccount(text: string, account: string | null): { value: string | nu
   const want = (account ?? '').replace(/\s+/g, '').toUpperCase()
   if (!want) return { value: null, check: 'not_found' }
   if (text.toUpperCase().replace(/[\s-]/g, '').includes(want)) return { value: want, check: 'match' }
+  // A handle (PayPal email, $cashtag) has no number to find masked on a receipt.
+  if (want.replace(/\D/g, '').length < 6) return { value: null, check: 'not_found' }
   // Receipts mask the number (XXXX1234, **1234, "ending 1234") and often show the sender's account too.
   const seen = [
     ...[...text.matchAll(/(?:[Xx*•]{2,}[\s-]*|\bending(?:\s+(?:with|in))?\s+)(\d{3,6})(?!\d)/gi)].map(m => ({ shown: m[0].trim(), tail: m[1] })),

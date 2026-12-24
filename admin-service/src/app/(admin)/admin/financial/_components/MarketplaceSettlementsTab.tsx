@@ -4,7 +4,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
-import { Badge, Banner, Kpi, KpiGrid, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { MarketplaceSettlementsTabSkeleton } from './FinanceSkeletons'
@@ -12,6 +12,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { ChannelSummary, MarketplaceSettlementsOverview, RecentSettlement, SettlementChannel } from '@/lib/marketplace/settlements'
 import { FinancePeriodBar, useFinancePeriod } from './finance'
 import type { T } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const PATH: Record<SettlementChannel, string> = { myntra: '/admin/myntra?tab=settlements', ajio: '/admin/ajio?tab=settlements', flipkart: '/admin/flipkart?tab=settlements', amazon: '/admin/amazon' }
 const TONE: Record<SettlementChannel, Tone> = { myntra: 'red', ajio: 'blue', flipkart: 'blue', amazon: 'amber' }
@@ -82,12 +83,12 @@ export function MarketplaceSettlementsTab() {
       ) : (
         d && (
           <>
-            <KpiGrid>
+            <WidgetArea area="financial.marketplace_settlements.kpis">
               <Kpi label={t('financial.kpi.settledToBank')} value={money(d.totals.net)} sub={t('financial.marketplace.periodSub')} highlight />
               <Kpi label={t('financial.kpi.commissionFees')} value={money(d.totals.charges)} />
               <Kpi label={t('financial.kpi.receivable')} value={money(d.totals.receivable)} sub={t('financial.marketplace.receivableSub')} />
               <Kpi label={t('financial.kpi.overdue')} value={count(d.totals.overdue)} sub={t('financial.marketplace.overdueSub')} />
-            </KpiGrid>
+            </WidgetArea>
             <Section title={t('financial.section.byMarketplace')}>
               <Table rows={d.channels} cols={channelCols(t, fmtDate)} rowKey={r => r.channel} />
               <p className="mt-3 text-xs text-foreground-muted">

@@ -42,6 +42,8 @@ export interface DataCol<T> {
   num?: boolean
   /** Hide the column below a breakpoint (the mobile card covers small screens anyway). */
   hideBelow?: 'sm' | 'md' | 'lg' | 'xl'
+  /** Let long text wrap (and unbroken tokens break) instead of widening the table. */
+  wrap?: boolean
   className?: string
 }
 
@@ -158,7 +160,8 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
   const active = filters.some(f => sp.get(f.name)) || !!sp.get(param) || activeExtra > 0
   const clearAll = () => set(Object.fromEntries([param, ...filters.map(f => f.name), ...clear].map(k => [k, null])))
   return (
-    <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 max-md:flex-wrap">
+    // Wraps at every width: a tablet row of search + quick filters + actions otherwise ran past the edge.
+    <div className="flex flex-wrap items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1">
       {search &&
         (search.suggestType ? (
           <div className="min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] max-md:basis-0">
@@ -263,7 +266,7 @@ const DataRow = memo(function DataRow<T>({ r, k, cols, selectable, isSelected, o
         </td>
       )}
       {cols.map(c => (
-        <td key={c.key} className={`whitespace-nowrap px-3 py-2.5 align-middle ${c.num ? 'text-right tabular-nums' : ''} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${c.className ?? ''}`}>
+        <td key={c.key} className={`${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'} px-3 py-2.5 align-middle ${c.num ? 'text-right tabular-nums' : ''} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${c.className ?? ''}`}>
           {c.render(r)}
         </td>
       ))}
@@ -428,7 +431,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
         )}
         {(!(mobile || mobileCard) || wide !== false) && (
         <div className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
-          <div className="overflow-x-auto">
+          {/* relative: the header's sr-only labels are absolute, and only a positioned scroller clips them. */}
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">

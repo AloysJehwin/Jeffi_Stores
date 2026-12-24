@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { asAdmin, asMember } from '../_support'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/admin/campaigns/abandoned_cart/view' }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/admin/campaigns/abandoned_cart/view' }))
 vi.mock('@/hooks/useStoreFlags', () => ({ useMessagingChannels: () => ({ sms: true, whatsapp: false, push: false, email: true }) }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: () => <div>changelog</div> }))
 vi.mock('@/components/admin/kit/draft-lock', () => ({ ViewDraftLink: ({ held }: any) => <a href={held.href}>View draft of {held.ownerName}</a> }))

@@ -147,7 +147,8 @@
     "amount": "টাকা",
     "total": "মোট",
     "notes": "নোট:",
-    "computerGenerated": "এটি কম্পিউটারে তৈরি ক্রয় আদেশ।"
+    "computerGenerated": "এটি কম্পিউটারে তৈরি ক্রয় আদেশ।",
+    "supplierCode": "সরবরাহকারী কোড: {code}"
   },
   "design": {
     "validUntil": "বৈধতার শেষ দিন",
@@ -288,7 +289,8 @@
     "subtotalExclGst": "উপমোট (GST ছাড়া)",
     "receiptHistory": "পণ্য প্রাপ্তির ইতিহাস",
     "itemNumber": "পণ্য #{number}",
-    "footerPurchaseOrder": "এটি কম্পিউটারে তৈরি ক্রয় আদেশ। কোনো প্রশ্ন থাকলে {contact}-এ যোগাযোগ করুন।"
+    "footerPurchaseOrder": "এটি কম্পিউটারে তৈরি ক্রয় আদেশ। কোনো প্রশ্ন থাকলে {contact}-এ যোগাযোগ করুন।",
+    "supplierCode": "সরবরাহকারী কোড: {code}"
   },
   "mail": {
     "dear": "প্রিয় {name},",
@@ -348,7 +350,8 @@
       "intro": "আপনার RFQ {rfq} পর্যালোচনা করা হয়েছে এবং আপনার জন্য একটি কোটেশন তৈরি করা হয়েছে।",
       "review": "অনুগ্রহ করে কোটেশনটি দেখে নিন। কোনো প্রশ্ন থাকলে এই ইমেলের উত্তর দিন।",
       "subject": "কোটেশন {number} প্রস্তুত — {brand}"
-    }
+    },
+    "supplierCode": "সরবরাহকারী কোড: {code}"
   },
   "platform": {
     "invoiceNote": "Razorpay-এর মাধ্যমে অনলাইনে পেমেন্ট করা হয়েছে (পেমেন্ট {payment})। Jeffi Commerce বেছে নেওয়ার জন্য ধন্যবাদ।"

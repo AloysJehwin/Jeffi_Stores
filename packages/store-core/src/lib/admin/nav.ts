@@ -1,5 +1,6 @@
 import { hasScope, isPlanLocked, roleMayHold } from '@/lib/auth/scopes'
 import { visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
+import type { StoreRegion } from '@/lib/region/store-region'
 
 // The admin sidebar, and the pages the global search starts from (lib/admin/search/registry.ts).
 export interface AdminNavLink {
@@ -12,6 +13,8 @@ export interface AdminNavLink {
   matchPaths?: string[]
   /** Left out for holders of this scope, who reach the page from the screen it opens. */
   unlessScope?: string
+  /** For stores in India only, where no India-only scope already hides it (lib/region/country-policy). */
+  indiaOnly?: true
   /** The role would see it, but the store's plan doesn't include it: shown with a lock (AdminLayout sets it). */
   locked?: boolean
   /** A live count shown beside the link (components/admin/NavBadge). */
@@ -54,6 +57,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/home', label: 'Home', scope: 'home:read' },
   { href: '/admin/setup', label: 'Setup guide', scope: 'setup_guide:read', bottom: true },
   { href: '/admin/dashboard', label: 'Dashboard', scope: 'dashboard:read', group: 'Overview' },
+  { href: '/admin/analytics', label: 'Analytics', scope: 'dashboard:read', group: 'Overview' },
   { href: '/admin/drafts', label: 'My drafts', scope: 'dashboard:read', group: 'Overview' },
   { href: '/admin/traffic', label: 'Traffic', scope: 'traffic:read', group: 'Overview' },
   { href: '/admin/orders', label: 'Orders', scope: 'orders:read', group: 'Orders & fulfilment' },
@@ -63,7 +67,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/subscriptions', label: 'Subscriptions', scope: 'subscriptions:read', group: 'Orders & fulfilment' },
   { href: '/admin/returns', label: 'Returns', scope: 'returns:read', group: 'Orders & fulfilment' },
   { href: '/admin/replacements', label: 'Replacements', scope: 'replacements:read', group: 'Orders & fulfilment' },
-  { href: '/admin/delhivery', label: 'Pickup requests', scope: 'delhivery:read', group: 'Orders & fulfilment' },
+  { href: '/admin/delhivery', label: 'Pickup requests', scope: 'delhivery:read', group: 'Orders & fulfilment', indiaOnly: true },
   { href: '/admin/packing-slips', label: 'Packing slips', scope: 'packing_slips:read', group: 'Orders & fulfilment' },
   { href: '/admin/labels', label: 'Labels', scope: 'labels:read', group: 'Orders & fulfilment' },
   { href: '/admin/products', label: 'Products', scope: 'products:read', group: 'Catalog' },
@@ -121,8 +125,9 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
 ]
 
-/** The sidebar's gate: plan + role scopes (a scope above the role is refused by hasScope). */
-export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[]): boolean {
+/** The sidebar's gate: plan + role scopes (a scope above the role is refused by hasScope). No region reads India. */
+export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[], region?: Pick<StoreRegion, 'isIndia'>): boolean {
+  if (link.indiaOnly && region?.isIndia === false) return false
   // Shown when any hub tab is reachable; points at the first one.
   if (link.href === '/admin/settings') return visibleSettingsHubTabs(role, scopes).length > 0
   if (link.unlessScope && hasScope(role, scopes, link.unlessScope)) return false
@@ -130,12 +135,20 @@ export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[
 }
 
 /** A link the role could see but the store's plan doesn't include: the sidebar shows it locked. */
-export function navLinkLocked(link: AdminNavLink, role: string, scopes: string[], lockedScopes: string[] | undefined): boolean {
+export function navLinkLocked(
+  link: AdminNavLink,
+  role: string,
+  scopes: string[],
+  lockedScopes: string[] | undefined,
+  region?: Pick<StoreRegion, 'isIndia'>
+): boolean {
   if (link.href === '/admin/settings') return false
+  // Not offered in the store's country: never advertised as an upgrade.
+  if (link.indiaOnly && region?.isIndia === false) return false
   // Above the role: never advertised as an upgrade.
   if (!roleMayHold(role, link.scope)) return false
   // A conditional link is only a way in for people who can already use it; never advertised as locked.
   if (link.unlessScope) return false
-  if (navLinkVisible(link, role, scopes)) return false
+  if (navLinkVisible(link, role, scopes, region)) return false
   return isPlanLocked(lockedScopes, link.scope)
 }

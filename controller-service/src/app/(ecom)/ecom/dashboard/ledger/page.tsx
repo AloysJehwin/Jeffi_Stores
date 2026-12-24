@@ -59,6 +59,25 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
               ) : (
                 <MoneyTable
                   minWidth="min-w-[500px]"
+                  cards={rows.map((e, i) => {
+                    const amount = Number(e.amount)
+                    return (
+                      <Rise as="li" key={`${show}:${page}:${e.id}`} i={i} className="flex items-start justify-between gap-3 px-4 py-3">
+                        <div className="min-w-0">
+                          <span className={`inline-block max-w-full break-words rounded-full px-2.5 py-0.5 text-xs font-medium ${toneFill(amount)}`}>{ledgerEntryLabel(t, e.entry_type)}</span>
+                          <p className="mt-1 text-xs text-foreground-muted">{fmtDate(e.occurred_at, locale)}</p>
+                          {e.note && <p className="mt-0.5 text-xs text-foreground-secondary [overflow-wrap:anywhere]">{e.note}</p>}
+                        </div>
+                        <span className={`shrink-0 text-sm font-semibold tabular-nums ${tone(amount)}`}>{signed(amount)}</span>
+                      </Rise>
+                    )
+                  })}
+                  cardsTotal={
+                    <>
+                      <span className="font-semibold text-foreground-secondary">{t('ledger.settlementBalance')}</span>
+                      <span className={`font-bold tabular-nums ${tone(billing.balance)}`}>{signed(billing.balance)}</span>
+                    </>
+                  }
                   // i18n-keys: controller.ecom.ledger.col.*
                   columns={['date', 'type', 'amount', 'note'].map(h => ({ label: t(`ledger.col.${h}`), right: h === 'amount' }))}
                   footer={

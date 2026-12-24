@@ -8,6 +8,7 @@ import WorkflowsClient from '@controller/components/outreach/workflows/Workflows
 import ExecutionsClient from '@controller/components/outreach/executions/ExecutionsClient'
 import RunsSearchClient from '@controller/components/outreach/runs/RunsSearchClient'
 import InsightsClient from '@controller/components/outreach/insights/InsightsClient'
+import KpisClient from '@controller/components/outreach/kpis/KpisClient'
 import WorkflowSettingsClient from '@controller/components/outreach/settings/WorkflowSettingsClient'
 import OutreachListsClient from './OutreachListsClient'
 import OutreachSkillsClient from './OutreachSkillsClient'
@@ -27,10 +28,9 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
   return (
     <PageBody>
       <PageHeader title={tx('title')} description={tx('description')} />
-      <div className="mb-5">
-        <TabLinks tabs={TABS.map(t => ({ ...t, label: tx.has(`tabs.${t.id}`) ? tx(`tabs.${t.id}`) : t.label, href: t.id === 'workflows' ? BASE : `${BASE}?tab=${t.id}` }))} value={tab} />
-      </div>
+      <TabLinks tabs={TABS.map(t => ({ ...t, label: tx.has(`tabs.${t.id}`) ? tx(`tabs.${t.id}`) : t.label, href: t.id === 'workflows' ? BASE : `${BASE}?tab=${t.id}` }))} value={tab} />
       {tab === 'workflows' && <WorkflowsClient />}
+      {tab === 'kpis' && <KpisClient />}
       {tab === 'executions' && <ExecutionsClient />}
       {tab === 'runs' && <RunsSearchClient />}
       {tab === 'insights' && <InsightsClient />}

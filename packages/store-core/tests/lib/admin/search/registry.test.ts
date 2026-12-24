@@ -106,6 +106,16 @@ describe('buildAdminSearchIndex: plan-locked pages', () => {
   })
 })
 
+describe('buildAdminSearchIndex: region', () => {
+  it('leaves India-only pages out for a store elsewhere, locked or not', () => {
+    const scopes = ['orders:read', 'delhivery:read', 'delhivery:write']
+    expect(ids(build('super_admin', scopes))).toContain('page:/admin/delhivery')
+    expect(ids(build('super_admin', scopes, { region: { isIndia: true } }))).toContain('page:/admin/delhivery')
+    expect(ids(build('super_admin', scopes, { region: { isIndia: false } }))).not.toContain('page:/admin/delhivery')
+    expect(ids(build('super_admin', ['orders:read'], { lockedScopes: ['delhivery:read'], region: { isIndia: false } }))).not.toContain('page:/admin/delhivery')
+  })
+})
+
 describe('buildAdminSearchIndex: wallet', () => {
   it('adds the wallet page only with showWallet', () => {
     expect(ids(build('super_admin', ['orders:read'], { showWallet: true }))).toContain('page:/admin/wallet')

@@ -760,15 +760,18 @@ export function DonutSplit({
   centerLabel,
   centerValue,
   size = 140,
+  pie,
 }: {
   segments: { label: string; value: number; color: string }[]
   centerLabel?: string
   centerValue?: string
   size?: number
+  /** A full pie instead of a ring. */
+  pie?: boolean
 }) {
   const total = segments.reduce((s, x) => s + x.value, 0)
   const R = size / 2
-  const stroke = size * 0.16
+  const stroke = pie ? R : size * 0.16
   const r = R - stroke / 2
   const circ = 2 * Math.PI * r
   let offset = 0

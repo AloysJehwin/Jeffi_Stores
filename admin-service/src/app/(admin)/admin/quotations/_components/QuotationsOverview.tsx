@@ -8,13 +8,14 @@ import { useSearchParams } from 'next/navigation'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
-import { Badge, Kpi, KpiGrid, Section, count, money, pct } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, count, money, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { MAX_SPAN_DAYS, delta } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
 import type { QuotationOverview } from '@/lib/overviews/quotations'
 import QuotationsOverviewSkeleton from './QuotationsOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Series labels are catalog keys, translated at render.
 // i18n-keys: admin.commerce.quotations.overview.series.*
@@ -75,7 +76,7 @@ function Body({ d }: { d: QuotationOverview }) {
   const wp = d.won.previous
   return (
     <>
-      <KpiGrid>
+      <WidgetArea area="quotations.overview.kpis">
         <Kpi
           label={t('quotations.overview.kpi.sent')}
           value={count(c.sent)}
@@ -120,7 +121,7 @@ function Body({ d }: { d: QuotationOverview }) {
           value={count(d.pipeline.lapsed)}
           sub={t('quotations.overview.sub.past', { amount: money(d.pipeline.lapsedValue), days: d.validDays })}
         />
-      </KpiGrid>
+      </WidgetArea>
       <p className="text-[11px] text-foreground-muted -mt-2">
         {t('quotations.overview.note', { days: d.validDays })}
       </p>
@@ -155,6 +156,7 @@ function Body({ d }: { d: QuotationOverview }) {
         </Section>
       </div>
 
+      <WidgetArea area="quotations.overview.trend" kind="blocks" cols={1}>
       <Section title={t('quotations.overview.overTime')}>
         <TrendChart
           points={d.series}
@@ -163,6 +165,7 @@ function Body({ d }: { d: QuotationOverview }) {
           ariaLabel={t('quotations.overview.chartAria')}
         />
       </Section>
+      </WidgetArea>
 
       <Section title={t('quotations.overview.topCustomers')}>
         <Table

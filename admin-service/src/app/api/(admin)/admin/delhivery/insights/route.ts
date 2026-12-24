@@ -7,7 +7,7 @@ import { adminApi } from '@/lib/i18n/api-text'
 export const dynamic = 'force-dynamic'
 
 const FILTERS = ['all', 'in_transit', 'delivered', 'rto']
-const BASE = "o.awb_number IS NOT NULL AND o.status NOT IN ('draft', 'cancelled')"
+const BASE = "o.awb_number IS NOT NULL AND o.shipping_provider IS DISTINCT FROM 'manual' AND o.status NOT IN ('draft', 'cancelled')"
 const RTO = "o.shipment_status LIKE 'rto%'"
 const TRANSIT = "(o.shipment_status IS NULL OR (o.shipment_status <> 'delivered' AND o.shipment_status NOT LIKE 'rto%'))"
 const WHERE: Record<string, string> = {

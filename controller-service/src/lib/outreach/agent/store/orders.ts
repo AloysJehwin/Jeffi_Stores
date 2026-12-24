@@ -62,7 +62,7 @@ export async function trackShipment(o: PhoneOrder): Promise<ShipmentView | { err
   if (!o.awb_number) return { shipped: false, status: o.status, shipmentStatus: o.shipment_status, expectedDelivery: promised, lastUpdate: null, recentScans: [] }
   const { trackOrder, TrackingError } = await import('@/lib/shipping/track')
   try {
-    const t = await trackOrder({ id: o.id, awb_number: o.awb_number, shipment_status: o.shipment_status })
+    const t = await trackOrder({ id: o.id, awb_number: o.awb_number, shipment_status: o.shipment_status, shipping_provider: o.shipping_provider })
     if (!t) return { shipped: true, status: o.status, shipmentStatus: o.shipment_status, expectedDelivery: promised, lastUpdate: null, recentScans: [] }
     return {
       shipped: true,

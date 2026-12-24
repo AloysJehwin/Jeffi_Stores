@@ -325,6 +325,10 @@
       "weightLabel": "आकारलेले वजन (kg)",
       "amountLabel": "आकारलेली रक्कम (₹)",
       "pricing": "किंमत काढत आहे…"
+    },
+    "manual": {
+      "carrier": "कुरिअर: <v>{carrier}</v>",
+      "number": "ट्रॅकिंग नंबर: <v>{number}</v>"
     }
   },
   "paymentCallback": {
@@ -818,5 +822,66 @@
     "lineShipsLater": "{days, plural, one {{days} दिवस} other {{days} दिवस}} उशिरा पाठवले जाईल",
     "lineCharge": "{amount} अतिरिक्त डिलिव्हरी शुल्क",
     "included": "काही पर्यायांचे {amount} अतिरिक्त डिलिव्हरी शुल्क समाविष्ट आहे"
+  },
+  "manualPay": {
+    "label": "मॅन्युअल पेमेंट",
+    "rowHint": "स्टोअरला थेट पेमेंट करा, मग आम्हाला पेमेंट तपशील पाठवा",
+    "title": "{method} ने पेमेंट करा",
+    "amountLabel": "भरायची रक्कम",
+    "orderRef": "पेमेंटमध्ये नोट जोडता येत असल्यास, त्यात {number} लिहा.",
+    "qrAlt": "{method} ने पेमेंट करण्यासाठी QR कोड",
+    "openLink": "पेमेंट लिंक उघडा",
+    "unavailable": "हा पेमेंट पर्याय आता उपलब्ध नाही. कृपया स्टोअरशी संपर्क साधा.",
+    "recordTitle": "तुमच्या पेमेंटबद्दल आम्हाला सांगा",
+    "referenceLabel": "ट्रान्झॅक्शन ID",
+    "referenceOptional": "ट्रान्झॅक्शन ID (ऐच्छिक)",
+    "referenceHint": "या पेमेंटसाठी {method} दाखवत असलेला ID किंवा संदर्भ.",
+    "amountField": "भरलेली रक्कम",
+    "dateLabel": "पेमेंटची तारीख",
+    "filesRequired": "पेमेंटचा स्क्रीनशॉट जोडा: JPG, PNG, WEBP किंवा PDF, जास्तीत जास्त {max} फाइल्स, एकूण {size} MB.",
+    "filesOptional": "स्क्रीनशॉटमुळे आम्हाला तुमचे पेमेंट शोधायला मदत होते (ऐच्छिक): JPG, PNG, WEBP किंवा PDF, जास्तीत जास्त {max} फाइल्स, एकूण {size} MB.",
+    "submit": "पेमेंट तपशील पाठवा",
+    "card": {
+      "waiting": "{method} ने {amount} भरा, मग आम्हाला पेमेंट तपशील पाठवा.",
+      "send": "पेमेंट तपशील पाठवा",
+      "resend": "तपशील पुन्हा पाठवा"
+    },
+    "errors": {
+      "reference": "तुमच्या पेमेंटचा ट्रान्झॅक्शन ID टाका.",
+      "referenceOrFile": "ट्रान्झॅक्शन ID टाका किंवा पेमेंटचा स्क्रीनशॉट जोडा.",
+      "notManual": "ही ऑर्डर या पर्यायाने पेमेंटची वाट पाहत नाही.",
+      "unavailable": "हा पेमेंट पर्याय सध्या उपलब्ध नाही. कृपया दुसरा निवडा."
+    },
+    "types": {
+      "paypal": "PayPal",
+      "wise": "Wise",
+      "intl_bank": "आंतरराष्ट्रीय बँक ट्रान्सफर",
+      "zelle": "Zelle",
+      "venmo": "Venmo",
+      "cash_app": "Cash App",
+      "interac": "Interac e-Transfer",
+      "pix": "PIX",
+      "mpesa": "M-Pesa",
+      "other": "इतर"
+    },
+    "fields": {
+      "account": {
+        "paypal": "PayPal ईमेल किंवा लिंक",
+        "wise": "Wise ईमेल किंवा खाते",
+        "intl_bank": "IBAN / खाते क्रमांक",
+        "zelle": "Zelle ईमेल किंवा मोबाइल नंबर",
+        "venmo": "Venmo युझरनेम",
+        "cash_app": "$Cashtag",
+        "interac": "Interac e-Transfer ईमेल",
+        "pix": "PIX की",
+        "mpesa": "M-Pesa नंबर किंवा टिल नंबर",
+        "other": "पैसे घेणारे"
+      },
+      "holder": "खातेदार",
+      "bankName": "बँक",
+      "swift": "SWIFT / BIC",
+      "routing": "राउटिंग नंबर / सॉर्ट कोड",
+      "bankAddress": "बँकेचा पत्ता"
+    }
   }
 }

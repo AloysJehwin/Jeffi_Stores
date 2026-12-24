@@ -16,7 +16,8 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
   const canCrm = useHasScope('crm:read')
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+    // Tablets: two per row, service under them at full width; three across only from xl, so the stat labels keep their width.
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:[&>*:last-child]:col-span-2 xl:grid-cols-3 xl:[&>*:last-child]:col-span-1">
       <Section title={t('dashboard.ops.speed')} action={<SectionLink href={ap('/admin/orders?status=processing', host)} label={t('dashboard.links.processing')} />}>
         <div className="grid grid-cols-2 gap-2">
           <CompactStat

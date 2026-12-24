@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 import Popover from '@/components/ui/Popover'
 import { useKitWord } from './kit/dialog'
+import { Check, ChevronDown } from 'lucide-react'
 
 export interface SelectOption {
   value: string
@@ -174,15 +175,7 @@ export default function AdminSelect({
           <span title={displayLabel} className={`truncate min-w-0 ${selectedOption ? 'text-foreground' : 'text-foreground-muted'}`}>
             {displayLabel}
           </span>
-          <svg
-            className={`text-foreground-muted shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''} ${compact || xs || md ? 'w-3 h-3' : 'w-4 h-4'}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronDown aria-hidden className={`text-foreground-muted shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''} ${compact || xs || md ? 'w-3 h-3' : 'w-4 h-4'}`} />
         </button>
 
         <Popover
@@ -233,15 +226,7 @@ export default function AdminSelect({
                           {option.hint && <span className="block text-[10px] text-foreground-muted truncate">{option.hint}</span>}
                         </span>
                         {option.value === currentValue && (
-                          <svg
-                            className={`text-accent-500 shrink-0 ${compact || xs ? 'w-3 h-3' : 'w-4 h-4'}`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth={2.5}
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
+                          <Check aria-hidden className={`text-accent-500 shrink-0 ${compact || xs ? 'w-3 h-3' : 'w-4 h-4'}`} />
                         )}
                       </button>
                     </li>

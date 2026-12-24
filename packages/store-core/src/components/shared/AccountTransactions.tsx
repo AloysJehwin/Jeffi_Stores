@@ -45,6 +45,7 @@ function getMethodLabel(method: string, gateway: string) {
   if (gateway === 'razorpay') return 'Razorpay'
   if (method === 'cod') return 'Cash on Delivery'
   if (method === 'bank_transfer') return 'Bank Transfer'
+  if (method === 'manual_method') return 'Manual payment'
   if (method === 'upi') return 'UPI'
   if (method === 'upi_qr') return 'UPI QR'
   return method ? method.charAt(0).toUpperCase() + method.slice(1) : 'N/A'
@@ -67,10 +68,11 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
   const localize = useLocalizedHref()
   const locale = useLocale()
   const tt = useTranslations('ui.transactions')
+  const tm = useTranslations('checkout.manualPay')
   // i18n-keys: ui.transactions.status.*
   const statusLabel = (status: string) => (tt.has(`status.${status}`) ? tt(`status.${status}`) : status)
   // i18n-keys: ui.transactions.method.*
-  const methodLabel = (label: string) => (METHOD_KEYS[label] ? tt(`method.${METHOD_KEYS[label]}`) : label)
+  const methodLabel = (label: string) => (label === 'Manual payment' ? tm('label') : METHOD_KEYS[label] ? tt(`method.${METHOD_KEYS[label]}`) : label)
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterMethod, setFilterMethod] = useState<string>('all')
 
@@ -142,7 +144,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                 <button
                   key={s}
                   onClick={() => setFilterStatus(s)}
-                  className={`ui-btn px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  className={`ui-btn relative hit-44 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                     filterStatus === s
                       ? 'bg-accent-500 text-white'
                       : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -156,7 +158,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
               <select
                 value={filterMethod}
                 onChange={e => setFilterMethod(e.target.value)}
-                className="ui-input text-xs px-3 py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
+                className="ui-input text-xs px-3 py-2 sm:py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
               >
                 <option value="all">{tt('allMethods')}</option>
                 {availableMethods.map(m => (
@@ -171,7 +173,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
 
         <div>
           {transactions.length === 0 && !list.loading ? (
-            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
+            <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
               <svg
                 className="w-16 h-16 text-foreground-muted mx-auto mb-4"
                 fill="none"
@@ -223,7 +225,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                         </span>
                         <LocaleLink
                           href={orderPath(txn.orderId)}
-                          className="text-sm text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium"
+                          className="relative hit-44 text-sm text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium"
                         >
                           {tt('orderLink', { number: txn.orderNumber })}
                         </LocaleLink>

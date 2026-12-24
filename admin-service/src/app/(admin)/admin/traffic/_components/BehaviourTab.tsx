@@ -6,6 +6,7 @@ import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { BehaviourData, PageRow } from '@/lib/traffic/types'
 import { Donut, HBars, Heatmap, PALETTE } from '@/components/admin/traffic/charts'
 import { Note, rateText, ratio } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Landing = BehaviourData['landing'][number]
 
@@ -40,7 +41,7 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
         <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('traffic.noSessionsYet')} />
       </Section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Section title={t('traffic.sections.viewsByPageType')}>
           <Donut
             segments={data.pageTypes.map((p, i) => ({
@@ -58,7 +59,7 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
             rows={data.depth.map(d => ({ key: d.bucket, label: t(d.bucket === '1' ? 'traffic.behaviour.onePage' : 'traffic.behaviour.manyPages', { bucket: d.bucket }), value: d.sessions }))}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
       <Section title={t('traffic.sections.heatmap')}>
         <Heatmap cells={data.heatmap} />

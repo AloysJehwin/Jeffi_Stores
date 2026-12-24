@@ -652,6 +652,7 @@
       "homepage": "Homepage",
       "glossary": "Glossary",
       "myDrafts": "My drafts",
+      "analytics": "Analytics",
       "home": "Home"
     },
     "groups": {
@@ -1154,7 +1155,13 @@
       "attachFile": "Attach file",
       "attachHint": "Attach image or PDF (max 5MB)",
       "stop": "Stop",
-      "send": "Send"
+      "send": "Send",
+      "queue": "Queue message",
+      "queued": "Queued · sends when this answer finishes",
+      "notSent": "Not sent",
+      "sendNow": "Send now",
+      "editQueued": "Edit",
+      "removeQueued": "Remove"
     },
     "suggest": {
       "yesterdayOrders": {
@@ -5114,6 +5121,10 @@
       "example": "Example: a {rate} Delhivery rate is charged {price} at checkout.",
       "saving": "Saving…",
       "reset": "Reset to defaults"
+    },
+    "region": {
+      "payments": "Razorpay, UPI, cash on delivery, Indian bank transfers and GST are for stores in India. Take payments with the manual methods below, such as an international bank transfer.",
+      "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email."
     }
   },
   "homepage": {
@@ -7003,6 +7014,8 @@
     "defaultHint": "Visitors see this language until they choose another.",
     "offeredLabel": "Languages your storefront offers",
     "defaultBadge": "Default",
+    "betaBadge": "Beta",
+    "betaNote": "Beta languages are still being translated: some text shows in English, and search engines do not list those pages yet.",
     "saved": "Languages saved",
     "saveFailed": "Could not save the languages",
     "readOnly": "You can see these, but changing them needs permission to edit settings.",
@@ -7020,7 +7033,13 @@
       "ml": "Malayalam",
       "mr": "Marathi",
       "bn": "Bengali",
-      "gu": "Gujarati"
+      "gu": "Gujarati",
+      "es": "Spanish",
+      "pt": "Portuguese",
+      "fr": "French",
+      "de": "German",
+      "id": "Indonesian",
+      "ar": "Arabic"
     },
     "content": {
       "title": "Content language",
@@ -7807,5 +7826,47 @@
     },
     "jump": "Shortcuts",
     "openAgent": "Open full agent"
+  },
+  "manualPay": {
+    "title": "Other ways to pay",
+    "intro": "PayPal, Wise, Zelle and other ways customers can pay you directly. The order stays unpaid until you approve the payment the customer records, as with bank transfers.",
+    "switch": "Offer these methods at checkout",
+    "switchHint": "Customers see the methods that are on and filled in.",
+    "noneReady": "Turned on, but no method is ready yet, so checkout shows none.",
+    "ownerOnly": "Only the store owner can add a method or change where the money goes.",
+    "empty": "No payment methods yet.",
+    "incomplete": "Incomplete",
+    "enabledLabel": "Offer {name}",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "remove": "Remove {name}",
+    "type": "Type",
+    "name": "Name shown to customers",
+    "nameHint": "For example: PayPal (USD).",
+    "link": "Payment link",
+    "linkHint": "Optional, such as your paypal.me link. It must start with https://.",
+    "qr": "QR code",
+    "qrHint": "Optional image customers can scan to pay.",
+    "qrAlt": "QR code for {name}",
+    "noQr": "No QR code",
+    "instructions": "Instructions",
+    "instructionsHint": "Optional: what to write in the payment note, which currency to send, when you check payments.",
+    "requireReference": "Ask for the transaction ID",
+    "requireScreenshot": "Ask for a screenshot",
+    "add": "Add method",
+    "save": "Save methods",
+    "saving": "Saving…",
+    "saved": "Payment methods saved",
+    "saveFailed": "Could not save the payment methods",
+    "max": "You can add up to {max} methods.",
+    "errors": {
+      "owner": "Only the store owner can add a payment method or change where the money goes.",
+      "invalid": "These payment methods could not be read. Reload the page and try again.",
+      "tooMany": "You can add up to {max} payment methods.",
+      "name": "Give each method that is on the name customers will see.",
+      "payee": "Add where to pay (the account, a payment link or a QR code) for each method that is on.",
+      "link": "The payment link must start with https://.",
+      "qr": "The QR code must be an image link that starts with https://."
+    }
   }
 }

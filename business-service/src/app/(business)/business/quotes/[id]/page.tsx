@@ -17,6 +17,7 @@ import TranslatableText from '@/components/shared/TranslatableText'
 import { OlderHistory } from '@/components/chat/OlderHistory'
 import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { historyParams, prependOlder } from '@/lib/shared/chat-history'
+import { FileText } from 'lucide-react'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -405,9 +406,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
     <div className="bg-surface min-h-screen">
       <BusinessAccountNavBar />
       <BusinessAccountMobileHeader />
-      <div className="container mx-auto px-4 py-6 pb-32">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-foreground-secondary mb-5">
+      <div className="container mx-auto px-4 py-4 sm:py-6 pb-32">
+        {/* Breadcrumb (phones get the back link from the mobile header) */}
+        <div className="hidden lg:flex items-center gap-2 text-sm text-foreground-secondary mb-5">
           <Link href={bp('/business/quotes')} className="text-accent-500 hover:text-accent-600 transition-colors">
             {t('quote.myQuotes')}
           </Link>
@@ -416,11 +417,11 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
         </div>
 
         {/* Header card — full width */}
-        <div className="bg-zinc-800 rounded-2xl p-5 text-white border border-zinc-700 mb-5">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div>
+        <div className="bg-zinc-800 rounded-2xl p-4 sm:p-5 text-white border border-zinc-700 mb-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold font-mono">{rfq.rfq_number}</h1>
+                <h1 className="text-xl font-bold font-mono break-all">{rfq.rfq_number}</h1>
                 <span
                   className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${STATUS_STYLES[rfq.status] || 'bg-zinc-500/20 text-zinc-300'}`}
                 >
@@ -433,15 +434,18 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                 })}
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex shrink-0 items-center gap-2">
               {rfq.status === 'converted' && rfq.quotation_view_token && (
                 <a
                   href={documentLink('quotation', rfq.quotation_view_token)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 border border-accent-500 text-accent-400 text-sm font-semibold rounded-lg hover:bg-accent-900/20 transition-colors shrink-0"
+                  aria-label={t('quote.viewQuotation')}
+                  title={t('quote.viewQuotation')}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:px-4 border border-accent-500 text-accent-400 text-sm font-semibold rounded-lg hover:bg-zinc-700 transition-colors"
                 >
-                  {t('quote.viewQuotation')}
+                  <FileText className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
+                  <span className="hidden sm:inline">{t('quote.viewQuotation')}</span>
                 </a>
               )}
             </div>
@@ -453,7 +457,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               <p className="font-semibold mb-1">
                 {rfq.status === 'rejected' ? t('quote.rejectionReason') : t('quote.teamNote')}
               </p>
-              <p className="font-normal">
+              <p className="font-normal whitespace-pre-wrap [overflow-wrap:anywhere]">
                 <TranslatableText text={rfq.admin_note} kind="rfq_admin_note" id={rfq.id} endpoint="/api/business/translate" />
               </p>
             </div>
@@ -476,7 +480,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               <button
                 onClick={handleResubmit}
                 disabled={resubmitting}
-                className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-zinc-900 text-sm font-semibold transition-colors disabled:opacity-60"
+                className="w-full sm:w-auto min-h-11 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-zinc-900 text-sm font-semibold transition-colors disabled:opacity-60"
               >
                 {resubmitting ? t('quote.resubmit.submitting') : t('quote.resubmit.button')}
               </button>
@@ -506,12 +510,13 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
           <div className="lg:col-span-2 space-y-5">
             {/* Items table */}
             <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
-              <div className="px-5 py-4 border-b border-border-default flex items-center justify-between">
+              <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-border-default flex items-center justify-between gap-3">
                 <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('quote.requestedItems')}</h2>
                 {canEdit && !editing && (
                   <button
+                    type="button"
                     onClick={startEdit}
-                    className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-3 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="shrink-0 min-h-11 sm:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-3 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {t('quote.editRequest')}
                   </button>
@@ -600,7 +605,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           {/* Name + meta */}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2">
-                              <p className="font-semibold text-foreground text-sm leading-snug">
+                              <p className="min-w-0 font-semibold text-foreground text-sm leading-snug break-words">
                                 {item.product_slug ? (
                                   <Link
                                     href={bp(`/business/products/${item.product_slug}`)}
@@ -629,7 +634,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 </span>
                               )}
                             </div>
-                            {item.notes && <p className="text-xs text-foreground-muted italic mt-0.5">{item.notes}</p>}
+                            {item.notes && <p className="text-xs text-foreground-muted italic mt-0.5 break-words">{item.notes}</p>}
                           </div>
                         </div>
 
@@ -718,21 +723,14 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             </p>
                             {shownCatalogPrice != null ? (
                               <p className="text-sm font-bold text-foreground leading-none">
-                                ₹
-                                {(Number(shownCatalogPrice) * item.quantity).toLocaleString('en-IN', {
-                                  maximumFractionDigits: 0,
-                                })}
+                                ₹{fmt(Number(shownCatalogPrice) * item.quantity)}
                               </p>
                             ) : (
                               <p className="text-sm text-foreground-muted leading-none">—</p>
                             )}
                             {targetPrice != null && (
                               <p className="text-[10px] text-foreground-muted mt-1">
-                                {t('quote.item.target', {
-                                  amount: (Number(targetPrice) * item.quantity).toLocaleString('en-IN', {
-                                    maximumFractionDigits: 0,
-                                  }),
-                                })}
+                                {t('quote.item.target', { amount: fmt(Number(targetPrice) * item.quantity) })}
                               </p>
                             )}
                           </div>
@@ -743,7 +741,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
 
                   {/* Summary footer */}
                   {totalRequested > 0 && (
-                    <div className="px-5 py-3 bg-surface-secondary/40 flex items-center justify-between">
+                    <div className="px-4 sm:px-5 py-3 bg-surface-secondary flex items-center justify-between gap-3">
                       <span className="text-sm font-semibold text-foreground-secondary">{t('quote.totalTarget')}</span>
                       <span className="font-bold text-foreground">₹{fmt(totalRequested)}</span>
                     </div>
@@ -754,14 +752,14 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   {editItems.map((item, i) => {
                     const orig = items[i]
                     return (
-                      <div key={item.id} className="p-5 space-y-3">
+                      <div key={item.id} className="p-4 sm:p-5 space-y-3">
                         <div className="flex items-start gap-3">
                           <span className="text-xs text-foreground-muted font-mono mt-0.5 w-4 flex-shrink-0">
                             {i + 1}
                           </span>
-                          <p className="font-medium text-foreground text-sm">{orig.description}</p>
+                          <p className="min-w-0 font-medium text-foreground text-sm break-words">{orig.description}</p>
                         </div>
-                        <div className="pl-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <div className="sm:pl-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
                           <div>
                             <label className="block text-xs font-medium text-foreground-muted mb-1">
                               {t.rich('quote.edit.quantity', {
@@ -782,7 +780,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   )
                                 )
                               }
-                              className="w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                              className="w-full min-h-11 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
                           </div>
                           <div>
@@ -807,9 +805,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   )
                                 )
                               }
-                              className="w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                              className="w-full min-h-11 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
-                            <p className="text-[11px] text-foreground-muted mt-1">{t('quote.edit.maxDiscount')}</p>
+                            <p className="text-xs text-foreground-muted mt-1">{t('quote.edit.maxDiscount')}</p>
                           </div>
                           <div className="col-span-2 sm:col-span-1">
                             <label className="block text-xs font-medium text-foreground-muted mb-1">{t('quote.edit.itemNotes')}</label>
@@ -822,7 +820,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   prev.map((it, idx) => (idx === i ? { ...it, notes: e.target.value } : it))
                                 )
                               }
-                              className="w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                              className="w-full min-h-11 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
                           </div>
                         </div>
@@ -836,7 +834,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             {/* Negotiation thread */}
             {!editing && (messages.length > 0 || canMessage || rfq.status === 'offer_accepted') && (
               <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-border-default">
+                <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-border-default">
                   <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('quote.messages')}</h2>
                 </div>
 
@@ -853,11 +851,11 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             {isAdmin ? 'JS' : t('quote.thread.me')}
                           </div>
 
-                          <div className={`flex-1 max-w-[80%] space-y-1.5 ${isAdmin ? '' : 'items-end flex flex-col'}`}>
+                          <div className={`flex-1 min-w-0 max-w-[80%] space-y-1.5 ${isAdmin ? '' : 'items-end flex flex-col'}`}>
                             <div
                               className={`rounded-2xl px-4 py-2.5 text-sm ${isAdmin ? 'bg-surface rounded-tl-none border border-border-default' : 'bg-accent-500 text-white rounded-tr-none'}`}
                             >
-                              <p className="whitespace-pre-wrap leading-relaxed">
+                              <p className="whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">
                                 {isAdmin ? <TranslatableText text={msg.message} kind="rfq_message" id={msg.id} endpoint="/api/business/translate" /> : msg.message}
                               </p>
                             </div>
@@ -913,7 +911,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-sm font-semibold text-teal-700 dark:text-teal-400">{t('quote.thread.accepted')}</p>
                         <p className="text-xs text-teal-600/80 dark:text-teal-500 mt-0.5">
                           {t('quote.thread.acceptedBody')}
@@ -990,7 +988,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             <button
                               onClick={() => handleRespond('accept')}
                               disabled={respondingAction != null}
-                              className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60"
+                              className="flex-1 min-h-11 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60"
                             >
                               {respondingAction === 'accept' ? (
                                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -1017,7 +1015,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 setShowCounterInput(true)
                               }}
                               disabled={respondingAction != null}
-                              className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+                              className="flex-1 min-h-11 flex items-center justify-center gap-1.5 px-4 py-2.5 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
                             >
                               <svg
                                 className="w-4 h-4"
@@ -1060,13 +1058,15 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                       <span className="text-xs text-foreground-secondary">₹</span>
                                       <input
                                         type="number"
+                                        inputMode="decimal"
+                                        aria-label={item?.description || t('quote.thread.itemFallback')}
                                         min={0}
                                         step="0.01"
                                         value={counterPrices[ci.rfq_item_id] ?? ''}
                                         onChange={e =>
                                           setCounterPrices(p => ({ ...p, [ci.rfq_item_id]: e.target.value }))
                                         }
-                                        className="w-24 px-2 py-1 border border-border-secondary rounded-md bg-surface text-foreground text-sm text-right focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                                        className="w-28 min-h-11 px-2 py-1 border border-border-secondary rounded-md bg-surface text-foreground text-sm text-right focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                                       />
                                     </div>
                                   </div>
@@ -1085,7 +1085,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               <button
                                 onClick={() => handleRespond('decline')}
                                 disabled={respondingAction != null}
-                                className="flex-1 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
+                                className="flex-1 min-h-11 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
                               >
                                 {respondingAction === 'decline' ? (
                                   <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -1099,7 +1099,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   setCounterPrices({})
                                 }}
                                 disabled={respondingAction != null}
-                                className="px-3 py-2 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm rounded-lg transition-colors"
+                                className="min-h-11 px-3 py-2 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm rounded-lg transition-colors"
                               >
                                 {tc('actions.cancel')}
                               </button>
@@ -1123,15 +1123,15 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             {/* Notes */}
             {!editing ? (
               rfq.notes ? (
-                <div className="bg-surface-elevated border border-border-default rounded-xl p-5">
+                <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                   <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-3">
                     {t('quote.yourNotes')}
                   </h2>
-                  <p className="text-sm text-foreground">{rfq.notes}</p>
+                  <p className="text-sm text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">{rfq.notes}</p>
                 </div>
               ) : null
             ) : (
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-5">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-3">
                   {t('quote.overallNotes')}
                 </label>
@@ -1189,7 +1189,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   )}
                   <Link
                     href={bp(`/business/account/orders/${linkedOrder.id}`)}
-                    className="block w-full text-center text-xs text-accent-500 hover:text-accent-600 font-semibold px-3 py-2 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="flex w-full min-h-11 lg:min-h-0 items-center justify-center text-center text-xs text-accent-500 hover:text-accent-600 font-semibold px-3 py-2 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {t('quote.linked.viewOrder')}
                   </Link>
@@ -1198,7 +1198,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                       href={documentLink('invoice', linkedOrder.view_token)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block w-full text-center text-xs bg-accent-500 hover:bg-accent-600 text-white font-semibold px-3 py-2 rounded-lg transition-colors"
+                      className="flex w-full min-h-11 lg:min-h-0 items-center justify-center text-center text-xs bg-accent-500 hover:bg-accent-600 text-white font-semibold px-3 py-2 rounded-lg transition-colors"
                     >
                       {t('quote.linked.viewInvoice')}
                     </a>
@@ -1208,7 +1208,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             )}
 
             {/* Status timeline */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-5">
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
               <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">{t('quote.statusHeading')}</h2>
               <ol className="relative border-l border-border-default space-y-4 ml-2">
                 {(['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted'] as const).map(s => {
@@ -1243,22 +1243,22 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
 
         {/* Sticky save/cancel bar */}
         {editing && (
-          <div className="fixed bottom-0 left-0 right-0 z-30 bg-surface-elevated border-t border-border-default px-4 py-3 flex items-center gap-3 shadow-lg">
-            {saveError && <p className="text-xs text-red-600 dark:text-red-400 flex-1">{saveError}</p>}
+          <div className="fixed bottom-0 left-0 right-0 z-30 bg-surface-elevated border-t border-border-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] flex items-center gap-3 shadow-lg">
+            {saveError && <p className="min-w-0 text-xs text-red-600 dark:text-red-400 flex-1">{saveError}</p>}
             {!saveError && (
-              <span className="flex-1 text-xs text-foreground-muted">{t('quote.saveBar.review')}</span>
+              <span className="min-w-0 flex-1 text-xs text-foreground-muted">{t('quote.saveBar.review')}</span>
             )}
             <button
               onClick={cancelEdit}
               disabled={saving}
-              className="px-4 py-2 rounded-lg border border-border-secondary text-foreground-secondary text-sm font-medium hover:bg-surface-secondary transition-colors disabled:opacity-50"
+              className="shrink-0 min-h-11 px-4 py-2 rounded-lg border border-border-secondary text-foreground-secondary text-sm font-medium hover:bg-surface-secondary transition-colors disabled:opacity-50"
             >
               {tc('actions.cancel')}
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 flex items-center gap-2"
+              className="shrink-0 min-h-11 px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 flex items-center gap-2"
             >
               {saving && (
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />

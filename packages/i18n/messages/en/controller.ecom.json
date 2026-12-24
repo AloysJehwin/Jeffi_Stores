@@ -563,7 +563,7 @@
       "pricingQ": "How does pricing work?",
       "pricingA": "We offer plans from Basic to Enterprise, so you can start small and move up as you grow. Every plan includes the storefront and admin — you only step up for more capacity and advanced features. {note}",
       "paymentsQ": "Which payment methods are supported?",
-      "paymentsA": "Online payments run through Razorpay — cards, UPI, netbanking and wallets — and Cash on Delivery is built in. Both are settled and reconciled for you automatically.",
+      "paymentsA": "Online payments run through Razorpay — cards, UPI, netbanking and wallets — and Cash on Delivery is built in.",
       "invoicesQ": "Are the invoices GST compliant?",
       "invoicesA": "Yes. Orders generate GST-ready invoices with your details filled in, so your billing stays compliant without any manual work.",
       "deliveryQ": "How is delivery handled?",
@@ -571,7 +571,13 @@
       "catalogueQ": "Can I move my existing catalogue over?",
       "catalogueA": "Yes. You can bring your existing products across in bulk and pick up where you left off, rather than rebuilding your catalogue from scratch.",
       "supportQ": "What support do I get?",
-      "supportA": "You get support throughout — from the initial setup of your store to help whenever you have a question while running your business."
+      "supportA": "You get support throughout — from the initial setup of your store to help whenever you have a question while running your business.",
+      "trialQ": "Is there a free trial?",
+      "trialA": "The online store is a paid plan, because every store runs on its own server and database. To start free, make a business website with Showcase: {days} days free from the day you publish it, then {price} a month. Showcase needs no documents.",
+      "documentsQ": "Which documents do I need to open a store?",
+      "documentsA": "Your PAN, your GST certificate and a bank account for payouts, plus any licence your products need, such as FSSAI for food. Without GST, add a registration proof instead, such as a Udyam or Shop and Establishment certificate. A Showcase website needs none of these.",
+      "noGstQ": "Can I sell without GST registration?",
+      "noGstA": "Yes. In the GST step, say the business isn't registered and pick the reason, such as turnover below the registration limit, then add a registration proof such as a Udyam certificate. Whether you need GST depends on your turnover and what you sell, so check with your accountant."
     },
     "api": {
       "eyebrow": "Not just stores",
@@ -625,7 +631,7 @@
     "home": {
       "heroLine1": "Sell anything.",
       "heroLine2": "We run the store.",
-      "heroBody": "A complete online store on your own subdomain — storefront, admin, payments, delivery and GST, managed for you.",
+      "heroBody": "A complete online store on your own subdomain — storefront, admin, payments, delivery and GST, built in.",
       "startStore": "Start your store",
       "tryDemo": "Try the live demo",
       "seeDemo": "See the demo",
@@ -660,14 +666,18 @@
         "bandGroups": "Areas covered",
         "bandFrom": "Monthly price from"
       }
+    },
+    "showcaseOffer": {
+      "lead": "Not ready for a store?",
+      "cta": "Free business website, {days} days free"
     }
   },
   "auth": {
     "split": {
       "storefront": "Your own branded storefront + admin",
-      "payments": "Online & COD payments, settled for you",
+      "payments": "Online & COD payments, built in",
       "delivery": "Delhivery delivery + GST invoicing built in",
-      "live": "Live in minutes — no servers, no code",
+      "live": "Live 1–2 business days after review, no servers, no code",
       "title": "Everything you need to sell online — in one place.",
       "footnote": "Trusted plumbing for payments, delivery and compliance — so you just sell."
     },
@@ -713,7 +723,9 @@
     "checking": "Checking…",
     "differentNumber": "← Use a different number",
     "numberVerified": "Your number is verified. Add an email to finish — we will send it a code too.",
-    "numberOnAccount": "This number is on the account <b>{email}</b>. Enter that email to sign in to it."
+    "numberOnAccount": "This number is on the account <b>{email}</b>. Enter that email to sign in to it.",
+    "showcaseTitle": "Create your account",
+    "showcaseSubtitle": "Then build your free business website: {days} days free from the day you publish it."
   },
   "claim": {
     "title": "Claim your site",
@@ -905,7 +917,10 @@
       "website": "Website",
       "messaging_use": "How you will message people",
       "bank": "Payout bank account",
-      "licences": "Licences for what you sell"
+      "licences": "Licences for what you sell",
+      "photo_id": "Photo ID",
+      "address_proof": "Proof of address",
+      "tax_id": "Tax ID"
     },
     "serviceLabel": {
       "showcase": "Showcase site",
@@ -2746,6 +2761,18 @@
       "trustReg": {
         "label": "Trust deed or society registration certificate",
         "hint": "The registered deed or the registration certificate."
+      },
+      "photoId": {
+        "label": "Photo ID (passport, national ID card or driving licence)",
+        "hint": "A clear photo or scan of the side with your photo and name. It must not have expired."
+      },
+      "addressProof": {
+        "label": "Proof of address",
+        "hint": "A utility bill, bank statement or tax letter from the last three months, with the business’s or your name and the address you entered."
+      },
+      "businessReg": {
+        "label": "Business registration certificate or register extract",
+        "hint": "The certificate or company register extract that shows the registration number."
       }
     },
     "numberLabel": {
@@ -2811,7 +2838,8 @@
       "storeEmailMissing": "Add an email customers can write to.",
       "storeEmail": "Check the store email.",
       "storePin": "The PIN code must be 6 digits.",
-      "social": "Check the {network} link or handle."
+      "social": "Check the {network} link or handle.",
+      "postcodeFirst": "Enter the postcode, then check this."
     },
     "field": {
       "legalName": "Legal name",
@@ -3263,6 +3291,144 @@
         "submitting": "Submitting…",
         "submit": "Submit for approval",
         "continue": "Continue →"
+      }
+    },
+    "region": {
+      "card": "Where is your business based?",
+      "country": "Country",
+      "countryHint": "Your currency, time zone and tax set-up start from this.",
+      "groupOpen": "Open now",
+      "groupSoon": "Opening soon",
+      "groupOther": "Other countries",
+      "waitlistTitle": "We’re opening outside India soon",
+      "waitlistBody": "You’re on the list for {country}. We’ll write to {email} as soon as stores there can open.",
+      "waitlistHome": "Based in {country}? Choose it above to carry on.",
+      "closed": "We aren’t taking stores from this country yet.",
+      "storeCard": "Currency and time zone",
+      "currency": "Store currency",
+      "currencyPick": "Choose a currency",
+      "currencyHint": "Prices, orders and invoices use it. It can’t change after your first sale.",
+      "timeZone": "Time zone",
+      "timeZoneHint": "Order times and reports follow this zone.",
+      "issueCurrency": "Choose your store’s currency.",
+      "issueZone": "Choose your store’s time zone."
+    },
+    "intl": {
+      "steps": {
+        "business": {
+          "label": "Business",
+          "desc": "Legal details & ID"
+        },
+        "gst": {
+          "label": "Tax",
+          "desc": "Nothing to add"
+        },
+        "warehouse": {
+          "label": "Warehouse",
+          "desc": "Where orders ship from"
+        },
+        "bank": {
+          "label": "Payouts",
+          "desc": "How you’ll get paid"
+        }
+      },
+      "head": {
+        "business": {
+          "title": "Business details",
+          "description": "The business behind your store, the person who signs for it and proof of its address. We verify these details, and they go on your invoices."
+        },
+        "gst": {
+          "title": "Tax",
+          "description": "Nothing to add here: GST registration applies only to stores in India."
+        },
+        "warehouse": {
+          "title": "Pickup address",
+          "description": "Where your orders ship from. You can edit this later."
+        },
+        "bank": {
+          "title": "How you’ll get paid",
+          "description": "Your customers pay you directly, by the payment methods you offer in your store."
+        }
+      },
+      "checks": {
+        "line1": "Enter the business address.",
+        "city": "Enter the city.",
+        "regionMissing": "Choose the {region}.",
+        "regionCheck": "Check the {region}.",
+        "postcodeMissing": "Enter the postcode.",
+        "postcodeCheck": "Check the postcode, like {example}.",
+        "postcodePlain": "Check the postcode.",
+        "vatMissing": "Enter the business’s VAT number.",
+        "vatPrefix": "A VAT number from this country starts with {prefix}.",
+        "vatCheck": "Check the VAT number.",
+        "taxCheck": "Check the tax ID."
+      },
+      "regionLabel": {
+        "state": "State",
+        "province": "Province",
+        "county": "County",
+        "emirate": "Emirate",
+        "region": "Region",
+        "prefecture": "Prefecture"
+      },
+      "regionWord": {
+        "state": "state",
+        "province": "province",
+        "county": "county",
+        "emirate": "emirate",
+        "region": "region",
+        "prefecture": "prefecture"
+      },
+      "address": {
+        "line1": "Street address",
+        "line2": "Apartment, suite or building",
+        "city": "City",
+        "postcode": "Postcode",
+        "regionPick": "Choose the {region}",
+        "postcodeHint": "For example {example}."
+      },
+      "business": {
+        "legalNameHint": "As on the registration or tax documents. If you trade under your own name, your full name.",
+        "signatoryBody": "The person who signs for the business. Their photo ID is checked against this name.",
+        "role": "Role",
+        "vatTitle": "VAT number",
+        "taxTitle": "Tax ID",
+        "vatNumber": "VAT number",
+        "taxId": "Tax ID",
+        "vatHint": "Stores in the EU and the UK need the business’s VAT number, with its country prefix.",
+        "taxHint": "The business’s tax number, if it has one.",
+        "docsTitle": "Documents",
+        "docsBody": "A photo ID of the person who signs, and proof of the business address. Each one is checked as soon as you upload it.",
+        "registeredBody": "If the business is registered, add its registration certificate."
+      },
+      "payouts": {
+        "title": "How you’ll get paid",
+        "body": "Outside India your customers pay you directly, so there is no bank account to verify here. Once your store is live, choose the methods you accept in its payment settings:",
+        "methods": {
+          "bankTransfer": {
+            "label": "International bank transfer",
+            "body": "Customers pay to your bank account; you share its details at checkout."
+          },
+          "paypal": {
+            "label": "PayPal",
+            "body": "Customers pay to your PayPal account."
+          },
+          "wise": {
+            "label": "Wise",
+            "body": "Customers pay to your Wise account details."
+          }
+        },
+        "confirmTitle": "You confirm each payment",
+        "confirmBody": "When a customer’s payment arrives, mark it received in your store’s admin and the order moves on."
+      },
+      "phoneHint": "With the country code, like +44 20 7946 0000.",
+      "mobileHint": "With the country code. Used for account notifications.",
+      "warehouse": {
+        "carrierNote": "Outside India you ship with your own carrier and add the tracking number to each order."
+      },
+      "review": {
+        "taxId": "Tax ID",
+        "manualPayments": "Paid directly to you (bank transfer, PayPal, Wise)"
       }
     }
   },
@@ -3753,7 +3919,7 @@
       "optionThemeDesc": "Recommended. A pre-built site, ready at once with your details: pick one of five styles in five colour palettes, or keep our default. Free, and your free AI generation stays for later.",
       "optionAi": "Design it with AI",
       "optionAiOffline": "Not available right now: AI site generation is offline.",
-      "optionAiDesc": "Describe your store and pick a look. The AI designs every page, on desktop and phone, once your plan is paid. Free for new stores.",
+      "optionAiDesc": "Describe your store and pick a look. The AI designs every page, on desktop and phone, once your plan is paid. Your first AI design is free.",
       "optionSelf": "I’ll design it myself",
       "optionSelfDesc": "Start from our standard pages and change them later in Site Builder, where your first full AI generation is free.",
       "offlineWithThemes": "<b>AI site generation isn’t available right now.</b> You can carry on: pick a ready-made theme, or start from our standard pages and design them with AI later in Site Builder, where your first full generation is free.",
@@ -4629,7 +4795,8 @@
       "relatedTitle": "Apps that go with {name}",
       "ctaTitle": "Put {name} to work in your store",
       "ctaBody": "One login, one catalogue and one set of records across every app.",
-      "tryIt": "Try the walkthrough"
+      "tryIt": "Try the walkthrough",
+      "relatedTools": "Related free tools"
     },
     "kit": {
       "stepCount": "{current} of {total}",
@@ -7835,5 +8002,10 @@
     "payoutsTitle": "Payouts",
     "emptyPayoutsTitle": "No payouts yet",
     "emptyPayoutsBody": "Payouts recorded by Jeffi will appear here."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page has moved or never existed. These are good places to start.",
+    "home": "Go to the home page"
   }
 }

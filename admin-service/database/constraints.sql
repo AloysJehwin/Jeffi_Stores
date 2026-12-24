@@ -1336,6 +1336,11 @@ ALTER TABLE ONLY public.variant_change_requests
     ADD CONSTRAINT variant_change_requests_status_check
     CHECK (status::text = ANY (ARRAY['pending_customer'::text, 'awaiting_payment'::text, 'applied'::text, 'rejected'::text, 'cancelled'::text]));
 
+-- order_tracking_updates (manual shipment tracking)
+ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_status_check CHECK (status IN ('created','picked_up','in_transit','out_for_delivery','delivery_attempted','delivered','rto_initiated','rto_in_transit','rto_out_for_return','rto_delivered'));
+ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_source_check CHECK (source IN ('merchant','aggregator'));
+
 
 
 --
@@ -1918,7 +1923,7 @@ ALTER TABLE ONLY public.razorpay_settlement_items ADD CONSTRAINT razorpay_settle
 -- Marketplaces (database/marketplace.sql).
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_channel_order_key UNIQUE (channel, external_order_id);
-ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_shipping_provider_check CHECK (shipping_provider IN ('delhivery','shiprocket'));
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_shipping_provider_check CHECK (shipping_provider IN ('delhivery','shiprocket','manual'));
 ALTER TABLE ONLY public.delhivery_pickup_requests ADD CONSTRAINT delhivery_pickup_requests_provider_check CHECK (provider IN ('delhivery','shiprocket'));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_status_check CHECK (status IN ('created','accepted','packed','ready_to_dispatch','shipped','delivered','cancelled','rejected','returned'));
@@ -2175,3 +2180,34 @@ ALTER TABLE ONLY public.task_activity ADD CONSTRAINT task_activity_pkey PRIMARY 
 ALTER TABLE ONLY public.task_reminders ADD CONSTRAINT task_reminders_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.task_preferences ADD CONSTRAINT task_preferences_pkey PRIMARY KEY (admin_id);
 ALTER TABLE ONLY public.task_preferences ADD CONSTRAINT task_preferences_digest_hour_check CHECK (((digest_hour >= 0) AND (digest_hour <= 23)));
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_area_key_check CHECK (((area_key)::text ~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,4}$'::text));
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_layout_check CHECK (((jsonb_typeof(layout) = 'object'::text) AND (pg_column_size(layout) <= 65536)));
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_name_check CHECK ((char_length(btrim((name)::text)) >= 1));
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_team_access_check CHECK (((team_access)::text = ANY ((ARRAY['none'::character varying, 'view'::character varying, 'edit'::character varying])::text[])));
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_layout_check CHECK (((jsonb_typeof(layout) = 'object'::text) AND (pg_column_size(layout) <= 131072)));
+ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_pkey PRIMARY KEY (dashboard_id, admin_id);
+ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_access_check CHECK (((access)::text = ANY ((ARRAY['view'::character varying, 'edit'::character varying])::text[])));
+
+-- Finance → Bank (tables/bank.sql).
+ALTER TABLE ONLY public.bank_accounts ADD CONSTRAINT bank_accounts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.bank_accounts ADD CONSTRAINT bank_accounts_last4_check CHECK (account_last4 IS NULL OR account_last4 ~ '^[0-9]{1,4}$');
+ALTER TABLE ONLY public.bank_accounts ADD CONSTRAINT bank_accounts_ifsc_check CHECK (ifsc IS NULL OR ifsc ~ '^[A-Z]{4}0[A-Z0-9]{6}$');
+ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_status_check CHECK (status IN ('imported','undone'));
+ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_file_kind_check CHECK (file_kind IN ('csv','xls','xlsx','pdf','txt','mt940','camt053','ofx'));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_account_fingerprint_key UNIQUE (account_id, fingerprint);
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_amount_check CHECK (debit_paise >= 0 AND credit_paise >= 0 AND ((debit_paise > 0) <> (credit_paise > 0)));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_matched_check CHECK (matched_paise >= 0);
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_match_status_check CHECK (match_status IN ('unmatched','suggested','partial','matched','ignored'));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_channel_check CHECK (channel IN ('upi','neft','rtgs','imps','nach','cheque','cash','card','atm','charges','interest','tax','transfer','other'));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_counterparty_kind_check CHECK (counterparty_kind IN ('payment_gateway','courier_cod','marketplace','tax_authority','bank','person_or_business','unknown'));
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_category_check CHECK (category IS NULL OR category IN ('bank_charges','interest','gst','tds','tax','own_transfer','cash','loan','owner','salary','rent','utilities','other'));
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_txn_record_key UNIQUE (bank_transaction_id, record_type, record_id);
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_amount_check CHECK (amount_paise > 0);
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_confidence_check CHECK (confidence BETWEEN 0 AND 100);
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_source_check CHECK (source IN ('auto','manual'));
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_record_type_check CHECK (record_type IN ('razorpay_settlement','route_payout','marketplace_settlement','amazon_settlement','order','bank_transfer_proof','upi_payment','cash_sale','expense_payment','refund','wallet_topup','platform_charge'));

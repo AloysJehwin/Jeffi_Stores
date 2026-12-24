@@ -1982,13 +1982,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         <DraftStockPill draft={draft} />
                       </div>
                       {canWrite && (
-                        <div className="flex gap-4 pt-1">
+                        <div className="flex gap-4">
                           {draft.order_number?.startsWith('AMD-') ? (
-                            <button onClick={() => publishAmendmentDraft(draft.id)} disabled={publishingId === draft.id} className="text-xs font-semibold text-accent-500 disabled:opacity-50">
+                            <button onClick={() => publishAmendmentDraft(draft.id)} disabled={publishingId === draft.id} className="inline-flex h-11 items-center text-xs font-semibold text-accent-500 disabled:opacity-50">
                               {publishingId === draft.id ? t('invoices.form.publishing') : t('invoices.form.publishAmendment')}
                             </button>
                           ) : (
-                            <button onClick={() => finalizeDraft(draft.id)} disabled={finalizingId === draft.id} className="text-xs font-semibold text-amber-700 disabled:opacity-50 dark:text-amber-400">
+                            <button onClick={() => finalizeDraft(draft.id)} disabled={finalizingId === draft.id} className="inline-flex h-11 items-center text-xs font-semibold text-amber-700 disabled:opacity-50 dark:text-amber-400">
                               {finalizingId === draft.id ? t('invoices.form.finalizing') : t('invoices.drafts.finalize')}
                             </button>
                           )}
@@ -2010,7 +2010,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         ) : (
           <>
             <div data-tour="invoices.table" className="hidden overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:block">
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
@@ -2336,7 +2336,7 @@ function DraftStockPill({ draft }: { draft: any }) {
       </HoverCard>
       <span
         className="pointer-events-none hidden group-has-[:focus-visible]:block absolute top-full left-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
-        w-72 rounded-lg border border-border-default bg-surface shadow-lg p-2"
+        w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border-default bg-surface shadow-lg p-2"
       >
         {breakdown}
       </span>

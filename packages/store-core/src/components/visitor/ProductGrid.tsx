@@ -162,7 +162,7 @@ function CategoryBannerRow({
   const WINDOW = 4
   return (
     <div className="col-span-full my-2">
-      <div className="ui-card bg-surface-elevated rounded-2xl border border-border-default overflow-hidden p-5">
+      <div className="ui-card bg-surface-elevated rounded-2xl border border-border-default overflow-hidden p-3 sm:p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-0.5">{t('shopByCategory')}</p>
@@ -178,7 +178,7 @@ function CategoryBannerRow({
             </svg>
           </Link>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
           {visible.map(cat => (
             <div
               key={cat.id}
@@ -193,7 +193,7 @@ function CategoryBannerRow({
                 </Link>
                 <Link
                   href={`${categoryBase}/${cat.slug}`}
-                  className="text-[10px] text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ml-2 shrink-0"
+                  className="relative hit-44 text-xs text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ml-2 shrink-0"
                 >
                   {t('seeAll')}
                 </Link>
@@ -230,8 +230,8 @@ function CategoryBannerRow({
                           <div className="w-full h-full bg-border-default/20 rounded-md" />
                         )}
                       </div>
-                      <p className="text-[10px] font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
-                      <p className="text-[10px] font-bold text-accent-500">₹{formatNumber(price)}</p>
+                      <p className="text-[11px] sm:text-xs font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
+                      <p className="text-[11px] sm:text-xs font-bold text-accent-500">₹{formatNumber(price)}</p>
                     </Link>
                   )
                 })}

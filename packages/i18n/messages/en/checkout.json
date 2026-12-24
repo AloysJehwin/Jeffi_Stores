@@ -332,6 +332,10 @@
       "weightLabel": "Charged weight (kg)",
       "amountLabel": "Charged amount (₹)",
       "pricing": "Pricing…"
+    },
+    "manual": {
+      "carrier": "Carrier: <v>{carrier}</v>",
+      "number": "Tracking number: <v>{number}</v>"
     }
   },
   "paymentCallback": {
@@ -825,5 +829,66 @@
     "lineShipsLater": "Ships {days, plural, one {{days} day} other {{days} days}} later",
     "lineCharge": "{amount} extra delivery",
     "included": "Includes {amount} extra delivery for some options"
+  },
+  "manualPay": {
+    "label": "Manual payment",
+    "rowHint": "Pay the store directly, then send us the payment details",
+    "title": "Pay with {method}",
+    "amountLabel": "Amount to pay",
+    "orderRef": "If you can add a note to the payment, write {number}.",
+    "qrAlt": "QR code to pay with {method}",
+    "openLink": "Open payment link",
+    "unavailable": "This payment method is not available any more. Please contact the store.",
+    "recordTitle": "Tell us about your payment",
+    "referenceLabel": "Transaction ID",
+    "referenceOptional": "Transaction ID (optional)",
+    "referenceHint": "The ID or reference {method} shows for this payment.",
+    "amountField": "Amount paid",
+    "dateLabel": "Date paid",
+    "filesRequired": "Add a screenshot of the payment: JPG, PNG, WEBP or PDF, up to {max} files, {size} MB in all.",
+    "filesOptional": "A screenshot helps us find your payment (optional): JPG, PNG, WEBP or PDF, up to {max} files, {size} MB in all.",
+    "submit": "Send payment details",
+    "card": {
+      "waiting": "Pay {amount} with {method}, then send us the payment details.",
+      "send": "Send payment details",
+      "resend": "Send details again"
+    },
+    "errors": {
+      "reference": "Enter the transaction ID from your payment.",
+      "referenceOrFile": "Enter the transaction ID or add a screenshot of the payment.",
+      "notManual": "This order is not waiting for a payment by this method.",
+      "unavailable": "This payment method is not available right now. Please choose another."
+    },
+    "types": {
+      "paypal": "PayPal",
+      "wise": "Wise",
+      "intl_bank": "International bank transfer",
+      "zelle": "Zelle",
+      "venmo": "Venmo",
+      "cash_app": "Cash App",
+      "interac": "Interac e-Transfer",
+      "pix": "PIX",
+      "mpesa": "M-Pesa",
+      "other": "Other"
+    },
+    "fields": {
+      "account": {
+        "paypal": "PayPal email or link",
+        "wise": "Wise email or account",
+        "intl_bank": "IBAN / account number",
+        "zelle": "Zelle email or mobile number",
+        "venmo": "Venmo username",
+        "cash_app": "$Cashtag",
+        "interac": "Interac e-Transfer email",
+        "pix": "PIX key",
+        "mpesa": "M-Pesa number or till",
+        "other": "Pay to"
+      },
+      "holder": "Account holder",
+      "bankName": "Bank",
+      "swift": "SWIFT / BIC",
+      "routing": "Routing number / sort code",
+      "bankAddress": "Bank address"
+    }
   }
 }

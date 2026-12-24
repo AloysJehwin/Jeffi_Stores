@@ -1,9 +1,11 @@
 'use client'
 
+import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
 import { Languages } from 'lucide-react'
-import { LOCALES, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_INFO, splitLocalePrefix, type Locale } from '@jeffi/i18n'
+import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_INFO, offeredLocales, splitLocalePrefix, type Locale } from '@jeffi/i18n'
+import LanguageFilter, { SEARCH_FROM, matchLanguages } from '@/components/i18n/LanguageFilter'
 import { ecomHref, isEcomLocalizable } from '@/lib/i18n/ecom-paths'
 
 function remember(locale: Locale) {
@@ -11,13 +13,16 @@ function remember(locale: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=${LOCALE_COOKIE_MAX_AGE}; SameSite=Lax${secure}`
 }
 
-/** Plain links to the same page in each language, so crawlers follow them too. Only on the pages that have one. */
+/** Plain links to the same page in each live language, so crawlers follow them too. Only on the pages that have one. */
 export default function EcomLanguage({ className = '', inline = false }: { className?: string; inline?: boolean }) {
   const t = useTranslations('common')
   const current = useLocale()
   const pathname = usePathname() || '/'
+  const [query, setQuery] = useState('')
   const bare = splitLocalePrefix(pathname.replace(/^\/ecom(?=\/|$)/, '') || '/').pathname
   if (!isEcomLocalizable(bare)) return null
+  // Beta and hidden pages stay reachable by address, but the switcher and the sitemap list only the live ones.
+  const codes = offeredLocales()
   return (
     <details className={`group relative ${className}`}>
       <summary
@@ -28,7 +33,12 @@ export default function EcomLanguage({ className = '', inline = false }: { class
         <span lang={current}>{LOCALE_INFO[current as Locale]?.label ?? current}</span>
       </summary>
       <ul className={`${inline ? '' : 'absolute right-0 z-50 w-44 shadow-lg shadow-black/[0.08]'} mt-1 rounded-2xl border border-border-default bg-surface-elevated p-1`}>
-        {LOCALES.map(code => (
+        {codes.length >= SEARCH_FROM && (
+          <li className="p-1">
+            <LanguageFilter count={codes.length} value={query} onChange={setQuery} />
+          </li>
+        )}
+        {matchLanguages(codes, query).map(code => (
           <li key={code}>
             <a
               href={ecomHref(bare, code)}

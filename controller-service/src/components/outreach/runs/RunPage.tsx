@@ -44,6 +44,9 @@ export default function RunPage({ runId }: { runId: string }) {
   const [d, setD] = useState<RunDetail | null>(null)
   const [logs, setLogs] = useState<WorkflowRunLogRow[]>([])
   const [error, setError] = useState<string | null>(null)
+  // A reload that fails keeps the run on screen and says so; only a first load that fails shows the error alone.
+  const [stale, setStale] = useState(false)
+  const hasData = useRef(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [menu, setMenu] = useState(false)
@@ -66,15 +69,25 @@ export default function RunPage({ runId }: { runId: string }) {
 
   const load = useCallback(async () => {
     const [det] = await Promise.all([api<RunDetail>(`${WF_API}/runs/${runId}`), loadLogs()])
-    if (!det.ok) return setError(det.data.error || tr('loadOneFailed'))
+    if (!det.ok) {
+      if (hasData.current) return setStale(true)
+      return setError(det.data.error || tr('loadOneFailed'))
+    }
+    hasData.current = true
     setError(null)
+    setStale(false)
     setD(det.data)
   }, [runId, loadLogs, tr])
 
+  // Another run starts from nothing; a reload of this one keeps the page (and the graph's zoom) until new data is in.
   useEffect(() => {
     lastLog.current = null
+    hasData.current = false
     setLogs([])
     setD(null)
+    setStale(false)
+  }, [runId])
+  useEffect(() => {
     load()
   }, [load])
 
@@ -177,7 +190,7 @@ export default function RunPage({ runId }: { runId: string }) {
                 {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">{tp('noNodes')}</li>}
                 {nodeChoices.map(n => (
                   <li key={n.id}>
-                    <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 text-left text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
+                    <button type="button" role="menuitem" className="w-full break-words rounded px-2 py-1 max-md:min-h-11 text-left text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
                       {n.label}
                     </button>
                   </li>
@@ -187,12 +200,13 @@ export default function RunPage({ runId }: { runId: string }) {
         </div>
       </div>
       {actionError && <p className="break-words text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
+      {stale && <p className="text-xs text-foreground-muted">{tp('stale')}</p>}
 
       <RunNotice runId={run.id} run={run} steps={d.steps} labelOf={labelOf} onChanged={load} />
       <ApprovalBar run={run} onDecided={load} />
       {graph && (
         <Card title={tp('flow')} hint={open ? tp('flowOpen') : tp('flowDone')}>
-          <RunGraph graph={graph} steps={d.steps} run={run} />
+          <RunGraph graph={graph} steps={d.steps} run={run} viewportKey={`run:${runId}`} />
         </Card>
       )}
 

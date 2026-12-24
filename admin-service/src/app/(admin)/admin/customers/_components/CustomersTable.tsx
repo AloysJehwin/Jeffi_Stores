@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import Tooltip from '@/components/ui/Tooltip'
 import HoverCard from '@/components/ui/HoverCard'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import { DataTable, Dialog, Field, Fields, badgeCls, type DataCol, type LoadPage } from '@/components/admin/kit'
 import CustomersMobileList from './CustomersMobileList'
 import { useCustomerBulk } from './CustomerBulk'
@@ -103,6 +103,7 @@ export default function CustomersTable({
   query: Record<string, string | undefined>
   backUrl: string
 }) {
+  const ap = useAp()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const [open, setOpen] = useState<any>(null)

@@ -24,8 +24,8 @@ import { round3 } from '@/lib/shared/number-display'
 import PurchaseOrdersMobileList from './PurchaseOrdersMobileList'
 import { poDaysLate, poReceivedShare } from '@/lib/purchasing/po-status'
 import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
-import { Ban, ChevronLeft, Copy, FilePen, FileText, PackageCheck, ScanBarcode } from 'lucide-react'
-import { Kpi, KpiGrid } from '@/components/admin/kit/core'
+import { Ban, CheckCircle2, ChevronLeft, Clock, Copy, FilePen, FileText, PackageCheck, RotateCcw, ScanBarcode, X } from 'lucide-react'
+import { Kpi } from '@/components/admin/kit/core'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -43,6 +43,7 @@ import { useExportRows } from '@/components/admin/export/export-rows'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { resnapshotPoReceiveSession } from './receive-actions'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type T = ReturnType<typeof useTranslations>
 
@@ -808,7 +809,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
               onClick={() => setSerialCamera(true)}
               aria-label={t('purchaseOrders.receive.scanCamera')}
               title={t('purchaseOrders.receive.scanCamera')}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent-500 text-accent-500 md:hidden"
+              className="relative hit-44 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent-500 text-accent-500 md:hidden"
             >
               <ScanBarcode className="h-4 w-4" aria-hidden />
             </button>
@@ -819,13 +820,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             title={scanSerials ? t('purchaseOrders.receive.scanOnHint') : t('purchaseOrders.receive.scanOffHint')}
             className={`control-md hidden md:inline-flex border transition-colors ${scanSerials ? 'border-accent-500 bg-accent-500/5 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
           >
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M4 6h1m3 0h1m3 0v12M4 18h1m11-12h1M8 18h1m7-12v12m3-12h1v12h-1"
-              />
-            </svg>
+            <ScanBarcode className="w-3.5 h-3.5" />
             {scanSerials ? t('purchaseOrders.receive.scanOn') : t('purchaseOrders.receive.scanOff')}
           </button>
           </>
@@ -843,15 +838,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         <DraftLockBanner lock={receiveLock} scope="inventory:write" />
         {draftRestored && (
           <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-amber-500/40 bg-amber-500/5">
-            <svg
-              className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
             <p className="text-sm text-foreground flex-1">
               {t('purchaseOrders.receive.restored')}
             </p>
@@ -859,7 +846,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         )}
         <LockedFieldset readOnly={receiveLock.readOnly} className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="table-stack w-full text-sm">
               <thead className="bg-surface-secondary border-b border-border-default">
                 <tr>
                   <th className="px-2 md:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
@@ -928,17 +915,18 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             </span>
                           )}
                         </td>
-                        <td className="px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary">
+                        <td data-label={t('purchaseOrders.receive.ordered')} className="px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary">
                           {orderedInPu}
                           {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                           {prevInPu > 0 && <span className="block text-xs text-foreground-muted md:hidden">{t('purchaseOrders.receive.qtyReceived', { qty: String(prevInPu) })}</span>}
                         </td>
-                        <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary">
+                        {/* !hidden beats table-stack: phones show it in the Ordered cell */}
+                        <td className="hidden max-md:!hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary">
                           {prevInPu}
                           {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                         </td>
-                        <td className="px-2 md:px-4 py-3 text-right align-middle">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td data-label={t('purchaseOrders.receive.receiveNow')} className="px-2 md:px-4 py-3 text-right align-middle">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
                             <input
                               type="number"
                               min="0"
@@ -959,7 +947,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             )}
                           </div>
                         </td>
-                        <td className="px-2 md:px-4 py-3 text-right align-middle">
+                        <td data-label={t('purchaseOrders.receive.unitCost')} className="px-2 md:px-4 py-3 text-right align-middle">
                           <input
                             type="number"
                             min="0"
@@ -973,10 +961,10 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             }
                           />
                         </td>
-                        <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary align-middle">
+                        <td data-label={t('purchaseOrders.detail.taxPct')} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary align-middle">
                           {parseFloat(it.tax_rate || '0') > 0 ? `${it.tax_rate}%` : '—'}
                         </td>
-                        <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground align-middle">
+                        <td data-label={t('purchaseOrders.receive.lineTotal')} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground align-middle">
                           {(() => {
                             const qty = parseFloat(it.receive_qty) || 0
                             const cost = parseFloat(it.receive_cost) || 0
@@ -991,7 +979,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                       {it.perishable && (
                         <tr className="bg-amber-500/5 border-t border-amber-500/20">
                           <td colSpan={receiveCols} className="px-2 md:px-4 py-3">
-                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
                               <div>
                                 <label className={labelCls}>
                                   {t('purchaseOrders.receive.expiryDate')} <span className="text-red-500">*</span>
@@ -1033,15 +1021,16 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                   <button
                                     type="button"
                                     title={t('purchaseOrders.receive.regenerateLot')}
+                                    aria-label={t('purchaseOrders.receive.regenerateLot')}
                                     onClick={() => {
                                       const autoLot = generateLotNumber(it.sku || it.product_sku)
                                       setReceiveItems(items =>
                                         items.map((r, i) => (i === idx ? { ...r, lot_number: autoLot } : r))
                                       )
                                     }}
-                                    className="px-2 h-control-sm rounded border border-border-default bg-surface hover:bg-surface-elevated text-foreground-muted hover:text-foreground transition-colors text-xs"
+                                    className="relative hit-44 inline-flex shrink-0 items-center px-2 h-control-sm rounded border border-border-default bg-surface hover:bg-surface-elevated text-foreground-muted hover:text-foreground transition-colors text-xs"
                                   >
-                                    ↺
+                                    <RotateCcw className="h-3.5 w-3.5" />
                                   </button>
                                 </div>
                               </div>
@@ -1096,7 +1085,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                         {t('purchaseOrders.receive.required', { count: needed })}
                                       </span>
                                     </label>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                       {entered === needed ? (
                                         <span className="text-xs text-green-600 dark:text-green-400">
                                           {t('purchaseOrders.receive.enteredDone', { entered, needed })}
@@ -1257,11 +1246,11 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           </>
           }
         />
-        <KpiGrid>
+        <WidgetArea area="purchase_orders.list.kpis">
           <Kpi label={t('purchaseOrders.detail.subtotal')} value={formatINR(parseFloat(viewPO.po.subtotal))} />
           <Kpi label={t('purchaseOrders.detail.tax')} value={formatINR(parseFloat(viewPO.po.tax_amount))} />
           <Kpi label={t('purchaseOrders.mobile.total')} value={formatINR(parseFloat(viewPO.po.total_amount))} highlight />
-        </KpiGrid>
+        </WidgetArea>
         <POProgress items={viewPO.items} />
         {['draft', 'sent', 'partial'].includes(viewPO.po.status) && (
           <RequireWrite scope="inventory">
@@ -1385,7 +1374,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                     key={grn.id}
                     className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden"
                   >
-                    <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-surface-secondary border-b border-border-default">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 bg-surface-secondary border-b border-border-default">
                       <div className="flex shrink-0 items-center gap-3">
                         <span className="font-mono text-xs font-semibold text-foreground">{grn.grn_number}</span>
                         <span className="text-xs text-foreground-secondary">{formatDate(grn.received_date)}</span>
@@ -1407,9 +1396,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                         const taxRate = parseFloat(gi.tax_rate ?? matchItem?.tax_rate ?? '0')
                         const costPerPu = gi.unit_cost ? parseFloat(gi.unit_cost) * factor * (1 + taxRate / 100) : null
                         return (
-                          <div key={idx} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                          <div key={idx} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-sm">
                             <span className="min-w-0 break-words text-foreground-secondary">{productLabel}</span>
-                            <div className="flex items-center gap-4 text-right tabular-nums">
+                            <div className="ml-auto flex items-center gap-4 text-right tabular-nums">
                               <span className="text-foreground font-medium">
                                 {recvPu}
                                 <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>
@@ -1433,7 +1422,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
 
         {viewPO.po.status === 'draft' && (
           <RequireWrite scope="inventory">
-            <div className="flex gap-3 pt-2">
+            <div className="flex flex-wrap gap-3 pt-2">
               <button className={btnPrimary} onClick={() => sendPO(viewPO.po.id)}>
                 {t('purchaseOrders.detail.markSent')}
               </button>
@@ -1468,17 +1457,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   return (
     <div className="space-y-5">
       {lastReceivedSerials.length > 0 && (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-accent-500/40 bg-accent-500/5">
-          <svg
-            className="w-4 h-4 text-accent-500 shrink-0"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <p className="text-sm text-foreground flex-1">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl border border-accent-500/40 bg-accent-500/5">
+          <CheckCircle2 className="w-4 h-4 text-accent-500 shrink-0" />
+          <p className="min-w-0 text-sm text-foreground flex-1">
             {t('purchaseOrders.list.serialsReceived', { count: lastReceivedSerials.length })}
           </p>
           <button
@@ -1491,19 +1472,18 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           <button
             type="button"
             onClick={() => setLastReceivedSerials([])}
-            className="text-foreground-muted hover:text-foreground"
+            className="relative hit-44 text-foreground-muted hover:text-foreground"
             title={t('purchaseOrders.list.dismiss')}
+            aria-label={t('purchaseOrders.list.dismiss')}
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
-      <KpiGrid>
+      <WidgetArea area="purchase_orders.list.kpis_2">
         <Kpi label={t('purchaseOrders.overview.kpi.openPos')} value={String(openCount)} sub={t('purchaseOrders.list.openSub')} />
         <Kpi label={t('purchaseOrders.list.pendingValue')} value={formatINR(pendingValue)} highlight />
-      </KpiGrid>
+      </WidgetArea>
 
       <div data-tour="purchaseOrders.filters">
       <ListFilters

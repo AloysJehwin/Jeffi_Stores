@@ -81,7 +81,12 @@ next-env.d.ts
 !/scripts/site-themes/
 # The landing page's product films: record, narrate, render (outputs and .local/ stay ignored inside).
 !/scripts/demo-films/
+# The laptop's command for running checks, screenshots and previews on the Razer box (scripts/razer/README.md).
+!/scripts/razer/
 !/scripts/demo-films/**/*.sh
+# Short social videos: templates, content and the render pipeline (renders stay ignored inside).
+!/scripts/social-videos/
+!/scripts/social-videos/**/*.sh
 # Test ratchets and CI planning scripts (per-service tests plan).
 !/scripts/check-component-tests.mjs
 !/scripts/check-route-tests.mjs
@@ -102,6 +107,11 @@ next-env.d.ts
 !/scripts/check-ai-routing.mjs
 !/scripts/check-ai-routing.test.mjs
 !/scripts/ai-routing-allowlist.txt
+# Store money and dates follow the store's region (CI ratchets).
+!/scripts/check-store-money.mjs
+!/scripts/check-store-time.mjs
+!/scripts/check-store-locale.test.mjs
+!/scripts/store-locale-allowlist/
 # Code graphs and house rules (docs/CODE_STYLE.md).
 !/scripts/graphify.mjs
 !/scripts/check-conventions.mjs
@@ -110,6 +120,7 @@ next-env.d.ts
 !/scripts/i18n-check.mjs
 !/scripts/i18n-check.test.mjs
 !/scripts/i18n-translate.mjs
+!/scripts/i18n-check-baseline.json
 # Local setup, light run profiles and the fast clone (docs/LOCAL_DEVELOPMENT.md).
 !/scripts/onboarding.mjs
 !/scripts/dev-profile.mjs

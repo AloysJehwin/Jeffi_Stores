@@ -34,8 +34,8 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId:
   const settled = p.status && SETTLED.includes(p.status) ? t(`status.${p.status}`) : null
   return (
     <div className="rounded-xl border border-border-default bg-surface p-3 space-y-2 text-foreground">
-      <p className="text-sm font-semibold">{p.title}</p>
-      {p.detail && <p className="text-xs text-foreground-secondary whitespace-pre-wrap">{p.detail}</p>}
+      <p className="text-sm font-semibold [overflow-wrap:anywhere]">{p.title}</p>
+      {p.detail && <p className="text-xs text-foreground-secondary whitespace-pre-wrap [overflow-wrap:anywhere]">{p.detail}</p>}
       {p.status === 'pending' && onDecide ? (
         <div className="flex gap-2 pt-1">
           <button
@@ -91,14 +91,14 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                 const body = (
                   <>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold">#{o.number}</span>
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${STATUS_TONE[o.status] ?? 'bg-surface-secondary text-foreground-secondary'}`}>
+                      <span className="min-w-0 text-xs font-bold [overflow-wrap:anywhere]">#{o.number}</span>
+                      <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${STATUS_TONE[o.status] ?? 'bg-surface-secondary text-foreground-secondary'}`}>
                         {/* i18n-keys: ui.chat.orderStatus.* */}
                         {ORDER_STATUSES.includes(o.status) ? tStatus(o.status) : o.status.replace(/_/g, ' ')}
                       </span>
                     </div>
                     {o.items && <p className="text-xs text-foreground-secondary truncate mt-0.5">{o.items}</p>}
-                    <div className="flex items-center justify-between mt-0.5 text-[11px] text-foreground-muted">
+                    <div className="flex items-center justify-between gap-2 mt-0.5 text-[11px] text-foreground-muted">
                       <span>{formatDate(o.placedAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                       <span className="font-semibold text-foreground">{inr(o.total)}</span>
                     </div>

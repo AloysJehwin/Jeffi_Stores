@@ -40,6 +40,7 @@
     "delivery": {
       "freeTitle": "Free Delivery",
       "freeSub": "On orders above ₹{amount}",
+      "freeAllSub": "On every order",
       "returnsTitle": "Easy Returns",
       "nonReturnableTitle": "Non-Returnable",
       "returnsSub": "{days}-day return policy",
@@ -73,7 +74,7 @@
     "showAll": "{count, plural, one {Show all {count} option} other {Show all {count} options}}",
     "total": "Total",
     "percentOff": "{percent}% off",
-    "youSave": "You save Rs. {amount}",
+    "youSave": "You save ₹{amount}",
     "discountBreakdown": "({mrp}% MRP discount + {business}% business discount)",
     "inclusiveTaxes": "Inclusive of all taxes",
     "inclusiveTaxesGst": "Inclusive of all taxes ({percent}% GST)",
@@ -188,7 +189,7 @@
       "verifyBody": "Our team verifies your details and applies category-level discounts.",
       "browseTitle": "Browse or RFQ",
       "browseBody": "Add products to cart at business prices, or request a custom quote.",
-      "orderTitle": "Order &amp; track",
+      "orderTitle": "Order & track",
       "orderBody": "Pay or use approved credit. Track Delhivery delivery in real time."
     },
     "faq": {
@@ -536,7 +537,7 @@
     "whyUs": "Why Choose Us",
     "quality": {
       "title": "Quality Products",
-      "body": "We stock only genuine, high-quality products from trusted brands like TVS, UNBRAKO, Taparia, and more."
+      "body": "We stock only genuine, high-quality products from brands we trust."
     },
     "support": {
       "title": "24/7 Support",
@@ -544,14 +545,14 @@
     },
     "range": {
       "title": "Wide Range",
-      "body": "From bolts and nuts to power tools and belts, we have everything you need in one place."
+      "body": "Everything you need, in one place."
     },
     "team": {
       "title": "Expert Team",
       "body": "Our knowledgeable staff is ready to help you find exactly what you need."
     },
     "offer": "What We Offer",
-    "categoryCount": "{count, plural, one {{count} Categories} other {{count} Categories}}",
+    "categoryCount": "{count, plural, one {{count} Category} other {{count} Categories}}",
     "offerNote": "Premium products from the brands you trust",
     "viewCategories": "View All Categories",
     "ctaTitle": "Ready to Get Started?",

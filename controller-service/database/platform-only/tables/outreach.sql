@@ -100,7 +100,11 @@ CREATE TABLE IF NOT EXISTS public.outreach_calls (
     workflow_node_id text,                -- the node and step that dialled, for the run's call log
     workflow_seq integer,
     direction text NOT NULL DEFAULT 'outbound', -- inbound: the contact called us (inbound-calls.ts)
-    flags jsonb                           -- the fixed choices this call settled: {name: value} (call-flags.ts)
+    flags jsonb,                          -- the fixed choices this call settled: {name: value} (call-flags.ts)
+    workflow_id uuid,                     -- the run's workflow and version, kept after retention deletes the run (KPIs)
+    workflow_version_id uuid,
+    agent_ref text,                       -- the agent skill version that ran the conversation (skill ref)
+    metrics jsonb                         -- conversation timing from voice-service (call-metrics.ts)
 );
 
 CREATE TABLE IF NOT EXISTS public.outreach_messages (
@@ -112,7 +116,9 @@ CREATE TABLE IF NOT EXISTS public.outreach_messages (
     provider_message_id text,
     status text,
     workflow_run_id uuid,                 -- the workflow run whose node sent it
-    created_at timestamp with time zone NOT NULL DEFAULT now()
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    workflow_id uuid,                     -- the run's workflow and version, kept after retention deletes the run (KPIs)
+    workflow_version_id uuid
 );
 
 CREATE TABLE IF NOT EXISTS public.outreach_suppressions (

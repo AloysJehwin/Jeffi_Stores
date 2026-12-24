@@ -24,8 +24,8 @@ interface Profile {
   passkeysHere: boolean
 }
 
-const DANGER = 'inline-flex h-control items-center justify-center rounded-lg px-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 whitespace-nowrap'
-const LINKBTN = 'text-xs font-medium text-foreground-secondary hover:text-foreground disabled:opacity-50'
+const DANGER = 'inline-flex h-control max-md:h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 whitespace-nowrap'
+const LINKBTN = 'text-xs font-medium text-foreground-secondary hover:text-foreground disabled:opacity-50 max-md:min-h-11 max-md:px-2'
 
 // Writes that need a fresh confirmation get a 403 step_up_required; the layout's StepUpGuard intercepts fetch, asks and
 // retries, so these only ever see the final response.

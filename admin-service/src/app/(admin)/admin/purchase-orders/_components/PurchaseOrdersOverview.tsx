@@ -16,7 +16,7 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Badge, money, count, btnGhost } from '@/components/admin/channels/ui'
+import { Kpi, Section, Badge, money, count, btnGhost } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -24,6 +24,7 @@ import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import type { OpenPo, ReorderGroup } from '@/lib/overviews/purchase-orders'
 import { ap } from '@/lib/shared/admin-path'
 import PurchaseOrdersOverviewSkeleton from './PurchaseOrdersOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Data {
   kpis: OverviewKpi[]
@@ -97,7 +98,7 @@ export default function PurchaseOrdersOverview() {
         !error && <PurchaseOrdersOverviewSkeleton />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="purchase_orders.overview.kpis">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -108,8 +109,9 @@ export default function PurchaseOrdersOverview() {
                 sub={k.sub}
               />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          <WidgetArea area="purchase_orders.overview.trend" kind="blocks" cols={1}>
           <Section title={t('purchaseOrders.overview.raisedVsReceived')}>
             <TrendChart
               points={data.series}
@@ -118,7 +120,8 @@ export default function PurchaseOrdersOverview() {
               ariaLabel={t('purchaseOrders.overview.chartLabel')}
             />
           </Section>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          </WidgetArea>
+          <WidgetArea area="purchase_orders.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Section title={t('purchaseOrders.overview.openByStatus')}>
               {data.by_status.every(s => !s.count) ? (
                 <p className="text-sm text-foreground-muted">{t('purchaseOrders.overview.noOpen')}</p>
@@ -147,7 +150,7 @@ export default function PurchaseOrdersOverview() {
                 }))}
               />
             </Section>
-          </div>
+          </WidgetArea>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Section title={t('purchaseOrders.overview.overdueTitle')}>
               {data.overdue.length === 0 ? (

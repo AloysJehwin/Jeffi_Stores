@@ -187,7 +187,8 @@
       "add": "Add",
       "uploading": "Uploading photos...",
       "submit": "Submit Request",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "removePhoto": "Remove photo"
     },
     "edd": {
       "delivered": "Delivered",
@@ -282,7 +283,10 @@
     "submit": "Submit Reviews",
     "ratingRequired": "Please select a star rating",
     "commentRequired": "Please write a comment",
-    "submitFailed": "Failed to submit review for {product}"
+    "submitFailed": "Failed to submit review for {product}",
+    "close": "Close",
+    "addPhoto": "Add photo",
+    "rateStars": "{count} of 5 stars"
   },
   "errors": {
     "orders": {
@@ -886,5 +890,31 @@
       "title": "Link expired",
       "body": "This sign-in link has expired or was already used. <link>Try again</link>."
     }
+  },
+  "addressFormat": {
+    "country": "Country",
+    "choose": "Select…",
+    "line1Placeholder": "Street and house number",
+    "line2": "Apartment, suite, unit",
+    "city": "City",
+    "region": {
+      "state": "State",
+      "province": "Province",
+      "county": "County",
+      "emirate": "Emirate",
+      "region": "Region",
+      "prefecture": "Prefecture"
+    },
+    "postcode": {
+      "zip": "ZIP code",
+      "postal": "Postal code",
+      "postcode": "Postcode",
+      "eircode": "Eircode"
+    },
+    "required": "{label} *",
+    "optional": "{label} (optional)",
+    "example": "e.g. {example}",
+    "postcodeInvalid": "Check the format of this code",
+    "postcodeInvalidExample": "Check the format, for example {example}"
   }
 }

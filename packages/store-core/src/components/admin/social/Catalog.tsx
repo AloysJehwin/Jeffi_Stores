@@ -6,8 +6,10 @@ import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { useActionToast } from '@/components/admin/kit'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, api, btnGhost, btnPrimary, count, inputCls } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, Table, api, btnGhost, btnPrimary, count } from '@/components/admin/channels/ui'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface CatalogRef {
   id: string
@@ -103,31 +105,26 @@ export default function Catalog() {
     <div className="space-y-4">
       <Section title={t('socialPosts.catalog.metaTitle')}>
         <div className="flex items-center gap-3 flex-wrap">
-          <select
-            aria-label={t('socialPosts.catalog.title')}
-            // inputCls has py-2; a select needs it off to stay one control high
-            className={`${inputCls} h-control !py-0 max-w-xs`}
-            value={d.selected?.id ?? ''}
-            disabled={!canWrite || busy}
-            onChange={e => e.target.value && post({ action: 'select', catalogId: e.target.value }, t('socialPosts.catalog.selected'))}
-          >
-            <option value="">{d.catalogs.length ? t('socialPosts.catalog.choose') : t('socialPosts.catalog.none')}</option>
-            {d.catalogs.map(c => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <div className="w-full max-w-xs">
+            <AdminSelect
+              ariaLabel={t('socialPosts.catalog.title')}
+              value={d.selected?.id ?? ''}
+              disabled={!canWrite || busy}
+              placeholder={d.catalogs.length ? t('socialPosts.catalog.choose') : t('socialPosts.catalog.none')}
+              options={d.catalogs.map(c => ({ value: c.id, label: c.name }))}
+              onChange={v => v && post({ action: 'select', catalogId: v }, t('socialPosts.catalog.selected'))}
+            />
+          </div>
           {d.selected && <Badge tone="muted">{d.selected.id}</Badge>}
         </div>
       </Section>
 
       {d.selected && (
         <>
-          <KpiGrid>
+          <WidgetArea area="social.catalog.kpis">
             <Kpi label={t('socialPosts.catalog.title')} value={d.summary?.name ?? d.selected.name} />
             <Kpi label={t('socialPosts.catalog.productsInCatalog')} value={count(d.summary?.productCount ?? 0)} />
-          </KpiGrid>
+          </WidgetArea>
 
           {canWrite && (
             <Section title={t('socialPosts.catalog.pushTitle')}>

@@ -44,8 +44,8 @@ export default function StaffNotesFormDesktop({
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-5 gap-8">
-        <div className="col-span-3 space-y-6">
+      <div className="mt-8 grid gap-6 md:grid-cols-5 md:gap-8">
+        <div className="space-y-6 md:col-span-3">
           <section className="rounded-2xl border border-border-default bg-surface-elevated p-5">
             <label className="block text-sm font-medium mb-2">{t('customer')}</label>
             <StaffCustomerPicker d={d} autoFocus />
@@ -65,7 +65,7 @@ export default function StaffNotesFormDesktop({
           </section>
         </div>
 
-        <div className="col-span-2 space-y-6">
+        <div className="space-y-6 md:col-span-2">
           <section className="rounded-2xl border border-border-default bg-surface-elevated p-5">
             {d.done ? (
               <StaffNoteSaved d={d} wide />

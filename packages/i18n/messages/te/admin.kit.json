@@ -257,7 +257,9 @@
       "revoke": "రద్దు చేయండి",
       "document": "పత్రం"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "మరిన్ని చర్యలు",
+    "moreFor": "మరిన్ని చర్యలు: {name}"
   },
   "table": {
     "all": "అన్నీ",
@@ -1299,5 +1301,9 @@
     "copied": "లింక్ కాపీ అయింది",
     "showing": "{label} చూపిస్తోంది",
     "notFound": "ఈ పేజీలో {label} కనబడలేదు"
+  },
+  "live": {
+    "waiting": "ఈ పేజీలో కొత్త మార్పులు ఉన్నాయి",
+    "apply": "ఇప్పుడే అప్‌డేట్ చేయండి"
   }
 }

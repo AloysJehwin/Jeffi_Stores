@@ -37,6 +37,8 @@ function BusinessSignUpPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const config = useStoreConfig()
+  // Policy pages live on the store's storefront, not the business host.
+  const legal = `${config.storefrontOrigin ?? ''}/legal`
   const { leaving, go } = useLeaveTo()
   // Which button started the sign-in, so that one keeps its spinner until the next page opens.
   const via = useRef<'google' | 'form' | null>(null)
@@ -495,7 +497,7 @@ function BusinessSignUpPage() {
             <div className="mb-8">
               <Link
                 href="/"
-                className="text-sm text-foreground-muted hover:text-foreground mb-6 flex items-center gap-1"
+                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ml-1 px-1 min-h-11 inline-flex items-center gap-1"
               >
                 {ts('backToStore')}
               </Link>
@@ -605,12 +607,12 @@ function BusinessSignUpPage() {
                     autoComplete="one-time-code"
                   />
                 </div>
-                <div className="flex items-center justify-between text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm">
                   <button
                     type="button"
                     onClick={handleResendOTP}
                     disabled={formBusy || resendCooldown > 0}
-                    className="text-accent-600 dark:text-accent-400 font-medium disabled:opacity-50"
+                    className="min-h-11 text-accent-600 dark:text-accent-400 font-medium disabled:opacity-50"
                   >
                     {resendCooldown > 0 ? ts('otp.resendIn', { seconds: resendCooldown }) : ts('otp.resend')}
                   </button>
@@ -621,7 +623,7 @@ function BusinessSignUpPage() {
                       setOtp('')
                       submittedOtpRef.current = ''
                     }}
-                    className="text-foreground-secondary hover:text-foreground"
+                    className="min-h-11 text-foreground-secondary hover:text-foreground"
                   >
                     {t('changeEmail')}
                   </button>
@@ -636,12 +638,12 @@ function BusinessSignUpPage() {
                   <span>
                     {ts.rich('agree', {
                       privacy: chunks => (
-                        <a href="/legal/privacy-policy" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+                        <a href={`${legal}/privacy-policy`} target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
                           {chunks}
                         </a>
                       ),
                       terms: chunks => (
-                        <a href="/legal/terms-and-conditions" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+                        <a href={`${legal}/terms-and-conditions`} target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
                           {chunks}
                         </a>
                       ),

@@ -34,6 +34,8 @@ function BusinessSignInPage() {
   const searchParams = useSearchParams()
   const { user, isLoading: authLoading } = useAuth()
   const config = useStoreConfig()
+  // Policy pages live on the store's storefront, not the business host.
+  const legal = `${config.storefrontOrigin ?? ''}/legal`
   const { leaving, go } = useLeaveTo()
   // Which button started the sign-in, so that one keeps its spinner until the next page opens.
   const via = useRef<'google' | 'form' | null>(null)
@@ -440,12 +442,12 @@ function BusinessSignInPage() {
 
   const agreement = t.rich('agree', {
     privacy: chunks => (
-      <a href="/legal/privacy-policy" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+      <a href={`${legal}/privacy-policy`} target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
         {chunks}
       </a>
     ),
     terms: chunks => (
-      <a href="/legal/terms-and-conditions" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+      <a href={`${legal}/terms-and-conditions`} target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
         {chunks}
       </a>
     ),
@@ -478,7 +480,7 @@ function BusinessSignInPage() {
             <div className="mb-8">
               <Link
                 href="/"
-                className="text-sm text-foreground-muted hover:text-foreground mb-6 flex items-center gap-1"
+                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ml-1 px-1 min-h-11 inline-flex items-center gap-1"
               >
                 {t('backToStore')}
               </Link>
@@ -548,14 +550,14 @@ function BusinessSignInPage() {
                         key={opt.id}
                         type="button"
                         onClick={() => setSelectedChannel(opt.id)}
-                        className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg border-2 text-xs font-medium transition-colors ${
+                        className={`flex-1 min-w-0 min-h-11 flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg border-2 text-xs font-medium transition-colors ${
                           selectedChannel === opt.id
-                            ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/20 text-accent-600 dark:text-accent-400'
+                            ? 'border-accent-500 bg-accent-50 dark:bg-surface-secondary text-accent-600 dark:text-accent-400'
                             : 'border-border-secondary bg-surface text-foreground-secondary hover:border-accent-400 hover:text-foreground'
                         }`}
                       >
                         <span className="shrink-0">{opt.icon}</span>
-                        <span className="leading-tight text-center">{opt.label}</span>
+                        <span className="min-w-0 leading-tight text-center [overflow-wrap:anywhere]">{opt.label}</span>
                       </button>
                     ))}
                   </div>
@@ -643,12 +645,12 @@ function BusinessSignInPage() {
                     autoComplete="one-time-code"
                   />
                 </div>
-                <div className="flex items-center justify-between text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm">
                   <button
                     type="button"
                     onClick={handleResendOTP}
                     disabled={formBusy || resendCooldown > 0}
-                    className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium disabled:opacity-50"
+                    className="min-h-11 text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium disabled:opacity-50"
                   >
                     {resendCooldown > 0 ? t('otp.resendIn', { seconds: resendCooldown }) : t('otp.resend')}
                   </button>
@@ -659,7 +661,7 @@ function BusinessSignInPage() {
                       setOtp('')
                       submittedOtpRef.current = ''
                     }}
-                    className="text-foreground-secondary hover:text-foreground"
+                    className="min-h-11 text-foreground-secondary hover:text-foreground"
                   >
                     {channelOptions.length > 1 ? t('otp.changeChannel') : t('otp.changeEmail')}
                   </button>
@@ -709,8 +711,8 @@ function BusinessSignInPage() {
 
       {showPhoneModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="ui-raised bg-surface rounded-xl shadow-xl w-full max-w-sm p-6">
-            <h2 className="ui-heading text-lg font-semibold text-foreground mb-1">
+          <div role="dialog" aria-modal="true" aria-labelledby="phone-modal-b-title" className="ui-raised bg-surface rounded-xl shadow-xl w-full max-w-sm max-h-[90dvh] overflow-y-auto p-5 sm:p-6">
+            <h2 id="phone-modal-b-title" className="ui-heading text-lg font-semibold text-foreground mb-1">
               {phoneRequiresPolicy ? t('phoneModal.titlePolicies') : t('phoneModal.title')}
             </h2>
             <p className="text-sm text-foreground-secondary mb-5">

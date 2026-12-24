@@ -238,6 +238,8 @@ const ECOM_AREAS: Array<[string, ControllerArea]> = [
 
 // /api/admin/ecom/<tenantId>/<sub>
 const TENANT_SUB_AREAS: Record<string, ControllerArea> = {
+  // The store's country, currency and tax: edited on its Overview with ecom_customers:write, a Stores scope.
+  region: 'tenants',
   wallet: 'billing',
   'reconcile-settlements': 'billing',
   shipments: 'billing',

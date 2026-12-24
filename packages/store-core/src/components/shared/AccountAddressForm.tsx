@@ -1,7 +1,20 @@
 'use client'
 
+import { useEffect, useMemo, useRef, useState } from 'react'
 import CustomSelect from '@/components/visitor/CustomSelect'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { COUNTRIES } from '@jeffi/i18n'
+import { useStoreConfig, type StoreConfig } from '@/contexts/StoreConfigContext'
+import {
+  addressFormat,
+  countryCodeFor,
+  countryNameFor,
+  postcodeLabel,
+  postcodeMatches,
+  regionOf,
+  type AddressField,
+  type AddressFormat,
+} from '@/lib/shared/address-formats'
 
 export interface AddressFormData {
   address_type: string
@@ -13,8 +26,202 @@ export interface AddressFormData {
   state: string
   postal_code: string
   country: string
+  /** ISO code. Left out for India in an Indian store, so those requests stay as they were. */
+  country_code?: string
   phone: string
   is_default: boolean
+}
+
+/** The store's country from its region settings; IN until a store has one. */
+export function useStoreCountry(): string {
+  const config = useStoreConfig() as StoreConfig & { region?: { country?: string } | null }
+  return countryCodeFor(config.region?.country) ?? 'IN'
+}
+
+/** Country fields for form data; none for India in an Indian store. */
+export function formCountryFields(code: string, storeCountry: string, currentName?: string | null): Partial<Pick<AddressFormData, 'country' | 'country_code'>> {
+  return code === 'IN' && storeCountry === 'IN' ? {} : { country_code: code, country: countryNameFor(code, currentName) }
+}
+
+const fieldClass =
+  'w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
+const labelClass = 'block text-sm font-medium text-foreground-secondary mb-2'
+
+/** Every country, named in the page's language. */
+export function CountrySelect({ id, value, onChange }: { id: string; value: string; onChange: (code: string) => void }) {
+  const ta = useTranslations('account')
+  const locale = useLocale()
+  const options = useMemo(() => {
+    let names: Intl.DisplayNames | null = null
+    try {
+      names = new Intl.DisplayNames([locale], { type: 'region' })
+    } catch {
+      names = null
+    }
+    return Object.values(COUNTRIES)
+      .map(c => ({ code: c.code, name: names?.of(c.code) ?? c.english }))
+      .sort((a, b) => a.name.localeCompare(b.name, locale))
+  }, [locale])
+  return (
+    <div>
+      <label htmlFor={id} className={labelClass}>
+        {ta('addressFormat.required', { label: ta('addressFormat.country') })}
+      </label>
+      <select id={id} autoComplete="country" value={value} onChange={e => onChange(e.target.value)} className={`ui-input ${fieldClass}`} required>
+        {options.map(o => (
+          <option key={o.code} value={o.code}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+type IntlAddressValue = Pick<AddressFormData, 'address_line2' | 'city' | 'state' | 'postal_code'>
+
+/** The fields after line 1 for a country other than India, in the order its format lists them. */
+export function IntlAddressFields({
+  idPrefix = '',
+  format,
+  value,
+  onChange,
+}: {
+  idPrefix?: string
+  format: AddressFormat
+  value: IntlAddressValue
+  onChange: (patch: Partial<IntlAddressValue>) => void
+}) {
+  const ta = useTranslations('account')
+  const postcodeRef = useRef<HTMLInputElement>(null)
+  const [postcodeTouched, setPostcodeTouched] = useState(false)
+  const example = format.postcode?.example ?? ''
+  const postcodeBad = value.postal_code.trim() !== '' && !postcodeMatches(format, value.postal_code)
+  const postcodeError = example ? ta('addressFormat.postcodeInvalidExample', { example }) : ta('addressFormat.postcodeInvalid')
+  const showPostcodeError = postcodeTouched && postcodeBad
+
+  // The browser then refuses to submit a postcode the country would not take.
+  useEffect(() => {
+    postcodeRef.current?.setCustomValidity(postcodeBad ? postcodeError : '')
+  }, [postcodeBad, postcodeError])
+
+  const needs = (field: AddressField) => format.required.includes(field)
+  const label = (text: string, field: AddressField) =>
+    needs(field) ? ta('addressFormat.required', { label: text }) : ta('addressFormat.optional', { label: text })
+  // i18n-keys: account.addressFormat.region.*
+  const regionText = ta(`addressFormat.region.${format.regionLabel}`)
+  // i18n-keys: account.addressFormat.postcode.*
+  const postcodeText = ta(`addressFormat.postcode.${postcodeLabel(format.country)}`)
+
+  return (
+    <>
+      {format.fields.map(field => {
+        if (field === 'line2') {
+          return (
+            <div key={field}>
+              <label htmlFor={`${idPrefix}address_line2`} className={labelClass}>
+                {label(ta('addressFormat.line2'), field)}
+              </label>
+              <input
+                id={`${idPrefix}address_line2`}
+                type="text"
+                autoComplete="address-line2"
+                value={value.address_line2}
+                onChange={e => onChange({ address_line2: e.target.value })}
+                className={`ui-input ${fieldClass}`}
+                required={needs(field)}
+              />
+            </div>
+          )
+        }
+        if (field === 'city') {
+          return (
+            <div key={field}>
+              <label htmlFor={`${idPrefix}city`} className={labelClass}>
+                {label(ta('addressFormat.city'), field)}
+              </label>
+              <input
+                id={`${idPrefix}city`}
+                type="text"
+                autoComplete="address-level2"
+                value={value.city}
+                onChange={e => onChange({ city: e.target.value })}
+                className={`ui-input ${fieldClass}`}
+                required={needs(field)}
+              />
+            </div>
+          )
+        }
+        if (field === 'region') {
+          return (
+            <div key={field}>
+              <label htmlFor={`${idPrefix}state`} className={labelClass}>
+                {label(regionText, field)}
+              </label>
+              {format.regions ? (
+                <select
+                  id={`${idPrefix}state`}
+                  autoComplete="address-level1"
+                  value={regionOf(format, value.state)?.name ?? ''}
+                  onChange={e => onChange({ state: e.target.value })}
+                  className={`ui-input ${fieldClass}`}
+                  required={needs(field)}
+                >
+                  <option value="">{ta('addressFormat.choose')}</option>
+                  {format.regions.map(r => (
+                    <option key={r.code} value={r.name}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={`${idPrefix}state`}
+                  type="text"
+                  autoComplete="address-level1"
+                  value={value.state}
+                  onChange={e => onChange({ state: e.target.value })}
+                  className={`ui-input ${fieldClass}`}
+                  required={needs(field)}
+                />
+              )}
+            </div>
+          )
+        }
+        if (field === 'postcode') {
+          return (
+            <div key={field}>
+              <label htmlFor={`${idPrefix}postal_code`} className={labelClass}>
+                {label(postcodeText, field)}
+              </label>
+              <input
+                ref={postcodeRef}
+                id={`${idPrefix}postal_code`}
+                type="text"
+                autoComplete="postal-code"
+                inputMode={example && /^[\d -]+$/.test(example) ? 'numeric' : 'text'}
+                maxLength={10}
+                value={value.postal_code}
+                onChange={e => onChange({ postal_code: e.target.value.toUpperCase() })}
+                onBlur={() => setPostcodeTouched(true)}
+                aria-invalid={showPostcodeError}
+                aria-describedby={showPostcodeError ? `${idPrefix}postal_code_error` : undefined}
+                placeholder={example ? ta('addressFormat.example', { example }) : undefined}
+                className={`ui-input ${fieldClass}`}
+                required={needs(field)}
+              />
+              {showPostcodeError && (
+                <p id={`${idPrefix}postal_code_error`} role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+                  {postcodeError}
+                </p>
+              )}
+            </div>
+          )
+        }
+        return null
+      })}
+    </>
+  )
 }
 
 interface AccountAddressFormProps {
@@ -42,7 +249,34 @@ export default function AccountAddressForm({
 }: AccountAddressFormProps) {
   const t = useTranslations('ui.address')
   const tc = useTranslations('common')
+  const ta = useTranslations('account')
   const pinLookupDone = pinLookupState === 'found'
+  // New addresses start in the store's country; an edited one keeps its own.
+  const storeCountry = useStoreCountry()
+  const country = countryCodeFor(formData.country_code) ?? (editing ? countryCodeFor(formData.country) : null) ?? storeCountry
+  const isIndia = country === 'IN'
+  const showCountry = storeCountry !== 'IN' || !isIndia
+  const format = addressFormat(country)
+
+  // Outside India-in-an-Indian-store the form data carries the code, so the API checks that country's rules.
+  useEffect(() => {
+    if (!showCountry) return
+    const fields = formCountryFields(country, storeCountry, formData.country)
+    if (formData.country_code === fields.country_code && formData.country === fields.country) return
+    setFormData({ ...formData, ...fields })
+  }, [showCountry, country, storeCountry, formData, setFormData])
+
+  const changeCountry = (code: string) => {
+    onPincodeChange('') // resets the PIN lookup; the update below is applied after it
+    setFormData({
+      ...formData,
+      country_code: code,
+      country: countryNameFor(code),
+      state: '',
+      postal_code: '',
+      ...(code === 'IN' || isIndia ? { city: '', address_line2: '' } : {}),
+    })
+  }
 
   return (
     <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-6">
@@ -66,6 +300,7 @@ export default function AccountAddressForm({
               {t('form.fullName')}
             </label>
             <input
+              autoComplete="name"
               id="full_name"
               type="text"
               value={formData.full_name}
@@ -85,6 +320,7 @@ export default function AccountAddressForm({
               +91
             </span>
             <input
+              autoComplete="tel-national"
               id="phone"
               type="tel"
               inputMode="numeric"
@@ -101,27 +337,32 @@ export default function AccountAddressForm({
           )}
         </div>
 
+        {showCountry && <CountrySelect id="country" value={country} onChange={changeCountry} />}
+
         <div>
           <label htmlFor="address_line1" className="block text-sm font-medium text-foreground-secondary mb-2">
             {t('form.line1')}
           </label>
           <input
+            autoComplete="address-line1"
             id="address_line1"
             type="text"
             value={formData.address_line1}
             onChange={e => setFormData({ ...formData, address_line1: e.target.value })}
             className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-            placeholder={t('form.line1Placeholder')}
+            placeholder={isIndia ? t('form.line1Placeholder') : ta('addressFormat.line1Placeholder')}
             required
           />
         </div>
 
+        {isIndia && (<>
         <div>
           <label htmlFor="postal_code" className="block text-sm font-medium text-foreground-secondary mb-2">
             {t('form.pin')}
           </label>
           <div className="relative">
             <input
+              autoComplete="postal-code"
               id="postal_code"
               type="text"
               inputMode="numeric"
@@ -167,6 +408,7 @@ export default function AccountAddressForm({
               {t('form.city')}
             </label>
             <input
+              autoComplete="address-level2"
               id="city"
               type="text"
               value={formData.city}
@@ -184,6 +426,7 @@ export default function AccountAddressForm({
               {t('form.state')}
             </label>
             <input
+              autoComplete="address-level1"
               id="state"
               type="text"
               value={formData.state}
@@ -213,6 +456,7 @@ export default function AccountAddressForm({
               {t('form.locality')}
             </label>
             <input
+              autoComplete="address-line2"
               id="address_line2"
               type="text"
               value={formData.address_line2}
@@ -236,8 +480,11 @@ export default function AccountAddressForm({
             placeholder={t('form.landmarkPlaceholder')}
           />
         </div>
+        </>)}
 
-        <div className="flex items-center gap-2">
+        {!isIndia && <IntlAddressFields format={format} value={formData} onChange={patch => setFormData({ ...formData, ...patch })} />}
+
+        <div className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
             id="is_default"
@@ -250,11 +497,11 @@ export default function AccountAddressForm({
           </label>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-3 sm:gap-4">
           <button
             type="submit"
             disabled={isSaving}
-            className="ui-btn px-6 py-3 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+            className="ui-btn flex-1 sm:flex-none justify-center px-6 py-3 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
           >
             {isSaving ? (
               <>
@@ -271,7 +518,7 @@ export default function AccountAddressForm({
             type="button"
             disabled={isSaving}
             onClick={onCancel}
-            className="ui-btn px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
+            className="ui-btn flex-1 sm:flex-none px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
           >
             {tc('actions.cancel')}
           </button>

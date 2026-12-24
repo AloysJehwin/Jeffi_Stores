@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import AdminSidebarNav from './AdminSidebarNav'
 import AdminMobileNav from './AdminMobileNav'
 import AdminAgentTrigger from './AdminAgentTrigger'
@@ -141,19 +142,10 @@ export default function AdminShell({
               type="button"
               onClick={toggle}
               title={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
+              aria-label={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
               className="flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                {/* Sidebar-panel icon: outer frame + left panel divider, with a
-                  chevron pointing the way the sidebar will move. */}
-                <rect x="3" y="4" width="18" height="16" rx="2" strokeLinecap="round" strokeLinejoin="round" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 4v16" />
-                {collapsed ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M14 9l3 3-3 3" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 9l-3 3 3 3" />
-                )}
-              </svg>
+              {collapsed ? <PanelLeftOpen className="w-4 h-4" aria-hidden /> : <PanelLeftClose className="w-4 h-4" aria-hidden />}
             </button>
             <span className="font-bold text-white text-sm select-none truncate max-w-[14rem]">{brandName}</span>
           </div>

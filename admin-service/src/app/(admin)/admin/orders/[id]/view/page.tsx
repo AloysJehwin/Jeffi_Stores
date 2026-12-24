@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { createFormatters } from '@jeffi/i18n'
+import { unitSymbol } from '@jeffi/api-contracts'
 import CustomerNotes from '@/components/admin/CustomerNotes'
 import { listNotes } from '@/lib/shared/customer-notes'
 import Link from 'next/link'
@@ -65,6 +66,8 @@ import { MARKET_STATUS } from '@/components/admin/marketplace/queue-shared'
 import MarketplaceFulfilmentCard from '@admin/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard'
 import OrderWarehouseCard from '@admin/app/(admin)/admin/orders/[id]/_components/OrderWarehouseCard'
 import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/PackingProofCard'
+import { ManualTrackingActions, ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
+import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/shipping/manual-tracking'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
 const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
@@ -73,16 +76,7 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
+  return label ? <>{unitSymbol(label)}</> : null
 }
 
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
@@ -218,6 +212,14 @@ export default async function OrderDetailsPage({
     digitalLines.length > 0 &&
     (order.order_items?.length ?? 0) > 0 &&
     order.order_items.every((i: any) => digitalItemIds.has(i.id))
+  // Shipped with the store's own carrier: tracking the merchant types (lib/shipping/manual-tracking).
+  const manualShipment = hasManualTracking(order) ? { carrier: String(order.courier_name ?? ''), number: String(order.awb_number), url: order.tracking_url ?? null } : null
+  const manualUpdates = manualShipment ? await listTrackingUpdates(order.id).catch(() => []) : []
+  const canAddTracking = canWrite && !marketplace && !isAllDigital && !order.awb_number && MANUAL_SHIPPABLE.includes(order.status)
+  // Redraws the tracking widget after an edit.
+  const manualKey = manualShipment
+    ? [manualShipment.carrier, manualShipment.number, manualShipment.url, ...manualUpdates.map(u => [u.id, u.status, u.happenedAt, u.location, u.note].join(':'))].join('|')
+    : undefined
   // When each line of a confirmed order was last asked about as unavailable, and whether the customer replied.
   const askedAbout = new Map(
     order.status === 'confirmed'
@@ -361,7 +363,7 @@ export default async function OrderDetailsPage({
               </a>
             </span>
           )}
-          {order.awb_number && (
+          {order.awb_number && !manualShipment && (
             <span className={phonePair}>
               <a href={`/api/admin/orders/${order.id}/shipping-label?size=4R`} download title={t('orders.view.downloadShippingLabel')} aria-label={t('orders.view.downloadShippingLabel')} className={`${pill} ${phoneIcon}`}>
                 <Truck className="h-4 w-4" /> {t('orders.actions.shippingLabel')}
@@ -371,6 +373,7 @@ export default async function OrderDetailsPage({
               </a>
             </span>
           )}
+          {canWrite && !marketplace && (manualShipment || canAddTracking) && <ManualTrackingActions orderId={order.id} shipment={manualShipment} canAdd={canAddTracking} />}
           {!order.original_order_id && !ajioInvoice &&
             (order.invoice_number ? (
               <span className={phonePair}>
@@ -401,14 +404,19 @@ export default async function OrderDetailsPage({
 
   const main = (
     <>
-          <PaymentConfirmationCard upi={upiPending} bankOrderId={order.payment_mode === 'bank_transfer' ? order.id : null} paymentStatus={order.payment_status} />
+          <PaymentConfirmationCard
+            upi={upiPending}
+            bankOrderId={order.payment_mode === 'bank_transfer' || order.payment_mode === 'manual_method' ? order.id : null}
+            paymentStatus={order.payment_status}
+            manual={order.payment_mode === 'manual_method'}
+          />
           <div data-tour="orderDetail.items"><Card title={t('orders.view.orderItems')}>
               <div className="space-y-4">
                 {order.order_items && order.order_items.length > 0 ? (
                   <FirstItems>{order.order_items.map((item: any) => (
                     <div
                       key={item.id}
-                      className="flex gap-3 items-start pb-4 border-b border-border-default last:border-0"
+                      className="flex flex-wrap gap-x-3 gap-y-1 items-start pb-4 border-b border-border-default last:border-0"
                     >
                       {item.products?.image_url ? (
                         <img
@@ -507,7 +515,8 @@ export default async function OrderDetailsPage({
                           ) : null
                         })()}
                       </div>
-                      <div className="text-right shrink-0">
+                      {/* Phones: the line total drops under the item so its text keeps the width. */}
+                      <div className="text-right shrink-0 max-sm:basis-full">
                         <p className="font-semibold text-foreground tabular-nums">
                           Rs.{' '}
                           {Number(item.total_price).toLocaleString('en-IN', {
@@ -871,6 +880,7 @@ export default async function OrderDetailsPage({
           {!marketplace &&
             order.status === 'processing' &&
             !isAllDigital &&
+            !manualShipment &&
             !['cancelled', 'cancel_requested', 'cancel_rejected', ...RETURN_STATUSES].includes(order.status) &&
             canWrite && (
               <Card title={t('orders.view.shipment')}>
@@ -886,13 +896,14 @@ export default async function OrderDetailsPage({
           {order.awb_number && (
             <Card title={t('orders.view.shipmentTracking')}>
                 <p className="mb-2 text-xs text-foreground-secondary">
-                  {t('orders.view.shippedVia', {
+                  {manualShipment ? t('orders.tracking.shippedWith', { carrier: manualShipment.carrier || '—', number: manualShipment.number }) : t('orders.view.shippedVia', {
                     carrier: order.shipping_provider === 'shiprocket' ? 'Shiprocket' : 'Delhivery',
                     courier: order.courier_name || '—',
                     awb: String(order.awb_number),
                   })}
                 </p>
-                <DelhiveryTracking orderId={order.id} apiBase="/api/admin/orders" variant="admin" />
+                <DelhiveryTracking key={manualKey} orderId={order.id} apiBase="/api/admin/orders" variant="admin" />
+                {manualShipment && <ManualTrackingUpdates orderId={order.id} updates={manualUpdates} canWrite={canWrite && !marketplace} />}
               </Card>
           )}
 
@@ -1047,7 +1058,9 @@ export default async function OrderDetailsPage({
                         </div>
                         <div className="flex justify-between gap-3 text-sm">
                           <span className="text-foreground-secondary">{t('orders.view.method')}</span>
-                          <span className="text-foreground capitalize">{isRecordedRefund ? externalRefundLabel(p.payment_method) : p.payment_method}</span>
+                          <span className="text-foreground capitalize">
+                            {isRecordedRefund || p.payment_method === 'manual_method' ? (typeof resp?.method?.name === 'string' ? resp.method.name : externalRefundLabel(p.payment_method)) : p.payment_method}
+                          </span>
                         </div>
                         {p.transaction_id && (
                           <div className="flex justify-between gap-3 text-sm">

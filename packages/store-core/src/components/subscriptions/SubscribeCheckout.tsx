@@ -266,7 +266,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
     return (
       <div className="container mx-auto px-4 py-12 text-center">
         <p className="text-foreground-secondary mb-4">{t('subscribe.nothing')}</p>
-        <LocaleLink href={isBusiness ? bp('/business') : '/'} className="text-accent-600 font-medium">
+        <LocaleLink href={isBusiness ? bp('/business') : '/'} className="inline-flex min-h-11 items-center text-accent-600 font-medium">
           {t('subscribe.continueShopping')}
         </LocaleLink>
       </div>
@@ -282,14 +282,14 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
       <h1 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('subscribe.title')}</h1>
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
         <section className="ui-card lg:col-span-2 bg-surface-elevated rounded-lg border border-border-default p-4">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between gap-3 mb-3">
             <h2 className="ui-heading font-semibold text-foreground">
               {quote?.isDigital ? t('subscribe.billingAddress') : t('subscribe.deliveryAddress')}
             </h2>
             <button
               type="button"
               onClick={() => setShowAddressModal(true)}
-              className="text-sm text-accent-600 font-medium"
+              className="relative hit-44 shrink-0 text-sm text-accent-600 font-medium"
             >
               {t('subscribe.addNew')}
             </button>
@@ -312,8 +312,9 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
                     name="address"
                     checked={selected?.id === a.id}
                     onChange={() => setSelected(a)}
+                    className="mt-0.5 shrink-0"
                   />
-                  <span className="text-sm">
+                  <span className="min-w-0 break-words text-sm">
                     <span className="font-semibold text-foreground block">{a.full_name}</span>
                     <span className="text-foreground-secondary">
                       {a.address_line1}
@@ -335,7 +336,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
             <SubscribeQuoteSkeleton />
           ) : (
             <dl className="text-sm space-y-1" data-testid="subscribe-summary">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <dt className="text-foreground-secondary">{t('subscribe.billed')}</dt>
                 <dd data-testid="subscribe-interval-price">
                   {t('subscribe.billedValue', {
@@ -344,19 +345,19 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
                   })}
                 </dd>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <dt className="text-foreground-secondary">
                   {formatInr(quote.unitPrice)} × {quote.quantity}
                 </dt>
                 <dd>{formatInr(quote.unitPrice * quote.quantity)}</dd>
               </div>
               {!quote.isDigital && (
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-3">
                   <dt className="text-foreground-secondary">{t('subscribe.shipping')}</dt>
                   <dd>{quote.shipping > 0 ? formatInr(quote.shipping) : selected ? t('subscribe.free') : '—'}</dd>
                 </div>
               )}
-              <div className="flex justify-between font-semibold border-t border-border-default pt-2">
+              <div className="flex justify-between gap-3 font-semibold border-t border-border-default pt-2">
                 <dt>{t('subscribe.total')}</dt>
                 <dd>{formatInr(quote.amount)}</dd>
               </div>
@@ -373,7 +374,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
               aria-label={t('subscribe.agreeLabel')}
               checked={consent}
               onChange={e => setConsent(e.target.checked)}
-              className="mt-0.5"
+              className="mt-0.5 h-4 w-4 shrink-0"
             />
             <span>
               {quote?.totalCycles

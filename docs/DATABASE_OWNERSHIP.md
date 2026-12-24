@@ -17,7 +17,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
-| admin-service | 230 | 0 |
+| admin-service | 234 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 9 | 52 |
 | document-service | 27 | 0 |
@@ -54,6 +54,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `admin_passkeys` | `tables/admin-mfa.sql` | writes: admin 4 |
 | `admin_saved_views` | `tables/users.sql` | writes: admin 3 |
 | `admin_session_auth` | `tables/admin-mfa.sql` | writes: admin 2 |
+| `admin_widget_layouts` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
 | `admins` | `tables/users.sql` | writes: admin 8, controller 3, storefront 1 |
 | `ads_account` | `tables/ads.sql` | writes: admin 8 |
 | `ads_ad_groups` | `tables/ads.sql` | writes: admin 2 |
@@ -96,8 +97,14 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `amazon_sales_traffic_daily` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_settlements` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_sync_log` | `tables/amazon.sql` | writes: admin 1 |
+| `analytics_dashboard_shares` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
+| `analytics_dashboards` | `tables/dashboards.sql` | writes: admin (custom dashboards) |
 | `auth_session_keys` | `tables/auth.sql` | writes: admin 2 |
 | `auth_sessions` | `tables/auth.sql` | writes: admin 11 |
+| `bank_accounts` | `tables/bank.sql` | new 2026-12-23: Finance → Bank, a bank account the store uploads statements for |
+| `bank_matches` | `tables/bank.sql` | new 2026-12-23: Finance → Bank, a statement line linked to a finance record |
+| `bank_statement_imports` | `tables/bank.sql` | new 2026-12-23: Finance → Bank, one uploaded statement |
+| `bank_transactions` | `tables/bank.sql` | new 2026-12-23: Finance → Bank, one statement line |
 | `bank_transfer_proofs` | `tables/payments.sql` | writes: admin 5 |
 | `brand_drafts` | `tables/catalog.sql` | no writes found; follows catalog.sql |
 | `brand_gtin_prefixes` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync, trusted barcode prefixes per brand |
@@ -119,6 +126,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `gtin_candidates` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync review list |
 | `gtin_sync_runs` | `tables/barcodes.sql` | new 2026-12-14: GTIN sync runs |
 | `order_packages` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
+| `order_tracking_updates` | `tables/shipment-tracking.sql` | new 2026-12-23: tracking of orders shipped outside our couriers (manual carrier) |
 | `pack_events` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
 | `pack_photos` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |
 | `pack_sessions` | `tables/packing.sql` | new 2026-12-12: warehouses section and packing station |

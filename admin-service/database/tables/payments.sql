@@ -77,7 +77,8 @@ CREATE TABLE public.payments (
     error_reason text,
     error_source text,
     error_step text,
-    error_description text
+    error_description text,
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
 );
 
 
@@ -105,7 +106,8 @@ CREATE TABLE public.payment_refunds (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     processed_at timestamp with time zone,
     failed_at timestamp with time zone,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
 );
 
 
@@ -202,6 +204,8 @@ CREATE TABLE public.razorpay_settlement_items (
 --
 -- A customer's proof of a bank transfer for an order and what OCR read in the files (checks: per field
 -- match / mismatch / not_found). One pending proof per order; a rejected one is followed by a new row.
+-- method: the store's manual payment method (PayPal, Wise…) the proof is for, as the order kept it; null for
+-- a bank transfer. For a manual method, utr holds the customer's reference ('' when they gave none).
 
 CREATE TABLE public.bank_transfer_proofs (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
@@ -218,7 +222,9 @@ CREATE TABLE public.bank_transfer_proofs (
     decided_by uuid,
     decided_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    method jsonb,
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
 );
 
 

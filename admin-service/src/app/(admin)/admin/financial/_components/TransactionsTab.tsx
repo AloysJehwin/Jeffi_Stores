@@ -3,7 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Banner, Kpi, KpiGrid, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { TransactionsTabSkeleton } from './FinanceSkeletons'
@@ -18,6 +18,7 @@ import {
 } from './finance'
 import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Totals = { inflow: number; outflow: number; net: number; count: number }
 type MethodRow = { method: string; inflow: number; outflow: number; count: number }
@@ -40,6 +41,7 @@ type TxnOverview = FinanceOverviewContract<Totals> & {
 
 const methodLabels = (t: T): Record<string, string> => ({
   bank_transfer: t('financial.txnMethod.bankTransfer'),
+  manual_method: t('manualPay.txnMethod'),
   upi: 'UPI',
   cash: t('financial.payMethod.cash'),
   cheque: t('financial.payMethod.cheque'),
@@ -146,7 +148,7 @@ function Body({ d }: { d: TxnOverview }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.transactions.kpis">
         <Kpi
           label={t('financial.kpi.inflow')}
           value={money(c.inflow)}
@@ -168,8 +170,9 @@ function Body({ d }: { d: TxnOverview }) {
           sub={c.net >= 0 ? t('financial.txn.surplus') : t('financial.txn.deficit')}
         />
         <Kpi label={t('financial.tabs.transactions')} value={count(c.count)} delta={delta(c.count, p.count)} />
-      </KpiGrid>
+      </WidgetArea>
 
+      <WidgetArea area="financial.transactions.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -192,6 +195,7 @@ function Body({ d }: { d: TxnOverview }) {
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.byMethod')}>
         <Table

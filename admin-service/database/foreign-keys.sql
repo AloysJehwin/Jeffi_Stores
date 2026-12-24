@@ -17,6 +17,14 @@ ALTER TABLE ONLY public.variant_change_requests
     ADD CONSTRAINT variant_change_requests_requested_by_admin_id_fkey
     FOREIGN KEY (requested_by_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
 
+ALTER TABLE ONLY public.order_tracking_updates
+    ADD CONSTRAINT order_tracking_updates_order_id_fkey
+    FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.order_tracking_updates
+    ADD CONSTRAINT order_tracking_updates_created_by_admin_id_fkey
+    FOREIGN KEY (created_by_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+
 ALTER TABLE ONLY public.order_adjustments
     ADD CONSTRAINT order_adjustments_order_id_fkey
     FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
@@ -1113,3 +1121,18 @@ ALTER TABLE ONLY public.task_activity ADD CONSTRAINT task_activity_actor_id_fkey
 ALTER TABLE ONLY public.task_reminders ADD CONSTRAINT task_reminders_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.task_reminders ADD CONSTRAINT task_reminders_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.task_preferences ADD CONSTRAINT task_preferences_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.admin_widget_layouts ADD CONSTRAINT admin_widget_layouts_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.analytics_dashboards ADD CONSTRAINT analytics_dashboards_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_dashboard_id_fkey FOREIGN KEY (dashboard_id) REFERENCES public.analytics_dashboards(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.analytics_dashboard_shares ADD CONSTRAINT analytics_dashboard_shares_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.bank_accounts ADD CONSTRAINT bank_accounts_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.bank_accounts(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_imported_by_fkey FOREIGN KEY (imported_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.bank_statement_imports ADD CONSTRAINT bank_statement_imports_undone_by_fkey FOREIGN KEY (undone_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.bank_accounts(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_import_id_fkey FOREIGN KEY (import_id) REFERENCES public.bank_statement_imports(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_reviewed_by_fkey FOREIGN KEY (reviewed_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_bank_transaction_id_fkey FOREIGN KEY (bank_transaction_id) REFERENCES public.bank_transactions(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_matched_by_fkey FOREIGN KEY (matched_by) REFERENCES public.admins(id) ON DELETE SET NULL;

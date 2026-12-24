@@ -49,16 +49,16 @@ export default function OrderCelebration({ orderId, orderNumber }: OrderCelebrat
       initial={cardInitial}
       animate={cardAnimate}
       transition={{ duration: 0.45, ease: 'easeOut' }}
-      className="bg-green-50 dark:bg-green-900/30 border-2 border-green-200 dark:border-green-800 rounded-lg p-4 sm:p-6 lg:p-8 mb-8 text-center"
+      className="bg-green-50 dark:bg-green-900/30 border-2 border-green-200 dark:border-green-800 rounded-lg p-4 sm:p-6 lg:p-8 mb-6 sm:mb-8 text-center"
     >
       <div className="flex justify-center mb-4">
         <CheckmarkDraw animate={animate} />
       </div>
-      <h1 className="ui-heading text-3xl font-bold text-foreground mb-2">{t('confirmation.confirmedTitle')}</h1>
+      <h1 className="ui-heading text-2xl sm:text-3xl font-bold text-foreground mb-2">{t('confirmation.confirmedTitle')}</h1>
       <p className="text-foreground-secondary mb-4">{t('confirmation.thankYou')}</p>
-      <div className="bg-surface-elevated rounded-lg p-4 inline-block">
+      <div className="bg-surface-elevated rounded-lg p-4 inline-block max-w-full">
         <p className="text-sm text-foreground-secondary mb-1">{t('confirmation.orderNumber')}</p>
-        <p className="text-2xl font-bold text-accent-600 dark:text-accent-400">{orderNumber}</p>
+        <p className="text-xl sm:text-2xl font-bold text-accent-600 dark:text-accent-400 [overflow-wrap:anywhere]">{orderNumber}</p>
       </div>
     </motion.div>
   )

@@ -11,13 +11,14 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, money, count, when } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, money, count, when } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery, SplitRow } from '@/components/admin/kit'
 import { B2B_ALIASES, B2B_FIELDS, B2B_SEARCH } from '@/lib/filters/fields/business-customers'
 import B2bCustomersOverviewSkeleton from './B2bCustomersOverviewSkeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Data {
   kpis: OverviewKpi[]
@@ -80,7 +81,7 @@ export default function B2bCustomersOverview() {
         !error && <B2bCustomersOverviewSkeleton />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="business.customers.overview.kpis">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -91,11 +92,13 @@ export default function B2bCustomersOverview() {
                 sub={k.sub}
               />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          <WidgetArea area="business.customers.overview.trend" kind="blocks" cols={1}>
           <Section title={t('business.customers.kpi.sales')}>
             <TrendChart points={data.series} bucket={data.bucket} series={series} ariaLabel={t('business.customers.overview.salesAndOrders')} />
           </Section>
+          </WidgetArea>
           <SplitRow
             scroll="narrow"
             wide={

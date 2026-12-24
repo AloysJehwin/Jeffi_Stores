@@ -63,6 +63,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
          FROM orders o
          LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
          WHERE o.awb_number IS NOT NULL
+           AND o.shipping_provider IS DISTINCT FROM 'manual'
            AND o.payment_status = 'paid'
            AND o.status NOT IN (${PICKUP_EXCLUDE_STATUSES.map((_, i) => `$${i + 2}`).join(',')})
            AND o.created_at > NOW() - ($1 || ' days')::interval
@@ -452,6 +453,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
          FROM orders o
          WHERE o.id = ANY($1::uuid[])
            AND o.awb_number IS NOT NULL
+           AND o.shipping_provider IS DISTINCT FROM 'manual'
            AND o.payment_status = 'paid'
            AND o.status NOT IN (${PICKUP_EXCLUDE_STATUSES.map((_, i) => `$${i + 2}`).join(',')})
            AND o.awb_number NOT IN (
@@ -520,6 +522,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       const open = await queryOne<{ n: number }>(
         `SELECT COUNT(*)::int AS n FROM orders
          WHERE awb_number IS NOT NULL
+           AND shipping_provider IS DISTINCT FROM 'manual'
            AND status IN ('processing','confirmed','pending','shipped','out_for_delivery')`
       )
       const rvp = await queryOne<{ n: number }>(

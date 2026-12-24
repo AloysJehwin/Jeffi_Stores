@@ -6,11 +6,13 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { manualMethodIdOf } from '@/lib/payments/manual-methods/catalog'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import Link from 'next/link'
-import { useEffect, useState, useRef, Suspense } from 'react'
+import { useEffect, useState, useRef, Suspense, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Check, Headset, ImageIcon, Info, Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
@@ -23,6 +25,46 @@ import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/Delivery
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }
+const SUMMARY_CTA_ID = 'biz-checkout-summary-cta'
+
+// Phones and tablets: the total and place-order stay in reach until the summary's own button is on screen.
+function MobileTotalBar({ watchId, label, amount, children }: { watchId: string; label: string; amount: string; children: ReactNode }) {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const el = document.getElementById(watchId)
+    if (!el || typeof IntersectionObserver === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(max-width: 1023px)')
+    let inView = true
+    const sync = () => setShow(mq.matches && !inView)
+    const io = new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting
+      sync()
+    })
+    io.observe(el)
+    mq.addEventListener('change', sync)
+    return () => {
+      io.disconnect()
+      mq.removeEventListener('change', sync)
+    }
+  }, [watchId])
+  if (!show) return null
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      data-bottom-bar="checkout"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border-default bg-surface-elevated pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] animate-slide-up motion-reduce:animate-none"
+    >
+      <div className="container mx-auto flex items-center gap-3 px-4 py-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-foreground-muted">{label}</p>
+          <p className="truncate text-lg font-bold leading-tight tabular-nums text-foreground">{amount}</p>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
 
 export default function CheckoutPageWrapper() {
   return (
@@ -35,6 +77,7 @@ export default function CheckoutPageWrapper() {
 function CheckoutPage() {
   const t = useTranslations('business.checkout')
   const tpay = useTranslations('checkout.checkoutScreen')
+  const tbar = useTranslations('checkout.bar')
   const taddons = useTranslations('checkout.addons')
   const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
@@ -45,6 +88,8 @@ function CheckoutPage() {
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
   const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
+  const isManualSiteEnabled = !!useStoreConfig().flags.manualPaymentsEnabled
+  const storeManualMethods = useStoreConfig().manualMethods
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -360,7 +405,11 @@ function CheckoutPage() {
     : cartItems.length > 0 && cartItems.every((i: any) => isDigitalLine(i))
 
   const bankAvailable = isBankSiteEnabled && !hasDigital
-  const offlinePay = paymentMethod === 'manual' || paymentMethod === 'bank_transfer'
+  // PayPal, Wise… (Site Controls → Payments); paid outside the store, so not for digital lines.
+  const manualMethods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
+  const chosenManualId = manualMethodIdOf(paymentMethod)
+  const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
+  const offlinePay = paymentMethod === 'manual' || paymentMethod === 'bank_transfer' || chosenManualId != null
 
   useEffect(() => {
     const online = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : null
@@ -368,9 +417,10 @@ function CheckoutPage() {
     else if (!isRazorpayEnabled && paymentMethod === 'razorpay') setPaymentMethod(online ?? 'manual')
     else if (hasDigital && online && offlinePay) setPaymentMethod(online)
     else if (paymentMethod === 'bank_transfer' && !bankAvailable) setPaymentMethod(online ?? 'manual')
+    else if (chosenManualId && !chosenManual) setPaymentMethod(online ?? 'manual')
     // UPI is the default; adopt it when the flag arrives after first render, unless the buyer already chose.
     else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) setPaymentMethod('upi')
-  }, [isRazorpayEnabled, paymentMethod, hasDigital, upiEnabled, bankAvailable])
+  }, [isRazorpayEnabled, paymentMethod, hasDigital, upiEnabled, bankAvailable, chosenManualId, chosenManual])
 
   useEffect(() => {
     if (upi.error && !upi.manual) {
@@ -749,7 +799,8 @@ function CheckoutPage() {
           phone: address.phone,
         },
         notes,
-        paymentMethod,
+        paymentMethod: chosenManual ? 'manual_method' : paymentMethod,
+        manualMethodId: chosenManual?.id ?? null,
         couponId: couponId || null,
         discountAmount: discountAmount || 0,
         shippingAmount: shippingCharge ?? 0,
@@ -788,7 +839,15 @@ function CheckoutPage() {
       }
 
       if (!isBuyNow) clearCart()
-      router.push(bp(paymentMethod === 'bank_transfer' ? `/business/pay/bank/${data.order.id}` : `/business/account/orders/${data.order.id}`))
+      router.push(
+        bp(
+          paymentMethod === 'bank_transfer'
+            ? `/business/pay/bank/${data.order.id}`
+            : chosenManual
+              ? `/business/pay/manual/${data.order.id}`
+              : `/business/account/orders/${data.order.id}`
+        )
+      )
     } catch (err: any) {
       setError(err.message)
       setIsSubmitting(false)
@@ -800,10 +859,7 @@ function CheckoutPage() {
       <div className="min-h-screen bg-surface px-4 py-8 flex items-center justify-center">
         <div className="max-w-md w-full bg-surface-elevated rounded-xl border border-border-default p-8 text-center space-y-4">
           <div className="w-12 h-12 rounded-full bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center mx-auto">
-            <svg className="w-6 h-6 text-accent-500 animate-spin" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-            </svg>
+            <Loader2 className="w-6 h-6 text-accent-500 animate-spin" />
           </div>
           <h2 className="text-lg font-semibold text-foreground">{t('confirming.title')}</h2>
           <p className="text-sm text-foreground-secondary">
@@ -811,7 +867,7 @@ function CheckoutPage() {
           </p>
           <button
             type="button"
-            className="text-sm text-accent-600 hover:underline"
+            className="min-h-11 px-2 text-sm text-accent-600 hover:underline"
             onClick={() => {
               setIsSubmitting(true)
               verifyPayment(
@@ -841,20 +897,29 @@ function CheckoutPage() {
     : getAddonsTotal()
   const finalTotal = Math.max(0, subtotal - discountAmount - effectiveBusinessDiscount + (shippingCharge ?? 0)) + addonsTotal
   const displayItems = isBuyNow ? (buyNowItem ? [buyNowItem] : []) : cartItems
+  const placeDisabled =
+    isSubmitting ||
+    !serviceable ||
+    (offlinePay && hasDigital) ||
+    (paymentMethod === 'bank_transfer' && !bankAvailable) ||
+    (chosenManualId != null && !chosenManual) ||
+    (paymentMethod === 'upi' && !upiEnabled) ||
+    (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded))
+  const totalText = `₹${finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
   return (
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">{t('title')}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">{t('title')}</h1>
 
         {error && (
           <div className="mb-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
-            <p>{error}</p>
+            <p className="[overflow-wrap:anywhere]">{error}</p>
             {existingOrder && (
               <div className="flex flex-wrap gap-3 mt-3">
                 <Link
                   href={bp(`/business/account/orders/${existingOrder.id}`)}
-                  className="inline-flex items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
+                  className="inline-flex min-h-11 items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
                 >
                   {t('previous.goTo', { number: existingOrder.orderNumber })}
                 </Link>
@@ -862,7 +927,7 @@ function CheckoutPage() {
                   type="button"
                   onClick={handleCancelPreviousOrder}
                   disabled={isCancellingPrevious}
-                  className="inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
+                  className="inline-flex min-h-11 items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
                 >
                   {isCancellingPrevious ? t('previous.cancelling') : t('previous.cancel')}
                 </button>
@@ -875,12 +940,12 @@ function CheckoutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
             <div className="lg:col-span-2">
               {/* Order Items Summary */}
-              <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-8">
-                <h2 className="text-xl font-bold text-foreground mb-6">{t('items.title')}</h2>
+              <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-4 sm:mb-8">
+                <h2 className="text-xl font-bold text-foreground mb-4 sm:mb-6">{t('items.title')}</h2>
                 <div className="space-y-4">
                   {isBuyNow && buyNowItem ? (
-                    <div className="flex gap-4 pb-4">
-                      <div className="w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
+                    <div className="flex gap-3 sm:gap-4 pb-4">
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
                         {buyNowItem.imageUrl ? (
                           <ImgWithSkeleton
                             src={buyNowItem.imageUrl}
@@ -889,24 +954,12 @@ function CheckoutPage() {
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
-                            <svg
-                              className="w-10 h-10 text-foreground-muted"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1}
-                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                              />
-                            </svg>
+                            <ImageIcon className="w-10 h-10 text-foreground-muted" strokeWidth={1} />
                           </div>
                         )}
                       </div>
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-foreground">{buyNowItem.productName}</h3>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-foreground [overflow-wrap:anywhere]">{buyNowItem.productName}</h3>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                           {buyNowItem.brandName && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
@@ -941,8 +994,8 @@ function CheckoutPage() {
                                 ? buyNowItem.buyMode
                                 : null
                           return (
-                            <div className="flex items-center justify-between mt-2">
-                              <p className="text-sm text-foreground-secondary">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 mt-2">
+                              <p className="min-w-0 text-sm text-foreground-secondary">
                                 ₹
                                 {buyNowItem.price.toLocaleString('en-IN', {
                                   minimumFractionDigits: 2,
@@ -980,7 +1033,7 @@ function CheckoutPage() {
                                   </>
                                 )}
                               </p>
-                              <p className="text-sm font-semibold text-foreground">
+                              <p className="ml-auto shrink-0 text-sm font-semibold text-foreground tabular-nums">
                                 ₹
                                 {buyNowTotal.toLocaleString('en-IN', {
                                   minimumFractionDigits: 2,
@@ -1040,8 +1093,8 @@ function CheckoutPage() {
                         item.cart_item_unit?.display_label ?? item.cart_item_unit?.unit ?? item.buy_unit ?? null
                       const showUnitLabel = !!item.buy_unit && item.buy_unit !== 'unit'
                       return (
-                        <div key={item.id} className="flex gap-4 pb-4 border-b border-border-default last:border-b-0">
-                          <div className="w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
+                        <div key={item.id} className="flex gap-3 sm:gap-4 pb-4 border-b border-border-default last:border-b-0">
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-surface-elevated rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
                             {primaryImage ? (
                               <ImgWithSkeleton
                                 src={primaryImage.thumbnail_url}
@@ -1051,24 +1104,12 @@ function CheckoutPage() {
                               />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
-                                <svg
-                                  className="w-10 h-10 text-foreground-muted"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={1}
-                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                  />
-                                </svg>
+                                <ImageIcon className="w-10 h-10 text-foreground-muted" strokeWidth={1} />
                               </div>
                             )}
                           </div>
-                          <div className="flex-1">
-                            <h3 className="font-semibold text-foreground">{item.products.name}</h3>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-semibold text-foreground [overflow-wrap:anywhere]">{item.products.name}</h3>
                             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                               {item.products.brand_name && (
                                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
@@ -1163,17 +1204,17 @@ function CheckoutPage() {
               </div>
 
               {/* Delivery Address */}
-              <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-8">
-                <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-xl font-bold text-foreground">{t('address.title')}</h2>
+              <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-4 sm:mb-8">
+                <div className="flex justify-between items-center gap-3 mb-3 sm:mb-4">
+                  <h2 className="min-w-0 text-xl font-bold text-foreground">{t('address.title')}</h2>
                   <Link
                     href={bp('/business/checkout/review')}
-                    className="text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
+                    className="shrink-0 inline-flex min-h-11 items-center px-2 -mr-2 text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
                   >
                     {t('address.change')}
                   </Link>
                 </div>
-                <div className="bg-surface p-4 rounded-lg">
+                <div className="bg-surface p-4 rounded-lg [overflow-wrap:anywhere]">
                   <p className="font-semibold text-foreground">{address.full_name}</p>
                   <p className="text-foreground-secondary mt-2">{address.address_line1}</p>
                   {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
@@ -1188,7 +1229,7 @@ function CheckoutPage() {
               </div>
 
               {/* Order Notes */}
-              <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-8">
+              <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-4 sm:mb-8">
                 <h2 className="text-xl font-bold text-foreground mb-4">{t('notes.title')}</h2>
                 <textarea
                   rows={4}
@@ -1204,7 +1245,7 @@ function CheckoutPage() {
                   the team confirms it. */}
               {
                 <>
-                  <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-8">
+                  <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 mb-4 sm:mb-8">
                     <h2 className="text-xl font-bold text-foreground mb-4">{t('payment.title')}</h2>
                     {!serviceable && (
                       <div className="mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-800 dark:text-red-300">
@@ -1217,6 +1258,7 @@ function CheckoutPage() {
                       razorpay={isRazorpayEnabled}
                       bankTransfer={bankAvailable}
                       manual={hasDigital ? false : { title: t('payment.manualTitle'), description: t('payment.manualDescription') }}
+                      manualMethods={manualMethods}
                       value={paymentMethod}
                       onChange={v => {
                         payTouched.current = true
@@ -1227,21 +1269,9 @@ function CheckoutPage() {
 
                   {paymentMethod === 'manual' && (
                     <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4 sm:p-6">
-                      <div className="flex gap-4">
-                        <svg
-                          className="w-8 h-8 text-blue-600 dark:text-blue-400 flex-shrink-0"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                          />
-                        </svg>
-                        <div>
+                      <div className="flex gap-3 sm:gap-4">
+                        <Info className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                        <div className="min-w-0">
                           <h3 className="text-lg font-bold text-blue-900 dark:text-blue-300 mb-2">
                             {t('payment.confirmTitle')}
                           </h3>
@@ -1256,80 +1286,32 @@ function CheckoutPage() {
               }
 
               {/* Trust & Security Strip */}
-              <div className="mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
-                <div className="grid grid-cols-2 gap-3">
+              <div className="mt-4 sm:mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
+                <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
                   <div className="flex items-center gap-3">
-                    <svg
-                      className="w-8 h-8 text-green-600 dark:text-green-400 flex-shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                      />
-                    </svg>
-                    <div>
+                    <Lock className="w-7 h-7 sm:w-8 sm:h-8 text-green-600 dark:text-green-400 flex-shrink-0" strokeWidth={1.5} />
+                    <div className="min-w-0">
                       <p className="text-xs font-semibold text-foreground">{t('trust.secure')}</p>
                       <p className="text-xs text-foreground-muted">{t('trust.ssl')}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <svg
-                      className="w-8 h-8 text-blue-600 dark:text-blue-400 flex-shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                      />
-                    </svg>
-                    <div>
+                    <RefreshCw className="w-7 h-7 sm:w-8 sm:h-8 text-blue-600 dark:text-blue-400 flex-shrink-0" strokeWidth={1.5} />
+                    <div className="min-w-0">
                       <p className="text-xs font-semibold text-foreground">{t('trust.returns')}</p>
                       <p className="text-xs text-foreground-muted">{t('trust.returnPolicy')}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <svg
-                      className="w-8 h-8 text-accent-500 flex-shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                      />
-                    </svg>
-                    <div>
+                    <ShieldCheck className="w-7 h-7 sm:w-8 sm:h-8 text-accent-500 flex-shrink-0" strokeWidth={1.5} />
+                    <div className="min-w-0">
                       <p className="text-xs font-semibold text-foreground">{t('trust.genuine')}</p>
                       <p className="text-xs text-foreground-muted">{t('trust.authentic')}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <svg
-                      className="w-8 h-8 text-foreground-secondary flex-shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                      />
-                    </svg>
-                    <div>
+                    <Headset className="w-7 h-7 sm:w-8 sm:h-8 text-foreground-secondary flex-shrink-0" strokeWidth={1.5} />
+                    <div className="min-w-0">
                       <p className="text-xs font-semibold text-foreground">{t('trust.support')}</p>
                       <p className="text-xs text-foreground-muted">{t('trust.alwaysHelp')}</p>
                     </div>
@@ -1341,36 +1323,36 @@ function CheckoutPage() {
             {/* Order Summary & Contact */}
             <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-20">
               <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-                <h2 className="text-xl font-bold text-foreground mb-6">{t('summary.title')}</h2>
+                <h2 className="text-xl font-bold text-foreground mb-4 sm:mb-6">{t('summary.title')}</h2>
 
                 <div className="space-y-3 mb-6">
-                  <div className="flex justify-between text-foreground-secondary">
-                    <span>{!isBuyNow ? t('summary.subtotalItems', { count: cartCount }) : t('summary.subtotal')}</span>
-                    <span>
+                  <div className="flex justify-between gap-3 text-foreground-secondary">
+                    <span className="min-w-0">{!isBuyNow ? t('summary.subtotalItems', { count: cartCount }) : t('summary.subtotal')}</span>
+                    <span className="shrink-0 tabular-nums">
                       ₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                   {!isBuyNow && gstEnabled && (
-                    <div className="flex justify-between text-foreground-muted text-sm">
-                      <span>{t('summary.inclGst')}</span>
-                      <span>
+                    <div className="flex justify-between gap-3 text-foreground-muted text-sm">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{t('summary.inclGst')}</span>
+                      <span className="shrink-0 tabular-nums">
                         ₹{tax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                   )}
                   {couponCode && discountAmount > 0 && (
-                    <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
-                      <span>{t('summary.coupon', { code: couponCode })}</span>
-                      <span>
+                    <div className="flex justify-between gap-3 text-green-600 dark:text-green-400 text-sm font-medium">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{t('summary.coupon', { code: couponCode })}</span>
+                      <span className="shrink-0 tabular-nums">
                         −₹
                         {discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                   )}
                   {effectiveBusinessDiscount > 0 && (
-                    <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
-                      <span>{t('summary.businessDiscount')}</span>
-                      <span>
+                    <div className="flex justify-between gap-3 text-green-600 dark:text-green-400 text-sm font-medium">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{t('summary.businessDiscount')}</span>
+                      <span className="shrink-0 tabular-nums">
                         −₹
                         {effectiveBusinessDiscount.toLocaleString('en-IN', {
                           minimumFractionDigits: 2,
@@ -1380,15 +1362,15 @@ function CheckoutPage() {
                     </div>
                   )}
                   {addonsTotal > 0 && (
-                    <div className="flex justify-between text-foreground-secondary text-sm">
-                      <span>{taddons('summary')}</span>
-                      <span>₹{addonsTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <div className="flex justify-between gap-3 text-foreground-secondary text-sm">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{taddons('summary')}</span>
+                      <span className="shrink-0 tabular-nums">₹{addonsTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                   )}
                   {shippingCharge != null && (
-                    <div className="flex justify-between text-foreground-secondary text-sm">
-                      <span>{t('summary.delivery')}</span>
-                      <span>
+                    <div className="flex justify-between gap-3 text-foreground-secondary text-sm">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{t('summary.delivery')}</span>
+                      <span className="shrink-0 tabular-nums">
                         {shippingCharge === 0
                           ? t('summary.free')
                           : `₹${shippingCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -1410,9 +1392,9 @@ function CheckoutPage() {
                     />
                   )}
                   <div className="border-t border-border-default pt-3">
-                    <div className="flex justify-between text-lg font-bold text-foreground">
-                      <span>{t('summary.total')}</span>
-                      <span>
+                    <div className="flex justify-between gap-3 text-lg font-bold text-foreground">
+                      <span className="min-w-0">{t('summary.total')}</span>
+                      <span className="shrink-0 tabular-nums">
                         ₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
@@ -1421,36 +1403,23 @@ function CheckoutPage() {
                 </div>
 
                 {/* Contact Information */}
-                <div className="border-t border-border-default pt-6 mb-6">
+                <div className="border-t border-border-default pt-4 sm:pt-6 mb-4 sm:mb-6">
                   <h3 className="font-semibold text-foreground mb-4">{t('summary.contact')}</h3>
                   <div className="space-y-3 text-sm">
                     <a
                       href={`mailto:${storeIdentity.email}`}
-                      className="flex items-center gap-3 text-foreground-secondary hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
+                      className="flex min-h-11 items-center gap-3 text-foreground-secondary hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
                     >
-                      <svg className="w-5 h-5 text-accent-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                        />
-                      </svg>
-                      {storeIdentity.email}
+                      <Mail className="w-5 h-5 shrink-0 text-accent-500" />
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{storeIdentity.email}</span>
                     </a>
                   </div>
                 </div>
 
                 <button
+                  id={SUMMARY_CTA_ID}
                   type="submit"
-                  disabled={
-                    isSubmitting ||
-                    !serviceable ||
-                    (offlinePay && hasDigital) ||
-                    (paymentMethod === 'bank_transfer' && !bankAvailable) ||
-                    (paymentMethod === 'upi' && !upiEnabled) ||
-                    (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded))
-                  }
+                  disabled={placeDisabled}
                   className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                 >
                   {isSubmitting ? (
@@ -1460,14 +1429,7 @@ function CheckoutPage() {
                     </>
                   ) : !offlinePay ? (
                     <>
-                      <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                        />
-                      </svg>
+                      <Lock className="w-5 h-5 mr-2 shrink-0" />
                       {t('summary.pay', {
                         amount: finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
                       })}
@@ -1475,22 +1437,35 @@ function CheckoutPage() {
                   ) : (
                     <>
                       {t('summary.placeOrder')}
-                      <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
+                      <Check className="w-5 h-5 ml-2 shrink-0" />
                     </>
                   )}
                 </button>
 
                 <Link
                   href={bp('/business/checkout/review')}
-                  className="block w-full text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
+                  className="flex min-h-11 w-full items-center justify-center text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-2"
                 >
                   {t('summary.backToReview')}
                 </Link>
               </div>
             </div>
           </div>
+          <MobileTotalBar watchId={SUMMARY_CTA_ID} label={tbar('orderTotal')} amount={totalText}>
+            <button
+              type="submit"
+              disabled={placeDisabled}
+              className="shrink-0 inline-flex min-h-11 items-center justify-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+            >
+              {isSubmitting
+                ? offlinePay
+                  ? t('summary.placing')
+                  : t('summary.processing')
+                : offlinePay
+                  ? t('summary.placeOrder')
+                  : tpay('payNow')}
+            </button>
+          </MobileTotalBar>
         </form>
         <UpiManualDialog
           manual={upi.manual}
@@ -1503,7 +1478,7 @@ function CheckoutPage() {
           }}
         />
       </div>
-      <div className="container mx-auto px-4 pb-8">
+      <div className="container mx-auto px-4 pb-24 lg:pb-8">
         <FeaturedForYou variant="business" compact limit={4} />
       </div>
     </div>

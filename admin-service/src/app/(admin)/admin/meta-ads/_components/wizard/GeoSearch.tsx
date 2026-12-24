@@ -74,8 +74,9 @@ export default function GeoSearch({ value, onChange }: { value: GeoTarget[]; onC
               <span className="[overflow-wrap:anywhere]">{g.name}</span>
               <button
                 type="button"
-                className="text-foreground-muted hover:text-foreground"
+                className="relative hit-44 shrink-0 text-foreground-muted hover:text-foreground"
                 aria-label={t('metaAds.wizard.audience.removePlace', { name: g.name })}
+                title={t('metaAds.wizard.audience.removePlace', { name: g.name })}
                 onClick={() => onChange(value.filter(x => geoKey(x) !== geoKey(g)))}
               >
                 <X className="h-3.5 w-3.5" />

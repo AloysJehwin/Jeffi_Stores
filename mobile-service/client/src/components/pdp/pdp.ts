@@ -1,4 +1,5 @@
 import type { CardProduct } from '../../types/home'
+import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
 
 // Mirrors controller-service components/visitor/pdp/pdp.ts plus the pricing helpers the PDP uses.
 
@@ -47,8 +48,8 @@ export function stickyBarAction(s: {
   return s.needsChoice || !s.selectionInStock ? 'choose' : 'add'
 }
 
-/** "m2" → "m²" (the web renders a <sup>2</sup>). */
-export const unitText = (label: string | null | undefined): string => (label ? label.replace(/^(.+?)2$/, '$1²') : '')
+/** m2 → m², "Pack of 12" as typed (unitSymbol, the web's rule). */
+export const unitText = (label: string | null | undefined): string => unitSymbol(label)
 
 /** Round to up to 6 decimals, trailing zeros stripped. */
 export const fmtQty = (v: number, maxDecimals = 6) => Number(v.toFixed(maxDecimals)).toString()

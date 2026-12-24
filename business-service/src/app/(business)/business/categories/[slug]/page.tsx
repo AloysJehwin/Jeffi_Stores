@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
+import { Inbox } from 'lucide-react'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
 import {
@@ -180,7 +181,7 @@ export default async function BusinessCategoryDetailPage({
     <div className="bg-surface min-h-screen">
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
-          <nav className="flex items-center gap-2 text-sm mb-4">
+          <nav className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm mb-3 sm:mb-4">
             <Link href={bp('/business', host)} className="text-foreground-muted hover:text-accent-500">
               {tn('home')}
             </Link>
@@ -189,10 +190,10 @@ export default async function BusinessCategoryDetailPage({
               {tn('categories')}
             </Link>
             <span className="text-foreground-muted">/</span>
-            <span className="text-foreground font-medium">{category.name}</span>
+            <span className="min-w-0 text-foreground font-medium [overflow-wrap:anywhere]">{category.name}</span>
           </nav>
 
-          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2 [overflow-wrap:anywhere]">
             {category.name}
           </h1>
           {category.description && <p className="text-foreground-secondary">{category.description}</p>}
@@ -201,8 +202,8 @@ export default async function BusinessCategoryDetailPage({
 
       <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
         {subcategories.length > 0 && (
-          <div className="mb-8">
-            <h2 className="text-xl font-bold text-foreground mb-4">{t('subcategories')}</h2>
+          <div className="mb-6 sm:mb-8">
+            <h2 className="text-xl font-bold text-foreground mb-3 sm:mb-4">{t('subcategories')}</h2>
             <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 sm:gap-3">
               {subcategories.map(subcategory => (
                 <Link
@@ -218,7 +219,7 @@ export default async function BusinessCategoryDetailPage({
                         className="w-5 h-5 sm:w-6 sm:h-6 text-accent-600 group-hover:text-accent-700"
                       />
                     </div>
-                    <h3 className="text-[11px] sm:text-xs font-semibold text-foreground group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors leading-tight line-clamp-2 flex items-center justify-center min-h-[2rem]">
+                    <h3 className="max-w-full text-[11px] sm:text-xs font-semibold text-foreground group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors leading-tight line-clamp-2 flex items-center justify-center min-h-[2rem] [overflow-wrap:anywhere]">
                       {subcategory.name}
                     </h3>
                   </div>
@@ -229,8 +230,8 @@ export default async function BusinessCategoryDetailPage({
         )}
 
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-            <h2 className="text-xl font-bold text-foreground">{t('productsHeading', { total })}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6">
+            <h2 className="min-w-0 text-xl font-bold text-foreground">{t('productsHeading', { total })}</h2>
             <div className="flex items-center gap-3">
               {totalPages > 1 && (
                 <p className="text-sm text-foreground-muted">
@@ -250,24 +251,12 @@ export default async function BusinessCategoryDetailPage({
                 total={total}
                 noun={t('noun')}
                 wrap="div"
-                wrapClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6"
+                wrapClassName="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6"
               />
             </>
           ) : (
-            <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-12 text-center">
-              <svg
-                className="mx-auto h-24 w-24 text-foreground-muted mb-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1}
-                  d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-                />
-              </svg>
+            <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
+              <Inbox className="mx-auto h-16 w-16 sm:h-24 sm:w-24 text-foreground-muted mb-4" strokeWidth={1} />
               <h3 className="text-xl font-semibold text-foreground mb-2">{t('emptyTitle')}</h3>
               <p className="text-foreground-secondary mb-6">
                 {t('emptyBody')}

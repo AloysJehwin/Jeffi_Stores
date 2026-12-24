@@ -199,7 +199,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                               }
                             : undefined
                         }
-                        className={`absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 ${on || anySelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} ${on ? 'border-accent-500 bg-accent-500 text-white' : 'border-white/90 bg-black/25 text-transparent'}`}
+                        className={`absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 max-md:hit-44 ${on || anySelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100'} ${on ? 'border-accent-500 bg-accent-500 text-white' : 'border-white/90 bg-black/25 text-transparent'}`}
                       >
                         <Check className="h-3 w-3" />
                       </span>
@@ -239,7 +239,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                         onDoubleClick={() => !reason && onFileOpen?.(f)}
                         className={`border-t border-border-default ${on ? 'bg-accent-500/10' : 'hover:bg-surface-secondary'} ${reason ? 'cursor-not-allowed opacity-45' : 'cursor-pointer'}`}
                       >
-                        <td className="px-3 py-1.5">
+                        <td className="w-full max-w-0 px-3 py-1.5">
                           <div className="flex min-w-0 items-center gap-2.5">
                             <FileThumb f={f} className="h-8 w-8 shrink-0 overflow-hidden rounded [&_svg]:h-4 [&_svg]:w-4 [&_span]:hidden" />
                             <span title={f.name} className="truncate font-medium text-foreground">{f.name}</span>

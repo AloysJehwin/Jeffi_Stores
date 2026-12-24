@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Badge, Kpi, KpiGrid, Section, api, count, money, when, type Col } from '@/components/admin/kit/core'
+import { Badge, Kpi, Section, api, count, money, when, type Col } from '@/components/admin/kit/core'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { ErrorState } from '@/components/admin/kit/states'
 import type { MarketplaceEventRow, MarketplaceOverview as Overview } from '@/lib/marketplace/console'
 import { CHANNEL_NAME, type Channel } from './queue-shared'
 import { MarketplaceOverviewLoading } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Overview tab: today's and the week's orders, what needs action (accept, SLA, dispatch, returns),
 // and the last pushes from the marketplace.
@@ -61,14 +62,14 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area={`marketplace.${channel}.overview.kpis`}>
         <Kpi label={t('marketplace.overview.ordersToday')} value={count(k.ordersToday)} />
         <Kpi label={t('marketplace.overview.orders7d')} value={count(k.orders7d)} sub={t('marketplace.overview.salesSub', { amount: money(k.sales7d) })} />
         <Kpi label={t('marketplace.overview.awaitingAccept')} value={count(k.awaitingAccept)} highlight={k.awaitingAccept > 0} />
         <Kpi label={t('marketplace.overview.breachingSla')} value={count(k.breachingSla)} highlight={k.breachingSla > 0} sub={t('marketplace.overview.breachingSlaSub')} />
         <Kpi label={t('marketplace.overview.rtdPending')} value={count(k.rtdPending)} sub={t('marketplace.overview.rtdPendingSub')} />
         <Kpi label={t('marketplace.overview.returnsOpen')} value={count(k.returnsOpen)} />
-      </KpiGrid>
+      </WidgetArea>
 
       {(k.stockIssues > 0 || data.failedEvents > 0) && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm text-foreground">

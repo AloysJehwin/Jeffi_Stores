@@ -66,7 +66,8 @@ export default function HoverCard({
   )
 
   return (
-    <span ref={triggerRef} className="relative inline-flex max-w-full min-w-0" onMouseEnter={show} onMouseLeave={hide}>
+    // Keyboard focus opens it too (a link inside the trigger), so the details are not hover-only.
+    <span ref={triggerRef} className="relative inline-flex max-w-full min-w-0" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
       {trigger}
       {card}
     </span>

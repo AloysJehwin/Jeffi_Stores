@@ -406,7 +406,8 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
       /* Desktop: the toolbars stay put and only the files below them scroll. */
       <section className="relative min-w-0 rounded-xl border border-border-default bg-surface-elevated lg:flex lg:min-h-0 lg:flex-col" {...dragProps}>
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-3">
-          <div className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+          {/* 12rem before the buttons wrap below, so a phone shows the path, not "M…". */}
+          <div className="flex min-w-0 grow basis-48 items-center gap-1 text-sm">
             {trash ? (
               <span className="font-semibold text-foreground">{t('drive.trash')}</span>
             ) : (

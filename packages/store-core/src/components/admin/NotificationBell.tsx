@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { Bell } from 'lucide-react'
 import { formatDate } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { subscribeAdminEvents } from '@/lib/client/admin-events-client'
@@ -204,14 +205,7 @@ export default function NotificationBell() {
         aria-label={t('notifications.label')}
         className="relative hit-44 w-9 h-9 flex shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
       >
-        <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-          />
-        </svg>
+        <Bell className="w-5 h-5 text-white" aria-hidden />
         {unread > 0 && (
           <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
             {unread > 99 ? '99+' : unread}
@@ -253,11 +247,11 @@ export default function NotificationBell() {
                       <div className="min-w-0 flex-1">
                         <p
                           title={n.title}
-                          className={`text-sm truncate ${n.is_read ? 'text-foreground-muted' : 'font-semibold text-foreground'}`}
+                          className={`text-sm line-clamp-2 [overflow-wrap:anywhere] ${n.is_read ? 'text-foreground-muted' : 'font-semibold text-foreground'}`}
                         >
                           {n.title}
                         </p>
-                        {n.message && <p title={n.message} className="text-xs text-foreground-muted truncate">{n.message}</p>}
+                        {n.message && <p title={n.message} className="text-xs text-foreground-muted line-clamp-2 [overflow-wrap:anywhere]">{n.message}</p>}
                         <p className="text-[11px] text-foreground-muted mt-0.5">{relativeTime(n.created_at, t, locale)}</p>
                       </div>
                       {!n.is_read && <span className="mt-1.5 w-2 h-2 rounded-full bg-blue-500 shrink-0" />}

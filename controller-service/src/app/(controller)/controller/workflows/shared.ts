@@ -42,6 +42,7 @@ export const isE164 = (s: string) => /^\+[1-9]\d{7,14}$/.test(s.trim())
 
 export const TABS = [
   { id: 'workflows', label: 'Workflows' },
+  { id: 'kpis', label: 'KPIs' },
   { id: 'executions', label: 'Executions' },
   { id: 'runs', label: 'Runs' },
   { id: 'insights', label: 'Insights' },

@@ -37,6 +37,7 @@ import { confirmationSurface, splitProposalBlocks } from '@/lib/admin-agent/a2ui
 import { pickerNode, type Data } from '@/lib/admin-agent/a2ui/from-blocks'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
 import AutoGrowTextarea from '@/components/ui/AutoGrowTextarea'
+import { useChatEnter } from '@/components/chat/useChatEnter'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useDrivePicker } from '@/components/admin/drive/DrivePicker'
 import { ACCEPTED_EXTENSIONS, MAX_ATTACHMENT_BYTES, splitAttachmentNotes } from '@/lib/admin-agent/file-types'
@@ -44,7 +45,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import type {
-  AdminAgentChat, ChatTurn, ConversationListItem, Picker, ProposedAction, TimelineItem, ToolStep,
+  AdminAgentChat, ChatTurn, ConversationListItem, Picker, ProposedAction, QueuedMessage, TimelineItem, ToolStep,
 } from '@/hooks/useAdminAgentChat'
 
 const ALL_ON = { attachments: true, drive: true, approvals: true }
@@ -109,7 +110,8 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
   const started = turns.length > 0
 
   return (
-    <div className="flex flex-1 min-h-0">
+    // min-w-0: one long link or id would otherwise set the panel's width and push every line off a phone
+    <div className="flex flex-1 min-h-0 min-w-0">
       {showHistory && (
         <aside
           className={`${page ? 'flex w-full md:w-56 lg:w-64 md:border-r' : 'flex w-full'} border-border-default bg-surface-secondary/50 flex-col shrink-0`}
@@ -229,7 +231,7 @@ function HistoryItem({
     if (ok) await chat.deleteConversation(c.id)
   }
 
-  const action = 'p-1 max-md:p-2 rounded text-foreground-muted hover:text-foreground hover:bg-surface'
+  const action = 'p-1 max-md:p-2 max-md:relative max-md:hit-44 rounded text-foreground-muted hover:text-foreground hover:bg-surface'
   return (
     <div
       className={`group/item relative rounded transition-colors ${
@@ -250,13 +252,13 @@ function HistoryItem({
         </p>
       </button>
       <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center rounded bg-surface-elevated/95 shadow-sm opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none transition-opacity">
-        <button onClick={share} className={action} title={c.shared ? t('agent.chat.stopSharing') : t('agent.chat.share')}>
+        <button onClick={share} className={action} aria-label={c.shared ? t('agent.chat.stopSharing') : t('agent.chat.share')} title={c.shared ? t('agent.chat.stopSharing') : t('agent.chat.share')}>
           <Link2 className={`w-3.5 h-3.5 ${c.shared ? 'text-accent-500' : ''}`} />
         </button>
-        <button onClick={rename} className={action} title={t('agent.chat.rename')}>
+        <button onClick={rename} className={action} aria-label={t('agent.chat.rename')} title={t('agent.chat.rename')}>
           <Pencil className="w-3.5 h-3.5" />
         </button>
-        <button onClick={remove} className={action} title={tc('actions.delete')}>
+        <button onClick={remove} className={action} aria-label={tc('actions.delete')} title={tc('actions.delete')}>
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -308,7 +310,7 @@ function TurnView({
     if (isActionUpdate(turn.content)) return <ActionUpdateBubble text={turn.content} />
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-lg px-3 py-2 text-sm bg-accent-500 text-white">
+        <div className="max-w-[85%] min-w-0 rounded-lg px-3 py-2 text-sm bg-accent-500 text-white [overflow-wrap:anywhere]">
           <AdminAgentUserMessage text={turn.content} />
         </div>
       </div>
@@ -325,13 +327,13 @@ function TurnView({
 
   return (
     <div className="group">
-      <div className={`${rich ? 'max-w-full sm:max-w-[85%]' : 'max-w-[85%]'} rounded-lg px-3 py-2 text-sm bg-surface-secondary text-foreground`}>
+      <div className={`${rich ? 'max-w-full sm:max-w-[85%]' : 'max-w-[85%]'} min-w-0 rounded-lg px-3 py-2 text-sm bg-surface-secondary text-foreground [overflow-wrap:anywhere]`}>
         {turn.timeline && turn.timeline.length > 0 && (
           <ToolTimeline items={turn.timeline} live={!!turn.streaming} />
         )}
         {waiting && (
           <p className="flex items-center gap-2 text-foreground-muted">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('agent.thinking')}
+            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> {t('agent.thinking')}
           </p>
         )}
         {text && (
@@ -539,16 +541,16 @@ function ToolTimeline({ items, live }: { items: TimelineItem[]; live: boolean })
     <div className="text-[11px] mb-1">
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1 text-foreground-muted hover:text-foreground max-md:py-2"
+        className="flex max-w-full flex-wrap items-center gap-1 text-left text-foreground-muted hover:text-foreground max-md:py-2"
       >
-        <ChevronRight className={`w-3 h-3 transition-transform ${open ? 'rotate-90' : ''}`} />
-        <Wrench className="w-3 h-3" />
+        <ChevronRight className={`w-3 h-3 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
+        <Wrench className="w-3 h-3 shrink-0" />
         {t('agent.meta.toolCalls', { count: steps.length })}
         {ms > 0 && ` · ${(ms / 1000).toFixed(1)}s`}
         {errors > 0 && <span className="text-red-500"> · {t('agent.meta.failed', { count: errors })}</span>}
       </button>
       {open && (
-        <ol className="mt-1 ml-1 border-l border-border-default pl-2 space-y-1">
+        <ol className="mt-1 ml-1 min-w-0 border-l border-border-default pl-2 space-y-1">
           {items.map((item, i) =>
             item.kind === 'note' ? (
               <li key={i} className="italic text-foreground-muted whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -577,11 +579,11 @@ function StepRow({ step }: { step: ToolStep }) {
   const args = step.input ? summarize(step.input) : ''
   const result = step.output !== undefined ? pretty(step.output) : step.preview
   return (
-    <li>
-      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-1.5 text-left hover:text-foreground max-md:py-1.5">
+    <li className="min-w-0">
+      <button onClick={() => setOpen(o => !o)} className="w-full min-w-0 flex items-center gap-1.5 text-left hover:text-foreground max-md:py-1.5">
         {icon}
         <span title={step.name} className="max-w-[60%] shrink-0 truncate font-mono font-medium text-foreground">{step.name}</span>
-        {args && <span title={args} className="font-mono text-foreground-muted truncate min-w-0">{args}</span>}
+        {args && <span title={args} className="min-w-0 flex-1 truncate font-mono text-foreground-muted">{args}</span>}
         {step.durationMs != null && (
           <span className="ml-auto text-foreground-muted shrink-0">{(step.durationMs / 1000).toFixed(1)}s</span>
         )}
@@ -589,13 +591,13 @@ function StepRow({ step }: { step: ToolStep }) {
       {open && (
         <div className="mt-1 mb-1.5 space-y-1">
           {step.input && (
-            <pre className="text-[10px] font-mono bg-surface rounded p-1.5 overflow-x-auto max-h-48">
+            <pre className="max-w-full text-[10px] font-mono bg-surface rounded p-1.5 overflow-auto max-h-48">
               {pretty(step.input)}
             </pre>
           )}
           {result && (
             <pre
-              className={`text-[10px] font-mono rounded p-1.5 overflow-x-auto max-h-64 ${step.status === 'error' ? 'bg-red-500/5 text-red-600 dark:text-red-400' : 'bg-surface'}`}
+              className={`max-w-full text-[10px] font-mono rounded p-1.5 overflow-auto max-h-64 ${step.status === 'error' ? 'bg-red-500/5 text-red-600 dark:text-red-400' : 'bg-surface'}`}
             >
               {result}
             </pre>
@@ -640,14 +642,13 @@ export function Composer({
     const f = (await drive.pick({ title: t('agent.composer.attachDrive'), multiple: false, kinds: ['image', 'pdf', 'doc', 'other'], maxBytes: MAX_ATTACHMENT_BYTES }))?.[0]
     if (f) chat.attachFromDrive(f)
   }
+  // While the agent answers, Send queues the message (Stop stays beside it).
+  const sendLabel = loading ? t('agent.composer.queue') : t('agent.composer.send')
   const placeholder = pendingFile ? t('agent.composer.addInstruction') : hero ? hint ?? t('home.ask') : t('agent.composer.askAnything')
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      chat.sendMessage(input)
-    }
-  }
   const sendDisabled = uploading || (!pendingFile && input.trim().length < 2)
+  const enter = useChatEnter(() => {
+    if (!sendDisabled) chat.sendMessage(input)
+  })
   const attachment = pendingFile && (
     <div className="flex items-center gap-2 px-2 py-1.5 bg-surface-secondary rounded-lg text-xs">
       <Paperclip className="w-3.5 h-3.5 text-foreground-muted shrink-0" />
@@ -674,7 +675,7 @@ export function Composer({
     <button
       type="button"
       onClick={() => chat.fileInputRef.current?.click()}
-      disabled={loading || uploading}
+      disabled={uploading}
       className={tool}
       aria-label={t('agent.composer.attachFile')}
       title={t('agent.composer.attachHint')}
@@ -683,7 +684,7 @@ export function Composer({
     </button>
   )
   const fromDriveButton = driveOn && canDrive && (
-    <button type="button" onClick={fromDrive} disabled={loading || uploading} className={tool} aria-label={t('agent.composer.attachDrive')} title={t('agent.composer.attachDrive')}>
+    <button type="button" onClick={fromDrive} disabled={uploading} className={tool} aria-label={t('agent.composer.attachDrive')} title={t('agent.composer.attachDrive')}>
       <HardDrive className="w-4 h-4" />
     </button>
   )
@@ -691,7 +692,8 @@ export function Composer({
   if (hero) {
     const compact = hero === 'compact'
     return (
-      <div className="flex flex-col gap-2 rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2 focus-within:ring-fuchsia-400/40">
+      <div className="flex min-w-0 flex-col gap-2 rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2 focus-within:ring-fuchsia-400/40">
+        <QueuedMessages chat={chat} />
         {attachment}
         {fileInput}
         <AutoGrowTextarea
@@ -700,9 +702,8 @@ export function Composer({
           minRows={compact ? 1 : 2}
           maxRows={compact ? 6 : 10}
           onChange={e => chat.setInput(e.target.value)}
-          onKeyDown={onKeyDown}
+          {...enter}
           maxLength={2000}
-          disabled={loading}
           placeholder={placeholder}
           className="w-full min-w-0 bg-transparent px-2 py-1 text-base leading-6 text-foreground placeholder:text-foreground-muted focus:outline-none"
         />
@@ -711,7 +712,7 @@ export function Composer({
           {fromDriveButton}
           {driveOn && drive.node}
           <span className="flex-1" />
-          {loading ? (
+          {loading && (
             <button
               onClick={chat.stop}
               className="w-9 h-9 flex items-center justify-center rounded-full border border-border-default bg-surface-secondary text-foreground hover:bg-surface shrink-0"
@@ -720,12 +721,14 @@ export function Composer({
             >
               <Square className="w-3.5 h-3.5 fill-current" />
             </button>
-          ) : (
+          )}
+          {(!loading || !sendDisabled) && (
             <button
               onClick={() => chat.sendMessage(input)}
               disabled={sendDisabled}
               className="w-9 h-9 flex items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-white hover:brightness-110 disabled:opacity-50 shrink-0"
-              aria-label={t('agent.composer.send')}
+              aria-label={sendLabel}
+              title={sendLabel}
             >
               <Send className="w-4 h-4" />
             </button>
@@ -739,6 +742,7 @@ export function Composer({
     <div
       className={`border-t border-border-default ${page ? 'p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0' : 'p-2'} flex flex-col gap-2`}
     >
+      <QueuedMessages chat={chat} />
       {attachment}
       <div className="flex items-end gap-2">
         {fileInput}
@@ -747,16 +751,15 @@ export function Composer({
           value={input}
           maxRows={10}
           onChange={e => chat.setInput(e.target.value)}
-          onKeyDown={onKeyDown}
+          {...enter}
           maxLength={2000}
-          disabled={loading}
           placeholder={placeholder}
           className="flex-1 min-w-0 px-3 py-[7px] text-sm leading-5 bg-surface text-foreground placeholder:text-foreground-muted rounded-lg border border-border-secondary focus:outline-none focus:ring-2 focus:ring-accent-500"
         />
         {attach}
         {fromDriveButton}
         {driveOn && drive.node}
-        {loading ? (
+        {loading && (
           <button
             onClick={chat.stop}
             className="w-9 h-9 flex items-center justify-center bg-surface-secondary hover:bg-surface text-foreground rounded-lg border border-border-default shrink-0"
@@ -765,17 +768,64 @@ export function Composer({
           >
             <Square className="w-3.5 h-3.5 fill-current" />
           </button>
-        ) : (
+        )}
+        {(!loading || !sendDisabled) && (
           <button
             onClick={() => chat.sendMessage(input)}
             disabled={sendDisabled}
             className="w-9 h-9 flex items-center justify-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 shrink-0"
-            aria-label={t('agent.composer.send')}
+            aria-label={sendLabel}
+            title={sendLabel}
           >
             <Send className="w-4 h-4" />
           </button>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Messages written while the agent answers: each can go now (stopping the answer), back to the box, or away. */
+function QueuedMessages({ chat }: { chat: AdminAgentChat }) {
+  const t = useTranslations('admin.core')
+  if (!chat.queued.length) return null
+  const icon = 'p-1 max-md:p-2 rounded text-foreground-muted hover:text-foreground hover:bg-surface shrink-0'
+  // One header and one Send now: the queue goes as a single turn.
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5" aria-live="polite">
+      <div className="flex min-w-0 items-center gap-2">
+        <p className="min-w-0 flex-1 text-[10px] font-medium uppercase tracking-wide text-foreground-muted">
+          {chat.loading ? t('agent.composer.queued') : t('agent.composer.notSent')}
+        </p>
+        <button
+          type="button"
+          onClick={chat.sendNow}
+          className="flex shrink-0 items-center gap-1 rounded-md bg-accent-500 px-2 py-1 max-md:py-2 text-xs font-semibold text-white hover:bg-accent-600"
+        >
+          <Send className="w-3 h-3" /> {t('agent.composer.sendNow')}
+        </button>
+      </div>
+      <ul className="flex min-w-0 flex-col gap-1.5">
+        {chat.queued.map((m: QueuedMessage) => (
+          <li key={m.id} className="flex min-w-0 items-start gap-1 rounded-lg border border-dashed border-border-default bg-surface-secondary/60 py-1 pl-2.5 pr-1 text-xs">
+            <div className="min-w-0 flex-1 py-0.5 max-md:py-1.5">
+              {m.text && <p className="line-clamp-3 whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">{m.text}</p>}
+              {m.file && (
+                <p className="flex min-w-0 items-center gap-1 text-foreground-muted">
+                  <Paperclip className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{m.file.name}</span>
+                </p>
+              )}
+            </div>
+            <button type="button" onClick={() => chat.editQueued(m.id)} className={icon} aria-label={t('agent.composer.editQueued')} title={t('agent.composer.editQueued')}>
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+            <button type="button" onClick={() => chat.removeQueued(m.id)} className={icon} aria-label={t('agent.composer.removeQueued')} title={t('agent.composer.removeQueued')}>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

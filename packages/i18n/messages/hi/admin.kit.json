@@ -257,7 +257,9 @@
       "revoke": "रद्द करें",
       "document": "दस्तावेज़"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "और कार्रवाइयाँ",
+    "moreFor": "और कार्रवाइयाँ: {name}"
   },
   "table": {
     "all": "सभी",
@@ -1299,5 +1301,9 @@
     "copied": "लिंक कॉपी हो गया",
     "showing": "{label} दिखाया जा रहा है",
     "notFound": "इस पेज पर {label} नहीं मिला"
+  },
+  "live": {
+    "waiting": "इस पेज पर नए बदलाव हैं",
+    "apply": "अभी अपडेट करें"
   }
 }

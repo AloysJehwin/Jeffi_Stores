@@ -349,6 +349,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                               key={idx}
                               type="button"
                               onClick={() => setLightboxUrl(url)}
+                              aria-label={t('reviews.list.photo')}
                               className="w-16 h-16 rounded-lg overflow-hidden border border-border-secondary hover:border-accent-500 transition-colors shrink-0"
                             >
                               <ImgWithSkeleton

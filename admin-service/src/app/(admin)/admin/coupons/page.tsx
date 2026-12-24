@@ -16,7 +16,7 @@ import { getCouponsSummary, queryCoupons } from '@/lib/queries/coupons'
 import { COUPONS_ENTITY } from '@/lib/filters/entities/coupons'
 import { COUPON_ALIASES, COUPON_FIELDS, COUPON_SEARCH } from '@/lib/filters/fields/coupons'
 import CouponsTable, { type CouponRow } from './_components/CouponsTable'
-import { DraftLockBadge, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
+import { DraftLockBadge, Kpi, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
 import DraftRowActions from '@/components/admin/DraftRowActions'
 import { draftLockChips } from '@/lib/admin/draft-locks'
 import OverviewTabs from './_components/OverviewTabs'
@@ -24,6 +24,7 @@ import CouponsOverview from './_components/CouponsOverview'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { requireListAccess } from '@/lib/admin/list-access'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -122,12 +123,12 @@ async function CouponsStats({ q }: { q: FilterQuery }) {
 
   return (
     <div className="animate-fade-in space-y-4">
-      <KpiGrid>
+      <WidgetArea area="coupons.list.kpis">
         <Kpi label={t('coupons.page.total')} value={f.number(totalCoupons)} highlight />
         <Kpi label={t('coupons.page.active')} value={f.number(activeCoupons)} />
         <Kpi label={t('coupons.page.expired')} value={f.number(expiredCoupons)} />
         <Kpi label={t('coupons.page.fromCampaigns')} value={f.number(campaignCoupons)} />
-      </KpiGrid>
+      </WidgetArea>
 
     </div>
   )

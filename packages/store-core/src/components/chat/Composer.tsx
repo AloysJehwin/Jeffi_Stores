@@ -148,7 +148,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
       }}
     >
       {pending.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        <div className="flex gap-2 overflow-x-auto pt-1.5 pr-1.5 pb-2">
           {pending.map(p => (
             <div key={p.key} className="relative shrink-0 w-[72px]">
               <div className="w-[72px] h-[72px] rounded-lg border border-border-default bg-surface-secondary overflow-hidden flex items-center justify-center">
@@ -172,7 +172,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
                 type="button"
                 aria-label={t('removeFile', { name: p.name })}
                 onClick={() => setPending(x => x.filter(y => y.key !== p.key))}
-                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-foreground text-surface flex items-center justify-center shadow"
+                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-foreground text-surface flex items-center justify-center shadow before:absolute before:-inset-2.5 before:content-['']"
               >
                 <X className="w-3 h-3" />
               </button>

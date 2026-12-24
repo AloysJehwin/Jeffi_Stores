@@ -2,6 +2,7 @@ import type { OrderDetails, ReturnInfo } from '../../api/account'
 import { getTranslations } from '../../i18n'
 import { fmtDate } from '../../lib/format'
 import { absUrl } from '../../lib/links'
+import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
 
 // Constants and formatters the order detail sections share.
 
@@ -30,7 +31,7 @@ export type RefundBreakdown = ReturnInfo['refundBreakdown']
 export const inrCur = (n: number) => Number(n).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })
 export const inrPlain = (n: number | string) => parseFloat(String(n)).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 export const fmtQty = (q: number) => Number(Number(q).toFixed(3)).toString()
-export const unitText = (label: string | null) => (label ? label.replace(/^(.+?)2$/, '$1²') : '')
+export const unitText = (label: string | null) => unitSymbol(label)
 export const invoiceUrl = (slug: string | null, token: string) => `https://${slug ? `invoice-${slug}` : 'invoice'}.${ROOT_DOMAIN}/${token}`
 
 export function thumbOf(item: OrderItem) {

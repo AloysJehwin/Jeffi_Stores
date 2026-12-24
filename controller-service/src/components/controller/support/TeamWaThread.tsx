@@ -227,7 +227,7 @@ export default function TeamWaThread({
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col">
         <div className="border-b border-border-default bg-surface-elevated p-2 lg:hidden">
-          <button type="button" onClick={onClose} className="inline-flex h-9 items-center gap-1 whitespace-nowrap px-2 text-xs text-foreground-muted">
+          <button type="button" onClick={onClose} className="inline-flex h-9 max-md:h-11 items-center gap-1 whitespace-nowrap px-2 text-xs text-foreground-muted">
             <ArrowLeft className="h-4 w-4" /> {t('support.inboxBack')}
           </button>
         </div>

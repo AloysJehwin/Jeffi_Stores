@@ -24,7 +24,9 @@ CREATE TABLE public.addresses (
     country character varying(100) DEFAULT 'India'::character varying,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
-    state_code character varying(3)
+    state_code character varying(3),
+    -- ISO 3166-1 alpha-2; country stays as display text. Rows from before read IN.
+    country_code character(2) DEFAULT 'IN'::bpchar NOT NULL
 );
 
 

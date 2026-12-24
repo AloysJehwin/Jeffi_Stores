@@ -190,9 +190,9 @@ export default function DeliveryEstimateCard() {
           {/* i18n-keys: admin.core.siteControls.estimate.fields.* */}
           {DAY_FIELDS.map(key => (
             <div key={key}>
-              <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
+              <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
                 <span className="text-sm font-medium text-foreground shrink-0">{t(`siteControls.estimate.fields.${key}.label`)}</span>
-                <span title={t(`siteControls.estimate.fields.${key}.hint`)} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{t(`siteControls.estimate.fields.${key}.hint`)}</span>
+                <span title={t(`siteControls.estimate.fields.${key}.hint`)} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{t(`siteControls.estimate.fields.${key}.hint`)}</span>
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -211,9 +211,9 @@ export default function DeliveryEstimateCard() {
             </div>
           ))}
           <FullSpan>
-            <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
+            <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
               <span className="text-sm font-medium text-foreground shrink-0">{t('siteControls.estimate.metroPrefixes')}</span>
-              <span title={t('siteControls.estimate.metroPrefixesHint')} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{t('siteControls.estimate.metroPrefixesHint')}</span>
+              <span title={t('siteControls.estimate.metroPrefixesHint')} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{t('siteControls.estimate.metroPrefixesHint')}</span>
             </label>
             <textarea
               rows={3}

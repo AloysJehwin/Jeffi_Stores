@@ -11,6 +11,7 @@ import { phoneIcon } from './phone-icon'
 import { fitLabel } from './fit-label'
 import { CurrentPageIcon } from './page-icon'
 import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
+import { ActionCorner } from './core'
 
 type ConfirmSpec = { title?: string; message: string; confirmLabel?: string; cancelLabel?: string; variant?: 'default' | 'danger' }
 
@@ -42,10 +43,13 @@ export function ActionButton({
   action,
   variant = 'secondary',
   size = 'md',
+  primaryAction,
 }: {
   action: KitAction
   variant?: 'primary' | 'secondary'
   size?: 'md' | 'lg'
+  /** Never folded behind the header's More toggle on phones. */
+  primaryAction?: boolean
 }) {
   const t = useTranslations('admin.kit')
   const confirm = useConfirm()
@@ -64,7 +68,7 @@ export function ActionButton({
   )
   if (action.href !== undefined && !disabled) {
     return (
-      <Link href={action.href} aria-label={name} title={name ?? full} className={cls}>
+      <Link href={action.href} aria-label={name} title={name ?? full} className={cls} data-action-primary={primaryAction ? '' : undefined}>
         {inner}
       </Link>
     )
@@ -76,6 +80,7 @@ export function ActionButton({
       aria-label={name}
       title={action.scope && !allowed ? t('actions.noWriteAccess') : (name ?? full)}
       className={cls}
+      data-action-primary={primaryAction ? '' : undefined}
       onClick={async () => {
         if (action.confirm && !(await confirm(action.confirm))) return
         if (!action.onClick) return
@@ -138,11 +143,11 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
         </div>
       </div>
       {(primary || secondary?.length || actions) && (
-        <div className={headerActions(!!back)}>
+        <ActionCorner className={headerActions(!!back)}>
           {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
           {actions}
-          {primary && <ActionButton action={primary} variant="primary" />}
-        </div>
+          {primary && <ActionButton action={primary} variant="primary" primaryAction />}
+        </ActionCorner>
       )}
     </header>
   )

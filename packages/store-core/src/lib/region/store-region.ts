@@ -1,0 +1,83 @@
+// The store's region: country, currency, time zone, tax regime and the month its financial year starts. Kept in
+// site_settings, where provisioning copies the control plane's tenants row; anything missing or invalid reads India, so a
+// store that never set a region sees no change. No database here, so client code can import it: the reader is
+// store-region-server.
+import { DEFAULT_CURRENCY, TIME_ZONE, countryInfo, isSupportedStoreCurrency, isValidTimeZone } from '@jeffi/i18n'
+
+export type TaxRegime = 'in_gst' | 'simple' | 'none'
+
+export const TAX_REGIMES: readonly TaxRegime[] = Object.freeze<TaxRegime[]>(['in_gst', 'simple', 'none'])
+
+export interface StoreRegion {
+  country: string
+  currency: string
+  timeZone: string
+  taxRegime: TaxRegime
+  fyStartMonth: number
+  isIndia: boolean
+}
+
+// The platform's default currency and zone are India's.
+export const INDIA_REGION: StoreRegion = Object.freeze<StoreRegion>({
+  country: 'IN', currency: DEFAULT_CURRENCY, timeZone: TIME_ZONE, taxRegime: 'in_gst', fyStartMonth: 4, isIndia: true,
+})
+
+export const REGION_KEYS = Object.freeze({
+  country: 'store_country',
+  currency: 'store_currency',
+  timeZone: 'store_time_zone',
+  taxRegime: 'tax_regime',
+  fyStartMonth: 'store_fy_start_month',
+} as const)
+
+const MONTH = /^(?:0?[1-9]|1[0-2])$/
+
+const isTaxRegime = (value: string): value is TaxRegime => (TAX_REGIMES as readonly string[]).includes(value)
+
+const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+
+// Intl takes a zone in any case: answer the country table's spelling when the name is one of its zones. Never Intl's
+// resolved name, which can differ (V8 resolves Asia/Kolkata to Asia/Calcutta).
+function canonicalZone(zone: string, country: string): string | null {
+  if (!isValidTimeZone(zone)) return null
+  const lower = zone.toLowerCase()
+  return countryInfo(country)?.timeZones.find(z => z.toLowerCase() === lower) ?? zone
+}
+
+/** Each value stands alone: an unknown country, an unsupported currency or zone, or a month outside 1-12 reads India's. */
+export function parseStoreRegion(values: Record<string, string | null | undefined>): StoreRegion {
+  const v = values ?? {}
+  const code = text(v[REGION_KEYS.country]).toUpperCase()
+  const country = countryInfo(code) ? code : INDIA_REGION.country
+  const isIndia = country === INDIA_REGION.country
+  const currency = text(v[REGION_KEYS.currency]).toUpperCase()
+  const timeZone = text(v[REGION_KEYS.timeZone])
+  const month = text(v[REGION_KEYS.fyStartMonth])
+  const regime = text(v[REGION_KEYS.taxRegime])
+  return Object.freeze<StoreRegion>({
+    country,
+    currency: isSupportedStoreCurrency(currency) ? currency : INDIA_REGION.currency,
+    timeZone: canonicalZone(timeZone, country) ?? INDIA_REGION.timeZone,
+    // Indian GST never applies outside India: there a missing or Indian regime reads none.
+    taxRegime: isTaxRegime(regime) && (regime !== 'in_gst' || isIndia) ? regime : isIndia ? INDIA_REGION.taxRegime : 'none',
+    fyStartMonth: MONTH.test(month) ? Number(month) : INDIA_REGION.fyStartMonth,
+    isIndia,
+  })
+}
+
+/**
+ * What a new store in that country starts with; a country the table doesn't know gets India's. The three-decimal dinars
+ * are not store currencies (money columns hold two decimals), so those countries start in USD.
+ */
+export function defaultsForCountry(country: string): Omit<StoreRegion, 'country' | 'isIndia'> {
+  const code = text(country).toUpperCase()
+  const { currency, timeZone, taxRegime, fyStartMonth } = INDIA_REGION
+  const info = code === INDIA_REGION.country ? null : countryInfo(code)
+  if (!info) return { currency, timeZone, taxRegime, fyStartMonth }
+  return {
+    currency: isSupportedStoreCurrency(info.currency) ? info.currency : 'USD',
+    timeZone: info.timeZones.find(zone => isValidTimeZone(zone)) ?? 'UTC',
+    taxRegime: 'none',
+    fyStartMonth: Number.isInteger(info.fyStartMonth) && info.fyStartMonth >= 1 && info.fyStartMonth <= 12 ? info.fyStartMonth : 1,
+  }
+}

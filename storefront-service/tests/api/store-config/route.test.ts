@@ -5,12 +5,15 @@ const storefrontAiAllowed = vi.hoisted(() => vi.fn())
 const resolveTenant = vi.hoisted(() => vi.fn())
 const contentLocaleForRequest = vi.hoisted(() => vi.fn())
 const localizeStorefrontContent = vi.hoisted(() => vi.fn())
+const US = vi.hoisted(() => ({ country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'none', fyStartMonth: 1, isIndia: false }))
+const getStoreRegion = vi.hoisted(() => vi.fn(async () => US))
 
 vi.mock('@/lib/catalog/site-controls', () => ({ getSiteControls }))
 vi.mock('@/lib/shared/storefront-ai', () => ({ storefrontAiAllowed }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant }))
 vi.mock('@/lib/i18n/content/overlay', () => ({ contentLocaleForRequest }))
 vi.mock('@/lib/i18n/content/site-content', () => ({ localizeStorefrontContent }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion }))
 
 import { GET } from '@storefront/app/api/(public)/store-config/route'
 
@@ -61,6 +64,12 @@ describe('GET /api/store-config', () => {
     const body = await (await GET()).json()
     expect(body.flags.aiStorefrontEnabled).toBe(false)
     expect(body.slug).toBeNull()
+  })
+
+  it('returns the store region, so the app formats money and dates like the store', async () => {
+    const body = await (await GET()).json()
+    expect(getStoreRegion).toHaveBeenCalled()
+    expect(body.region).toEqual(US)
   })
 
   it('surfaces a controls failure', async () => {

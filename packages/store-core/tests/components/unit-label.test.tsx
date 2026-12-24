@@ -20,8 +20,18 @@ describe('UnitLabel', () => {
     expect(render(<UnitLabel label={null} />).container.innerHTML).toBe('')
   })
 
-  it('writes m2 as m with a superscript 2', () => {
-    expect(render(<UnitLabel label="m2" />).container.innerHTML).toBe('m<sup>2</sup>')
+  it('writes an area or volume code as its symbol', () => {
+    expect(render(<UnitLabel label="m2" />).container.textContent).toBe('m²')
+    cleanup()
+    expect(render(<UnitLabel label="FT3" dimension="volume" />).container.textContent).toBe('ft³')
+  })
+
+  it('leaves a label that only ends in a digit as typed', () => {
+    expect(render(<UnitLabel label="Pack of 12" />).container.textContent).toBe('Pack of 12')
+    cleanup()
+    expect(render(<UnitLabel label="M2" />).container.textContent).toBe('M2')
+    cleanup()
+    expect(render(<UnitLabel label="m2" dimension="count" />).container.textContent).toBe('m2')
   })
 
   it('shows the word as written in English', () => {

@@ -40,6 +40,7 @@
     "delivery": {
       "freeTitle": "বিনামূল্যে ডেলিভারি",
       "freeSub": "₹{amount}-এর বেশি অর্ডারে",
+      "freeAllSub": "প্রতিটি অর্ডারে",
       "returnsTitle": "সহজ রিটার্ন",
       "nonReturnableTitle": "ফেরতযোগ্য নয়",
       "returnsSub": "{days} দিনের রিটার্ন নীতি",
@@ -73,7 +74,7 @@
     "showAll": "{count, plural, one {{count}টি বিকল্প দেখুন} other {সব {count}টি বিকল্প দেখুন}}",
     "total": "মোট",
     "percentOff": "{percent}% ছাড়",
-    "youSave": "আপনার সাশ্রয় Rs. {amount}",
+    "youSave": "আপনার সাশ্রয় ₹{amount}",
     "discountBreakdown": "({mrp}% MRP ছাড় + {business}% বিজনেস ছাড়)",
     "inclusiveTaxes": "সব কর সহ",
     "inclusiveTaxesGst": "সব কর সহ ({percent}% GST)",
@@ -536,7 +537,7 @@
     "whyUs": "কেন আমাদের বেছে নেবেন",
     "quality": {
       "title": "মানসম্মত পণ্য",
-      "body": "আমরা শুধু TVS, UNBRAKO, Taparia-র মতো বিশ্বস্ত ব্র্যান্ডের আসল, উচ্চমানের পণ্যই রাখি।"
+      "body": "আমরা শুধু বিশ্বস্ত ব্র্যান্ডের আসল, উচ্চমানের পণ্যই রাখি।"
     },
     "support": {
       "title": "24/7 সহায়তা",
@@ -544,7 +545,7 @@
     },
     "range": {
       "title": "বড় সম্ভার",
-      "body": "নাট-বল্টু থেকে পাওয়ার টুল ও বেল্ট পর্যন্ত, আপনার যা দরকার সবই এক জায়গায়।"
+      "body": "আপনার যা দরকার সবই এক জায়গায়।"
     },
     "team": {
       "title": "বিশেষজ্ঞ দল",

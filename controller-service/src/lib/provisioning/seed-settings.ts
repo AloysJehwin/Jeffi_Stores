@@ -13,6 +13,7 @@ import { getStateCode, stateNameFromCode } from '@/lib/catalog/gst'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, cleanSocials, whatsappDigits } from '@/lib/catalog/store-socials'
 import { withTenantAdminPool, type TenantDbTarget } from './tenant-admin-pool'
+import { REGION_SETTING_KEYS, readTenantRegion, regionSettings } from '@controller/lib/region/tenant-region'
 
 /**
  * Seed a store's own `site_settings` from what the owner entered at onboarding (control-plane
@@ -20,7 +21,8 @@ import { withTenantAdminPool, type TenantDbTarget } from './tenant-admin-pool'
  * registered business instead of slug/blank/platform defaults.
  *
  * Fill-only by default: a key the owner has already set is never overwritten, so a re-run is
- * safe. `force` restores the overwrite (except the favicon, which is always fill-only).
+ * safe. `force` restores the overwrite (except the favicon, which is always fill-only). The region
+ * keys always take the tenants row's values: the control plane holds the master copy.
  */
 
 const AWS_REGION = process.env.AWS_REGION || 'us-east-1'
@@ -148,6 +150,9 @@ export async function buildSeedSettings(tenantId: string, ownerIdIn?: string | n
     (await getTenantBankAccount(tenantId).catch(() => null)) ??
     (ownerId ? await getOwnerBankAccount(ownerId).catch(() => null) : null)
   const wh: TenantWarehouse = (await getTenantWarehouse(tenantId).catch(() => null)) ?? {}
+  const region = await readTenantRegion(tenantId)
+  // PIN codes, GST state codes, IFSC and Delhivery are Indian: a store elsewhere gets none of those keys.
+  const india = region.isIndia
 
   const displayName = tenant.display_name?.trim() || ''
   const legalName = kyc?.business_name?.trim() || ''
@@ -156,14 +161,14 @@ export async function buildSeedSettings(tenantId: string, ownerIdIn?: string | n
   const businessPhone = kyc?.mobile || wh.sellerPhone || ''
   const domain = process.env.PLATFORM_DOMAIN || 'jeffistores.in'
   const businessWeb = (await verifiedCustomDomain(tenantId)) || `${tenant.slug}.${domain}`
-  const pincode = (wh.originPincode || businessAddress.match(/\b(\d{6})\b/)?.[1] || '').replace(/\D/g, '')
+  const pincode = india ? (wh.originPincode || businessAddress.match(/\b(\d{6})\b/)?.[1] || '').replace(/\D/g, '') : ''
 
-  let stateCode = stateCodeFromGst(kyc?.gst_number)
-  if (!stateCode) stateCode = getStateCode(stateFromPincode(pincode) ?? '')
+  let stateCode = india ? stateCodeFromGst(kyc?.gst_number) : ''
+  if (india && !stateCode) stateCode = getStateCode(stateFromPincode(pincode) ?? '')
 
   const [ifsc, city, logoUrl, sealUrl] = await Promise.all([
-    lookupIfsc(bank?.ifsc),
-    cityForPincode(pincode, tenantId).catch(() => ''),
+    india ? lookupIfsc(bank?.ifsc) : Promise.resolve({ bank: '', branch: '' }),
+    india ? cityForPincode(pincode, tenantId).catch(() => '') : Promise.resolve(''),
     kyc?.logo_s3_key ? copyAssetToTenantBucket(kyc.logo_s3_key, tenant.s3_bucket) : Promise.resolve(''),
     kyc?.seal_s3_key ? copyAssetToTenantBucket(kyc.seal_s3_key, tenant.s3_bucket) : Promise.resolve(''),
   ])
@@ -198,16 +203,21 @@ export async function buildSeedSettings(tenantId: string, ownerIdIn?: string | n
     business_city: (storeAddress && t(p.city)) || city,
     business_pincode: (storeAddress && storePin) || pincode,
     invoice_prefix: invoicePrefixFor(displayName, tenant.slug),
-    bank_account: bank?.account_number || '',
-    bank_ifsc: (bank?.ifsc || '').toUpperCase(),
-    bank_name: ifsc.bank,
-    bank_branch: ifsc.branch,
-    bank_holder_name: bank?.verified_name || bank?.holder_name || '',
-    delhivery_origin_pincode: pincode,
-    delhivery_pickup_location: wh.pickupLocation || tenant.slug,
-    delhivery_seller_name: wh.sellerName || businessName,
-    delhivery_seller_address: wh.sellerAddress || businessAddress,
-    delhivery_seller_phone: String(wh.sellerPhone || businessPhone).replace(/\D/g, '').slice(-10),
+    ...(india
+      ? {
+          bank_account: bank?.account_number || '',
+          bank_ifsc: (bank?.ifsc || '').toUpperCase(),
+          bank_name: ifsc.bank,
+          bank_branch: ifsc.branch,
+          bank_holder_name: bank?.verified_name || bank?.holder_name || '',
+          delhivery_origin_pincode: pincode,
+          delhivery_pickup_location: wh.pickupLocation || tenant.slug,
+          delhivery_seller_name: wh.sellerName || businessName,
+          delhivery_seller_address: wh.sellerAddress || businessAddress,
+          delhivery_seller_phone: String(wh.sellerPhone || businessPhone).replace(/\D/g, '').slice(-10),
+        }
+      : {}),
+    ...regionSettings(region),
   }
   return Object.fromEntries(Object.entries(settings).filter(([, v]) => v != null && String(v).trim() !== ''))
 }
@@ -228,7 +238,7 @@ export async function seedTenantSiteSettings(
     try {
       await client.query('BEGIN')
       for (const [key, value] of entries) {
-        const overwrite = target.force && !ALWAYS_FILL_ONLY.has(key)
+        const overwrite = REGION_SETTING_KEYS.has(key) || (target.force && !ALWAYS_FILL_ONLY.has(key))
         const r = await client.query(
           `INSERT INTO site_settings (key, value, updated_at)
            VALUES ($1, $2, NOW())

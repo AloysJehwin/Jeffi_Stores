@@ -29,29 +29,9 @@ import { DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lo
 import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import { resnapshotPurchaseOrderSession } from './actions'
-
-const PURCHASE_UNITS = [
-  { value: '', key: 'none' },
-  { value: 'Carton', key: 'carton' },
-  { value: 'Box', key: 'box' },
-  { value: 'Case', key: 'case' },
-  { value: 'Bag', key: 'bag' },
-  { value: 'Drum', key: 'drum' },
-  { value: 'Pallet', key: 'pallet' },
-  { value: 'Bundle', key: 'bundle' },
-  { value: 'Roll', key: 'roll' },
-  { value: 'Pack', key: 'pack' },
-  { value: 'Dozen', key: 'dozen' },
-  { value: 'Gross', key: 'gross' },
-  { value: 'Sack', key: 'sack' },
-  { value: 'Barrel', key: 'barrel' },
-  { value: 'Tin', key: 'tin' },
-  { value: 'Bottle', key: 'bottle' },
-  { value: 'Tube', key: 'tube' },
-  { value: 'Coil', key: 'coil' },
-  { value: 'Set', key: 'set' },
-  { value: 'Kit', key: 'kit' },
-]
+import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, repriceLine } from '@/lib/purchasing/prefill'
+import SupplierProductsPanel, { type CataloguePick } from './_components/SupplierProductsPanel'
+import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
 
 const inputCls = fieldInputCls
 const labelCls = 'block text-xs font-medium text-foreground-secondary mb-1'
@@ -80,6 +60,11 @@ type POLineItem = {
   purchase_unit_factor: string
   line_total_incl_gst: string
   gst_inclusive: boolean
+  supplier_sku?: string
+  /** The supplier's price ex GST per base unit: the total follows the quantity until it is typed. */
+  unit_cost_hint?: number
+  total_touched?: boolean
+  lead_time_days?: number | null
 }
 
 type PickerProduct = {
@@ -227,6 +212,33 @@ export default function NewPOPage() {
   const [scanInputs, setScanInputs] = useState<Record<string, string>>({})
   const lineItemsRef = useRef(lineItems)
   lineItemsRef.current = lineItems
+
+  // Lines already on the PO, by leaf, for the supplier's product panel.
+  const onPo = useMemo(
+    () => new Set(lineItems.filter(it => it.product_id).map(it => poLeafKey(it.product_id, it.variant_id, it.sub_variant_id))),
+    [lineItems]
+  )
+  function addFromCatalogue(picks: CataloguePick[]) {
+    const kept = lineItemsRef.current.filter(it => it.product_id)
+    const have = new Set(kept.map(it => poLeafKey(it.product_id, it.variant_id, it.sub_variant_id)))
+    const fresh = picks
+      .map(p => ({ ...newPOLineItem(), ...catalogueLine(p.row, p.qty), lead_time_days: p.row.lead_time_days }))
+      .filter(l => !have.has(poLeafKey(l.product_id, l.variant_id, l.sub_variant_id)))
+    if (!fresh.length) return
+    setLineItems([...kept, ...fresh])
+    toast.success(t('purchaseOrders.supplierProducts.addedToast', { count: fresh.length }))
+  }
+
+  // The expected date follows the longest supplier lead time on the order until it is picked by hand.
+  const autoExpectedRef = useRef('')
+  const maxLead = Math.max(0, ...lineItems.map(it => (it.product_id && Number(it.lead_time_days)) || 0))
+  useEffect(() => {
+    if (!maxLead || (form.expected_date && form.expected_date !== autoExpectedRef.current)) return
+    const next = expectedDate(form.order_date, maxLead)
+    autoExpectedRef.current = next
+    if (next !== form.expected_date) setForm(f => ({ ...f, expected_date: next }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [maxLead, form.order_date])
 
   // --- Draft wiring ---
   const [draftId, setDraftId] = useState<string | null>(null)
@@ -601,6 +613,7 @@ export default function NewPOPage() {
       const data = await res.json().catch(() => ({}))
       const c = data?.conversion
       const b = data?.baseUnit
+      const price = data?.price
       setLineItems(items =>
         items.map(r => {
           if (r.id !== itemId) return r
@@ -618,6 +631,14 @@ export default function NewPOPage() {
           ) {
             next = { ...next, purchase_unit: c.purchase_unit, purchase_unit_factor: String(c.purchase_unit_factor) }
           }
+          // the supplier's catalogue price, code and lead time
+          if (price && price.unit_cost > 0 && !next.line_total_incl_gst) {
+            const hint = exGstCost(price.unit_cost, price.gst_inclusive, next.tax_rate)
+            const total = lineTotal(hint, next.quantity, next.purchase_unit_factor, next.tax_rate)
+            next = { ...next, unit_cost_hint: hint, total_touched: false, gst_inclusive: true, line_total_incl_gst: total ? String(total) : '' }
+          }
+          if (price?.supplier_sku && !next.supplier_sku) next = { ...next, supplier_sku: price.supplier_sku }
+          if (price?.lead_time_days != null && next.lead_time_days == null) next = { ...next, lead_time_days: price.lead_time_days }
           return next
         })
       )
@@ -665,6 +686,10 @@ export default function NewPOPage() {
               tax_rate: '0',
               hsn_code: '',
               mrp: 0,
+              supplier_sku: '',
+              unit_cost_hint: undefined,
+              total_touched: false,
+              lead_time_days: null,
             }
       )
     )
@@ -762,6 +787,7 @@ export default function NewPOPage() {
         purchase_unit_factor: parseFloat(it.purchase_unit_factor) || 1,
         line_total_incl_gst: parseFloat(it.line_total_incl_gst) || 0,
         gst_inclusive: it.gst_inclusive,
+        supplier_sku: it.supplier_sku || null,
       }))
     try {
       // Flush any pending autosave so the draft is current (not strictly needed
@@ -836,7 +862,11 @@ export default function NewPOPage() {
                   <AdminSelect
                     sm
                     value={form.supplier_id}
-                    onChange={v => setForm(p => ({ ...p, supplier_id: v }))}
+                    onChange={v => {
+                      if (v === form.supplier_id) return
+                      setForm(p => ({ ...p, supplier_id: v }))
+                      setLineItems(items => items.map(r => ({ ...r, supplier_sku: '', unit_cost_hint: undefined, lead_time_days: null })))
+                    }}
                     placeholder={t('purchaseOrders.form.selectSupplier')}
                     options={[
                       { value: '', label: t('purchaseOrders.form.selectSupplier') },
@@ -849,6 +879,9 @@ export default function NewPOPage() {
                 </FormField>
                 <FormField label={t('purchaseOrders.orderForm.expectedDate')}>
                   <DatePicker value={form.expected_date} onChange={v => setForm(p => ({ ...p, expected_date: v }))} />
+                  {form.expected_date && form.expected_date === autoExpectedRef.current && (
+                    <p className="mt-1 text-xs text-foreground-muted">{t('purchaseOrders.form.expectedFromLead', { days: maxLead })}</p>
+                  )}
                 </FormField>
                 <FormField label={t('purchaseOrders.orderForm.status')}>
                   <AdminSelect
@@ -867,6 +900,17 @@ export default function NewPOPage() {
               </FormGrid>
             </FormSection>
           </LockedFieldset>
+
+          {form.supplier_id && (
+            <LockedFieldset readOnly={lock.readOnly}>
+              <SupplierProductsPanel
+                supplierId={form.supplier_id}
+                supplierName={suppliers.find(s => s.id === form.supplier_id)?.name || ''}
+                onPo={onPo}
+                onAdd={addFromCatalogue}
+              />
+            </LockedFieldset>
+          )}
 
           <LockedFieldset readOnly={lock.readOnly} className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -941,6 +985,9 @@ export default function NewPOPage() {
                                   <span className="min-w-0 break-all">{it.sku}</span>
                                   <CopySku sku={it.sku} />
                                 </p>
+                              )}
+                              {it.supplier_sku && (
+                                <p className="text-xs text-foreground-muted mt-0.5">{t('purchaseOrders.form.supplierCode', { code: it.supplier_sku })}</p>
                               )}
                             </div>
                             <button
@@ -1123,7 +1170,7 @@ export default function NewPOPage() {
                               sm
                               value={it.tax_rate}
                               onChange={v =>
-                                setLineItems(items => items.map(r => (r.id !== it.id ? r : { ...r, tax_rate: v })))
+                                setLineItems(items => items.map(r => (r.id !== it.id ? r : repriceLine({ ...r, tax_rate: v }))))
                               }
                               options={[
                                 { value: '0', label: '0%' },
@@ -1146,7 +1193,7 @@ export default function NewPOPage() {
                               value={it.quantity}
                               onChange={e =>
                                 setLineItems(items =>
-                                  items.map(r => (r.id !== it.id ? r : { ...r, quantity: e.target.value }))
+                                  items.map(r => (r.id !== it.id ? r : repriceLine({ ...r, quantity: e.target.value })))
                                 )
                               }
                             />
@@ -1195,7 +1242,7 @@ export default function NewPOPage() {
                                     onChange={e =>
                                       setLineItems(items =>
                                         items.map(r =>
-                                          r.id !== it.id ? r : { ...r, purchase_unit_factor: e.target.value }
+                                          r.id !== it.id ? r : repriceLine({ ...r, purchase_unit_factor: e.target.value })
                                         )
                                       )
                                     }
@@ -1228,7 +1275,7 @@ export default function NewPOPage() {
                                     onChange={e =>
                                       setLineItems(items =>
                                         items.map(r =>
-                                          r.id !== it.id ? r : { ...r, line_total_incl_gst: e.target.value }
+                                          r.id !== it.id ? r : { ...r, line_total_incl_gst: e.target.value, total_touched: true }
                                         )
                                       )
                                     }
@@ -1243,7 +1290,7 @@ export default function NewPOPage() {
                                   type="button"
                                   onClick={() =>
                                     setLineItems(items =>
-                                      items.map(r => (r.id !== it.id ? r : { ...r, gst_inclusive: !r.gst_inclusive }))
+                                      items.map(r => (r.id !== it.id ? r : { ...r, gst_inclusive: !r.gst_inclusive, total_touched: true }))
                                     )
                                   }
                                   className={`relative max-md:hit-44 inline-flex h-4 w-7 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${it.gst_inclusive ? 'bg-accent-500' : 'bg-border-default'}`}

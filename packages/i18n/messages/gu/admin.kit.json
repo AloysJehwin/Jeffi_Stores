@@ -257,7 +257,9 @@
       "revoke": "પાછું ખેંચો",
       "document": "દસ્તાવેજ"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "વધુ ક્રિયાઓ",
+    "moreFor": "વધુ ક્રિયાઓ: {name}"
   },
   "table": {
     "all": "બધા",
@@ -1299,5 +1301,9 @@
     "copied": "લિંક કૉપિ થઈ",
     "showing": "{label} બતાવી રહ્યા છીએ",
     "notFound": "આ પેજ પર {label} મળ્યું નહીં"
+  },
+  "live": {
+    "waiting": "આ પેજ પર નવા ફેરફારો છે",
+    "apply": "હમણાં અપડેટ કરો"
   }
 }

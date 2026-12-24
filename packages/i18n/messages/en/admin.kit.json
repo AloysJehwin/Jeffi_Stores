@@ -257,7 +257,9 @@
       "revoke": "Revoke",
       "document": "Document"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "More actions",
+    "moreFor": "More actions: {name}"
   },
   "table": {
     "all": "All",
@@ -1299,5 +1301,9 @@
     "copied": "Link copied",
     "showing": "Showing {label}",
     "notFound": "Couldn't find {label} on this page"
+  },
+  "live": {
+    "waiting": "This page has new changes",
+    "apply": "Update now"
   }
 }

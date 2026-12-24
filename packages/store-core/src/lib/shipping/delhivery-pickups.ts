@@ -28,6 +28,7 @@ export async function loadPickupLists(provider?: string | null) {
         FROM orders o
         LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
         WHERE o.awb_number IS NOT NULL
+          AND o.shipping_provider IS DISTINCT FROM 'manual'
           AND o.payment_status = 'paid'
           AND o.status NOT IN (${EXCLUDE_STATUSES.map((_, i) => `$${i + 1}`).join(', ')})
           AND o.awb_number NOT IN (

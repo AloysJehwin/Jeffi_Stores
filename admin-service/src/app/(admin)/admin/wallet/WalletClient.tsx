@@ -8,11 +8,12 @@ import { topupAmounts } from '@/lib/billing/topup-amounts'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Card, DataTable, FormButton, FormField, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
+import { Banner, Card, DataTable, FormButton, FormField, Kpi, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
 import { WALLET_FIELDS, WALLET_SEARCH } from '@/lib/filters/fields/wallet'
 import type { WalletEntryDetail } from '@/lib/admin/wallet-entry-detail'
 import { ap } from '@/lib/shared/admin-path'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export type LedgerEntry = {
   id: string
@@ -232,7 +233,7 @@ export default function WalletClient({
           ]}
         />
 
-        <KpiGrid>
+        <WidgetArea area="wallet.overview.kpis">
           <Kpi
             label={t('wallet.balance')}
             value={unlimited ? t('wallet.unlimited') : inr(balance)}
@@ -241,7 +242,7 @@ export default function WalletClient({
           />
           <Kpi label={filters ? t('wallet.creditsFiltered') : t('wallet.credits')} value={inr(ledger.credit)} sub={t('wallet.creditsSub')} />
           <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={t('wallet.debitsSub')} />
-        </KpiGrid>
+        </WidgetArea>
 
         {low && <Banner ok={false}>{t('wallet.lowBanner')}</Banner>}
 
@@ -359,7 +360,7 @@ function AiSpendSection({ rows, days }: { rows: AiSpendRow[]; days: number }) {
         </p>
       }
     >
-      <DataTable<AiSpendRow> bare paged sortNs="ai" rows={rows} cols={cols} rowKey={r => `${r.feature}${r.paidBy ? ':free' : ''}`} />
+      <DataTable<AiSpendRow> bare paged autoCards sortNs="ai" rows={rows} cols={cols} rowKey={r => `${r.feature}${r.paidBy ? ':free' : ''}`} />
     </Card>
   )
 }

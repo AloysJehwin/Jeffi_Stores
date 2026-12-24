@@ -53,9 +53,12 @@ interface Spec {
   expiryLabel?: RegExp
   /** Text a genuine document of this kind carries (any one). */
   marks?: RegExp
+  /** What the typed number is, for a document whose number is something else (a postcode). */
+  numberName?: string
 }
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/
+const GENERIC_EXPIRY = /valid(?:ity)?\s*(?:up\s*to|upto|till)?|expir|renew/i
 
 export const DOC_SPECS: Record<string, Spec> = {
   pan_card: {
@@ -102,10 +105,17 @@ export const DOC_SPECS: Record<string, Spec> = {
     expiryLabel: /valid(?:ity)?\s*(?:up\s*to|upto|till|period)?|expir/i,
     marks: /FSSAI|FOOD\s*SAFETY/i,
   },
+  // Outside India (lib/kyb/intl.ts). Passports, ID cards and licences differ by country: no layout, the name is the
+  // best-matching line, and the expiry is read in the languages of the pilot countries.
+  photo_id: {
+    label: 'photo ID',
+    expiryLabel: /date\s*of\s*expiry|expiry\s*date|expir|\bexp\b|valid\s*(?:until|till|thru|through|to)|g[üu]ltig\s*bis|ablauf|vervaldatum|geldig\s*tot|caducidad|scadenza|valable\s*jusqu/i,
+  },
+  address_proof: { label: 'proof of address', numberName: 'postcode' },
 }
 
 /** A document type without a spec of its own (shop licence, drug licence…): number, name and expiry checked loosely. */
-const GENERIC: Spec = { label: 'document', expiryLabel: /valid(?:ity)?\s*(?:up\s*to|upto|till)?|expir|renew/i }
+const GENERIC: Spec = { label: 'document', expiryLabel: GENERIC_EXPIRY }
 
 const textLines = (text: string) =>
   text
@@ -187,10 +197,11 @@ export function analyzeText(docType: string, text: string, expected: Expected, s
       else checks.push({ field: 'number', status: 'missing', expected: want, message: `The number couldn't be read off the ${spec.label}.` })
     } else {
       const onDoc = flat.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(want)
+      const what = spec.numberName ?? 'number'
       checks.push(
         onDoc
-          ? { field: 'number', status: 'pass', expected: want, found: want, message: 'The number you entered appears on the document.' }
-          : { field: 'number', status: 'missing', expected: want, message: "The number you entered couldn't be found on the document." }
+          ? { field: 'number', status: 'pass', expected: want, found: want, message: `The ${what} you entered appears on the document.` }
+          : { field: 'number', status: 'missing', expected: want, message: `The ${what} you entered couldn't be found on the document.` }
       )
     }
   }

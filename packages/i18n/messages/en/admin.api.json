@@ -153,5 +153,24 @@
   "autosaveFailed": "Autosave failed",
   "failedToDiscardDraft": "Failed to discard draft",
   "failedToCreateDraftProduct": "Failed to create draft product",
-  "tooManyCustomers": "Select at most {max} customers at a time."
+  "tooManyCustomers": "Select at most {max} customers at a time.",
+  "supplierLinkExists": "This product is already in the supplier's catalogue",
+  "supplierPriceFieldInvalid": "{field, select, unit_cost {Enter a buy price of 0 or more} purchase_unit_factor {Units per purchase unit must be more than 0} moq {MOQ must be 0 or more} lead_time_days {Lead time must be whole days, 0 or more} other {Check {field}}}",
+  "catalogueImportFatal": "{reason, select, empty {The file has no lines} noKey {Add a sku or supplier_sku column} tooMany {Import up to 2000 lines at a time} other {The file could not be read}}",
+  "ownCarrier": {
+    "noTrackingYet": "Add the tracking number before adding updates.",
+    "pickStatus": "Pick a status for the update.",
+    "updateInFuture": "The time of the update cannot be in the future.",
+    "locationTooLong": "The location can be up to {max} characters.",
+    "noteTooLong": "The note can be up to {max} characters.",
+    "noOwnTracking": "This order has no tracking of your own.",
+    "updateNotFound": "Update not found",
+    "carrierRequired": "Enter the carrier (up to {max} characters).",
+    "numberRequired": "Enter the tracking number (up to {max} characters).",
+    "badLink": "The tracking link must be a web address (https://…).",
+    "hasCourier": "This order already has a courier shipment. Cancel it before adding your own tracking.",
+    "notShippable": "This order cannot be marked shipped in its current status.",
+    "shippedInFuture": "The shipping time cannot be in the future.",
+    "orderChanged": "The order changed meanwhile. Reload it and try again."
+  }
 }

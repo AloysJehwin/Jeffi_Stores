@@ -3,9 +3,18 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
 import { useTranslations } from 'next-intl'
+import { X } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useAuth } from '@/contexts/AuthContext'
 import CustomSelect from './CustomSelect'
+import {
+  CountrySelect,
+  IntlAddressFields,
+  formCountryFields,
+  useStoreCountry,
+  type AddressFormData,
+} from '@/components/shared/AccountAddressForm'
+import { addressFormat, countryCodeFor, countryNameFor, regionFromPlace, streetLine } from '@/lib/shared/address-formats'
 
 declare global {
   interface Window {
@@ -53,6 +62,7 @@ interface Address {
   state: string
   postal_code: string
   country: string
+  country_code?: string
   phone: string
   is_default: boolean
 }
@@ -76,18 +86,21 @@ export default function AddressFormModal({
   const tCommon = useTranslations('common')
   const { showToast } = useToast()
   const { user } = useAuth()
+  const storeCountry = useStoreCountry()
   const [isSaving, setIsSaving] = useState(false)
   const [pinLookupState, setPinLookupState] = useState<'idle' | 'loading' | 'found' | 'error'>('idle')
   const [localities, setLocalities] = useState<string[]>([])
   const pinDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const address1Ref = useRef<HTMLInputElement>(null)
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null)
+  // The form's country, read by the place lookup (set up once) and kept in step below.
+  const countryRef = useRef(storeCountry)
   const [mapsBlocked, setMapsBlocked] = useState(mapsAuthFailed)
 
   const initAutocomplete = useCallback(() => {
     if (!address1Ref.current || autocompleteRef.current || mapsAuthFailed) return
     const ac = new window.google.maps.places.Autocomplete(address1Ref.current, {
-      componentRestrictions: { country: 'in' },
+      componentRestrictions: { country: countryRef.current.toLowerCase() },
       fields: ['address_components', 'formatted_address'],
       types: ['address'],
     })
@@ -100,6 +113,8 @@ export default function AddressFormModal({
         locality = '',
         city = '',
         state = '',
+        stateCode = '',
+        town = '',
         postal = ''
       for (const comp of place.address_components) {
         const type = comp.types[0]
@@ -107,8 +122,23 @@ export default function AddressFormModal({
         else if (type === 'route') route = comp.long_name
         else if (type === 'sublocality_level_1' || type === 'sublocality') locality = comp.long_name
         else if (type === 'locality') city = comp.long_name
-        else if (type === 'administrative_area_level_1') state = comp.long_name
+        else if (type === 'administrative_area_level_1') {
+          state = comp.long_name
+          stateCode = comp.short_name
+        } else if (type === 'postal_town') town = comp.long_name
         else if (type === 'postal_code') postal = comp.long_name
+      }
+      const placeCountry = countryRef.current
+      if (placeCountry !== 'IN') {
+        // Elsewhere line 2 is not a locality, the region follows the country's list and there is no PIN lookup.
+        setFormData(prev => ({
+          ...prev,
+          address_line1: streetLine(placeCountry, streetNumber, route) || place.formatted_address || '',
+          city: city || town || prev.city,
+          state: regionFromPlace(addressFormat(placeCountry), stateCode, state) || prev.state,
+          postal_code: postal ? postal.toUpperCase() : prev.postal_code,
+        }))
+        return
       }
       const line1 = [streetNumber, route].filter(Boolean).join(' ') || place.formatted_address || ''
       setFormData(prev => ({
@@ -154,7 +184,7 @@ export default function AddressFormModal({
     autocompleteRef.current = null
   }, [isOpen])
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<AddressFormData>({
     address_type: 'shipping',
     full_name: '',
     address_line1: '',
@@ -164,6 +194,7 @@ export default function AddressFormModal({
     state: '',
     postal_code: '',
     country: 'India',
+    ...formCountryFields(storeCountry, storeCountry),
     phone: '',
     is_default: true,
   })
@@ -180,6 +211,7 @@ export default function AddressFormModal({
         state: editAddress.state,
         postal_code: editAddress.postal_code,
         country: editAddress.country,
+        ...formCountryFields(countryCodeFor(editAddress.country_code) ?? countryCodeFor(editAddress.country) ?? storeCountry, storeCountry, editAddress.country),
         phone: (editAddress.phone || '').replace(/^\+91/, ''),
         is_default: editAddress.is_default,
       })
@@ -198,13 +230,38 @@ export default function AddressFormModal({
         state: '',
         postal_code: '',
         country: 'India',
+        ...formCountryFields(storeCountry, storeCountry),
         phone,
         is_default: true,
       })
       setPinLookupState('idle')
       setLocalities([])
     }
-  }, [editAddress, isOpen, user])
+  }, [editAddress, isOpen, user, storeCountry])
+
+  const country = countryCodeFor(formData.country_code) ?? 'IN'
+  const isIndia = country === 'IN'
+  const showCountry = storeCountry !== 'IN' || !isIndia
+
+  useEffect(() => {
+    if (countryRef.current === country) return
+    countryRef.current = country
+    autocompleteRef.current?.setComponentRestrictions?.({ country: country.toLowerCase() })
+  }, [country])
+
+  const handleCountryChange = (code: string) => {
+    if (pinDebounceRef.current) clearTimeout(pinDebounceRef.current)
+    setPinLookupState('idle')
+    setLocalities([])
+    setFormData(prev => ({
+      ...prev,
+      country_code: code,
+      country: countryNameFor(code),
+      state: '',
+      postal_code: '',
+      ...(code === 'IN' || isIndia ? { city: '', address_line2: '' } : {}),
+    }))
+  }
 
   const handlePincodeChange = (value: string) => {
     const digits = value.replace(/\D/g, '').slice(0, 6)
@@ -276,16 +333,14 @@ export default function AddressFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm bg-black/30 animate-fade-in">
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="modal_address_title" className="ui-raised bg-surface-elevated rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-fade-in">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="modal_address_title" className="ui-raised bg-surface-elevated rounded-lg shadow-xl max-w-lg w-full max-h-[90dvh] overflow-y-auto overscroll-contain animate-fade-in">
         <div className="p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 id="modal_address_title" className="ui-heading text-lg font-bold text-foreground">
               {editAddress ? t('address.editTitle') : t('address.addTitle')}
             </h3>
-            <button type="button" onClick={onClose} aria-label={tCommon('actions.close')} className="p-1 min-w-[24px] min-h-[24px] text-foreground-muted hover:text-foreground transition-colors">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+            <button type="button" onClick={onClose} aria-label={tCommon('actions.close')} className="relative hit-44 p-1 min-w-[24px] min-h-[24px] text-foreground-muted hover:text-foreground transition-colors">
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -347,6 +402,8 @@ export default function AddressFormModal({
               )}
             </div>
 
+            {showCountry && <CountrySelect id="modal_country" value={country} onChange={handleCountryChange} />}
+
             <div>
               <label htmlFor="modal_address_line1" className="block text-sm font-medium text-foreground-secondary mb-2">
                 {t('address.line1')}
@@ -367,6 +424,7 @@ export default function AddressFormModal({
               />
             </div>
 
+            {isIndia && (<>
             <div>
               <label htmlFor="modal_postal_code" className="block text-sm font-medium text-foreground-secondary mb-2">
                 {t('address.pincode')}
@@ -498,6 +556,16 @@ export default function AddressFormModal({
                 placeholder={t('address.landmarkPlaceholder')}
               />
             </div>
+            </>)}
+
+            {!isIndia && (
+              <IntlAddressFields
+                idPrefix="modal_"
+                format={addressFormat(country)}
+                value={formData}
+                onChange={patch => setFormData(prev => ({ ...prev, ...patch }))}
+              />
+            )}
 
             <div className="flex items-center gap-2">
               <input
@@ -505,9 +573,9 @@ export default function AddressFormModal({
                 id="modal_is_default"
                 checked={formData.is_default}
                 onChange={e => setFormData({ ...formData, is_default: e.target.checked })}
-                className="w-4 h-4 text-accent-600 border-border-secondary rounded focus:ring-accent-500"
+                className="w-4 h-4 shrink-0 text-accent-600 border-border-secondary rounded focus:ring-accent-500"
               />
-              <label htmlFor="modal_is_default" className="text-sm text-foreground-secondary">
+              <label htmlFor="modal_is_default" className="max-sm:flex-1 max-sm:py-3 text-sm text-foreground-secondary">
                 {t('address.setDefault')}
               </label>
             </div>
@@ -517,14 +585,14 @@ export default function AddressFormModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSaving}
-                className="ui-btn px-5 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-medium transition-colors"
+                className="ui-btn max-sm:flex-1 min-h-11 sm:min-h-0 px-5 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-medium transition-colors"
               >
                 {tCommon('actions.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="ui-btn px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                className="ui-btn max-sm:flex-1 min-h-11 sm:min-h-0 px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {isSaving ? (
                   <>

@@ -1,0 +1,803 @@
+{
+  "title": "ಅನಾಲಿಟಿಕ್ಸ್",
+  "description": "ನಿಮ್ಮದೇ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗಳು, ಅಡ್ಮಿನ್ ಟ್ರ್ಯಾಕ್ ಮಾಡುವ ಪ್ರತಿಯೊಂದು ಸಂಖ್ಯೆಯಿಂದ ರಚಿತ.",
+  "customize": "ಕಸ್ಟಮೈಸ್ ಮಾಡಿ",
+  "customizeArea": "ಈ ವಿಭಾಗವನ್ನು ಕಸ್ಟಮೈಸ್ ಮಾಡಿ",
+  "customizeDashboard": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಕಸ್ಟಮೈಸ್ ಮಾಡಿ",
+  "editorHint": "ವಿಜೆಟ್‌ಗಳ ಕ್ರಮ ಬದಲಿಸಿ, ಸೇರಿಸಿ ಅಥವಾ ತೆಗೆದುಹಾಕಿ. ನೀವು ಪ್ರಕಟಿಸುವವರೆಗೆ ಬದಲಾವಣೆಗಳು ನಿಮಗೆ ಮಾತ್ರ.",
+  "newWidget": "ಹೊಸ ವಿಜೆಟ್",
+  "pageItem": "ಪುಟದ ಡೀಫಾಲ್ಟ್",
+  "moveUp": "ಮೇಲಕ್ಕೆ ಸರಿಸಿ",
+  "moveDown": "ಕೆಳಕ್ಕೆ ಸರಿಸಿ",
+  "edit": "ಬದಲಿಸಿ",
+  "remove": "ತೆಗೆದುಹಾಕಿ",
+  "addWidget": "ವಿಜೆಟ್ ಸೇರಿಸಿ",
+  "hiddenDefaults": "ನೀವು ತೆಗೆದುಹಾಕಿದ ಪುಟದ ಡೀಫಾಲ್ಟ್‌ಗಳು",
+  "emptyArea": "ವಿಜೆಟ್‌ಗಳಿಲ್ಲ. ಕೆಳಗೆ ಒಂದನ್ನು ಸೇರಿಸಿ.",
+  "done": "ಮುಗಿದಿದೆ",
+  "back": "ಹಿಂದೆ",
+  "resetDefault": "ಡೀಫಾಲ್ಟ್‌ಗೆ ಮರುಹೊಂದಿಸಿ",
+  "saveForMe": "ಉಳಿಸಿ",
+  "publish": "ತಂಡಕ್ಕಾಗಿ ಪ್ರಕಟಿಸಿ",
+  "publishConfirm": "ಈ ವಿಭಾಗವನ್ನು ಕಸ್ಟಮೈಸ್ ಮಾಡದ ತಂಡದ ಎಲ್ಲರಿಗೂ ಈ ಲೇಔಟ್ ಕಾಣಿಸುತ್ತದೆ.",
+  "unpublish": "ತಂಡದ ಡೀಫಾಲ್ಟ್ ತೆಗೆದುಹಾಕಿ",
+  "unpublishConfirm": "ತಂಡವು ಮತ್ತೆ ಅಂತರ್ನಿರ್ಮಿತ ಲೇಔಟ್‌ಗೆ ಮರಳುತ್ತದೆ, ತಾವೇ ಕಸ್ಟಮೈಸ್ ಮಾಡಿದವರನ್ನು ಹೊರತುಪಡಿಸಿ.",
+  "vsCompare": "{value} ಗೆ ಹೋಲಿಸಿದರೆ",
+  "ofTarget": "{target} ನ {pct}%",
+  "noTarget": "ಪ್ರಗತಿ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಗುರಿಯನ್ನು ಹೊಂದಿಸಿ.",
+  "noData": "ಈ ದಿನಾಂಕಗಳಿಗೆ ಡೇಟಾ ಇಲ್ಲ.",
+  "previousOf": "{name} (ಹೋಲಿಕೆ)",
+  "byDim": "{dim} ಪ್ರಕಾರ {measure}",
+  "pickMetric": "ಒಂದು ಮೆಟ್ರಿಕ್ ಆಯ್ಕೆಮಾಡಿ.",
+  "period": "ಅವಧಿ",
+  "metric": "ಮೆಟ್ರಿಕ್",
+  "searchMetrics": "ಮೆಟ್ರಿಕ್‌ಗಳನ್ನು ಹುಡುಕಿ",
+  "noMetrics": "ಯಾವ ಮೆಟ್ರಿಕ್ ಕೂಡ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.",
+  "now": "ಈಗ",
+  "yes": "ಹೌದು",
+  "no": "ಇಲ್ಲ",
+  "choose": "ಆಯ್ಕೆಮಾಡಿ",
+  "valuesHint": "ಅಲ್ಪವಿರಾಮದಿಂದ ಬೇರ್ಪಡಿಸಿದ ಮೌಲ್ಯಗಳು",
+  "filterField": "ಫೀಲ್ಡ್",
+  "filterOp": "ಷರತ್ತು",
+  "filterValue": "ಮೌಲ್ಯ",
+  "removeFilter": "ಫಿಲ್ಟರ್ ತೆಗೆದುಹಾಕಿ",
+  "addFilter": "ಫಿಲ್ಟರ್ ಸೇರಿಸಿ",
+  "ops": {
+    "is": "ಆಗಿದೆ",
+    "is_not": "ಆಗಿಲ್ಲ",
+    "gt": "ಇದಕ್ಕಿಂತ ಹೆಚ್ಚು",
+    "gte": "ಕನಿಷ್ಠ",
+    "lt": "ಇದಕ್ಕಿಂತ ಕಡಿಮೆ",
+    "lte": "ಗರಿಷ್ಠ",
+    "contains": "ಒಳಗೊಂಡಿದೆ"
+  },
+  "weekdays": {
+    "1": "ಸೋಮವಾರ",
+    "2": "ಮಂಗಳವಾರ",
+    "3": "ಬುಧವಾರ",
+    "4": "ಗುರುವಾರ",
+    "5": "ಶುಕ್ರವಾರ",
+    "6": "ಶನಿವಾರ",
+    "7": "ಭಾನುವಾರ"
+  },
+  "types": {
+    "tile": "KPI ಕಾರ್ಡ್",
+    "number": "ದೊಡ್ಡ ಸಂಖ್ಯೆ",
+    "line": "ಲೈನ್ ಚಾರ್ಟ್",
+    "area": "ಏರಿಯಾ ಚಾರ್ಟ್",
+    "bar": "ಬಾರ್ ಚಾರ್ಟ್",
+    "hbar": "ಶ್ರೇಣೀಕೃತ ಬಾರ್‌ಗಳು",
+    "pie": "ಪೈ ಚಾರ್ಟ್",
+    "donut": "ಡೋನಟ್ ಚಾರ್ಟ್",
+    "funnel": "ಫನಲ್",
+    "table": "ಟೇಬಲ್",
+    "progress": "ಗುರಿಯತ್ತ ಪ್ರಗತಿ"
+  },
+  "grains": {
+    "auto": "ಸ್ವಯಂಚಾಲಿತ",
+    "hour": "ಗಂಟೆ",
+    "day": "ದಿನ",
+    "week": "ವಾರ",
+    "month": "ತಿಂಗಳು",
+    "quarter": "ತ್ರೈಮಾಸಿಕ",
+    "year": "ವರ್ಷ",
+    "weekday": "ವಾರದ ದಿನ",
+    "hour_of_day": "ದಿನದ ಗಂಟೆ"
+  },
+  "presets": {
+    "today": "ಇಂದು",
+    "yesterday": "ನಿನ್ನೆ",
+    "7d": "ಕಳೆದ 7 ದಿನಗಳು",
+    "30d": "ಕಳೆದ 30 ದಿನಗಳು",
+    "month": "ಈ ತಿಂಗಳು",
+    "last_month": "ಕಳೆದ ತಿಂಗಳು",
+    "90d": "ಕಳೆದ 90 ದಿನಗಳು",
+    "quarter": "ಈ ತ್ರೈಮಾಸಿಕ",
+    "fy": "ಈ ಹಣಕಾಸು ವರ್ಷ",
+    "12m": "ಕಳೆದ 12 ತಿಂಗಳುಗಳು"
+  },
+  "range": {
+    "page": "ಪುಟದಂತೆಯೇ",
+    "dashboard": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಂತೆಯೇ",
+    "custom": "ಕಸ್ಟಮ್ ದಿನಾಂಕಗಳು"
+  },
+  "compare": {
+    "default": "ಡೀಫಾಲ್ಟ್",
+    "none": "ಯಾವುದೂ ಇಲ್ಲ",
+    "previous": "ಹಿಂದಿನ ಅವಧಿ",
+    "year": "ಕಳೆದ ವರ್ಷ"
+  },
+  "widths": {
+    "1": "ಕಾಲು ಭಾಗ",
+    "2": "ಅರ್ಧ",
+    "3": "ಮುಕ್ಕಾಲು",
+    "4": "ಪೂರ್ಣ"
+  },
+  "heights": {
+    "1": "ಚಿಕ್ಕದು",
+    "2": "ಮಧ್ಯಮ",
+    "3": "ಎತ್ತರ"
+  },
+  "colors": {
+    "emerald": "ಹಸಿರು",
+    "orange": "ಕಿತ್ತಳೆ",
+    "blue": "ನೀಲಿ",
+    "violet": "ನೇರಳೆ",
+    "amber": "ಅಂಬರ್",
+    "pink": "ಗುಲಾಬಿ",
+    "teal": "ಟೀಲ್",
+    "slate": "ಸ್ಲೇಟ್",
+    "red": "ಕೆಂಪು",
+    "indigo": "ಇಂಡಿಗೊ"
+  },
+  "form": {
+    "width": "ಅಗಲ",
+    "height": "ಎತ್ತರ",
+    "builtinNote": "ಇದು ಪುಟದ ಸ್ವಂತ “{name}”. ನೀವು ಇದರ ಹೆಸರು ಬದಲಿಸಬಹುದು, ಗಾತ್ರ ಬದಲಿಸಬಹುದು ಅಥವಾ ಇದರ ಬದಲಿಗೆ ನಿಮ್ಮ ಆಯ್ಕೆಯ ಮೆಟ್ರಿಕ್ ಹಾಕಬಹುದು.",
+    "title": "ಶೀರ್ಷಿಕೆ",
+    "sub": "ಮೌಲ್ಯದ ಕೆಳಗಿನ ಟಿಪ್ಪಣಿ",
+    "blankKeeps": "ಪುಟದ ಹೆಸರನ್ನೇ ಉಳಿಸಲು ಖಾಲಿ ಬಿಡಿ.",
+    "blankNames": "ಮೆಟ್ರಿಕ್‌ನ ಹೆಸರು ಇಡಲು ಖಾಲಿ ಬಿಡಿ.",
+    "useOwnMetric": "ಬದಲಿಗೆ ನನ್ನ ಆಯ್ಕೆಯ ಮೆಟ್ರಿಕ್ ಬಳಸಿ",
+    "type": "ವಿಜೆಟ್ ಪ್ರಕಾರ",
+    "metric": "ಮೆಟ್ರಿಕ್",
+    "metrics": "ಮೆಟ್ರಿಕ್‌ಗಳು",
+    "removeMetric": "ಮೆಟ್ರಿಕ್ ತೆಗೆದುಹಾಕಿ",
+    "seriesLabel": "ಲೆಜೆಂಡ್‌ನಲ್ಲಿನ ಲೇಬಲ್",
+    "addMetric": "ಇನ್ನೊಂದು ಮೆಟ್ರಿಕ್ ಸೇರಿಸಿ",
+    "splitBy": "ಇದರ ಪ್ರಕಾರ ವಿಭಜಿಸಿ",
+    "groupBy": "ಇದರ ಪ್ರಕಾರ ಗುಂಪು ಮಾಡಿ",
+    "none": "ಯಾವುದೂ ಇಲ್ಲ",
+    "grain": "ಸಮಯದ ಹಂತ",
+    "totalsOnly": "ಒಟ್ಟು ಮಾತ್ರ",
+    "dates": "ದಿನಾಂಕಗಳು",
+    "from": "ಇಂದ",
+    "to": "ವರೆಗೆ",
+    "compare": "ಇದರೊಂದಿಗೆ ಹೋಲಿಸಿ",
+    "filters": "ಫಿಲ್ಟರ್‌ಗಳು",
+    "target": "ಗುರಿ",
+    "limit": "ಎಷ್ಟು ತೋರಿಸಬೇಕು",
+    "color": "ಬಣ್ಣ"
+  },
+  "dashboard": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+  "sharedBy": "{name} · {owner} ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ",
+  "teamMember": "ತಂಡದ ಸದಸ್ಯ",
+  "rename": "ಹೆಸರು ಬದಲಿಸಿ",
+  "share": "ಹಂಚಿಕೊಳ್ಳಿ",
+  "duplicate": "ನಕಲು ಮಾಡಿ",
+  "delete": "ಅಳಿಸಿ",
+  "newDashboard": "ಹೊಸ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+  "copyName": "{name} (ನಕಲು)",
+  "deleteTitle": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಅಳಿಸಿ",
+  "deleteConfirm": "“{name}” ಅಳಿಸಬೇಕೆ? ಇದನ್ನು ಹಂಚಿಕೊಂಡವರಿಗೂ ಇದು ಇಲ್ಲವಾಗುತ್ತದೆ.",
+  "noDashboards": "ಇನ್ನೂ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗಳಿಲ್ಲ",
+  "noDashboardsHint": "ಟೆಂಪ್ಲೇಟ್ ಅಥವಾ ಖಾಲಿ ಪುಟದಿಂದ ಪ್ರಾರಂಭಿಸಿ, ನಂತರ ನೀವು ಗಮನಿಸುವ ಸಂಖ್ಯೆಗಳನ್ನು ಸೇರಿಸಿ.",
+  "emptyDashboard": "ಈ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಖಾಲಿಯಾಗಿದೆ. ವಿಜೆಟ್‌ಗಳನ್ನು ಸೇರಿಸಲು “ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಕಸ್ಟಮೈಸ್ ಮಾಡಿ” ಬಳಸಿ.",
+  "emptyShared": "ಈ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಇನ್ನೂ ವಿಜೆಟ್‌ಗಳಿಲ್ಲ.",
+  "filtersHint": "ಆ ಫೀಲ್ಡ್ ಇರುವ ಡೇಟಾ ಹೊಂದಿರುವ ಪ್ರತಿಯೊಂದು ವಿಜೆಟ್‌ಗೂ ಫಿಲ್ಟರ್‌ಗಳು ಅನ್ವಯಿಸುತ್ತವೆ.",
+  "clearFilters": "ತೆರವುಗೊಳಿಸಿ",
+  "apply": "ಅನ್ವಯಿಸಿ",
+  "create": "ರಚಿಸಿ",
+  "name": "ಹೆಸರು",
+  "startFrom": "ಇಲ್ಲಿಂದ ಪ್ರಾರಂಭಿಸಿ",
+  "save": "ಉಳಿಸಿ",
+  "dashDescription": "ವಿವರಣೆ",
+  "shareTitle": "“{name}” ಹಂಚಿಕೊಳ್ಳಿ",
+  "teamAccess": "ಇಡೀ ತಂಡ",
+  "teamAccessHint": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗಳಿಗೆ ಪ್ರವೇಶವಿರುವ ಎಲ್ಲರೂ. ಕೆಳಗೆ ಹೆಸರಿಸಿದವರಿಗೆ ಹೆಚ್ಚಿನ ಪ್ರವೇಶ ಇರಬಹುದು.",
+  "people": "ಜನರು",
+  "addPerson": "ತಂಡದ ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿ",
+  "accessFor": "{name} ಅವರಿಗೆ ಪ್ರವೇಶ",
+  "access": {
+    "none": "ಪ್ರವೇಶವಿಲ್ಲ",
+    "view": "ನೋಡಬಹುದು",
+    "edit": "ಸಂಪಾದಿಸಬಹುದು"
+  },
+  "api": {
+    "badRequest": "ಈ ವಿನಂತಿ ಮಾನ್ಯವಾಗಿಲ್ಲ.",
+    "forbidden": "ಈ ಮೆಟ್ರಿಕ್‌ಗಳಲ್ಲಿ ಒಂದಕ್ಕೆ ನಿಮಗೆ ಪ್ರವೇಶವಿಲ್ಲ.",
+    "tooSlow": "ಇದಕ್ಕೆ ತುಂಬಾ ಸಮಯ ಹಿಡಿಯಿತು. ಕಡಿಮೆ ದಿನಾಂಕ ವ್ಯಾಪ್ತಿ ಅಥವಾ ಕಡಿಮೆ ಮೆಟ್ರಿಕ್‌ಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ.",
+    "queryFailed": "ಈ ವಿಜೆಟ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.",
+    "loadFailed": "ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "saveFailed": "ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "noPublish": "ಮಾಲೀಕರು ಮಾತ್ರ ತಂಡಕ್ಕಾಗಿ ಲೇಔಟ್ ಪ್ರಕಟಿಸಬಹುದು.",
+    "nameLength": "ಗರಿಷ್ಠ 80 ಅಕ್ಷರಗಳ ಹೆಸರನ್ನು ನೀಡಿ.",
+    "limit": "ನೀವು ಗರಿಷ್ಠ {count} ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗಳನ್ನು ಹೊಂದಬಹುದು.",
+    "notFound": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಕಂಡುಬಂದಿಲ್ಲ.",
+    "noShare": "ನೀವು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ಸಾಧ್ಯವಿಲ್ಲ."
+  },
+  "retry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "m": {
+    "orders": {
+      "placed": "ಬಂದ ಆರ್ಡರ್‌ಗಳು",
+      "live": "ತೆರೆದ ಆರ್ಡರ್‌ಗಳು",
+      "value": "ಆರ್ಡರ್ ಮೌಲ್ಯ",
+      "paid_value": "ಪಾವತಿಯಾದ ಆರ್ಡರ್ ಮೌಲ್ಯ",
+      "aov": "ಸರಾಸರಿ ಆರ್ಡರ್ ಮೌಲ್ಯ",
+      "subtotal": "ಉಪಮೊತ್ತ",
+      "discounts": "ರಿಯಾಯಿತಿಗಳು",
+      "shipping_fees": "ವಿಧಿಸಿದ ಶಿಪ್ಪಿಂಗ್ ಶುಲ್ಕ",
+      "tax": "ಆರ್ಡರ್‌ಗಳ ಮೇಲಿನ ತೆರಿಗೆ",
+      "cancelled": "ರದ್ದಾದ ಆರ್ಡರ್‌ಗಳು",
+      "cancel_rate": "ರದ್ದತಿ ದರ",
+      "cancelled_value": "ರದ್ದಾದ ಮೌಲ್ಯ",
+      "cod": "COD ಆರ್ಡರ್‌ಗಳು",
+      "prepaid": "ಪ್ರೀಪೇಯ್ಡ್ ಆರ್ಡರ್‌ಗಳು",
+      "cod_share": "COD ಪಾಲು",
+      "cod_value": "COD ಮೌಲ್ಯ",
+      "cod_remitted": "ಜಮೆಯಾದ COD",
+      "cod_outstanding": "ಬಾಕಿ COD",
+      "shipped": "ರವಾನಿಸಿದ ಆರ್ಡರ್‌ಗಳು",
+      "dispatch_hours": "ರವಾನೆಗೆ ತೆಗೆದುಕೊಂಡ ಗಂಟೆಗಳು",
+      "rto": "RTO ಆರ್ಡರ್‌ಗಳು",
+      "rto_rate": "RTO ದರ",
+      "delivered": "ತಲುಪಿಸಿದ ಆರ್ಡರ್‌ಗಳು",
+      "transit_days": "ಸಾಗಣೆಯಲ್ಲಿನ ದಿನಗಳು",
+      "order_to_door_days": "ಆರ್ಡರ್‌ನಿಂದ ತಲುಪುವವರೆಗಿನ ದಿನಗಳು",
+      "on_time_rate": "ಸಮಯಕ್ಕೆ ಸರಿಯಾದ ಡೆಲಿವರಿ ದರ",
+      "to_confirm": "ದೃಢೀಕರಿಸಬೇಕಾದ ಆರ್ಡರ್‌ಗಳು",
+      "to_ship": "ರವಾನಿಸಬೇಕಾದ ಆರ್ಡರ್‌ಗಳು",
+      "in_transit": "ಸಾಗಣೆಯಲ್ಲಿರುವ ಆರ್ಡರ್‌ಗಳು",
+      "courier_cost": "ಕೊರಿಯರ್ ವೆಚ್ಚ",
+      "buyers": "ಖರೀದಿದಾರರು",
+      "new_buyers": "ಹೊಸ ಖರೀದಿದಾರರು",
+      "returning_buyers": "ಮರಳಿ ಬಂದ ಖರೀದಿದಾರರು",
+      "repeat_rate": "ಮರುಖರೀದಿ ದರ",
+      "orders_per_buyer": "ಪ್ರತಿ ಖರೀದಿದಾರನ ಆರ್ಡರ್‌ಗಳು",
+      "invoices": "ರಚಿಸಿದ ಇನ್‌ವಾಯ್ಸ್‌ಗಳು",
+      "invoiced_value": "ಇನ್‌ವಾಯ್ಸ್ ಮೌಲ್ಯ",
+      "taxable": "ತೆರಿಗೆಗೆ ಒಳಪಡುವ ಮೌಲ್ಯ",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "gst_total": "ಒಟ್ಟು GST"
+    },
+    "lines": {
+      "units": "ಮಾರಾಟವಾದ ಯೂನಿಟ್‌ಗಳು",
+      "revenue": "ಉತ್ಪನ್ನ ಆದಾಯ",
+      "orders": "ಉತ್ಪನ್ನವಿರುವ ಆರ್ಡರ್‌ಗಳು",
+      "avg_price": "ಸರಾಸರಿ ಮಾರಾಟ ಬೆಲೆ",
+      "line_discounts": "ಲೈನ್ ರಿಯಾಯಿತಿಗಳು",
+      "line_tax": "ಲೈನ್ ತೆರಿಗೆ",
+      "cost": "ಸರಕುಗಳ ವೆಚ್ಚ",
+      "gross_profit": "ಒಟ್ಟು ಲಾಭ",
+      "margin": "ಒಟ್ಟು ಮಾರ್ಜಿನ್"
+    },
+    "marketplace": {
+      "orders": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಆರ್ಡರ್‌ಗಳು",
+      "value": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಆರ್ಡರ್ ಮೌಲ್ಯ",
+      "cancelled": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ರದ್ದತಿಗಳು",
+      "returned": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ರಿಟರ್ನ್‌ಗಳು",
+      "to_dispatch": "ರವಾನಿಸಬೇಕಾದ ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಆರ್ಡರ್‌ಗಳು",
+      "late_dispatch": "ತಡವಾದ ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ರವಾನೆಗಳು"
+    },
+    "products": {
+      "total": "ಉತ್ಪನ್ನಗಳು",
+      "active": "ಸಕ್ರಿಯ ಉತ್ಪನ್ನಗಳು",
+      "added": "ಸೇರಿಸಿದ ಉತ್ಪನ್ನಗಳು",
+      "out_of_stock": "ಸ್ಟಾಕ್ ಖಾಲಿ",
+      "low_stock": "ಕಡಿಮೆ ಸ್ಟಾಕ್",
+      "stock_units": "ಸ್ಟಾಕ್‌ನಲ್ಲಿರುವ ಯೂನಿಟ್‌ಗಳು",
+      "stock_value_cost": "ವೆಚ್ಚದಲ್ಲಿ ಸ್ಟಾಕ್ ಮೌಲ್ಯ",
+      "stock_value_price": "ಬೆಲೆಯಲ್ಲಿ ಸ್ಟಾಕ್ ಮೌಲ್ಯ",
+      "avg_price": "ಸರಾಸರಿ ಪಟ್ಟಿ ಬೆಲೆ",
+      "sales_count": "ಮಾರಾಟವಾದ ಉತ್ಪನ್ನಗಳು"
+    },
+    "views": {
+      "views": "ಉತ್ಪನ್ನ ವೀಕ್ಷಣೆಗಳು",
+      "viewers": "ಉತ್ಪನ್ನ ನೋಡಿದವರು",
+      "products_viewed": "ನೋಡಿದ ಉತ್ಪನ್ನಗಳು"
+    },
+    "carts": {
+      "adds": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿದವು",
+      "open_carts": "ತೆರೆದ ಕಾರ್ಟ್‌ಗಳು",
+      "open_value": "ತೆರೆದ ಕಾರ್ಟ್ ಮೌಲ್ಯ"
+    },
+    "wishlist": {
+      "adds": "ವಿಶ್‌ಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಿದವು",
+      "saved": "ನಂತರಕ್ಕೆ ಉಳಿಸಿದವು"
+    },
+    "moves": {
+      "stock_in": "ಸ್ಟಾಕ್ ಒಳಕ್ಕೆ",
+      "stock_out": "ಸ್ಟಾಕ್ ಹೊರಕ್ಕೆ",
+      "net": "ಸ್ಟಾಕ್‌ನಲ್ಲಿ ನಿವ್ವಳ ಬದಲಾವಣೆ",
+      "count": "ಸ್ಟಾಕ್ ಚಲನೆಗಳು"
+    },
+    "purchases": {
+      "count": "ಖರೀದಿ ಆರ್ಡರ್‌ಗಳು",
+      "value": "ಖರೀದಿ ಮೌಲ್ಯ",
+      "tax": "ಖರೀದಿ ತೆರಿಗೆ",
+      "avg_value": "ಸರಾಸರಿ ಖರೀದಿ",
+      "due": "ಬಾಕಿ ಇರುವ ಖರೀದಿ ಆರ್ಡರ್‌ಗಳು"
+    },
+    "receipts": {
+      "count": "ಸರಕು ರಸೀದಿಗಳು"
+    },
+    "suppliers": {
+      "active": "ಸಕ್ರಿಯ ಪೂರೈಕೆದಾರರು",
+      "added": "ಸೇರಿಸಿದ ಪೂರೈಕೆದಾರರು"
+    },
+    "returns": {
+      "requests": "ರಿಟರ್ನ್ ವಿನಂತಿಗಳು",
+      "resolved": "ಇತ್ಯರ್ಥವಾದ ರಿಟರ್ನ್‌ಗಳು",
+      "approved": "ಅನುಮೋದಿತ ರಿಟರ್ನ್‌ಗಳು",
+      "resolution_days": "ರಿಟರ್ನ್ ಇತ್ಯರ್ಥಕ್ಕೆ ದಿನಗಳು",
+      "open": "ತೆರೆದ ರಿಟರ್ನ್‌ಗಳು"
+    },
+    "replacements": {
+      "requests": "ಬದಲಿ ವಿನಂತಿಗಳು",
+      "resolved": "ಇತ್ಯರ್ಥವಾದ ಬದಲಿಗಳು",
+      "approved": "ಅನುಮೋದಿತ ಬದಲಿಗಳು",
+      "resolution_days": "ಬದಲಿ ಇತ್ಯರ್ಥಕ್ಕೆ ದಿನಗಳು",
+      "open": "ತೆರೆದ ಬದಲಿಗಳು"
+    },
+    "payments": {
+      "count": "ಪಾವತಿಗಳು",
+      "collected": "ಸಂಗ್ರಹಿಸಿದ ಪಾವತಿಗಳು",
+      "failed": "ವಿಫಲ ಪಾವತಿಗಳು",
+      "success_rate": "ಪಾವತಿ ಯಶಸ್ಸಿನ ದರ",
+      "fees": "ಗೇಟ್‌ವೇ ಶುಲ್ಕ",
+      "fee_tax": "ಗೇಟ್‌ವೇ ಶುಲ್ಕದ ಮೇಲಿನ ತೆರಿಗೆ"
+    },
+    "refunds": {
+      "count": "ಮರುಪಾವತಿಗಳು",
+      "amount": "ಮರುಪಾವತಿ ಮೊತ್ತ",
+      "pending": "ಬಾಕಿ ಮರುಪಾವತಿಗಳು",
+      "failed": "ವಿಫಲ ಮರುಪಾವತಿಗಳು"
+    },
+    "disputes": {
+      "count": "ವಿವಾದಗಳು",
+      "amount": "ವಿವಾದಿತ ಮೊತ್ತ",
+      "deducted": "ವಿವಾದಗಳಿಗಾಗಿ ಕಡಿತ",
+      "open": "ತೆರೆದ ವಿವಾದಗಳು"
+    },
+    "settlements": {
+      "count": "ಸೆಟಲ್‌ಮೆಂಟ್‌ಗಳು",
+      "amount": "ಸೆಟಲ್ ಆದ ಮೊತ್ತ",
+      "fees": "ಸೆಟಲ್‌ಮೆಂಟ್ ಶುಲ್ಕ",
+      "tax": "ಸೆಟಲ್‌ಮೆಂಟ್ ಶುಲ್ಕದ ಮೇಲಿನ ತೆರಿಗೆ"
+    },
+    "channel_payouts": {
+      "gross": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಒಟ್ಟು ಮಾರಾಟ",
+      "commission": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಕಮಿಷನ್",
+      "fees": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಶುಲ್ಕ",
+      "refunds": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಮರುಪಾವತಿಗಳು",
+      "net": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ನಿವ್ವಳ ಪಾವತಿ"
+    },
+    "expenses": {
+      "count": "ವೆಚ್ಚಗಳು",
+      "amount": "ವೆಚ್ಚದ ಮೊತ್ತ",
+      "tax": "ವೆಚ್ಚಗಳ ಮೇಲಿನ ತೆರಿಗೆ",
+      "due": "ಬಾಕಿ ವೆಚ್ಚಗಳು"
+    },
+    "cash_sales": {
+      "count": "ನಗದು ಮಾರಾಟಗಳು",
+      "value": "ನಗದು ಮಾರಾಟ ಮೌಲ್ಯ",
+      "tax": "ನಗದು ಮಾರಾಟದ ಮೇಲಿನ ತೆರಿಗೆ",
+      "avg_value": "ಸರಾಸರಿ ನಗದು ಮಾರಾಟ"
+    },
+    "ai": {
+      "calls": "AI ಕರೆಗಳು",
+      "spend": "AI ವೆಚ್ಚ",
+      "latency": "AI ಪ್ರತಿಕ್ರಿಯೆ ಸಮಯ (ms)"
+    },
+    "customers": {
+      "new": "ಹೊಸ ಗ್ರಾಹಕರು",
+      "total": "ಗ್ರಾಹಕರು",
+      "signed_in": "ಸೈನ್ ಇನ್ ಮಾಡಿದ ಗ್ರಾಹಕರು",
+      "reachable": "ಸಂಪರ್ಕಿಸಬಹುದಾದ ಗ್ರಾಹಕರು",
+      "health": "ಗ್ರಾಹಕ ಹೆಲ್ತ್ ಸ್ಕೋರ್",
+      "at_risk": "ಅಪಾಯದಲ್ಲಿರುವ ಗ್ರಾಹಕರು"
+    },
+    "traffic": {
+      "pageviews": "ಪುಟ ವೀಕ್ಷಣೆಗಳು",
+      "sessions": "ಸೆಷನ್‌ಗಳು",
+      "visitors": "ಸಂದರ್ಶಕರು",
+      "pages_per_session": "ಪ್ರತಿ ಸೆಷನ್‌ಗೆ ಪುಟಗಳು",
+      "product_sessions": "ಉತ್ಪನ್ನ ನೋಡಿದ ಸೆಷನ್‌ಗಳು",
+      "cart_sessions": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿದ ಸೆಷನ್‌ಗಳು",
+      "checkout_sessions": "ಚೆಕ್‌ಔಟ್ ತಲುಪಿದ ಸೆಷನ್‌ಗಳು",
+      "order_sessions": "ಆರ್ಡರ್ ಮಾಡಿದ ಸೆಷನ್‌ಗಳು",
+      "conversion": "ಕನ್ವರ್ಷನ್ ದರ"
+    },
+    "search": {
+      "searches": "ಹುಡುಕಾಟಗಳು",
+      "searchers": "ಹುಡುಕಿದ ಜನರು",
+      "no_results": "ಫಲಿತಾಂಶವಿಲ್ಲದ ಹುಡುಕಾಟಗಳು",
+      "no_result_rate": "ಫಲಿತಾಂಶವಿಲ್ಲದ ದರ"
+    },
+    "coupons": {
+      "redemptions": "ಕೂಪನ್ ಬಳಕೆಗಳು",
+      "discount": "ಕೂಪನ್ ರಿಯಾಯಿತಿ",
+      "users": "ಕೂಪನ್ ಬಳಸಿದವರು",
+      "avg_discount": "ಸರಾಸರಿ ಕೂಪನ್ ರಿಯಾಯಿತಿ"
+    },
+    "emails": {
+      "sent": "ಕಳುಹಿಸಿದ ಇಮೇಲ್‌ಗಳು",
+      "failed": "ವಿಫಲ ಇಮೇಲ್‌ಗಳು",
+      "recipients": "ಇಮೇಲ್ ಸ್ವೀಕರಿಸಿದವರು"
+    },
+    "texts": {
+      "sent": "ಕಳುಹಿಸಿದ SMS ಮತ್ತು WhatsApp",
+      "failed": "ವಿಫಲ SMS ಮತ್ತು WhatsApp",
+      "cost": "ಮೆಸೇಜಿಂಗ್ ವೆಚ್ಚ"
+    },
+    "loyalty": {
+      "earned": "ಗಳಿಸಿದ ಪಾಯಿಂಟ್‌ಗಳು",
+      "redeemed": "ರಿಡೀಮ್ ಮಾಡಿದ ಪಾಯಿಂಟ್‌ಗಳು",
+      "members": "ಲಾಯಲ್ಟಿ ಸದಸ್ಯರು"
+    },
+    "referrals": {
+      "invites": "ರೆಫರಲ್ ಆಹ್ವಾನಗಳು",
+      "converted": "ಯಶಸ್ವಿ ರೆಫರಲ್‌ಗಳು"
+    },
+    "reviews": {
+      "count": "ವಿಮರ್ಶೆಗಳು",
+      "rating": "ಸರಾಸರಿ ರೇಟಿಂಗ್",
+      "five_star_share": "ಐದು-ಸ್ಟಾರ್ ಪಾಲು",
+      "low_rated": "ಕಡಿಮೆ ರೇಟಿಂಗ್‌ನ ವಿಮರ್ಶೆಗಳು",
+      "awaiting": "ಅನುಮೋದನೆಗೆ ಕಾಯುತ್ತಿರುವ ವಿಮರ್ಶೆಗಳು"
+    },
+    "subscriptions": {
+      "new": "ಹೊಸ ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್‌ಗಳು",
+      "active": "ಸಕ್ರಿಯ ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್‌ಗಳು",
+      "cancelled": "ರದ್ದಾದ ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್‌ಗಳು",
+      "active_value": "ಸಕ್ರಿಯ ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್ ಮೌಲ್ಯ"
+    },
+    "support": {
+      "chats": "ಬೆಂಬಲ ಚಾಟ್‌ಗಳು",
+      "closed": "ಮುಚ್ಚಿದ ಚಾಟ್‌ಗಳು",
+      "handoffs": "ವ್ಯಕ್ತಿಗೆ ಹಸ್ತಾಂತರಿಸಿದ ಚಾಟ್‌ಗಳು",
+      "handoff_rate": "ಹಸ್ತಾಂತರ ದರ",
+      "resolution_hours": "ಚಾಟ್ ಇತ್ಯರ್ಥಕ್ಕೆ ಗಂಟೆಗಳು",
+      "open": "ತೆರೆದ ಚಾಟ್‌ಗಳು"
+    },
+    "tasks": {
+      "created": "ರಚಿಸಿದ ಕೆಲಸಗಳು",
+      "completed": "ಪೂರ್ಣಗೊಂಡ ಕೆಲಸಗಳು",
+      "open": "ತೆರೆದ ಕೆಲಸಗಳು",
+      "overdue": "ಗಡುವು ಮೀರಿದ ಕೆಲಸಗಳು",
+      "cycle_days": "ಕೆಲಸ ಪೂರ್ಣಗೊಳಿಸಲು ದಿನಗಳು",
+      "hours_logged": "ದಾಖಲಿಸಿದ ಗಂಟೆಗಳು"
+    },
+    "quotations": {
+      "count": "ಕೊಟೇಶನ್‌ಗಳು",
+      "value": "ಕೋಟ್ ಮಾಡಿದ ಮೌಲ್ಯ",
+      "avg_value": "ಸರಾಸರಿ ಕೊಟೇಶನ್",
+      "converted": "ಗೆದ್ದ ಕೊಟೇಶನ್‌ಗಳು",
+      "win_rate": "ಕೊಟೇಶನ್ ಗೆಲುವಿನ ದರ",
+      "converted_value": "ಗೆದ್ದ ಕೊಟೇಶನ್ ಮೌಲ್ಯ"
+    },
+    "rfqs": {
+      "count": "ಬಿಸಿನೆಸ್ RFQಗಳು",
+      "quoted": "ಕೋಟ್ ಮಾಡಿದ RFQಗಳು",
+      "review_hours": "RFQ ಪರಿಶೀಲನೆಗೆ ಗಂಟೆಗಳು",
+      "waiting": "ಕಾಯುತ್ತಿರುವ RFQಗಳು"
+    },
+    "google_ads": {
+      "impressions": "Google Ads ಇಂಪ್ರೆಶನ್‌ಗಳು",
+      "clicks": "Google Ads ಕ್ಲಿಕ್‌ಗಳು",
+      "spend": "Google Ads ವೆಚ್ಚ",
+      "conversions": "Google Ads ಕನ್ವರ್ಶನ್‌ಗಳು",
+      "conversion_value": "Google Ads ಕನ್ವರ್ಶನ್ ಮೌಲ್ಯ",
+      "ctr": "Google Ads ಕ್ಲಿಕ್-ಥ್ರೂ ದರ",
+      "cpc": "Google Ads ಪ್ರತಿ ಕ್ಲಿಕ್ ವೆಚ್ಚ",
+      "roas": "Google Ads ROAS"
+    },
+    "meta_ads": {
+      "impressions": "Meta Ads ಇಂಪ್ರೆಶನ್‌ಗಳು",
+      "clicks": "Meta Ads ಕ್ಲಿಕ್‌ಗಳು",
+      "spend": "Meta Ads ವೆಚ್ಚ",
+      "conversions": "Meta Ads ಕನ್ವರ್ಶನ್‌ಗಳು",
+      "conversion_value": "Meta Ads ಕನ್ವರ್ಶನ್ ಮೌಲ್ಯ",
+      "ctr": "Meta Ads ಕ್ಲಿಕ್-ಥ್ರೂ ದರ",
+      "cpc": "Meta Ads ಪ್ರತಿ ಕ್ಲಿಕ್ ವೆಚ್ಚ",
+      "roas": "Meta Ads ROAS",
+      "reach": "Meta Ads ತಲುಪುವಿಕೆ",
+      "link_clicks": "Meta Ads ಲಿಂಕ್ ಕ್ಲಿಕ್‌ಗಳು"
+    },
+    "amazon_ads": {
+      "impressions": "Amazon Ads ಇಂಪ್ರೆಶನ್‌ಗಳು",
+      "clicks": "Amazon Ads ಕ್ಲಿಕ್‌ಗಳು",
+      "spend": "Amazon Ads ವೆಚ್ಚ",
+      "conversions": "Amazon Ads ಕನ್ವರ್ಶನ್‌ಗಳು",
+      "conversion_value": "Amazon Ads ಕನ್ವರ್ಶನ್ ಮೌಲ್ಯ",
+      "ctr": "Amazon Ads ಕ್ಲಿಕ್-ಥ್ರೂ ದರ",
+      "cpc": "Amazon Ads ಪ್ರತಿ ಕ್ಲಿಕ್ ವೆಚ್ಚ",
+      "roas": "Amazon Ads ROAS",
+      "acos": "Amazon Ads ACoS",
+      "units": "Amazon Ads ಮೂಲಕ ಮಾರಾಟವಾದ ಯೂನಿಟ್‌ಗಳು"
+    },
+    "myntra_ads": {
+      "impressions": "Myntra Ads ಇಂಪ್ರೆಶನ್‌ಗಳು",
+      "clicks": "Myntra Ads ಕ್ಲಿಕ್‌ಗಳು",
+      "spend": "Myntra Ads ವೆಚ್ಚ",
+      "conversions": "Myntra Ads ಕನ್ವರ್ಶನ್‌ಗಳು",
+      "conversion_value": "Myntra Ads ಕನ್ವರ್ಶನ್ ಮೌಲ್ಯ",
+      "ctr": "Myntra Ads ಕ್ಲಿಕ್-ಥ್ರೂ ದರ",
+      "cpc": "Myntra Ads ಪ್ರತಿ ಕ್ಲಿಕ್ ವೆಚ್ಚ",
+      "roas": "Myntra Ads ROAS",
+      "acos": "Myntra Ads ACoS"
+    },
+    "ajio_ads": {
+      "impressions": "AJIO Ads ಇಂಪ್ರೆಶನ್‌ಗಳು",
+      "clicks": "AJIO Ads ಕ್ಲಿಕ್‌ಗಳು",
+      "spend": "AJIO Ads ವೆಚ್ಚ",
+      "conversions": "AJIO Ads ಕನ್ವರ್ಶನ್‌ಗಳು",
+      "conversion_value": "AJIO Ads ಕನ್ವರ್ಶನ್ ಮೌಲ್ಯ",
+      "ctr": "AJIO Ads ಕ್ಲಿಕ್-ಥ್ರೂ ದರ",
+      "cpc": "AJIO Ads ಪ್ರತಿ ಕ್ಲಿಕ್ ವೆಚ್ಚ",
+      "roas": "AJIO Ads ROAS",
+      "acos": "AJIO Ads ACoS"
+    },
+    "flipkart_ads": {
+      "impressions": "Flipkart Ads ಇಂಪ್ರೆಶನ್‌ಗಳು",
+      "clicks": "Flipkart Ads ಕ್ಲಿಕ್‌ಗಳು",
+      "spend": "Flipkart Ads ವೆಚ್ಚ",
+      "conversions": "Flipkart Ads ಕನ್ವರ್ಶನ್‌ಗಳು",
+      "conversion_value": "Flipkart Ads ಕನ್ವರ್ಶನ್ ಮೌಲ್ಯ",
+      "ctr": "Flipkart Ads ಕ್ಲಿಕ್-ಥ್ರೂ ದರ",
+      "cpc": "Flipkart Ads ಪ್ರತಿ ಕ್ಲಿಕ್ ವೆಚ್ಚ",
+      "roas": "Flipkart Ads ROAS",
+      "acos": "Flipkart Ads ACoS"
+    }
+  },
+  "groups": {
+    "orders": "ಆರ್ಡರ್‌ಗಳು",
+    "revenue": "ಆದಾಯ",
+    "buyers": "ಖರೀದಿದಾರರು",
+    "fulfilment": "ಫುಲ್‌ಫಿಲ್‌ಮೆಂಟ್",
+    "cod": "ಕ್ಯಾಶ್ ಆನ್ ಡೆಲಿವರಿ",
+    "profit": "ಲಾಭ",
+    "products": "ಉತ್ಪನ್ನಗಳು",
+    "stock": "ಸ್ಟಾಕ್",
+    "purchasing": "ಖರೀದಿ",
+    "returns": "ರಿಟರ್ನ್‌ಗಳು",
+    "payments": "ಪಾವತಿಗಳು",
+    "refunds": "ಮರುಪಾವತಿಗಳು",
+    "settlements": "ಸೆಟಲ್‌ಮೆಂಟ್‌ಗಳು",
+    "expenses": "ವೆಚ್ಚಗಳು",
+    "invoices": "ಇನ್‌ವಾಯ್ಸ್‌ಗಳು",
+    "gst": "GST",
+    "marketplaces": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್‌ಗಳು",
+    "customers": "ಗ್ರಾಹಕರು",
+    "traffic": "ಟ್ರಾಫಿಕ್",
+    "funnel": "ಫನಲ್",
+    "coupons": "ಕೂಪನ್‌ಗಳು",
+    "programs": "ಲಾಯಲ್ಟಿ ಮತ್ತು ರೆಫರಲ್‌ಗಳು",
+    "messages": "ಸಂದೇಶಗಳು",
+    "reviews": "ವಿಮರ್ಶೆಗಳು",
+    "subscriptions": "ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್‌ಗಳು",
+    "ads": "ಜಾಹೀರಾತು",
+    "support": "ಬೆಂಬಲ",
+    "tasks": "ಕೆಲಸಗಳು",
+    "quotes": "ಕೊಟೇಶನ್‌ಗಳು ಮತ್ತು RFQಗಳು",
+    "ai": "AI"
+  },
+  "dims": {
+    "account": "ಖಾತೆ",
+    "active": "ಸಕ್ರಿಯ",
+    "adClick": "ಜಾಹೀರಾತಿನಿಂದ ಬಂದವರು",
+    "adGroup": "ಜಾಹೀರಾತು ಗುಂಪು",
+    "adSet": "ಜಾಹೀರಾತು ಸೆಟ್",
+    "approved": "ಅನುಮೋದಿತ",
+    "assignee": "ನಿಯೋಜಿತರು",
+    "automatic": "ಸ್ವಯಂಚಾಲಿತ",
+    "bank": "ಬ್ಯಾಂಕ್",
+    "brand": "ಬ್ರ್ಯಾಂಡ್",
+    "buyerType": "ಖರೀದಿದಾರರ ಪ್ರಕಾರ",
+    "callStatus": "ಕರೆಯ ಸ್ಥಿತಿ",
+    "campaign": "ಕ್ಯಾಂಪೇನ್",
+    "capability": "ಸಾಮರ್ಥ್ಯ",
+    "cardNetwork": "ಕಾರ್ಡ್ ನೆಟ್‌ವರ್ಕ್",
+    "category": "ವರ್ಗ",
+    "channel": "ಚಾನೆಲ್",
+    "chatStatus": "ಚಾಟ್ ಸ್ಥಿತಿ",
+    "churnRisk": "ತೊರೆಯುವ ಅಪಾಯ",
+    "city": "ನಗರ",
+    "cohort": "ಮೊದಲ ಆರ್ಡರ್‌ನ ತಿಂಗಳು",
+    "condition": "ಸ್ಥಿತಿ",
+    "converted": "ಕನ್ವರ್ಟ್ ಆಗಿದೆ",
+    "coupon": "ಕೂಪನ್",
+    "courier": "ಕೊರಿಯರ್",
+    "customer": "ಗ್ರಾಹಕ",
+    "customerResponse": "ಗ್ರಾಹಕರ ಪ್ರತಿಕ್ರಿಯೆ",
+    "customerType": "ಗ್ರಾಹಕರ ಪ್ರಕಾರ",
+    "dataSource": "ಡೇಟಾ ಮೂಲ",
+    "deliverySpeed": "ಡೆಲಿವರಿ ವೇಗ",
+    "deliveryStatus": "ಡೆಲಿವರಿ ಸ್ಥಿತಿ",
+    "device": "ಸಾಧನ",
+    "digital": "ಡಿಜಿಟಲ್",
+    "direction": "ದಿಕ್ಕು",
+    "discountType": "ರಿಯಾಯಿತಿ ಪ್ರಕಾರ",
+    "disputeStatus": "ವಿವಾದದ ಸ್ಥಿತಿ",
+    "expenseStatus": "ವೆಚ್ಚದ ಸ್ಥಿತಿ",
+    "feature": "ವೈಶಿಷ್ಟ್ಯ",
+    "gateway": "ಗೇಟ್‌ವೇ",
+    "gstRate": "GST ದರ",
+    "hadResults": "ಫಲಿತಾಂಶ ಸಿಕ್ಕಿತು",
+    "handedOff": "ವ್ಯಕ್ತಿಗೆ ಹಸ್ತಾಂತರಿಸಲಾಗಿದೆ",
+    "handler": "ನಿರ್ವಹಿಸಿದವರು",
+    "hasVariants": "ವೇರಿಯಂಟ್‌ಗಳಿವೆ",
+    "interstate": "ಅಂತರರಾಜ್ಯ",
+    "interval": "ಬಿಲ್ಲಿಂಗ್ ಅಂತರ",
+    "language": "ಭಾಷೆ",
+    "marketplaceStatus": "ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಸ್ಥಿತಿ",
+    "messageChannel": "ಸಂದೇಶ ಚಾನೆಲ್",
+    "messageKind": "ಸಂದೇಶದ ಪ್ರಕಾರ",
+    "movementType": "ಚಲನೆಯ ಪ್ರಕಾರ",
+    "network": "ನೆಟ್‌ವರ್ಕ್",
+    "optedOut": "ಆಪ್ಟ್ ಔಟ್ ಆಗಿದ್ದಾರೆ",
+    "orderStatus": "ಆರ್ಡರ್ ಸ್ಥಿತಿ",
+    "pageType": "ಪುಟದ ಪ್ರಕಾರ",
+    "path": "ಪುಟ",
+    "paymentMethod": "ಪಾವತಿ ವಿಧಾನ",
+    "paymentMode": "ಪಾವತಿ ಮೋಡ್",
+    "paymentResult": "ಪಾವತಿ ಫಲಿತಾಂಶ",
+    "paymentStatus": "ಪಾವತಿ ಸ್ಥಿತಿ",
+    "phase": "ಹಂತ",
+    "phoneVerified": "ಫೋನ್ ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
+    "poStatus": "ಖರೀದಿ ಆರ್ಡರ್ ಸ್ಥಿತಿ",
+    "priority": "ಆದ್ಯತೆ",
+    "product": "ಉತ್ಪನ್ನ",
+    "purpose": "ಉದ್ದೇಶ",
+    "quoteStatus": "ಕೊಟೇಶನ್ ಸ್ಥಿತಿ",
+    "rating": "ರೇಟಿಂಗ್",
+    "reason": "ಕಾರಣ",
+    "reference": "ಉಲ್ಲೇಖ",
+    "referralStatus": "ರೆಫರಲ್ ಸ್ಥಿತಿ",
+    "referrer": "ರೆಫರ್ ಮಾಡಿದವರು",
+    "refundStatus": "ಮರುಪಾವತಿ ಸ್ಥಿತಿ",
+    "returnStatus": "ರಿಟರ್ನ್ ಸ್ಥಿತಿ",
+    "rfqStatus": "RFQ ಸ್ಥಿತಿ",
+    "savedForLater": "ನಂತರಕ್ಕೆ ಉಳಿಸಲಾಗಿದೆ",
+    "searchTerm": "ಹುಡುಕಾಟ ಪದ",
+    "settlementStatus": "ಸೆಟಲ್‌ಮೆಂಟ್ ಸ್ಥಿತಿ",
+    "shipmentStatus": "ಶಿಪ್‌ಮೆಂಟ್ ಸ್ಥಿತಿ",
+    "signInMethod": "ಸೈನ್-ಇನ್ ವಿಧಾನ",
+    "signedIn": "ಸೈನ್ ಇನ್ ಆಗಿದ್ದಾರೆ",
+    "source": "ಮೂಲ",
+    "speed": "ವೇಗ",
+    "state": "ರಾಜ್ಯ",
+    "stockStatus": "ಸ್ಟಾಕ್ ಸ್ಥಿತಿ",
+    "subscriptionStatus": "ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್ ಸ್ಥಿತಿ",
+    "supplier": "ಪೂರೈಕೆದಾರ",
+    "taskStatus": "ಕೆಲಸದ ಸ್ಥಿತಿ",
+    "taskType": "ಕೆಲಸದ ಪ್ರಕಾರ",
+    "template": "ಟೆಂಪ್ಲೇಟ್",
+    "utmCampaign": "UTM ಕ್ಯಾಂಪೇನ್",
+    "utmMedium": "UTM ಮೀಡಿಯಮ್",
+    "utmSource": "UTM ಸೋರ್ಸ್",
+    "valueBand": "ಆರ್ಡರ್ ಮೌಲ್ಯದ ಶ್ರೇಣಿ",
+    "variant": "ವೇರಿಯಂಟ್",
+    "verifiedPurchase": "ಪರಿಶೀಲಿತ ಖರೀದಿ",
+    "wallet": "ವಾಲೆಟ್",
+    "warehouse": "ಗೋದಾಮು",
+    "withDiscount": "ರಿಯಾಯಿತಿಯೊಂದಿಗೆ",
+    "withGstin": "GSTIN ಜೊತೆಗೆ"
+  },
+  "values": {
+    "orderStatus": {
+      "cancel_rejected": "ರದ್ದತಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
+      "cancel_requested": "ರದ್ದತಿ ಕೋರಲಾಗಿದೆ",
+      "cancelled": "ರದ್ದಾಗಿದೆ",
+      "confirmed": "ದೃಢೀಕರಿಸಲಾಗಿದೆ",
+      "delivered": "ತಲುಪಿಸಲಾಗಿದೆ",
+      "granted": "ಮಂಜೂರಾಗಿದೆ",
+      "out_for_delivery": "ಡೆಲಿವರಿಗೆ ಹೊರಟಿದೆ",
+      "pending": "ಬಾಕಿ ಇದೆ",
+      "processing": "ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿದೆ",
+      "return_approved": "ರಿಟರ್ನ್ ಅನುಮೋದಿಸಲಾಗಿದೆ",
+      "return_received": "ರಿಟರ್ನ್ ಸ್ವೀಕರಿಸಲಾಗಿದೆ",
+      "return_rejected": "ರಿಟರ್ನ್ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
+      "return_requested": "ರಿಟರ್ನ್ ಕೋರಲಾಗಿದೆ",
+      "returned": "ರಿಟರ್ನ್ ಆಗಿದೆ",
+      "shipped": "ರವಾನಿಸಲಾಗಿದೆ"
+    },
+    "paymentStatus": {
+      "cod_collected": "COD ಸಂಗ್ರಹಿಸಲಾಗಿದೆ",
+      "cod_pending": "COD ಬಾಕಿ",
+      "failed": "ವಿಫಲ",
+      "paid": "ಪಾವತಿಯಾಗಿದೆ",
+      "pending": "ಬಾಕಿ ಇದೆ",
+      "refunded": "ಮರುಪಾವತಿಯಾಗಿದೆ",
+      "unpaid": "ಪಾವತಿ ಬಾಕಿ"
+    },
+    "source": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "business": "ಬಿಸಿನೆಸ್",
+      "cash_sale": "ನಗದು ಮಾರಾಟ",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra",
+      "offline": "ಆಫ್‌ಲೈನ್",
+      "online": "ಆನ್‌ಲೈನ್ ಸ್ಟೋರ್"
+    },
+    "deliverySpeed": {
+      "next_day": "ಮರುದಿನ",
+      "same_day": "ಅದೇ ದಿನ",
+      "standard": "ಸಾಮಾನ್ಯ"
+    },
+    "buyerType": {
+      "new": "ಹೊಸಬರು",
+      "returning": "ಮರಳಿ ಬಂದವರು"
+    },
+    "valueBand": {
+      "a": "₹500 ಕ್ಕಿಂತ ಕಡಿಮೆ",
+      "b": "₹500 ರಿಂದ ₹999",
+      "c": "₹1,000 ರಿಂದ ₹2,499",
+      "d": "₹2,500 ರಿಂದ ₹4,999",
+      "e": "₹5,000 ರಿಂದ ₹9,999",
+      "f": "₹10,000 ಮತ್ತು ಹೆಚ್ಚು"
+    },
+    "channel": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra"
+    },
+    "marketplaceStatus": {
+      "accepted": "ಸ್ವೀಕರಿಸಲಾಗಿದೆ",
+      "cancelled": "ರದ್ದಾಗಿದೆ",
+      "created": "ರಚಿಸಲಾಗಿದೆ",
+      "delivered": "ತಲುಪಿಸಲಾಗಿದೆ",
+      "packed": "ಪ್ಯಾಕ್ ಆಗಿದೆ",
+      "ready_to_dispatch": "ರವಾನೆಗೆ ಸಿದ್ಧ",
+      "rejected": "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
+      "returned": "ರಿಟರ್ನ್ ಆಗಿದೆ",
+      "shipped": "ರವಾನಿಸಲಾಗಿದೆ"
+    },
+    "refundStatus": {
+      "failed": "ವಿಫಲ",
+      "pending": "ಬಾಕಿ ಇದೆ",
+      "processed": "ಪ್ರಕ್ರಿಯೆ ಮುಗಿದಿದೆ"
+    },
+    "device": {
+      "desktop": "ಡೆಸ್ಕ್‌ಟಾಪ್",
+      "mobile": "ಮೊಬೈಲ್",
+      "tablet": "ಟ್ಯಾಬ್ಲೆಟ್"
+    },
+    "rating": {
+      "1": "1 ಸ್ಟಾರ್",
+      "2": "2 ಸ್ಟಾರ್",
+      "3": "3 ಸ್ಟಾರ್",
+      "4": "4 ಸ್ಟಾರ್",
+      "5": "5 ಸ್ಟಾರ್"
+    }
+  },
+  "templates": {
+    "blank": {
+      "name": "ಖಾಲಿ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+      "description": "ಖಾಲಿಯಿಂದ ಪ್ರಾರಂಭಿಸಿ ನಿಮ್ಮದೇ ವಿಜೆಟ್‌ಗಳನ್ನು ಸೇರಿಸಿ."
+    },
+    "sales": {
+      "name": "ಮಾರಾಟ",
+      "description": "ಆರ್ಡರ್‌ಗಳು, ಆದಾಯ, ಸರಾಸರಿ ಆರ್ಡರ್ ಮೌಲ್ಯ ಮತ್ತು ಹೆಚ್ಚು ಮಾರಾಟವಾಗುವ ಉತ್ಪನ್ನಗಳು."
+    },
+    "fulfilment": {
+      "name": "ಫುಲ್‌ಫಿಲ್‌ಮೆಂಟ್",
+      "description": "ರವಾನಿಸಬೇಕಾದ ಆರ್ಡರ್‌ಗಳು, ರವಾನೆ ಸಮಯ, ಡೆಲಿವರಿ ಮತ್ತು RTO."
+    },
+    "customers": {
+      "name": "ಗ್ರಾಹಕರು",
+      "description": "ಹೊಸ ಮತ್ತು ಮರಳಿ ಬಂದ ಖರೀದಿದಾರರು, ಮರುಖರೀದಿ ದರ ಮತ್ತು ಗ್ರಾಹಕ ಹೆಲ್ತ್."
+    },
+    "traffic": {
+      "name": "ಟ್ರಾಫಿಕ್",
+      "description": "ಸಂದರ್ಶಕರು, ಸೆಷನ್‌ಗಳು, ಶಾಪಿಂಗ್ ಫನಲ್ ಮತ್ತು ಜನರು ಎಲ್ಲಿಂದ ಬರುತ್ತಾರೆ."
+    },
+    "marketing": {
+      "name": "ಮಾರ್ಕೆಟಿಂಗ್",
+      "description": "ಜಾಹೀರಾತು ವೆಚ್ಚ ಮತ್ತು ಅದರ ಆದಾಯ, ಕೂಪನ್‌ಗಳು ಮತ್ತು ಸಂದೇಶಗಳು."
+    },
+    "finance": {
+      "name": "ಹಣಕಾಸು",
+      "description": "ಪಾವತಿಗಳು, ಮರುಪಾವತಿಗಳು, ಸೆಟಲ್‌ಮೆಂಟ್‌ಗಳು, ವೆಚ್ಚಗಳು ಮತ್ತು GST."
+    },
+    "inventory": {
+      "name": "ಇನ್ವೆಂಟರಿ",
+      "description": "ಸ್ಟಾಕ್ ಮಟ್ಟಗಳು, ಸ್ಟಾಕ್ ಮೌಲ್ಯ ಮತ್ತು ಸ್ಟಾಕ್ ಚಲನೆಗಳು."
+    }
+  }
+}

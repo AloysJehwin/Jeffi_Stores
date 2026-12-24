@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { PhoneCall, Trash2 } from 'lucide-react'
+import { Ban, PhoneCall, RotateCcw, ThumbsDown, Trash2, Undo2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { fieldInputCls } from '@/components/admin/kit/form'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -123,31 +124,35 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
         <div className="flex flex-wrap items-center gap-2">
           <StatusChip status={c.status} />
           {canWrite && restorable && (
-            <button type="button" className={btnGhost} disabled={!!busy} onClick={() => setConfirmRestore(true)}>
+            <button type="button" className={`${btnGhost} ${phoneIcon}`} aria-label={tx('outreach.contact.restore')} disabled={!!busy} onClick={() => setConfirmRestore(true)}>
+              <Undo2 className="h-4 w-4 md:hidden" aria-hidden />
               {tx('outreach.contact.restore')}
             </button>
           )}
           {canWrite && callable && (
-            <button type="button" className={`${btnPrimary} inline-flex items-center gap-1.5`} disabled={!!busy || live} onClick={() => act('call_now')}>
+            <button type="button" className={`${btnPrimary} inline-flex items-center gap-1.5 ${phoneIcon}`} disabled={!!busy || live} onClick={() => act('call_now')}>
               <PhoneCall className="h-4 w-4" aria-hidden />
               {busy === 'call_now' ? tx('outreach.contact.calling') : live ? tx('outreach.contact.onCall') : tx('outreach.contact.callNow')}
             </button>
           )}
           {canWrite && !restorable && (
             <>
-              <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('requeue')}>
+              <button type="button" className={`${btnGhost} ${phoneIcon}`} aria-label={tx('outreach.contact.requeue')} disabled={!!busy} onClick={() => act('requeue')}>
+                <RotateCcw className="h-4 w-4 md:hidden" aria-hidden />
                 {tx('outreach.contact.requeue')}
               </button>
-              <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('not_interested')}>
+              <button type="button" className={`${btnGhost} ${phoneIcon}`} aria-label={tx('outreach.contact.notInterested')} disabled={!!busy} onClick={() => act('not_interested')}>
+                <ThumbsDown className="h-4 w-4 md:hidden" aria-hidden />
                 {tx('outreach.contact.notInterested')}
               </button>
-              <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('suppress')}>
+              <button type="button" className={`${btnGhost} ${phoneIcon}`} aria-label={tx('outreach.contact.suppress')} disabled={!!busy} onClick={() => act('suppress')}>
+                <Ban className="h-4 w-4 md:hidden" aria-hidden />
                 {tx('outreach.contact.suppress')}
               </button>
             </>
           )}
           {canWrite && (
-            <button type="button" className={`${btnGhost} !text-red-600 dark:!text-red-400`} disabled={!!busy || live} onClick={() => setConfirmDelete(true)}>
+            <button type="button" className={`${btnGhost} !text-red-600 dark:!text-red-400 ${phoneIcon}`} disabled={!!busy || live} onClick={() => setConfirmDelete(true)}>
               <Trash2 className="h-4 w-4" aria-hidden />
               {busy === 'delete' ? tx('outreach.contact.deleting') : tx('outreach.contact.deleteData')}
             </button>

@@ -9,7 +9,7 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Activity, ChevronDown, ChevronRight, Copy, Download, FlaskConical, Group, History, KeyRound, LayoutGrid, Loader2, Maximize, MessageCircle, Play, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
+import { Activity, BarChart3, ChevronDown, ChevronRight, Copy, Download, FlaskConical, Group, History, KeyRound, LayoutGrid, Loader2, Maximize, MessageCircle, Play, Plus, Redo2, Save, Settings, Sparkles, StickyNote as StickyNoteIcon, Trash2, TriangleAlert, Undo2, Ungroup, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
@@ -34,6 +34,7 @@ import ContextMenu, { type MenuItem } from './canvas/ContextMenu'
 import { groupStyle } from './canvas/group-colors'
 import { resolveOverlaps } from './canvas/overlap'
 import ExecutionsSidebar from './canvas/ExecutionsSidebar'
+import { useFlowViewport } from './canvas/viewport'
 import { NODE_WIDTH, COL_GAP, placeSubNodes, SUB_WIDTH, subExtra, tidyLayout } from './canvas/layout'
 import NodeSearch from './canvas/NodeSearch'
 import RunOverlay, { nodeRunsFrom, pinsFromSteps, useRunOverlay } from './canvas/RunOverlay'
@@ -118,6 +119,8 @@ function Editor({ workflowId }: { workflowId: string }) {
   const runId = useSearchParams().get('run')
   const history = useHistory<WorkflowGraph>()
   const flow = useReactFlow()
+  // Pan and zoom survive a remount or a reload of the page.
+  const viewport = useFlowViewport(`editor:${workflowId}`)
   const wrapRef = useRef<HTMLDivElement>(null)
   const n8nFile = useRef<HTMLInputElement>(null)
 
@@ -177,9 +180,12 @@ function Editor({ workflowId }: { workflowId: string }) {
     if (wf) draftRev.current = revOf(wf)
   }, [wf])
 
+  const loaded = useRef(false)
   const load = useCallback(async () => {
     const { ok, data } = await api<WorkflowDetail>(`${WF_API}/${workflowId}`)
-    if (!ok) return setError(data.error || tw('editor.loadFailed'))
+    // A reload that fails (after a publish or a restore) leaves the editor as it is.
+    if (!ok) return loaded.current ? toast.error(data.error || tw('editor.loadFailed')) : setError(data.error || tw('editor.loadFailed'))
+    loaded.current = true
     setError(null)
     setDetail(data)
     draftRev.current = revOf(data.workflow)
@@ -216,7 +222,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   }, [])
 
   // ---- validation ----
-  const validation = useMemo(() => validateGraph(graph, optionsLoaded ? { toolNames: options.tools.map(t => t.name), templates: options.templateSlots } : undefined), [graph, options.tools, options.templateSlots, optionsLoaded])
+  const validation = useMemo(() => validateGraph(graph, optionsLoaded ? { toolNames: options.tools.map(t => t.name), templates: options.templateSlots, approvals: options.waApprovals } : undefined), [graph, options.tools, options.templateSlots, options.waApprovals, optionsLoaded])
   const invalidIds = useMemo(() => new Set(validation.errors.map(i => i.nodeId).filter((x): x is string => !!x)), [validation])
   const names = useMemo(
     () => ({
@@ -1051,6 +1057,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           <div className="flex items-center gap-1">
             <IconButton icon={Settings} label={tw('workflowSettings.title')} onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
             <IconButton icon={History} label={tw('versions.title')} onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
+            <IconButton icon={BarChart3} label={tw('kpis.open')} href={`/workflows/${workflowId}/kpis`} />
             <IconButton icon={Sparkles} label={tw('assistant.title')} onClick={() => setSide(p => (p === 'assistant' ? null : 'assistant'))} />
             <IconButton icon={FlaskConical} label={tw('editor.testRun')} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
             {hasWebhook && <IconButton icon={Webhook} label={tw('editor.webhook.title')} onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
@@ -1143,8 +1150,10 @@ function Editor({ workflowId }: { workflowId: string }) {
             onSelectionContextMenu={(e, nodes) => openMenu(e, nodes[0])}
             onPaneContextMenu={e => openMenu(e)}
             onPaneClick={onPaneClick}
-            fitView
+            fitView={viewport.fitView}
             fitViewOptions={{ maxZoom: 1 }}
+            defaultViewport={viewport.defaultViewport}
+            onMoveEnd={viewport.onMoveEnd}
             minZoom={0.2}
             proOptions={{ hideAttribution: true }}
             ariaLabelConfig={flowLabels}

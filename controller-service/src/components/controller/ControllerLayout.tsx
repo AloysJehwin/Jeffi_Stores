@@ -35,6 +35,7 @@ export default async function ControllerLayout({ children }: { children: React.R
         type="submit"
         className="h-control whitespace-nowrap inline-flex items-center gap-2 text-white/70 hover:bg-white/10 hover:text-white px-3 rounded-lg text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500"
         title={t('shell.logOut')}
+        aria-label={t('shell.logout')}
       >
         <LogOut className="w-5 h-5" />
         <span className="hidden sm:inline">{t('shell.logout')}</span>

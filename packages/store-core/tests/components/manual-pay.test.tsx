@@ -1,0 +1,110 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+
+vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
+
+import ManualPayCard from '@/components/payments/ManualPayCard'
+import ManualPayClient from '@/components/payments/ManualPayClient'
+
+const method = {
+  id: 'pp1',
+  type: 'paypal',
+  name: 'PayPal (USD)',
+  payee: { account: 'pay@shop.example' },
+  link: 'https://paypal.me/shop',
+  qrUrl: '',
+  instructions: 'Send as goods and services.',
+  requireReference: true,
+  requireScreenshot: false,
+}
+const view = {
+  order: { id: 'o1', number: 'ORD-77', total: 49.5, status: 'pending', paymentStatus: 'pending' },
+  method,
+  proof: null as null | Record<string, unknown>,
+  canSubmit: true,
+  limits: { files: 5, bytes: 9 * 1024 * 1024 },
+}
+const sent = { status: 'pending', reference: '9XK12345', amount: 49.5, paidOn: '2026-12-01', rejectReason: null, files: 0, submittedAt: '2026-12-01T10:00:00Z' }
+const json = (ok: boolean, body: unknown) => ({ ok, json: async () => body })
+const fetchMock = vi.fn()
+const posts = () => fetchMock.mock.calls.filter(c => c[1]?.method === 'POST')
+
+const screenFor = () => <ManualPayClient orderId="o1" orderHref="/account/orders/o1" />
+
+describe('ManualPayClient', () => {
+  beforeEach(() => {
+    fetchMock.mockReset()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  it('shows where to pay, then sends the transaction ID without a file', async () => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
+    render(screenFor())
+    expect(await screen.findByText('pay@shop.example')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open payment link' }).getAttribute('href')).toBe('https://paypal.me/shop')
+    expect(screen.getByText('Send as goods and services.')).toBeTruthy()
+    expect(screen.getAllByText('ORD-77').length).toBeGreaterThan(0)
+
+    fireEvent.change(screen.getByLabelText('Transaction ID'), { target: { value: ' 9XK12345 ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
+
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    const [url, init] = posts()[0]
+    expect(url).toBe('/api/orders/o1/manual-payment')
+    const body = init.body as FormData
+    expect(body.get('reference')).toBe('9XK12345')
+    expect(body.get('amount')).toBe('49.50')
+    expect(body.getAll('files')).toHaveLength(0)
+  })
+
+  it('asks for the transaction ID the method requires', async () => {
+    fetchMock.mockResolvedValue(json(true, view))
+    render(screenFor())
+    fireEvent.click(await screen.findByRole('button', { name: 'Send payment details' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Enter the transaction ID from your payment.')
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('asks for the transaction ID or a screenshot when the ID is optional', async () => {
+    fetchMock.mockResolvedValue(json(true, { ...view, method: { ...method, requireReference: false } }))
+    render(screenFor())
+    fireEvent.click(await screen.findByRole('button', { name: 'Send payment details' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Enter the transaction ID or add a screenshot of the payment.')
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('shows a payment that is being checked instead of the form', async () => {
+    fetchMock.mockResolvedValue(json(true, { ...view, canSubmit: false, proof: sent }))
+    render(screenFor())
+    expect(await screen.findByText('We are checking your payment')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Send payment details' })).toBeNull()
+  })
+
+  it('shows why a payment was rejected and takes it again', async () => {
+    fetchMock.mockResolvedValue(json(true, { ...view, proof: { ...sent, status: 'rejected', rejectReason: 'No payment with this ID' } }))
+    render(screenFor())
+    expect(await screen.findByText('Reason: No payment with this ID')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Send payment details' })).toBeTruthy()
+  })
+})
+
+describe('ManualPayCard', () => {
+  beforeEach(() => {
+    fetchMock.mockReset()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  it('names the method and links to the pay screen while the payment is owed', async () => {
+    fetchMock.mockResolvedValue(json(true, view))
+    render(<ManualPayCard orderId="o1" href="/pay/manual/o1" />)
+    expect((await screen.findByRole('link', { name: 'Send payment details' })).getAttribute('href')).toBe('/pay/manual/o1')
+    expect(screen.getByText('PayPal (USD)')).toBeTruthy()
+  })
+
+  it('renders nothing for an order not paid by a manual method', async () => {
+    fetchMock.mockResolvedValue(json(false, { error: 'This order is not waiting for a payment by this method.' }))
+    const { container } = render(<ManualPayCard orderId="o1" href="/pay/manual/o1" />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(container.innerHTML).toBe('')
+  })
+})

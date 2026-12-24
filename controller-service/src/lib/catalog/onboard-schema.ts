@@ -8,6 +8,9 @@ import { GSTIN_MESSAGE, GSTIN_SHAPE, PAN_MESSAGE, PAN_SHAPE } from '@controller/
 import { getStateCode } from '@/lib/catalog/gst'
 import { ENTITY_TYPES, checkGstin, checkPan, type EntityType } from '@controller/lib/kyb/ids'
 import { KYB_DOCS, docNumberProblem, registrationDocsFor } from '@controller/lib/kyb/requirements'
+import { addressIssue, addressProblem, intlComplianceProblem, isE164, isIntlKybDoc, postcodeIssue, taxIdProblem, type AddressIssue } from '@controller/lib/kyb/intl'
+import { countryInfo, isSupportedStoreCurrency, isValidTimeZone } from '@jeffi/i18n'
+import { HOME_COUNTRY } from '@controller/lib/region/signup-countries'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE = /^\+?\d{8,15}$/
@@ -43,13 +46,36 @@ const KybDocUpload = z.object({
 })
 
 /**
- * Onboarding payload validation.
- *
- * Lives here rather than in the route because a Next route module may only export handlers,
- * and this schema decides whether a store can go live at all — it needs to be testable.
+ * Where the business is based, from the Plan step, with the Store step's currency and time zone. Left out for India,
+ * so an Indian application is what it always was. The zone must be one of the country's own.
  */
-export const OnboardSchema = z
+export const SignupRegionSchema = z
   .object({
+    country: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .refine(c => countryInfo(c) !== null, 'Choose the country your business is based in'),
+    currency: z.string().trim().toUpperCase().refine(isSupportedStoreCurrency, 'Choose a currency we support').optional(),
+    timeZone: z.string().trim().refine(isValidTimeZone, 'Choose a time zone').optional(),
+  })
+  .superRefine((r, ctx) => {
+    const info = countryInfo(r.country)
+    if (!info) return
+    if (r.timeZone && !info.timeZones.includes(r.timeZone)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['timeZone'], message: 'Choose a time zone in that country' })
+    }
+    if (r.country === HOME_COUNTRY && r.currency && r.currency !== info.currency) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['currency'], message: 'Stores in India sell in its own currency' })
+    }
+  })
+export type SignupRegion = z.infer<typeof SignupRegionSchema>
+
+/** A store application's fields, in and outside India; OnboardSchema and IntlOnboardSchema add each one's rules. */
+const OnboardBase = z
+  .object({
+    // Where the business is based; absent means India (lib/region/tenant-region.ts signupRegion).
+    region: SignupRegionSchema.optional(),
     // Plan
     planSlug: z.enum(['basic', 'growth', 'pro', 'enterprise']),
     billingInterval: z.enum(['monthly', 'yearly']).default('monthly'),
@@ -165,6 +191,14 @@ export const OnboardSchema = z
     // A domain to buy from the wallet once the store is approved (lib/domains/orders.ts requestDomain).
     domain: z.object({ name: z.string().min(3).max(253), contact: ContactSchema }).optional(),
   })
+
+/**
+ * Onboarding payload validation.
+ *
+ * Lives here rather than in the route because a Next route module may only export handlers,
+ * and this schema decides whether a store can go live at all — it needs to be testable.
+ */
+export const OnboardSchema = OnboardBase
   .superRefine((d, ctx) => {
     // A store cannot go live without a pincode we can give Razorpay and Delhivery.
     //
@@ -229,7 +263,7 @@ export const OnboardSchema = z
     // KYB, as the wizard checks it: a PAN that suits the business type and its card; a registered business's GSTIN (its
     // PAN and state) and certificate; otherwise a reason and a registration proof that suits the business type.
     const docs = d.kybDocs ?? {}
-    for (const t of Object.keys(docs)) if (!Object.prototype.hasOwnProperty.call(KYB_DOCS, t)) issue(['kybDocs', t], 'Unknown document type')
+    for (const t of Object.keys(docs)) if (!Object.prototype.hasOwnProperty.call(KYB_DOCS, t) || isIntlKybDoc(t)) issue(['kybDocs', t], 'Unknown document type')
     if (PAN_SHAPE.test(d.pan)) {
       const pan = checkPan(d.pan, d.entityType)
       if (!pan.ok) issue(['pan'], pan.problem!)
@@ -253,3 +287,86 @@ export const OnboardSchema = z
       }
     }
   })
+
+const ADDRESS_PATH: Record<AddressIssue, string> = {
+  line1: 'addressLine',
+  city: 'city',
+  regionMissing: 'state',
+  regionCheck: 'state',
+  postcodeMissing: 'pincode',
+  postcodeCheck: 'pincode',
+}
+const notOffered = { error: 'Not offered outside India' }
+
+/**
+ * A store outside India (lib/kyb/intl.ts; D10, D18): the legal name, an address in the country's own format, a photo
+ * ID, proof of address, the business registration when it has one, and a tax ID that EU and UK stores must give. No
+ * PAN, business type or GST, and no Indian couriers or payout accounts: shipping and payouts are manual there.
+ */
+export const IntlOnboardSchema = OnboardBase.extend({
+  region: SignupRegionSchema,
+  businessType: z.enum(['proprietor', 'partnership', 'pvt_ltd', 'llp', 'other']).optional(),
+  pan: z.string().optional(),
+  entityType: KybProfileFields.entityType.optional(),
+  // A VAT number, sales tax or business number; kept in tenant_kyc.pan (lib/kyb/intl.ts normalizeTaxId).
+  taxId: z.string().trim().max(32).default(''),
+  state: z.string().trim().max(64).default(''),
+  pincode: z.string().trim().max(10).default(''),
+  authorizedDesignation: z.string().trim().max(80).optional(),
+  gstRegistered: z.boolean().optional(),
+  ownDelhivery: z.literal(false, notOffered).optional(),
+  ownShiprocket: z.literal(false, notOffered).optional(),
+  ownRazorpay: z.literal(false, notOffered).optional(),
+  warehouse: z
+    .object({
+      originPincode: z.string().trim().max(10).optional(),
+      pickupLocation: z.string().optional(),
+      sellerName: z.string().optional(),
+      sellerAddress: z.string().optional(),
+      sellerPhone: z.string().optional(),
+    })
+    .optional(),
+}).superRefine((d, ctx) => {
+  const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path, message })
+  const country = d.region.country
+  if (country === HOME_COUNTRY) issue(['region', 'country'], 'A store in India applies with its PAN and GST details')
+
+  const a = addressIssue(country, { line1: d.addressLine, city: d.city, region: d.state, postcode: d.pincode })
+  if (a) issue([ADDRESS_PATH[a]], addressProblem(country, a))
+  const tax = taxIdProblem(country, d.taxId)
+  if (tax) issue(['taxId'], tax)
+
+  // Phones as E.164: the Indian mobile rule doesn't apply here.
+  if (d.mobile && !isE164(d.mobile)) issue(['mobile'], 'Enter your mobile number with its country code')
+  const wh = d.warehouse
+  if (wh?.sellerPhone && !isE164(wh.sellerPhone)) issue(['warehouse', 'sellerPhone'], 'Enter the pickup phone number with its country code')
+  const pickup = wh?.originPincode ? postcodeIssue(country, wh.originPincode) : null
+  if (pickup) issue(['warehouse', 'originPincode'], addressProblem(country, pickup))
+
+  // The store's contacts and social links, as OnboardSchema checks them, with the country's postcode.
+  const c = d.contact ?? {}
+  if (c.email && !EMAIL.test(c.email)) issue(['contact', 'email'], 'Enter a valid email for your store')
+  if (c.phone && !PHONE.test(c.phone.replace(/[\s-]/g, ''))) issue(['contact', 'phone'], 'Enter a valid phone number for your store')
+  if (c.whatsapp && whatsappDigits(c.whatsapp) === null) issue(['contact', 'whatsapp'], 'Enter a valid WhatsApp number')
+  const contactPostcode = c.pincode ? postcodeIssue(country, c.pincode) : null
+  if (contactPostcode) issue(['contact', 'pincode'], addressProblem(country, contactPostcode))
+  for (const [network, value] of Object.entries(d.socials ?? {})) {
+    if (!(STORE_SOCIAL_NETWORKS as readonly string[]).includes(network)) issue(['socials', network], 'Unknown social network')
+    else if (socialUrl(network as StoreSocialNetwork, value) === null)
+      issue(['socials', network], `Enter your ${STORE_SOCIAL_LABELS[network as StoreSocialNetwork]} profile link or handle`)
+  }
+
+  const licences = intlComplianceProblem(d.compliance?.answers)
+  if (licences) issue(['compliance'], `Licences & certificates: ${licences}`)
+
+  // KYB documents (D18): only this set; the registration certificate comes with its number.
+  const docs = d.kybDocs ?? {}
+  for (const t of Object.keys(docs)) if (!isIntlKybDoc(t)) issue(['kybDocs', t], 'Unknown document type')
+  if (!docs.photo_id) issue(['kybDocs', 'photo_id'], 'Upload your photo ID')
+  if (!docs.address_proof) issue(['kybDocs', 'address_proof'], 'Upload your proof of address')
+  if (docs.business_reg) {
+    const n = docNumberProblem('business_reg', docs.business_reg.number)
+    if (n) issue(['kybDocs', 'business_reg', 'number'], n)
+  }
+})
+export type IntlOnboard = z.infer<typeof IntlOnboardSchema>

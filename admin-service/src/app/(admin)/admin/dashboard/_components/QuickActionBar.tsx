@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { AlignLeft, ChevronDown } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { NAV_ICONS } from '@/components/admin/AdminSidebarNav'
 
@@ -20,9 +21,7 @@ function isCreatePath(path: string) {
 
 function fallbackIcon() {
   return (
-    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h7" />
-    </svg>
+    <AlignLeft aria-hidden className="w-4 h-4" />
   )
 }
 
@@ -32,7 +31,7 @@ function Tile({ label, icon, path, primary, host }: Action & { host: string }) {
   return (
     <Link
       href={ap(path, host)}
-      className={`group ${display} flex-col items-center justify-center gap-1.5 py-3 min-h-[88px] rounded-lg text-xs font-medium text-foreground-secondary hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated transition-colors duration-200`}
+      className={`group ${display} flex-col items-center justify-start gap-1.5 py-3 min-h-[88px] rounded-lg text-xs font-medium text-foreground-secondary hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-elevated transition-colors duration-200`}
     >
       <span
         className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${primary ? 'bg-accent-500/10 text-accent-600 group-hover:bg-accent-500 group-hover:text-white' : 'bg-surface-secondary text-foreground-secondary group-hover:text-foreground'} [&_svg]:w-5 [&_svg]:h-5`}
@@ -67,17 +66,10 @@ export default function QuickActionBar({ primary, more, host }: { primary: Actio
             onClick={() => setExpanded(e => !e)}
             aria-expanded={expanded}
             aria-label={expanded ? t('dashboard.quickBar.fewer') : t('dashboard.quickBar.more')}
-            className="flex items-center gap-1 px-3 py-1 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
+            title={expanded ? t('dashboard.quickBar.fewer') : t('dashboard.quickBar.more')}
+            className="relative hit-44 flex items-center gap-1 px-3 py-1 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
           >
-            <svg
-              className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
+            <ChevronDown aria-hidden className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
         </div>
       )}

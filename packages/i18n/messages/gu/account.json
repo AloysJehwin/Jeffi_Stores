@@ -187,7 +187,8 @@
       "add": "ઉમેરો",
       "uploading": "ફોટા અપલોડ થઈ રહ્યા છે...",
       "submit": "વિનંતી સબમિટ કરો",
-      "cancel": "રદ કરો"
+      "cancel": "રદ કરો",
+      "removePhoto": "ફોટો દૂર કરો"
     },
     "edd": {
       "delivered": "ડિલિવર થયું",
@@ -282,7 +283,10 @@
     "submit": "રિવ્યૂ સબમિટ કરો",
     "ratingRequired": "કૃપા કરીને સ્ટાર રેટિંગ પસંદ કરો",
     "commentRequired": "કૃપા કરીને ટિપ્પણી લખો",
-    "submitFailed": "{product} નો રિવ્યૂ સબમિટ કરી શકાયો નહીં"
+    "submitFailed": "{product} નો રિવ્યૂ સબમિટ કરી શકાયો નહીં",
+    "close": "બંધ કરો",
+    "addPhoto": "ફોટો ઉમેરો",
+    "rateStars": "5 માંથી {count} સ્ટાર"
   },
   "errors": {
     "orders": {
@@ -886,5 +890,31 @@
       "title": "લિંકની મુદત પૂરી થઈ",
       "body": "આ સાઇન ઇન લિંકની મુદત પૂરી થઈ ગઈ છે અથવા તે પહેલેથી વપરાઈ ગઈ છે. <link>ફરી પ્રયાસ કરો</link>."
     }
+  },
+  "addressFormat": {
+    "country": "દેશ",
+    "choose": "પસંદ કરો…",
+    "line1Placeholder": "શેરી અને ઘર નંબર",
+    "line2": "એપાર્ટમેન્ટ, સ્યુટ, યુનિટ",
+    "city": "શહેર",
+    "region": {
+      "state": "રાજ્ય",
+      "province": "પ્રાંત",
+      "county": "કાઉન્ટી",
+      "emirate": "અમીરાત",
+      "region": "પ્રદેશ",
+      "prefecture": "પ્રીફેક્ચર"
+    },
+    "postcode": {
+      "zip": "ઝિપ કોડ",
+      "postal": "પોસ્ટલ કોડ",
+      "postcode": "પોસ્ટકોડ",
+      "eircode": "એરકોડ"
+    },
+    "required": "{label} *",
+    "optional": "{label} (વૈકલ્પિક)",
+    "example": "દા.ત. {example}",
+    "postcodeInvalid": "આ કોડનું ફોર્મેટ તપાસો",
+    "postcodeInvalidExample": "ફોર્મેટ તપાસો, દા.ત. {example}"
   }
 }

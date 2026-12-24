@@ -10,12 +10,13 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, count } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, count } from '@/components/admin/channels/ui'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { TASK_FIELDS, TASK_SEARCH } from '@/lib/filters/fields/tasks'
 import { TasksOverviewSkeleton } from './TasksLoadingParts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // The list's filters bar, without its My tasks / Open presets (the overview covers the whole team).
 const OVERVIEW_FIELDS = TASK_FIELDS.filter(f => f.key !== 'scope' && f.key !== 'status')
@@ -49,7 +50,7 @@ export default function TasksOverview() {
       {loading && <TasksOverviewSkeleton />}
       {data && (
         <>
-          <KpiGrid>
+          <WidgetArea area="tasks.overview.kpis">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -60,7 +61,7 @@ export default function TasksOverview() {
                 sub={k.sub}
               />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
             <Section title={t('tasks.overview.byAssignee')}>

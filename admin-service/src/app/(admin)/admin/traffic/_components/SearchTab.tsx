@@ -1,10 +1,11 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Kpi, KpiGrid, Section, change, count, pct, when, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, change, count, pct, when, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { SearchData, SearchTerm } from '@/lib/traffic/types'
 import { Note, rateText, ratio } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type ZeroTerm = SearchData['zeroTerms'][number]
 
@@ -32,7 +33,7 @@ export default function SearchTab({ data }: { data: SearchData }) {
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="traffic.search.kpis">
         <Kpi label={t('traffic.columns.searches')} value={count(c.searches)} delta={change(c.searches, p.searches)} />
         <Kpi label={t('traffic.kpi.uniqueSearchers')} value={count(c.searchers)} delta={change(c.searchers, p.searchers)} />
         <Kpi
@@ -49,7 +50,7 @@ export default function SearchTab({ data }: { data: SearchData }) {
           sub={t('traffic.search.purchaseSub', { purchasers: count(c.purchasers), searchers: count(c.signedInSearchers) })}
           highlight
         />
-      </KpiGrid>
+      </WidgetArea>
 
       <Section title={t('traffic.sections.topTerms')}>
         <Table rows={data.terms} cols={termCols} rowKey={r => r.term} />

@@ -8,11 +8,12 @@ import { createFormatters } from '@jeffi/i18n'
 
 import { ap } from '@/lib/shared/admin-path'
 import { formatINR as formatINRBase } from '@/lib/shared/format'
-import { Card, DataTable, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, PageBody, StatusBadge, type DataCol } from '@/components/admin/kit'
+import { Card, DataTable, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, PageBody, StatusBadge, type DataCol } from '@/components/admin/kit'
 import { paymentMethodOptions, payoutBadge, settlementStatus, type T } from '../../_components/shared'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import PayableDetailLoading from './view/loading'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const formatINR = (n: number) => formatINRBase(n, 0)
 
@@ -103,11 +104,11 @@ export default function PayableDetailClient({ id }: { id: string }) {
         />
       }
       kpis={
-        <KpiGrid>
+        <WidgetArea area="financial.payables.detail.kpis">
           <Kpi label={t('financial.detail.total')} value={formatINR(parseFloat(e.total_amount))} highlight />
           <Kpi label={t('financial.col.paid')} value={formatINR(totalPaid)} />
           <Kpi label={t('financial.detail.remaining')} value={remaining > 0 ? formatINR(remaining) : formatINR(0)} />
-        </KpiGrid>
+        </WidgetArea>
       }
       main={
         <>

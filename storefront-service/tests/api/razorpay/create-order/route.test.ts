@@ -30,6 +30,12 @@ vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()
   return { ...actual }
 })
+// No tenant (India) unless a test names one.
+const mockResolveTenant = vi.hoisted(() => vi.fn(async (): Promise<any> => null))
+vi.mock('@/lib/tenancy/tenant-context', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/tenancy/tenant-context')>()),
+  resolveTenant: mockResolveTenant,
+}))
 
 import { POST } from '@storefront/app/api/(public)/razorpay/create-order/route'
 import * as jwt from '@/lib/auth/jwt'
@@ -80,6 +86,21 @@ describe('POST /api/razorpay/create-order', () => {
 
     expect(res.status).toBe(400)
     expect(body.error).toMatch(/not available/i)
+  })
+
+  it('refuses a store outside India with 409 not_available_in_region, before auth or Razorpay', async () => {
+    mockResolveTenant.mockResolvedValueOnce({ tenantId: 't-de', slug: 'acme', displayName: 'Acme', country: 'DE' })
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true)
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+
+    const res = await POST(makeRequest({ orderId: 'some-id' }) as any)
+    const body = await res.json()
+
+    expect(res.status).toBe(409)
+    expect(body.code).toBe('not_available_in_region')
+    expect(body.error).toMatch(/not available/i)
+    expect(jwt.authenticateAnyUser).not.toHaveBeenCalled()
+    expect(razorpayLib.getRazorpayInstanceFor).not.toHaveBeenCalled()
   })
 
   it('returns 401 when unauthenticated', async () => {

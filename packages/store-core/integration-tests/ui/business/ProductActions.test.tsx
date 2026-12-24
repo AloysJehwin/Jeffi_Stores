@@ -69,10 +69,10 @@ describe('business ProductActions', () => {
 
   it('shows price, MRP strike-through, savings, GST note and stock for a simple product', () => {
     render(<ProductActions {...base()} isCodAllowed />)
-    expect(screen.getByText(/Rs\.\s*1,000\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByText(/₹1,000\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
     expect(screen.getByText(/1,250\.00/, { selector: 'span.line-through' })).toBeInTheDocument()
     expect(screen.getByText('20% off')).toBeInTheDocument()
-    expect(screen.getByText(/You save Rs\.\s*250\.00/)).toBeInTheDocument()
+    expect(screen.getByText(/You save ₹250\.00/)).toBeInTheDocument()
     expect(screen.getByText('Inclusive of all taxes (18% GST)')).toBeInTheDocument()
     expect(screen.getByText('In Stock')).toBeInTheDocument()
     expect(screen.getByText('COD')).toBeInTheDocument()
@@ -82,26 +82,26 @@ describe('business ProductActions', () => {
     render(<ProductActions {...base()} />)
     fireEvent.change(screen.getByLabelText('qty'), { target: { value: '3' } })
     expect(screen.getByText(/Total \(3/)).toBeInTheDocument()
-    expect(screen.getByText(/Rs\.\s*3,000\.00/, { selector: 'span.font-semibold' })).toBeInTheDocument()
+    expect(screen.getByText(/₹3,000\.00/, { selector: 'span.font-semibold' })).toBeInTheDocument()
   })
 
   it('applies an approved business buyer category discount and explains it', () => {
     auth.user = { isBusiness: true, approvalStatus: 'approved', businessDiscountMap: { c1: 10 } }
     render(<ProductActions {...base({ categoryId: 'c1' })} />)
-    expect(screen.getByText(/Rs\.\s*900\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByText(/₹900\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
     expect(screen.getByText(/business discount/)).toBeInTheDocument()
   })
 
   it('shows the stored price of the chosen option, which the cart charges', () => {
     render(<ProductActions {...base({ mrp: 2000, basePrice: 1500, variants: [variant({ price: 1760, mrp: 2000 })] })} />)
-    expect(screen.getByText(/Rs\.\s*1,760\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByText(/₹1,760\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
     expect(screen.getByText('12% off')).toBeInTheDocument()
   })
 
   it('drops the tax note and uses the ex-GST price when GST is off', () => {
     flags.gstEnabled = false
     render(<ProductActions {...base({ basePriceExGst: 847.46 })} />)
-    expect(screen.getByText(/Rs\.\s*847\.46/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByText(/₹847\.46/, { selector: 'span.text-4xl' })).toBeInTheDocument()
     expect(screen.queryByText(/Inclusive of all taxes/)).toBeNull()
   })
 
@@ -184,7 +184,7 @@ describe('business ProductActions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'White' }))
     expect(onVariantChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'v2' }))
     expect(onSelectionChange).toHaveBeenLastCalledWith('v2', null)
-    expect(screen.getByText(/Rs\.\s*1,100\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByText(/₹1,100\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
     expect(window.location.search).toContain('sku=H-WHT')
   })
 
@@ -201,7 +201,7 @@ describe('business ProductActions', () => {
     render(<ProductActions {...base({ variants, initialSkuParam: 'H-L', onSelectionChange })} />)
     expect(screen.getByText('Select Size')).toBeInTheDocument()
     expect(onSelectionChange).toHaveBeenLastCalledWith('v1', 's2')
-    expect(screen.getByText(/Rs\.\s*950\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByText(/₹950\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'S' }))
     expect(onSelectionChange).toHaveBeenLastCalledWith('v1', 's1')
   })

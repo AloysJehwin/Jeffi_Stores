@@ -292,13 +292,13 @@ export const DeliveryInfo = ({
           {['UPI', t('payment.cards'), t('payment.netBanking'), t('payment.wallets')].map(m => (
             <span
               key={m}
-              className="ui-badge text-[9px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
+              className="ui-badge text-[10px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
             >
               {m}
             </span>
           ))}
           {isCodAllowed && (
-            <span className="ui-badge text-[9px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1 py-0.5 rounded whitespace-nowrap">
+            <span className="ui-badge text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1 py-0.5 rounded whitespace-nowrap">
               {t('payment.codBadge')}
             </span>
           )}

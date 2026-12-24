@@ -22,6 +22,7 @@ import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummar
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
+import { manualChoice, manualMethodIdOf } from '@/lib/payments/manual-methods/catalog'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { couponLookup, urlCoupon, urlCouponCode, withCoupon } from '@/components/visitor/coupons/terms'
 import { CheckoutReviewSkeleton } from '@/components/visitor/skeletons/commerce'
@@ -50,6 +51,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const isCodSiteEnabled = useStoreConfig().flags.codEnabled
   const isBankSiteEnabled = !!useStoreConfig().flags.bankTransferEnabled
   const isRzpBankEnabled = !!useStoreConfig().flags.razorpayBankTransferEnabled
+  const isManualSiteEnabled = !!useStoreConfig().flags.manualPaymentsEnabled
+  const storeManualMethods = useStoreConfig().manualMethods
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const channels = useMessagingChannels()
@@ -658,12 +661,17 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   // hits the no-payment state. Consumer storefront has no manual option.
   const manualAvailable = isBusiness && !hasDigital
   const bankAvailable = isBankSiteEnabled && !hasDigital
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled
+  // PayPal, Wise… (Site Controls → Payments): paid outside the store, so not for digital lines either.
+  const manualMethods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
+  const manualKey = manualMethods.map(m => m.id).join(',')
+  const chosenManualId = manualMethodIdOf(paymentMethod)
+  const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled && manualMethods.length === 0
   const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi'
 
   // Reset payment method if the selected option becomes unavailable; UPI is the default while untouched.
   useEffect(() => {
-    const offline = codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : manualAvailable ? 'manual' : null
+    const offline = codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : manualAvailable ? 'manual' : manualMethods[0] ? manualChoice(manualMethods[0].id) : null
     const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : offline
     if (paymentMethod === 'upi' && !upiEnabled) {
       setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
@@ -675,11 +683,13 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       setPaymentMethod(fallback ?? 'bank_transfer')
     } else if (paymentMethod === 'manual' && !manualAvailable) {
       setPaymentMethod(fallback ?? 'manual')
+    } else if (chosenManualId && !chosenManual) {
+      setPaymentMethod(fallback ?? paymentMethod)
     } else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) {
       setPaymentMethod('upi')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled])
+  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled, manualKey])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -933,7 +943,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       (paymentMethod === 'razorpay' && !isRazorpayEnabled) ||
       (paymentMethod === 'cod' && !codAvailable) ||
       (paymentMethod === 'bank_transfer' && !bankAvailable) ||
-      (paymentMethod === 'manual' && !manualAvailable)
+      (paymentMethod === 'manual' && !manualAvailable) ||
+      (chosenManualId != null && !chosenManual)
     ) {
       showToast(t('noPaymentMethod'), 'warning')
       return
@@ -1007,7 +1018,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           phone: selectedAddress.phone,
         },
         notes,
-        paymentMethod,
+        paymentMethod: chosenManual ? 'manual_method' : paymentMethod,
+        manualMethodId: chosenManual?.id ?? null,
         couponId: appliedCoupon?.couponId || null,
         discountAmount: (appliedCoupon?.discountAmount || 0) + businessDiscountAmount,
         shippingAmount: deliveryCharge ?? 0,
@@ -1047,6 +1059,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
       if (!isBuyNow) clearCart()
       if (paymentMethod === 'bank_transfer') router.push(isBusiness ? bp(`/business/pay/bank/${data.order.id}`) : localize(`/pay/bank/${data.order.id}`))
+      else if (chosenManual) router.push(isBusiness ? bp(`/business/pay/manual/${data.order.id}`) : localize(`/pay/manual/${data.order.id}`))
       else router.push(localize(`${ordersPath}/${data.order.id}`))
     } catch (err: any) {
       setSubmitError(err.message)
@@ -1099,11 +1112,11 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
             <CheckoutRecapSummary items={recapItems} total={cartSubtotal} />
             {/* Delivery Address */}
             <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-              <div className="flex justify-between items-center mb-4">
+              <div className="flex justify-between items-center gap-3 mb-4">
                 <h2 className="ui-heading text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
                 <button
                   onClick={() => setShowAddressModal(true)}
-                  className="text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
+                  className="relative hit-44 shrink-0 text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
                 >
                   {ta('addNewButton')}
                 </button>
@@ -1160,9 +1173,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         name="address"
                         checked={selectedAddress?.id === address.id}
                         onChange={() => setSelectedAddress(address)}
-                        className="mt-1 w-4 h-4 text-accent-600 focus:ring-accent-500"
+                        className="mt-1 w-4 h-4 shrink-0 text-accent-600 focus:ring-accent-500"
                       />
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0 break-words">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="font-semibold text-foreground">{address.full_name}</span>
                           {address.is_default && (
@@ -1185,7 +1198,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         <p className="text-foreground-secondary text-sm">
                           {address.city}, {address.state} {address.postal_code}
                         </p>
-                        <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: address.phone })}</p>
+                        {address.phone && <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: address.phone })}</p>}
                       </div>
                     </label>
                   ))}
@@ -1240,7 +1253,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       <h3 className="ui-heading font-semibold text-foreground">{buyNowItem.productName}</h3>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                         {buyNowItem.brandName && (
-                          <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
+                          <span className="ui-badge text-[11px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                             {buyNowItem.brandName}
                           </span>
                         )}
@@ -1407,7 +1420,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           <h3 className="ui-heading font-semibold text-foreground">{item.products.name}</h3>
                           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                             {item.products.brand_name && (
-                              <span className="ui-badge text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
+                              <span className="ui-badge text-[11px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
                                 {item.products.brand_name}
                               </span>
                             )}
@@ -1752,7 +1765,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     </div>
                     <button
                       onClick={handleRemoveCoupon}
-                      className="text-xs text-red-500 hover:text-red-600 font-medium ml-3"
+                      className="relative hit-44 shrink-0 text-xs text-red-500 hover:text-red-600 font-medium ml-3"
                     >
                       {tc('actions.remove')}
                     </button>
@@ -1771,12 +1784,16 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         }}
                         onKeyDown={e => e.key === 'Enter' && handleApplyCoupon()}
                         placeholder={t('enterCode')}
-                        className="ui-input min-w-0 flex-1 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        enterKeyHint="go"
+                        className="ui-input min-w-0 flex-1 min-h-11 sm:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       />
                       <button
                         onClick={handleApplyCoupon}
                         disabled={isApplyingCoupon || !couponCode.trim()}
-                        className="ui-btn shrink-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+                        className="ui-btn shrink-0 min-h-11 sm:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
                       >
                         {isApplyingCoupon ? '...' : t('apply')}
                       </button>
@@ -1823,6 +1840,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   bankTransfer={bankAvailable}
                   cod={codAvailable}
                   manual={manualAvailable}
+                  manualMethods={manualMethods}
                   value={paymentMethod}
                   onChange={v => {
                     payTouched.current = true
@@ -1853,7 +1871,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     <div className="flex flex-wrap gap-2 mt-2">
                       <LocaleLink
                         href={`${ordersPath}/${existingOrder.id}`}
-                        className="ui-btn inline-flex items-center px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-medium transition-colors"
+                        className="ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-medium transition-colors"
                       >
                         {t('goToOrder', { number: existingOrder.orderNumber })}
                       </LocaleLink>
@@ -1861,7 +1879,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         type="button"
                         onClick={handleCancelPreviousOrder}
                         disabled={isCancellingPrevious}
-                        className="ui-btn inline-flex items-center px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
+                        className="ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
                       >
                         {isCancellingPrevious ? t('cancelling') : t('cancelPrevious')}
                       </button>
@@ -1886,6 +1904,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       !serviceable ||
                       (paymentMethod === 'cod' && !codAvailable) ||
                       (paymentMethod === 'bank_transfer' && !bankAvailable) ||
+                      (chosenManualId != null && !chosenManual) ||
                       (paymentMethod === 'upi' && !upiEnabled) ||
                       (shippingCharge === null && !shippingError) ||
                       isSubmitting ||
@@ -1951,14 +1970,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               {isBuyNow ? (
                 <button
                   onClick={() => router.back()}
-                  className="block w-full text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
+                  className="flex w-full min-h-11 items-center justify-center text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
                 >
                   ← {t('goBack')}
                 </button>
               ) : (
                 <LocaleLink
                   href={cartPath}
-                  className="block w-full text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
+                  className="flex w-full min-h-11 items-center justify-center text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
                 >
                   ← {t('backToCart')}
                 </LocaleLink>

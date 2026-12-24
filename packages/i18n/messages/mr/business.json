@@ -40,6 +40,7 @@
     "delivery": {
       "freeTitle": "मोफत डिलिव्हरी",
       "freeSub": "₹{amount} पेक्षा जास्त ऑर्डरवर",
+      "freeAllSub": "प्रत्येक ऑर्डरवर",
       "returnsTitle": "सोपे रिटर्न",
       "nonReturnableTitle": "परत करता येणार नाही",
       "returnsSub": "{days} दिवसांचे रिटर्न धोरण",
@@ -73,7 +74,7 @@
     "showAll": "{count, plural, one {{count} पर्याय दाखवा} other {सर्व {count} पर्याय दाखवा}}",
     "total": "एकूण",
     "percentOff": "{percent}% सूट",
-    "youSave": "तुमची बचत Rs. {amount}",
+    "youSave": "तुमची बचत ₹{amount}",
     "discountBreakdown": "({mrp}% MRP सूट + {business}% बिझनेस सूट)",
     "inclusiveTaxes": "सर्व करांसह",
     "inclusiveTaxesGst": "सर्व करांसह ({percent}% GST)",
@@ -536,7 +537,7 @@
     "whyUs": "आम्हालाच का निवडावे",
     "quality": {
       "title": "दर्जेदार उत्पादने",
-      "body": "आम्ही फक्त TVS, UNBRAKO, Taparia यांसारख्या विश्वासू ब्रँडची अस्सल, उच्च दर्जाची उत्पादने ठेवतो."
+      "body": "आम्ही फक्त विश्वासू ब्रँडची अस्सल, उच्च दर्जाची उत्पादने ठेवतो."
     },
     "support": {
       "title": "24/7 सहाय्य",
@@ -544,7 +545,7 @@
     },
     "range": {
       "title": "विस्तृत श्रेणी",
-      "body": "नट-बोल्टपासून पॉवर टूल्स आणि बेल्टपर्यंत, तुम्हाला हवे ते सर्व एकाच ठिकाणी."
+      "body": "तुम्हाला हवे ते सर्व एकाच ठिकाणी."
     },
     "team": {
       "title": "तज्ज्ञ टीम",

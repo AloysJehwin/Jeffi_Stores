@@ -140,7 +140,7 @@ export function TextList({
           <div className="flex-1 min-w-0">
             <LimitedInput value={v} max={max} placeholder={placeholder} ariaLabel={t('googleAds.wizard.fields.itemAria', { label, number: i + 1 })} ai={itemAi(i)} onChange={nv => onChange(items.map((x, j) => (j === i ? nv : x)))} />
           </div>
-          <button type="button" aria-label={t('googleAds.wizard.fields.removeItemAria', { label, number: i + 1 })} onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
+          <button type="button" aria-label={t('googleAds.wizard.fields.removeItemAria', { label, number: i + 1 })} title={t('googleAds.wizard.fields.removeItemAria', { label, number: i + 1 })} onClick={() => onChange(items.filter((_, j) => j !== i))} className="relative hit-44 shrink-0 p-1.5 text-foreground-muted hover:text-red-500">
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
@@ -157,7 +157,7 @@ export function TextList({
 export function AiButton({ busy, onClick, label }: { busy: boolean; onClick: () => void; label?: string }) {
   const t = useTranslations('admin.marketing')
   return (
-    <button type="button" disabled={busy} onClick={onClick} className="inline-flex items-center gap-1 text-xs text-accent-600 hover:text-accent-700 disabled:opacity-50">
+    <button type="button" disabled={busy} onClick={onClick} className="relative hit-44 inline-flex items-center gap-1 text-xs text-accent-600 hover:text-accent-700 disabled:opacity-50">
       {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
       {label ?? t('googleAds.wizard.fields.writeWithAi')}
     </button>
@@ -170,7 +170,7 @@ export function Chip({ label, onRemove }: { label: string; onRemove?: () => void
     <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs">
       <span className="min-w-0 truncate" title={label}>{label}</span>
       {onRemove && (
-        <button type="button" aria-label={t('googleAds.wizard.fields.removeChipAria', { label })} onClick={onRemove} className="shrink-0 text-foreground-muted hover:text-red-500">
+        <button type="button" aria-label={t('googleAds.wizard.fields.removeChipAria', { label })} title={t('googleAds.wizard.fields.removeChipAria', { label })} onClick={onRemove} className="relative hit-44 shrink-0 text-foreground-muted hover:text-red-500">
           <X className="w-3 h-3" />
         </button>
       )}

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Eye, Power, Trash2, ExternalLink } from 'lucide-react'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
@@ -19,6 +19,7 @@ interface Props {
 }
 
 export default function BrandsMobileList({ brands, backUrl }: Props) {
+  const ap = useAp()
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -97,7 +98,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
         key: 'view',
         label: t('brands.mobile.view'),
         icon: <Eye className="w-4 h-4" />,
-        onSelect: () => router.push(ap(`/admin/brands/${brand.id}`)),
+        href: ap(`/admin/brands/${brand.id}/view`),
       },
     ]
     if (canWrite) {
@@ -127,7 +128,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
       {brands.map(raw => {
         const brand = merge(raw)
         return (
-          <MobileListCard key={brand.id} ariaLabel={t('categories.mobile.open', { name: brand.name })} onTap={() => setSelected(brand)}>
+          <MobileListCard key={brand.id} ariaLabel={t('categories.mobile.open', { name: brand.name })} href={ap(`/admin/brands/${brand.id}/view`)} name={brand.name} onTap={() => setSelected(brand)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-foreground truncate" title={brand.name}>{brand.name}</div>

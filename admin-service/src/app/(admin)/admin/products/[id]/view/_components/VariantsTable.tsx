@@ -46,9 +46,9 @@ function StatusToggle({
         onClick={() => canWrite && !busy && onToggle()}
         disabled={!canWrite || busy}
         title={hiddenNote}
-        className={`${badgeCls(shownActive ? 'green' : 'muted')} transition-opacity ${canWrite ? 'hover:opacity-75 cursor-pointer' : 'cursor-default'} ${busy ? 'opacity-50' : ''}`}
+        className={`relative hit-44 max-w-full rounded transition-opacity ${canWrite ? 'hover:opacity-75 cursor-pointer' : 'cursor-default'} ${busy ? 'opacity-50' : ''}`}
       >
-        {shownActive ? tc('status.active') : tc('status.inactive')}
+        <span className={badgeCls(shownActive ? 'green' : 'muted')}>{shownActive ? tc('status.active') : tc('status.inactive')}</span>
       </button>
       {blockedBy && active && (
         <span className="text-[10px] text-foreground-muted">
@@ -124,7 +124,7 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
   return (
     <Card title={t('products.view.variants.title', { count: variants.length })} flush>
       <div className="overflow-x-auto border-t border-border-default">
-        <table className="w-full text-sm tabular-nums">
+        <table className="table-stack w-full text-sm tabular-nums">
           <thead className="border-b border-border-default bg-surface-secondary">
             <tr>
               <th className={`${th} text-left`}>{t('products.view.variants.image')}</th>
@@ -163,27 +163,27 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                       )}
                     </td>
                     <td className="min-w-[9rem] px-4 py-3 font-medium text-foreground">{hasSubs ? <SubVariantHover v={v} subs={subs} shelfStock={shelfStock} /> : v.variant_name}</td>
-                    <td className="hidden px-4 py-3 font-mono text-xs text-foreground-secondary sm:table-cell">
+                    <td data-label="SKU" className="hidden px-4 py-3 font-mono text-xs text-foreground-secondary sm:table-cell">
                       <span className="inline-flex items-center gap-1">
                         {v.sku || '—'}
                         {v.sku && <CopySku sku={v.sku} />}
                       </span>
                     </td>
-                    <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted xl:table-cell">
+                    <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted max-md:!hidden xl:table-cell">
                       {v.asin ? <span title={v.asin_match ? t('products.view.variants.matchedVia', { source: v.asin_match }) : undefined}>{v.asin}</span> : '—'}
                     </td>
-                    <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted xl:table-cell">{v.isbn || '—'}</td>
-                    <td className="px-4 py-3 text-right text-foreground">{!hasSubs && vMinPrice > 0 ? formatINR(vMinPrice) : '—'}</td>
-                    <td className="hidden px-4 py-3 text-right text-foreground-secondary md:table-cell">{!hasSubs ? price(v.price_ex_gst) : '—'}</td>
-                    <td className="hidden px-4 py-3 text-right text-foreground-secondary md:table-cell">{!hasSubs ? price(v.mrp) : '—'}</td>
-                    <td className={`px-4 py-3 text-right font-semibold ${vStockColor}`}>{vInventory}</td>
-                    <td className="hidden px-4 py-3 text-right text-foreground-muted xl:table-cell">{v.stock_status || '—'}</td>
+                    <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted max-md:!hidden xl:table-cell">{v.isbn || '—'}</td>
+                    <td data-label={t('products.view.variants.priceInclGst')} className="px-4 py-3 text-right text-foreground">{!hasSubs && vMinPrice > 0 ? formatINR(vMinPrice) : '—'}</td>
+                    <td data-label={t('products.view.pricing.exGst')} className="hidden px-4 py-3 text-right text-foreground-secondary md:table-cell">{!hasSubs ? price(v.price_ex_gst) : '—'}</td>
+                    <td data-label="MRP" className="hidden px-4 py-3 text-right text-foreground-secondary md:table-cell">{!hasSubs ? price(v.mrp) : '—'}</td>
+                    <td data-label={t('products.view.variants.inventory')} className={`px-4 py-3 text-right font-semibold ${vStockColor}`}>{vInventory}</td>
+                    <td className="hidden px-4 py-3 text-right text-foreground-muted max-md:!hidden xl:table-cell">{v.stock_status || '—'}</td>
                     {hasVariantShelf && (
-                      <td className="hidden px-4 py-3 xl:table-cell">
+                      <td data-label={t('products.view.variants.shelf')} className="hidden px-4 py-3 xl:table-cell">
                         {hasSubs ? <span className="text-xs italic text-foreground-muted">{t('products.view.variants.seeSubVariants')}</span> : <ShelfBadges rows={shelfFor(shelfStock, v.id, null)} />}
                       </td>
                     )}
-                    <td className="px-4 py-3 text-center">
+                    <td data-label={t('products.columns.status')} className="px-4 py-3 text-center">
                       <StatusToggle
                         active={isOn(v)}
                         blockedBy={!productActive ? 'product' : null}
@@ -200,7 +200,7 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                       <tr key={sv.id} className="bg-surface-secondary/30 transition-colors hover:bg-surface-secondary/50">
                         <td className="px-4 py-2" />
                         <td className="px-4 py-2 pl-10 text-sm text-foreground-secondary">↳ {sv.sub_variant_name}</td>
-                        <td className="hidden px-4 py-2 font-mono text-xs text-foreground-muted sm:table-cell">
+                        <td data-label="SKU" className="hidden px-4 py-2 font-mono text-xs text-foreground-muted sm:table-cell">
                           <span className="inline-flex items-center gap-1">
                             {sv.sku || '—'}
                             {sv.sku && <CopySku sku={sv.sku} />}
@@ -208,17 +208,17 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                         </td>
                         <td className="hidden px-4 py-2 xl:table-cell" />
                         <td className="hidden px-4 py-2 xl:table-cell" />
-                        <td className="px-4 py-2 text-right text-sm text-foreground">{price(sv.price)}</td>
-                        <td className="hidden px-4 py-2 text-right text-sm text-foreground-secondary md:table-cell">{price(sv.price_ex_gst)}</td>
-                        <td className="hidden px-4 py-2 text-right text-sm text-foreground-secondary md:table-cell">{price(sv.mrp)}</td>
-                        <td className={`px-4 py-2 text-right text-sm font-medium ${svStockColor}`}>{svInventory}</td>
-                        <td className="hidden px-4 py-2 text-right text-sm text-foreground-muted xl:table-cell">{sv.stock_status || '—'}</td>
+                        <td data-label={t('products.view.variants.priceInclGst')} className="px-4 py-2 text-right text-sm text-foreground">{price(sv.price)}</td>
+                        <td data-label={t('products.view.pricing.exGst')} className="hidden px-4 py-2 text-right text-sm text-foreground-secondary md:table-cell">{price(sv.price_ex_gst)}</td>
+                        <td data-label="MRP" className="hidden px-4 py-2 text-right text-sm text-foreground-secondary md:table-cell">{price(sv.mrp)}</td>
+                        <td data-label={t('products.view.variants.inventory')} className={`px-4 py-2 text-right text-sm font-medium ${svStockColor}`}>{svInventory}</td>
+                        <td className="hidden px-4 py-2 text-right text-sm text-foreground-muted max-md:!hidden xl:table-cell">{sv.stock_status || '—'}</td>
                         {hasVariantShelf && (
-                          <td className="hidden px-4 py-2 xl:table-cell">
+                          <td data-label={t('products.view.variants.shelf')} className="hidden px-4 py-2 xl:table-cell">
                             <ShelfBadges rows={shelfFor(shelfStock, v.id, sv.id)} />
                           </td>
                         )}
-                        <td className="px-4 py-2 text-center">
+                        <td data-label={t('products.columns.status')} className="px-4 py-2 text-center">
                           <StatusToggle
                             active={isOn(sv)}
                             blockedBy={!productActive ? 'product' : !isOn(v) ? 'variant' : null}

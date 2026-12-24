@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import type { SiteChrome } from '@/lib/site/chrome-types'
+import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import type { StoreRegion } from '@/lib/region/store-region'
 
 export interface StoreConfig {
   /** Tenant slug, or null on the platform/flagship host. Used to namespace on-device AI (#489). */
@@ -19,6 +21,7 @@ export interface StoreConfig {
     codEnabled: boolean
     bankTransferEnabled?: boolean
     razorpayBankTransferEnabled?: boolean
+    manualPaymentsEnabled?: boolean
     gstEnabled: boolean
     ondeviceSummaryEnabled: boolean
     ondeviceFinetuneEnabled: boolean
@@ -37,6 +40,8 @@ export interface StoreConfig {
   }
   /** ecom origin for the footer link (a client component cannot read it). */
   ecomOrigin?: string
+  /** The store's storefront, set on the business app only: its policy pages live there. */
+  storefrontOrigin?: string
   orderAutoCancelMinutes: number
   storefront: {
     featuredLimit: number
@@ -46,6 +51,10 @@ export interface StoreConfig {
   }
   /** Site Builder's header links, footer columns and announcements; null keeps the built-in ones. */
   chrome?: SiteChrome | null
+  /** Manual payment methods checkout offers (PayPal, Wise…), with the payee details; empty when off. */
+  manualMethods?: PublicManualMethod[]
+  /** Country, currency, time zone, tax regime and financial-year month: India's on the platform; absent reads India. */
+  region?: StoreRegion
 }
 
 // The server (app/layout.tsx → getSiteControls) always supplies initialConfig from the
@@ -71,6 +80,7 @@ const DEFAULT_CONFIG: StoreConfig = {
     codEnabled: true,
     bankTransferEnabled: false,
     razorpayBankTransferEnabled: false,
+    manualPaymentsEnabled: false,
     gstEnabled: true,
     ondeviceSummaryEnabled: false,
     ondeviceFinetuneEnabled: false,
@@ -125,6 +135,9 @@ export function StoreConfigProvider({ children, initialConfig }: { children: Rea
             storefront: { ...prev.storefront, ...(data.storefront || {}) },
             chrome: prev.chrome,
             ecomOrigin: prev.ecomOrigin,
+            storefrontOrigin: prev.storefrontOrigin,
+            manualMethods: Array.isArray(data.manualMethods) ? data.manualMethods : prev.manualMethods,
+            region: data.region && typeof data.region.currency === 'string' ? data.region : prev.region,
           }
           // Only replace state if something actually changed — avoids a needless
           // re-render (and any flicker) when SSR and the API agree.

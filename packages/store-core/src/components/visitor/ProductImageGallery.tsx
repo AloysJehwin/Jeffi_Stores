@@ -570,7 +570,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
         type="button"
         onClick={onClose}
         aria-label={tc('actions.close')}
-        className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] p-2 text-white hover:text-white/80 transition-colors z-10"
+        className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] p-2 hit-44 text-white hover:text-white/80 transition-colors z-10"
       >
         <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

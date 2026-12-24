@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
+import { Menu, X } from 'lucide-react'
 import { bp } from '@/lib/shared/business-path'
 import ThemeToggle from '@/components/ThemeToggle'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -19,8 +20,11 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
     if (!mobileOpen) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false)
+    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
     }
   }, [mobileOpen])
 
@@ -165,18 +169,11 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           <button
             type="button"
             onClick={() => setMobileOpen(o => !o)}
-            className="ui-btn lg:hidden -mr-1 p-2 rounded-lg text-foreground-secondary hover:bg-surface-secondary active:scale-95 transition-all"
+            className="ui-btn lg:hidden -mr-1 w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-foreground-secondary hover:bg-surface-secondary active:scale-95 transition-all"
             aria-label={t('menu')}
             aria-expanded={mobileOpen}
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d={mobileOpen ? 'M6 18L18 6M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16'}
-              />
-            </svg>
+            {mobileOpen ? <X className="w-6 h-6" aria-hidden /> : <Menu className="w-6 h-6" aria-hidden />}
           </button>
         </div>
       </div>
@@ -188,14 +185,14 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="ui-raised lg:hidden fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out translate-x-0">
+          <div role="dialog" aria-modal="true" aria-label={t('menu')} className="ui-raised lg:hidden fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out translate-x-0">
             <div className="flex items-center justify-between p-4 border-b border-border-default">
-              <Link href={bp('/business')} className="flex items-center gap-2" onClick={() => setMobileOpen(false)}>
+              <Link href={bp('/business')} className="flex items-center gap-2 min-w-0" onClick={() => setMobileOpen(false)}>
                 {identity.logoUrl && (
-                  <img src={identity.logoUrl} alt={t('logoAlt', { name: identity.name })} className="h-10 w-auto" />
+                  <img src={identity.logoUrl} alt={t('logoAlt', { name: identity.name })} className="h-10 w-auto shrink-0" />
                 )}
-                <div>
-                  <div className="font-bold text-secondary-500 dark:text-primary-400 leading-tight">
+                <div className="min-w-0">
+                  <div className="font-bold text-secondary-500 dark:text-primary-400 leading-tight truncate">
                     {identity.name}
                   </div>
                   <div className="text-xs text-accent-500 font-semibold leading-tight">{t('portal')}</div>
@@ -204,12 +201,10 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="ui-btn p-2 text-foreground-muted hover:text-foreground rounded-lg"
+                className="ui-btn shrink-0 w-11 h-11 flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
                 aria-label={t('closeMenu')}
               >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="w-6 h-6" aria-hidden />
               </button>
             </div>
 

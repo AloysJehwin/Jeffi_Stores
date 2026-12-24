@@ -9,6 +9,7 @@ import { shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storeAddressLine } from '@/lib/catalog/brand'
 import type { Metadata } from 'next'
 import QRCode from 'qrcode'
+import { ChevronRight } from 'lucide-react'
 
 export async function generateMetadata(): Promise<Metadata> {
   const [storeIdentity, t] = await Promise.all([getStoreIdentity(), getTranslations('marketing.support')])
@@ -89,7 +90,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                   href={`https://wa.me/${storeIdentity.whatsapp}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-medium text-foreground hover:text-accent-500 block transition-colors"
+                  className="relative hit-44 text-sm font-medium text-foreground hover:text-accent-500 block transition-colors"
                 >
                   {t('whatsappChat')}
                 </a>
@@ -106,7 +107,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                 <p className="text-xs text-foreground-muted mb-1">{t('email')}</p>
                 <a
                   href={`mailto:${storeIdentity.email}`}
-                  className="text-sm font-medium text-foreground hover:text-accent-500 transition-colors break-all"
+                  className="relative hit-44 text-sm font-medium text-foreground hover:text-accent-500 transition-colors break-all"
                 >
                   {storeIdentity.email}
                 </a>
@@ -129,7 +130,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                       <span className="text-foreground-secondary">{h.label}</span>
                       {h.value && (
                         <span
-                          className={/^closed$/i.test(h.value) ? 'text-red-600 dark:text-red-400 font-medium' : 'text-foreground font-medium'}
+                          className={`text-right ${/^closed$/i.test(h.value) ? 'text-red-600 dark:text-red-400 font-medium' : 'text-foreground font-medium'}`}
                         >
                           {h.value}
                         </span>
@@ -157,17 +158,10 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="flex items-center justify-between py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
+                  className="flex items-center justify-between gap-3 min-h-11 sm:min-h-0 py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
                 >
                   {t(`links.${link.key}`)}
-                  <svg
-                    className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  <ChevronRight className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0" aria-hidden="true" />
                 </Link>
               ))}
             </div>
@@ -191,17 +185,10 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="flex items-center justify-between py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
+                  className="flex items-center justify-between gap-3 min-h-11 sm:min-h-0 py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
                 >
                   {t(`policies.${link.key}`)}
-                  <svg
-                    className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  <ChevronRight className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0" aria-hidden="true" />
                 </Link>
               ))}
             </div>
@@ -221,7 +208,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
             <SupportChat />
           </div>
         ) : (
-          <div className="bg-surface-elevated rounded-2xl border border-border-default py-16 text-center shadow-sm">
+          <div className="bg-surface-elevated rounded-2xl border border-border-default px-4 py-10 sm:py-16 text-center shadow-sm">
             <div className="w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg className="w-8 h-8 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
@@ -238,7 +225,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
             </p>
             <Link
               href="/login"
-              className="inline-block bg-primary-500 hover:bg-primary-600 text-white px-8 py-2.5 rounded-lg font-semibold text-sm transition-colors"
+              className="ui-btn inline-flex items-center justify-center min-h-11 sm:min-h-0 bg-primary-500 hover:bg-primary-600 text-white px-8 py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
               {t('signIn')}
             </Link>

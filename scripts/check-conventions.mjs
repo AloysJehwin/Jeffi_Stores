@@ -25,6 +25,8 @@ const SECRET_TEXT = /^\s*-----BEGIN [A-Z ]*PRIVATE KEY-----\s*$|PRIVATE KEY-----
 const FORMATTER_FILE = /(^|\/)(\.prettierrc[^/]*|prettier\.config\.[cm]?[jt]s|biome\.jsonc?|\.?dprint\.jsonc?)$/
 const FORMATTER_DEP = /"(prettier|prettier-plugin-[^"]+|@prettier\/[^"]+|@biomejs\/biome|dprint)"\s*:|:\s*".*\b(prettier|biome|dprint)\b.*(--write|\bfmt\b|\bformat\b)/
 const DB_LAYOUT = /^(((platform-only|control-plane)\/)*(tables\/[^/]+|(constraints|foreign-keys|indexes|functions|triggers)|(seeds|migrations)\/.+)\.sql|legacy\/.+)$/
+// A hand-made unit superscript (a sup tag around 2 or 3), or a regex that rewrites a label's trailing 2 or 3 ("Pack of 12" → 1²).
+const UNIT_SUPERSCRIPT = /<sup>[23]<\/sup>|[23]\$\/\s*[,)]/
 const ADMIN_ROUTE = /^(admin|controller)-service\/src\/app\/api\/.*\/?admin\/.*route\.tsx?$/
 // A call that reads like an authorization check, or a note saying where it happens.
 const GATE = /\b\w*(Scope|Admin|Guard|Gate|Denial|Staff|Infrastructure|Owner|ServiceAccount|CronRequest|CronSecret)\s*\(|\b(actor|driveActor|adminChat|adminFor|ecomOverviewGet|proxyAdmin\w+)\s*\(|CRON_SECRET|\/\/ gate: \S/
@@ -179,6 +181,9 @@ function style() {
       warn('tailwind', f, 'Tailwind does not scan this folder; a class used only here gets no CSS')
     }
     if (lines.some(l => /\p{Emoji_Presentation}/u.test(l))) warn('emoji', f, 'no emoji in code or UI copy')
+    if (!f.endsWith('api-contracts/src/unit-symbol.ts') && lines.some(l => UNIT_SUPERSCRIPT.test(l))) {
+      error('unit-symbol', f, 'write unit labels with unitSymbol() from @jeffi/api-contracts; never superscript a trailing digit')
+    }
     let run = 0
     let longest = 0
     for (const l of lines) longest = Math.max(longest, run = /^\s*(\/\/|\*|\/\*|#\s)/.test(l) ? run + 1 : 0)
@@ -249,6 +254,9 @@ function existing() {
   run('component-test', moved(/\.tsx$/), 'node', ['scripts/check-component-tests.mjs'], 'a component needs a test (see output)')
   run('route-test', moved(/route\.tsx?$/), 'node', ['scripts/check-route-tests.mjs'], 'a route needs a test (see output)')
   run('ai-routing', source, 'node', ['scripts/check-ai-routing.mjs'], 'AI calls go through the gateway (see output)')
+  const locale = f => /\.[cm]?[jt]sx?$/.test(f.path) || /^scripts\/(?:store-locale-allowlist\/|lib\/store-locale\.mjs$)/.test(f.path)
+  run('store-money', locale, 'node', ['scripts/check-store-money.mjs'], 'store money follows the store region (see output)')
+  run('store-time', locale, 'node', ['scripts/check-store-time.mjs'], 'store times follow the store time zone (see output)')
   run('i18n', f => source(f) || f.path.startsWith('packages/i18n/'), 'node', ['scripts/i18n-check.mjs'], 'a translation catalog or key is wrong: npm run i18n:check')
   if (fs.existsSync(path.join(ROOT, 'node_modules/.bin/tsx'))) {
     run('cli-manifest', f => ADMIN_ROUTE.test(f.path), 'npm', ['run', '--silent', 'cli:check'], 'run: npm run cli:manifest')

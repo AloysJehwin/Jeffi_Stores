@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { cookies } from 'next/headers'
-import type { z } from 'zod'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import {
@@ -11,38 +10,32 @@ import {
   listPlans,
   getOwnerTenants,
   saveKyc,
-  markDraftSubmitted,
   getDraft,
-  saveDraft,
   saveIntegrationCredential,
   updateOwnerName,
   hasService,
   applyStoreUpgrade,
   requestServiceApproval,
 } from '@/lib/tenant-registry'
-import { sendKycSubmittedEmail } from '@/lib/shared/ecom-emails'
 import { OnboardSchema } from '@controller/lib/catalog/onboard-schema'
 import { encryptToken } from '@/lib/crypto/token-cipher'
-import { dedicatedCapacityError } from '@controller/lib/k8s/capacity'
 import { verifyDelhiveryToken } from '@/lib/shipping/delhivery'
 import { getProvider } from '@/lib/shipping/providers'
-import { computeSpecEnabled, getCatalog, planCompute } from '@controller/lib/compute/catalog'
-import { presetSpec } from '@/lib/compute/presets'
-import { quoteForPlan } from '@controller/lib/compute/quote'
 import { saveDesiredCompute } from '@controller/lib/compute/store'
-import type { ComputeSpec } from '@/lib/compute/spec'
 import { setRequestedAddons } from '@/lib/billing/requested-addons'
-import { requestDomain } from '@controller/lib/domains/orders'
 import { categoryList, cleanDocNumber, compliancePlan, requiredDocs } from '@controller/lib/catalog/compliance'
 import { saveComplianceDocuments } from '@controller/lib/catalog/compliance-docs'
 import { kycKeyPrefix } from '@controller/lib/catalog/kyc-upload'
-import { cleanSocials, whatsappDigits } from '@/lib/catalog/store-socials'
 import { kycBusinessType } from '@controller/lib/kyb/ids'
 import { formatDocNumber } from '@controller/lib/kyb/requirements'
 import { listKybDocuments, saveKybProfile, setGstCertKey, setOwnerNote, upsertKybDocument } from '@controller/lib/kyb/store'
 import { queueRecheck } from '@controller/lib/kyb/analyze'
-import { REVIEW_STEP } from '@controller/app/(ecom)/ecom/onboard/steps'
+import { signupAccess } from '@controller/lib/region/signup-countries'
+import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
+import { saveSignupRegion } from '@controller/lib/region/tenant-region'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { abroadCountry, submitAbroad } from './_abroad'
+import { chooseCompute, finishApplication, storeProfile } from './_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,17 +50,24 @@ export async function POST(request: NextRequest) {
   const upgrade = existing.length === 1 && !hasService(existing[0], 'store') && !existing[0].store_request ? existing[0] : null
   if (existing.length > 0 && !upgrade) return NextResponse.json({ error: 'You already have a store.' }, { status: 400 })
 
-  // Bank must be verified before submitting
-  if (!(await hasVerifiedBank(owner.id))) {
+  const raw = await request.json().catch(() => null)
+  // Bank must be verified before submitting. Not outside India, where payouts are manual (_abroad.ts).
+  const abroad = abroadCountry(raw)
+  if (!abroad && !(await hasVerifiedBank(owner.id))) {
     return NextResponse.json({ error: 'Please verify your bank account before submitting.' }, { status: 400 })
   }
 
-  const raw = await request.json().catch(() => null)
   if (!raw) return NextResponse.json({ error: await controllerApi('invalidJson') }, { status: 400 })
+  if (abroad) return submitAbroad(owner, upgrade, raw)
   const parsed = OnboardSchema.safeParse(raw)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 })
 
   const d = parsed.data
+
+  // A store outside India applies only once international sign-ups are open, and only from an offered country.
+  if (d.region && signupAccess(d.region.country, await intlSignupsEnabled()) !== 'open') {
+    return NextResponse.json({ error: await controllerApi('notAllowed'), code: 'signup_country_closed' }, { status: 403 })
+  }
 
   // Legal consent is required to generate the tenant's legal pages.
   if (!d.legalsAccepted) {
@@ -108,27 +108,10 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // The server size the owner chose (when they may choose), else the plan's floor; Basic is one fixed
-  // shape with only its database chosen (on the server or RDS). Always saved with its price: approval and
-  // the dashboard read tenant_compute.price_inr_month.
-  const plan = await planCompute(d.planSlug)
-  if (!plan) return NextResponse.json({ error: await controllerApi('unknownPlan') }, { status: 400 })
-  const compute: ComputeSpec =
-    d.planSlug === 'basic'
-      ? computeSpecEnabled() && d.compute?.db.mode === 'dedicated'
-        ? { ...presetSpec('basic'), db: d.compute.db }
-        : presetSpec('basic')
-      : computeSpecEnabled() && d.compute
-        ? d.compute
-        : presetSpec(plan.minPreset ?? plan.defaultPreset ?? 'small')
-  if (computeSpecEnabled()) {
-    const q = await quoteForPlan(compute, plan, await getCatalog())
-    if (!q.validation.ok) return NextResponse.json({ error: q.validation.errors[0] ?? 'Choose a server size.' }, { status: 400 })
-    if (q.capacityError) return NextResponse.json({ error: q.capacityError, code: 'capacity' }, { status: 409 })
-  } else {
-    const capacityError = await dedicatedCapacityError(d.planSlug)
-    if (capacityError) return NextResponse.json({ error: capacityError, code: 'capacity' }, { status: 409 })
-  }
+  // The server size (_shared.ts). Always saved with its price: approval and the dashboard read
+  // tenant_compute.price_inr_month.
+  const compute = await chooseCompute(d)
+  if (compute instanceof NextResponse) return compute
 
   // 1. Create tenant with status='pending_approval' (NOT provisioning yet). An upgrade keeps its
   //    tenant (and status); the application is tracked on store_request until the first payment.
@@ -157,6 +140,8 @@ export async function POST(request: NextRequest) {
   // Messaging/Documents picked with the store wait for approval like any other request (docs/KYB.md); with no row
   // they counted as approved and worked while the KYC was still pending.
   if (!upgrade && d.extraServices.length) await requestServiceApproval(result.tenantId, d.extraServices)
+  // The five region columns: India's defaults when no region came, so an Indian store is set as before.
+  await saveSignupRegion(result.tenantId, d.region)
   await saveDesiredCompute(result.tenantId, compute)
   // Charged from the wallet only once the store is live; a failed save must not lose the application.
   await setRequestedAddons(result.tenantId, d.addons).catch(e => console.warn('[onboard] add-ons not saved', e?.message || e))
@@ -277,60 +262,5 @@ export async function POST(request: NextRequest) {
     }))
   ).catch(e => console.error('[onboard] licences not saved', e?.message || e))
 
-  // 3c. The domain the owner chose: bought from the wallet once the store is approved. Never blocks the application.
-  let domainError: string | undefined
-  if (d.domain) {
-    const r = await requestDomain({ tenantId: result.tenantId, domain: d.domain.name, contact: d.domain.contact }).catch(e => ({ ok: false as const, error: String(e?.message || e) }))
-    if (!r.ok) domainError = r.error
-  }
-
-  // 4. Persist restore intent (if any) into the draft, then mark submitted. The
-  //    provision step reads this to decide whether to restore the owner's prior backup.
-  // An upgrade's warehouse lives on the draft too: approval reads it for the Route linked account.
-  // `restore` names one of the owner's archives and the items to bring back; it is checked against
-  // that archive (owner, expiry, what it kept) when provisioning reads it.
-  const restore = d.restore && (d.restore.database || d.restore.media || d.restore.config) ? d.restore : null
-  {
-    // Always rewritten: a restore choice left on the draft by an earlier application must not apply to this one.
-    const { restore: _oldRestore, restorePreviousData: _oldFlag, ...existing } = ((await getDraft(owner.id))?.data ?? {}) as Record<string, any>
-    await saveDraft(owner.id, REVIEW_STEP, {
-      ...existing,
-      stepId: 'review',
-      ...(d.restorePreviousData ? { restorePreviousData: true } : {}),
-      ...(restore ? { restore } : {}),
-      ...(upgrade && d.warehouse ? { wh: { ...existing.wh, ...d.warehouse } } : {}),
-    })
-  }
-  await markDraftSubmitted(owner.id)
-
-  // 5. Notify owner + platform admin.
-  sendKycSubmittedEmail({ email: owner.email, name: d.ownerName }).catch(() => {})
-
-  return NextResponse.json({
-    ok: true,
-    tenantId: result.tenantId,
-    slug: result.slug,
-    status: 'pending_approval',
-    ...(domainError ? { domainError } : {}),
-  })
-}
-
-/** The Store step's site details as tenant_kyc.store_profile keeps them (the schema checked each); null when none. */
-function storeProfile(d: Pick<z.infer<typeof OnboardSchema>, 'tagline' | 'about' | 'contact' | 'socials'>) {
-  const c = d.contact ?? {}
-  const socials = cleanSocials(d.socials)
-  const profile = Object.fromEntries(
-    Object.entries({
-      tagline: d.tagline,
-      about: d.about,
-      phone: c.phone,
-      whatsapp: whatsappDigits(c.whatsapp) || undefined,
-      email: c.email,
-      address: c.address,
-      city: c.city,
-      state: c.state,
-      pincode: c.pincode,
-    }).filter(([, v]) => !!v)
-  ) as Record<string, string>
-  return Object.keys(socials).length ? { ...profile, socials } : Object.keys(profile).length ? profile : null
+  return finishApplication(owner, d, !!upgrade, result)
 }

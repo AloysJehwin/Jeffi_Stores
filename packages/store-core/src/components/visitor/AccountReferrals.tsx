@@ -129,7 +129,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
           onClick={copy}
           disabled={!link}
           aria-label={t('referrals.copyLink')}
-          className="ui-btn shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border-default text-xs sm:text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+          className="ui-btn relative hit-44 shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border-default text-xs sm:text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
         >
           <CopyIcon />
           <span>{t('referrals.copy')}</span>

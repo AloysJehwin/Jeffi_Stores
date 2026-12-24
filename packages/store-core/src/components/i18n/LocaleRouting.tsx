@@ -19,7 +19,11 @@ const NONE: LocaleRoutingValue = { locale: DEFAULT_LOCALE, defaultLocale: DEFAUL
 const LocaleRoutingContext = createContext<LocaleRoutingValue>(NONE)
 
 export function LocaleRoutingProvider({ value, children }: { value: LocaleRoutingValue; children: ReactNode }) {
-  return <LocaleRoutingContext.Provider value={value}>{children}</LocaleRoutingContext.Provider>
+  // A refresh sends an equal value as a new object; consumers keep the old one.
+  const enabled = value.enabled.join(',')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const kept = useMemo(() => value, [value.locale, value.defaultLocale, value.prefixed, enabled])
+  return <LocaleRoutingContext.Provider value={kept}>{children}</LocaleRoutingContext.Provider>
 }
 
 export const useLocaleRouting = () => useContext(LocaleRoutingContext)

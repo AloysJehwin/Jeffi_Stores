@@ -1,0 +1,16 @@
+# Store-locale allowlist, store themes (W11): files that still hold rupee or India-time literals.
+# Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
+# <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
+
+packages/store-core/src/components/visitor/site/code/common/tiles.tsx money
+packages/store-core/src/components/visitor/site/code/parts/cart/parts.tsx money
+packages/store-core/src/components/visitor/site/code/parts/checkout/pieces.tsx money
+packages/store-core/src/components/visitor/site/code/parts/product/server.tsx money
+packages/store-core/src/lib/site/code/parts/card.tsx money
+packages/store-core/src/lib/site/code/parts/cart.tsx money
+packages/store-core/src/lib/site/code/parts/common.tsx money
+packages/store-core/src/lib/site/code/parts/product.tsx money
+packages/store-core/src/lib/site/code/parts/showcase.tsx money
+packages/store-core/src/lib/site/data/format.ts money
+packages/store-core/src/lib/site/packs.ts money
+packages/store-core/src/lib/site/reference.ts money

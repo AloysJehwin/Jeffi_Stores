@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ExternalLink, ChevronDown } from 'lucide-react'
 import CollapsibleSection from '@/components/admin/CollapsibleSection'
 import { PageBody, PageHeader, StatusBadge, api, btnGhost, btnPrimary, useActionToast } from '@/components/admin/kit'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { ResolvedHowTo, ResolvedOwnCredentials, ResolvedStep, SetupGuideResult } from '@/lib/setup-guide/status'
 import type { StepStatus } from '@/lib/setup-guide/registry'
@@ -24,6 +24,7 @@ const FILTERS: { id: Filter; key: string }[] = [
 
 const OPEN: StepStatus[] = ['todo', 'in_progress', 'needs_attention']
 function GoLink({ href, external, primary, children }: { href: string; external: boolean; primary?: boolean; children: React.ReactNode }) {
+  const ap = useAp()
   const cls = primary ? btnPrimary : btnGhost
   if (external)
     return (
@@ -243,7 +244,7 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
             type="button"
             aria-pressed={filter === f.id}
             onClick={() => setFilter(f.id)}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+            className={`relative hit-44 rounded-full border px-3 py-1 text-xs font-medium transition-colors max-md:py-2 ${
               filter === f.id ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
             }`}
           >

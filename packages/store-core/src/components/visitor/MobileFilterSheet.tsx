@@ -453,6 +453,8 @@ export default function MobileFilterSheet({
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
+                      inputMode="numeric"
+                      enterKeyHint="done"
                       placeholder={t('minRupee')}
                       value={pendingMinPrice}
                       onChange={e => setPendingMinPrice(e.target.value)}
@@ -461,6 +463,8 @@ export default function MobileFilterSheet({
                     <span className="text-foreground-muted text-sm shrink-0">–</span>
                     <input
                       type="number"
+                      inputMode="numeric"
+                      enterKeyHint="done"
                       placeholder={t('maxRupee')}
                       value={pendingMaxPrice}
                       onChange={e => setPendingMaxPrice(e.target.value)}

@@ -8,7 +8,7 @@ import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany } from '@/lib/shared/db'
-import { Card, DetailHeader, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge, ACTIVE_STATUS, EmptyState, Badge } from '@/components/admin/kit'
+import { Card, DetailHeader, EntityPage, Field, Fields, Kpi, StatusBadge, ACTIVE_STATUS, EmptyState, Badge } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { draftsForView } from '@/lib/admin/draft-branches'
@@ -16,6 +16,7 @@ import { brandDrafts } from '@/lib/catalog/brand-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startBrandDraft } from './actions'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 
@@ -122,11 +123,11 @@ export default async function BrandViewPageDetail({
         </RequireWrite>
       )}
       kpis={
-        <KpiGrid>
+        <WidgetArea area="brands.detail.kpis">
           <Kpi label={t('categories.view.totalProducts')} value={f.number(totalProducts)} />
           <Kpi label={t('categories.overview.activeProducts')} value={f.number(activeProducts)} />
           <Kpi label={t('categories.view.created')} value={created} />
-        </KpiGrid>
+        </WidgetArea>
       }
       main={
         <Card

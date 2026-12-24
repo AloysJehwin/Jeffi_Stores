@@ -12,13 +12,14 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, Badge, money, count, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, Badge, money, count, pct } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import SuppliersOverviewSkeleton from './SuppliersOverviewSkeleton'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { SUPPLIER_FIELDS, SUPPLIER_SEARCH } from '@/lib/filters/fields/suppliers'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Data {
   kpis: OverviewKpi[]
@@ -68,7 +69,7 @@ export default function SuppliersOverview() {
         !error && <SuppliersOverviewSkeleton />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="suppliers.overview.kpis">
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
@@ -79,8 +80,9 @@ export default function SuppliersOverview() {
                 sub={k.sub}
               />
             ))}
-          </KpiGrid>
+          </WidgetArea>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          <WidgetArea area="suppliers.overview.trend" kind="blocks" cols={1}>
           <Section title={t('suppliers.overview.purchasing')}>
             <TrendChart
               points={data.series}
@@ -89,6 +91,7 @@ export default function SuppliersOverview() {
               ariaLabel={t('suppliers.overview.chartLabel')}
             />
           </Section>
+          </WidgetArea>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="md:col-span-2">
               <Section title={t('suppliers.overview.topSuppliers')}>

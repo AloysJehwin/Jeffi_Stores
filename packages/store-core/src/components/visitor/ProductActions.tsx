@@ -773,7 +773,7 @@ function OptionChoices({
         <button
           type="button"
           onClick={() => setShowAll(s => !s)}
-          className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
+          className="mt-2 inline-flex items-center gap-1 min-h-11 sm:min-h-0 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
         >
           {showAll ? t('showFewer') : t('showAll', { count: items.length })}
           <svg
@@ -949,8 +949,8 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
   const { effectiveStock, effectiveUnitLabel, effectiveUnitKey, edd, user, selectedPin, addresses } = s
   return (
     <div>
-      <div className="flex items-center justify-between gap-4 mb-2">
-        <label className="text-sm font-medium text-foreground-secondary shrink-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mb-2">
+        <label className="min-w-0 text-sm font-medium text-foreground-secondary">
           {t('quantity.label')}
           {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
             <>
@@ -962,7 +962,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           )}
         </label>
         {stock && (
-          <div className="text-right">
+          <div className="ml-auto min-w-0 max-w-full text-right">
             {effectiveStock > 0 ? (
               <div className="flex items-center justify-end gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5">
@@ -995,13 +995,15 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
             )}
             {edd && effectiveStock > 0 && (
               <div className="relative">
-                <p className="text-xs text-foreground-secondary whitespace-nowrap">
-                  {t.rich('delivery.deliverBy', {
-                    date: formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' }),
-                    b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
-                  })}
+                <p className="text-xs text-foreground-secondary">
+                  <span className="whitespace-nowrap">
+                    {t.rich('delivery.deliverBy', {
+                      date: formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' }),
+                      b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                    })}
+                  </span>
                   {user && selectedPin && (
-                    <>
+                    <span className="whitespace-nowrap">
                       {' '}
                       · <span className="font-medium">{selectedPin}</span>
                       {addresses.length > 0 && (
@@ -1014,7 +1016,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                           {t('delivery.change')}
                         </button>
                       )}
-                    </>
+                    </span>
                   )}
                 </p>
                 <Popover
@@ -1022,14 +1024,14 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                   anchor={s.addressPickerRef}
                   placement="bottom-end"
                   onDismiss={() => s.setShowAddressPicker(false)}
-                  className="ui-raised w-64 bg-surface border border-border rounded-lg shadow-lg py-1"
+                  className="ui-raised w-64 max-w-[calc(100vw-1rem)] bg-surface-elevated border border-border-default rounded-lg shadow-lg py-1"
                 >
                     {addresses.map((a, i) => (
                       <button
                         key={i}
                         type="button"
                         onClick={() => s.pickAddress(a.postal_code)}
-                        className="w-full text-left px-3 py-2 hover:bg-surface-hover text-xs"
+                        className="w-full min-h-11 sm:min-h-0 text-left px-3 py-2 hover:bg-surface-secondary text-xs break-words"
                       >
                         <span className="font-medium block">{a.full_name}</span>
                         <span className="text-foreground-secondary">

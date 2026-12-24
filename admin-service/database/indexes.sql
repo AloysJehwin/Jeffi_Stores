@@ -1364,6 +1364,10 @@ CREATE INDEX idx_variant_change_requests_status ON public.variant_change_request
 
 CREATE UNIQUE INDEX idx_variant_change_requests_rzp_order ON public.variant_change_requests USING btree (razorpay_order_id) WHERE (razorpay_order_id IS NOT NULL);
 
+-- Manual shipment tracking: an order's timeline, and an aggregator's event id written once.
+CREATE INDEX idx_order_tracking_updates_order ON public.order_tracking_updates USING btree (order_id, happened_at DESC);
+CREATE UNIQUE INDEX idx_order_tracking_updates_external ON public.order_tracking_updates USING btree (order_id, external_id) WHERE (external_id IS NOT NULL);
+
 
 --
 -- Name: idx_rfq_reply_drafts_rfq_admin; Type: INDEX; Schema: public; Owner: -
@@ -1716,6 +1720,8 @@ CREATE INDEX idx_product_suppliers_variant ON public.product_suppliers USING btr
 CREATE INDEX idx_product_suppliers_sub_variant ON public.product_suppliers USING btree (sub_variant_id) WHERE (sub_variant_id IS NOT NULL);
 
 CREATE INDEX idx_product_suppliers_leaf_eff ON public.product_suppliers USING btree (product_id, variant_id, sub_variant_id, supplier_id, effective_date DESC);
+
+CREATE INDEX idx_product_suppliers_supplier_sku ON public.product_suppliers USING btree (supplier_id, supplier_sku) WHERE (supplier_sku IS NOT NULL);
 
 -- At most one preferred supplier per LEAF (product/variant/sub-variant). NULLs coalesced so
 -- the nil-uuid stands in for "no variant/sub-variant" and participates in the unique key.
@@ -2076,3 +2082,16 @@ CREATE INDEX idx_task_activity_task ON public.task_activity USING btree (task_id
 CREATE INDEX idx_task_activity_created ON public.task_activity USING btree (created_at DESC);
 CREATE INDEX idx_task_reminders_due ON public.task_reminders USING btree (remind_at) WHERE (sent_at IS NULL);
 CREATE INDEX idx_task_reminders_task ON public.task_reminders USING btree (task_id, admin_id);
+CREATE UNIQUE INDEX idx_admin_widget_layouts_admin_area ON public.admin_widget_layouts USING btree (admin_id, area_key) WHERE (admin_id IS NOT NULL);
+CREATE UNIQUE INDEX idx_admin_widget_layouts_store_area ON public.admin_widget_layouts USING btree (area_key) WHERE (admin_id IS NULL);
+CREATE INDEX idx_analytics_dashboards_owner ON public.analytics_dashboards USING btree (owner_id, updated_at DESC);
+CREATE INDEX idx_analytics_dashboards_team ON public.analytics_dashboards USING btree (updated_at DESC) WHERE ((team_access)::text <> 'none'::text);
+CREATE INDEX idx_analytics_dashboard_shares_admin ON public.analytics_dashboard_shares USING btree (admin_id);
+CREATE INDEX idx_bank_statement_imports_account ON public.bank_statement_imports USING btree (account_id, imported_at DESC);
+CREATE UNIQUE INDEX uq_bank_statement_imports_file ON public.bank_statement_imports USING btree (account_id, file_sha256) WHERE ((status)::text = 'imported'::text);
+CREATE INDEX idx_bank_transactions_account_date ON public.bank_transactions USING btree (account_id, txn_date DESC, line_index);
+CREATE INDEX idx_bank_transactions_date ON public.bank_transactions USING btree (txn_date DESC, line_index);
+CREATE INDEX idx_bank_transactions_import ON public.bank_transactions USING btree (import_id);
+CREATE INDEX idx_bank_transactions_status ON public.bank_transactions USING btree (match_status, txn_date DESC);
+CREATE INDEX idx_bank_transactions_utr ON public.bank_transactions USING btree (utr) WHERE (utr IS NOT NULL);
+CREATE INDEX idx_bank_matches_record ON public.bank_matches USING btree (record_type, record_id);

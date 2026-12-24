@@ -10,7 +10,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { localizeForStaff, STAFF_PRODUCT_ROW } from '@/lib/i18n/content/staff'
 import { STAFF_CATEGORY_NAME, STAFF_CATEGORY_ROW } from '@/lib/i18n/content/staff-lists'
 import CopySku from '@/components/ui/CopySku'
-import { ACTIVE_STATUS, Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge } from '@/components/admin/kit'
+import { ACTIVE_STATUS, Badge, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, StatusBadge } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { draftsForView } from '@/lib/admin/draft-branches'
@@ -18,6 +18,7 @@ import { categoryDrafts } from '@/lib/catalog/category-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startCategoryDraft } from './actions'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 
@@ -157,11 +158,11 @@ export default async function CategoryViewPage({
         </RequireWrite>
       )}
       kpis={
-        <KpiGrid>
+        <WidgetArea area="categories.detail.kpis">
           <Kpi label={t('categories.view.totalProducts')} value={f.number(totalProducts)} />
           <Kpi label={t('categories.labels.subcategories')} value={f.number(subcategories.length)} />
           <Kpi label={t('categories.view.displayOrder')} value={String(category.display_order)} />
-        </KpiGrid>
+        </WidgetArea>
       }
       main={
         <>
@@ -172,7 +173,7 @@ export default async function CategoryViewPage({
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
                       <th className={`${th} pl-4 sm:pl-5`}>{t('categories.view.name')}</th>
-                      <th className={th}>{t('categories.labels.slug')}</th>
+                      <th className={`${th} hidden sm:table-cell`}>{t('categories.labels.slug')}</th>
                       <th className={`${th} text-right`}>{t('categories.labels.order')}</th>
                       <th className={`${th} pr-4 sm:pr-5`}>{t('categories.labels.status')}</th>
                     </tr>
@@ -185,7 +186,7 @@ export default async function CategoryViewPage({
                             {s.name}
                           </Link>
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-xs text-foreground-muted">{s.slug}</td>
+                        <td className="hidden px-3 py-2.5 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere] sm:table-cell">{s.slug}</td>
                         <td className="px-3 py-2.5 text-right text-foreground-muted tabular-nums">{s.display_order}</td>
                         <td className="py-2.5 pl-3 pr-4 sm:pr-5">{statusChip(s.is_active)}</td>
                       </tr>

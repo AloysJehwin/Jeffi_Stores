@@ -187,7 +187,8 @@
       "add": "যোগ করুন",
       "uploading": "ছবি আপলোড হচ্ছে...",
       "submit": "অনুরোধ জমা দিন",
-      "cancel": "বাতিল করুন"
+      "cancel": "বাতিল করুন",
+      "removePhoto": "ছবি সরান"
     },
     "edd": {
       "delivered": "ডেলিভারি হয়েছে",
@@ -282,7 +283,10 @@
     "submit": "রিভিউ জমা দিন",
     "ratingRequired": "অনুগ্রহ করে স্টার রেটিং বেছে নিন",
     "commentRequired": "অনুগ্রহ করে মন্তব্য লিখুন",
-    "submitFailed": "{product}-এর রিভিউ জমা দেওয়া যায়নি"
+    "submitFailed": "{product}-এর রিভিউ জমা দেওয়া যায়নি",
+    "close": "বন্ধ করুন",
+    "addPhoto": "ছবি যোগ করুন",
+    "rateStars": "৫-এর মধ্যে {count} স্টার"
   },
   "errors": {
     "orders": {
@@ -886,5 +890,31 @@
       "title": "লিঙ্কের মেয়াদ শেষ",
       "body": "এই সাইন ইন লিঙ্কের মেয়াদ শেষ হয়েছে বা এটি আগেই ব্যবহার করা হয়েছে। <link>আবার চেষ্টা করুন</link>।"
     }
+  },
+  "addressFormat": {
+    "country": "দেশ",
+    "choose": "বেছে নিন…",
+    "line1Placeholder": "রাস্তা ও বাড়ির নম্বর",
+    "line2": "অ্যাপার্টমেন্ট, স্যুট, ইউনিট",
+    "city": "শহর",
+    "region": {
+      "state": "রাজ্য",
+      "province": "প্রদেশ",
+      "county": "কাউন্টি",
+      "emirate": "আমিরাত",
+      "region": "অঞ্চল",
+      "prefecture": "প্রিফেকচার"
+    },
+    "postcode": {
+      "zip": "জিপ কোড",
+      "postal": "পোস্টাল কোড",
+      "postcode": "পোস্টকোড",
+      "eircode": "এয়ারকোড"
+    },
+    "required": "{label} *",
+    "optional": "{label} (ঐচ্ছিক)",
+    "example": "যেমন {example}",
+    "postcodeInvalid": "এই কোডের ফরম্যাট দেখে নিন",
+    "postcodeInvalidExample": "ফরম্যাট দেখে নিন, যেমন {example}"
   }
 }

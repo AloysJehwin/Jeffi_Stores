@@ -9,8 +9,9 @@ import { Plus } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Dialog, FormField, Kpi, KpiGrid, NumberInput, Section, Table, TextInput, useActionToast, type Col, SplitRow } from '@/components/admin/kit'
+import { Banner, Dialog, FormField, Kpi, NumberInput, Section, Table, TextInput, useActionToast, type Col, SplitRow } from '@/components/admin/kit'
 import { useOverviewData } from '@/components/admin/kit/period'
+import { CardTable } from '@/components/admin/kit/card-table'
 import { PayablesTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard, type TrendPoint } from '@/components/admin/kit/charts'
 import { delta } from '@/lib/overview/period'
@@ -22,7 +23,8 @@ import {
   type AgingDonutRow,
 } from './finance'
 import { PayablesPayModal } from './PayablesPayModal'
-import { StatusBadge, formatINR, pinLastCol } from './shared'
+import { StatusBadge, formatINR } from './shared'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Client-side mirror of the server contract (see api/.../payables/summary.ts). Narrowed once here.
 
@@ -219,7 +221,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
             <button
               type="button"
               onClick={() => onPay(r)}
-              className="control-sm rounded-md bg-accent-500 px-2 text-xs font-medium text-white hover:bg-accent-600"
+              className="control-sm relative hit-44 rounded-md bg-accent-500 px-2 text-xs font-medium text-white hover:bg-accent-600"
             >
               {t('financial.payables.pay')}
             </button>
@@ -252,7 +254,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
 
   return (
     <div className="space-y-5">
-      <KpiGrid>
+      <WidgetArea area="financial.payables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}
           value={formatINR(c.outstanding)}
@@ -269,7 +271,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
           delta={delta(c.bills_open, p.bills_open)}
           invert
         />
-      </KpiGrid>
+      </WidgetArea>
 
       {c.overdue > 0 && (
         <Banner ok={false}>
@@ -277,6 +279,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
         </Banner>
       )}
 
+      <WidgetArea area="financial.payables.charts" kind="blocks" cols={1}>
       <SplitRow
         at="xl"
         wide={
@@ -299,11 +302,10 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
           />
         }
       />
+      </WidgetArea>
 
       <Section title={t('financial.section.openBills')}>
-        <div className={pinLastCol}>
-          <Table rows={d.top} cols={billCols} rowKey={r => r.id} empty={t('financial.payables.noOpenBills')} />
-        </div>
+        <CardTable rows={d.top} cols={billCols} rowKey={r => r.id} empty={t('financial.payables.noOpenBills')} />
       </Section>
 
       <Section title={t('financial.section.topSuppliers')}>

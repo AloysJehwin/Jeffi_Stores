@@ -257,7 +257,9 @@
       "revoke": "रद्दबातल करा",
       "document": "दस्तऐवज"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "आणखी क्रिया",
+    "moreFor": "आणखी क्रिया: {name}"
   },
   "table": {
     "all": "सर्व",
@@ -1299,5 +1301,9 @@
     "copied": "लिंक कॉपी झाली",
     "showing": "{label} दाखवत आहे",
     "notFound": "या पानावर {label} सापडले नाही"
+  },
+  "live": {
+    "waiting": "या पेजवर नवीन बदल आहेत",
+    "apply": "आता अपडेट करा"
   }
 }

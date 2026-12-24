@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 // Checks the catalogs and their use. Errors: bad JSON or ICU, a translation whose placeholders differ from English,
-// a key English does not have, and a key code asks for that does not exist. Warnings: missing translations (the app
-// shows English), unused keys and hard-coded text in files that already translate.
-// Usage: node scripts/i18n-check.mjs [--strict]   (npm run i18n:check; --strict fails on missing translations)
+// a key English does not have, a key code asks for that does not exist, and a key a live locale lacks. Warnings: the
+// other missing translations (beta and hidden locales, and the baseline's; the app shows English), unused keys and
+// hard-coded text in files that already translate.
+// The baseline (scripts/i18n-check-baseline.json) holds the gaps live locales had before readiness flags, so only new
+// keys must be complete. It only shrinks: --prune-baseline drops what is translated or gone; --init-baseline writes
+// it only when there is none.
+// Usage: node scripts/i18n-check.mjs [--strict | --prune-baseline | --init-baseline]
+//   (npm run i18n:check; --strict fails on every missing translation, in any locale, baseline or not)
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseMessage } from './lib/icu.mjs'
 import {
-  MESSAGES, NAMESPACE_RE, SOURCE_LOCALE, catalogPath, flatten, namespacesOf, readCatalog, supportedLocales,
+  BASELINE, MESSAGES, NAMESPACE_RE, SOURCE_LOCALE, catalogPath, flatten, namespacesOf, readBaseline, readCatalog, shrinkBaseline,
+  supportedLocales, writeBaseline,
 } from './lib/i18n-catalogs.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -17,13 +23,23 @@ const SOURCES = /^(?:packages\/[a-z0-9-]+\/src|[a-z0-9-]+-service\/src|mobile-se
 const NOT_SOURCE = /(?:^|\/)(?:tests?|integration-tests|ui-tests|__tests__|__mocks__)\/|\.(?:test|spec)\.[jt]sx?$/
 const same = (a, b) => a.size === b.size && [...a].every(x => b.has(x))
 const list = set => [...set].join(', ') || 'none'
+const sample = (keys, n) => `${keys.slice(0, n).join(', ')}${keys.length > n ? ', ...' : ''}`
 
-/** Every catalog problem, and the English keys as full paths (`namespace.key`). */
+/** Every catalog problem, the English keys as full paths (`namespace.key`), and Map(namespace => Set(key)) of the
+ *  keys some live locale lacks. */
 export function checkCatalogs(root, { strict = false } = {}) {
   const errors = []
   const warnings = []
   const keys = new Map()
-  const known = supportedLocales(root).map(l => l.code)
+  const locales = supportedLocales(root)
+  const known = locales.map(l => l.code)
+  const live = new Set(locales.filter(l => l.status === 'live').map(l => l.code))
+  // Once one entry names its status every entry must, or a live locale would go unchecked.
+  if (locales.some(l => l.status)) {
+    for (const l of locales.filter(l => !l.status)) errors.push(`packages/i18n/src/config.ts: "${l.code}" has no status; write it right after english, on the same line`)
+  }
+  const baseline = readBaseline(root)
+  const gaps = new Map()
   const dir = path.join(root, MESSAGES)
   const folders = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => fs.statSync(path.join(dir, f)).isDirectory()) : []
   for (const folder of folders) if (!known.includes(folder)) errors.push(`${MESSAGES}/${folder}: not a locale in packages/i18n/src/config.ts`)
@@ -57,7 +73,8 @@ export function checkCatalogs(root, { strict = false } = {}) {
     }
   }
 
-  for (const locale of folders.filter(f => f !== SOURCE_LOCALE && known.includes(f))) {
+  // Every locale config.ts names, so a live one without catalogs fails too.
+  for (const locale of known.filter(code => code !== SOURCE_LOCALE)) {
     for (const namespace of namespacesOf(root, locale)) {
       if (!english.has(namespace)) errors.push(`${catalogPath(locale, namespace)}: no English catalog of that name`)
     }
@@ -76,13 +93,26 @@ export function checkCatalogs(root, { strict = false } = {}) {
         if (!same(parsed.tags, expected.tags)) errors.push(`${file}: "${key}": tags ${list(parsed.tags)}, English has ${list(expected.tags)}`)
       }
       const missing = [...source.keys()].filter(key => !values[key])
-      if (missing.length) {
-        const shown = strict ? missing.join(', ') : `${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', ...' : ''}`
-        ;(strict ? errors : warnings).push(`${file}: ${missing.length} untranslated (${shown})`)
+      if (!missing.length) continue
+      if (strict) {
+        errors.push(`${file}: ${missing.length} untranslated (${missing.join(', ')})`)
+        continue
       }
+      if (!live.has(locale)) {
+        warnings.push(`${file}: ${missing.length} untranslated (${sample(missing, 3)})`)
+        continue
+      }
+      gaps.set(namespace, new Set([...(gaps.get(namespace) ?? []), ...missing]))
+      const allowed = baseline.get(namespace) ?? new Set()
+      const fresh = missing.filter(key => !allowed.has(key))
+      const listed = missing.filter(key => allowed.has(key))
+      if (fresh.length) errors.push(`${file}: ${fresh.length} untranslated in a live locale (${sample(fresh, 10)})`)
+      if (listed.length) warnings.push(`${file}: ${listed.length} untranslated (${sample(listed, 3)})`)
     }
   }
-  return { errors, warnings, keys, namespaces: [...english.keys()] }
+  const stale = [...baseline].reduce((n, [namespace, listed]) => n + [...listed].filter(key => !gaps.get(namespace)?.has(key)).length, 0)
+  if (stale && !strict) warnings.push(`${BASELINE}: ${stale} key(s) no live locale lacks any more: node scripts/i18n-check.mjs --prune-baseline`)
+  return { errors, warnings, keys, namespaces: [...english.keys()], gaps }
 }
 
 const DECLARATION = /\b(?:const|let)\s+(\w+)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations|getTranslator|translatorFor)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g
@@ -188,8 +218,23 @@ export function pendingReview(root) {
   })
 }
 
+/** --init-baseline writes the live gaps when there is no baseline; --prune-baseline keeps only what is still missing. */
+function updateBaseline(init, gaps) {
+  const file = path.join(ROOT, BASELINE)
+  if (init && fs.existsSync(file)) {
+    console.error(`${BASELINE} already exists; it only shrinks (use --prune-baseline)`)
+    process.exit(1)
+  }
+  if (!init && !fs.existsSync(file)) return console.log(`${BASELINE}: none, nothing to prune`)
+  writeBaseline(ROOT, init ? gaps : shrinkBaseline(readBaseline(ROOT), gaps))
+  const count = [...readBaseline(ROOT).values()].reduce((n, listed) => n + listed.size, 0)
+  console.log(`${BASELINE}: ${count} key(s) a live locale may still lack`)
+}
+
 function main() {
   const strict = process.argv.includes('--strict')
+  const init = process.argv.includes('--init-baseline')
+  if (init || process.argv.includes('--prune-baseline')) return updateBaseline(init, checkCatalogs(ROOT).gaps)
   const catalogs = checkCatalogs(ROOT, { strict })
   const usage = checkUsage(catalogs.keys, scanSources(sourceFiles(ROOT)))
   for (const warning of [...catalogs.warnings, ...usage.warnings, ...pendingReview(ROOT)]) console.log(`warn  ${warning}`)

@@ -2,8 +2,11 @@
 # the top of requirements.txt.
 ctranslate2==4.9.2
 sentencepiece
-# What IndicTransToolkit's processor module imports (the toolkit itself is in requirements-nodeps.txt).
-indic-nlp-library-itt
+# What IndicTransToolkit's processor module imports, and indic-nlp-library-itt's own runtime deps (both packages are
+# in requirements-nodeps.txt).
+morfessor
+numpy
+pandas
 sacremoses
 regex
 tqdm

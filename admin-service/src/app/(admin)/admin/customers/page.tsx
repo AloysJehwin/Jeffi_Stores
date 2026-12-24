@@ -11,12 +11,13 @@ import { CUSTOMER_FIELDS, CUSTOMER_SEARCH } from '@/lib/filters/fields/customers
 import CustomersTable from './_components/CustomersTable'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
-import { Kpi, KpiGrid, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
+import { Kpi, ListFilters, PageBody, PageHeader, TabActionsHost } from '@/components/admin/kit'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import CustomerEngagementChart from '@/components/admin/CustomerEngagementChart'
 import CustomersOverview from './_components/CustomersOverview'
 import OverviewTabs from '../coupons/_components/OverviewTabs'
 import { requireListAccess } from '@/lib/admin/list-access'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -37,13 +38,15 @@ async function CustomersStats({ q }: { q: FilterQuery }) {
 
   return (
     <div className="animate-fade-in space-y-4">
-      <KpiGrid>
+      <WidgetArea area="customers.list.kpis">
         <Kpi label={t('customers.list.total')} value={formatNumber(stats.total)} highlight />
         <Kpi label={t('customers.status.active')} value={formatNumber(stats.active)} />
         <Kpi label={t('customers.status.inactive')} value={formatNumber(stats.inactive)} />
         <Kpi label={t('customers.status.flagged')} value={formatNumber(stats.flagged)} />
-      </KpiGrid>
-      <CustomerEngagementChart segments={segments} channelMix={channelMix} />
+      </WidgetArea>
+      <WidgetArea area="customers.list.engagement" kind="blocks" cols={1}>
+        <CustomerEngagementChart segments={segments} channelMix={channelMix} />
+      </WidgetArea>
     </div>
   )
 }

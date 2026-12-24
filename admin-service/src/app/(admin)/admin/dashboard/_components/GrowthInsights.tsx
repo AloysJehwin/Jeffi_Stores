@@ -6,6 +6,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
 import { Section, DonutSplit, RankedBars, HourBars, CompactStat, MiniStat, rs, rsCompact, pctStr, numStr, delta } from '@/components/admin/kit'
 import { SectionLink } from './SectionLink'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export default function GrowthInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
   const t = useTranslations('admin.core')
@@ -44,7 +45,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+      <WidgetArea area="dashboard.growth" kind="blocks" cols={4} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
         <Section title={t('dashboard.growth.acquisition')} action={<SectionLink href={canTraffic ? ap('/admin/traffic', host) : undefined} label={canTraffic ? t('dashboard.links.traffic') : undefined} />}>
           <div className="grid grid-cols-2 gap-2">
             <CompactStat
@@ -159,9 +160,9 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
             />
           )}
         </Section>
-      </div>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <WidgetArea area="dashboard.growth.charts" kind="blocks" cols={3} className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <Section title={t('dashboard.growth.peakHours')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.orders')} />}>
           <div className="space-y-4">
             <div>
@@ -263,7 +264,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
             )}
           </div>
         </Section>
-      </div>
+      </WidgetArea>
     </div>
   )
 }

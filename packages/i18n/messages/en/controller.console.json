@@ -3456,6 +3456,47 @@
         "10k_100k": "10,000 to 1 lakh a month",
         "gt_100k": "Over 1 lakh a month"
       }
+    },
+    "storeRegion": {
+      "title": "Region",
+      "country": "Country",
+      "currency": "Currency",
+      "timeZone": "Time zone",
+      "taxRegime": "Tax regime",
+      "fyStart": "Financial year starts",
+      "loading": "Loading the region…",
+      "loadFailed": "The region couldn't be loaded.",
+      "retry": "Try again",
+      "locked": "Currency locked",
+      "lockedHint": "The store has recorded money in {tables}, so its country and currency can't change.",
+      "lockUnknown": "Lock unknown",
+      "lockUnknownHint": "The store's database couldn't be read. The lock is checked again when you save.",
+      "edit": "Edit region",
+      "save": "Save region",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "resync": "Resync",
+      "resyncTitle": "Write the region to the store again?",
+      "resyncMessage": "The store's settings get the country, currency, time zone, tax regime and financial year saved here.",
+      "resynced": "Region written to the store",
+      "saved": "Region saved",
+      "savedNotProvisioned": "Region saved. The store gets it when it is set up.",
+      "countryDefault": "The country's default",
+      "tzWarning": "Times already recorded keep their zone. New orders and reports use this one.",
+      "fixedIndia": "Stores in India have one currency, time zone, tax regime and financial year.",
+      "flagshipHint": "Jeffi Stores' region can't be changed here.",
+      "taxRegimes": {
+        "in_gst": "GST (India)",
+        "simple": "VAT or sales tax",
+        "none": "No tax"
+      },
+      "errors": {
+        "invalid": "That value can't be used for this store: {field}.",
+        "locked": "The store has recorded money in {tables}, so its country and currency can't change.",
+        "flagship": "Jeffi Stores' region can't be changed here.",
+        "not_found": "This store no longer exists.",
+        "failed": "The region couldn't be saved. Try again."
+      }
     }
   },
   "billing": {
@@ -4774,7 +4815,23 @@
     "slug": "Slug",
     "slugPlaceholder": "e.g. {slug}",
     "slugHint": "The key store code sends by. Lowercase, use / to group.",
-    "readOnly": "You have read-only access to templates."
+    "readOnly": "You have read-only access to templates.",
+    "show": {
+      "label": "Show",
+      "all": "All",
+      "unsubmitted": "Not submitted ({count})"
+    },
+    "notSubmittedTitle": "Not sent to Meta on Twilio or AWS yet",
+    "allSubmitted": "Every WhatsApp template has been submitted",
+    "submitAll": {
+      "action": "Submit unsubmitted",
+      "title": "Submit {count, plural, one {{count} template} other {{count} templates}} to Meta?",
+      "body": "Each one goes to Meta for review on the platform’s WhatsApp provider, the same as “Save & submit” on a single template. Their badges show Meta’s answer once it comes.",
+      "confirm": "Submit {count}",
+      "progress": "Submitting {done} of {total}…",
+      "done": "{count, plural, one {{count} template went} other {{count} templates went}} to Meta for review.",
+      "partly": "{ok} went to Meta, {failed} did not: {reason}"
+    }
   },
   "team": {
     "title": "Team & access",

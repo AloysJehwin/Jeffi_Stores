@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Check, Download, Eye, Mail, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber } from '@jeffi/i18n'
-import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -32,9 +32,9 @@ function sourceKey(source: string) {
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-xs text-foreground-muted">{label}</p>
-      <p className="text-sm text-foreground font-medium break-words">{value}</p>
+      <p className="text-sm text-foreground font-medium [overflow-wrap:anywhere]">{value}</p>
     </div>
   )
 }
@@ -47,6 +47,7 @@ export default function InvoicesMobileList({
   onSendEmail,
   onCancel,
 }: Props) {
+  const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const locale = useLocale()
@@ -77,7 +78,7 @@ export default function InvoicesMobileList({
         key: 'view',
         label: inv.source === 'cash_sale' ? t('invoices.mobile.viewSale') : t('invoices.mobile.viewInvoice'),
         icon: <Eye className="w-4 h-4" />,
-        onSelect: () => window.open(viewHref(inv), '_self'),
+        href: viewHref(inv),
       },
     ]
     if (!inv.ajio_invoice) {
@@ -116,7 +117,7 @@ export default function InvoicesMobileList({
     <div className="md:hidden divide-y divide-border-default">
       {invoices.map(inv => (
         <div key={inv.id} className="py-3 first:pt-0 last:pb-0">
-          <MobileListCard ariaLabel={t('invoices.mobile.open', { number: inv.invoice_number })} onTap={() => setSelected(inv)}>
+          <MobileListCard ariaLabel={t('invoices.mobile.open', { number: inv.invoice_number })} href={viewHref(inv)} name={inv.invoice_number} onTap={() => setSelected(inv)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-mono font-semibold text-sm text-foreground truncate">{inv.invoice_number}</div>

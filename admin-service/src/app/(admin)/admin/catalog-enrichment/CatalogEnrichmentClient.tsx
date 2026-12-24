@@ -384,7 +384,7 @@ export default function CatalogEnrichmentPage() {
                             {format.date(item.proposed_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <div className="flex items-center justify-end gap-1">
+                            <div className="flex items-center justify-end gap-1 max-md:gap-4">
                               <IconButton
                                 size="sm"
                                 icon={expanded.has(item.id) ? ChevronUp : ChevronDown}

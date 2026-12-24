@@ -6,6 +6,12 @@ const handleUpiConfirm = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAnyUser }))
 vi.mock('@/lib/payments/upi/handlers', () => ({ handleUpiConfirm }))
+// No tenant (India) unless a test names one.
+const resolveTenant = vi.hoisted(() => vi.fn(async (): Promise<any> => null))
+vi.mock('@/lib/tenancy/tenant-context', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/tenancy/tenant-context')>()),
+  resolveTenant,
+}))
 
 import { POST } from '@storefront/app/api/(public)/payments/upi/[intentId]/confirm/route'
 
@@ -42,5 +48,14 @@ describe('POST /api/payments/upi/[intentId]/confirm', () => {
   it('passes a bad-UTR rejection through', async () => {
     handleUpiConfirm.mockResolvedValue(NextResponse.json({ error: 'UTR not found' }, { status: 400 }))
     expect((await post()).status).toBe(400)
+  })
+
+  it('409s outside India before auth, and reaches no handler', async () => {
+    resolveTenant.mockResolvedValueOnce({ tenantId: 't-de', slug: 'acme', displayName: 'Acme', country: 'DE' })
+    const res = await post()
+    expect(res.status).toBe(409)
+    expect((await res.json()).code).toBe('not_available_in_region')
+    expect(authenticateAnyUser).not.toHaveBeenCalled()
+    expect(handleUpiConfirm).not.toHaveBeenCalled()
   })
 })

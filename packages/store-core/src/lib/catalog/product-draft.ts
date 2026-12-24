@@ -1314,6 +1314,16 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
         leaf.rows.push(s)
       }
 
+      // A supplier linked at a leaf only after the draft was started (from its catalogue or a PO) was never
+      // in the draft's rows, so leaving it out of them does not unlink it. Linked then = a row of its chain
+      // existed and was still live when the draft began.
+      const draftStarted = (draft as any).created_at ?? null
+      const linkedWhenDrafted = (n: number) => `($${n}::timestamptz IS NULL OR EXISTS (
+               SELECT 1 FROM product_suppliers o
+               WHERE o.product_id = product_suppliers.product_id AND o.supplier_id = product_suppliers.supplier_id
+                 AND o.variant_id IS NOT DISTINCT FROM product_suppliers.variant_id
+                 AND o.sub_variant_id IS NOT DISTINCT FROM product_suppliers.sub_variant_id
+                 AND o.created_at <= $${n}::timestamptz AND (o.is_active OR o.updated_at > $${n}::timestamptz)))`
       for (const { variantId, subVariantId, rows } of leaves.values()) {
         const keepSupplierIds = rows.map((s: any) => String(s.supplier_id || '').trim()).filter(Boolean)
         // Deactivate rows for this leaf whose supplier is no longer in the draft set.
@@ -1323,8 +1333,9 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
              AND variant_id IS NOT DISTINCT FROM $2::uuid
              AND sub_variant_id IS NOT DISTINCT FROM $3::uuid
              AND is_active = true
-             AND supplier_id <> ALL($4::uuid[])`,
-          [productId, variantId, subVariantId, keepSupplierIds]
+             AND supplier_id <> ALL($4::uuid[])
+             AND ${linkedWhenDrafted(5)}`,
+          [productId, variantId, subVariantId, keepSupplierIds, draftStarted]
         )
 
         for (const s of rows) {
@@ -1358,16 +1369,19 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
               [productId, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, notes]
             )
           } else if (Number(existing.unit_cost) !== unitCost) {
-            // Price changed → new dated row, deactivate old (preserve history).
+            // Price changed → new dated row, deactivate old (preserve history). The purchase unit and the
+            // supplier's code, kept on the supplier's catalogue, carry over.
             await client.query(
               `UPDATE product_suppliers SET is_active = false, is_preferred = false, updated_at = NOW() WHERE id = $1`,
               [existing.id]
             )
             await client.query(
               `INSERT INTO product_suppliers
-                 (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, $10)`,
-              [productId, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, notes]
+                 (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes,
+                  purchase_unit, purchase_unit_factor, supplier_sku)
+               SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, false, $10, purchase_unit, purchase_unit_factor, supplier_sku
+               FROM product_suppliers WHERE id = $11`,
+              [productId, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, notes, existing.id]
             )
           } else {
             await client.query(
@@ -1452,8 +1466,9 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
              WHERE product_id = $1
                AND variant_id IS NOT DISTINCT FROM $2::uuid
                AND sub_variant_id IS NOT DISTINCT FROM $3::uuid
-               AND is_active = true`,
-            [productId, row.variant_id, row.sub_variant_id]
+               AND is_active = true
+               AND ${linkedWhenDrafted(4)}`,
+            [productId, row.variant_id, row.sub_variant_id, draftStarted]
           )
         }
       }

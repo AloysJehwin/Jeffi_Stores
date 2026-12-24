@@ -57,6 +57,7 @@ const PAYMENT_MODE_OPTIONS = opts([
   ['upi_qr', 'UPI (QR)'],
   ['card', 'Card'],
   ['bank_transfer', 'Bank transfer'],
+  ['manual_method', 'Manual payment method'],
   ['cheque', 'Cheque'],
   ['credit', 'Credit'],
   ['marketplace', 'Marketplace'],

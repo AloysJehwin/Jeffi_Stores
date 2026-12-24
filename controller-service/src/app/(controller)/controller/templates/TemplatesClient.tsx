@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Library, Plus } from 'lucide-react'
+import { Library, Plus, Send } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Tabs, TabAction, inputCls } from '@/components/admin/kit'
+import { Dialog, FormButton, SegmentedControl, Tabs, TabAction, inputCls } from '@/components/admin/kit'
 import { ListBusy, useListNav } from '@/components/admin/kit/list-busy'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -41,6 +41,9 @@ const parseChannel = (v: string | null): Channel => (CHANNELS as string[]).inclu
 
 const APPROVAL_TONE: Record<string, Tone> = { approved: 'green', rejected: 'red', unsubmitted: 'muted' }
 
+// Never sent to Meta on either provider.
+const unsubmitted = (i: ListItem) => i.channel === 'whatsapp' && [i.approval_status, i.aws_approval_status].every(s => !s || s === 'unsubmitted')
+
 export default function TemplatesClient() {
   const t = useTranslations('controller.console')
   const tc = useTranslations('common')
@@ -53,6 +56,7 @@ export default function TemplatesClient() {
   const channel = parseChannel(sp.get('channel'))
   const slug = sp.get('slug')
   const q = sp.get('q') ?? ''
+  const show = channel === 'whatsapp' && sp.get('show') === 'unsubmitted' ? 'unsubmitted' : 'all'
 
   const [items, setItems] = useState<ListItem[]>([])
   const [selected, setSelected] = useState<EditorTemplate | null>(null)
@@ -61,6 +65,8 @@ export default function TemplatesClient() {
   const [saving, setSaving] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [query, setQuery] = useState(q)
+  const [submitOpen, setSubmitOpen] = useState(false)
+  const [submitting, setSubmitting] = useState<{ done: number; total: number } | null>(null)
   const { showToast } = useToast()
   const canWrite = useCanWrite('templates')
 
@@ -165,19 +171,48 @@ export default function TemplatesClient() {
     }
   }
 
+  const pending = useMemo(() => items.filter(unsubmitted), [items])
+
+  // Save & submit (TemplateEditor) for each, one at a time: every one goes to Meta on the platform's WhatsApp provider.
+  async function submitAll() {
+    const list = pending
+    setSubmitting({ done: 0, total: list.length })
+    let ok = 0
+    let reason = ''
+    for (const it of list) {
+      try {
+        const res = await fetch(`${API}/wa/submit-approval`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ templateId: it.id }) })
+        if (res.ok) ok++
+        else if (!reason) {
+          const err = await res.json().catch(() => ({}))
+          reason = String(err?.message || err?.error || res.status)
+        }
+      } catch (e) {
+        if (!reason) reason = e instanceof Error ? e.message : String(e)
+      }
+      setSubmitting(cur => (cur ? { ...cur, done: cur.done + 1 } : cur))
+    }
+    setSubmitting(null)
+    setSubmitOpen(false)
+    if (ok < list.length) showToast(t('messageTemplates.submitAll.partly', { ok, failed: list.length - ok, reason }), 'error')
+    else showToast(t('messageTemplates.submitAll.done', { count: ok }), 'success')
+    await load(true)
+  }
+
   const ordered = useMemo(() => {
     const needle = query.trim().toLowerCase()
+    const base = show === 'unsubmitted' ? pending : items
     const hit = needle
-      ? items.filter(
+      ? base.filter(
           i =>
             (i.name || '').toLowerCase().includes(needle) ||
             i.slug.toLowerCase().includes(needle) ||
             (i.category || '').toLowerCase().includes(needle)
         )
-      : items
+      : base
     return [...hit].sort((a, b) => (a.category || 'uncategorised').localeCompare(b.category || 'uncategorised'))
-  }, [items, query])
-  const paged = usePagedRows(ordered, EMBEDDED_PAGE_SIZE, `${channel}|${query}`)
+  }, [items, pending, query, show])
+  const paged = usePagedRows(ordered, EMBEDDED_PAGE_SIZE, `${channel}|${query}|${show}`)
   const grouped = useMemo(() => {
     const map = new Map<string, ListItem[]>()
     for (const it of paged.shown) {
@@ -204,7 +239,7 @@ export default function TemplatesClient() {
         }))}
         value={channel}
         onChange={c => {
-          updateUrl({ channel: c, slug: null }, true)
+          updateUrl({ channel: c, slug: null, show: null }, true)
           setSelected(null)
           setLibraryOpen(false)
         }}
@@ -230,17 +265,41 @@ export default function TemplatesClient() {
       ) : (
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
         <aside className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
-          <div className="border-b border-border-default p-3">
-            <input
-              className={inputCls}
-              aria-label={t('messageTemplates.filter')}
-              placeholder={t('messageTemplates.filterPlaceholder')}
-              value={query}
-              onChange={e => {
-                setQuery(e.target.value)
-                updateUrl({ q: e.target.value || null })
-              }}
-            />
+          <div className="space-y-2 border-b border-border-default p-3">
+            <div className="flex items-center gap-2">
+              <input
+                className={`${inputCls} min-w-0 flex-1`}
+                aria-label={t('messageTemplates.filter')}
+                placeholder={t('messageTemplates.filterPlaceholder')}
+                value={query}
+                onChange={e => {
+                  setQuery(e.target.value)
+                  updateUrl({ q: e.target.value || null })
+                }}
+              />
+              {channel === 'whatsapp' && canWrite && pending.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSubmitOpen(true)}
+                  aria-label={t('messageTemplates.submitAll.action')}
+                  title={t('messageTemplates.submitAll.action')}
+                  className="control-md control-icon shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            {channel === 'whatsapp' && (
+              <SegmentedControl
+                ariaLabel={t('messageTemplates.show.label')}
+                value={show}
+                onChange={v => updateUrl({ show: v === 'all' ? null : v })}
+                options={[
+                  { value: 'all', label: t('messageTemplates.show.all') },
+                  { value: 'unsubmitted', label: t('messageTemplates.show.unsubmitted', { count: pending.length }) },
+                ]}
+              />
+            )}
           </div>
           <ListBusy busy={tabPending || loading} dim={!loading} nav={false}>
             {loading &&
@@ -265,10 +324,10 @@ export default function TemplatesClient() {
             {!loading && !failed && ordered.length === 0 && (
               <div className="p-8 text-center">
                 <p className="text-sm font-medium text-foreground">
-                  {query ? t('messageTemplates.noMatch') : t('messageTemplates.noneYet', { channel: channelText(channel) })}
+                  {query ? t('messageTemplates.noMatch') : show === 'unsubmitted' ? t('messageTemplates.allSubmitted') : t('messageTemplates.noneYet', { channel: channelText(channel) })}
                 </p>
                 <p className="mt-1 text-xs text-foreground-muted">
-                  {query ? t('messageTemplates.tryFilter') : canWrite ? t('messageTemplates.createOne') : ''}
+                  {query ? t('messageTemplates.tryFilter') : canWrite && show === 'all' ? t('messageTemplates.createOne') : ''}
                 </p>
               </div>
             )}
@@ -308,6 +367,11 @@ export default function TemplatesClient() {
                                       </span>
                                     )
                                 )}
+                              {it.channel === 'whatsapp' && !it.approval_status && !it.aws_approval_status && (
+                                <span title={t('messageTemplates.notSubmittedTitle')} className={`${badgeCls('muted')} shrink-0`}>
+                                  {approvalText('unsubmitted')}
+                                </span>
+                              )}
                             </div>
                           </button>
                         </li>
@@ -380,6 +444,39 @@ export default function TemplatesClient() {
         </section>
       </div>
       )}
+
+      <Dialog
+        open={submitOpen}
+        onClose={() => setSubmitOpen(false)}
+        dismissible={!submitting}
+        hideClose={!!submitting}
+        title={t('messageTemplates.submitAll.title', { count: pending.length })}
+        footer={
+          <>
+            <FormButton type="button" variant="secondary" disabled={!!submitting} onClick={() => setSubmitOpen(false)}>
+              {tc('actions.cancel')}
+            </FormButton>
+            <FormButton
+              type="button"
+              disabled={!pending.length}
+              pending={!!submitting}
+              pendingLabel={t('messageTemplates.submitAll.progress', { done: submitting?.done ?? 0, total: submitting?.total ?? 0 })}
+              onClick={submitAll}
+            >
+              {t('messageTemplates.submitAll.confirm', { count: pending.length })}
+            </FormButton>
+          </>
+        }
+      >
+        <p className="text-sm text-foreground-secondary">{t('messageTemplates.submitAll.body')}</p>
+        <ul className="mt-3 max-h-60 space-y-1 overflow-y-auto text-xs text-foreground-muted">
+          {pending.map(it => (
+            <li key={it.id} className="truncate">
+              <code title={it.slug}>{it.slug}</code>
+            </li>
+          ))}
+        </ul>
+      </Dialog>
     </div>
   )
 }

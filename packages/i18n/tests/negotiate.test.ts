@@ -1,5 +1,20 @@
 import { describe, it, expect } from 'vitest'
-import { LOCALES, asLocale, intlTag, isLocale, localeDir, matchLocale, negotiateLocale, parseAcceptLanguage } from '../src'
+import {
+  LOCALES, LOCALE_INFO, asLocale, intlTag, isLocale, isOffered, localeDir, localeStatus, matchLocale, negotiateLocale, offeredLocales,
+  parseAcceptLanguage, type Locale, type LocaleStatus,
+} from '../src'
+
+// Sets one language's readiness for the length of a check: the table is the one source every helper reads.
+function withStatus(code: Locale, status: LocaleStatus, check: () => void) {
+  const info = LOCALE_INFO[code] as { status: LocaleStatus }
+  const was = info.status
+  info.status = status
+  try {
+    check()
+  } finally {
+    info.status = was
+  }
+}
 
 describe('locales', () => {
   it('knows its own codes and falls back for the rest', () => {
@@ -45,5 +60,43 @@ describe('negotiation', () => {
   it('never picks a language that is not on offer', () => {
     expect(negotiateLocale({ user: 'ta', acceptLanguage: 'hi', enabled: ['en', 'hi'] })).toBe('hi')
     expect(negotiateLocale({ cookie: 'ta', enabled: ['kn'] })).toBe('kn')
+  })
+})
+
+describe('readiness', () => {
+  it('offers every current language, all of them live', () => {
+    expect(LOCALES.map(localeStatus)).toEqual(LOCALES.map(() => 'live'))
+    expect(offeredLocales()).toEqual(LOCALES)
+    expect(offeredLocales({ beta: true })).toEqual(LOCALES)
+    expect(isOffered('ta')).toBe(true)
+    expect(isOffered('xx', { beta: true })).toBe(false)
+    expect(localeStatus('xx')).toBeNull()
+  })
+
+  it('drops a hidden language from every list and from negotiation', () => {
+    withStatus('ta', 'hidden', () => {
+      expect(offeredLocales({ beta: true })).not.toContain('ta')
+      expect(isOffered('ta', { beta: true })).toBe(false)
+      expect(matchLocale('ta-IN')).toBeNull()
+      expect(matchLocale('ta', ['en', 'ta'])).toBeNull()
+      expect(negotiateLocale({ user: 'ta', cookie: 'ta', acceptLanguage: 'ta', store: 'ta' })).toBe('en')
+      expect(negotiateLocale({ user: 'ta', acceptLanguage: 'ta-IN, hi;q=0.5', enabled: ['en', 'ta', 'hi'] })).toBe('hi')
+      // Still a supported code: its catalogs stay where they are.
+      expect(isLocale('ta')).toBe(true)
+    })
+  })
+
+  it('offers a beta language only where the store enabled it', () => {
+    withStatus('ta', 'beta', () => {
+      expect(offeredLocales()).not.toContain('ta')
+      expect(offeredLocales({ beta: true })).toContain('ta')
+      expect(negotiateLocale({ user: 'ta', acceptLanguage: 'hi' })).toBe('hi')
+      expect(negotiateLocale({ acceptLanguage: 'ta, bn;q=0.5' })).toBe('bn')
+      expect(negotiateLocale({ user: 'ta', enabled: ['en', 'ta'] })).toBe('ta')
+      expect(negotiateLocale({ acceptLanguage: 'ta-IN', enabled: ['en', 'ta'] })).toBe('ta')
+      // The tag alone still reads: the store's own list decides next.
+      expect(matchLocale('ta')).toBe('ta')
+    })
+    expect(localeStatus('ta')).toBe('live')
   })
 })

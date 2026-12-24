@@ -46,9 +46,13 @@ function mask(value: unknown, depth = 0, freeText = false): unknown {
 
 export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
+/** SET fragment for a call or message being linked to the run in `param`: its workflow and version, kept after retention deletes the run. */
+export const runWorkflowSet = (param: string) =>
+  `workflow_id = (SELECT workflow_id FROM workflow_runs WHERE id = ${param}), workflow_version_id = (SELECT version_id FROM workflow_runs WHERE id = ${param})`
+
 export async function linkCallToStep(callId: string, link: CallLink): Promise<void> {
   try {
-    await outreachPool().query(`UPDATE outreach_calls SET workflow_run_id = $2, workflow_node_id = $3, workflow_seq = $4 WHERE id = $1`, [
+    await outreachPool().query(`UPDATE outreach_calls SET workflow_run_id = $2, workflow_node_id = $3, workflow_seq = $4, ${runWorkflowSet('$2')} WHERE id = $1`, [
       callId,
       link.runId,
       link.nodeId,
@@ -63,7 +67,8 @@ export async function linkCallToStep(callId: string, link: CallLink): Promise<vo
 export async function copyCallLink(newCallId: string, fromCallId: string): Promise<void> {
   try {
     await outreachPool().query(
-      `UPDATE outreach_calls n SET workflow_run_id = o.workflow_run_id, workflow_node_id = o.workflow_node_id, workflow_seq = o.workflow_seq
+      `UPDATE outreach_calls n SET workflow_run_id = o.workflow_run_id, workflow_node_id = o.workflow_node_id, workflow_seq = o.workflow_seq,
+              workflow_id = o.workflow_id, workflow_version_id = o.workflow_version_id
          FROM outreach_calls o WHERE n.id = $1 AND o.id = $2 AND o.workflow_run_id IS NOT NULL`,
       [newCallId, fromCallId]
     )

@@ -77,7 +77,7 @@ function StatusLayout({
 export default async function OnboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string }>
+  searchParams: Promise<{ mode?: string; plan?: string; interval?: string; again?: string; service?: string }>
 }) {
   const sid = (await cookies()).get(OWNER_COOKIE)?.value
   const h = await headers()
@@ -251,6 +251,9 @@ export default async function OnboardPage({
     )
   }
 
+  // "Free business website" sign-ups skip the service picker, as if they had picked Showcase there.
+  if ((await searchParams).service === 'showcase') redirect('/onboard/showcase')
+
   const [plans, draft, query, addons] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => [])])
 
   // The store the last application made was stopped or closed: say so, and what comes next, until they start again.
@@ -305,7 +308,7 @@ export default async function OnboardPage({
 const OWNER_KEYS = [
   'bizName', 'bizType', 'pan', 'bizAddress', 'gstNumber', 'gstS3Key', 'gstFilename', 'wh', 'bank', 'bankVerified', 'mobile', 'ownerName',
   'entityType', 'tradeName', 'addrLine', 'addrCity', 'addrState', 'addrPin', 'signatoryName', 'signatoryDesignation',
-  'gstRegistered', 'gstExemptReason', 'gstExemptNote', 'regDocType', 'kybDocs',
+  'gstRegistered', 'gstExemptReason', 'gstExemptNote', 'regDocType', 'kybDocs', 'intlKyb',
 ]
 const pick = (data: Record<string, any>, keys: string[]) => Object.fromEntries(keys.filter(k => k in data).map(k => [k, data[k]]))
 

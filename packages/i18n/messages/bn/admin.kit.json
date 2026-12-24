@@ -257,7 +257,9 @@
       "revoke": "বাতিল করুন",
       "document": "ডকুমেন্ট"
     },
-    "confirmNamed": "{label}?"
+    "confirmNamed": "{label}?",
+    "more": "আরও অ্যাকশন",
+    "moreFor": "আরও অ্যাকশন: {name}"
   },
   "table": {
     "all": "সব",
@@ -1299,5 +1301,9 @@
     "copied": "লিঙ্ক কপি হয়েছে",
     "showing": "{label} দেখানো হচ্ছে",
     "notFound": "এই পেজে {label} পাওয়া যায়নি"
+  },
+  "live": {
+    "waiting": "এই পেজে নতুন পরিবর্তন আছে",
+    "apply": "এখনই আপডেট করুন"
   }
 }

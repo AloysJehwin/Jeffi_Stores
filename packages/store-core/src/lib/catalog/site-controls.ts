@@ -4,6 +4,9 @@ import type { MessagingLocks } from '@/lib/billing/messaging-locks'
 import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from './product-media-shared'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits, type StoreSocials } from './store-socials'
 import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
+import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods, type ManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { INDIA_REGION, REGION_KEYS, parseStoreRegion, type StoreRegion } from '@/lib/region/store-region'
+import { isIndiaStore, maskIndiaOnlyFlags } from '@/lib/region/country-policy'
 
 // Centralized reader for all admin-controlled store settings, backed by the
 // site_settings key/value table. Mirrors the cache pattern in delivery-settings.ts:
@@ -36,6 +39,8 @@ export interface FeatureFlags {
   bankTransferEnabled: boolean
   // Razorpay Smart Collect on Checkout (Razorpay has to activate it on the account first).
   razorpayBankTransferEnabled: boolean
+  // Manual methods (PayPal, Wise, Zelle…; lib/payments/manual-methods): on only with a method that is on and complete.
+  manualPaymentsEnabled: boolean
   gstEnabled: boolean
   // When false, confirmed→processing order status change skips inventory validation.
   // Basic plan tenants have no inventory module so this defaults to false for them.
@@ -180,6 +185,8 @@ export interface SiteControls {
   locks: MessagingLocks
   // Product media: per-kind size/duration caps and the per-scope item count.
   media: MediaLimits
+  // Every saved manual payment method, on or off, in the owner's order.
+  manualMethods?: ManualMethod[]
 }
 
 // No `export … from` in this file: Turbopack dev then wraps it in a sync facade, and every
@@ -214,6 +221,7 @@ const DEFAULTS: SiteControls = {
     codEnabled: true,
     bankTransferEnabled: false,
     razorpayBankTransferEnabled: false,
+    manualPaymentsEnabled: false,
     gstEnabled: envBool(process.env.ENABLE_GST),
     inventoryValidationEnabled: true,
     autoAwbEnabled: false,
@@ -319,6 +327,24 @@ const DEFAULTS: SiteControls = {
   media: DEFAULT_MEDIA_LIMITS,
 }
 
+// Outside India the rupee-sized amounts and Delhivery's Raipur seller details start at zero or empty; the store sets its own.
+const FOREIGN_VALUE_DEFAULTS: BusinessValues = {
+  ...DEFAULTS.values,
+  codSurchargeFlat: 0,
+  codSurchargePct: 0,
+  shippingMinCharge: 0,
+  shippingMaxCharge: 0,
+  returnStandardCharge: 0,
+  delhiveryOriginPincode: '',
+  businessStateCode: '',
+  pickupLocation: '',
+  sellerName: '',
+  sellerAddress: '',
+  sellerPhone: '',
+}
+const valueDefaults = (region: Pick<StoreRegion, 'country'>): BusinessValues =>
+  isIndiaStore(region) ? DEFAULTS.values : FOREIGN_VALUE_DEFAULTS
+
 export const MEDIA_LIMIT_KEYS: Record<keyof MediaLimits, string> = {
   maxPerScope: 'media_max_per_scope',
   imageMb: 'media_image_mb',
@@ -351,6 +377,8 @@ const KEYS = [
   'bank_holder_name',
   'bank_account',
   'bank_ifsc',
+  MANUAL_PAYMENTS_SWITCH,
+  MANUAL_METHODS_KEY,
   'feature_gst_enabled',
   'feature_inventory_validation_enabled',
   'feature_auto_awb_enabled',
@@ -423,6 +451,7 @@ const KEYS = [
   'google_tag_manager_id',
   'mobile_app_build_id',
   'max_cart_products',
+  ...Object.values(REGION_KEYS),
 ]
 
 /**
@@ -528,6 +557,8 @@ export async function getSiteControls(): Promise<SiteControls> {
       [KEYS]
     )
     const m = new Map(rows.map(r => [r.key, r.value]))
+    const region = parseStoreRegion(Object.fromEntries(m))
+    const dv = valueDefaults(region)
 
     const str = (k: string, def: string) => {
       const v = m.get(k)
@@ -552,6 +583,7 @@ export async function getSiteControls(): Promise<SiteControls> {
     // but the x-tenant-slug header still marks a tenant host — otherwise the flagship's tagline,
     // about copy and meta description leak onto a tenant store that hasn't set its own.
     const tenantScoped = getCurrentTenant() != null || (await tenantSlugFromHeaders()) != null
+    const manualMethods = parseManualMethods(m.get(MANUAL_METHODS_KEY))
     const result: SiteControls = {
       identity: {
         name: str('business_name', id.name),
@@ -576,6 +608,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         razorpayBankTransferEnabled:
           bool('feature_razorpay_bank_transfer_enabled', d.flags.razorpayBankTransferEnabled) &&
           bool('feature_razorpay_enabled', d.flags.razorpayEnabled),
+        manualPaymentsEnabled: bool(MANUAL_PAYMENTS_SWITCH, d.flags.manualPaymentsEnabled) && usableManualMethods(manualMethods).length > 0,
         gstEnabled: bool('feature_gst_enabled', d.flags.gstEnabled),
         inventoryValidationEnabled: bool('feature_inventory_validation_enabled', d.flags.inventoryValidationEnabled),
         autoAwbEnabled: bool('feature_auto_awb_enabled', d.flags.autoAwbEnabled),
@@ -615,22 +648,22 @@ export async function getSiteControls(): Promise<SiteControls> {
         ),
       },
       values: {
-        codSurchargeFlat: Math.max(0, num('cod_surcharge_flat', d.values.codSurchargeFlat)),
-        codSurchargePct: Math.max(0, num('cod_surcharge_pct', d.values.codSurchargePct)),
-        shippingMinCharge: Math.max(0, num('shipping_min_charge', d.values.shippingMinCharge)),
-        shippingMaxCharge: Math.max(0, num('shipping_max_charge', d.values.shippingMaxCharge)),
+        codSurchargeFlat: Math.max(0, num('cod_surcharge_flat', dv.codSurchargeFlat)),
+        codSurchargePct: Math.max(0, num('cod_surcharge_pct', dv.codSurchargePct)),
+        shippingMinCharge: Math.max(0, num('shipping_min_charge', dv.shippingMinCharge)),
+        shippingMaxCharge: Math.max(0, num('shipping_max_charge', dv.shippingMaxCharge)),
         orderAutoCancelMinutes: Math.max(1, num('order_auto_cancel_minutes', d.values.orderAutoCancelMinutes)),
         maxCartProducts: Math.max(0, Math.floor(num('max_cart_products', 0))) || null,
         defaultOrderStatus: (DEFAULT_ORDER_STATUSES as string[]).includes(str('order_default_status', '')) ? (str('order_default_status', '') as DefaultOrderStatus) : d.values.defaultOrderStatus,
-        returnStandardCharge: Math.max(0, num('return_standard_charge', d.values.returnStandardCharge)),
-        delhiveryOriginPincode: str('delhivery_origin_pincode', d.values.delhiveryOriginPincode),
-        businessStateCode: str('business_state_code', d.values.businessStateCode),
+        returnStandardCharge: Math.max(0, num('return_standard_charge', dv.returnStandardCharge)),
+        delhiveryOriginPincode: str('delhivery_origin_pincode', dv.delhiveryOriginPincode),
+        businessStateCode: str('business_state_code', dv.businessStateCode),
         defaultProductWeightG: Math.max(1, num('default_product_weight_g', d.values.defaultProductWeightG)),
         defaultWeightG: Math.max(1, num('default_weight_g', d.values.defaultWeightG)),
-        pickupLocation: str('delhivery_pickup_location', d.values.pickupLocation),
-        sellerName: str('delhivery_seller_name', d.values.sellerName),
-        sellerAddress: str('delhivery_seller_address', d.values.sellerAddress),
-        sellerPhone: str('delhivery_seller_phone', d.values.sellerPhone),
+        pickupLocation: str('delhivery_pickup_location', dv.pickupLocation),
+        sellerName: str('delhivery_seller_name', dv.sellerName),
+        sellerAddress: str('delhivery_seller_address', dv.sellerAddress),
+        sellerPhone: str('delhivery_seller_phone', dv.sellerPhone),
         eddSettingsJson: str('edd_settings', d.values.eddSettingsJson),
       },
       storefront: {
@@ -682,6 +715,7 @@ export async function getSiteControls(): Promise<SiteControls> {
       media: Object.fromEntries(
         Object.entries(MEDIA_LIMIT_KEYS).map(([k, key]) => [k, num(key, d.media[k as keyof MediaLimits])])
       ) as unknown as MediaLimits,
+      manualMethods,
     }
 
     // COD is offered only when its cash remits to the tenant's own carrier account: a store in own mode for any carrier, or
@@ -758,6 +792,9 @@ export async function getSiteControls(): Promise<SiteControls> {
       result.flags.marketingPushEnabled = false
     }
 
+    // Last, so nothing above can turn an India-only switch back on.
+    result.flags = maskIndiaOnlyFlags(result.flags, region)
+
     cache.set(key, { value: result, expiresAt: Date.now() + TTL_MS })
     return result
   } catch {
@@ -765,11 +802,13 @@ export async function getSiteControls(): Promise<SiteControls> {
     const identity = await identityDefaults()
     const tenant = getCurrentTenant() != null || (await tenantSlugFromHeaders()) != null
     if (!tenant) return { ...DEFAULTS, identity, locks: {} }
-    // A tenant has no app unless its own settings say so, and those could not be read.
+    // A tenant has no app unless its own settings say so, and those could not be read. Its tenants row still gives its country.
+    const region = { country: getCurrentTenant()?.country ?? INDIA_REGION.country }
     return {
       ...DEFAULTS,
       identity,
-      flags: { ...DEFAULTS.flags, pushEnabled: false, marketingPushEnabled: false },
+      flags: maskIndiaOnlyFlags({ ...DEFAULTS.flags, pushEnabled: false, marketingPushEnabled: false }, region),
+      values: valueDefaults(region),
       mobileApp: { buildId: null },
       locks: { push: 'app' },
     }

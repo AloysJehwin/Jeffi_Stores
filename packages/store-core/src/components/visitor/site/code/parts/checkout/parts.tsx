@@ -53,7 +53,7 @@ export function ContactFormPart({ className, demo = false }: { className?: strin
         <Field label={t('parts.contactEmail')} value={c ? c.user?.email : DEMO_ADDRESS.email} />
         <Field label={t('parts.contactPhone')} value={c ? c.address?.phone || c.user?.phone : DEMO_ADDRESS.phone} />
       </dl>
-      <LocaleLink href="/checkout/review" className="inline-block mt-3 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700">
+      <LocaleLink href="/checkout/review" className="inline-flex items-center min-h-11 sm:min-h-0 mt-3 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700">
         {t('parts.change')}
       </LocaleLink>
     </div>
@@ -199,7 +199,7 @@ export function CheckoutCoupon({ c, className }: { c: CheckoutParts; className?:
       <p className="text-sm text-foreground-secondary">
         {t.rich('parts.haveCoupon', {
           link: chunks => (
-            <LocaleLink href="/cart" className="font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700">
+            <LocaleLink href="/cart" className="relative hit-44 font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700">
               {chunks}
             </LocaleLink>
           ),

@@ -50,8 +50,9 @@ describe('AuditTimeline', () => {
     expect(screen.getByText('Sign in')).toBeInTheDocument()
     expect(screen.getByText('Update')).toBeInTheDocument()
     expect(screen.getByText('2 fields')).toBeInTheDocument()
-    expect(screen.getByText('Platform')).toBeInTheDocument()
-    expect(screen.getByText('acme').closest('td')).toHaveAttribute('title', 'Acme')
+    // The store column (lg up) and the line under the actor (tablets).
+    expect(screen.getAllByText('Platform')).toHaveLength(2)
+    expect(screen.getAllByText('acme').map(e => e.closest('[title]')?.getAttribute('title'))).toEqual(['Acme', 'Acme'])
     expect(screen.getAllByText('10.1.x.x')).toHaveLength(2)
     expect(screen.getByText('Sign-in security')).toBeInTheDocument()
     expect(exportRows.useExportRows).toHaveBeenLastCalledWith('platform.audit', [row(1).id, row(2).id])

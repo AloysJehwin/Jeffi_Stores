@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
+import { useAp } from '@/contexts/AdminHostContext'
 import {
   AttentionList,
   OverviewSkeleton,
@@ -12,10 +13,12 @@ import {
   useOverviewData,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Banner, KpiGrid, TabLinks as SharedTabLinks } from '@/components/admin/channels/ui'
+import { Banner, TabLinks as SharedTabLinks } from '@/components/admin/channels/ui'
 import type { Period } from '@/lib/overview/period'
 import { resolveListTab, type ListTab } from '@/lib/overviews/catalog'
 import { LoadingToolbar } from '@/components/admin/kit/skeleton'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { areaFromEndpoint } from '@/lib/dashboards/layout'
 
 // Client pieces shared by the catalogue overview tabs (products, categories, brands, offers,
 // catalogue enrichment, bulk price).
@@ -93,7 +96,7 @@ export function OverviewTab<T extends { attention?: AttentionItem[] }>({
       <OverviewFrame<T> endpoint={endpoint} query={query} filters={filters} skeleton={skeleton}>
         {data => (
           <div className="space-y-4">
-            <KpiGrid>{kpis(data)}</KpiGrid>
+            <WidgetArea area={areaFromEndpoint(endpoint)}>{kpis(data)}</WidgetArea>
             <div className={extra ? 'grid grid-cols-1 gap-4 lg:grid-cols-2' : ''}>
               <AttentionList items={withAp(data.attention)} />
               {extra?.(data)}
@@ -126,9 +129,10 @@ export function TabLinks({
   /** A list's filters, carried to every tab. */
   query?: string
 }) {
+  const hostAp = useAp()
   return (
     <SharedTabLinks
-      tabs={tabs.map(t => ({ ...t, href: ap(`${base}?tab=${t.id}${query ? `&${query}` : ''}`) }))}
+      tabs={tabs.map(t => ({ ...t, href: hostAp(`${base}?tab=${t.id}${query ? `&${query}` : ''}`) }))}
       value={active}
       actions={actions}
       scroll={false}

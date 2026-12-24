@@ -85,6 +85,7 @@ export default function ControllerShell({
                 type="button"
                 onClick={toggle}
                 title={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
+                aria-label={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
                 className="flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
