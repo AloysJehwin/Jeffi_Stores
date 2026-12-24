@@ -87,7 +87,7 @@ export async function deleteCustomerAccount(
   if (!user) return { ok: false, error: 'Account not found', status: 404 }
   if (user.deleted_at) return { ok: true, alreadyDeleted: true, summary: {} }
   if (user.user_type === 'business') {
-    return { ok: false, error: 'Business accounts are closed through support. Email support@jeffistores.in.', status: 400 }
+    return { ok: false, error: 'Business accounts are closed through support. Please contact us.', status: 400 }
   }
 
   const blockers = await blockersFor(countFor(userId))

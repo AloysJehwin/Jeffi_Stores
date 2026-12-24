@@ -48,6 +48,7 @@ export const DeliveryInfo = ({
   const threshold = useShopperPrices().plain(freeShippingThreshold)
   // UPI, net banking and wallets are India's; abroad the payment card keeps only the secure-checkout lines.
   const abroad = useStoreConfig().region?.isIndia === false
+  const storeEmail = useStoreConfig().identity?.email
   const [activePolicy, setActivePolicy] = useState<null | {
     label: string
     sub: string
@@ -134,7 +135,7 @@ export const DeliveryInfo = ({
             t('replacement.damaged'),
             t('replacement.incorrect'),
             t('replacement.warranty'),
-            t('replacement.contact', { email: 'support@jeffistores.in' }),
+            ...(storeEmail ? [t('replacement.contact', { email: storeEmail })] : []),
           ],
       color: replacementAllowed
         ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400'

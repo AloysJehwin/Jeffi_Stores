@@ -26,7 +26,7 @@ async function deletionErrorText(error: string) {
   const t = await getTranslations('account')
   const fixed: Record<string, () => string> = {
     'Account not found': () => t('errors.account.notFound'),
-    'Business accounts are closed through support. Email support@jeffistores.in.': () => t('errors.account.businessAccount'),
+    'Business accounts are closed through support. Please contact us.': () => t('errors.account.businessAccount'),
   }
   return fixed[error]?.() ?? error
 }

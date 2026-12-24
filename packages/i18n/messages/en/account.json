@@ -403,8 +403,8 @@
       "couponsFailed": "Failed to load coupons",
       "confirmDelete": "Type DELETE to confirm",
       "notFound": "Account not found",
-      "businessAccount": "Business accounts are closed through support. Email support@jeffistores.in.",
-      "deleteFailed": "Could not delete your account. Please try again or email support@jeffistores.in.",
+      "businessAccount": "Business accounts are closed through support. Please contact us.",
+      "deleteFailed": "Could not delete your account. Please try again or contact us.",
       "blockers": {
         "openOrders": "{count, plural, one {{count} order is still in progress. You can delete your account once it is delivered or cancelled.} other {{count} orders are still in progress. You can delete your account once they are delivered or cancelled.}}",
         "openReturns": "{count, plural, one {{count} return or replacement request is still open.} other {{count} return or replacement requests are still open.}}",

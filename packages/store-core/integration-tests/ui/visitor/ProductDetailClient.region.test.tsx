@@ -4,10 +4,11 @@ import { createRef } from 'react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 // Razorpay's bank offers and the UPI / net banking / wallet chips are India's; a German store shows neither.
-const store = vi.hoisted(() => ({ region: undefined as any }))
+const store = vi.hoisted(() => ({ region: undefined as any, email: '' }))
 vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
   const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
-  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: store.region }) }
+  const config = () => actual.useStoreConfig()
+  return { ...actual, useStoreConfig: () => ({ ...config(), region: store.region, identity: { ...config().identity, email: store.email } }) }
 })
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
@@ -62,6 +63,7 @@ const METHODS = 'UPI, Cards, Net Banking & Wallets accepted'
 describe('visitor product page payments by store region', () => {
   beforeEach(() => {
     store.region = INDIA_REGION
+    store.email = ''
   })
 
   it('an Indian store keeps the bank offers, the method chips and the methods line', () => {
@@ -90,6 +92,18 @@ describe('visitor product page payments by store region', () => {
     fireEvent.click(screen.getByText('Secure Payment'))
     expect(screen.queryByText(METHODS)).not.toBeInTheDocument()
     expect(screen.getByText('256-bit SSL encrypted checkout')).toBeInTheDocument()
+  })
+
+  it('gives the store’s own address for a product that is not replaced, and no line without one', () => {
+    store.email = 'hello@asha.example'
+    const { unmount } = render(<DeliveryInfo {...policy} replacementAllowed={false} />)
+    fireEvent.click(screen.getByText('Non-Replaceable'))
+    expect(screen.getByText('Contact us at hello@asha.example for assistance')).toBeInTheDocument()
+    unmount()
+    store.email = ''
+    render(<DeliveryInfo {...policy} replacementAllowed={false} />)
+    fireEvent.click(screen.getByText('Non-Replaceable'))
+    expect(screen.queryByText(/^Contact us at/)).toBeNull()
   })
 
   it('leaves the free-delivery tile out abroad when no threshold applies, where India keeps it', () => {
