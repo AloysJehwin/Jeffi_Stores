@@ -12,6 +12,7 @@ import { FormButton, FormField, FormFooter, FormGrid, FormPage, FormSection, Num
 import { ErrorState } from '@/components/admin/kit/states'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { storedPhone } from '@/lib/shared/phone'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -49,12 +50,12 @@ function normalizePhone(raw: string) {
 }
 
 // Abroad a saved number stays whole, with its country code.
-function liveToForm(s: any, india = true): SupplierForm {
+function liveToForm(s: any, india = true, country = 'IN'): SupplierForm {
   return {
     name: s.name || '',
     gstin: s.gstin || '',
     contact_name: s.contact_name || '',
-    phone: india ? normalizePhone(s.phone || '') : s.phone || '',
+    phone: india ? normalizePhone(s.phone || '') : storedPhone(s.phone, country) ?? s.phone ?? '',
     email: s.email || '',
     address: s.address || '',
     payment_terms: String(s.payment_terms ?? '30'),
@@ -163,7 +164,7 @@ export default function EditSupplierClient({
         setLoadError(t('suppliers.edit.notFound'))
         return
       }
-      const live = liveToForm(s, india)
+      const live = liveToForm(s, india, country)
       const df = draftJson.draft_fields
       if (df) {
         setHasDraft(true)
@@ -377,7 +378,7 @@ export default function EditSupplierClient({
                     onChange={e => setForm(f => ({ ...f, gstin: e.target.value.toUpperCase() }))}
                     // i18n-ignore
                     placeholder={india ? '00XXXXX0000X0Z0' : undefined}
-                    maxLength={india ? 15 : undefined}
+                    maxLength={india ? 15 : 20}
                   />
                 </FormField>
                 <FormField label={t('suppliers.form.paymentTermsDays')} htmlFor="sup-terms">

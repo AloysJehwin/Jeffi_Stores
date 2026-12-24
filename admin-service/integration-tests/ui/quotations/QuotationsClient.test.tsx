@@ -350,6 +350,24 @@ describe('QuotationsClient', () => {
       const patch = fetchMock.mock.calls.find(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')!
       expect(JSON.parse(patch[1].body).consignee_phone).toBe('+4915123456789')
     })
+
+    it('a phone saved with spaces loads and saves back in its E.164 form', async () => {
+      sp = new URLSearchParams('view=editor&edit=q2')
+      const saved = { ...quotes[1], consignee_phone: '+49 151 2345 6789' }
+      fetchMock.mockImplementation(async (url: string, init?: any) => {
+        if (url.startsWith('/api/admin/quotations?')) return json(true, { quotations: quotes, total: quotes.length })
+        if (url === '/api/admin/quotations/q2' && !init?.method) return json(true, { quotation: saved, items: [] })
+        return json(true, {})
+      })
+      render(asAdmin(<QuotationsClient canWrite />))
+      expect(await screen.findByDisplayValue('15123456789')).toBeInTheDocument()
+      await waitFor(() => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }))
+        expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')).toBe(true)
+      })
+      const patch = fetchMock.mock.calls.find(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')!
+      expect(JSON.parse(patch[1].body).consignee_phone).toBe('+4915123456789')
+    })
   })
 
   describe('drafts section', () => {

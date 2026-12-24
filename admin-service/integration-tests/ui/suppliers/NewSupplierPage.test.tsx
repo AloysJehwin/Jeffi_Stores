@@ -40,7 +40,7 @@ describe('NewSupplierPage', () => {
     region = GERMANY
     render(asAdmin(<NewSupplierPage />))
     const tax = screen.getByLabelText('Tax ID')
-    expect(tax).not.toHaveAttribute('maxlength')
+    expect(tax).toHaveAttribute('maxlength', '20')
     expect(tax).not.toHaveAttribute('placeholder')
     expect(screen.queryByLabelText('GSTIN')).not.toBeInTheDocument()
     const bic = screen.getByLabelText('BIC / SWIFT')

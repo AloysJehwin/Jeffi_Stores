@@ -17,6 +17,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { addressFormat } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
+import { storedPhone } from '@/lib/shared/phone'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
@@ -158,7 +159,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   const stateLabel = india ? t('invoices.form.state') : ta(`addressFormat.region.${addressFormat(region?.country ?? 'IN').regionLabel}`)
   const paymentModes = india ? PAYMENT_MODES : PAYMENT_MODES_ABROAD
   // A loaded phone: India keeps its 10 digits, abroad the saved E.164 number stays whole.
-  const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : raw)
+  // Abroad a saved number loads whole, in its saved (E.164) form.
+  const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : storedPhone(raw, region?.country ?? 'IN') ?? raw)
   // Amounts in the store's currency; India keeps its rupee text.
   const cur = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const owed = (n: number) => moneyText(n, currency, f.number(n, { maximumFractionDigits: 2 }))

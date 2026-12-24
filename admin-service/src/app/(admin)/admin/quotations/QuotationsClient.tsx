@@ -18,6 +18,7 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
+import { storedPhone } from '@/lib/shared/phone'
 import RowActions from '@/components/admin/RowActions'
 import AdminSelect from '@/components/admin/AdminSelect'
 import GoogleDocsActions from '@/components/admin/google-docs/GoogleDocsActions'
@@ -139,7 +140,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
   const pinPlaceholder = india ? t('quotations.form.pincode') : ta(`addressFormat.postcode.${postcodeLabel(region?.country ?? 'IN')}`)
   const cur = (v: number | string) => moneyText(Number(v), currency, fmt2(v))
   // A loaded phone: India keeps its 10 digits, abroad the saved E.164 number stays whole.
-  const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : raw)
+  // Abroad a saved number loads whole, in its saved (E.164) form.
+  const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : storedPhone(raw, region?.country ?? 'IN') ?? raw)
   const phoneCountry = region?.country ?? 'IN'
   // i18n-keys: admin.commerce.quotations.cols.*
   const quoteCols = QUOTE_SORT_COLS.map(c => ({ ...c, label: t(`quotations.cols.${c.label}`) }))

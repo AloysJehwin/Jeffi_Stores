@@ -115,7 +115,7 @@ export default function NewSupplierPage() {
                   onChange={e => setForm(f => ({ ...f, gstin: e.target.value.toUpperCase() }))}
                   // i18n-ignore
                   placeholder={india ? '00XXXXX0000X0Z0' : undefined}
-                  maxLength={india ? 15 : undefined}
+                  maxLength={india ? 15 : 20}
                 />
               </FormField>
               <FormField label={t('suppliers.form.paymentTermsDays')} htmlFor="sup-terms">

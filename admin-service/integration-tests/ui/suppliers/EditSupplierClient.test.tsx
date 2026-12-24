@@ -133,7 +133,7 @@ describe('EditSupplierClient', () => {
     render(asAdmin(<EditSupplierClient id="s1" draftId="d1" />))
     const tax = await screen.findByLabelText('Tax ID')
     expect(screen.queryByLabelText(/GSTIN/)).not.toBeInTheDocument()
-    expect(tax).not.toHaveAttribute('maxlength')
+    expect(tax).toHaveAttribute('maxlength', '20')
     fireEvent.change(tax, { target: { value: 'CHE-123.456.789 MWST' } })
     expect(tax).toHaveValue('CHE-123.456.789 MWST')
     const bic = screen.getByLabelText('BIC / SWIFT')
@@ -153,6 +153,15 @@ describe('EditSupplierClient', () => {
     render(asAdmin(<EditSupplierClient id="s1" draftId="d1" />))
     expect(await screen.findByDisplayValue('15123456789')).toBeInTheDocument()
     expect(screen.queryByText('+91')).not.toBeInTheDocument()
+  })
+
+  it('loads a German number saved in its national form without the trunk 0', async () => {
+    region = GERMANY
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/admin/suppliers/s1' ? json(true, { supplier: { ...supplier, phone: '0151 23456789' } }) : route(url, init)
+    )
+    render(asAdmin(<EditSupplierClient id="s1" draftId="d1" />))
+    expect(await screen.findByDisplayValue('15123456789')).toBeInTheDocument()
   })
 
   it('autosaves through the draft hook when the form changes after hydrate', async () => {
