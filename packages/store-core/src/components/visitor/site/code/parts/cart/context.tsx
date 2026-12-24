@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
@@ -70,6 +70,7 @@ export function CartPartsProvider({ children }: { children: ReactNode }) {
 
 function CartPartsRoot({ children }: { children: ReactNode }) {
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   const tCommon = useTranslations('common')
   const cart = useCart()
   const { cartItems, isLoading, removeFromCart, updateQuantity, saveForLater, moveToCart, getCartTotal, getCartTax, getAddonsTotal, setLineAddons } = cart
@@ -114,7 +115,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
           discountAmount: data.discountAmount,
         })
         setCouponCode('')
-        showToast(t('cartScreen.coupon.appliedToast', { code: data.code, amount: formatMoney(data.discountAmount) }), 'success')
+        showToast(t('cartScreen.coupon.appliedToast', { code: data.code, amount: fmt.money(data.discountAmount) }), 'success')
       }
     } catch {
       setCouponError(t('cartScreen.coupon.applyFailed'))

@@ -1,7 +1,10 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { formatMoney, formatNumber } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import MobileCheckoutBar from '@/components/visitor/cart/MobileCheckoutBar'
@@ -54,6 +57,8 @@ export function CheckoutError({ c }: P) {
 export function OrderItemsList({ c }: P) {
   const { isBuyNow, buyNowItem, cartItems, gstEnabled } = c
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency ?? DEFAULT_CURRENCY
   return (
     <div className="space-y-4">
       {isBuyNow && buyNowItem ? (
@@ -122,7 +127,7 @@ export function OrderItemsList({ c }: P) {
                 <>
                 <div className="flex items-center justify-between mt-2">
                   <p className="text-sm text-foreground-secondary">
-                    {formatMoney(buyNowItem.price)}{' '}
+                    {fmt.money(buyNowItem.price)}{' '}
                     ×{' '}
                     {isBuyNowFractional ? (
                       <>
@@ -143,7 +148,7 @@ export function OrderItemsList({ c }: P) {
                       <>
                         {' '}
                         <span className="line-through text-foreground-muted">
-                          {formatMoney(buyNowItem.mrp)}
+                          {fmt.money(buyNowItem.mrp)}
                         </span>{' '}
                         <span className="text-accent-600 dark:text-accent-400 font-semibold">
                           {t('parts.percentOff', { percent: Math.round(((buyNowItem.mrp - buyNowItem.price) / buyNowItem.mrp) * 100) })}
@@ -152,7 +157,7 @@ export function OrderItemsList({ c }: P) {
                     )}
                   </p>
                   <p className="text-sm font-semibold text-foreground">
-                    {formatMoney(buyNowTotal)}
+                    {fmt.money(buyNowTotal)}
                   </p>
                 </div>
                 {buyNowItem.mrp != null && buyNowItem.mrp > buyNowItem.price && <PriorPriceNote prior={buyNowItem.prior} />}
@@ -172,7 +177,7 @@ export function OrderItemsList({ c }: P) {
                 return (
                   <p className="text-[11px] text-foreground-muted mt-0.5">
                     {t('checkoutScreen.inclGstRate', {
-                      amount: formatNumber(gst, { style: 'currency', currency: 'INR', minimumFractionDigits: 3, maximumFractionDigits: 3 }),
+                      amount: fmt.number(gst, { style: 'currency', currency, minimumFractionDigits: 3, maximumFractionDigits: 3 }),
                       percent: buyNowItem.gstPercentage,
                     })}
                   </p>
@@ -258,7 +263,7 @@ export function OrderItemsList({ c }: P) {
                 <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                 <AddonLineList addons={item.addons} />
                 <p className="text-sm text-foreground-secondary mt-1">
-                  {formatMoney(Number(price))} ×{' '}
+                  {fmt.money(Number(price))} ×{' '}
                   {isFractional ? (
                     <>
                       {Number(Number(item.quantity).toFixed(6)).toString()}
@@ -278,7 +283,7 @@ export function OrderItemsList({ c }: P) {
                     <>
                       {' '}
                       <span className="line-through text-foreground-muted">
-                        {formatMoney(Number(mrp))}
+                        {fmt.money(Number(mrp))}
                       </span>{' '}
                       <span className="text-accent-600 dark:text-accent-400 font-semibold">
                         {t('parts.percentOff', { percent: discountPct })}
@@ -288,7 +293,7 @@ export function OrderItemsList({ c }: P) {
                 </p>
                 <PriorPriceNote prior={prior} />
                 <p className="text-sm font-semibold text-foreground mt-1">
-                  {formatMoney(itemTotal)}
+                  {fmt.money(itemTotal)}
                 </p>
               </div>
             </div>
@@ -303,6 +308,7 @@ export function OrderItemsList({ c }: P) {
 export function DeliveryAddress({ c }: P) {
   const { address } = c
   const t = useTranslations('checkout')
+  const country = addressCountry(address)
   return (
     <>
       <div className="flex justify-between items-center gap-3 mb-4">
@@ -322,8 +328,15 @@ export function DeliveryAddress({ c }: P) {
           <p className="text-foreground-secondary text-sm">{t('parts.landmark', { landmark: address.landmark })}</p>
         )}
         <p className="text-foreground-secondary">
-          {address.city}, {address.state} {address.postal_code}
+          {country === 'IN' ? (
+            <>
+              {address.city}, {address.state} {address.postal_code}
+            </>
+          ) : (
+            localityLine(address)
+          )}
         </p>
+        {country !== 'IN' && <p className="text-foreground-secondary">{countryLine(address)}</p>}
         {address.phone && <p className="text-foreground-secondary mt-2">{t('parts.phone', { phone: address.phone })}</p>}
       </div>
     </>
@@ -470,19 +483,20 @@ export function TrustStrip() {
 export function SummaryLines({ c }: P) {
   const { isBuyNow, cartCount, subtotal, gstEnabled, tax, couponCode, discountAmount, shippingCharge, paymentMethod, codFee, finalTotal, addonsTotal } = c
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   return (
     <div className="space-y-3 mb-6">
       <div className="flex justify-between text-foreground-secondary">
         <span>{isBuyNow ? t('parts.subtotal') : t('parts.subtotalItems', { count: cartCount })}</span>
         <span>
-          {formatMoney(subtotal)}
+          {fmt.money(subtotal)}
         </span>
       </div>
       {!isBuyNow && gstEnabled && (
         <div className="flex justify-between text-foreground-muted text-sm">
           <span>{t('parts.inclGst')}</span>
           <span>
-            {formatMoney(tax)}
+            {fmt.money(tax)}
           </span>
         </div>
       )}
@@ -490,21 +504,21 @@ export function SummaryLines({ c }: P) {
         <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
           <span>{t('parts.couponLine', { code: couponCode })}</span>
           <span>
-            −{formatMoney(discountAmount)}
+            −{fmt.money(discountAmount)}
           </span>
         </div>
       )}
       {addonsTotal > 0 && (
         <div className="flex justify-between text-foreground-secondary text-sm">
           <span>{t('addons.summary')}</span>
-          <span>{formatMoney(addonsTotal)}</span>
+          <span>{fmt.money(addonsTotal)}</span>
         </div>
       )}
       {shippingCharge != null && (
         <div className="flex justify-between text-foreground-secondary text-sm">
           <span>{t('parts.delivery')}</span>
           <span>
-            {shippingCharge === 0 ? t('parts.free') : formatMoney(shippingCharge)}
+            {shippingCharge === 0 ? t('parts.free') : fmt.money(shippingCharge)}
           </span>
         </div>
       )}
@@ -513,7 +527,7 @@ export function SummaryLines({ c }: P) {
         <div className="flex justify-between text-foreground-secondary text-sm">
           <span>{t('parts.codFee')}</span>
           <span>
-            {formatMoney(codFee)}
+            {fmt.money(codFee)}
           </span>
         </div>
       )}
@@ -521,7 +535,7 @@ export function SummaryLines({ c }: P) {
         <div className="flex justify-between text-lg font-bold text-foreground">
           <span>{t('parts.total')}</span>
           <span>
-            {formatMoney(finalTotal)}
+            {fmt.money(finalTotal)}
           </span>
         </div>
         <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>
@@ -565,6 +579,7 @@ export function StoreContact({ c }: P) {
 export function PlaceOrderButton({ c }: P) {
   const { noPaymentMethod, submitDisabled, isSubmitting, isOnlinePay, finalTotal, paymentMethod } = c
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   return (
     noPaymentMethod ? (
       <div className="ui-card bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
@@ -592,7 +607,7 @@ export function PlaceOrderButton({ c }: P) {
                 d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
               />
             </svg>
-            {t('checkoutScreen.pay', { amount: formatMoney(finalTotal) })}
+            {t('checkoutScreen.pay', { amount: fmt.money(finalTotal) })}
           </>
         ) : paymentMethod === 'cod' ? (
           <>
@@ -635,12 +650,13 @@ export function BackToReview() {
 export function CheckoutMobileBar({ c }: P) {
   const { noPaymentMethod, paymentMethod, finalTotal, submitDisabled, isSubmitting, isOnlinePay } = c
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   if (noPaymentMethod) return null
   return (
     <MobileCheckoutBar
       watchId="checkout-summary-cta"
       label={paymentMethod === 'cod' ? t('checkoutScreen.barTotalCod') : t('parts.total')}
-      amount={formatMoney(finalTotal)}
+      amount={fmt.money(finalTotal)}
     >
       <button
         type="submit"
