@@ -590,8 +590,9 @@ async def open_with_greeting(rt: CallRuntime, tts: Any, engine: str, hold: Any) 
     if not await rt.greeting.my_turn():
         return
     audio = await rt.greeting.take_audio(engine, rt.deps.settings.greeting_grace_s)
-    if audio is None:
-        await wait_connected(tts, CONNECT_WAIT_S)  # Pipecat gives a line up 3 s after it was queued, connected or not
+    # Pipecat gives a line up 3 s after it was queued, connected or not.
+    if audio is None and not await wait_connected(tts, CONNECT_WAIT_S):
+        rt.greeting.connect_s = CONNECT_WAIT_S
     if rt.greeting.over:
         return
     rt.greeting.source, rt.greeting.whole = "live" if audio is None else "ready", audio is not None

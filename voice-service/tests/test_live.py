@@ -738,8 +738,7 @@ async def test_live_says_the_greeting_while_it_rings_and_the_call_keeps_it_for_i
     async with FakeGateway(script=greets) as gw:
         rt = ring(gw)
         client, why = await rt.greeting.take_live()
-        assert why is None
-        await until(lambda: client.audio_ms is not None)
+        assert why is None and client.audio_ms is not None  # it has begun to say it
         b, out, _ = bridge(rt, client, client.ready)
         b.start()
         await asyncio.sleep(0.05)
@@ -796,6 +795,19 @@ async def test_a_live_session_gone_while_it_rings_leaves_the_pipeline_a_greeting
         await rt.greeting.close()  # with the session that is still being ended
     assert set(rt.call.usage) == spent
     assert gateway.get("script") is not mute or gw.json[-1] == {"type": "close"}
+
+
+@pytest.mark.parametrize("script", [lost, mute])
+async def test_a_live_session_that_never_speaks_gives_way_however_soon_they_pick_up(
+    ring: Any, pipeline_runs: list[Any], monkeypatch: pytest.MonkeyPatch, script: Any
+) -> None:
+    monkeypatch.setattr(greeting, "LIVE_SILENT_S", 0.3)
+    async with FakeGateway(script=script) as gw:
+        rt = ring(gw)
+        await le.run_call(object(), rt, None)  # it isn't even open yet
+        assert pipeline_runs == [rt] and rt.greeting.live is None and len(gw.requests) == 1
+        await rt.greeting.close()
+    assert "live" in rt.call.usage
 
 
 async def test_with_no_pipeline_a_session_refused_while_it_rang_is_tried_once_more(

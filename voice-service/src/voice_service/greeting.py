@@ -194,6 +194,7 @@ class Greeting:
     live_refused: str | None = None  # why there is none
     source: str | None = None  # "ready" (made ahead) | "live"
     line: str | None = None  # its audio context, when the pipeline's text-to-speech says it
+    connect_s: float = 0.0  # on top of START_S, for a voice that connects only once it has the line
     whole: bool = False  # its end is sure: made ahead, played to it, or the Live model has said it all
     made_ms: int | None = None
     # Monotonic times.
@@ -238,9 +239,9 @@ class Greeting:
         return audio
 
     async def _hold_live(self, s: Settings, session: Session) -> None:
-        """Opens the call's Gemini Live session, asks it for the greeting and holds both until the call takes them
-        (take_live cancels the wait). Returns when it was refused, said nothing for LIVE_SILENT_S, or was lost while the
-        phone still rang."""
+        """Opens the call's Gemini Live session, asks it for the greeting and holds both until the call takes them: once it
+        has begun to say it (take_live cancels the wait). Returns when it was refused, said nothing for LIVE_SILENT_S, or was
+        lost before the call took it."""
         from websockets.exceptions import ConnectionClosed
 
         from . import live_engine as le
@@ -254,12 +255,13 @@ class Greeting:
             await client.text(le.GREETING_PROMPT.format(text=session.greeting))
         except ConnectionClosed:
             pass  # closed() reports it
-        self._live_tried.set()
         if await client.silent(LIVE_SILENT_S):
             self.live, self.live_refused = None, "no_greeting"
-            log.warning("live session said nothing while the phone rang", callId=self.call.call_id)
+            log.warning("live session said nothing when asked for the greeting", callId=self.call.call_id)
             self._dropping = asyncio.ensure_future(self._end_live(client, dropped=True))  # the audio doesn't wait for it
             return
+        if client.audio_ms is not None:
+            self._live_tried.set()
         await client.closed()
         self.live, self.live_refused = None, close_reason(client.close_code)
         le.count_live(self.call, client.final_usage, dropped=True)
@@ -326,7 +328,7 @@ class Greeting:
         return audio if audio is not None and audio.engine == engine else None
 
     async def take_live(self) -> tuple[Any, str | None]:
-        """The Live session holding its greeting, or None and why; (None, None): none was tried."""
+        """The Live session that has begun its greeting, or None and why; (None, None): none was tried."""
         if self._voice is None:
             return None, None
         if not self._voice.done():
@@ -348,8 +350,8 @@ class Greeting:
             self.line = line
 
     def voice_ended(self, line: str | None) -> None:
-        """`line` has played to the end its voice gave it."""
-        if line is not None and line == self.line and not self.broken:
+        """`line` has played to the end its voice gave it. Before its first sound Pipecat has only stopped waiting for one."""
+        if line is not None and line == self.line and self.started_at is not None and not self.broken:
             self.whole = True
 
     def voice_broke(self, line: str) -> None:
@@ -374,7 +376,8 @@ class Greeting:
         """It had its turn and no audio came for it, or its turn never came."""
         if self.started_at is not None:
             return False
-        no_sound = self.queued_at is not None and now - self.queued_at >= START_S
+        limit = START_S if self.broken else START_S + self.connect_s
+        no_sound = self.queued_at is not None and now - self.queued_at >= limit
         return no_sound or (self.opened_at is not None and now - self.opened_at >= GIVE_UP_S)
 
     def answers(self, said: str, now: float) -> bool:

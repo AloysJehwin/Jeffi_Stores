@@ -442,9 +442,10 @@ async def test_a_greeting_spoken_live_waits_for_the_connection(settings: Setting
     waits: list[Any] = []
     connected = asyncio.Event()
 
-    async def wait_connected(service: Any, timeout: float) -> None:
+    async def wait_connected(service: Any, timeout: float) -> bool:
         waits.append((service, timeout))
         await connected.wait()
+        return True
 
     monkeypatch.setattr(speech_services, "wait_connected", wait_connected)
     rt, tts, hold = picked_up(settings, None)
@@ -453,17 +454,25 @@ async def test_a_greeting_spoken_live_waits_for_the_connection(settings: Setting
     assert waits == [(tts, pl.CONNECT_WAIT_S)] and tts.frames == [] and rt.greeting.queued_at is None  # its 3 s haven't begun
     connected.set()
     await until(lambda: tts.frames)
+    assert rt.greeting.connect_s == 0
     rt.request_end("hangup")
     await asyncio.wait_for(opening, 10)
 
 
-async def test_a_greeting_without_any_sound_ends_the_call_before_something_else_is_said(settings: Settings) -> None:
+@pytest.mark.parametrize(("ahead", "limit"), [(True, START_S), (False, 6.0)], ids=["connected ahead", "connects with the line"])
+async def test_a_greeting_without_any_sound_ends_the_call_before_something_else_is_said(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, ahead: bool, limit: float
+) -> None:
+    async def wait_connected(_service: Any, _timeout: float) -> bool:
+        return ahead
+
+    monkeypatch.setattr(speech_services, "wait_connected", wait_connected)
     rt, tts, hold = picked_up(settings, None)
     opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
     await until(lambda: tts.frames)
     assert rt.greeting.queued_at is not None
-    assert await pl.tick(rt, rt.greeting.queued_at + START_S - 0.1) is False and rt.end is None
-    assert await pl.tick(rt, rt.greeting.queued_at + START_S + 0.1) is True
+    assert await pl.tick(rt, rt.greeting.queued_at + limit - 0.1) is False and rt.end is None
+    assert await pl.tick(rt, rt.greeting.queued_at + limit + 0.1) is True
     assert rt.call.outcome == Outcome.ERROR and rt.call.error_reason == "tts_error"
     await asyncio.wait_for(opening, 10)
     assert len(tts.frames) == 1 and rt.worker.frames == []  # no apology either: no voice, no notice
@@ -474,9 +483,9 @@ async def test_a_greeting_heard_just_after_its_limit_lets_the_reply_through(sett
     rt, tts, hold = picked_up(settings, None)
     opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
     await until(lambda: tts.frames)
-    rt.greeting.queued_at = time.monotonic() - START_S
+    rt.greeting.queued_at = time.monotonic() - 6
     await asyncio.sleep(0.01)
-    assert not hold.released and not opening.done()
+    assert rt.greeting.lost(time.monotonic()) and not hold.released and not opening.done()
     rt.greeting.started(time.monotonic())
     await asyncio.wait_for(opening, 10)
     assert hold.released and await pl.tick(rt, time.monotonic()) is False and rt.end is None

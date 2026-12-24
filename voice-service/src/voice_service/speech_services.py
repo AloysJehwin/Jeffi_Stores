@@ -100,10 +100,13 @@ class _BackgroundConnect(_Service):
         await super()._disconnect()
 
 
-async def wait_connected(service: Any, timeout: float) -> None:
-    """Until a service that connects in the background has done so, or failed; any other has nothing to wait for."""
-    if isinstance(service, _BackgroundConnect):
-        await service._opened(timeout)
+async def wait_connected(service: Any, timeout: float) -> bool:
+    """Until a service that connects in the background has done so, or failed. False: it connects with its first line
+    (Azure's), so there is nothing to wait for yet."""
+    if not isinstance(service, _BackgroundConnect):
+        return False
+    await service._opened(timeout)
+    return True
 
 
 class _SttInBackground(_BackgroundConnect):
@@ -196,7 +199,8 @@ class _CallLines(_Service):
         await super()._push_audio_context_item(context_id, item, playback)
 
     async def _end_audio_context(self, context_id: str, playback: Any) -> None:
-        if playback.stop_frame_due:
+        # With no audio so far nothing has broken off: Azure's is still played when it comes, Sarvam's never does.
+        if playback.stop_frame_due and playback.received_audio:
             self._broke_off(context_id)
         await super()._end_audio_context(context_id, playback)
 

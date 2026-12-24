@@ -1,5 +1,5 @@
 """The greeting made while the phone rings (greeting.py): its audio from each speech provider, the moment to say it, and
-whether it was the answer to what they said. The providers are faked; test_greeting_call.py has whole calls."""
+whether it was the answer to what they said. The providers are faked; test_greeting_call.py and test_whole_call.py have calls."""
 
 from __future__ import annotations
 
@@ -260,7 +260,7 @@ def test_one_line_says_where_the_time_went(settings: Settings, caplog: pytest.Lo
 
 
 def spoken(source: str = "live") -> Greeting:
-    g = Greeting(source=source, queued_at=100.0)
+    g = Greeting(source=source, queued_at=100.0, started_at=100.4)
     g.voice_started("greeting")
     return g
 
@@ -283,6 +283,16 @@ def test_once_broken_it_is_not_whole_however_its_line_ends() -> None:
     early = Greeting(source="live", queued_at=100.0)
     early.voice_broke("greeting")  # told before its start is
     assert early.broken
+
+
+def test_a_line_given_up_before_its_first_sound_has_not_ended() -> None:
+    g = spoken()
+    g.started_at = None
+    g.voice_ended("greeting")
+    assert not g.whole and not g.broken
+    g.started_at = 103.4  # its audio came after all
+    g.voice_ended("greeting")
+    assert g.whole
 
 
 def test_audio_made_ahead_does_not_break() -> None:
@@ -379,5 +389,9 @@ def test_it_is_lost_when_its_turn_brings_no_sound_or_never_comes(settings: Setti
     assert not g.lost(200.0)  # it started
     g.started_at = None
     assert not g.lost(101.8 + START_S) and g.lost(102.0 + START_S)
+    g.connect_s = 2.5  # its voice connects with this line
+    assert not g.lost(104.3 + START_S) and g.lost(104.5 + START_S)
+    g.broken = True  # it has failed already
+    assert g.lost(102.0 + START_S)
     g.queued_at = None
     assert not g.lost(99.9 + GIVE_UP_S) and g.lost(100.0 + GIVE_UP_S)

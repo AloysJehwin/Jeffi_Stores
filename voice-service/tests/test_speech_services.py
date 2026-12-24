@@ -1,6 +1,6 @@
 """The speech services as a call uses them: Sarvam's connect while the call goes on, and a line made beforehand plays from
 the text-to-speech service's own place; and the call's voice detection. Stand-ins carry the few Pipecat names the services
-lean on; the last test checks the pinned classes still have them. test_greeting_call.py runs the real classes in a whole call."""
+lean on; the last test checks the pinned classes still have them. test_whole_call.py runs the real classes in a whole call."""
 
 import asyncio
 import time
@@ -218,15 +218,15 @@ async def test_an_error_that_is_not_the_connections_is_reported_at_once(service:
 
 async def test_the_greeting_can_wait_for_the_connection_but_not_for_ever(service: Any) -> None:
     await service.setup(None)
-    await asyncio.wait_for(wait_connected(service, 0.01), 1)
+    assert await asyncio.wait_for(wait_connected(service, 0.01), 1)
     assert not service._is_connected()
     waiting = asyncio.ensure_future(wait_connected(service, 30))
     await asyncio.sleep(0.01)
     assert not waiting.done()
     service.answers.set()
-    await asyncio.wait_for(waiting, 1)
+    assert await asyncio.wait_for(waiting, 1)
     assert service._is_connected()
-    await asyncio.wait_for(wait_connected(object(), 30), 1)  # Azure's: nothing to wait for
+    assert not await asyncio.wait_for(wait_connected(object(), 30), 1)  # Azure's: it connects with its first line
 
 
 async def test_what_is_heard_while_a_connection_is_refused_is_not_lost() -> None:
@@ -329,8 +329,8 @@ async def test_other_words_are_spoken_live_and_leave_the_ready_line() -> None:
     assert frame.audio == PCM and tts.asked == ["Sorry, one moment."]
 
 
-@pytest.mark.parametrize("due", [True, False], ids=["went quiet", "ended"])
-async def test_a_line_that_went_quiet_is_told_from_one_that_ended(due: bool) -> None:
+@pytest.mark.parametrize(("due", "audio"), [(True, True), (True, False), (False, True)], ids=["went quiet", "no audio yet", "ended"])
+async def test_a_line_that_went_quiet_is_told_from_one_that_ended_or_has_not_begun(due: bool, audio: bool) -> None:
     done: list[str] = []
 
     class Plays(SarvamTts):
@@ -338,11 +338,11 @@ async def test_a_line_that_went_quiet_is_told_from_one_that_ended(due: bool) -> 
             done.append(context_id)
 
     tts = tts_class(Plays)()
-    playback = SimpleNamespace(stop_frame_due=due)
+    playback = SimpleNamespace(stop_frame_due=due, received_audio=audio)
     await tts._end_audio_context("c1", playback)  # nobody asked to know
     tts.on_broken_off = lambda line: done.append(f"{line} broke off")
     await tts._end_audio_context("c2", playback)
-    assert done == (["c1", "c2 broke off", "c2"] if due else ["c1", "c2"])
+    assert done == (["c1", "c2 broke off", "c2"] if due and audio else ["c1", "c2"])
 
 
 async def test_a_line_that_fails_is_told_before_the_error_goes_on() -> None:
@@ -476,4 +476,5 @@ def test_the_pinned_services_still_have_what_this_leans_on() -> None:
     assert type(stt).__name__ == "SarvamSTTService" and not stt._is_connected() and hasattr(stt._settings, "vad_signals")
     assert type(tts).__name__ == "SarvamTTSService" and not tts._is_connected() and tts._tts_contexts == {}
     assert "_handle_interruption" in vars(AzureTTSService)  # else _MakesLinesWhole can go
-    assert stt.is_usable is True and tts.is_usable is True and _AudioContextPlayback().stop_frame_due is False
+    playback = _AudioContextPlayback()
+    assert stt.is_usable is True and tts.is_usable is True and playback.stop_frame_due is playback.received_audio is False
