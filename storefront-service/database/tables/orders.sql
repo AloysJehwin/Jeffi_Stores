@@ -310,3 +310,24 @@ CREATE TABLE public.address_change_requests (
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now()
 );
+
+--
+-- Name: withdrawal_requests; Type: TABLE; Schema: public; Owner: -
+-- A declaration of withdrawal sent from a store in Europe's withdrawal page (§ 356a BGB): recorded whether or not it
+-- matches an order. order_id is set when the order number and the email match one; email is cleared on account
+-- deletion, like an order's.
+--
+
+CREATE TABLE public.withdrawal_requests (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    order_id uuid,
+    user_id uuid,
+    full_name text NOT NULL,
+    order_reference text NOT NULL,
+    items text,
+    email text,
+    locale character varying(10),
+    received_at timestamp with time zone DEFAULT now() NOT NULL,
+    handled_at timestamp with time zone,
+    handled_by uuid
+);

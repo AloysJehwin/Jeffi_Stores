@@ -23,7 +23,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | document-service | 27 | 0 |
 | messaging-service | 27 | 0 |
 | showcase-service | 2 | 0 |
-| storefront-service | 33 | 0 |
+| storefront-service | 34 | 0 |
 
 ## admin-service
 
@@ -488,3 +488,4 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `vault_entitlements` | `tables/orders.sql` | writes: storefront 3 |
 | `vault_tickets` | `tables/auth.sql` | writes: storefront 2 |
 | `wishlist_items` | `tables/reviews.sql` | writes: storefront 2 |
+| `withdrawal_requests` | `tables/orders.sql` | new: written by the storefront's public withdrawal route (stores in Europe) |
