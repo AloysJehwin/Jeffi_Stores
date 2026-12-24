@@ -114,6 +114,33 @@ describe('routing a number only a workflow knows', () => {
     expect(h.emit).not.toHaveBeenCalled()
   })
 
+  it('a STOP nobody is waiting for still stops outreach, and goes on to the usual routing for its answer', async () => {
+    db.contact = { ...CONTACT, status: 'new' }
+    db.query.mockImplementationOnce(async () => ({ rows: [] })) // not an engaged lead
+    expect(await routeOutreachWhatsApp(msg('STOP'))).toBe(false)
+    expect(db.contact!.status).toBe('opted_out')
+    expect(db.suppressed.has(CONTACT.phone)).toBe(true)
+    expect(db.messages).toEqual([]) // the confirmation is the usual routing's
+    const lead = String(db.query.mock.calls[1][0])
+    expect(lead).toContain("w.direction = 'out'") // only a lead we wrote to
+    expect(lead).toContain("c.kind IS DISTINCT FROM 'shopper'")
+  })
+
+  it('leaves a STOP on the team number to the team inbox, which records and answers it', async () => {
+    db.contact = { ...CONTACT, status: 'new' }
+    db.query.mockImplementationOnce(async () => ({ rows: [] }))
+    expect(await routeOutreachWhatsApp(msg('STOP', 'wamid.1', { audience: 'team' }))).toBe(false)
+    expect(db.contact!.status).toBe('new')
+    expect(db.suppressed.size).toBe(0)
+  })
+
+  it('a STOP that cannot be recorded still reaches the usual routing', async () => {
+    db.query.mockImplementationOnce(async () => ({ rows: [] })).mockImplementationOnce(async () => {
+      throw new Error('db down')
+    })
+    expect(await routeOutreachWhatsApp(msg('STOP'))).toBe(false)
+  })
+
   it('does not claim anything when the workflow lookup fails', async () => {
     db.contact = null
     h.waiting.mockRejectedValue(new Error('down'))
