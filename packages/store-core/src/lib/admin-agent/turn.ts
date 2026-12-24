@@ -1,3 +1,4 @@
+import { numberTagFor } from '@jeffi/i18n'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import {
   aiChat,
@@ -20,6 +21,7 @@ import { type PageContext } from '@/lib/admin-agent/conversations'
 import { MAX_PROPOSALS_PER_TURN, pageContextNote, pageTools } from '@/lib/admin-agent/page-context'
 import { internalFetch } from '@/lib/admin-agent/actions/shared'
 import type { AgentKit, HistoryRow } from '@/lib/admin-agent/kit'
+import type { PromptLocale } from '@/lib/catalog/brand'
 import type { DisplayBlock } from '@/lib/admin-agent/a2ui/from-blocks'
 import { isA2uiBlock, type A2uiBlock } from '@/lib/admin-agent/a2ui/protocol'
 import { RENDER_UI_TOOL, renderContext, renderUi } from '@/lib/admin-agent/a2ui/render-ui'
@@ -177,9 +179,9 @@ async function buildSystemPromptWithDynamic(userMessage?: string): Promise<strin
       // RAG unavailable — fall through to tool-only mode
     }
   }
-  const { currentBrandNameAsync } = await import('@/lib/catalog/brand')
-  const brand = await currentBrandNameAsync()
-  return buildSystemPromptBody(ragContext, brand)
+  const { currentBrandNameAsync, storeLocaleForPrompt } = await import('@/lib/catalog/brand')
+  const [brand, loc] = await Promise.all([currentBrandNameAsync(), storeLocaleForPrompt()])
+  return buildSystemPromptBody(ragContext, brand, loc)
 }
 
 // Shared by both prompts: the two meanings of "stock" the admin may be asking about.
@@ -190,7 +192,7 @@ const STOCK_RULES = `Stock status and inventory stock are different things. Neve
 - "Is it available / can customers buy it / is it in stock on the site" is about stock status. "How many do we have / what needs restocking / what is our stock worth" is about inventory stock. Say which one you mean, e.g. "Out of Stock on the store, 12 units on hand".
 - propose_adjust_inventory changes units on hand only. Stock status follows it only when inventory_sync is on; otherwise it stays as set.`
 
-function buildSystemPromptBody(dynamicList: string, brand: string): string {
+function buildSystemPromptBody(dynamicList: string, brand: string, loc: PromptLocale): string {
   return `/no_think
 You are the ${brand} admin assistant. You help store operators run their business.
 
@@ -239,7 +241,7 @@ Output format — use ui_blocks for any data display:
   {"type":"card","title":"INV-0042","subtitle":"Acme Traders","icon":"invoice","entity":{"kind":"invoice","id":"<uuid>"},"badges":[{"label":"Unpaid","tone":"warn"}],"stats":[{"label":"Total","value":24975,"format":"inr"}],"fields":[{"label":"Due","value":"2026-11-05","format":"date"}]}
 ]</ui_blocks>
 - IDs must be real UUIDs from tool output — they become deep links.
-- Numbers must be raw (no ₹, no commas). price:1234 not "₹1,234".
+- Numbers must be raw (no ${loc.sign}, no commas). price:1234 not "${loc.sign}1,234".
 - 2+ products → always product_grid, never bullet lists.
 - One record or summary of anything else (invoice, quotation, coupon, campaign, KPIs) → card; several → {"type":"cards","cards":[...]}.
 - Free text outside ui_blocks renders above the blocks — use it for brief framing or questions only.
@@ -265,7 +267,7 @@ Marketing emails:
 - "test campaign" (abandoned_cart / post_purchase / etc.) → send_test_email(campaignKind, toEmail). Valid kinds: abandoned_cart, abandoned_checkout, post_purchase, price_drop, restock, review_reminder, thank_you_for_your_purchase, winback_90, winback_180.
 - CRITICAL: "featured_products" is NOT a valid campaignKind. NEVER pass it to send_test_email.
 
-Currency: INR (₹). Dates: Asia/Kolkata.`
+Currency: ${loc.currency} (${loc.sign}). Dates: ${loc.timeZone}.`
 }
 
 const QUOTATION_UNIT_RULES = `- Quantities are in selling units. A product can sell in units such as box (10 pcs) or pack (100 pcs); match_quotation_items lists each line's units with factor = pieces per unit. Pass the unit the customer wrote as "unit" on each line; a bare number means pieces.
@@ -362,17 +364,17 @@ async function invokeAdminApiInternal(
 
 // ── Claude path ────────────────────────────────────────────────────────────────
 
-function buildClaudeSystemPrompt(brand: string): string {
-  const today = new Date().toLocaleDateString('en-IN', {
-    timeZone: 'Asia/Kolkata',
+function buildClaudeSystemPrompt(brand: string, loc: PromptLocale): string {
+  const today = new Date().toLocaleDateString(numberTagFor(loc.currency, 'en'), {
+    timeZone: loc.timeZone,
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   })
-  return `You are the admin assistant for ${brand}, an Indian e-commerce store. You work inside the store's admin panel for its operators: answering questions about products, inventory, orders, customers, marketing and ads, and preparing changes for them to approve.
+  return `You are the admin assistant for ${brand}, ${loc.isIndia ? 'an Indian e-commerce store' : `an e-commerce store in ${loc.country}`}. You work inside the store's admin panel for its operators: answering questions about products, inventory, orders, customers, marketing and ads, and preparing changes for them to approve.
 
-Today is ${today} (Asia/Kolkata). Currency is INR.
+Today is ${today} (${loc.timeZone}). Currency is ${loc.currency}.
 
 ## How to work
 - You know nothing about this store's data except what tools return. Look it up before answering. Never invent product names, SKUs, prices, stock, order numbers or customer details; if a tool returns nothing, say so.
@@ -1126,7 +1128,11 @@ export const STORE_KIT: AgentKit = {
   describeCapabilities: describeActorCapabilities,
   coreTools: CORE_TOOLS,
   toolGroups: TOOL_GROUPS,
-  claudePrompt: async () => buildClaudeSystemPrompt(await (await import('@/lib/catalog/brand')).currentBrandNameAsync()),
+  claudePrompt: async () => {
+    const { currentBrandNameAsync, storeLocaleForPrompt } = await import('@/lib/catalog/brand')
+    const [brand, loc] = await Promise.all([currentBrandNameAsync(), storeLocaleForPrompt()])
+    return buildClaudeSystemPrompt(brand, loc)
+  },
   plainPrompt: buildSystemPromptWithDynamic,
   loadHistory: storeHistory,
   async saveReply(actor, conversationId, r) {

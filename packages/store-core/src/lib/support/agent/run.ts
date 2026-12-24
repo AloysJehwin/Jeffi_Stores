@@ -3,13 +3,13 @@ import { queryOne } from '@/lib/shared/db'
 import { aiChat, type AiChatMessage, type AiToolDef } from '@/lib/shared/ai-client'
 import { getRedisClient } from '@/lib/shared/redis'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
-import { currentBrandNameAsync } from '@/lib/catalog/brand'
+import { currentBrandNameAsync, storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { fetchUserOrders, getBotPayload, type BotPayload } from '@/lib/shared/support-bot'
 import { getSessionRow, type SessionRow } from '../sessions'
 import { listMessages, postMessage } from '../messages'
 import { publishSupportEvent } from '../events'
 import { handOffToHuman } from '../handoff'
-import { resolveRecipientLocale, type Translate } from '@jeffi/i18n'
+import { numberTagFor, resolveRecipientLocale, type Translate } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { detectLang } from '../translate'
 import { languageLabel, type OrderCardPayload, type SupportMessage, type SupportPayload } from '../types'
@@ -90,10 +90,11 @@ async function systemPrompt(s: SessionRow, brand: string): Promise<string> {
         [s.user_id]
       ).catch(() => null)
     : null
-  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
+  const loc = await storeLocaleForPrompt()
+  const today = new Date().toLocaleDateString(numberTagFor(loc.currency, 'en'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: loc.timeZone })
   const lang = s.customer_lang ? languageLabel(s.customer_lang) : null
   return [
-    `You are the customer support assistant for ${brand}, an online store in India. Today is ${today}.`,
+    `You are the customer support assistant for ${brand}, an online store in ${loc.country}. Today is ${today}.`,
     u
       ? `You are talking to ${u.first_name || 'a customer'} (signed in${u.business ? ', business account' : ''}; ${u.orders} order(s)). Their orders, returns and addresses are available through your tools.`
       : `This WhatsApp number isn't linked to an account${s.contact_name ? ` (profile name: ${s.contact_name})` : ''}. You can help with products, delivery areas and policies. For anything about an order, ask for the order number and hand off to a person.`,

@@ -17,11 +17,14 @@ vi.mock('@/lib/admin-agent/tools', () => ({
   getTool: vi.fn(),
 }))
 vi.mock('@/lib/admin-agent/permissions', () => ({ toolAllowed: () => true, describeActorCapabilities: () => 'store caps' }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { runTurn, STORE_KIT } from '@/lib/admin-agent/turn'
 import type { AgentKit } from '@/lib/admin-agent/kit'
 import { aiChat } from '@/lib/shared/ai-client'
 import { query, queryMany } from '@/lib/shared/db'
+import { INDIA_REGION } from '@jeffi/i18n'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const base = { admin: { adminId: 'a1', role: 'super_admin', scopes: [] }, conversationId: 'c1', userMessage: 'hello', pageContext: null, cookieHeader: '' }
 
@@ -65,5 +68,29 @@ describe('runTurn kit', () => {
     expect(kit.loadHistory).toHaveBeenCalledWith('c1', expect.any(Number))
     expect(saveReply).toHaveBeenCalledWith(expect.objectContaining({ adminId: 'a1' }), 'c1', expect.objectContaining({ content: 'ok' }))
     expect(queryMany).not.toHaveBeenCalled()
+  })
+})
+
+describe('store prompts', () => {
+  const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple' as const, fyStartMonth: 1, isIndia: false }
+
+  it("keep India's words and name a German store's country, zone and currency", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(INDIA_REGION)
+    const india = await STORE_KIT.claudePrompt()
+    expect(india).toContain(', an Indian e-commerce store. You work')
+    expect(india).toContain('(Asia/Kolkata). Currency is INR.')
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(GERMANY)
+    const germany = await STORE_KIT.claudePrompt()
+    expect(germany).toContain(', an e-commerce store in Germany. You work')
+    expect(germany).toContain('(Europe/Berlin). Currency is EUR.')
+  })
+
+  it('give the plain prompt the store currency and zone', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(INDIA_REGION)
+    const india = await STORE_KIT.plainPrompt('hi')
+    expect(india).toContain('Numbers must be raw (no ₹, no commas). price:1234 not "₹1,234".')
+    expect(india).toContain('Currency: INR (₹). Dates: Asia/Kolkata.')
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(GERMANY)
+    expect(await STORE_KIT.plainPrompt('hi')).toContain('Currency: EUR (€). Dates: Europe/Berlin.')
   })
 })

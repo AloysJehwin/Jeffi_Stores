@@ -16,14 +16,12 @@ packages/store-core/src/lib/admin-agent/tools/orders.ts money
 packages/store-core/src/lib/admin-agent/tools/sales.ts money
 packages/store-core/src/lib/admin-agent/tools/task-proposals.ts time
 packages/store-core/src/lib/admin-agent/tools/tasks.ts time
-packages/store-core/src/lib/admin-agent/turn.ts money time
 packages/store-core/src/lib/ai/paid-generation.ts money
 packages/store-core/src/lib/replies/scenarios/order-adjustment.ts money
 packages/store-core/src/lib/replies/scenarios/payment.ts money
 packages/store-core/src/lib/replies/scenarios/quotation.ts money
 packages/store-core/src/lib/replies/scenarios/rfq-offer.ts money
 packages/store-core/src/lib/site/studio/redesign.ts money
-packages/store-core/src/lib/support/agent/run.ts money time
 packages/store-core/src/lib/support/agent/tools.ts money time
 packages/store-core/src/lib/support/inbox-settings.ts time
 packages/store-core/src/lib/support/inbox/common.ts money

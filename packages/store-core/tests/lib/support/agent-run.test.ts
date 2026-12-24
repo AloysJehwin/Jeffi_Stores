@@ -15,7 +15,10 @@ vi.mock('@/lib/shared/redis', () => ({
   getRedisClient: () => ({ set: async () => 'OK', get: async () => null, del: async () => 1 }),
 }))
 vi.mock('@/lib/shared/storefront-ai', () => ({ storefrontAiAllowed: h.aiAllowed }))
-vi.mock('@/lib/catalog/brand', () => ({ currentBrandNameAsync: async () => 'Halo' }))
+vi.mock('@/lib/catalog/brand', () => ({
+  currentBrandNameAsync: async () => 'Halo',
+  storeLocaleForPrompt: async () => ({ isIndia: true, country: 'India', currency: 'INR', sign: '₹', timeZone: 'Asia/Kolkata', english: 'Indian English' }),
+}))
 vi.mock('@/lib/shared/support-bot', () => ({ fetchUserOrders: async () => [], getBotPayload: h.botPayload }))
 vi.mock('@/lib/support/sessions', () => ({ getSessionRow: async () => h.session }))
 vi.mock('@/lib/support/messages', () => ({
