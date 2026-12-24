@@ -6,11 +6,11 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
 import { regionFormatters } from '@/lib/i18n/store-formatters'
 import type { StoreRegion } from '@/lib/region/store-region'
-import { sendWithdrawalConfirmation } from '@/lib/email/withdrawal'
+import { sendWithdrawalConfirmation, sendWithdrawalStaffMail, type WithdrawalStaffMail } from '@/lib/email/withdrawal'
 
 // A declaration from a store in Europe's withdrawal page (§ 356a BGB). Every one is kept and confirmed, also when it
 // matches no order or comes after the 14 days, and the visitor is never told whether an order matched. Staff get a
-// bell notification and a task; nothing is refunded automatically.
+// bell notification, a task and an email; nothing is refunded automatically.
 
 export interface WithdrawalInput {
   name: string
@@ -72,7 +72,24 @@ async function mayMail(email: string): Promise<boolean> {
   }
 }
 
-async function alertStaff(id: string, d: WithdrawalInput, items: string | null, order: Match | null, userId: string | null, received: string) {
+// A mail that fails never fails the declaration.
+async function mailStaff(mail: WithdrawalStaffMail): Promise<void> {
+  try {
+    await sendWithdrawalStaffMail(mail)
+  } catch (err) {
+    console.error('[withdrawal] staff mail', err)
+  }
+}
+
+async function alertStaff(
+  id: string,
+  d: WithdrawalInput,
+  items: string | null,
+  order: Match | null,
+  userId: string | null,
+  received: string,
+  receivedIn: (locale: string) => string
+) {
   const what = items ? `Items: ${items}` : 'The whole order'
   const ref = order ? `order #${order.order_number}` : `"${d.order}" (no order matched)`
   const description = [
@@ -115,6 +132,7 @@ async function alertStaff(id: string, d: WithdrawalInput, items: string | null, 
           metadata: { withdrawalId: id, orderNumber: order.order_number },
         }).catch(() => {})
       : null,
+    mailStaff({ id, name: d.name, email: d.email, order: d.order, items, received: receivedIn, match: order ? { id: order.id, number: order.order_number } : null }),
   ])
 }
 
@@ -130,12 +148,13 @@ export async function recordWithdrawal(d: WithdrawalInput, region: Pick<StoreReg
   )
   if (!row) throw new Error('withdrawal not recorded')
   const at = new Date(row.received_at)
-  const received = regionFormatters(d.locale, region).date(at, RECEIVED)
+  const receivedIn = (locale: string) => regionFormatters(locale, region).date(at, RECEIVED)
+  const received = receivedIn(d.locale)
   if (await mayMail(d.email)) {
     await sendWithdrawalConfirmation({ id: row.id, to: d.email, locale: d.locale, name: d.name, order: d.order, items, received, userId }).catch(err =>
       console.error('[withdrawal] confirmation', err)
     )
   }
-  await alertStaff(row.id, d, items, order, userId, received)
+  await alertStaff(row.id, d, items, order, userId, received, receivedIn)
   return { id: row.id, receivedAt: at.toISOString(), received }
 }

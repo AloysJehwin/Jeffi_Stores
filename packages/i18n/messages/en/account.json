@@ -958,6 +958,17 @@
       "intro": "This confirms that we received your declaration of withdrawal on {received}. This is what you sent us:",
       "received": "Received",
       "next": "We will contact you about returning any items and about your refund."
+    },
+    "staff": {
+      "subject": "Withdrawal received for order #{number}",
+      "subjectNoMatch": "Withdrawal received, no order matched",
+      "title": "Withdrawal received",
+      "intro": "A customer sent a declaration of withdrawal through your store's withdrawal page. It arrived on {received}.",
+      "name": "Name",
+      "email": "Email",
+      "noMatch": "No order matched this number and email, so find the purchase from the details above.",
+      "next": "Check the order and whether the withdrawal came in time. The refund is due within 14 days of receiving the declaration, though you may hold it until the goods are back or the customer shows they sent them. Nothing is refunded automatically.",
+      "open": "Open the order"
     }
   }
 }
