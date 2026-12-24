@@ -1404,6 +1404,7 @@
       "signupDivider": "અથવા ઇમેઇલથી સાઇન અપ કરો",
       "identifierLabel": "ઇમેઇલ અથવા મોબાઇલ નંબર",
       "identifierPlaceholder": "your@email.com અથવા 10 અંકનો નંબર",
+      "identifierPlaceholderIntl": "your@email.com અથવા ફોન નંબર",
       "sendVia": "OTP આ દ્વારા મોકલો",
       "firstName": "પ્રથમ નામ *",
       "firstNameExample": "રાહુલ",

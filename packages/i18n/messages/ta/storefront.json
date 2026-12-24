@@ -1404,6 +1404,7 @@
       "signupDivider": "அல்லது மின்னஞ்சல் மூலம் பதிவு செய்யவும்",
       "identifierLabel": "மின்னஞ்சல் அல்லது மொபைல் எண்",
       "identifierPlaceholder": "your@email.com அல்லது 10 இலக்க எண்",
+      "identifierPlaceholderIntl": "your@email.com அல்லது தொலைபேசி எண்",
       "sendVia": "OTP அனுப்பும் வழி",
       "firstName": "முதல் பெயர் *",
       "firstNameExample": "அருண்",

@@ -1404,6 +1404,7 @@
       "signupDivider": "അല്ലെങ്കിൽ ഇമെയിൽ ഉപയോഗിച്ച് സൈൻ അപ്പ് ചെയ്യുക",
       "identifierLabel": "ഇമെയിൽ അല്ലെങ്കിൽ മൊബൈൽ നമ്പർ",
       "identifierPlaceholder": "your@email.com അല്ലെങ്കിൽ 10 അക്ക നമ്പർ",
+      "identifierPlaceholderIntl": "your@email.com അല്ലെങ്കിൽ ഫോൺ നമ്പർ",
       "sendVia": "OTP അയയ്ക്കേണ്ടത്",
       "firstName": "ആദ്യ പേര് *",
       "firstNameExample": "അരുൺ",

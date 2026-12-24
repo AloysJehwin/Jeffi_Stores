@@ -42483,5 +42483,8 @@
   "business.abroad.pending.review": "claude (session translation)",
   "business.abroad.checkout.notServiceable": "claude (session translation)",
   "business.abroad.product.discountBreakdown": "claude (session translation)",
-  "business.abroad.quote.listPrice": "claude (session translation)"
+  "business.abroad.quote.listPrice": "claude (session translation)",
+  "auth.login.identifierPlaceholderIntl": "claude (session translation)",
+  "storefront.skeleton.auth.identifierPlaceholderIntl": "claude (session translation)",
+  "marketing.dataDeletion.receivedOn": "claude (session translation)"
 }
