@@ -34,7 +34,7 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.mobileInUse') }, { status: 409 })
     }
 
-    const rateLimit = await checkSendPhoneOtpRateLimit(cleaned)
+    const rateLimit = await checkSendPhoneOtpRateLimit(cleaned, 'shop')
     if (!rateLimit.allowed) {
       return NextResponse.json(
         {
@@ -46,7 +46,7 @@ async function post(request: NextRequest) {
     }
 
     const otp = generateOTP()
-    await storePhoneOTP(cleaned, otp)
+    await storePhoneOTP(cleaned, otp, 'shop')
 
     // WhatsApp first, then SMS, then the account's email (see deliverPhoneOtp).
     const account = await queryOne<{ email: string | null; first_name: string | null }>(
@@ -58,7 +58,7 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.sendFailedRetry') }, { status: 500 })
     }
 
-    await recordSendPhoneOtp(cleaned)
+    await recordSendPhoneOtp(cleaned, 'shop')
 
     return NextResponse.json({ message: 'OTP sent', channel, nextCooldown: rateLimit.nextCooldown })
   } catch {

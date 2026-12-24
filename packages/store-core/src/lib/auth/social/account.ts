@@ -10,6 +10,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { formatDob, normalizeDob } from '@/lib/shared/format'
 import { deleteOTP, isOTPVerified } from '@/lib/auth/otp'
+import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { storedPhone } from '@/lib/shared/phone'
@@ -193,7 +194,7 @@ export async function completeSocialSignup(
   const vouched = linkEmail(profile)
   const email = vouched ?? text(input.email).toLowerCase()
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) return fail(400, 'Enter a valid email address')
-  if (!vouched && !(await isOTPVerified(email))) return fail(400, 'Please verify your email address first')
+  if (!vouched && !(await isOTPVerified(shopCodeKey(email, 'signup')))) return fail(400, 'Please verify your email address first')
 
   const existing = await queryOne<{ id: string }>(
     business
@@ -234,7 +235,7 @@ export async function completeSocialSignup(
     throw err
   }
   if (!user) return fail(500, 'Failed to create account')
-  if (!vouched) await deleteOTP(email).catch(() => {})
+  if (!vouched) await deleteOTP(shopCodeKey(email, 'signup')).catch(() => {})
   await linkIdentity(user.id, provider, profile)
 
   if (business) {

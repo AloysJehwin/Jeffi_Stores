@@ -1,10 +1,9 @@
 'use client'
 
-import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { splitLocalePrefix, countryInfo } from '@jeffi/i18n'
+import { splitLocalePrefix } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
@@ -38,50 +37,6 @@ export default function SignupClient({ embedded = false, bare = false }: { embed
   )
 }
 
-type Channel = 'email' | 'sms' | 'whatsapp'
-
-// `label` holds brand names only; the email option is translated.
-const ALL_CHANNEL_OPTIONS: { id: Channel; label?: string; icon: React.ReactNode }[] = [
-  {
-    id: 'email',
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
-        />
-      </svg>
-    ),
-  },
-  {
-    id: 'sms',
-    label: 'SMS',
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18h3"
-        />
-      </svg>
-    ),
-  },
-  {
-    id: 'whatsapp',
-    label: 'WhatsApp',
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
-        />
-      </svg>
-    ),
-  },
-]
-
 /** `embedded`: inside a Site Builder page (beside a picture), so it does not fill the screen itself. `bare`: inside an
  *  AI design, whose own section carries the page's heading, so the card drops its "Create Account". */
 function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; bare?: boolean }) {
@@ -95,9 +50,6 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const isGoogleMode = searchParams.get('google') === '1'
   const rawRedirectTo = sameSitePath(searchParams.get('redirect')) ?? '/'
 
-  // Off until Site Controls says otherwise, so a switched-off channel never flashes up.
-  const { sms: smsEnabled, whatsapp: whatsappEnabled } = useMessagingChannels()
-
   // Set when the visitor arrived through a friend's referral link (/r/<code>).
   const [invitedBy, setInvitedBy] = useState<string | null>(null)
   useEffect(() => {
@@ -110,10 +62,6 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   // An Indian store keeps its 10-digit field; any other picks the number's country (PhoneInput). Both send E.164.
   const storeCountry = countryCodeFor(useStoreConfig().region?.country) ?? INDIA_REGION.country
   const abroad = !isIndiaStore({ country: storeCountry })
-  // SMS and WhatsApp reach only Indian numbers for now (isReachableBy), so a store abroad sends codes by email.
-  const channelOptions = ALL_CHANNEL_OPTIONS.filter(
-    o => o.id === 'email' || (!abroad && ((o.id === 'sms' && smsEnabled) || (o.id === 'whatsapp' && whatsappEnabled)))
-  )
   // A return URL may already carry a language prefix.
   const redirectTo = ['/login', '/signup'].some(p => splitLocalePrefix(rawRedirectTo).pathname.startsWith(p)) ? '/' : rawRedirectTo
 
@@ -132,7 +80,6 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [dob, setDob] = useState('')
-  const [channel, setChannel] = useState<Channel>('email')
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
@@ -253,13 +200,6 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Auto-switch channel back to email if phone is cleared
-  useEffect(() => {
-    if (phone.length === 0 && (channel === 'sms' || channel === 'whatsapp')) {
-      setChannel('email')
-    }
-  }, [phone, channel])
-
   async function handleGoogleButtonClick() {
     setError('')
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
@@ -370,12 +310,10 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     via.current = 'form'
     setIsLoading(true)
     try {
-      const body: Record<string, unknown> = { email, isSignup: true, channel }
-      if (phoneOk) body.phone = phoneE164
       const response = await fetch('/api/auth/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ email, isSignup: true }),
       })
       const data = await response.json()
       if (!response.ok) {
@@ -454,12 +392,10 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     via.current = 'form'
     setIsLoading(true)
     try {
-      const body: Record<string, unknown> = { email, isSignup: true, channel }
-      if (phoneOk) body.phone = phoneE164
       const response = await fetch('/api/auth/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ email, isSignup: true }),
       })
       const data = await response.json()
       if (!response.ok) {
@@ -477,8 +413,6 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       setIsLoading(false)
     }
   }
-
-  const otpDestination = channel === 'email' ? email : `+${countryInfo(storeCountry)?.callingCode ?? ''} ••••• ${phone.slice(-4)}`
 
   const googleBusy = googleLoading || (leaving && via.current === 'google')
   const formBusy = isLoading || (leaving && via.current === 'form')
@@ -647,37 +581,6 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 {dob.length > 0 && !isValidDob(dob) && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
                 )}
-              </div>
-
-              {/* OTP channel selector */}
-              <div>
-                <p className="text-sm font-medium text-foreground-secondary mb-2">
-                  {t('signup.channelQuestion')}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {channelOptions.map(opt => {
-                    const needsPhone = opt.id === 'sms' || opt.id === 'whatsapp'
-                    const disabled = needsPhone && !phoneOk
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => !disabled && setChannel(opt.id)}
-                        className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-colors ${
-                          channel === opt.id
-                            ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/20 text-accent-600 dark:text-accent-400'
-                            : disabled
-                              ? 'border-border-secondary bg-surface text-foreground-muted opacity-40 cursor-not-allowed'
-                              : 'border-border-secondary bg-surface text-foreground-secondary hover:border-accent-400 hover:text-foreground'
-                        }`}
-                      >
-                        <span className="shrink-0">{opt.icon}</span>
-                        <span>{opt.label ?? t('login.channelEmail')}</span>
-                      </button>
-                    )
-                  })}
-                </div>
               </div>
 
               <button
@@ -858,7 +761,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
             <form onSubmit={handleVerifyOTP} className="space-y-6">
               <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
                 <p className="text-sm text-blue-800 dark:text-blue-300 [overflow-wrap:anywhere]">
-                  {t.rich('login.sentCode', { destination: otpDestination, b: chunks => <strong>{chunks}</strong> })}
+                  {t.rich('login.sentCode', { destination: email, b: chunks => <strong>{chunks}</strong> })}
                 </p>
               </div>
               <div>

@@ -2,17 +2,16 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useTranslations } from 'use-intl'
-import { googleSignInIdToken, GOOGLE_WEB_CLIENT_ID, requestOtp, type OtpChannel } from '../../src/api/auth'
+import { googleSignInIdToken, GOOGLE_WEB_CLIENT_ID, requestOtp } from '../../src/api/auth'
 import { businessGoogle } from '../../src/api/business'
 import { AuthScreen, GoogleRow, TermsNote } from '../../src/components/account/AuthScreen'
-import { ChannelChips } from '../../src/components/account/ChannelChips'
-import { useFeatureFlags, useLeaveAuth, useLeaveIfSignedIn, useSignOut } from '../../src/components/account/hooks'
+import { useLeaveAuth, useLeaveIfSignedIn, useSignOut } from '../../src/components/account/hooks'
 import { finishSignIn, setPendingGoogle } from '../../src/components/account/authFlow'
 import PhoneVerifyModal from '../../src/components/account/PhoneVerifyModal'
-import { Button, FieldError, Notice, PhoneField, Text, TextField } from '../../src/ui'
+import { Button, FieldError, Notice, Text, TextField } from '../../src/ui'
 
-// Same flow as controller-service app/(business)/business/signin/page.tsx: email (+ phone for SMS/WhatsApp) → OTP
-// on the shared code screen; Google; an unknown email goes to the business application.
+// Same flow as business-service app/(business)/business/signin/page.tsx: email → OTP on the shared code screen;
+// Google; an unknown email goes to the business application.
 
 export default function BusinessLoginScreen() {
   const router = useRouter()
@@ -21,17 +20,10 @@ export default function BusinessLoginScreen() {
   const common = useTranslations('common')
   useLeaveIfSignedIn('business')
   const params = useLocalSearchParams<{ email?: string; notice?: string }>()
-  const flags = useFeatureFlags()
   const signOut = useSignOut()
   const done = useLeaveAuth()
 
-  const channels = (['email', 'sms', 'whatsapp'] as const).filter(
-    c => c === 'email' || (c === 'sms' && flags.smsEnabled) || (c === 'whatsapp' && flags.whatsappEnabled)
-  )
-
   const [email, setEmail] = useState(params.email || '')
-  const [phone, setPhone] = useState('')
-  const [channel, setChannel] = useState<OtpChannel>('email')
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState('')
@@ -41,22 +33,15 @@ export default function BusinessLoginScreen() {
     setError('')
     const address = email.trim()
     if (!/^\S+@\S+\.\S+$/.test(address)) return setError(common('validation.email'))
-    if (channel !== 'email' && phone.length !== 10) return setError(shared('errors.invalidMobile'))
     setIsLoading(true)
     try {
-      const res = await requestOtp({
-        email: address,
-        ...(channel !== 'email' ? { phone: `+91${phone}` } : {}),
-        channel,
-        isSignup: false,
-        userType: 'business',
-      })
+      const res = await requestOtp({ email: address, channel: 'email', isSignup: false, userType: 'business' })
       const data = res.data
       if (!res.ok) {
         if (res.status === 429 && typeof data.retryAfter === 'number') {
           router.push({
             pathname: '/(auth)/otp',
-            params: { email: address.toLowerCase(), channel, phone, portal: 'business', cooldown: String(data.retryAfter), error: data.error || '' },
+            params: { email: address.toLowerCase(), portal: 'business', cooldown: String(data.retryAfter), error: data.error || '' },
           })
           return
         }
@@ -70,8 +55,6 @@ export default function BusinessLoginScreen() {
         pathname: '/(auth)/otp',
         params: {
           email: address,
-          channel,
-          phone: channel !== 'email' ? phone : '',
           portal: 'business',
           requiresPolicy: data.requiresPolicyAcceptance ? '1' : '0',
           cooldown: String(typeof data.nextCooldown === 'number' ? data.nextCooldown : 30),
@@ -133,18 +116,6 @@ export default function BusinessLoginScreen() {
           returnKeyType="done"
           onSubmitEditing={handleContinue}
         />
-        {channels.length > 1 && <ChannelChips label={tr('getCodeOn')} options={channels} value={channel} onChange={setChannel} />}
-        {channel !== 'email' && (
-          <PhoneField
-            label={tr('business.registeredMobile')}
-            value={phone}
-            onChange={setPhone}
-            placeholder={tr('mobileNumber')}
-            keyboardType="number-pad"
-            returnKeyType="done"
-            onSubmitEditing={handleContinue}
-          />
-        )}
 
         <FieldError message={error} />
         <Button label={common('actions.continue')} loadingLabel={tr('sendingCode')} loading={isLoading} onPress={handleContinue} />

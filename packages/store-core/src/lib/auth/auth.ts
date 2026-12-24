@@ -19,12 +19,14 @@ export async function createAdminUser(userData: {
     )
 
     if (user) {
-      user = await queryOne(`UPDATE users SET first_name = $1, last_name = $2, phone = $3 WHERE id = $4 RETURNING *`, [
-        userData.first_name,
-        userData.last_name,
-        userData.phone || null,
-        user.id,
-      ])
+      // A shopper's account made staff: a number typed here is not one they verified.
+      user = await queryOne(
+        `UPDATE users SET first_name = $1, last_name = $2, phone = $3::text,
+                          phone_verified = phone_verified AND phone IS NOT DISTINCT FROM $3::text,
+                          phone_verified_at = CASE WHEN phone IS NOT DISTINCT FROM $3::text THEN phone_verified_at END
+         WHERE id = $4 RETURNING *`,
+        [userData.first_name, userData.last_name, userData.phone || null, user.id]
+      )
     } else {
       const optOut = optOutFragments((await getStoreRegion()).country)
       user = await queryOne(

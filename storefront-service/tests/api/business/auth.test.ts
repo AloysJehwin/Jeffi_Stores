@@ -211,8 +211,8 @@ describe('POST /api/business/login', () => {
       vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
 
       await loginPOST(loginRequest({ email: 'biz@example.com', otp: '123456' }) as any)
-      expect(otpLib.deleteOTP).toHaveBeenCalledWith('biz@example.com')
-      expect(otpLib.resetSendOtpCounter).toHaveBeenCalledWith('biz@example.com')
+      expect(otpLib.deleteOTP).toHaveBeenCalledWith('shop:business:biz@example.com')
+      expect(otpLib.resetSendOtpCounter).toHaveBeenCalledWith('shop:business:biz@example.com')
     })
   })
 })
@@ -357,8 +357,8 @@ describe('POST /api/business/signup', () => {
       vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
 
       await signupPOST(signupRequest(VALID_SIGNUP_BODY) as any)
-      expect(otpLib.deleteOTP).toHaveBeenCalledWith('newbiz@example.com')
-      expect(otpLib.resetSendOtpCounter).toHaveBeenCalledWith('newbiz@example.com')
+      expect(otpLib.deleteOTP).toHaveBeenCalledWith('shop:signup:newbiz@example.com')
+      expect(otpLib.resetSendOtpCounter).toHaveBeenCalledWith('shop:signup:newbiz@example.com')
     })
 
     it('normalises GST to uppercase in business_profiles insert', async () => {

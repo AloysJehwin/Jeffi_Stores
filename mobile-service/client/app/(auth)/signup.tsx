@@ -11,15 +11,13 @@ import {
   requestOtp,
   signup,
   verifyEmailOtp,
-  type OtpChannel,
 } from '../../src/api/auth'
 import { referralLookup } from '../../src/api/account'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { showToast } from '../../src/stores/toastStore'
 import { AuthScreen, GoogleRow, TermsNote } from '../../src/components/account/AuthScreen'
-import { ChannelChips } from '../../src/components/account/ChannelChips'
 import { DobInput, isValidDob, PolicyConsent } from '../../src/components/account/ui'
-import { useFeatureFlags, useLeaveAuth, useSignOut, useLeaveIfSignedIn } from '../../src/components/account/hooks'
+import { useLeaveAuth, useSignOut, useLeaveIfSignedIn } from '../../src/components/account/hooks'
 import { finishSignIn, getPendingGoogle, setPendingGoogle } from '../../src/components/account/authFlow'
 import PhoneVerifyModal from '../../src/components/account/PhoneVerifyModal'
 import { Button, FieldError, Notice, OtpField, PhoneField, Text, TextButton, TextField, type FieldRef } from '../../src/ui'
@@ -39,13 +37,8 @@ export default function SignupScreen() {
   const isGoogleMode = params.google === '1'
   const config = useStoreConfig()
   const storeName = config.identity.name || 'Jeffi Stores'
-  const flags = useFeatureFlags()
   const signOut = useSignOut()
   const { data: invitedBy } = useQuery({ queryKey: ['referral-lookup'], queryFn: referralLookup, staleTime: 60_000 })
-
-  const channels = (['email', 'sms', 'whatsapp'] as const).filter(
-    c => c === 'email' || (c === 'sms' && flags.smsEnabled) || (c === 'whatsapp' && flags.whatsappEnabled)
-  )
 
   const [step, setStep] = useState<'details' | 'otp'>('details')
   const [email, setEmail] = useState(prefillEmail)
@@ -54,7 +47,6 @@ export default function SignupScreen() {
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState((params.phone || '').replace(/\D/g, '').slice(-10))
   const [dob, setDob] = useState('')
-  const [channel, setChannel] = useState<OtpChannel>('email')
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
@@ -88,11 +80,6 @@ export default function SignupScreen() {
     const id = setTimeout(() => setResendCooldown(c => c - 1), 1000)
     return () => clearTimeout(id)
   }, [resendCooldown])
-
-  // Back to email when the phone needed for SMS/WhatsApp is cleared.
-  useEffect(() => {
-    if (phone.length === 0 && (channel === 'sms' || channel === 'whatsapp')) setChannel('email')
-  }, [phone, channel])
 
   const done = useLeaveAuth()
 
@@ -157,7 +144,7 @@ export default function SignupScreen() {
   }
 
   async function sendCode(isResend: boolean) {
-    const res = await requestOtp({ email, isSignup: true, channel, ...(phone.length === 10 ? { phone: `+91${phone}` } : {}) })
+    const res = await requestOtp({ email, isSignup: true, channel: 'email' })
     if (!res.ok) {
       if (res.status === 429 && typeof res.data.retryAfter === 'number') {
         setResendCooldown(res.data.retryAfter)
@@ -239,12 +226,8 @@ export default function SignupScreen() {
     }
   }
 
-  const codeSent = () =>
-    channel === 'email'
-      ? tr('codeSent', { destination: email })
-      : tr('codeSentPhone', { last4: phone.slice(-4), channel: channel === 'sms' ? 'SMS' : 'WhatsApp' })
   const title = step === 'otp' ? tr('enterCode') : googleMode ? tr('almostThere') : tr('signup.title')
-  const subtitle = step === 'otp' ? codeSent() : googleMode ? tr('signup.googleSubtitle') : tr('signup.join', { store: storeName })
+  const subtitle = step === 'otp' ? tr('codeSent', { destination: email }) : googleMode ? tr('signup.googleSubtitle') : tr('signup.join', { store: storeName })
   const bold = (chunks: ReactNode) => <Text className="font-bold">{chunks}</Text>
 
   return (
@@ -315,15 +298,6 @@ export default function SignupScreen() {
             error={dob.length > 0 && !isValidDob(dob) ? shared('errors.invalidDob') : null}
           />
 
-          {!googleMode && channels.length > 1 ? (
-            <ChannelChips
-              label={tr('signup.sendCodeOn')}
-              options={channels}
-              value={channel}
-              onChange={setChannel}
-              isDisabled={c => (c === 'sms' || c === 'whatsapp') && phone.length !== 10}
-            />
-          ) : null}
           {googleMode ? <PolicyConsent checked={policyAccepted} onChange={setPolicyAccepted} /> : null}
 
           <FieldError message={error} />

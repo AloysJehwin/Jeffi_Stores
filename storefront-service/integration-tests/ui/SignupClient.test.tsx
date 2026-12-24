@@ -4,8 +4,6 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 let params = new URLSearchParams()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => params }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
-let channels = { sms: true, whatsapp: true }
-vi.mock('@/hooks/useStoreFlags', () => ({ useMessagingChannels: () => channels }))
 const auth = { signup: vi.fn(), googleLoginWithAccessToken: vi.fn(), googleSignupComplete: vi.fn(), logout: vi.fn(), refreshUser: vi.fn() }
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }))
 const refreshCart = vi.fn()
@@ -74,7 +72,6 @@ describe('SignupClient', () => {
     for (const m of [...Object.values(auth), go, refreshCart, showToast, openGoogleOAuthPopup, fetchMock]) m.mockReset()
     fetchMock.mockImplementation(async (url: string) => (url === '/api/referrals/lookup' ? res({}) : res({})))
     params = new URLSearchParams()
-    channels = { sms: true, whatsapp: true }
     cfg.region = undefined
     window.history.replaceState(null, '', '/signup')
     sessionStorage.clear()
@@ -82,21 +79,15 @@ describe('SignupClient', () => {
     vi.stubEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID', 'gid')
   })
 
-  it('shows the details form with a login link, channel options needing a phone, and the social button', () => {
+  it('shows the details form with a login link and the social button', () => {
     render(<SignupClient />)
     expect(screen.getByRole('heading', { name: 'Create Account' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Login here' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign up with Google' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'SMS' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'WhatsApp' })).toBeDisabled()
-    field(/Mobile Number/, '9876543210')
-    expect(screen.getByRole('button', { name: 'SMS' })).toBeEnabled()
   })
 
-  it('drops switched-off channels and the heading when bare', () => {
-    channels = { sms: false, whatsapp: false }
+  it('drops the heading when bare', () => {
     render(<SignupClient bare />)
-    expect(screen.queryByRole('button', { name: 'SMS' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Create Account' })).not.toBeInTheDocument()
   })
 
@@ -131,19 +122,18 @@ describe('SignupClient', () => {
     expect(calls('/api/auth/send-otp')).toHaveLength(0)
   })
 
-  it('sends the OTP with the chosen channel and phone, then shows the code step', async () => {
+  it('sends the code to the email, whatever phone is given, then shows the code step', async () => {
     render(<SignupClient />)
     fillDetails()
-    fireEvent.click(screen.getByRole('button', { name: 'WhatsApp' }))
     fetchMock.mockResolvedValueOnce(res({ nextCooldown: 40 }))
     fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))
     await screen.findByLabelText('Verification Code')
-    expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toEqual({ email: 'asha@x.test', isSignup: true, channel: 'whatsapp', phone: '+919876543210' })
-    expect(screen.getByText(/verification code to/)).toHaveTextContent('+91 ••••• 3210')
+    expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toEqual({ email: 'asha@x.test', isSignup: true })
+    expect(screen.getByText(/verification code to/)).toHaveTextContent('asha@x.test')
     expect(screen.getByRole('button', { name: 'Resend in 40s' })).toBeDisabled()
   })
 
-  it("a store abroad picks the number's country and sends E.164; India keeps its +91 field", async () => {
+  it("a store abroad picks the number's country and saves E.164; India keeps its +91 field", async () => {
     const india = render(<SignupClient />)
     expect(screen.queryByLabelText('Country code')).not.toBeInTheDocument()
     india.unmount()
@@ -155,17 +145,9 @@ describe('SignupClient', () => {
     fetchMock.mockResolvedValueOnce(res({}))
     fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))
     await screen.findByLabelText('Verification Code')
-    expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toEqual({ email: 'asha@x.test', isSignup: true, channel: 'email', phone: '+4915123456789' })
-  })
-
-  it('clearing the phone puts the channel back to email', () => {
-    render(<SignupClient />)
-    field(/Mobile Number/, '9876543210')
-    fireEvent.click(screen.getByRole('button', { name: 'SMS' }))
-    expect(screen.getByRole('button', { name: 'SMS' }).className).toContain('border-accent-500')
-    field(/Mobile Number/, '')
-    expect(screen.getByRole('button', { name: 'Email' }).className).toContain('border-accent-500')
-    expect(screen.getByRole('button', { name: 'SMS' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox'))
+    field('Verification Code', '123456')
+    await waitFor(() => expect(auth.signup).toHaveBeenCalledWith(expect.objectContaining({ phone: '+4915123456789' })))
   })
 
   it('shows a send failure on the details step', async () => {

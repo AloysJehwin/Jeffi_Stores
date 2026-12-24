@@ -66,11 +66,8 @@ export default function OtpScreen() {
       }
       if (!result.user) throw new Error(tr('errors.loginFailed'))
       await finishSignIn(result.user, result.token)
-      // Channel preference (+ phone for SMS/WhatsApp), non-blocking like the web.
-      updateProfile({
-        notificationChannel: channel,
-        ...(channel !== 'email' && loginPhone.length === 10 ? { phone: loginPhone } : {}),
-      }).catch(() => {})
+      // Channel preference, non-blocking like the web.
+      updateProfile({ notificationChannel: channel }).catch(() => {})
       done()
     } catch (err: any) {
       setError(err?.message || tr('errors.invalidCodeRetry'))
@@ -100,7 +97,6 @@ export default function OtpScreen() {
       return
     }
     await finishSignIn(data.user, data.token, 'business')
-    updateProfile({ notificationChannel: channel }).catch(() => {})
     done()
   }
 
@@ -119,7 +115,6 @@ export default function OtpScreen() {
     try {
       const res = await requestOtp({
         email,
-        phone: loginPhone ? `+91${loginPhone}` : undefined,
         channel,
         isSignup: false,
         ...(business ? { userType: 'business' as const } : {}),

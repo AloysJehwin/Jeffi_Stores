@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { isOTPVerified, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
+import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { sendWelcomeEmail } from '@/lib/email'
 import { query, queryOne } from '@/lib/shared/db'
 import { issueUserToken, USER_SESSION_TTL_S } from '@/lib/auth/issue-session'
@@ -39,7 +40,8 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.invalidDob') }, { status: 400 })
     }
 
-    const otpValid = await isOTPVerified(email)
+    const codeKey = shopCodeKey(email, 'signup')
+    const otpValid = await isOTPVerified(codeKey)
     if (!otpValid) {
       return NextResponse.json({ error: t('errors.verifyOtpFirst') }, { status: 400 })
     }
@@ -59,7 +61,7 @@ async function post(request: NextRequest) {
     ])
 
     if (existingUser) {
-      await deleteOTP(email)
+      await deleteOTP(codeKey)
       return NextResponse.json({ error: t('errors.emailRegistered') }, { status: 400 })
     }
 
@@ -116,8 +118,8 @@ async function post(request: NextRequest) {
       fpHash: signals.fpHash,
     })
 
-    await deleteOTP(email)
-    await resetSendOtpCounter(email)
+    await deleteOTP(codeKey)
+    await resetSendOtpCounter(codeKey)
 
     const cookieOpts = {
       httpOnly: true,
