@@ -18,6 +18,7 @@ vi.mock('@/lib/merchant/sync', () => ({ syncProductToMerchant: vi.fn(async () =>
 vi.mock('@/lib/amazon/sync', () => ({ syncProductToAmazon: vi.fn(async () => {}) }))
 vi.mock('@/lib/i18n/content/save', () => ({ trackTranslations: vi.fn(async () => vi.fn(async () => {})) }))
 vi.mock('@/lib/catalog/product-action-auth', () => ({ productsWriteError: vi.fn(async () => null) }))
+vi.mock('@/lib/catalog/shelf', () => ({ alignShelvesWithStock: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(async (fn: any) => fn({ query: (...a: any[]) => (query as any)(...a) })),
   query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
@@ -26,6 +27,7 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 
 import { query, queryOne } from '@/lib/shared/db'
+import { alignShelvesWithStock } from '@/lib/catalog/shelf'
 import { updateProduct } from '@admin/app/(admin)/admin/products/[id]/edit/actions'
 
 const PID = '11111111-1111-4111-8111-111111111111'
@@ -57,6 +59,7 @@ const liveRow = (sql: string) =>
 describe('updateProduct (live edit)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(query).mockImplementation(async () => ({ rows: [], rowCount: 0 }) as any)
     vi.mocked(queryOne).mockImplementation(async (sql: string) => liveRow(sql) as any)
   })
 
@@ -80,7 +83,23 @@ describe('updateProduct (live edit)', () => {
   it('leaves a physical product alone', async () => {
     await expect(updateProduct(PID, form())).rejects.toThrow('NEXT_REDIRECT')
     expect(sqls()).not.toContain('DELETE FROM product_units WHERE product_id = $1')
+    expect(alignShelvesWithStock).not.toHaveBeenCalled()
   })
+
+  it.each([{ perishable: true, serialized: false }, { perishable: false, serialized: true }])(
+    'keeps the bins in line with the stock when tracking is switched off (was %o)',
+    async was => {
+      vi.mocked(query).mockImplementation(
+        async (sql: string) => ({ rows: String(sql).startsWith('SELECT perishable, serialized') ? [was] : [], rowCount: 0 }) as any
+      )
+      await expect(updateProduct(PID, form())).rejects.toThrow('NEXT_REDIRECT')
+      expect(vi.mocked(alignShelvesWithStock).mock.calls).toEqual([[expect.anything(), PID]])
+      // Only once the stock is written back.
+      const written = vi.mocked(query).mock.calls.findIndex(c => c[0] === 'UPDATE products SET inventory_quantity = $1 WHERE id = $2')
+      expect(vi.mocked(query).mock.invocationCallOrder[written]).toBeLessThan(vi.mocked(alignShelvesWithStock).mock.invocationCallOrder[0])
+      expect(sqls().some(s => s.includes('shelf_stock'))).toBe(false)
+    }
+  )
 
   it('saves product-level subscription price and cycle limits', async () => {
     await expect(

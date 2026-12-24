@@ -1,6 +1,6 @@
-import { query, queryMany, queryOne, getClient } from '@/lib/shared/db'
+import { query, queryMany, queryOne, getClient, withTransaction } from '@/lib/shared/db'
 import { recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { codeLockedSql } from '@/lib/warehouses/open-shelf'
+import { codeLockedSql, openShelfSql } from '@/lib/warehouses/open-shelf'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 // Warehouses are written only through lib/warehouses/warehouses, which keeps each one's open shelf in step.
@@ -729,25 +729,51 @@ export async function moveStock(
   }
 }
 
-// Decrement shelf_stock for a non-perishable/non-serialized product after a sale.
-// Pass an active transaction client, or null to open its own connection.
+// Takes a sale of a plain (not perishable, not serialized) product off the shelves, one bin at a time until the
+// quantity is used up. The order is packing's: the warehouse the line ships from (else the default one), and there the
+// fullest bin, the one its pick list names. Stock that was never shelved is no error.
+// With the order or sale it is for, each bin is logged, so a cancel and the packing station know where the stock was.
+// Pass an active transaction client, or null to run in a transaction of its own.
 export async function decrementNonPerishableShelfStock(
   txClient: any | null,
   productId: string,
   variantId: string | null,
   subVariantId: string | null,
-  qty: number
+  qty: number,
+  warehouseId?: string | null,
+  referenceId?: string | null
 ): Promise<void> {
   if (qty <= 0) return
   const run = async (c: any) => {
-    await c.query(
-      `UPDATE shelf_stock
-       SET quantity = GREATEST(0, quantity - $1), updated_at = now()
-       WHERE product_id = $2
-         AND (variant_id = $3 OR ($3 IS NULL AND variant_id IS NULL))
-         AND (sub_variant_id = $4 OR ($4 IS NULL AND sub_variant_id IS NULL))`,
-      [qty, productId, variantId, subVariantId]
+    const bins = await c.query(
+      `SELECT ss.id, ss.location_id, ss.quantity
+       FROM shelf_stock ss
+       JOIN shelf_locations sl ON sl.id = ss.location_id
+       JOIN warehouses w ON w.id = sl.warehouse_id
+       WHERE ss.product_id = $1
+         AND (ss.variant_id = $2 OR ($2 IS NULL AND ss.variant_id IS NULL))
+         AND (ss.sub_variant_id = $3 OR ($3 IS NULL AND ss.sub_variant_id IS NULL))
+         AND ss.quantity > 0
+       ORDER BY (sl.warehouse_id = $4) IS TRUE DESC, w.is_default DESC, ss.quantity DESC, sl.display_code
+       FOR UPDATE OF ss`,
+      [productId, variantId, subVariantId, warehouseId ?? null]
     )
+    let left = qty
+    for (const bin of bins.rows) {
+      if (left <= 1e-6) break
+      const held = parseFloat(bin.quantity) || 0
+      const take = Math.min(held, left)
+      left -= take
+      await c.query(`UPDATE shelf_stock SET quantity = $1, updated_at = now() WHERE id = $2`, [held - take, bin.id])
+      if (!referenceId) continue
+      // The log counts whole units.
+      await c.query(
+        `INSERT INTO shelf_stock_transactions
+           (location_id, product_id, variant_id, sub_variant_id, quantity_change, quantity_after, reason, reference_id)
+         VALUES ($1, $2, $3, $4, ROUND($5::numeric), ROUND($6::numeric), 'sale', $7)`,
+        [bin.location_id, productId, variantId, subVariantId, -take, held - take, referenceId]
+      )
+    }
     // A bin sold down to 0 goes, as in adjustStock and moveStock.
     await c.query(
       `DELETE FROM shelf_stock
@@ -758,16 +784,96 @@ export async function decrementNonPerishableShelfStock(
       [productId, variantId, subVariantId]
     )
   }
-  if (txClient) {
-    await run(txClient)
-  } else {
-    const { getClient } = await import('@/lib/shared/db')
-    const c = await getClient()
-    try {
-      await run(c)
-    } finally {
-      c.release()
-    }
+  await (txClient ? run(txClient) : withTransaction(run))
+}
+
+// Puts stock of a plain product back on the shelves, all of it in one bin: the one its order or sale took most from.
+// Without a log of that, the bin touched last, or the open shelf when no bin is left.
+// Call it once the central stock is back up, on the same transaction.
+export async function restoreNonPerishableShelfStock(
+  client: any,
+  productId: string,
+  variantId: string | null,
+  subVariantId: string | null,
+  qty: number,
+  warehouseId?: string | null,
+  referenceId?: string | null
+): Promise<void> {
+  if (qty <= 0) return
+  const [table, id] = subVariantId
+    ? ['product_sub_variants', subVariantId]
+    : variantId
+      ? ['product_variants', variantId]
+      : ['products', productId]
+  const central = await client.query(`SELECT inventory_quantity FROM ${table} WHERE id = $1`, [id])
+  const stock = parseFloat(central.rows[0]?.inventory_quantity) || 0
+  const bins = await client.query(
+    `SELECT ss.location_id, ss.quantity
+     FROM shelf_stock ss
+     JOIN shelf_locations sl ON sl.id = ss.location_id
+     JOIN warehouses w ON w.id = sl.warehouse_id
+     WHERE ss.product_id = $1
+       AND (ss.variant_id = $2 OR ($2 IS NULL AND ss.variant_id IS NULL))
+       AND (ss.sub_variant_id = $3 OR ($3 IS NULL AND ss.sub_variant_id IS NULL))
+     ORDER BY (sl.is_active AND w.is_active) DESC, (sl.warehouse_id = $4) IS TRUE DESC, ss.updated_at DESC,
+              ss.quantity DESC, sl.display_code
+     FOR UPDATE OF ss`,
+    [productId, variantId, subVariantId, warehouseId ?? null]
+  )
+  const shelved = bins.rows.reduce((sum: number, b: any) => sum + (parseFloat(b.quantity) || 0), 0)
+  // The shelves never hold more than the central stock, so a sale that took nothing off them puts nothing back.
+  const quantity = Math.min(qty, stock - shelved)
+  if (quantity <= 1e-6) return
+
+  const sold = referenceId
+    ? await client.query(
+        `SELECT t.location_id FROM shelf_stock_transactions t
+         JOIN shelf_locations sl ON sl.id = t.location_id
+         JOIN warehouses w ON w.id = sl.warehouse_id
+         WHERE t.reference_id = $1 AND t.reason = 'sale' AND t.product_id = $2
+           AND (t.variant_id = $3 OR ($3 IS NULL AND t.variant_id IS NULL))
+           AND (t.sub_variant_id = $4 OR ($4 IS NULL AND t.sub_variant_id IS NULL))
+           AND sl.is_active AND w.is_active
+         ORDER BY t.quantity_change LIMIT 1`,
+        [referenceId, productId, variantId, subVariantId]
+      )
+    : null
+  let locationId: string | undefined = sold?.rows[0]?.location_id ?? bins.rows[0]?.location_id
+  if (!locationId) {
+    // No bin while other units are in stock, or no shelf stock at all: these units weren't kept on the shelves.
+    if (stock - qty > 1e-6) return
+    const open = await client.query(
+      `SELECT sl.id FROM shelf_locations sl
+       JOIN warehouses w ON w.id = sl.warehouse_id
+       WHERE ${openShelfSql('sl.')} AND sl.is_active AND w.is_active AND EXISTS (SELECT 1 FROM shelf_stock)
+       ORDER BY (sl.warehouse_id = $1) IS TRUE DESC, w.is_default DESC, w.created_at
+       LIMIT 1`,
+      [warehouseId ?? null]
+    )
+    locationId = open.rows[0]?.id
+  }
+  if (locationId)
+    await upsertShelfStock(client, { locationId, productId, variantId, subVariantId, quantity, mode: 'add' })
+}
+
+// Brings the bins of a product that just became plain in line with its central stock, each variant on its own: what is
+// over comes off them as a sale does, what is missing goes into one.
+export async function alignShelvesWithStock(client: any, productId: string): Promise<void> {
+  const grains = await client.query(
+    `SELECT ss.variant_id, ss.sub_variant_id, SUM(ss.quantity) AS shelved,
+            COALESCE(MAX(sv.inventory_quantity), MAX(pv.inventory_quantity), MAX(p.inventory_quantity)) AS stock
+     FROM shelf_stock ss
+     JOIN products p ON p.id = ss.product_id
+     LEFT JOIN product_variants pv ON pv.id = ss.variant_id
+     LEFT JOIN product_sub_variants sv ON sv.id = ss.sub_variant_id
+     WHERE ss.product_id = $1
+     GROUP BY ss.variant_id, ss.sub_variant_id`,
+    [productId]
+  )
+  for (const g of grains.rows) {
+    const missing = (parseFloat(g.stock) || 0) - (parseFloat(g.shelved) || 0)
+    if (missing > 0) await restoreNonPerishableShelfStock(client, productId, g.variant_id, g.sub_variant_id, missing)
+    else await decrementNonPerishableShelfStock(client, productId, g.variant_id, g.sub_variant_id, -missing)
   }
 }
 

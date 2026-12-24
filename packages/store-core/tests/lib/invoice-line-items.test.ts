@@ -5,7 +5,7 @@ vi.mock('@/lib/orders/inventory', () => ({
   logStockMovement: vi.fn(),
   recomputeStockStatusForProduct: vi.fn(),
 }))
-vi.mock('@/lib/catalog/shelf', () => ({ syncPerishableStock: vi.fn() }))
+vi.mock('@/lib/catalog/shelf', () => ({ syncPerishableStock: vi.fn(), decrementNonPerishableShelfStock: vi.fn() }))
 
 import {
   invoiceLineSchema,

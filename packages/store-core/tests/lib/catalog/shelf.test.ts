@@ -5,6 +5,7 @@ vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn().mockResolvedValue(null),
   queryMany: vi.fn().mockResolvedValue([]),
   getClient: vi.fn(),
+  withTransaction: vi.fn(),
 }))
 
 vi.mock('@/lib/orders/inventory', () => ({
@@ -30,7 +31,7 @@ import {
   decrementNonPerishableShelfStock,
   upsertShelfStock,
 } from '@/lib/catalog/shelf'
-import { query, queryOne, queryMany, getClient } from '@/lib/shared/db'
+import { query, queryOne, queryMany, getClient, withTransaction } from '@/lib/shared/db'
 import { recomputeStockStatusForProduct } from '@/lib/orders/inventory'
 
 beforeEach(() => {
@@ -248,19 +249,20 @@ describe('decrementNonPerishableShelfStock', () => {
     expect(client.query).not.toHaveBeenCalled()
   })
 
-  it('decrements using GREATEST on the given tx client', async () => {
-    const { client, calls } = makeTxClient()
+  it('takes the quantity off the bins in turn on the given tx client', async () => {
+    const { client, calls } = makeTxClient([
+      { match: 'FOR UPDATE OF ss', rows: [{ id: 's1', quantity: '2.000' }, { id: 's2', quantity: '9.000' }] },
+    ])
     await decrementNonPerishableShelfStock(client, 'p1', 'v1', null, 3)
-    expect(String(calls[0].sql)).toContain('GREATEST(0, quantity - $1)')
-    expect(calls[0].params).toEqual([3, 'p1', 'v1', null])
+    expect(calls[0].params).toEqual(['p1', 'v1', null, null])
+    expect(calls.filter(c => c.sql.startsWith('UPDATE shelf_stock')).map(c => c.params)).toEqual([[0, 's1'], [8, 's2']])
   })
 
-  it('opens and releases its own client when none passed', async () => {
-    const { client, release } = makeTxClient()
-    vi.mocked(getClient).mockResolvedValue(client)
+  it('opens its own transaction when no client is passed', async () => {
+    const { client } = makeTxClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
     await decrementNonPerishableShelfStock(null, 'p1', null, null, 2)
-    expect(vi.mocked(getClient)).toHaveBeenCalled()
-    expect(release).toHaveBeenCalled()
+    expect(client.query).toHaveBeenCalled()
   })
 })
 

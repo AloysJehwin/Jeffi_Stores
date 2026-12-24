@@ -24,9 +24,11 @@ import {
   moveStock,
   syncPerishableStock,
   decrementNonPerishableShelfStock,
+  restoreNonPerishableShelfStock,
+  alignShelvesWithStock,
   upsertShelfStock,
 } from '@/lib/catalog/shelf'
-import { query, queryOne, queryMany, getClient } from '@/lib/shared/db'
+import { query, queryOne, queryMany, getClient, withTransaction } from '@/lib/shared/db'
 
 const mockQuery = vi.mocked(query)
 const mockQueryOne = vi.mocked(queryOne)
@@ -732,44 +734,148 @@ describe('syncPerishableStock', () => {
 })
 
 // ---------------------------------------------------------------------------
-// decrementNonPerishableShelfStock
+// Sales and returns of a plain product, bin by bin
 // ---------------------------------------------------------------------------
+
+// A transaction client over one product's bins, which come back in the order given, as the queries sort them.
+function binClient(
+  bins: [location: string, quantity: string][],
+  opts: { stock?: string; openShelf?: string; sold?: string; grains?: Record<string, string | null>[] } = {}
+) {
+  const calls: { sql: string; params: any[] }[] = []
+  const query = vi.fn(async (sql: string, params: any[] = []): Promise<{ rows: any[] }> => {
+    calls.push({ sql, params })
+    if (sql.includes('FOR UPDATE OF ss'))
+      return { rows: bins.map(([loc, quantity]) => ({ id: `row-${loc}`, location_id: loc, quantity })) }
+    if (sql.includes('SUM(ss.quantity)')) return { rows: opts.grains ?? [] }
+    if (sql.includes('FROM shelf_stock_transactions')) return { rows: opts.sold ? [{ location_id: opts.sold }] : [] }
+    if (sql.startsWith('SELECT inventory_quantity FROM')) return { rows: [{ inventory_quantity: opts.stock ?? '0' }] }
+    if (sql.includes("aisle_code = 'OPEN'")) return { rows: opts.openShelf ? [{ id: opts.openShelf }] : [] }
+    if (sql.includes('WHERE location_id = $1'))
+      return { rows: bins.filter(([loc]) => loc === params[0]).map(([loc, quantity]) => ({ id: `row-${loc}`, quantity })) }
+    return { rows: [] }
+  })
+  const writes = () => calls.filter(c => c.sql.startsWith('UPDATE shelf_stock')).map(c => c.params)
+  const inserts = () => calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock (')).map(c => c.params)
+  return { client: { query }, calls, writes, inserts }
+}
 
 describe('decrementNonPerishableShelfStock', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('does nothing when qty <= 0', async () => {
     await decrementNonPerishableShelfStock(null, 'prod-1', null, null, 0)
-    expect(mockGetClient).not.toHaveBeenCalled()
+    expect(withTransaction).not.toHaveBeenCalled()
   })
 
-  it('runs UPDATE via provided txClient', async () => {
-    const txClient = { query: vi.fn().mockResolvedValue({ rows: [] }) }
-    await decrementNonPerishableShelfStock(txClient, 'prod-1', null, null, 3)
-    expect(txClient.query).toHaveBeenCalledWith(
-      expect.stringContaining('UPDATE shelf_stock'),
-      expect.arrayContaining([3, 'prod-1'])
+  it('takes a sale from one bin', async () => {
+    const { client, writes } = binClient([['A', '10.000']])
+    await decrementNonPerishableShelfStock(client, 'prod-1', null, null, 3)
+    expect(writes()).toEqual([[7, 'row-A']])
+  })
+
+  it('empties several bins one at a time and leaves the rest alone', async () => {
+    const { client, calls, writes } = binClient([['A', '5.000'], ['B', '4.000'], ['C', '1.000']])
+    await decrementNonPerishableShelfStock(client, 'prod-1', 'var-1', null, 7)
+    expect(writes()).toEqual([[0, 'row-A'], [2, 'row-B']])
+    // A bin sold down to 0 goes.
+    const last = calls[calls.length - 1]
+    expect(last.sql).toMatch(/^DELETE FROM shelf_stock[\s\S]*quantity <= 0$/)
+    expect(last.params).toEqual(['prod-1', 'var-1', null])
+  })
+
+  it('takes what is there when more is sold than is shelved', async () => {
+    const { client, writes } = binClient([['A', '2.000'], ['B', '1.000']])
+    await decrementNonPerishableShelfStock(client, 'prod-1', null, null, 10)
+    expect(writes()).toEqual([[0, 'row-A'], [0, 'row-B']])
+  })
+
+  it("locks the bins in packing's order: the line's warehouse, the default one, then the fullest bin", async () => {
+    const { client, calls } = binClient([])
+    await decrementNonPerishableShelfStock(client, 'prod-1', null, null, 1, 'wh-2')
+    expect(calls[0].sql).toContain(
+      'ORDER BY (sl.warehouse_id = $4) IS TRUE DESC, w.is_default DESC, ss.quantity DESC, sl.display_code'
     )
+    expect(calls[0].sql).toContain('FOR UPDATE OF ss')
+    expect(calls[0].params).toEqual(['prod-1', null, null, 'wh-2'])
   })
 
-  it('opens its own client when txClient is null', async () => {
-    const client = { query: vi.fn().mockResolvedValue({ rows: [] }), release: vi.fn() }
-    mockGetClient.mockResolvedValue(client as any)
-
-    await decrementNonPerishableShelfStock(null, 'prod-2', 'var-1', null, 5)
-    expect(mockGetClient).toHaveBeenCalled()
-    expect(client.release).toHaveBeenCalled()
+  it('logs each bin it takes from against the order it is for', async () => {
+    const { client, calls } = binClient([['A', '2.000'], ['B', '4.000']])
+    await decrementNonPerishableShelfStock(client, 'prod-1', null, null, 3, null, 'order-1')
+    const log = calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock_transactions')).map(c => c.params)
+    expect(log).toEqual([
+      ['A', 'prod-1', null, null, -2, 0, 'order-1'],
+      ['B', 'prod-1', null, null, -1, 3, 'order-1'],
+    ])
   })
 
-  it('releases client even when query throws', async () => {
-    const client = {
-      query: vi.fn().mockRejectedValue(new Error('decrement fail')),
-      release: vi.fn(),
-    }
-    mockGetClient.mockResolvedValue(client as any)
+  it('runs in a transaction of its own without a client', async () => {
+    const { client, writes } = binClient([['A', '5.000']])
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    await decrementNonPerishableShelfStock(null, 'prod-1', null, null, 5)
+    expect(writes()).toEqual([[0, 'row-A']])
+  })
+})
 
-    await expect(decrementNonPerishableShelfStock(null, 'prod-3', null, null, 2)).rejects.toThrow('decrement fail')
-    expect(client.release).toHaveBeenCalled()
+describe('restoreNonPerishableShelfStock', () => {
+  it('goes back into the bin its order took it from, even one the sale emptied', async () => {
+    const { client, writes, inserts } = binClient([['A', '3.000']], { stock: '9.000', sold: 'B' })
+    await restoreNonPerishableShelfStock(client, 'prod-1', null, null, 2, null, 'order-1')
+    expect(writes()).toEqual([])
+    expect(inserts()).toEqual([['B', 'prod-1', null, null, 2]])
+  })
+
+  it('puts everything back into one bin, the one touched last, when no sale was logged', async () => {
+    const { client, calls, writes, inserts } = binClient([['A', '3.000'], ['B', '4.000']], { stock: '9.000' })
+    await restoreNonPerishableShelfStock(client, 'prod-1', null, null, 2, 'wh-2')
+    expect(writes()).toEqual([[5, 'row-A']])
+    expect(inserts()).toEqual([])
+    const bins = calls.find(c => c.sql.includes('FOR UPDATE OF ss'))!
+    expect(bins.sql).toContain('(sl.warehouse_id = $4) IS TRUE DESC, ss.updated_at DESC')
+    expect(bins.params).toEqual(['prod-1', null, null, 'wh-2'])
+  })
+
+  it('goes on the open shelf when no bin is left', async () => {
+    const { client, calls, inserts } = binClient([], { stock: '2.000', openShelf: 'open-1' })
+    await restoreNonPerishableShelfStock(client, 'prod-1', 'var-1', null, 2)
+    expect(calls[0].sql).toContain('FROM product_variants')
+    expect(inserts()).toEqual([['open-1', 'prod-1', 'var-1', null, 2]])
+  })
+
+  it('leaves stock that was off the shelves off them', async () => {
+    const { client, inserts } = binClient([], { stock: '50.000', openShelf: 'open-1' })
+    await restoreNonPerishableShelfStock(client, 'prod-1', null, null, 2)
+    expect(inserts()).toEqual([])
+  })
+
+  it('never shelves more than is in stock', async () => {
+    const { client, writes } = binClient([['A', '10.000']], { stock: '10.000' })
+    await restoreNonPerishableShelfStock(client, 'prod-1', null, null, 4)
+    expect(writes()).toEqual([])
+  })
+})
+
+describe('alignShelvesWithStock', () => {
+  it("takes what is over off a variant's own bins and leaves a variant that agrees alone", async () => {
+    const { client, calls, writes } = binClient([['A', '3.000'], ['B', '2.000']], {
+      grains: [
+        { variant_id: 'v1', sub_variant_id: null, shelved: '5.000', stock: '1.000' },
+        { variant_id: 'v2', sub_variant_id: null, shelved: '4.000', stock: '4.000' },
+      ],
+    })
+    await alignShelvesWithStock(client, 'prod-1')
+    expect(writes()).toEqual([[0, 'row-A'], [1, 'row-B']])
+    expect(calls.some(c => c.params.includes('v2'))).toBe(false)
+  })
+
+  it('puts what is missing into one bin', async () => {
+    const { client, writes } = binClient([['A', '3.000'], ['B', '2.000']], {
+      stock: '7.000',
+      grains: [{ variant_id: null, sub_variant_id: null, shelved: '5.000', stock: '7.000' }],
+    })
+    await alignShelvesWithStock(client, 'prod-1')
+    expect(writes()).toEqual([[5, 'row-A']])
   })
 })
 

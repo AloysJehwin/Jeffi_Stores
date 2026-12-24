@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
+import { restoreNonPerishableShelfStock } from '@/lib/catalog/shelf'
 import { decideTransition, type Transition } from './order-state'
 import { rollupStatus } from './mapping'
 import { STATUS_RANK, isMarketStatus, type MarketStatus, type NormalizedLine, type NormalizedOrder } from './types'
@@ -146,6 +147,7 @@ export async function releaseCancelledUnits(
           currentStock: before,
           notes: 'Marketplace cancelled this line',
         })
+        await restoreNonPerishableShelfStock(db, unit.product_id!, unit.variant_id, unit.sub_variant_id, n, null, input.orderId)
         await recomputeStockStatusForProduct(db, unit.product_id!)
         restored += n
       }

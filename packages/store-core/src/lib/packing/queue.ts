@@ -83,15 +83,21 @@ export interface PickBin {
   items: { productId: string; variantId: string | null; name: string; sku: string | null; qty: number; orders: string[] }[]
 }
 
-/** The queue's units grouped by the shelf bin to pick them from (the fullest bin in the warehouse; "" = no bin). */
+/** The queue's units grouped by the shelf bin to pick them from: the bin a deducted order's stock came off, else the
+ *  fullest one in the warehouse; "" = no bin. */
 export async function pickList(warehouseId: string): Promise<PickBin[]> {
   const rows = await queryMany(
     `SELECT oi.product_id, oi.variant_id, MAX(oi.product_name) AS name, MAX(oi.product_sku) AS sku,
             SUM(oi.quantity)::float AS qty, array_agg(DISTINCT o.order_number) AS orders,
-            (SELECT sl.display_code FROM shelf_stock ss JOIN shelf_locations sl ON sl.id = ss.location_id
-              WHERE sl.warehouse_id = $1 AND ss.quantity > 0 AND ss.product_id = oi.product_id
-                AND (oi.variant_id IS NULL OR ss.variant_id IS NOT DISTINCT FROM oi.variant_id)
-              ORDER BY ss.quantity DESC LIMIT 1) AS bin
+            COALESCE(
+              (SELECT sl.display_code FROM shelf_stock_transactions t JOIN shelf_locations sl ON sl.id = t.location_id
+                WHERE t.reference_id = ANY(array_agg(o.id)) AND t.reason = 'sale' AND sl.warehouse_id = $1 AND t.product_id = oi.product_id
+                  AND (oi.variant_id IS NULL OR t.variant_id IS NOT DISTINCT FROM oi.variant_id)
+                ORDER BY t.quantity_change LIMIT 1),
+              (SELECT sl.display_code FROM shelf_stock ss JOIN shelf_locations sl ON sl.id = ss.location_id
+                WHERE sl.warehouse_id = $1 AND ss.quantity > 0 AND ss.product_id = oi.product_id
+                  AND (oi.variant_id IS NULL OR ss.variant_id IS NOT DISTINCT FROM oi.variant_id)
+                ORDER BY ss.quantity DESC LIMIT 1)) AS bin
        FROM orders o
        JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
       WHERE o.status = ANY($2::text[]) AND ${LINE_WH} = $1

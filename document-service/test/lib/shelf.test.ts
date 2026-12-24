@@ -5,6 +5,7 @@ vi.mock('@jeffi/tenancy', () => ({
   queryMany: vi.fn(),
   queryOne: vi.fn(),
   getClient: vi.fn(),
+  withTransaction: vi.fn(),
 }))
 
 vi.mock('../../src/lib/inventory.js', () => ({
@@ -30,7 +31,7 @@ import {
   decrementNonPerishableShelfStock,
   upsertShelfStock,
 } from '../../src/lib/shelf.js'
-import { query, queryMany, queryOne, getClient } from '@jeffi/tenancy'
+import { query, queryMany, queryOne, getClient, withTransaction } from '@jeffi/tenancy'
 
 const mockQuery = vi.mocked(query)
 const mockQueryMany = vi.mocked(queryMany)
@@ -369,28 +370,54 @@ describe('moveStock', () => {
 
 // ── decrementNonPerishableShelfStock ──────────────────────────────────────
 describe('decrementNonPerishableShelfStock', () => {
+  // The bins in the order the query returns them; `writes` is what the sale leaves in each it touches.
+  function bins(...held: [id: string, quantity: string][]) {
+    const client = fakeClient()
+    client.query.mockImplementation(async (sql: string) => ({
+      rows: sql.includes('FOR UPDATE OF ss') ? held.map(([id, quantity]) => ({ id, location_id: `loc-${id}`, quantity })) : [],
+    }))
+    const writes = () => client.calls.filter(c => c.sql.startsWith('UPDATE shelf_stock')).map(c => c.params)
+    return { client, writes }
+  }
+
   it('no-op when qty <= 0', async () => {
     const client = fakeClient()
     await decrementNonPerishableShelfStock(client, 'p1', null, null, 0)
     expect(client.query).not.toHaveBeenCalled()
   })
-  it('runs the decrement on the passed client', async () => {
-    const client = fakeClient()
+  it('takes a sale from one bin on the passed client', async () => {
+    const { client, writes } = bins(['A', '10.000'])
     await decrementNonPerishableShelfStock(client, 'p1', 'v1', null, 4)
-    expect(client.query).toHaveBeenCalledWith(expect.stringContaining('GREATEST(0, quantity - $1)'), [
-      4,
-      'p1',
-      'v1',
-      null,
+    expect(client.calls[0].params).toEqual(['p1', 'v1', null, null])
+    expect(writes()).toEqual([[6, 'A']])
+  })
+  it('empties several bins one at a time and leaves the rest alone', async () => {
+    const { client, writes } = bins(['A', '5.000'], ['B', '4.000'], ['C', '1.000'])
+    await decrementNonPerishableShelfStock(client, 'p1', null, null, 7, 'wh-2')
+    expect(client.calls[0].sql).toContain('(sl.warehouse_id = $4) IS TRUE DESC, w.is_default DESC, ss.quantity DESC')
+    expect(client.calls[0].params).toEqual(['p1', null, null, 'wh-2'])
+    expect(writes()).toEqual([[0, 'A'], [2, 'B']])
+    expect(client.query).toHaveBeenLastCalledWith(expect.stringContaining('quantity <= 0'), ['p1', null, null])
+  })
+  it('takes what is there when more is sold than is shelved', async () => {
+    const { client, writes } = bins(['A', '2.000'], ['B', '1.000'])
+    await decrementNonPerishableShelfStock(client, 'p1', null, null, 10)
+    expect(writes()).toEqual([[0, 'A'], [0, 'B']])
+  })
+  it('logs each bin it takes from against the order or sale it is for', async () => {
+    const { client } = bins(['A', '2.000'], ['B', '4.000'])
+    await decrementNonPerishableShelfStock(client, 'p1', null, null, 3, null, 'sale-1')
+    const log = client.calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock_transactions')).map(c => c.params)
+    expect(log).toEqual([
+      ['loc-A', 'p1', null, null, -2, 0, 'sale-1'],
+      ['loc-B', 'p1', null, null, -1, 3, 'sale-1'],
     ])
   })
-  it('opens and releases its own connection when no client passed', async () => {
-    const client = fakeClient()
-    mockGetClient.mockResolvedValue(client as any)
+  it('opens its own transaction when no client passed', async () => {
+    const { client, writes } = bins(['A', '2.000'])
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
     await decrementNonPerishableShelfStock(null, 'p1', null, null, 2)
-    expect(client.query).toHaveBeenCalledTimes(2)
-    expect(client.query).toHaveBeenLastCalledWith(expect.stringContaining('quantity <= 0'), ['p1', null, null])
-    expect(client.release).toHaveBeenCalled()
+    expect(writes()).toEqual([[0, 'A']])
   })
 })
 

@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg'
 import { withTransaction } from '@/lib/shared/db'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { restoreNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 // A line's bought unit ($1) within the set in force for its product / variant / sub-variant ($2-$4).
@@ -16,7 +16,7 @@ const LINE_UNIT_SQL = `SELECT pu.factor, pu.dimension FROM (SELECT 1) x
  *   recreated from the ledger snapshot so the units keep their lot and expiry
  * - Serials go back to in_stock only at a grain that still holds stock; at a
  *   retired grain they are marked returned instead
- * - Syncs shelf_stock for tracked products; restores shelf_stock for plain ones
+ * - Syncs shelf_stock for tracked products; puts plain ones back into one bin
  *
  * Safe to call multiple times — uses inventory_transactions to find exactly what
  * was deducted; won't double-restore if already done.
@@ -204,7 +204,9 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
   const skipped: RestoreSkip[] = []
   const run = async (client: PoolClient) => {
     const itemsResult = await client.query(
-      `SELECT product_id, variant_id, sub_variant_id, quantity, buy_unit FROM order_items WHERE order_id = $1 AND is_digital = FALSE`,
+      `SELECT product_id, variant_id, sub_variant_id, quantity, buy_unit,
+              COALESCE(warehouse_id, (SELECT warehouse_id FROM orders WHERE id = $1)) AS warehouse_id
+         FROM order_items WHERE order_id = $1 AND is_digital = FALSE`,
       [orderId]
     )
 
@@ -313,6 +315,9 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
         referenceId: orderId,
         currentStock: stockBefore,
       })
+      // Tracked stock is shelved from its batches below.
+      if (!tracked)
+        await restoreNonPerishableShelfStock(client, item.product_id, variantId, subVariantId, qty, item.warehouse_id, orderId)
     }
 
     // Serials come back to stock only where stock can still be held; the rest are
@@ -358,35 +363,6 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
       if (synced.has(key)) continue
       synced.add(key)
       await syncPerishableStock(client, item.product_id, item.variant_id || null, item.sub_variant_id || null)
-    }
-
-    // Restore shelf_stock for plain (non-perishable, non-serialized) products
-    for (const item of itemsResult.rows) {
-      if (!item.product_id || restoredBefore.has(item.product_id)) continue
-      const perishRow = await client.query<{ perishable: boolean; serialized: boolean }>(
-        'SELECT perishable, serialized FROM products WHERE id = $1',
-        [item.product_id]
-      )
-      if (perishRow.rows[0]?.perishable || perishRow.rows[0]?.serialized) continue
-      const unitRow = await client.query<{ factor: string; dimension: string }>(LINE_UNIT_SQL, [
-        item.buy_unit,
-        item.product_id,
-        item.variant_id || null,
-        item.sub_variant_id || null,
-      ])
-      const u = unitRow.rows[0]
-      const baseQty =
-        u?.dimension === 'count' && u?.factor
-          ? parseFloat(item.quantity) * parseFloat(u.factor)
-          : parseFloat(item.quantity)
-      await client.query(
-        `UPDATE shelf_stock
-         SET quantity = quantity + $1, updated_at = now()
-         WHERE product_id = $2
-           AND (variant_id = $3 OR ($3 IS NULL AND variant_id IS NULL))
-           AND (sub_variant_id = $4 OR ($4 IS NULL AND sub_variant_id IS NULL))`,
-        [baseQty, item.product_id, item.variant_id || null, item.sub_variant_id || null]
-      )
     }
 
     // If inventory_sync is ON, re-derive stock_status from the restored quantities
