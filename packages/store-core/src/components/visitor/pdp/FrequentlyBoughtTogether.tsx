@@ -11,12 +11,12 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import {
   PDP_OPTIONS_ID,
   canAddDirectly,
-  formatRupees,
   purchasableNow,
   scrollToId,
   sumPrices,
   type PdpCard,
 } from './pdp'
+import { useShopperPrices } from '../useShopperPrices'
 
 interface FrequentlyBoughtTogetherProps {
   current: PdpCard
@@ -75,6 +75,7 @@ export default function FrequentlyBoughtTogether({
   const { showToast } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const t = useTranslations('storefront.product')
+  const prices = useShopperPrices()
 
   useEffect(() => {
     if (given) return
@@ -184,12 +185,12 @@ export default function FrequentlyBoughtTogether({
                     <div className="flex flex-wrap items-baseline gap-x-2 mt-0.5">
                       <span className="font-semibold text-foreground">
                         {p.hasVariants
-                          ? t('bundle.from', { price: `₹${formatRupees(p.displayPrice)}` })
-                          : `₹${formatRupees(p.displayPrice)}`}
+                          ? t('bundle.from', { price: prices.money(p.displayPrice) })
+                          : prices.money(p.displayPrice)}
                       </span>
                       {p.mrp != null && p.mrp > p.displayPrice && (
                         <span className="text-xs text-foreground-muted line-through">
-                          &#x20B9;{formatRupees(p.mrp)}
+                          {prices.money(p.mrp)}
                         </span>
                       )}
                       {p.hasVariants ? (
@@ -231,7 +232,7 @@ export default function FrequentlyBoughtTogether({
               {t('bundle.total', { count: picked.length })}
             </p>
             <p className="text-2xl font-bold text-primary-600 dark:text-primary-400" aria-live="polite">
-              &#x20B9;{formatRupees(total)}
+              {prices.money(total)}
             </p>
             {gstEnabled && <p className="text-[11px] text-foreground-muted">{t('price.inclTaxes')}</p>}
             <button

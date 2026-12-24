@@ -163,6 +163,7 @@
       "off": "{percent}% off",
       "total": "Total ({quantity} <unit></unit>):",
       "youSave": "You save Rs. {amount}",
+      "youSaveAmount": "You save {amount}",
       "inclTaxes": "Inclusive of all taxes",
       "inclTaxesRate": "Inclusive of all taxes ({rate}% GST)"
     },
