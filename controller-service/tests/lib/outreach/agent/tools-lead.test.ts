@@ -52,6 +52,12 @@ describe('getLead', () => {
     expect(JSON.stringify(r)).not.toContain('9876543210')
   })
 
+  it('gives no name for a lead stored under its number', async () => {
+    const r = await getLead.run(ctx({}, { business_name: '+919876543210' }), {})
+    expect(r.data).toMatchObject({ business: null, phone: '••••3210' })
+    expect(JSON.stringify(r)).not.toContain('9876543210')
+  })
+
   it('reports a hand-off and an opted-out contact', async () => {
     const r = await getLead.run(ctx({}, { status: 'opted_out', opted_out_at: 'x', handoff_at: 'y', handoff_reason: 'wants a person' }), {})
     expect(r.data).toMatchObject({ optedOut: true, handoff: { at: 'y', reason: 'wants a person' } })

@@ -57,6 +57,19 @@ describe('runNodeTool', () => {
   })
 })
 
+describe('what the agent is told a Showcase create step does', () => {
+  const told = (config: Record<string, unknown>) => nodeToolSpec({ id: 'n', type: 'showcase', config: { resource: 'site', operation: 'create', ...config }, position: { x: 0, y: 0 } })?.description
+
+  it('says that it sends the preview link once the step is set to, and never "sends nothing" then', () => {
+    const sends = told({ options: { sendPreviewLink: true, startDesign: false } })
+    expect(sends).toContain('sends them the preview link on WhatsApp')
+    expect(sends).not.toContain('sends nothing')
+    expect(told({ options: {} })).toContain('sends nothing')
+    expect(told({ options: { sendPreviewLink: true }, toolDescription: 'Our own words.' })).toBe('Our own words.')
+    expect(told({ operation: 'get', options: { sendPreviewLink: true } })).not.toContain('sends them the preview link')
+  })
+})
+
 describe('which steps take their yes to WhatsApp along on a call', () => {
   const consent = (type: string, config: Record<string, unknown>) => nodeToolSpec({ id: 'n', type, config, position: { x: 0, y: 0 } })?.consent
 

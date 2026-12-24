@@ -40,6 +40,23 @@ describe('the showcase-offer script', () => {
     }
   })
 
+  it('asks a lead without a name whether they can talk, or for the owner, and offers the site to "your business"', () => {
+    for (const l of LANGUAGES) {
+      const g = greeting({ language: l, personaName: 'Priya', business: '', continuing: false })
+      const o = greeting({ language: l, personaName: 'Priya', business: '', owner: 'Ravi', continuing: false })
+      for (const s of [g, o]) {
+        expect(s, l).toContain('Jeffi Stores')
+        expect(s, l).toMatch(/record/i)
+        expect(s, l).not.toMatch(/[{}]|\s-/)
+      }
+      expect(o, l).toContain('Ravi')
+      expect(LINES[l].pitch(''), l).toContain('business')
+      expect(LINES[l].pitch(''), l).not.toMatch(/ {2}|\s-/)
+    }
+    expect(greeting({ language: 'en', personaName: 'Priya', business: '', continuing: false })).toMatch(/Is this a good time to talk for a minute\?$/)
+    expect(LINES.en.pitch('')).toContain('I can build one for your business right now')
+  })
+
   it('says good morning, afternoon or evening by the time in India, in every language', () => {
     const at = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 24, h, m) - 330 * 60_000)
     for (const l of LANGUAGES) {

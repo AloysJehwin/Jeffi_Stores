@@ -258,6 +258,18 @@ describe('buildVoiceSession', () => {
     const s = (await buildVoiceSession(CALL, NOW))!
     expect(s.greeting).toBe(LINES.ta.greetingCalled('Kavya', NOW))
     expect(s.greeting).not.toContain('Ravi')
+    expect(s.systemPrompt).toContain('They called us; as far as we know this is')
+    expect(s.systemPrompt).not.toContain('outbound call')
+  })
+
+  it('a lead stored under its number has no name: neither the greeting nor the agent takes the number for one', async () => {
+    const phone = '+919876543210'
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', phone, business_name: phone, owner_name: null }) })
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: '', owner: null }, NOW))
+    expect(s.greeting).not.toContain('98765')
+    expect(s.systemPrompt).toContain('a business whose name we do not know yet')
+    expect(s.systemPrompt).not.toContain(phone)
   })
 
   it('tells the agent which of the site\'s details came with the lead, and asks only for the rest', async () => {

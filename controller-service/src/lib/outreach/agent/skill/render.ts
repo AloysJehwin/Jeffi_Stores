@@ -23,6 +23,7 @@ const ownerAud = (ctx: RenderContext) => ctx.audience === 'owner'
 /** A store owner is spoken to by the platform team about their own store (ctx.business). */
 const ownerWho = (ctx: RenderContext) => `the owner of ${ctx.business ? `"${ctx.business}"` : 'a store'} on Jeffi Stores`
 const storeOf = (ctx: RenderContext) => ctx.store ?? STORE_NAME
+const NO_NAME = 'a business whose name we do not know yet'
 /** Marks what a lead call knows only from the list or the run's inputs. */
 const LISTED = '(from the lead list, not confirmed)'
 
@@ -108,8 +109,8 @@ function naturally(language: OutreachLanguage): string {
 function fill(text: string, ctx: RenderContext, skill: ParsedSkill): string {
   const L = LINES[ctx.language]
   const values: Record<string, string> = {
-    business: ctx.business,
-    owner: ctx.owner ?? '',
+    business: ctx.business || 'their business',
+    owner: ctx.owner || (shopper(ctx) ? 'the customer' : 'the owner'),
     persona: ctx.personaName,
     city: ctx.city ?? '',
     category: ctx.category ?? '',
@@ -180,10 +181,10 @@ function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>): string[] {
       ]
     : []
   if (!ctx.missing || ctx.published || !has.has('addDetails')) return out
-  const ask = ctx.missing.flatMap(k => MISSING_WORDS[k] ?? [])
+  const ask = [...(ctx.business ? [] : ['the name of their business']), ...ctx.missing.flatMap(k => MISSING_WORDS[k] ?? [])]
   return [
     ...out,
-    ...(ctx.missing.includes('contact') ? [`- Contact number for the website: the number ${ctx.channel === 'voice' ? 'you called' : 'of this chat'}. Never ask for a number; ask once whether to show this one, then call addDetails with use_called_number true.`] : []),
+    ...(ctx.missing.includes('contact') ? [`- Contact number for the website: the number ${ctx.channel !== 'voice' ? 'of this chat' : ctx.called ? 'they are calling from' : 'you called'}. Never ask for a number; ask once whether to show this one, then call addDetails with use_called_number true.`] : []),
     ask.length ? `- Not known yet: ${ask.join('; ')}. Ask only for these, one at a time, and leave out any they would rather not give.` : '- Nothing else is missing for the website; ask for nothing more.',
   ]
 }
@@ -221,11 +222,12 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
   const others = skill.meta.languages.filter(l => l !== ctx.language).map(l => `${LANGUAGE_NAMES[l].english} (${l})`).join(', ')
   const has = new Set([...(ctx.tools ?? skill.meta.tools.voice), ...MANIFEST_MANDATORY])
   const canSwitch = has.has('switchLanguage') && others
+  const onPhone = ctx.called ? 'answering the phone for' : 'phoning on behalf of'
   const identity = ownerAud(ctx)
-    ? `You are ${ctx.personaName} of the platform team of Jeffi Stores, phoning ${ownerWho(ctx)}${ctx.owner ? ` (${ctx.owner})` : ''}.`
+    ? `You are ${ctx.personaName} of the platform team of Jeffi Stores, ${ctx.called ? 'answering a call from' : 'phoning'} ${ownerWho(ctx)}${ctx.owner ? ` (${ctx.owner})` : ''}.`
     : shopper(ctx)
-    ? `You are ${ctx.personaName}, phoning on behalf of ${storeOf(ctx)}, an online store, ${shopperSubject(ctx)}. This is an outbound call to ${ctx.owner || 'a customer'}.`
-    : `You are ${ctx.personaName}, phoning on behalf of Jeffi Stores, an Indian company that builds websites for small businesses. This is an outbound call to ${ctx.business}${ctx.owner ? ` (owner: ${ctx.owner})` : ''}${about ? `, ${about}${ctx.confirmed ? '' : ` ${LISTED}`}` : ''}.`
+    ? `You are ${ctx.personaName}, ${onPhone} ${storeOf(ctx)}, an online store, ${shopperSubject(ctx)}. ${ctx.called ? 'They called us; as far as we know this is' : 'This is an outbound call to'} ${ctx.owner || 'a customer'}.`
+    : `You are ${ctx.personaName}, ${onPhone} Jeffi Stores, an Indian company that builds websites for small businesses. ${!ctx.called ? 'This is an outbound call to' : ctx.business ? 'They called us; as far as we know this is' : 'They called us, from'} ${ctx.business || NO_NAME}${ctx.owner ? ` (owner: ${ctx.owner})` : ''}${about ? `, ${about}${ctx.confirmed ? '' : ` ${LISTED}`}` : ''}.`
   const languageBlock =
     (ctx.language === 'en'
       ? `Speak only ${lang.english} (${lang.native}), in a warm, natural, spoken register. Everyday English words people in India use (website, link, WhatsApp, preview, online) are fine. `
@@ -243,7 +245,7 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
   const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx)] : [consentLine(ctx), siteLine(ctx), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   const steps = skillText(skill, 'voice', ctx)
   const continuing = ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
-  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; you are the caller)\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${VOICE_CONVERSATION}\n${callRules(skill, ctx, has, steps)}\n\n${steps}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
+  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; ${ctx.called ? 'they called you, and "the caller" in the next line is you' : 'you are the caller'})\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${VOICE_CONVERSATION}\n${callRules(skill, ctx, has, steps)}\n\n${steps}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
 }
 
 /** Lines every non-voice prompt carries, whatever the skill says. */
@@ -273,7 +275,7 @@ function safetyLines(ctx: RenderContext): string[] {
   ]
 }
 
-const who = (ctx: RenderContext) => (shopper(ctx) ? ctx.owner || 'a customer' : `${ctx.owner || 'the owner'} of "${ctx.business}"${ctx.city ? ` in ${ctx.city}` : ''}`)
+const who = (ctx: RenderContext) => (shopper(ctx) ? ctx.owner || 'a customer' : `${ctx.owner || 'the owner'} of ${ctx.business ? `"${ctx.business}"` : NO_NAME}${ctx.city ? ` in ${ctx.city}` : ''}`)
 
 function stateBlock(skill: ParsedSkill, ctx: RenderContext): string {
   const windowLine = ctx.windowOpen === undefined ? [] : [`- WhatsApp window: ${ctx.windowOpen ? 'open (free text allowed)' : 'closed (approved templates only)'}`]

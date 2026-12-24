@@ -420,6 +420,7 @@ export interface RenderContext {
   channel: AgentChannel
   language: OutreachLanguage
   personaName: string
+  /** '' when we have no name for it. */
   business: string
   owner: string | null
   category: string | null
@@ -432,6 +433,8 @@ export interface RenderContext {
   now: Date
   /** A previous answered call with this contact. */
   continuing: boolean
+  /** They called us. */
+  called?: boolean
   consentWhatsApp: boolean
   previewStarted: boolean
   /** false: a draft exists but its link never reached them. */

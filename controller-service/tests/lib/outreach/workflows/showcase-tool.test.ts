@@ -96,6 +96,13 @@ describe('creating the site on a call', () => {
     expect(h.facts).not.toHaveBeenCalled()
   })
 
+  it('never names the site after a phone number: a lead we have no name for is asked for one first', async () => {
+    const config = { resource: 'site', operation: 'create', businessName: '', options: { sendPreviewLink: true } }
+    const contact = { id: 'c1', phone: '+919876543210', business_name: '+919876543210', language: 'ta' }
+    expect(await showcase.execute(ctx({}, { config, contact }))).toEqual({ kind: 'fail', error: 'no_business_name' })
+    expect(h.invokeTool).not.toHaveBeenCalled()
+  })
+
   it('without the link it hands the agent no address to read out; off a call it returns one', async () => {
     const live: any = await showcase.execute(ctx({ startDesign: false }))
     expect(live.output).toEqual({ ok: true, missing: ['hours'] })

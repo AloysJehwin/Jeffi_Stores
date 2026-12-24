@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto'
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
-import { saidBrief } from '../lead-facts'
+import { nameOf, saidBrief } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
@@ -171,6 +171,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   ])
   const personaName = personaNameFor(skill.skill, language)
   const consentWhatsApp = !!contact.consent_whatsapp_at
+  const called = call.direction === 'inbound'
   const tools = attached ? attachmentTools(attached) : withConsentArgs(llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice), 'voice'))
   return {
     language,
@@ -188,6 +189,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       status: contact.status,
       now,
       continuing,
+      called,
       consentWhatsApp,
       previewStarted: !!contact.showcase_site_id,
       previewSent: sent,
@@ -203,7 +205,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
     // Nothing is recorded before the greeting, so an agent's own one announces the recording too.
     greeting: attached?.greeting ? withRecordingNotice(attached.greeting, language) : shopper
       ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing, now })
-      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, now, called: call.direction === 'inbound' }),
+      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, now, called }),
     tools,
     ...(attached ? { maxToolCallsPerTurn: attached.maxToolCallsPerTurn } : {}),
     ...(speech ? { speech } : {}),
@@ -277,7 +279,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
     channel,
     language: lang,
     personaName,
-    business: contact.business_name ?? '',
+    business: nameOf(contact),
     owner: contact.owner_name,
     category: contact.category,
     city: contact.city,

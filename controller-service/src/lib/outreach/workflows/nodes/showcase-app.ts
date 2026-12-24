@@ -1,5 +1,6 @@
 import type { NodeResult } from '../types'
 import { dryOut, failWith, inToolMode, isDry, obj, out, runTool, safely, sendGate, subCtx, text, toolResult } from './apps-shared'
+import { nameOf } from '../../lead-facts'
 import { withRefusal } from '../../send-refusal'
 import { sendOnce } from './send-once'
 import { attributeMessage } from './shared'
@@ -59,7 +60,7 @@ async function createAsTool(ctx: NodeContext, want: CreateSteps): Promise<NodeRe
   const c = ctx.config
   let sent: Record<string, unknown> | null = null
   if (want.sendLink) {
-    const name = text(c.businessName, 120) || text(ctx.contact.business_name, 120)
+    const name = text(c.businessName, 120) || text(nameOf(ctx.contact), 120)
     if (!name) return failWith('no_business_name')
     const r = toolResult(await runTool(ctx, 'startPreview', { business_name: name }))
     if (r.kind !== 'next') return r
@@ -113,7 +114,7 @@ async function create(ctx: NodeContext): Promise<NodeResult> {
   if (link.kind === 'next' && link.port === 'ok' && typeof link.output?.previewUrl === 'string') item.previewUrl = link.output.previewUrl
   if (sendLink) {
     // The owner's WhatsApp consent, the quotas and the link template are the startPreview tool's own.
-    const name = text(c.businessName, 120) || text(ctx.contact.business_name, 120)
+    const name = text(c.businessName, 120) || text(nameOf(ctx.contact), 120)
     if (!name) return failWith('no_business_name')
     const blocked = await sendGate(ctx)
     if (blocked) return blocked

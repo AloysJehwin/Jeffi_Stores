@@ -98,6 +98,11 @@ describe('askTeam', () => {
     expect(h.handOff).not.toHaveBeenCalled()
   })
 
+  it('names someone we only have a number for by the masked number', async () => {
+    await askTeam.run(voice({ business_name: '+919876543210' }), { question: 'What does it cost?' })
+    expect(h.notify.mock.calls[0][0].title).toBe('Question on a call: ••••3210')
+  })
+
   it('rings once per question, not once per contact', async () => {
     for (const question of ['What does it cost?', 'what does it cost?', 'Is there EMI?']) await askTeam.run(voice(), { question })
     const ids = h.notify.mock.calls.map(c => c[0].entityId)

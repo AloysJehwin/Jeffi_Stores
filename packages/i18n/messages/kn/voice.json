@@ -13,6 +13,7 @@
     },
     "recordingNotice": "ನಿಮ್ಮ details ಸರಿಯಾಗಿರ್ಲಿ ಅಂತ ಈ call record ಆಗಬಹುದು.",
     "pitch": "ನಾವು local business ಗಳಿಗೆ free ಆಗಿ website ಮಾಡಿಕೊಡ್ತೀವಿ. ನಾವು ಮಾತಾಡ್ತಿರುವಾಗಲೇ {business} ಗೆ ಒಂದು website ready ಮಾಡಿ, ನೋಡೋಕೆ link ಕಳಿಸ್ತೀನಿ. ಮಾಡ್ಲಾ?",
+    "yourBusiness": "ನಿಮ್ಮ business",
     "callback": "Okay, {when} ಗೆ ನಿಮಗೆ call ಮಾಡ್ತೀನಿ. Thank you, bye!",
     "consentAsk": "ಈ number ಗೆ WhatsApp ಅಲ್ಲಿ link ಕಳಿಸ್ಲಾ?",
     "aiAnswer": "ನಾನು Jeffi Stores ನ AI assistant.",

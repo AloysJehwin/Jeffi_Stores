@@ -30,7 +30,7 @@ export function callSlots(job: JobRow | null, contact: OutreachContact) {
     }
     return personSaid(contact, key) && own ? own : (found ?? own)
   }
-  const business = pick(['business_name', 'store_name', 'business'], 'businessName', contact.business_name) ?? ''
+  const business = pick(['business_name', 'store_name', 'business'], 'businessName', nameOf(contact) || null) ?? ''
   const owner = pick(['owner_name', 'name'], 'ownerName', contact.owner_name)
   // The row's trade and place are the other business's when the call is about one nobody has confirmed, the trade also once they named another.
   const trade = pick(['category', 'business_type'], 'whatTheyDo', unsure ? null : contact.category)

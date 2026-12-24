@@ -127,6 +127,12 @@ describe('sendWhatsAppTemplate', () => {
     expect(await sendWhatsAppTemplate.run(ctx({ status: 'published' }), { template: 'trial_ending' })).toMatchObject({ ok: false, error: 'no_trial' })
   })
 
+  it('starts no draft named after a phone number', async () => {
+    const stranger = { showcase_site_id: null, phone: '+919876543210', business_name: '+919876543210' }
+    expect(await sendWhatsAppTemplate.run(ctx(stranger), { template: 'details_needed' })).toMatchObject({ ok: false, error: 'no_site' })
+    expect(h.startDraft).not.toHaveBeenCalled()
+  })
+
   it('refuses over the template quota; details_needed starts a missing draft, and is no_site when it cannot', async () => {
     h.sendQuota.mockResolvedValueOnce('template_limit')
     expect(await sendWhatsAppTemplate.run(ctx(), { template: 'details_needed' })).toMatchObject({ error: 'template_limit' })

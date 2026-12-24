@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { recordEvent } from '../../events'
+import { nameOf } from '../../lead-facts'
 import { LINES, spokenTime } from '../../prompt'
 import { nextWindowTime } from '../../worker'
 import { agentCallQuota, maskPhone, taskQuota, taskTime } from '../guards'
@@ -24,7 +25,7 @@ async function tellTeam({ contact, call }: Pick<ToolContext, 'contact' | 'call'>
       return
     }
     const { createAdminNotification } = await import('@/lib/shared/admin-notify')
-    const who = contact.business_name || contact.owner_name || maskPhone(contact.phone)
+    const who = nameOf(contact) || contact.owner_name || maskPhone(contact.phone)
     // One unread bell per contact for a hand-off, one per question.
     const id = question ? `${call?.id ?? contact.id}:${createHash('sha256').update(text.toLowerCase()).digest('hex').slice(0, 12)}` : contact.id
     await createAdminNotification({

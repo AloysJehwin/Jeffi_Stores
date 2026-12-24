@@ -21,6 +21,16 @@ export function nodeToolName(node: Pick<WorkflowNode, 'type' | 'label' | 'config
   return name.slice(0, 40).padEnd(2, '_')
 }
 
+/** A Showcase step that creates the site and sends its preview link itself. */
+const sendsPreview = ({ type, config }: Pick<WorkflowNode, 'type' | 'config'>): boolean => {
+  const on = (config?.options as { sendPreviewLink?: unknown } | undefined)?.sendPreviewLink
+  return type === 'showcase' && (config?.operation ?? 'create') === 'create' && (on === true || on === 'true')
+}
+
+// Instead of the operation's own text, which says that it sends nothing.
+const CREATE_AND_SEND =
+  'Starts the draft of their website and sends them the preview link on WhatsApp. The link goes first and the site fills in behind it while you talk. Call it once, when the business name is right and they agreed to get the link; on a later call again only when they did not get it or cannot find it. Says which details are still missing. Does not publish.'
+
 /** What the model is told the tool does: the node's "Tool description", the operation's, the node type's, or its title. */
 export function nodeToolDescription(node: Pick<WorkflowNode, 'type' | 'config'>): string {
   const spec = nodeSpec(node.type)
@@ -28,15 +38,14 @@ export function nodeToolDescription(node: Pick<WorkflowNode, 'type' | 'config'>)
   const given = typeof config.toolDescription === 'string' ? config.toolDescription.trim() : ''
   if (given) return given.slice(0, MAX_DESCRIPTION)
   if (!spec) return node.type
+  if (sendsPreview(node)) return CREATE_AND_SEND
   const op = currentOperation(spec, config)
   return (op?.description || spec.toolDescription || spec.description || operationTitle(spec, config)).slice(0, MAX_DESCRIPTION)
 }
 
 /** A send that needs their yes to WhatsApp: a template, and the Showcase operations that send a link. */
-const needsYes = ({ type, config }: Pick<WorkflowNode, 'type' | 'config'>): boolean =>
-  type === 'whatsapp'
-    ? config?.operation === 'send_template'
-    : type === 'showcase' && (config?.operation === 'send_link' || config?.operation === 'publish' || (config?.options as { sendPreviewLink?: unknown } | undefined)?.sendPreviewLink === true)
+const needsYes = (node: Pick<WorkflowNode, 'type' | 'config'>): boolean =>
+  node.type === 'whatsapp' ? node.config?.operation === 'send_template' : sendsPreview(node) || (node.type === 'showcase' && ['send_link', 'publish'].includes(String(node.config?.operation)))
 
 /** The agent-side spec of a node hung as a tool, or null when this node (as configured) cannot be one. */
 export function nodeToolSpec(node: WorkflowNode): CustomToolSpec | null {

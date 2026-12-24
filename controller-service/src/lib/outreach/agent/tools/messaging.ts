@@ -4,6 +4,7 @@ import { missingOf } from '../../build/brief'
 import { heldBrief } from '../../build/facts'
 import { createClaimToken } from '../../claim'
 import { outreachPool } from '../../db'
+import { nameOf } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { sendOutreachTemplate, sendOutreachText } from '../../whatsapp'
 import { isShopperTemplate, SHOPPER_SMS_TEMPLATES, SHOPPER_TEMPLATES } from '../store/template-slugs'
@@ -116,8 +117,8 @@ export const sendWhatsAppTemplate: ToolDef<typeof sendTemplateArgs> = {
     let url = await linkFor(contact, language)
     let draftError: string | null = null
     // details_needed is often the first message to a new lead: start their draft (as the call does) so the button has a link.
-    if (!url && a.template === 'details_needed' && !contact.showcase_site_id && contact.business_name) {
-      url = await build.startDraft(contact.id, { businessName: contact.business_name, language }).then(
+    if (!url && a.template === 'details_needed' && !contact.showcase_site_id && nameOf(contact)) {
+      url = await build.startDraft(contact.id, { businessName: nameOf(contact), language }).then(
         d => d.previewUrl,
         e => ((draftError = String((e as Error)?.message ?? e).slice(0, 300)), null)
       )

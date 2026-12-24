@@ -13,6 +13,7 @@
     },
     "recordingNotice": "మీ details correct గా ఉండటానికి ఈ call record అవ్వచ్చు.",
     "pitch": "మేము local business లకి free గా website చేసి ఇస్తాం. మనం మాట్లాడుతుండగానే {business} కోసం ఒక website ready చేసి, చూడటానికి link పంపిస్తాను. చేయమంటారా?",
+    "yourBusiness": "మీ business",
     "callback": "Okay, {when} కి మీకు call చేస్తాను. Thank you, bye!",
     "consentAsk": "ఈ number కి WhatsApp లో link పంపమంటారా?",
     "aiAnswer": "నేను Jeffi Stores AI assistant ని.",

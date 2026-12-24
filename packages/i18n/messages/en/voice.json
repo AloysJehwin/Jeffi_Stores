@@ -13,6 +13,7 @@
     },
     "recordingNotice": "This call may be recorded so we get your details right.",
     "pitch": "We make free websites for local businesses. I can build one for {business} right now, while we talk, and send you a link to see it. Would you like that?",
+    "yourBusiness": "your business",
     "callback": "Sure, I'll call you back on {when}. Thank you, bye!",
     "consentAsk": "Can I send the link to this number on WhatsApp?",
     "aiAnswer": "I'm Jeffi Stores' AI assistant.",

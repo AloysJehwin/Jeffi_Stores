@@ -13,6 +13,7 @@
     },
     "recordingNotice": "আপনার details ঠিক রাখতে এই call record হতে পারে।",
     "pitch": "আমরা local business-এর জন্য free website বানিয়ে দিই। কথা বলতে বলতেই আমি {business}-এর একটা website বানিয়ে, দেখার জন্য link পাঠিয়ে দিতে পারি। বানাব?",
+    "yourBusiness": "আপনার business",
     "callback": "Okay, {when}-এ আপনাকে call করব। Thank you, bye!",
     "consentAsk": "এই number-এ WhatsApp-এ link-টা পাঠাব?",
     "aiAnswer": "আমি Jeffi Stores-এর AI assistant।",

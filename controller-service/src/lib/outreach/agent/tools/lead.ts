@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { knownFacts } from '../../build/facts'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
-import { setFacts, toolSource } from '../../lead-facts'
+import { nameOf, setFacts, toolSource } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { windowOpen } from '../../whatsapp'
 import { LANGUAGES } from '../../types'
@@ -53,7 +53,7 @@ export const getLead: ToolDef<typeof getLeadArgs> = {
     return {
       ok: true,
       data: {
-        business: contact.business_name,
+        business: nameOf(contact) || null,
         ownerFirstName: firstName(contact.owner_name),
         category: contact.category,
         city: contact.city,

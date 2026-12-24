@@ -148,6 +148,31 @@ describe('the rules every call gets, whatever its skill says', () => {
   })
 })
 
+describe('who called whom, and a business we have no name for', () => {
+  const s = parseSkill('---\nname: x\ntools:\n  voice: [addDetails]\n---\n## Voice\nHelp {{owner}} of {{business}}.').skill!
+
+  it('a call they made to us is never told as an outbound one', () => {
+    const p = renderSystemPrompt(s, ctx({ called: true, missing: ['contact'] }))
+    expect(p).toContain('You are Priya, answering the phone for Jeffi Stores')
+    expect(p).toContain('They called us; as far as we know this is Ravi Stores (owner: Ravi), Sweet shop, Madurai')
+    expect(p).toContain('the number they are calling from')
+    for (const wrong of ['outbound call', 'you are the caller', 'the number you called. Never ask']) expect(p, wrong).not.toContain(wrong)
+    const shop = renderSystemPrompt(s, ctx({ called: true, audience: 'shopper' }))
+    expect(shop).toContain('answering the phone for Jeffi Stores, an online store')
+    expect(shop).not.toContain('outbound call')
+    expect(renderSystemPrompt(s, ctx({ called: true, audience: 'owner' }))).toContain('answering a call from the owner of "Ravi Stores"')
+  })
+
+  it('says that the name is not known, instead of leaving a gap', () => {
+    const none = { business: '', owner: null, category: null, city: null }
+    expect(renderSystemPrompt(s, ctx(none))).toContain('This is an outbound call to a business whose name we do not know yet.')
+    expect(renderSystemPrompt(s, ctx({ ...none, called: true }))).toContain('They called us, from a business whose name we do not know yet.')
+    expect(renderSystemPrompt(s, ctx(none))).toContain('Help the owner of their business.')
+    expect(renderSystemPrompt(s, ctx({ ...none, missing: ['hours'] }))).toContain('- Not known yet: the name of their business; opening hours. Ask only for these')
+    expect(renderSystemPrompt(s, ctx({ ...none, channel: 'whatsapp' }))).toContain('chatting with the owner of a business whose name we do not know yet.')
+  })
+})
+
 describe('what is already on file', () => {
   const s = parseSkill('---\nname: x\ntools:\n  voice: [addDetails, requestChange]\n  whatsapp: [addDetails]\n---\n## Voice\nCollect the address.\n## WhatsApp\nAsk.').skill!
   const onFile = { whatTheyDo: 'Sweet shop', city: 'Madurai', address: '12 Main Road', hours: '9am to 9pm' }

@@ -58,6 +58,7 @@ export const PERSONA_NAMES: Record<OutreachLanguage, string> = {
 }
 
 export interface Who {
+  /** '' when we have no name for it. */
   business: string
   owner?: string | null
 }
@@ -112,11 +113,13 @@ export function helloAt(language: OutreachLanguage, at: Date = new Date()): stri
 export const LINES: Record<OutreachLanguage, Lines> = perLanguage<Lines>((t, l) => ({
   greeting: (name, w, at) => {
     const hello = helloAt(l, at)
+    const us = { hello, persona: name, store: 'Jeffi Stores' }
+    if (!w.business) return w.owner ? t('shopper.greeting.named', { ...us, name: w.owner }) : t('shopper.greeting.anonymous', us)
     return w.owner ? t('call.greeting.owner', { hello, name, owner: w.owner, business: w.business }) : t('call.greeting.business', { hello, name, business: w.business })
   },
   greetingAgain: (name, at) => t('call.greeting.again', { hello: helloAt(l, at), name }),
   greetingCalled: (name, at) => t('call.greeting.called', { hello: helloAt(l, at), name }),
-  pitch: business => t('call.pitch', { business }),
+  pitch: business => t('call.pitch', { business: business || t('call.yourBusiness') }),
   consentAsk: t('call.consentAsk'),
   aiAnswer: t('call.aiAnswer'),
   previewSent: t('call.previewSent'),
