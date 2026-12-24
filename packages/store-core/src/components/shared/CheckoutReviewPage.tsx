@@ -147,6 +147,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const [existingOrder, setExistingOrder] = useState<{ id: string; orderNumber: string } | null>(null)
   const [isCancellingPrevious, setIsCancellingPrevious] = useState(false)
   const razorpayOpen = useRef(false)
+  /** The order is in: the emptied cart must not send the shopper to the cart page. */
+  const placed = useRef(false)
   const razorpayCleanup = useRef<(() => void) | null>(null)
   const [pendingVerify, setPendingVerify] = useState<{
     razorpayOrderId: string
@@ -380,7 +382,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           router.replace(localize(`${reviewPath}?${next.toString()}`))
         })
         .catch(() => router.push(localize(homePath)))
-    } else if (!intentToken && !cartLoading && cartCount === 0) {
+    } else if (!intentToken && !cartLoading && cartCount === 0 && !placed.current) {
       router.replace(localize(withCoupon(cartPath, urlCoupon(searchParams), 'cart')))
     }
   }, [cartCount, user, authLoading, cartLoading, router, isBuyNow, intentToken])
@@ -1111,6 +1113,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       }
       if (!response.ok) throw new Error(data.error || t('errors.createFailed'))
 
+      placed.current = true
       if (!isBuyNow) clearCart()
       if (paymentMethod === 'bank_transfer') router.push(isBusiness ? bp(`/business/pay/bank/${data.order.id}`) : localize(`/pay/bank/${data.order.id}`))
       else if (chosenManual) router.push(isBusiness ? bp(`/business/pay/manual/${data.order.id}`) : localize(`/pay/manual/${data.order.id}`))
