@@ -208,7 +208,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       instruction: attached?.outcomes?.length ? [slots.instruction, outcomesLine(attached.outcomes)].filter(Boolean).join('\n') : slots.instruction,
     }),
     // Nothing is recorded before the greeting, so an agent's own one announces the recording too.
-    greeting: attached?.greeting ? withRecordingNotice(attached.greeting, language) : shopper
+    greeting: attached?.greeting ? withRecordingNotice(attached.greeting, language, attached.announced) : shopper
       ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing, now })
       : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, now, called }),
     tools,

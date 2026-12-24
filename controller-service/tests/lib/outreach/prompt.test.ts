@@ -13,6 +13,7 @@ import {
   spokenTime,
   withRecordingNotice,
 } from '@controller/lib/outreach/prompt'
+import { announcesRecording } from '@controller/lib/outreach/recording-notice'
 import { LANGUAGES } from '@controller/lib/outreach/types'
 
 describe('the showcase-offer script', () => {
@@ -105,6 +106,21 @@ describe('the showcase-offer script', () => {
       expect(withRecordingNotice(own, l), l).toBe(own)
     }
     expect(withRecordingNotice('  ', 'en')).toBe('')
+  })
+
+  it('takes only a sentence about the call for the notice, never a name or a registration', () => {
+    const notice = 'This call may be recorded so we get your details right.'
+    expect(withRecordingNotice('Hi, Priya here. Is this City Records?', 'en')).toBe(`Hi, Priya here. ${notice} Is this City Records?`)
+    for (const t of ['உங்கள் பதிவு பற்றி பேசலாமா?', 'உங்கள் பதிவு பற்றி call பண்றேன்.', 'This is Priya, calling City Record Shop.']) expect(withRecordingNotice(t, 'ta'), t).toMatch(/call record/)
+    for (const t of ['இந்த அழைப்பு பதிவு செய்யப்படலாம்.', 'ఈ కాల్ రికార్డ్ అవ్వవచ్చు.', 'I am on a recorded line.']) expect(withRecordingNotice(t, 'ta'), t).toBe(t)
+  })
+
+  it('looks for the notice in the greeting as it was written, before names are filled in', () => {
+    expect(announcesRecording('Hi, a quick call: is this {{lead.name}}?', 'Hi, a quick call: is this Record World?')).toBe(false)
+    expect(announcesRecording('Hi {{lead.name}}, this call may be recorded.', 'Hi Ravi, this call may be recorded.')).toBe(true)
+    // Cut off by the length limit, or the whole greeting a variable: what is really said decides.
+    expect(announcesRecording('{{lead.about}} This call may be recorded.', 'We make boxes, tins and')).toBe(false)
+    expect(announcesRecording('{{vars.greeting}}', 'Hi, this call may be recorded.')).toBe(true)
   })
 
   it('keeps the persona rule word for word (the skill renderer puts it in every voice prompt)', () => {

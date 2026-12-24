@@ -137,6 +137,9 @@ describe('buildVoiceSession with a job context', () => {
     expect(s.greeting).toMatch(/^Hello, this is Priya\. .*record.* Is this a good time\?$/)
     const own = { ...agent, greeting: 'Hello, this is Priya. This call may be recorded. Okay?' }
     expect((await session({ facts: FACTS, agent: own }))!.greeting).toBe(own.greeting)
+    // Judged before the names were filled in (workflows/attach.ts): this one only calls a shop with such a name.
+    const named = { ...agent, greeting: 'Hello, a quick call: is this Record World?', announced: false }
+    expect((await session({ facts: FACTS, agent: named }))!.greeting).toMatch(/^This call may be recorded .* Hello, a quick call: is this Record World\?$/)
   })
 
   it('keeps the language the call was dialled in (the context language is applied at dial)', async () => {

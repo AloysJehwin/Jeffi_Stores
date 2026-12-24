@@ -1,3 +1,4 @@
+import { saysRecorded } from './recording-notice'
 import { LANGUAGES, type OutreachLanguage } from './types'
 import { perLanguage, voiceText } from './voice-catalog'
 
@@ -237,12 +238,10 @@ export function greeting(p: Pick<PromptContext, 'language' | 'personaName' | 'bu
   return p.continuing ? L.greetingAgain(p.personaName, p.now) : L.greeting(p.personaName, { business: p.business, owner: p.owner }, p.now)
 }
 
-const NOTICE = /record|रिकॉर्ड|रेकॉर्ड|ரெக்கார்ட்|ரெகார்ட்|பதிவு|రికార్డ్|ರೆಕಾರ್ಡ್|റെക്കോർഡ്|റെക്കോഡ്|রেকর্ড|રેકોર્ડ|રેકૉર્ડ/i
-
 /** An agent's own greeting, with the recording notice added (before its closing question) when it has none. */
-export function withRecordingNotice(text: string, language: OutreachLanguage): string {
+export function withRecordingNotice(text: string, language: OutreachLanguage, announced = saysRecorded(text)): string {
   const said = text.trim()
-  if (!said || NOTICE.test(said)) return said
+  if (!said || announced) return said
   const notice = voiceText(language)('call.recordingNotice')
   const parts = said.split(/(?<=[.!?।])\s+/)
   return (/\?$/.test(said) ? [...parts.slice(0, -1), notice, parts[parts.length - 1]] : [...parts, notice]).join(' ')

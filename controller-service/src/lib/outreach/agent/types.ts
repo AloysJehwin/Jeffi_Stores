@@ -179,6 +179,8 @@ export interface AgentAttachment {
   nodeId: string
   skillId: string
   greeting?: string
+  /** The greeting says in its own words that the call is recorded (recording-notice.ts). */
+  announced?: boolean
   instruction?: string
   language?: string
   maxToolCallsPerTurn: number
