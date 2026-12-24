@@ -353,7 +353,7 @@ export async function requestChange(contactId: string, instruction: string, opts
   let done: ChangeResult | null = null
   try {
     const contact = await getContact(contactId)
-    if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return { ok: false, summary: 'Nothing more can be changed for this business.' }
+    if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return { ok: false, summary: 'Nothing more can be changed for this business.', ...(contact.opted_out_at || contact.status !== 'dnd' ? { error: 'opted_out' } : {}) }
     let site = contact?.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
     if (!contact || !site) return { ok: false, summary: "I haven't started your site yet. Let me do that first." }
     if (contact.status === 'claimed' || site.ownerId !== (await siteHolderId(contact))) return { ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }

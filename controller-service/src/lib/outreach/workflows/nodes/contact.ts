@@ -1,4 +1,4 @@
-import { callTool, fromTool } from './shared'
+import { callTool, fromTool, stopNote } from './shared'
 import { isControllerRole } from '@/lib/controller-auth/roles'
 import type { NodeContext, NodeExecutor } from './types'
 
@@ -20,7 +20,7 @@ export const contactUpdate: NodeExecutor = {
 
 export const contactHandoff: NodeExecutor = {
   async execute(ctx) {
-    const reason = String(ctx.config.reason || 'Workflow hand-off').slice(0, 300)
+    const reason = `${stopNote(ctx)}${ctx.config.reason || 'Workflow hand-off'}`.slice(0, 300)
     // On a live call the tool asks why before it hangs up; this step is the answer.
     const out = await callTool(ctx, 'handOff', { reason, why: 'other' })
     if (!out.ok) return { kind: 'fail', error: out.error ?? 'handoff_failed' }

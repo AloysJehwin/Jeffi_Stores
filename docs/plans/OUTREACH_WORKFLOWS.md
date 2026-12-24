@@ -123,7 +123,9 @@ The founder decided on 2026-12-02 to generalise the schema before it ships
   - `startEventTriggeredRuns(now)` is called from the outreach-triggers cron. For each active `trigger.event` workflow
     it reuses `findTriggerCandidates`. The `source_ref` is `<event>:<entity id>`, so the same order never starts twice.
 - **The gate for channel nodes:**
-  1. Contact opted out or suppressed: end with outcome `opted_out`.
+  1. Contact opted out or suppressed: end with outcome `opted_out` (in a parallel branch only that branch ends, and its
+     Merge goes on with the others). A Showcase step and a team task end the same way; a step that only tells the team
+     still runs, and says first that they asked to be left alone.
   2. Contact handed off: end with outcome `handed_off`.
   3. Program `enabled` is false: a delay of 30 minutes, blocked.
   4. Then take `pg_advisory_xact_lock(hashtext(phone))` with `phoneBusy` (a live call). If busy, delay 5 minutes,

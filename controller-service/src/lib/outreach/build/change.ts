@@ -20,8 +20,8 @@ import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra } fr
 // tweak), the colours or look swapped for another theme palette (no AI, instant), or, for the whole page, folded into
 // the brief and designed again by the next generation. Platform-funded, never the owner's corrections allowance.
 
-/** `tell`: something does not show yet, or is to be asked, so the agent puts the summary in its own words instead of the "done" line; `changed`: part of it does show. */
-export type ChangeResult = { ok: boolean; summary: string; tell?: boolean; changed?: boolean }
+/** `tell`: something does not show yet, or is to be asked, so the agent puts the summary in its own words instead of the "done" line; `changed`: part of it does show; `error`: why nothing can be changed any more. */
+export type ChangeResult = { ok: boolean; summary: string; tell?: boolean; changed?: boolean; error?: string }
 type Route = { target: 'section'; id: string; label: string } | { target: 'colours' } | { target: 'page' }
 
 /** How long requestChange waits for a section change before saying it is on its way. */

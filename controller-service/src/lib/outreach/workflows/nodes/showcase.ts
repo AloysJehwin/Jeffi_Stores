@@ -280,7 +280,7 @@ export const showcaseChange: NodeExecutor = {
     if (instruction.length < 3) return { kind: 'next', port: 'failed', output: { ok: false, error: 'no_instruction' } }
     try {
       const r = await build.requestChange(ctx.contact.id, instruction, { unlimited: !!ctx.testRecipient })
-      return { kind: 'next', port: r.ok ? 'done' : 'failed', output: { ok: r.ok, summary: r.summary } }
+      return { kind: 'next', port: r.ok ? 'done' : 'failed', output: { ok: r.ok, summary: r.summary, ...(r.error ? { error: r.error } : {}) } }
     } catch (e) {
       return { kind: 'next', port: 'failed', output: { ok: false, error: errText(e) } }
     }

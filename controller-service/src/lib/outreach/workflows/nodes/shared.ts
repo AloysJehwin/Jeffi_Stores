@@ -44,6 +44,12 @@ export async function untilBookedCall(ctx: Pick<NodeContext, 'run' | 'now'>, job
   return (await onCallNow(jobIds).catch(() => false)) ? until(at(ctx.now, 60)) : null
 }
 
+/** Goes before what a step tells the team: somebody who asked, during this run, not to be contacted again is not to be rung by hand either. */
+export const stopNote = (ctx: Pick<NodeContext, 'run' | 'contact'>): string => {
+  const asked = ctx.contact.opted_out_at ? new Date(ctx.contact.opted_out_at).getTime() : NaN
+  return asked >= new Date(ctx.run.started_at).getTime() ? 'They asked not to be contacted again. ' : ''
+}
+
 /**
  * A store tool reads the order, checkout, product and customer from the job's references. A workflow has no job, so a
  * run gets a stand-in whose references are resolved from the trigger's data (checked against the recipient's phone

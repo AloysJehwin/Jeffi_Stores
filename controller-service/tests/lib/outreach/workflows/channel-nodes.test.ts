@@ -10,6 +10,7 @@ vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   fromTool: (o: { ok: boolean }) => ({ kind: 'next', port: o.ok ? 'ok' : 'error', output: o }),
   errText: (e: any) => String(e?.message || 'error'),
   minutesOf: (v: unknown, f: number) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : f),
+  stopNote: (c: any) => (c.contact?.opted_out_at ? 'They asked not to be contacted again. ' : ''),
 }))
 vi.mock('@controller/lib/outreach/workflows/nodes/send-once', () => ({ sendOnce: (_ctx: unknown, _o: unknown, send: () => Promise<unknown>) => send() }))
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ withWaSender: (s: unknown, fn: () => unknown) => (h.sender(s), fn()), sendLibraryTemplate: (...a: unknown[]) => h.lib(...a) }))
@@ -249,6 +250,15 @@ describe('notify.staff', () => {
     c.run.subject_id = null
     expect(await notifyStaff.execute(c)).toEqual({ kind: 'next', port: 'ok', output: { ok: true } })
     expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Batch finished', link: '/workflows/runs/r1' }))
+  })
+
+  it('says first when they asked to be left alone', async () => {
+    const c = ctx({ title: 'No answer', message: 'Ring them by hand.' })
+    c.contact.opted_out_at = NOW.toISOString()
+    await notifyStaff.execute(c)
+    c.config.message = ''
+    await notifyStaff.execute(c)
+    expect(h.bell.mock.calls.map(([n]) => n.message)).toEqual(['They asked not to be contacted again. Ring them by hand.', 'They asked not to be contacted again.'])
   })
 
   it('an unknown importance is info, an empty title is an error', async () => {

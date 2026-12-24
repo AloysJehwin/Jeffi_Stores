@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   compose: vi.fn(),
   qa: vi.fn(),
   preview: vi.fn(),
+  change: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/agent/invoke', () => ({ invokeTool: (...a: unknown[]) => h.invokeTool(...a) }))
 vi.mock('@controller/lib/outreach/agent/catalog', () => ({ MANDATORY_TOOLS: ['optOut'], getTool: (name: string) => ({ channels: name === 'sendSms' ? ['follow_up'] : ['voice', 'follow_up'] }) }))
@@ -28,7 +29,7 @@ vi.mock('@controller/lib/outreach/workflows/nodes/showcase', () => ({
   showcaseCompose: { execute: h.compose },
   showcaseQa: { execute: h.qa },
   showcasePreview: { execute: h.preview },
-  showcaseChange: { execute: vi.fn() },
+  showcaseChange: { execute: h.change },
   showcasePublish: { execute: vi.fn() },
 }))
 
@@ -165,6 +166,8 @@ describe('creating the site as a step of a workflow', () => {
     }
     h.copy.mockResolvedValue(refuse('opted_out'))
     expect(await showcase.execute({ ...step({}), config: { resource: 'advanced', operation: 'copy' } })).toEqual({ kind: 'end', outcome: 'opted_out' })
+    h.change.mockResolvedValue(refuse('opted_out'))
+    expect(await showcase.execute({ ...step({}), config: { resource: 'site', operation: 'update', instruction: 'Make it blue' } })).toEqual({ kind: 'end', outcome: 'opted_out' })
     h.facts.mockResolvedValue(refuse('db down'))
     expect(await showcase.execute(step({}))).toEqual({ kind: 'fail', error: 'db down' })
   })

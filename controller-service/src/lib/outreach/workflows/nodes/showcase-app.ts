@@ -1,5 +1,5 @@
 import type { NodeResult } from '../types'
-import { dryOut, failWith, inToolMode, isDry, obj, out, runTool, safely, sendGate, subCtx, text, toolResult } from './apps-shared'
+import { dryOut, endedByOptOut, failWith, inToolMode, isDry, obj, out, runTool, safely, sendGate, subCtx, text, toolResult } from './apps-shared'
 import { nameOf } from '../../lead-facts'
 import { withRefusal } from '../../send-refusal'
 import { sendOnce } from './send-once'
@@ -176,14 +176,6 @@ async function get(ctx: NodeContext): Promise<NodeResult> {
   const pv = outputOf(p)
   return out({ ok: true, ...status, ...(typeof pv.previewUrl === 'string' ? { previewUrl: pv.previewUrl } : {}) })
 }
-
-/** They opted out on the way to this step: the run ends, as at a send, and the team is told of no failed build. An agent's tool still says why. */
-const endedByOptOut =
-  (run: (ctx: NodeContext) => Promise<NodeResult>) =>
-  async (ctx: NodeContext): Promise<NodeResult> => {
-    const r = await run(ctx)
-    return r.kind === 'fail' && ['opted_out', 'suppressed'].includes(r.error) && !inToolMode(ctx) ? { kind: 'end', outcome: 'opted_out' } : r
-  }
 
 export const showcase: NodeExecutor = {
   execute: safely(endedByOptOut(async ctx => {

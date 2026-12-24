@@ -1,5 +1,5 @@
 import { sendOnce } from './send-once'
-import { actorOf, at, attributeMessage, errText, minutesOf } from './shared'
+import { actorOf, at, attributeMessage, errText, minutesOf, stopNote } from './shared'
 import { sendWaButtons, sendWaMedia } from './wa-send'
 import type { NodeResult } from '../types'
 import { stepKey, type NodeContext, type NodeExecutor } from './types'
@@ -138,7 +138,7 @@ export const notifyStaff: NodeExecutor = {
         type: 'workflow_notice',
         category: 'support',
         title,
-        message: String(ctx.config.message ?? '').trim().slice(0, 1000) || null,
+        message: `${stopNote(ctx)}${String(ctx.config.message ?? '').trim()}`.trim().slice(0, 1000) || null,
         link: `/workflows/runs/${ctx.run.id}`,
         entityType: 'workflow_run',
         entityId: `${ctx.run.id}:${ctx.node.id}:${stepKey(ctx)}`.slice(0, 64),

@@ -290,7 +290,10 @@ describe('startDraft', () => {
     h.db.contacts.set(CONTACT, contact({ status: 'opted_out', opted_out_at: '2026-11-24T09:00:00Z' }))
     await expect(startDraft(CONTACT, { businessName: 'Lens & Light', language: 'en' })).rejects.toMatchObject({ code: 'opted_out' })
     await expect(mergeBrief(CONTACT, { whatTheyDo: 'x' })).rejects.toMatchObject({ code: 'opted_out' })
-    expect((await requestChange(CONTACT, 'make it blue')).ok).toBe(false)
+    const refused = { ok: false, summary: 'Nothing more can be changed for this business.' }
+    expect(await requestChange(CONTACT, 'make it blue')).toEqual({ ...refused, error: 'opted_out' })
+    h.db.contacts.set(CONTACT, contact({ status: 'dnd' }))
+    expect(await requestChange(CONTACT, 'make it blue')).toEqual(refused)
     expect(h.createShowcaseDraft).not.toHaveBeenCalled()
   })
 })

@@ -777,6 +777,17 @@ describe('nodes that must not throw into the engine', () => {
     expect(await contactHandoff.execute(ctx({ reason: 'x' }))).toEqual({ kind: 'fail', error: 'failed' })
   })
 
+  it('a hand-off tells the team first when they asked, during this run, to be left alone', async () => {
+    const c = (optedOut: string) => {
+      const x = ctx({ reason: 'Call them back' }, { contact: { opted_out_at: optedOut } })
+      x.run.started_at = '2026-12-02T05:00:00.000Z'
+      return x
+    }
+    await contactHandoff.execute(c('2026-12-02T05:30:00.000Z'))
+    await contactHandoff.execute(c('2026-11-01T05:30:00.000Z'))
+    expect(h.invokeTool.mock.calls.map(([i]) => i.args.reason)).toEqual(['They asked not to be contacted again. Call them back', 'Call them back'])
+  })
+
   it('wait.event refuses an event nothing emits instead of parking until its timeout', async () => {
     expect(await waitEvent.execute(ctx({ event: 'nope' }))).toEqual({ kind: 'fail', error: 'invalid_event' })
     expect(await waitEvent.execute(ctx({}))).toEqual({ kind: 'fail', error: 'invalid_event' })
