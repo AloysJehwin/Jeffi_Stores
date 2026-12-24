@@ -129,6 +129,9 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Shared modal committed via a parent-owned onConfirm — the gate sits on each caller's
   // open control (cash-sale, quotations, invoices, order status), not the modal.
   'packages/store-core/src/components/admin/BatchPickerModal.tsx',
+  // Approve and Reject carry the scope the payments route names: financial:write, or orders:write in a store abroad whose
+  // plan has no Finance (lib/payments/bank-transfer/access.ts). The route checks it again.
+  'admin-service/src/app/(admin)/admin/financial/upi/BankProofReview.tsx',
   // UPI QR dialog: opened only by an already-gated create (invoice, quotation convert, cash sale); its cancel and
   // new-QR calls act on that intent and the routes re-check the kind's :write scope (QR_INTENT_SCOPE).
   'packages/store-core/src/components/admin/payments/QrPaymentDialog.tsx',

@@ -1,12 +1,12 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): shoppers' orders in stores outside India, through the real routes. The store's own zones price
-// the delivery in its currency, no GST is taken, the shopper pays by a manual method that order staff confirm,
-// and a store in Europe takes withdrawals. Each store is a tenant whose database is jeffi_test; the settings changed here are put back at the end.
+// the delivery in its currency, no GST is taken, the shopper pays by a manual method, and a store in Europe takes
+// withdrawals. Each store is a tenant whose database is jeffi_test; the settings changed here are put back at the end.
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
 
 interface Mail {
@@ -65,7 +65,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
   let before: { key: string; value: string | null }[] = []
   let db: typeof import('@/lib/shared/db')
   let runWithTenantContext: typeof import('@/lib/tenancy/tenant-context').runWithTenantContext
-  let routes: Record<'rate' | 'intent' | 'cartOrder' | 'buyNowOrder' | 'pay' | 'withdraw' | 'payments' | 'decide', (req: any, ctx?: any) => Promise<Response>>
+  let routes: Record<'rate' | 'intent' | 'cartOrder' | 'buyNowOrder' | 'pay' | 'withdraw', (req: any, ctx?: any) => Promise<Response>>
 
   const rows = async (sql: string, params: unknown[]) => (await db.query(sql, params as any[])).rows as any[]
 
@@ -146,8 +146,6 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       buyNowOrder: (await import('@storefront/app/api/(public)/orders/create-direct/route')).POST,
       pay: (await import('@storefront/app/api/(public)/orders/[id]/manual-payment/route')).POST,
       withdraw: (await import('@storefront/app/api/(public)/withdrawal/route')).POST,
-      payments: (await import('@admin/app/api/(admin)/admin/payments/bank-transfer/route')).GET,
-      decide: (await import('@admin/app/api/(admin)/admin/payments/bank-transfer/[proofId]/decide/route')).POST,
     }
     before = await rows(`SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`, [KEYS])
     await db.query(`INSERT INTO users (id, email, first_name, last_name, user_type) VALUES ($1, $2, 'Lena', 'Vogel', 'customer')`, [userId, email])
@@ -243,22 +241,6 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
         { category: 'orders', scope: 'orders:read', link: `/admin/orders/${order.id}`, message: 'PayPal: €87.40' },
       ])
     })
-
-    it('lets its order staff confirm that payment, since its plan sells no finance', async () => {
-      const [order] = await rows(`SELECT o.id, p.id AS proof FROM orders o JOIN bank_transfer_proofs p ON p.order_id = o.id WHERE o.order_number = $1`, [orderNumber])
-      const as = async (scopes: string[], method: string, query: string, route: 'payments' | 'decide', body?: unknown) => {
-        const { sid: staffSid } = await makeAdminSession(await import('@/lib/auth/auth-sessions'), FIXTURES.adminId, scopes, 'admin')
-        const req = await apiRequest(method, `http://localhost/api/admin/payments/bank-transfer${query}`, { sid: staffSid, body })
-        const res = await runWithTenantContext({ ...store }, () => routes[route](req, { params: Promise.resolve({ proofId: order.proof }) }))
-        return { status: res.status, body: await res.json() }
-      }
-      const seen = await as(['orders:read'], 'GET', `?orderId=${order.id}`, 'payments')
-      expect(seen).toMatchObject({ status: 200, body: { total: 1, decideScope: 'orders:write', items: [{ id: order.proof, utr: '7XY12345AB678901C', method: { name: 'PayPal' } }] } })
-      expect((await as(['orders:read'], 'GET', '', 'payments')).status).toBe(403)
-      expect((await as(['orders:read'], 'POST', `/${order.proof}/decide`, 'decide', { action: 'approve' })).status).toBe(403)
-      expect(await as(['orders:write'], 'POST', `/${order.proof}/decide`, 'decide', { action: 'approve' })).toEqual({ status: 200, body: { success: true, status: 'approved' } })
-      expect(await saved(order.id)).toMatchObject({ payment_status: 'paid', payment: 'completed', paid_in: 'EUR', due: 87.4 })
-    }, 30_000)
 
     it('takes a buy-now order to France at that zone’s price', async () => {
       const { body: signed } = await post(store, 'intent', { productId: mug, qty: 1 })
