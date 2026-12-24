@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate, formatNumber } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, btnGhost, btnPrimary, inputCls, useActionToast, type Tone } from '@/components/admin/kit'
@@ -28,7 +29,7 @@ const syncText = (t: T, v: string | null, sending: string) => {
   const reason = v.slice(7).trim()
   return reason ? t('waApp.settings.sync.failed', { reason }) : t('waApp.settings.sync.failedUnknown')
 }
-const fmtDate = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const fmtDate = (iso: string, locale: string, timeZone?: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -58,6 +59,7 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
   const c = connection.connected
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState<null | 'disconnect' | 'templates' | 'profile'>(null)
 
@@ -88,7 +90,7 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
               <Row label={t('waApp.settings.quality')}>{c.quality ? <Badge tone={qualityTone(c.quality)}>{metaWord(t, 'quality', c.quality)}</Badge> : '-'}</Row>
               <Row label={t('waApp.settings.status')}>{c.status ? metaWord(t, 'numberStatus', c.status) : '-'}</Row>
               <Row label={t('waApp.settings.mode')}>{c.mode === 'coexistence' ? t('waApp.settings.modeCoexistence') : t('waApp.settings.modeCloud')}</Row>
-              <Row label={t('waApp.settings.linkedOn')}>{fmtDate(c.connectedAt, locale)}</Row>
+              <Row label={t('waApp.settings.linkedOn')}>{fmtDate(c.connectedAt, locale, timeZone)}</Row>
               {c.mode === 'coexistence' && (
                 <>
                   <Row label={t('waApp.settings.contacts')}>{syncText(t, c.sync.contacts, t('waApp.settings.sync.sendingContacts'))}</Row>

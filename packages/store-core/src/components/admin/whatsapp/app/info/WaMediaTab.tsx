@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Download, ExternalLink, File as FileIcon, Link2, Play } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { fileSize } from '@/components/chat/format'
 import type { SupportAttachment, WaMediaItem } from '@/lib/support/types'
@@ -21,12 +22,13 @@ interface Page {
 const EMPTY: Page = { items: [], next: null, loaded: false, busy: false, error: null }
 // i18n-keys: admin.customers.waApp.media.tab.*
 const TABS: Kind[] = ['media', 'docs', 'links']
-const day = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const day = (iso: string, locale: string, timeZone?: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)
 
 /** Shared media, documents and links of the chat, newest first, a page at a time. Key it by chat. */
 export default function WaMediaTab({ chatId }: { chatId: string }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const [kind, setKind] = useState<Kind>('media')
   const [pages, setPages] = useState<Record<Kind, Page>>({ media: EMPTY, docs: EMPTY, links: EMPTY })
   const [view, setView] = useState<MediaView | null>(null)
@@ -99,7 +101,7 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
                 <FileIcon className="h-5 w-5 shrink-0 text-foreground-muted" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-foreground" title={a.name}>{a.name}</span>
-                  <span className="block text-[10px] text-foreground-muted">{fileSize(a.size)} · {day(i.at, locale)}</span>
+                  <span className="block text-[10px] text-foreground-muted">{fileSize(a.size)} · {day(i.at, locale, timeZone)}</span>
                 </span>
                 <a href={downloadHref(a.url)} download aria-label={t('waApp.media.downloadName', { name: a.name })} title={t('waApp.media.download')} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary">
                   <Download className="h-4 w-4" />
@@ -118,7 +120,7 @@ export default function WaMediaTab({ chatId }: { chatId: string }) {
                 <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground-muted" />
                 <span className="min-w-0 flex-1">
                   <a href={i.link} target="_blank" rel="noopener noreferrer" className="block truncate text-xs font-medium text-primary-600 hover:underline dark:text-primary-400">{i.link}</a>
-                  <span className="block text-[10px] text-foreground-muted">{day(i.at, locale)}</span>
+                  <span className="block text-[10px] text-foreground-muted">{day(i.at, locale, timeZone)}</span>
                 </span>
                 <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-foreground-muted" />
               </li>

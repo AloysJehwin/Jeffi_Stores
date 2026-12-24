@@ -2,12 +2,13 @@
 
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
 import type { WaMe } from './context'
 import { useEmbeddedSignup } from './useEmbeddedSignup'
 
-const day = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const day = (iso: string, locale: string, timeZone?: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)
 
 /** Above the client when the store's Meta link has lapsed or lapses within a week: the owner re-runs Embedded Signup for the same number. */
 export default function ReconnectBanner({ connection, me, onLinked }: { connection: WhatsAppConnection; me: WaMe; onLinked: (c: WhatsAppConnection) => void }) {
@@ -15,12 +16,13 @@ export default function ReconnectBanner({ connection, me, onLinked }: { connecti
   const token = c?.token
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const manage = me.isOwner && me.canWrite && connection.canManage
   const signup = useEmbeddedSignup(connection, onLinked, c?.mode)
   if (!c || !token || (!token.needsReconnect && !token.expiringSoon)) return null
   const lapsed = token.needsReconnect
   const text = !lapsed
-    ? t('waApp.reconnect.expires', { date: day(token.expiresAt!, locale) })
+    ? t('waApp.reconnect.expires', { date: day(token.expiresAt!, locale, timeZone) })
     : token.reason
       ? t('waApp.reconnect.disconnectedReason', { reason: token.reason.replace(/\.$/, '') })
       : t('waApp.reconnect.disconnected')
