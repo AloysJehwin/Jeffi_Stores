@@ -21,6 +21,10 @@ vi.mock('@/lib/documents/receipt-pdf', () => ({
 }))
 
 vi.mock('@/lib/messaging/recipient-locale', () => ({ recipientLocale: vi.fn(async () => 'en') }))
+vi.mock('@/lib/region/store-region-server', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  getStoreRegion: vi.fn(),
+}))
 vi.mock('@/lib/documents/item-names', async importOriginal => ({
   ...(await importOriginal<object>()),
   nameTranslations: vi.fn(async () => new Map()),
@@ -35,6 +39,8 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateReceiptPDF } from '@/lib/documents/receipt-pdf'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
 import { nameTranslations } from '@/lib/documents/item-names'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@jeffi/i18n'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -104,7 +110,10 @@ const fakePdfBuffer = Buffer.from('fake-receipt-pdf')
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('GET /api/admin/cash-sale/[id]/receipt', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
+  })
 
   it('returns 401 when unauthenticated', async () => {
     mockAuth.mockResolvedValue(null)
@@ -180,6 +189,33 @@ describe('GET /api/admin/cash-sale/[id]/receipt', () => {
     const [order, items] = mockGeneratePDF.mock.calls[0]
     expect(order.locale).toBe('hi')
     expect(items[0].product_name).toBe('Widget A — Red\nविजेट ए')
+  })
+
+  const zeroRated = async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryMany.mockResolvedValueOnce([{ ...sampleItems[0], gst_rate: 0 }] as any).mockResolvedValueOnce([] as any)
+    mockGeneratePDF.mockResolvedValue(fakePdfBuffer as any)
+    const res = await GET(makeRequest(SALE_ID), { params: Promise.resolve({ id: SALE_ID }) })
+    expect(res.status).toBe(200)
+    return mockGeneratePDF.mock.calls[0]
+  }
+
+  it('keeps a line saved at 0% at 0% in an Indian store', async () => {
+    mockQueryOne.mockResolvedValue({ ...sampleSale, currency: 'INR' })
+    const [order, items, business] = await zeroRated()
+    expect(items[0].gst_rate).toBe(0)
+    expect(order.currency).toBe('INR')
+    expect(business.region).toBe(INDIA_REGION)
+  })
+
+  it("prints a German store's receipt under its own region and in its sale's currency", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') } as StoreRegion)
+    mockQueryOne.mockResolvedValue({ ...sampleSale, currency: 'EUR', taxable_amount: '0', cgst_amount: '0', sgst_amount: '0' })
+    const [order, items, business] = await zeroRated()
+    expect(order.currency).toBe('EUR')
+    expect(business.region).toMatchObject({ country: 'DE', currency: 'EUR', taxRegime: 'none' })
+    expect(items[0].gst_rate).toBe(0)
   })
 
   it('uses sale_number as filename fallback when invoice_number is null', async () => {

@@ -5,6 +5,7 @@ import { queryMany, queryOne } from '@jeffi/tenancy'
 import { z } from 'zod'
 import { parseBody } from '../../lib/validate'
 import { lockBadges } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
 
 // Held cash-sale bills. The counter is shared: a held bill is parked unlocked so any cashier can
 // resume it (the first save claims the lock). Lines are kept as typed (half-filled custom ones
@@ -13,7 +14,7 @@ import { lockBadges } from '../../lib/draft-locks'
 export const heldBillSchema = z
   .object({
     label: z.string().trim().max(80).nullish(),
-    payment_mode: z.enum(['cash', 'upi', 'upi_qr']),
+    payment_mode: z.enum(['cash', 'upi', 'upi_qr', 'card']),
     notes: z.string().max(2000).nullish(),
     items: z.array(z.record(z.string(), z.unknown())).max(200),
     assignments: z
@@ -28,6 +29,12 @@ export const heldBillSchema = z
   .partial()
 
 const MAX_HELD_PER_ADMIN = 50
+
+// Card is the counter's mode abroad only (the shop's own terminal): an Indian store's bill takes cash, UPI or UPI QR.
+export async function heldModeRefused(mode: string | undefined): Promise<NextResponse | null> {
+  if (mode !== 'card' || !(await getStoreRegion()).isIndia) return null
+  return NextResponse.json({ error: 'Invalid payment mode for cash sale' }, { status: 400 })
+}
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -55,6 +62,8 @@ export async function POST(request: NextRequest) {
   const parsed = parseBody(heldBillSchema, await request.json(), 'POST /api/admin/invoices/cash-sale/drafts')
   if (!parsed.ok) return parsed.response
   const d = parsed.data
+  const refused = await heldModeRefused(d.payment_mode)
+  if (refused) return refused
 
   const held = await queryOne<{ n: string }>(`SELECT COUNT(*)::text AS n FROM cash_sale_drafts WHERE admin_id = $1`, [admin.id])
   if (Number(held?.n ?? 0) >= MAX_HELD_PER_ADMIN)

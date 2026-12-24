@@ -4,10 +4,6 @@
 
 admin-service/src/app/(admin)/admin/brands/[id]/view/page.tsx money time
 admin-service/src/app/(admin)/admin/brands/page.tsx money time
-admin-service/src/app/(admin)/admin/cash-sale/CashSaleClient.tsx money time
-admin-service/src/app/(admin)/admin/cash-sale/[id]/CashSaleDetailClient.tsx money time
-admin-service/src/app/(admin)/admin/cash-sale/_components/CashSaleMobileList.tsx money time
-admin-service/src/app/(admin)/admin/cash-sale/_components/HeldBills.tsx money time
 admin-service/src/app/(admin)/admin/catalog-enrichment/CatalogEnrichmentClient.tsx money time
 admin-service/src/app/(admin)/admin/categories/[id]/view/page.tsx money time
 admin-service/src/app/(admin)/admin/categories/page.tsx money time

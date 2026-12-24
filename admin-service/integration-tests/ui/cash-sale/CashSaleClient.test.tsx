@@ -29,6 +29,7 @@ vi.mock('@/components/admin/LineItemsSection', async orig => ({
     <div>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }])}>fill-line</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Saw', unit_price: '500', quantity: 20, gst_rate: 18, inventory_quantity: 5 }])}>fill-overstock</button>
+      <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Book', unit_price: '1180', quantity: 2, gst_rate: 0, inventory_quantity: null }])}>fill-zero</button>
     </div>
   ),
 }))
@@ -50,6 +51,12 @@ vi.mock('@/components/admin/RowActions', () => ({
 vi.mock('@/components/admin/BatchPickerModal', () => ({ default: () => null }))
 vi.mock('@/components/admin/SerialEntryModal', () => ({ default: () => null, SerialPicker: () => null }))
 vi.mock('@admin/app/(admin)/admin/cash-sale/_components/CashSaleMobileList', () => ({ default: () => null }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import CashSaleClient from '@admin/app/(admin)/admin/cash-sale/CashSaleClient'
 
@@ -72,6 +79,7 @@ describe('CashSaleClient', () => {
   beforeEach(() => {
     sp = new URLSearchParams()
     filterQuery = ''
+    region = undefined
     views.length = 0
     for (const m of [replace, push, showToast, confirm, flush, lock.claim, lock.markLocked]) m.mockReset()
     flush.mockResolvedValue(undefined)
@@ -184,6 +192,47 @@ describe('CashSaleClient', () => {
     expect(screen.getByText('upi')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'View All Sales' }))
     expect(await screen.findByRole('link', { name: 'RC-1' })).toBeInTheDocument()
+  })
+
+  it('a line at 0% adds no GST in an Indian store', async () => {
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-zero'))
+    expect(screen.getByText('GST (est.)').nextSibling).toHaveTextContent('₹0.00')
+    expect(screen.getAllByText('₹2,360.00').length).toBeGreaterThan(0)
+  })
+
+  describe('a German store', () => {
+    beforeEach(() => {
+      region = GERMANY
+    })
+
+    it('lists sales in euros, with no taxable line', async () => {
+      draw()
+      await screen.findByRole('link', { name: 'RC-1' })
+      expect(screen.queryByText('₹1,180.00')).not.toBeInTheDocument()
+      expect(screen.getAllByText('€1,180.00').length).toBeGreaterThan(0)
+      expect(screen.queryByText(/Taxable/)).not.toBeInTheDocument()
+    })
+
+    it('takes cash or card, shows no GST, and posts card', async () => {
+      draw()
+      await openNew()
+      expect(screen.queryByRole('radio', { name: 'UPI' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('radio', { name: 'UPI (QR Scan)' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByText('fill-line'))
+      expect(screen.getAllByText('€2,360.00').length).toBeGreaterThan(0)
+      expect(screen.queryByText('GST (est.)')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('radio', { name: 'Card' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Receipt RC-9 created', 'success'))
+      const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/invoices/cash-sale' && c[1]?.method === 'POST')!
+      expect(JSON.parse(post[1].body)).toMatchObject({ paymentMode: 'card' })
+      expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+      expect(screen.getByText('card')).toBeInTheDocument()
+      expect(screen.queryByText('GST (18%)')).not.toBeInTheDocument()
+      expect(screen.getAllByText('€2,360.00').length).toBeGreaterThan(0)
+    })
   })
 
   it('UPI QR shows the payment QR first and creates no sale until paid', async () => {
