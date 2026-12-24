@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
+import { sameSitePath } from '@/lib/shared/same-site-path'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
 import AuthSplitShell, { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
@@ -29,17 +30,6 @@ interface SessionResult {
 }
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
-
-// Same-site paths only; a full URL (or "/\t/x", which the URL parser turns into "//x") would make this an open redirect.
-function sameSitePath(raw: string): string | null {
-  if (!/^\/(?![/\\])/.test(raw)) return null
-  try {
-    const u = new URL(raw, 'http://admin.invalid')
-    return u.origin === 'http://admin.invalid' ? u.pathname + u.search + u.hash : null
-  } catch {
-    return null
-  }
-}
 
 // ?next= from controller.<root>: only a URL on the controller host that pairs with this admin host.
 function controllerNext(raw: string | null): string | null {
