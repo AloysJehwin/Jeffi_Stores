@@ -76,7 +76,9 @@
       "cta": "Register Now",
       "tieredPricing": "Tiered bulk pricing",
       "gstInvoices": "GST-compliant invoices",
-      "rfqTurnaround": "24h RFQ turnaround"
+      "rfqTurnaround": "24h RFQ turnaround",
+      "subtitleAbroad": "Business prices, tax invoices and quotes for bulk orders.",
+      "taxInvoices": "Tax invoices"
     },
     "composed": {
       "days": "Days",
@@ -177,7 +179,8 @@
       "title": "Built for Industry",
       "delivery": {
         "title": "Fast Delivery",
-        "desc": "Prompt dispatch and reliable delivery to your doorstep across India."
+        "desc": "Prompt dispatch and reliable delivery to your doorstep across India.",
+        "descAbroad": "Prompt dispatch and reliable delivery to your doorstep."
       },
       "range": {
         "title": "Wide Range",
@@ -187,7 +190,8 @@
         "title": "24/7 Support",
         "desc": "Expert team always available to help you source the right product fast."
       }
-    }
+    },
+    "wasPrice": "Was {price}"
   },
   "nav": {
     "homeLink": "{name}, home",
@@ -1764,7 +1768,8 @@
       "delivery": "Delivery",
       "codFee": "COD handling fee",
       "total": "Total",
-      "taxInclusive": "Price inclusive of all taxes"
+      "taxInclusive": "Price inclusive of all taxes",
+      "inclTax": "Incl. tax"
     },
     "payment": {
       "received": "Payment received. Thank you for your purchase!",

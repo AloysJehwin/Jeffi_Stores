@@ -7,6 +7,7 @@ import WarningBadges from '../cart/WarningBadges'
 import { useTokens } from '../../theme'
 import { Badge, Caption, CardSegment, cn, Divider, Heading, Text } from '../../ui'
 import { money } from '../../lib/format'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import { thumbOf, unitText, type Order, type OrderItem } from './shared'
 
 function Item({ item }: { item: OrderItem }) {
@@ -101,12 +102,13 @@ export function OrderItemRow({ item, index }: { item: OrderItem; index: number }
 
 export function OrderTotals({ order }: { order: Order }) {
   const tr = useTranslations('mobile.orders')
+  const isIndia = useStoreIsIndia()
   return (
     <CardSegment position="bottom" className="px-4 pb-4">
       <Divider className="mb-4 mt-5" />
       <View className="gap-2">
         <Line label={tr('items.subtotal')} value={money(order.subtotal, 'currency')} />
-        {order.taxAmount > 0 && <Line label={tr('items.inclGst')} value={money(order.taxAmount, 'currency')} tone="muted" />}
+        {order.taxAmount > 0 && <Line label={isIndia ? tr('items.inclGst') : tr('items.inclTax')} value={money(order.taxAmount, 'currency')} tone="muted" />}
         {order.discountAmount > 0 && <Line label={tr('items.discount')} value={`−${money(order.discountAmount, 'currency')}`} tone="success" />}
         {(order.businessDiscountAmount ?? 0) > 0 && <Line label={tr('items.businessDiscount')} value={`−${money(order.businessDiscountAmount ?? 0, 'currency')}`} tone="success" />}
         {order.shippingAmount > 0 && <Line label={tr('items.delivery')} value={money(order.shippingAmount, 'currency')} />}
@@ -115,7 +117,7 @@ export function OrderTotals({ order }: { order: Order }) {
           <Text className="text-lg font-bold text-foreground">{tr('items.total')}</Text>
           <Text className="font-display text-2xl font-extrabold text-primary-600 dark:text-primary-400">{money(order.totalAmount, 'currency')}</Text>
         </View>
-        {order.taxAmount > 0 && <Caption>{tr('items.taxInclusive')}</Caption>}
+        {order.taxAmount > 0 && isIndia && <Caption>{tr('items.taxInclusive')}</Caption>}
       </View>
     </CardSegment>
   )

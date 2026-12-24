@@ -11,6 +11,7 @@ import { CompareAddButton, CompareChangeButton } from '../src/components/catalog
 import { useStoreConfig } from '../src/hooks/useStoreConfig'
 import { absUrl } from '../src/lib/links'
 import { money } from '../src/lib/format'
+import { currentRegion } from '../src/stores/regionStore'
 import { useCompareStore } from '../src/stores/compareStore'
 import { ImageOff } from 'lucide-react-native'
 import { useTokens } from '../src/theme'
@@ -65,8 +66,9 @@ const SPEC_ROWS: { id: string; label?: string; key: (p: any) => string | null }[
       return [p.fragile && tr('hazards.fragile'), p.hazardous && tr('hazards.hazardous'), p.flammable && tr('hazards.flammable')].filter(Boolean).join(', ') || null
     },
   },
-  { id: 'hsnCode', key: p => p.hsn_code ?? null },
-  { id: 'gst', label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
+  // Indian codes: other stores show neither row.
+  { id: 'hsnCode', key: p => (currentRegion().isIndia ? (p.hsn_code ?? null) : null) },
+  { id: 'gst', label: 'GST', key: p => (currentRegion().isIndia && p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
   { id: 'mpn', label: 'MPN', key: p => p.mpn ?? null },
   { id: 'gtin', label: 'GTIN / EAN', key: p => p.gtin ?? null },
   { id: 'sku', label: 'SKU', key: p => p.sku ?? null },

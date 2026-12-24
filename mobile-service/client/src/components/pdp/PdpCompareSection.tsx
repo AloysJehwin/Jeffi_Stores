@@ -7,6 +7,7 @@ import { useTranslations } from 'use-intl'
 import { Badge, Button, Card, ListRow, ModalSheet, Text, TextButton } from '../../ui'
 import { money } from '../../lib/format'
 import { getTranslations } from '../../i18n'
+import { currentRegion } from '../../stores/regionStore'
 import { useTokens } from '../../theme'
 
 // Mirror of controller-service components/visitor/PdpCompareSection.tsx (scrollable table at the mobile breakpoint).
@@ -61,8 +62,9 @@ const EXTRA_SPEC_ROWS: { id: string; key: (p: CompareItem) => string | null }[] 
   { id: 'safetyRating', key: p => p.safety_rating ?? null },
   { id: 'certifications', key: p => (p.certifications as string[] | null)?.join(', ') || null },
   { id: 'hazards', key: hazardText },
-  { id: 'hsnCode', key: p => p.hsn_code ?? null },
-  { id: 'gst', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
+  // Indian codes: other stores show neither row.
+  { id: 'hsnCode', key: p => (currentRegion().isIndia ? (p.hsn_code ?? null) : null) },
+  { id: 'gst', key: p => (currentRegion().isIndia && p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
 ]
 
 const LABEL_W = 96

@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ImageIcon } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import { Badge, Button, Card, ModalSheet, Pill, Text, Title } from '../../ui'
 import { Grid } from '../home/layout'
 import { absUrl } from '../../lib/links'
@@ -28,6 +29,7 @@ function Photo({ uri, label, cover }: { uri: string | null; label: string; cover
 export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }: { excludeId: string; limit?: number; minItems?: number }) {
   const router = useRouter()
   const tr = useTranslations('mobile.product')
+  const isIndia = useStoreIsIndia()
   const stored = useRecentlyViewedStore(s => s.items)
   const [quickView, setQuickView] = useState<RecentProduct | null>(null)
   // The last product stays in the sheet while it slides away.
@@ -120,7 +122,7 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
                 </>
               ) : null}
             </View>
-            <Text className="text-xs text-foreground-muted">{tr('price.inclTaxesShort')}</Text>
+            {isIndia ? <Text className="text-xs text-foreground-muted">{tr('price.inclTaxesShort')}</Text> : null}
           </View>
         ) : null}
       </ModalSheet>

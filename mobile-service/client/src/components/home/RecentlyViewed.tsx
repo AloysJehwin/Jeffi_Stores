@@ -5,10 +5,11 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ImageIcon } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import { Badge, Button, Card, ModalSheet, Pill, Text, usePressScale } from '../../ui'
 import { Grid, SectionHeading, useColumnWidth } from './layout'
 import { useImageSource } from '../../hooks/useImageSource'
-import { money, num } from '../../lib/format'
+import { money } from '../../lib/format'
 import { useTokens } from '../../theme'
 import { useRecentlyViewedStore, type RecentProduct } from '../../stores/recentlyViewedStore'
 import type { HomeSection, SectionProps } from '../../types/home'
@@ -145,6 +146,7 @@ function Tile({ product, onPress, onLongPress }: { product: RecentProduct; onPre
 function QuickView({ product }: { product: RecentProduct }) {
   const t = useTokens()
   const tr = useTranslations('mobile.home')
+  const isIndia = useStoreIsIndia()
   const image = useImageSource()(product.image, 72)
   const off = product.mrp && product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0
   return (
@@ -177,7 +179,7 @@ function QuickView({ product }: { product: RecentProduct }) {
         ) : null}
       </View>
 
-      <Text className="text-xs text-foreground-muted">{tr('recent.inclTaxes')}</Text>
+      {isIndia ? <Text className="text-xs text-foreground-muted">{tr('recent.inclTaxes')}</Text> : null}
     </View>
   )
 }
