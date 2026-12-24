@@ -2,6 +2,8 @@ import type { PoolClient } from 'pg'
 import { withTransaction } from '@/lib/shared/db'
 import { withChannelLock, type RunResult } from '@/lib/channels/sync-run'
 import { bulkInsert, istDate } from '@/lib/channels/report-store'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { actOf, fromMinor, metaAdsGraph, type MetaGraph } from './client'
 
 // Meta ad account into mads_*: campaigns, ad sets and ads, daily insights per ad for the last 30 days
@@ -129,6 +131,8 @@ async function replace(
 export async function syncMetaAds(now = new Date()): Promise<RunResult> {
   const { graph, cfg } = await metaAdsGraph()
   const act = actOf(cfg.ad_account_id)
+  // Insight days are the store's, as everywhere else in its reports.
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
   return withChannelLock('meta_ads', 'meta_ads_sync', 'sync', async ({ db, step }) => {
     await step('account', async () => {
       const a = await graph.get<any>(act, { fields: 'name,currency,timezone_name,account_status' })
@@ -136,15 +140,15 @@ export async function syncMetaAds(now = new Date()): Promise<RunResult> {
         `INSERT INTO mads_account (id, ad_account_id, name, currency, timezone, account_status, last_sync_at) VALUES (1,$1,$2,$3,$4,$5,now())
          ON CONFLICT (id) DO UPDATE SET ad_account_id=EXCLUDED.ad_account_id, name=EXCLUDED.name, currency=EXCLUDED.currency, timezone=EXCLUDED.timezone,
            account_status=EXCLUDED.account_status, last_sync_at=now()`,
-        [act, a?.name ?? null, a?.currency ?? 'INR', a?.timezone_name ?? null, a?.account_status ?? null]
+        [act, a?.name ?? null, a?.currency ?? region.currency, a?.timezone_name ?? null, a?.account_status ?? null]
       )
     })
     for (const name of ['campaigns', 'adsets', 'ads'] as const) {
       const e = ENTITY[name]
       await step(name, async () => replace(db, e.table, [...e.cols], (await graph.all<any>(`${act}/${name}`, { fields: e.fields })).map((x: any) => e.row(x) as unknown[])))
     }
-    const since = istDate(now, INSIGHT_DAYS)
-    const until = istDate(now, 0)
+    const since = istDate(now, INSIGHT_DAYS, region.timeZone)
+    const until = istDate(now, 0, region.timeZone)
     await step('insights', async () => {
       const rows = await insights(graph, act, {
         level: 'ad',

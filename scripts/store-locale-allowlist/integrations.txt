@@ -3,10 +3,6 @@
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
 packages/store-core/src/lib/client/analytics.ts money
-packages/store-core/src/lib/meta-ads/campaigns.ts money
-packages/store-core/src/lib/meta-ads/capi.ts money
-packages/store-core/src/lib/meta-ads/client.ts money
-packages/store-core/src/lib/meta-ads/sync.ts money
 packages/store-core/src/lib/social/jobs.ts money
 packages/store-core/src/lib/social/providers/gbp.ts money
 packages/store-core/src/lib/traffic/period.ts time
