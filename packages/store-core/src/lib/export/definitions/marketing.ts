@@ -596,7 +596,7 @@ export const SOCIAL_POSTS_EXPORT = defineExport({
 // ---- Traffic ----------------------------------------------------------------------------------
 
 async function traffic<T extends 'acquisition' | 'behaviour' | 'products' | 'search' | 'audience'>(tab: T, ctx: ExportRunContext) {
-  const period = trafficPeriod(ctx.range.from ?? null, ctx.range.to ?? null)
+  const period = trafficPeriod(ctx.range.from ?? null, ctx.range.to ?? null, new Date(), ctx.region.timeZone)
   return trafficReport(tab, period, { selfHosts: selfHostsFor(null, process.env.NEXT_PUBLIC_BASE_URL) })
 }
 

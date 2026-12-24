@@ -1,6 +1,9 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
 import type { TrafficTab } from '@/lib/traffic/types'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 const Table = ({ title, columns, rows = 5, numeric }: { title: string; columns: string[]; rows?: number; numeric?: string[] }) => (
   <LoadingSection title={title}>
@@ -22,6 +25,7 @@ const Share = ({ title }: { title: string }) => (
 /** A traffic tab's body while its data loads; the header, tabs and period bar are already on screen. */
 export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
   const t = useTranslations('admin.marketing')
+  const india = useStoreIsIndia()
   const col = (key: string) => t(`traffic.columns.${key}`)
   // The first column names the breakdown; the rest are numbers.
   const breakdown = (first: string) => [col(first), ...['sessions', 'product', 'cart', 'checkout', 'ordered', 'paid'].map(col)]
@@ -44,7 +48,7 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             <Share title={t('traffic.sections.viewsByPageType')} />
             <Bars title={t('traffic.sections.sessionDepth')} />
           </div>
-          <LoadingChart title={t('traffic.sections.heatmap')} height="h-44" />
+          <LoadingChart title={t(india ? 'traffic.sections.heatmap' : 'traffic.abroad.heatmap')} height="h-44" />
         </div>
       )
     case 'funnel':

@@ -531,8 +531,8 @@ export function useProductPurchase({
   useEffect(() => {
     if (!displaySku || viewedSku.current === displaySku) return
     viewedSku.current = displaySku
-    trackViewItem({ sku: displaySku, name: productName, price: effectivePrice, variant: selectedOptionName })
-  }, [displaySku, productName, effectivePrice, selectedOptionName])
+    trackViewItem({ sku: displaySku, name: productName, price: effectivePrice, variant: selectedOptionName }, region?.currency)
+  }, [displaySku, productName, effectivePrice, selectedOptionName, region?.currency])
 
   const handleAddToCart = async (origin?: HTMLElement | null) => {
     if (addBlocked) {
@@ -561,7 +561,7 @@ export function useProductPurchase({
         price: effectivePrice,
         quantity,
         variant: selectedOptionName,
-      })
+      }, region?.currency)
       showToast(t('actions.added'), 'success')
     } catch (error: any) {
       showToast(error.message || t('actions.addFailed'), 'error')

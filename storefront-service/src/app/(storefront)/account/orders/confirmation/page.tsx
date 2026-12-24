@@ -68,7 +68,8 @@ function OrderConfirmationPage() {
   const statusLabel = useOrderStatusLabel()
   const orderId = searchParams.get('orderId')
   // A store in Europe keeps the sent-order guard on the browser only with the visitor's consent.
-  const consentFirst = isEuropeanStore(useStoreConfig().region?.country)
+  const region = useStoreConfig().region
+  const consentFirst = isEuropeanStore(region?.country)
 
   const [order, setOrder] = useState<OrderDetails | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -92,6 +93,7 @@ function OrderConfirmationPage() {
         if (o && o.status !== 'cancelled') {
           trackPurchase({
             orderNumber: o.orderNumber,
+            currency: region?.currency,
             totalAmount: o.totalAmount,
             taxAmount: o.taxAmount,
             shippingAmount: o.shippingAmount,

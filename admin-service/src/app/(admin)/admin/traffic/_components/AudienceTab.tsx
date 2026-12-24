@@ -1,7 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Section, type Col } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AudienceData, ShareRow } from '@/lib/traffic/types'
 import { Donut, HBars, PALETTE } from '@/components/admin/traffic/charts'
@@ -12,6 +14,7 @@ const DEVICE_COLORS: Record<string, string> = { Mobile: '#3b82f6', Tablet: '#8b5
 
 function ShareCard({ title, rows, colors }: { title: string; rows: ShareRow[]; colors?: Record<string, string> }) {
   const t = useTranslations('admin.marketing')
+  const { count } = useStoreKpiFormats()
   const valueLabel = useValueLabel()
   const total = rows.reduce((s, r) => s + r.sessions, 0)
   const cols: Col<ShareRow>[] = [
@@ -36,6 +39,9 @@ function ShareCard({ title, rows, colors }: { title: string; rows: ShareRow[]; c
 
 export default function AudienceTab({ data }: { data: AudienceData }) {
   const t = useTranslations('admin.marketing')
+  const { count, money } = useStoreKpiFormats()
+  // Many countries' addresses have no state; the card would only ever be empty there.
+  const states = useStoreIsIndia() || data.states.length > 0
   const sessions = data.devices.reduce((s, r) => s + r.sessions, 0)
   if (!sessions && !data.states.length) return <Empty msg={t('traffic.emptySessionsOrders')} />
   return (
@@ -49,12 +55,14 @@ export default function AudienceTab({ data }: { data: AudienceData }) {
       </WidgetArea>
 
       <WidgetArea area="traffic.audience.places" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title={t('traffic.sections.topStates')}>
-          <HBars
-            empty={t('traffic.audience.noStates')}
-            rows={data.states.map(s => ({ key: s.key, label: s.key, value: s.orders, right: `${count(s.orders)} · ${money(s.revenue)}` }))}
-          />
-        </Section>
+        {states && (
+          <Section title={t('traffic.sections.topStates')}>
+            <HBars
+              empty={t('traffic.audience.noStates')}
+              rows={data.states.map(s => ({ key: s.key, label: s.key, value: s.orders, right: `${count(s.orders)} · ${money(s.revenue)}` }))}
+            />
+          </Section>
+        )}
         <Section title={t('traffic.sections.topCities')}>
           <HBars
             color="rgba(59,130,246,0.6)"

@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
-import { Empty, Kpi, Section, count, inputCls, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, inputCls, type Col } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { ProductRow, ProductsData } from '@/lib/traffic/types'
 import { HBars } from '@/components/admin/traffic/charts'
@@ -18,6 +19,7 @@ const name = (id: string, n: string) => (
 
 export default function ProductsTab({ data }: { data: ProductsData }) {
   const t = useTranslations('admin.marketing')
+  const { count, money } = useStoreKpiFormats()
   const [q, setQ] = useState('')
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase()

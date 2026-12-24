@@ -587,7 +587,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           quantity: buyNowItem.qty,
           variant: buyNowItem.subVariantName || buyNowItem.variantName,
         },
-      ])
+      ], currency)
       return
     }
     if (cartLoading || cartItems.length === 0) return
@@ -603,9 +603,10 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         ),
         quantity: Number(i.quantity) || 1,
         variant: i.sub_variant?.sub_variant_name || i.variant?.variant_name || null,
-      }))
+      })),
+      currency
     )
-  }, [isBuyNow, buyNowItem, cartLoading, cartItems, intentToken, intentMode])
+  }, [isBuyNow, buyNowItem, cartLoading, cartItems, intentToken, intentMode, currency])
 
   const verifyPayment = async (
     razorpay_order_id: string,

@@ -3,11 +3,14 @@ import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/traffic/report', () => ({ trafficReport: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { GET } from '@admin/app/api/(admin)/admin/traffic/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { trafficReport } from '@/lib/traffic/report'
 import { trafficPeriod } from '@/lib/traffic/period'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const mockScope = vi.mocked(requireAdminScope)
 const mockReport = vi.mocked(trafficReport)
@@ -19,6 +22,7 @@ describe('GET /api/admin/traffic', () => {
     vi.clearAllMocks()
     mockScope.mockResolvedValue({ adminId: 'a1', role: 'super_admin', scopes: [] } as any)
     mockReport.mockResolvedValue({ current: {} } as any)
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   })
 
   it('requires traffic:read', async () => {
@@ -40,6 +44,15 @@ describe('GET /api/admin/traffic', () => {
   it('defaults to the overview and the last 30 days', async () => {
     await GET(req('?from=2026-13-01&to=x'))
     expect(mockReport).toHaveBeenCalledWith('overview', trafficPeriod(null, null), expect.anything())
+  })
+
+  it("counts a store abroad's days on its own clock", async () => {
+    vi.useFakeTimers({ now: new Date('2026-06-30T20:00:00Z'), toFake: ['Date'] })
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    await GET(req())
+    // 22:00 on the 30th in Berlin; India is already on 1 July.
+    expect(mockReport.mock.calls[0][1]).toMatchObject({ to: '2026-06-30' })
+    vi.useRealTimers()
   })
 
   it('rejects an unknown tab', async () => {

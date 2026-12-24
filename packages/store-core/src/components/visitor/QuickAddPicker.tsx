@@ -212,6 +212,7 @@ export default function QuickAddPicker({
   const gstEnabled = useStoreConfig().flags.gstEnabled
   // Abroad we don't know whether a store's prices include tax, so no tax note there.
   const india = useStoreConfig().region?.isIndia !== false
+  const currency = useStoreConfig().region?.currency
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -390,7 +391,7 @@ export default function QuickAddPicker({
         price: effectivePrice,
         quantity,
         variant: selectedSubVariant?.sub_variant_name || selectedVariant?.variant_name || null,
-      })
+      }, currency)
       showToast(t('product.actions.added'), 'success')
       onClose()
     } catch (err) {

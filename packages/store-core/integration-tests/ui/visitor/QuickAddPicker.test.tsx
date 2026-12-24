@@ -135,7 +135,7 @@ describe('QuickAddPicker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Item added to cart!', 'success'))
     expect(addToCart).toHaveBeenCalledWith('p1', 2, 'a', 'unit', 'unit', undefined)
-    expect(trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ sku: 'SKU-a', name: 'Halo Speaker', quantity: 2, price: 1180, variant: 'Var a' }))
+    expect(trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ sku: 'SKU-a', name: 'Halo Speaker', quantity: 2, price: 1180, variant: 'Var a' }), undefined)
     expect(onClose).toHaveBeenCalled()
   })
 

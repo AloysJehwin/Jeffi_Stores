@@ -73,7 +73,7 @@ describe('ProductActions', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Item added to cart!', 'success'))
     expect(addToCart).toHaveBeenCalledWith('p1', 2, undefined, 'unit', 'unit', undefined, [])
     expect(flyToCart).toHaveBeenCalled()
-    expect(trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ name: 'Halo Speaker', quantity: 2, price: 1180 }))
+    expect(trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ name: 'Halo Speaker', quantity: 2, price: 1180 }), undefined)
   })
 
   it('with GST off the ex-GST price is shown', () => {
@@ -117,7 +117,7 @@ describe('ProductActions', () => {
     expect(window.location.search).toContain('sku=SKU-a')
     fireEvent.click(screen.getByRole('button', { name: 'Var b' }))
     expect(window.location.search).toContain('sku=SKU-b')
-    await waitFor(() => expect(trackViewItem).toHaveBeenCalledWith(expect.objectContaining({ sku: 'SKU-a' })))
+    await waitFor(() => expect(trackViewItem).toHaveBeenCalledWith(expect.objectContaining({ sku: 'SKU-a' }), undefined))
   })
 
   it('opens on the variant named in the sku param', () => {
