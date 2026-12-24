@@ -26,6 +26,8 @@ import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-m
 import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_CONSENT_REGIONS, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
+import ConsentScript from '@/components/visitor/ConsentScript'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import NavigationProgress from '@/components/visitor/NavigationProgress'
 import { storeIsAdFree } from '@/lib/billing/ad-free'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
@@ -104,15 +106,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { resolveTenant } = await import('@/lib/tenancy/tenant-context')
   const tenant = await resolveTenant().catch(() => null)
   const storeSlug = tenant?.slug ?? null
-  // Each store loads the tag in its own settings, the flagship too; none set loads nothing. ecom loads only its container.
-  const googleTag = isVaultSubdomain || isEcomSubdomain
-    ? null
-    : resolveGoogleTag({
-        tagId: c.marketing.googleTagId,
-        conversionId: c.marketing.googleAdsConversionId,
-        conversionLabel: c.marketing.googleAdsConversionLabel,
-      })
-  const hasGoogleTag = !!googleTag && googleTag.tagIds.length > 0
   // Consent Mode + banner on the storefront host only; staff/marketing hosts keep plain measurement.
   const isStorefrontHost =
     !isFormsSubdomain &&
@@ -123,6 +116,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     !isCertPortalSubdomain &&
     !isVaultSubdomain &&
     !isControllerSubdomain
+  // A store in Europe asks before anything reaches Google: its Google scripts load only after the visitor's choice,
+  // and only on the storefront host, where the banner can ask; its other hosts load no Google tag.
+  const consentFirst = isEuropeanStore(region.country)
+  // Each store loads the tag in its own settings, the flagship too; none set loads nothing. ecom loads only its container.
+  const googleTag = isVaultSubdomain || isEcomSubdomain || (consentFirst && !isStorefrontHost)
+    ? null
+    : resolveGoogleTag({
+        tagId: c.marketing.googleTagId,
+        conversionId: c.marketing.googleAdsConversionId,
+        conversionLabel: c.marketing.googleAdsConversionLabel,
+      })
+  const hasGoogleTag = !!googleTag && googleTag.tagIds.length > 0
   // Platform AdSense on every store unless its tenant paid to remove ads (lib/billing/ad-free.ts). The tenant comes
   // from middleware's x-tenant-id: resolveTenant() is null when its lookup fails, which would read as the flagship.
   const adClient = isStorefrontHost ? adsenseClient() : null
@@ -268,7 +273,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           />
         )}
         {showAds && <meta name="google-adsense-account" content={adClient!} />}
-        {showAds && <script id="adsense-init" dangerouslySetInnerHTML={{ __html: adsenseInitScript() }} />}
+        {showAds && <script id="adsense-init" dangerouslySetInnerHTML={{ __html: adsenseInitScript(consentFirst) }} />}
         {siteTheme && <link rel="stylesheet" href={googleFontsHref(siteTheme)} />}
         {siteThemeCss && <style id="site-theme" dangerouslySetInnerHTML={{ __html: siteThemeCss }} />}
         {fontCss && <style id="script-font" dangerouslySetInnerHTML={{ __html: fontCss }} />}
@@ -279,24 +284,39 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       >
         <SessionGuard />
         {/* No third-party analytics on the vault (strict CSP, buyer privacy). */}
-        {hasGoogleTag && (
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleTag!.tagIds[0])}`}
-            strategy="afterInteractive"
-          />
-        )}
-        {gtmId && <Script id="gtm" src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} strategy="afterInteractive" />}
+        {hasGoogleTag &&
+          (consentFirst ? (
+            <ConsentScript
+              id="gtag-js"
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleTag!.tagIds[0])}`}
+              purpose="measure"
+            />
+          ) : (
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleTag!.tagIds[0])}`}
+              strategy="afterInteractive"
+            />
+          ))}
+        {gtmId &&
+          (consentFirst ? (
+            <ConsentScript id="gtm" src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} purpose="measure" />
+          ) : (
+            <Script id="gtm" src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} strategy="afterInteractive" />
+          ))}
         {/* After hydration: loaded from <head> it inserts its own script there first, React's head no longer
             matches the server's, and every page was thrown away and redrawn blank on the client. The
             google-adsense-account meta tag above is what site verification reads. */}
-        {showAds && (
-          <Script
-            id="adsbygoogle"
-            src={adsenseScriptSrc(adClient!)}
-            strategy="afterInteractive"
-            crossOrigin="anonymous"
-          />
-        )}
+        {showAds &&
+          (consentFirst ? (
+            <ConsentScript id="adsbygoogle" src={adsenseScriptSrc(adClient!)} purpose="ads" crossOrigin />
+          ) : (
+            <Script
+              id="adsbygoogle"
+              src={adsenseScriptSrc(adClient!)}
+              strategy="afterInteractive"
+              crossOrigin="anonymous"
+            />
+          ))}
         {showAds && <AdSense />}
         {themedStore && <NavigationProgress />}
         <IntlProvider>

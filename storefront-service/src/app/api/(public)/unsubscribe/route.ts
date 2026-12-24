@@ -4,20 +4,27 @@ import { query, queryOne } from '@/lib/shared/db'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { resolveGoogleTag, gtagBootstrapScript } from '@/lib/analytics/google-tag'
+import { consentFromCookieHeader } from '@/lib/client/consent'
+import { getAppRegion } from '@/lib/i18n/store-formatters'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
 // The store's Google tag under the storefront's Consent Mode: this page is on the store host, so the
-// visitor's cookie choice applies.
-async function tagHead(ok: boolean, campaign: string | null): Promise<string> {
-  const c = await getSiteControls()
+// visitor's cookie choice applies. A store in Europe adds it only when that choice allows analytics or ads.
+async function tagHead(ok: boolean, campaign: string | null, cookie: string | null): Promise<string> {
+  const [c, region] = await Promise.all([getSiteControls(), getAppRegion().catch(() => null)])
   const tag = resolveGoogleTag({
     tagId: c.marketing.googleTagId,
     conversionId: c.marketing.googleAdsConversionId,
     conversionLabel: c.marketing.googleAdsConversionLabel,
   })
   if (!tag.tagIds.length) return ''
+  if (isEuropeanStore(region?.country)) {
+    const choice = consentFromCookieHeader(cookie)
+    if (!choice?.analytics && !choice?.ads) return ''
+  }
   const event = ok ? `gtag('event','unsubscribe',${JSON.stringify({ campaign: campaign || 'all' }).replace(/</g, '\\u003c')});` : ''
   return `<script>${gtagBootstrapScript(tag, true)}${event}</script><script async src="https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tag.tagIds[0])}"></script>`
 }
@@ -59,7 +66,7 @@ async function get(req: NextRequest) {
 
   const result = await unsubscribe(token, campaign)
   const brand = await currentBrandNameAsync()
-  const head = await tagHead(result.ok, campaign).catch(() => '')
+  const head = await tagHead(result.ok, campaign, req.headers.get('cookie')).catch(() => '')
   const locale = await getLocale().catch(() => 'en')
   const who = result.email ? `<strong>${esc(result.email)}</strong>` : esc(t('you'))
   const html = `
