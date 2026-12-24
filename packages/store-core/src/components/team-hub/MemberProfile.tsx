@@ -5,6 +5,7 @@ import type { MeetingRow } from './hooks'
 import PaneHeader from './PaneHeader'
 import { storeRoleLabel } from '@/lib/auth/scopes'
 import { MemberAvatar } from './TeamAvatar'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { meetingWhen, seenLabel, type DirectoryMember } from './shared'
 
 export interface MemberProfileProps {
@@ -32,6 +33,7 @@ function Action({ icon, label, onClick, href }: { icon: React.ReactNode; label: 
 
 /** The centre pane for one teammate: presence, how to reach them, and the meetings you share. */
 export default function MemberProfile({ member: m, me, meetings, onBack, onMessage, onSchedule, onOpenMeeting }: MemberProfileProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const self = m.adminId === me
   const shared = meetings
     .filter(x => +new Date(x.endsAt) > Date.now() && (x.createdBy === m.adminId || x.attendees.some(a => a.adminId === m.adminId || a.email.toLowerCase() === m.email.toLowerCase())))
@@ -53,7 +55,7 @@ export default function MemberProfile({ member: m, me, meetings, onBack, onMessa
             <p className="text-sm text-foreground-muted [overflow-wrap:anywhere]">{m.email}</p>
             <div className="mt-2 flex items-center gap-2 text-xs">
               <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-medium text-foreground-secondary">{roleLabel(m.role)}</span>
-              <span className={m.online ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-foreground-muted'}>{seenLabel(m)}</span>
+              <span className={m.online ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-foreground-muted'}>{seenLabel(m, timeZone)}</span>
             </div>
             {!self && (
               <div className="mt-4 flex justify-center gap-1">
@@ -71,7 +73,7 @@ export default function MemberProfile({ member: m, me, meetings, onBack, onMessa
                   <li key={x.id}>
                     <button type="button" onClick={() => onOpenMeeting(x.id)} className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-surface-secondary">
                       <span className="block truncate text-sm font-medium text-foreground">{x.title}</span>
-                      <span className="block text-xs text-foreground-muted">{meetingWhen(x.startsAt, x.endsAt)}</span>
+                      <span className="block text-xs text-foreground-muted">{meetingWhen(x.startsAt, x.endsAt, timeZone)}</span>
                     </button>
                   </li>
                 ))}

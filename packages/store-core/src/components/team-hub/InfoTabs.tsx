@@ -13,6 +13,7 @@ import MediaViewer from './MediaViewer'
 import type { ThreadMessage } from './MessageBubble'
 import { RecordCardView } from './RecordCards'
 import { recordKey } from './records'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { TeamEvents } from './shared'
 import TasksList from './TasksList'
 import { clockTime } from './upload'
@@ -67,7 +68,7 @@ const Loading = () => (
     <Sk className="h-12 w-full rounded-lg" />
   </div>
 )
-const when = (iso: string) => `${dayLabel(iso)}, ${timeLabel(iso)}`
+const when = (iso: string, timeZone?: string) => `${dayLabel(iso, undefined, 'en', undefined, timeZone)}, ${timeLabel(iso, 'en', timeZone)}`
 
 function MediaTab({ apiBase, events, channelId }: InfoTabsProps) {
   const { rows, error } = useLoaded<Item<never>>(`${apiBase}/channels/${channelId}/media?type=media`, events, channelId, ['message', 'message_deleted'], d => d.items ?? [])
@@ -105,6 +106,7 @@ function MediaTab({ apiBase, events, channelId }: InfoTabsProps) {
 }
 
 function FilesTab({ apiBase, events, channelId }: InfoTabsProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const { rows, error } = useLoaded<Item<never>>(`${apiBase}/channels/${channelId}/media?type=files`, events, channelId, ['message', 'message_deleted'], d => d.items ?? [])
   if (!rows) return error ? <Empty>Could not load files.</Empty> : <Loading />
   if (!rows.length) return <Empty>No files yet.</Empty>
@@ -113,7 +115,7 @@ function FilesTab({ apiBase, events, channelId }: InfoTabsProps) {
       {rows.filter(r => r.attachment).map(r => (
         <li key={`${r.messageId}:${r.attachment!.key}`}>
           <FileCard name={r.attachment!.name} size={r.attachment!.size} type={r.attachment!.type} url={r.attachment!.url} className="w-full" />
-          <p className="mt-0.5 px-1 text-[10px] text-foreground-muted">{`${r.authorName} · ${when(r.createdAt)}`}</p>
+          <p className="mt-0.5 px-1 text-[10px] text-foreground-muted">{`${r.authorName} · ${when(r.createdAt, timeZone)}`}</p>
         </li>
       ))}
     </ul>
@@ -121,6 +123,7 @@ function FilesTab({ apiBase, events, channelId }: InfoTabsProps) {
 }
 
 function RecordsTab({ apiBase, events, channelId }: InfoTabsProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const { rows, error } = useLoaded<Item<never>>(`${apiBase}/channels/${channelId}/media?type=records`, events, channelId, ['message', 'message_deleted'], d => d.items ?? [])
   if (!rows) return error ? <Empty>Could not load records.</Empty> : <Loading />
   const seen = new Set<string>()
@@ -131,7 +134,7 @@ function RecordsTab({ apiBase, events, channelId }: InfoTabsProps) {
       {uniq.map(r => (
         <li key={recordKey(r.ref!)}>
           <RecordCardView record={r.ref!} />
-          <p className="mt-0.5 px-1 text-[10px] text-foreground-muted">{`${r.authorName} · ${when(r.createdAt)}`}</p>
+          <p className="mt-0.5 px-1 text-[10px] text-foreground-muted">{`${r.authorName} · ${when(r.createdAt, timeZone)}`}</p>
         </li>
       ))}
     </ul>
@@ -139,6 +142,7 @@ function RecordsTab({ apiBase, events, channelId }: InfoTabsProps) {
 }
 
 function PinnedTab({ apiBase, events, channelId, onJump }: InfoTabsProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const { rows, error } = useLoaded<ThreadMessage>(`${apiBase}/channels/${channelId}/pins`, events, channelId, ['pin', 'message_deleted', 'message_edited'], d => d.messages ?? [])
   if (!rows) return error ? <Empty>Could not load pinned messages.</Empty> : <Loading />
   if (!rows.length) return <Empty>Nothing pinned. Pin a message from its More menu.</Empty>
@@ -149,7 +153,7 @@ function PinnedTab({ apiBase, events, channelId, onJump }: InfoTabsProps) {
           <button type="button" onClick={() => onJump?.(channelId, m.id)} className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface-secondary">
             <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500" aria-hidden />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[11px] font-semibold text-foreground-secondary">{`${m.authorName} · ${when(m.createdAt)}`}</span>
+              <span className="block truncate text-[11px] font-semibold text-foreground-secondary">{`${m.authorName} · ${when(m.createdAt, timeZone)}`}</span>
               <span className="line-clamp-2 break-words text-sm text-foreground">{m.body || (m.attachments?.[0] ? m.attachments[0].name : m.records?.length ? 'Shared a record' : 'Message')}</span>
             </span>
           </button>

@@ -9,7 +9,7 @@ afterEach(() => {
 
 import { useRecordSearch } from '@/components/team-hub/RecordPicker'
 import { RecordCardsProvider, RecordCardView, RecordChip } from '@/components/team-hub/RecordCards'
-import { KIND_META, rupees } from '@/components/team-hub/records'
+import { KIND_META, amountText, rupees } from '@/components/team-hub/records'
 
 const O1 = '11111111-1111-4111-8111-111111111111'
 const O2 = '22222222-2222-4222-8222-222222222222'
@@ -109,5 +109,10 @@ describe('record kinds', () => {
     expect(KIND_META.rfq.label).toBe('RFQ')
     expect(KIND_META.category.plural).toBe('Categories')
     expect(rupees(1234567)).toBe('₹12,34,567')
+  })
+
+  it('formats an amount in the store currency', () => {
+    expect(amountText(1234567)).toBe('₹12,34,567')
+    expect(amountText(1234.5, 'EUR')).toBe('€1,234.5')
   })
 })

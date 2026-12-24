@@ -1,16 +1,19 @@
 'use client'
 
 import { useState } from 'react'
+import { TIME_ZONE, addZonedDays, startOfZonedDay } from '@jeffi/i18n'
 import { api, useActionToast } from '@/components/admin/kit'
 import { FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit/form'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { ThreadMessage } from './MessageBubble'
 import PaneHeader from './PaneHeader'
 import { RecordChip } from './RecordCards'
 
 /** The task a message becomes: title from the message, an assignee from the chat, a due date, notes. */
 export default function TaskPane({ apiBase, channelId, message, members, me, onBack, onClose, onCreated }: { apiBase: string; channelId: string; message: ThreadMessage; members: { adminId: string; name: string }[]; me: string; onBack: () => void; onClose: () => void; onCreated: () => void }) {
+  const zone = useStoreConfig().region?.timeZone ?? TIME_ZONE
   const toast = useActionToast()
   const firstLine = message.body.trim().split('\n')[0]
   const [title, setTitle] = useState((firstLine || message.attachments?.[0]?.name || '').slice(0, 200))
@@ -29,7 +32,8 @@ export default function TaskPane({ apiBase, channelId, message, members, me, onB
         messageId: message.id,
         title: title.trim(),
         assigneeId: assignee,
-        ...(due ? { dueAt: new Date(`${due}T23:59:00+05:30`).toISOString() } : {}),
+        // Due at 23:59 that day on the store's clock.
+        ...(due ? { dueAt: new Date(+startOfZonedDay(zone, addZonedDays(zone, due, 1)) - 60_000).toISOString() } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(record ? { record } : {}),
       },

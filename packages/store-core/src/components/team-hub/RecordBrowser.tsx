@@ -16,7 +16,7 @@ import { BROWSE_KINDS, KIND_FILTERS, KIND_SCOPE, type BrowseKind } from '@/lib/t
 import type { RecordBrowsePage, RecordCard, RecordHit, RecordKind, RecordRef } from '@/lib/team-hub/types'
 import { pill, RecordChip } from './RecordCards'
 import { useRecordSearch } from './RecordPicker'
-import { KIND_META, recordKey, rupees } from './records'
+import { KIND_META, amountText, recordKey } from './records'
 import { chipCls, day, softField } from './shared'
 
 type Pick = RecordRef & { title: string }
@@ -37,6 +37,7 @@ const lower = (s: string) => (/^[A-Z]{2,}/.test(s) ? s : s.toLowerCase())
 
 /** One selectable row: a checkbox, the product photo or the kind's tile, and what the card shows. */
 function Row({ kind, title, subtitle, image, status, amount, stock, date, checked, added, blocked, onToggle }: { kind: RecordKind; title: string; subtitle?: string | null; image?: string | null; status?: string | null; amount?: number | null; stock?: number | null; date?: string | null; checked: boolean; added: boolean; blocked: boolean; onToggle: () => void }) {
+  const region = useStoreConfig().region
   const Icon = KIND_META[kind].icon
   const off = added || (blocked && !checked)
   return (
@@ -66,9 +67,9 @@ function Row({ kind, title, subtitle, image, status, amount, stock, date, checke
             {status && <span className={pill}>{status.replace(/_/g, ' ')}</span>}
           </span>
           <span className="flex items-center gap-2 text-xs text-foreground-muted">
-            {amount != null && <span className="font-medium tabular-nums text-foreground">{rupees(amount)}</span>}
+            {amount != null && <span className="font-medium tabular-nums text-foreground">{amountText(amount, region?.currency)}</span>}
             {kind === 'product' && stock != null && <span>{stock > 0 ? `${stock} in stock` : 'Out of stock'}</span>}
-            {date && <span>{day(date)}</span>}
+            {date && <span>{day(date, region?.timeZone)}</span>}
           </span>
         </span>
       </label>
