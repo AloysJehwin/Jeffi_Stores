@@ -10,6 +10,7 @@ import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import MobileCheckoutBar from '@/components/visitor/cart/MobileCheckoutBar'
 import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine } from '@/lib/orders/store-money'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import { PaymentSections, UpiManualDialog } from '@/components/payments'
 import type { CheckoutParts } from './context'
 import { badgeColumns } from './TrustBadges'
@@ -575,9 +576,13 @@ export function StoreContact({ c }: P) {
   )
 }
 
+/** In Europe the button that places the order must say it costs money, whatever the method (§ 312j (3) BGB). */
+const useOrderAndPay = () => isEuropeanStore(useStoreConfig().region?.country)
+
 /** The place-order / pay button, or the notice when no payment method is available. */
 export function PlaceOrderButton({ c }: P) {
   const { noPaymentMethod, submitDisabled, isSubmitting, isOnlinePay, finalTotal, paymentMethod } = c
+  const orderAndPay = useOrderAndPay()
   const t = useTranslations('checkout')
   const fmt = useStoreFormatters()
   return (
@@ -597,6 +602,8 @@ export function PlaceOrderButton({ c }: P) {
             <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2"></div>
             {isOnlinePay ? t('checkoutScreen.processing') : t('checkoutScreen.placingOrder')}
           </>
+        ) : orderAndPay ? (
+          t('checkoutScreen.orderAndPay')
         ) : isOnlinePay ? (
           <>
             <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -651,6 +658,7 @@ export function CheckoutMobileBar({ c }: P) {
   const { noPaymentMethod, paymentMethod, finalTotal, submitDisabled, isSubmitting, isOnlinePay } = c
   const t = useTranslations('checkout')
   const fmt = useStoreFormatters()
+  const orderAndPay = useOrderAndPay()
   if (noPaymentMethod) return null
   return (
     <MobileCheckoutBar
@@ -663,7 +671,7 @@ export function CheckoutMobileBar({ c }: P) {
         disabled={submitDisabled}
         className="ui-btn shrink-0 min-h-[44px] px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
       >
-        {isSubmitting ? t('checkoutScreen.placing') : isOnlinePay ? t('checkoutScreen.payNow') : t('checkoutScreen.placeOrderShort')}
+        {isSubmitting ? t('checkoutScreen.placing') : orderAndPay ? t('checkoutScreen.orderAndPay') : isOnlinePay ? t('checkoutScreen.payNow') : t('checkoutScreen.placeOrderShort')}
       </button>
     </MobileCheckoutBar>
   )

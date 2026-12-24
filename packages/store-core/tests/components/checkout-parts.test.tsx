@@ -198,6 +198,18 @@ describe('checkout for a store abroad', () => {
     expect(rateCalls()[0].body).toMatchObject({ destinationPin: 'SW1A 1AA', country: 'GB' })
   })
 
+  it('names the cost on the button that places the order, in Europe only', async () => {
+    cfg.region = GERMANY
+    render(<CheckoutView />)
+    expect(await screen.findByRole('button', { name: 'Order and pay' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /place order/i })).toBeNull()
+    cleanup()
+    cfg.region = { country: 'US', isIndia: false, ...defaultsForCountry('US') }
+    render(<CheckoutView />)
+    expect(await screen.findByRole('button', { name: /place order — pay on delivery/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Order and pay' })).toBeNull()
+  })
+
   it('says why the zones refuse an address, never a pincode', async () => {
     cfg.region = GERMANY
     server.address = LONDON

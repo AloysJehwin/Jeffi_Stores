@@ -34,7 +34,7 @@ vi.mock('@/components/payments', () => ({
   useUpiPayment: () => ({ error: null, manual: null, clearError: vi.fn(), start: vi.fn() }),
 }))
 
-import { CheckoutReviewPageVisitorWrapper as CheckoutReviewPage } from '@/components/shared/CheckoutReviewPage'
+import { CheckoutReviewPageBusinessWrapper as BusinessCheckoutReviewPage, CheckoutReviewPageVisitorWrapper as CheckoutReviewPage } from '@/components/shared/CheckoutReviewPage'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const address = { id: 'a1', full_name: 'Priya Shah', address_line1: '12 MG Road', city: 'Pune', state: 'MH', postal_code: '411001', country: 'IN', phone: '9800000000', is_default: true, address_type: 'home' }
@@ -202,11 +202,23 @@ describe('CheckoutReviewPage', () => {
       return base(url, init)
     })
     render(<CheckoutReviewPage />)
-    const place = await screen.findByRole('button', { name: /Place Order — Pay on Delivery/ })
+    // The button that places an order in Europe says it costs money, cash on delivery included.
+    const place = await screen.findByRole('button', { name: 'Order and pay' })
     await waitFor(() => expect(place).toBeEnabled())
     fireEvent.click(screen.getByText('Marie Curie').closest('label')!.querySelector('input')!)
     expect(await screen.findByText('Unavailable')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Place Order — Pay on Delivery/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Order and pay' })).toBeDisabled()
+  })
+
+  it('keeps the usual button outside Europe, and on the business portal', async () => {
+    region = { country: 'US', isIndia: false, ...defaultsForCountry('US') }
+    const { unmount } = render(<CheckoutReviewPage />)
+    expect(await screen.findByRole('button', { name: /Place Order — Pay on Delivery/ })).toBeInTheDocument()
+    unmount()
+    region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(<BusinessCheckoutReviewPage />)
+    expect(await screen.findByRole('button', { name: /Place Order — Pay on Delivery/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Order and pay' })).toBeNull()
   })
 
   it('keeps the price of the address picked last when an older answer arrives late', async () => {

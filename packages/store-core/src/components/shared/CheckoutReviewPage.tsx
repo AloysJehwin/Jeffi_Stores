@@ -25,6 +25,7 @@ import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummar
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 import { crossesCustoms, type ShippingRefusal } from '@/lib/shipping/zones'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { manualChoice, manualMethodIdOf } from '@/lib/payments/manual-methods/catalog'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
@@ -77,6 +78,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   // Outside India delivery is priced by the store's shipping zones (lib/shipping/zones).
   const storeRegion = useStoreConfig().region
   const abroad = storeRegion?.isIndia === false
+  // In Europe the button that places a shopper's order must say it costs money, whatever the method (§ 312j (3) BGB).
+  const orderAndPay = !isBusiness && isEuropeanStore(storeRegion?.country)
   const tzone = useTranslations('checkout.zones')
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -1947,6 +1950,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
                         {t('calculatingDelivery')}
                       </>
+                    ) : orderAndPay ? (
+                      tpay('orderAndPay')
                     ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) ? (
                       <>
                         <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
