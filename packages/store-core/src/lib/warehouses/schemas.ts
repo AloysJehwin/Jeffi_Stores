@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { zIndianPin } from '@/lib/shared/validate'
+import { zIndianPin, zPhoneFor, zPostal } from '@/lib/shared/validate'
+import { isIndiaStore } from '@/lib/region/country-policy'
 
 // Request shapes shared by the warehouse routes and libs. No database here.
 
@@ -34,6 +35,20 @@ export const warehouseSchema = z.object({
 })
 export const warehousePatchSchema = warehouseSchema.partial()
 export type WarehouseInput = z.infer<typeof warehouseSchema>
+
+/** The shape for the store's country: India keeps warehouseSchema; elsewhere the country's postcode, and a phone kept
+ *  in E.164 (the 10-digit rule is India's). */
+export function warehouseSchemaFor(country: string) {
+  if (isIndiaStore({ country })) return warehouseSchema
+  return warehouseSchema.extend({
+    phone: zPhoneFor(country).nullish().or(z.literal('')),
+    pincode: zPostal(country).nullish().or(z.literal('')),
+  })
+}
+
+export function warehousePatchSchemaFor(country: string) {
+  return isIndiaStore({ country }) ? warehousePatchSchema : warehouseSchemaFor(country).partial()
+}
 
 export const routingSettingsSchema = z.object({
   autoAssign: z.boolean(),
