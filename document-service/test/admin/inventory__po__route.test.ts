@@ -530,6 +530,38 @@ describe('POST /api/admin/inventory/po', () => {
     expect(res.status).toBe(200)
   })
 
+  it("saves a new supplier link and a changed price in the store's currency, never a fixed INR", async () => {
+    const withSupplierRows = (existing: { id: string; unit_cost: string }[]) => {
+      const query = vi.fn().mockImplementation(async (sql: string) => {
+        if (sql.includes('SELECT id, unit_cost FROM product_suppliers')) return { rows: existing }
+        if (sql.includes('FROM product_variants WHERE') || sql.includes('FROM product_sub_variants WHERE')) return { rows: [] }
+        return { rows: [{ id: 'po-new' }] }
+      })
+      mockWithTransaction.mockImplementation(async cb => cb({ query } as any))
+      return query
+    }
+    const supplierInserts = (query: ReturnType<typeof vi.fn>) =>
+      query.mock.calls.map(c => String(c[0])).filter(sql => sql.includes('INSERT INTO product_suppliers'))
+    mockParseBody.mockReturnValue({
+      ok: true,
+      data: {
+        supplier_id: SUPPLIER_UUID,
+        items: [{ ...baseItem, variant_id: null, sub_variant_id: null, unit_cost: 100, line_total_incl_gst: null, sku: null }],
+      },
+    })
+
+    const created = withSupplierRows([])
+    expect((await poRoutePOST(makePostReq({}))).status).toBe(200)
+    const changed = withSupplierRows([{ id: 'ps-1', unit_cost: '50.00' }])
+    expect((await poRoutePOST(makePostReq({}))).status).toBe(200)
+
+    for (const inserts of [supplierInserts(created), supplierInserts(changed)]) {
+      expect(inserts).toHaveLength(1)
+      expect(inserts[0]).toContain('(SELECT public.store_currency())')
+      expect(inserts[0]).not.toContain("'INR'")
+    }
+  })
+
   it('increments PO sequence when prior POs exist for the day', async () => {
     mockQueryOne.mockResolvedValue({ cnt: 3 } as any)
     mockParseBody.mockReturnValue({

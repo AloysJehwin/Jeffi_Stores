@@ -167,6 +167,7 @@ async function syncSupplierPriceFromPO(
   }
 
   const cost = Math.round(unitCost * 100) / 100 // product_suppliers.unit_cost is numeric(12,2)
+  // Priced in the store's currency, as the PO row is (public.store_currency()).
 
   const cur = await client.query<{ id: string; unit_cost: string }>(
     `SELECT id, unit_cost FROM product_suppliers
@@ -186,7 +187,7 @@ async function syncSupplierPriceFromPO(
     await client.query(
       `INSERT INTO product_suppliers
          (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku)
-       VALUES ($1, $2, $3, $4, $5, 'INR', false, false, $6, $7, $8, $9)`,
+       VALUES ($1, $2, $3, $4, $5, (SELECT public.store_currency()), false, false, $6, $7, $8, $9)`,
       [productId, variantId, subVariantId, supplierId, cost, note, pUnit, pFactor, supplierSku]
     )
   } else if (Number(existing.unit_cost) !== cost) {
@@ -202,7 +203,7 @@ async function syncSupplierPriceFromPO(
       `INSERT INTO product_suppliers
          (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, is_preferred, notes,
           purchase_unit, purchase_unit_factor, moq, lead_time_days, supplier_sku)
-       SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, 'INR', false, $3,
+       SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, (SELECT public.store_currency()), false, $3,
               CASE WHEN notes IS NULL OR notes LIKE 'Auto-synced from PO %' THEN $4 ELSE notes END,
               $5, $6, moq, lead_time_days, COALESCE($7, supplier_sku)
        FROM product_suppliers WHERE id = $1`,
