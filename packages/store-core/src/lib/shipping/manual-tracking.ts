@@ -225,30 +225,41 @@ export async function listTrackingUpdates(orderId: string): Promise<TrackingUpda
 /** An own-carrier shipment in the shape courier tracking has (scans newest first), with its carrier and link. */
 export async function manualTracking(orderId: string): Promise<Tracking | null> {
   const [order, updates] = await Promise.all([
-    queryOne<{ awb_number: string | null; courier_name: string | null; tracking_url: string | null; shipment_status: string | null; edd: string | null; shipped_at: Date | string | null }>(
-      `SELECT awb_number, courier_name, tracking_url, shipment_status, to_char(estimated_delivery_date, 'YYYY-MM-DD') AS edd, shipped_at FROM orders WHERE id = $1`,
+    queryOne<{
+      awb_number: string | null; courier_name: string | null; tracking_url: string | null; shipment_status: string | null; edd: string | null
+      shipped_at: Date | string | null; status: string | null; delivered_at: Date | string | null
+    }>(
+      `SELECT awb_number, courier_name, tracking_url, shipment_status, to_char(estimated_delivery_date, 'YYYY-MM-DD') AS edd, shipped_at, status, delivered_at
+         FROM orders WHERE id = $1`,
       [orderId]
     ),
     listTrackingUpdates(orderId),
   ])
   if (!order?.awb_number) return null
   const latest = updates[0]
-  const status: ShipmentStatus = latest?.status ?? (isShipmentStatus(order.shipment_status) ? order.shipment_status : 'created')
+  const tracked: ShipmentStatus = latest?.status ?? (isShipmentStatus(order.shipment_status) ? order.shipment_status : 'created')
+  // An order marked delivered by its status, with no update saying so, reads delivered rather than its last update.
+  const byStatus = order.status === 'delivered' && tracked !== 'delivered'
+  const deliveredAt = byStatus && order.delivered_at ? iso(order.delivered_at) : null
+  const status: ShipmentStatus = byStatus ? 'delivered' : tracked
   const pickedUp = [...updates].reverse().find(u => u.status === 'picked_up')?.happenedAt ?? (order.shipped_at ? iso(order.shipped_at) : null)
+  const scans = updates.map(u => ({
+    date: u.happenedAt, location: u.location, activity: SHIPMENT_STATUS_LABELS[u.status].en, instructions: u.note, scanType: CODE[u.status], status: u.status,
+  }))
   return {
     awb: order.awb_number,
     status: SHIPMENT_STATUS_LABELS[status].en,
     statusType: CODE[status],
     shipmentStatus: status,
-    statusDateTime: latest?.happenedAt ?? null,
-    instructions: latest?.note ?? null,
+    statusDateTime: byStatus ? deliveredAt : (latest?.happenedAt ?? null),
+    instructions: byStatus ? null : (latest?.note ?? null),
     pickUpDate: pickedUp,
     expectedDelivery: status === 'delivered' || status.startsWith('rto') ? null : order.edd,
     origin: null,
     destination: null,
-    scans: updates.map(u => ({
-      date: u.happenedAt, location: u.location, activity: SHIPMENT_STATUS_LABELS[u.status].en, instructions: u.note, scanType: CODE[u.status], status: u.status,
-    })),
+    scans: deliveredAt
+      ? [{ date: deliveredAt, location: null, activity: SHIPMENT_STATUS_LABELS.delivered.en, instructions: null, scanType: CODE.delivered, status: 'delivered' }, ...scans]
+      : scans,
     carrier: order.courier_name,
     trackingUrl: order.tracking_url,
     manual: true,
