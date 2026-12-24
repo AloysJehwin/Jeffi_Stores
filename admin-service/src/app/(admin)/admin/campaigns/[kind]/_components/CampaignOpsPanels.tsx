@@ -15,6 +15,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import type { CampaignMetric } from '../../_components/campaign-presentation'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export interface EligibleRecipient {
   reference_id: string
@@ -129,6 +130,7 @@ function sendStatus(s: RecentSend, t: T): { label: string; color: string } {
 export function EligibleRecipientsPanel({ kind }: { kind: string }) {
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const [eligible, setEligible] = useState<EligibleRecipient[] | null>(null)
   const [eligibleTotal, setEligibleTotal] = useState(0)
   const [suppressed, setSuppressed] = useState<SuppressedRecipient[] | null>(null)
@@ -236,7 +238,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                   >
                     {r.user_email || ''}
                     {r.raw?.order_number ? ` · #${r.raw.order_number}` : ''}
-                    {r.raw?.total_amount ? ` · ₹${formatNumber(Number(r.raw.total_amount))}` : ''}
+                    {r.raw?.total_amount ? (india ? ` · ₹${formatNumber(Number(r.raw.total_amount))}` : ` · ${sf.money(Number(r.raw.total_amount))}`) : ''}
                     {r.raw?.product_name ? ` · ${r.raw.product_name}` : ''}
                   </p>
                 </div>
@@ -490,6 +492,7 @@ export function CampaignRecipientsDialog({
 }) {
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const list = usePagedList<MetricRecipient>({
     key: metric ? `${kind}:${metric}` : null,
     pageSize: METRIC_PAGE,
@@ -537,7 +540,11 @@ export function CampaignRecipientsDialog({
                 </div>
                 {r.order_number && (
                   <span className="shrink-0 text-xs tabular-nums text-foreground-secondary">
-                    #{r.order_number} · ₹{formatNumber(Math.round(Number(r.total_amount)))}
+                    {india ? (
+                      <>#{r.order_number} · ₹{formatNumber(Math.round(Number(r.total_amount)))}</>
+                    ) : (
+                      <>#{r.order_number} · {sf.money(Math.round(Number(r.total_amount)), { fractionDigits: 0 })}</>
+                    )}
                   </span>
                 )}
                 {r.reason && (

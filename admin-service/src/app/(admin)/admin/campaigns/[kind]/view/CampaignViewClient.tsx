@@ -38,6 +38,7 @@ import {
 import { startCampaignDraft } from './actions'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Same sample values the editor preview uses, so the view mirrors what a recipient sees.
 const SAMPLE_VARS: Record<string, string | number> = {
@@ -91,6 +92,7 @@ export default function CampaignViewClient({
 }) {
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const canWrite = useHasScope('campaigns:write')
   const msg = useMessagingChannels()
   const [c, setC] = useState<ViewCampaign | null>(null)
@@ -297,7 +299,7 @@ export default function CampaignViewClient({
                 title={pushCopy.title}
                 body={pushCopy.body}
                 image={pushKind === 'birthday' ? null : String(SAMPLE_VARS.productImageUrl)}
-                vars={{ ...vars, items: 'Sample Product and 1 more', headline: 'Sample Product is now ₹799' }}
+                vars={{ ...vars, items: 'Sample Product and 1 more', headline: india ? 'Sample Product is now ₹799' : `Sample Product is now ${sf.money(799)}` }}
               />
             </div>
           )}

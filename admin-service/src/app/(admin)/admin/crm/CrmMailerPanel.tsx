@@ -14,6 +14,8 @@ import { ap } from '@/lib/shared/admin-path'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface Coupon {
   id: string
@@ -179,6 +181,8 @@ const inputCls =
 
 export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName = segmentLabel, recipientCount, onClose }: Props) {
   const t = useTranslations('admin.customers')
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const [templateKey, setTemplateKey] = useState<'promotion' | 'announcement'>('promotion')
   const [subject, setSubject] = useState('')
   const [headline, setHeadline] = useState('')
@@ -270,13 +274,13 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
       data.body = [
         body,
         // i18n-ignore sent to the customer
-        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
+        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${india ? `₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}` : sf.money(Math.round(selectedProduct.base_price), { fractionDigits: 0 })}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
       ]
         .filter(Boolean)
         .join('\n')
     }
     return data
-  }, [headline, body, attachMode, selectedProduct])
+  }, [headline, body, attachMode, selectedProduct, india, sf])
 
   async function loadPreview() {
     setPreviewLoading(true)
@@ -585,7 +589,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
               placeholder={t(couponsLoading ? 'crm.mailer.loadingCoupons' : coupons.length === 0 ? 'crm.mailer.noCoupons' : 'crm.mailer.selectCoupon')}
               options={coupons.map(c => ({
                 value: c.id,
-                label: `${t('crm.mailer.couponOption', { code: c.code, discount: c.discount_type === 'percentage' ? `${c.discount_value}%` : `₹${c.discount_value}` })}${c.description ? ` · ${c.description}` : ''}`,
+                label: `${t('crm.mailer.couponOption', { code: c.code, discount: c.discount_type === 'percentage' ? `${c.discount_value}%` : india ? `₹${c.discount_value}` : sf.money(Number(c.discount_value)) })}${c.description ? ` · ${c.description}` : ''}`,
               }))}
             />
           )}
@@ -633,7 +637,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
                         <span className="ml-2 text-foreground-muted">
-                          ₹{formatNumber(Math.round(p.base_price))}
+                          {india ? <>₹{formatNumber(Math.round(p.base_price))}</> : sf.money(Math.round(p.base_price), { fractionDigits: 0 })}
                         </span>
                       </button>
                     ))

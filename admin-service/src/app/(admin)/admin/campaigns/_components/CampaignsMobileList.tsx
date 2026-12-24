@@ -14,6 +14,7 @@ import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { type CampaignRow, getChannels, ChannelChip, rate } from './campaign-presentation'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 const num = (n: number | string) => formatNumber(Number(n))
 
@@ -49,6 +50,7 @@ interface Props {
 export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNow }: Props) {
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const lastRun = (at: string | null) =>
     at ? sf.date(at, { dateStyle: 'medium', timeStyle: 'short' }) : t('campaigns.never')
   const canWrite = useHasScope('campaigns:write')
@@ -183,7 +185,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
               />
               <StatTile
                 label={t('campaigns.stats.revenue')}
-                value={`₹${formatNumber(Math.round(Number(selected.revenue_attributed)))}`}
+                value={india ? `₹${formatNumber(Math.round(Number(selected.revenue_attributed)))}` : sf.money(Math.round(Number(selected.revenue_attributed)), { fractionDigits: 0 })}
               />
               <StatTile
                 label={t('campaigns.stats.unsub')}

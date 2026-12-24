@@ -20,6 +20,8 @@ import type { ScenarioDraftFields } from '@/lib/campaigns/scenario-drafts'
 import { compileScenarioSpec, emptyScenarioSpec, normalizeScenarioSpec, type ScenarioSpec } from '@/lib/campaigns/scenario-builder'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
 import ScenarioFilterBuilder from './_components/ScenarioFilterBuilder'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface Validation {
   ok: boolean
@@ -55,6 +57,8 @@ function slugify(s: string): string {
 
 export default function NewScenarioClient({ initialDraftId }: { initialDraftId?: string | null }) {
   const t = useTranslations('admin.customers')
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -663,7 +667,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                             <p className="text-xs font-semibold text-foreground truncate" title={p.name}>{p.name}</p>
                             {p.price != null && (
                               <p className="text-[10px] text-foreground-muted">
-                                ₹{formatNumber(Math.round(p.price))}
+                                {india ? <>₹{formatNumber(Math.round(p.price))}</> : sf.money(Math.round(p.price), { fractionDigits: 0 })}
                               </p>
                             )}
                           </div>
