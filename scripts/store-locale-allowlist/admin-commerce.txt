@@ -40,8 +40,6 @@ admin-service/src/app/(admin)/admin/orders/_components/OrdersMobileList.tsx mone
 admin-service/src/app/(admin)/admin/orders/_components/OrdersTable.tsx money time
 admin-service/src/app/(admin)/admin/orders/_components/status-maps.ts money
 admin-service/src/app/(admin)/admin/orders/page.tsx money time
-admin-service/src/app/(admin)/admin/packing-slips/PackingSlipsClient.tsx money time
-admin-service/src/app/(admin)/admin/packing-slips/_components/PackingSlipsMobileList.tsx money time
 admin-service/src/app/(admin)/admin/products/ProductsTableClient.tsx money
 admin-service/src/app/(admin)/admin/products/[id]/analytics/_components/analytics.ts money time
 admin-service/src/app/(admin)/admin/products/[id]/analytics/_components/rows.tsx money time

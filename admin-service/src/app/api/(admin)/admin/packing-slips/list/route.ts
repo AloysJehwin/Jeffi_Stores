@@ -7,7 +7,7 @@ import { PACKING_ENTITY } from '@/lib/filters/entities/packing-slips'
 import { ajioInvoiceSql } from '@/lib/marketplace/ajio-invoice'
 
 // awb_number / invoice_number / digital_only say which documents the row can offer.
-const COLUMNS = `o.id, o.order_number, o.customer_name, o.created_at, o.status, o.total_amount,
+const COLUMNS = `o.id, o.order_number, o.customer_name, o.created_at, o.status, o.total_amount, o.currency,
   o.awb_number, o.invoice_number, ${ajioInvoiceSql('o')} AS ajio_invoice,
   (EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.is_digital)
    AND NOT EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.is_digital IS NOT TRUE)) AS digital_only`

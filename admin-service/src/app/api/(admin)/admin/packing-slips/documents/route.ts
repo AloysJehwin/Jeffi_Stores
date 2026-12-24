@@ -12,6 +12,7 @@ import {
   parseLabelSize,
 } from '@/lib/documents/order-documents'
 import { adminApi } from '@/lib/i18n/api-text'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
   try {
     const result = await buildOrderDocuments({ orderIds, docs, labelSize: parseLabelSize(body.label_size), admin })
     if (!result) return NextResponse.json({ error: await adminApi('noOrdersFound') }, { status: 404 })
-    return documentsResponse(result, documentsFilename(docs, result.orderNumbers))
+    return documentsResponse(result, documentsFilename(docs, result.orderNumbers, (await getStoreRegion()).timeZone))
   } catch (e: any) {
     if (e instanceof NothingToDownload) return NextResponse.json({ error: e.message }, { status: 422 })
     return NextResponse.json({ error: e?.message || 'Failed to build documents' }, { status: 500 })
