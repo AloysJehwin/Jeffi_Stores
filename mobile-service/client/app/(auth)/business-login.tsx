@@ -10,6 +10,7 @@ import { useFeatureFlags, useLeaveAuth, useLeaveIfSignedIn, useSignOut } from '.
 import { finishSignIn, setPendingGoogle } from '../../src/components/account/authFlow'
 import PhoneVerifyModal from '../../src/components/account/PhoneVerifyModal'
 import { Button, FieldError, Notice, PhoneField, Text, TextField } from '../../src/ui'
+import { useStoreIsIndia } from '../../src/stores/regionStore'
 
 // Same flow as controller-service app/(business)/business/signin/page.tsx: email (+ phone for SMS/WhatsApp) → OTP
 // on the shared code screen; Google; an unknown email goes to the business application.
@@ -25,8 +26,10 @@ export default function BusinessLoginScreen() {
   const signOut = useSignOut()
   const done = useLeaveAuth()
 
+  const isIndia = useStoreIsIndia()
+  // SMS and WhatsApp reach only Indian numbers for now: a store abroad sends the code by email, as the web does.
   const channels = (['email', 'sms', 'whatsapp'] as const).filter(
-    c => c === 'email' || (c === 'sms' && flags.smsEnabled) || (c === 'whatsapp' && flags.whatsappEnabled)
+    c => c === 'email' || (isIndia && ((c === 'sms' && flags.smsEnabled) || (c === 'whatsapp' && flags.whatsappEnabled)))
   )
 
   const [email, setEmail] = useState(params.email || '')

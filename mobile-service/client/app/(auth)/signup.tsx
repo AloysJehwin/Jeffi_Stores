@@ -24,6 +24,7 @@ import { useFeatureFlags, useLeaveAuth, useSignOut, useLeaveIfSignedIn } from '.
 import { finishSignIn, getPendingGoogle, setPendingGoogle } from '../../src/components/account/authFlow'
 import PhoneVerifyModal from '../../src/components/account/PhoneVerifyModal'
 import { Button, FieldError, Notice, OtpField, PhoneField, Text, TextButton, TextField, type FieldRef } from '../../src/ui'
+import { useStoreIsIndia } from '../../src/stores/regionStore'
 
 // Same flow as controller-service app/(auth)/signup/page.tsx (details → OTP → account; Google completes
 // with phone + DOB), in the app's sheet.
@@ -45,8 +46,10 @@ export default function SignupScreen() {
   const signOut = useSignOut()
   const { data: invitedBy } = useQuery({ queryKey: ['referral-lookup'], queryFn: referralLookup, staleTime: 60_000 })
 
+  const isIndia = useStoreIsIndia()
+  // SMS and WhatsApp reach only Indian numbers for now: a store abroad sends the code by email, as the web does.
   const channels = (['email', 'sms', 'whatsapp'] as const).filter(
-    c => c === 'email' || (c === 'sms' && flags.smsEnabled) || (c === 'whatsapp' && flags.whatsappEnabled)
+    c => c === 'email' || (isIndia && ((c === 'sms' && flags.smsEnabled) || (c === 'whatsapp' && flags.whatsappEnabled)))
   )
 
   const [step, setStep] = useState<'details' | 'otp'>('details')

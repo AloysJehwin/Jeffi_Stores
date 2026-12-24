@@ -9,6 +9,7 @@ import { useFeatureFlagsState, useLeaveAuth, useSignOut, useLeaveIfSignedIn } fr
 import { finishSignIn, setPendingGoogle } from '../../src/components/account/authFlow'
 import PhoneVerifyModal from '../../src/components/account/PhoneVerifyModal'
 import { Button, Caption, FieldError, PhoneField, Skeleton, Text, TextButton, TextField } from '../../src/ui'
+import { useStoreIsIndia } from '../../src/stores/regionStore'
 
 // Same flow as controller-service app/(auth)/login/page.tsx (identifier → OTP, Google, not-found → sign-up),
 // laid out the app's way: mobile number first when SMS or WhatsApp is on, email behind one tap.
@@ -24,7 +25,9 @@ export default function LoginScreen() {
   const { flags, loaded } = useFeatureFlagsState()
   const signOut = useSignOut()
 
-  const phoneChannels = (['sms', 'whatsapp'] as const).filter(c => (c === 'sms' ? flags.smsEnabled : flags.whatsappEnabled))
+  const isIndia = useStoreIsIndia()
+  // SMS and WhatsApp reach only Indian numbers for now, so a store abroad signs in by email, as on the web.
+  const phoneChannels = (['sms', 'whatsapp'] as const).filter(c => isIndia && (c === 'sms' ? flags.smsEnabled : flags.whatsappEnabled))
   const phoneFirst = loaded && phoneChannels.length > 0
 
   const [mode, setMode] = useState<Mode | null>(null)
@@ -40,7 +43,8 @@ export default function LoginScreen() {
   // Decided once the real flags are in, so the form never flips under the first tap.
   useEffect(() => {
     if (loaded && mode === null) setMode(phoneChannels.length > 0 ? 'phone' : 'email')
-  }, [loaded, mode, phoneChannels.length])
+    else if (!isIndia && mode === 'phone') setMode('email')
+  }, [loaded, mode, phoneChannels.length, isIndia])
 
   const activeChannel: OtpChannel = channel && phoneChannels.includes(channel as 'sms' | 'whatsapp') ? channel : (phoneChannels[0] ?? 'email')
   const done = useLeaveAuth()
