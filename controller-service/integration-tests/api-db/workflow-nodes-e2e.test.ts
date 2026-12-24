@@ -440,6 +440,41 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     }, 60_000)
   })
 
+  describe('a call in a parallel branch', () => {
+    it('a language change rings back as a new call: its branch follows that one, and the branch beside it goes on hearing what is said on it', async () => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish('branch ring-back', {
+        nodes: [
+          node('t', 'trigger.manual', { subject: 'phone', inputs: INPUTS }),
+          node('p', 'flow.parallel', { branches: ['call', 'live'] }),
+          node('n', 'phone_call', { operation: 'place', to: '{{input.phone}}', skillId: agents.a }),
+          node('w', 'call_flow', { operation: 'wait_event', name: 'change_requested', timeoutMinutes: 60 }),
+          node('s', 'set', { values: { change: '1' } }),
+          node('m', 'flow.merge', { mode: 'all' }),
+          endNode('e', 'joined'),
+        ],
+        edges: [edge('t', 'out', 'p'), edge('p', 'call', 'n'), edge('p', 'live', 'w'), edge('n', 'out', 'm'), edge('w', 'event', 's'), edge('s', 'out', 'w'), edge('w', 'ended', 'm'), edge('w', 'timeout', 'm'), edge('m', 'out', 'e')],
+      })
+      const { runId } = await startTest(wf.id, phone)
+      const callOf = async () => (await runOf(runId)).context.nodes.n.callId as string
+      const { handleCallEvent } = await import('@controller/lib/outreach/call-events')
+      const first = await callOf()
+      await handleCallEvent(first, { type: 'answered' })
+      await handleCallEvent(first, { type: 'ended', data: { durationS: 20, redialLanguage: 'hi' } })
+      const second = await callOf()
+      expect(second).not.toBe(first)
+      const change = () => engine.emitWorkflowEvent({ ...ev('call.event', { runId, callId: second, name: 'change_requested', data: {} }), subjectId: c.id })
+      expect((await change()).resumed).toBe(1)
+      expect((await change()).resumed).toBe(1)
+      await handleCallEvent(second, { type: 'answered' })
+      await handleCallEvent(second, { type: 'ended', data: { durationS: 60 } })
+      // call.ended reaches the engine fire-and-forget.
+      await vi.waitFor(async () => expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'joined' }), { timeout: 15_000, interval: 100 })
+      expect((await stepsOf(runId)).filter(s => s.node_id === 's')).toHaveLength(2)
+    }, 60_000)
+  })
+
   // What createWorkflow and the n8n import give: the items engine runs these, the app nodes through its adapter.
   describe('workflows built from blank', () => {
     /** The trigger, then the node 'n' and what follows it. */

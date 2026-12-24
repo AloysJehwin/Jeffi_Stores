@@ -29,10 +29,15 @@ async function bufferedEvent(ctx: NodeContext, since: string): Promise<Record<st
   }
 }
 
-/** A call of this run that ended since the wait began: its call.ended may have come while a step of this branch ran. */
+/** A call of this run that ended since the wait began, unless a ring-back goes on for it: its call.ended may have come while a step of this branch ran. */
 async function endedSince(runId: string, since: string): Promise<string | null> {
   try {
-    const r = await outreachPool().query(`SELECT id FROM outreach_calls WHERE workflow_run_id = $1 AND ended_at >= $2 ORDER BY ended_at DESC LIMIT 1`, [runId, since])
+    const r = await outreachPool().query(
+      `SELECT id FROM outreach_calls WHERE workflow_run_id = $1 AND ended_at >= $2
+          AND NOT EXISTS (SELECT 1 FROM outreach_calls o WHERE o.workflow_run_id = $1 AND o.ended_at IS NULL)
+        ORDER BY ended_at DESC LIMIT 1`,
+      [runId, since]
+    )
     return r?.rows?.[0]?.id ? String(r.rows[0].id) : null
   } catch {
     return null
