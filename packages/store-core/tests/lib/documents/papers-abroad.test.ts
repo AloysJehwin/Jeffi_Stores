@@ -100,6 +100,15 @@ describe('receipt', () => {
     const lines = await printed(() => generateReceiptPDF({ ...order, currency: 'USD' }, items, { ...business, region: GERMANY }))
     expect(lines).toContain('USD 1,000.00')
   })
+
+  it("shows a discounted line's MRP in India and its price abroad", async () => {
+    const discounted: ReceiptItem[] = [{ ...items[0], unit_price: 600, discount_amount: 200 }]
+    const india = await printed(() => generateReceiptPDF(order, discounted, business))
+    const germany = await printed(() => generateReceiptPDF(order, discounted, { ...business, region: GERMANY }))
+    expect(india).toContain('MRP ₹1,200.00  Disc -₹200.00')
+    expect(germany).toContain('Price EUR 1,200.00  Disc -EUR 200.00')
+    expect(germany.some(s => s.startsWith('MRP'))).toBe(false)
+  })
 })
 
 describe('packing slip', () => {
@@ -157,6 +166,19 @@ describe('packing slip', () => {
     expect(germany.some(s => s.includes('Unter den Linden 1, 10117 Berlin, Germany'))).toBe(true)
     expect(germany.some(s => s.includes('31 Dec 2026'))).toBe(true)
     expect(germany.filter(s => /HSN|SAC|GSTIN|PIN:|Rs\./.test(s))).toEqual([])
+  })
+
+  it('ends an Indian address with India from a store abroad, and with its PIN between two Indian ends', async () => {
+    const indian = { full_name: 'Asha Verma', address_line1: '12 MG Road', city: 'Raipur', state: 'Chhattisgarh', postal_code: '492001', country_code: 'IN' }
+    const fromGermany = await printed(() =>
+      generatePackingSlipPDF({ ...order, shipping_address: indian }, { ...store, address: 'Unter den Linden 1', city: '10117 Berlin', region: GERMANY })
+    )
+    const fromIndia = await printed(() => generatePackingSlipPDF({ ...order, shipping_address: indian }, store))
+
+    expect(fromGermany).toEqual(expect.arrayContaining(['Raipur, Chhattisgarh', 'PIN: 492001', 'India']))
+    expect(fromGermany.indexOf('India')).toBe(fromGermany.indexOf('PIN: 492001') + 1)
+    expect(fromIndia).toEqual(expect.arrayContaining(['Raipur, Chhattisgarh', 'PIN: 492001']))
+    expect(fromIndia).not.toContain('India')
   })
 })
 

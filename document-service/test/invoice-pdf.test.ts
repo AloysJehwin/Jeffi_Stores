@@ -611,4 +611,32 @@ describe('invoice-pdf', () => {
       expect(lines).toContain('882.00')
     })
   })
+
+  describe('the bank block', () => {
+    const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const printed = () =>
+      vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+
+    it('abroad is left out without an account and names a BIC, never a lone &; the Indian one reads as before', async () => {
+      const berlin = { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE }
+      const euro: InvoiceOrder = { ...mockOrder, currency: 'EUR' }
+      await generateInvoicePDF(euro, mockItems, { ...berlin, bankName: '', bankAccount: '', bankIfsc: '', bankBranch: '' }, mockBuyer)
+      const none = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF(euro, mockItems, { ...berlin, bankName: 'Deutsche Bank', bankAccount: 'DE89370400440532013000', bankIfsc: 'DEUTDEFF', bankBranch: '' }, mockBuyer)
+      const bic = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF(mockOrder, mockItems, mockBusiness, mockBuyer)
+      const india = printed()
+
+      for (const label of ["Company's Bank Details", 'A/c No.  :', 'Branch & BIC  :', 'Branch & IFS Code  :']) expect(none).not.toContain(label)
+      expect(none.some(l => l.trim() === '&')).toBe(false)
+      expect(bic).toContain('Branch & BIC  :')
+      expect(bic).toContain('DEUTDEFF')
+      expect(bic).not.toContain('Branch & IFS Code  :')
+      expect(india).toContain("Company's Bank Details")
+      expect(india).toContain('Branch & IFS Code  :')
+      expect(india).toContain('Raipur Main & HDFC0001234')
+    })
+  })
 })

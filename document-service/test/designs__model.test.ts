@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { DocumentType, RenderDocumentRequest } from '@jeffi/api-contracts'
 import { buildModel, moneyIn } from '../src/designs/model'
-import { columns } from '../src/designs/kit'
+import { columns, Footer, theme } from '../src/designs/kit'
 import { computeTotals } from '../src/totals'
 import { sampleRequest } from '../src/designs/sample'
 
@@ -61,10 +61,30 @@ describe('document model abroad and in India', () => {
     expect((await model('invoice', req, 'Europe/Berlin')).buyer.lines).toEqual(['Marienplatz 1', '80331 München', 'Germany'])
   })
 
+  it('an Indian buyer of a seller abroad gets a country line; between two Indian ends there is none', async () => {
+    const priya = inr().buyer
+    const de = await model('invoice', { ...eur(), buyer: { ...priya, country: 'IN' } }, 'Europe/Berlin')
+    expect(de.buyer.lines).toEqual(['Flat 302, Lake View Apartments', 'Chennai, Tamil Nadu, 600042', 'India', '+91 94442 49012', 'priya@example.com'])
+    const india = await model('invoice', { ...inr(), buyer: { ...priya, country: 'IN' } }, 'Asia/Kolkata')
+    expect(india.buyer.lines).toEqual(['Flat 302, Lake View Apartments', 'Chennai, Tamil Nadu, 600042', '+91 94442 49012', 'priya@example.com'])
+  })
+
   it("a request without a currency reads India's, as its seller does", async () => {
     const india = await model('invoice', { ...inr(), currency: undefined }, 'Asia/Kolkata')
     expect(india.money(1234.5)).toBe('₹1,234.50')
     expect(india.amountWords).toMatch(/^Rupees .+ Only$/)
+  })
+
+  it('the footer calls an invoice without GST an invoice, and keeps the tax invoice where GST is charged', async () => {
+    // A hook-free component: its text is read off the element tree.
+    const texts = (node: any): string[] =>
+      node == null || typeof node === 'boolean' ? []
+        : typeof node === 'string' || typeof node === 'number' ? [String(node)]
+          : Array.isArray(node) ? node.flatMap(texts) : texts(node.props?.children)
+    const t = theme('#112233', 'modern')
+    expect(texts(Footer({ m: await model('invoice', eur(), 'Europe/Berlin'), t }))).toContain('Scan or open to view this invoice online')
+    expect(texts(Footer({ m: await model('invoice', inr(), 'Asia/Kolkata'), t }))).toContain('Scan or open to view this tax invoice online')
+    expect(texts(Footer({ m: await model('quotation', eur('quotation'), 'Europe/Berlin'), t }))).toContain('Scan or open to view this quotation online')
   })
 })
 

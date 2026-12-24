@@ -215,14 +215,15 @@ export function NotesTerms({ m, t }: { m: DocModel; t: Theme }) {
   )
 }
 
-/** Bottom of every page: QR to the online copy, link, page x / y. */
+/** Bottom of every page: QR to the online copy, link, page x / y. An invoice without GST is titled Invoice: so is its link. */
 // i18n-keys: documents.design.scan.*
 export function Footer({ m, t, color }: { m: DocModel; t: Theme; color?: string }) {
+  const scan = m.type === 'invoice' && !m.gst ? m.text.t('design.scanInvoice') : m.text.t(`design.scan.${m.type}`)
   return (
     <View fixed style={{ position: 'absolute', bottom: 22, left: 40, right: 40, flexDirection: 'row', alignItems: 'center', borderTopWidth: 0.6, borderTopColor: t.rule, paddingTop: 8 }}>
       <Image src={m.qr} style={{ width: 30, height: 30, marginRight: 8 }} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: t.body, fontSize: 7, color: color ?? t.muted }}>{m.text.t(`design.scan.${m.type}`)}</Text>
+        <Text style={{ fontFamily: t.body, fontSize: 7, color: color ?? t.muted }}>{scan}</Text>
         <Text style={{ fontFamily: t.mono, fontSize: 6.5, color: color ?? t.muted }}>{m.viewUrl}</Text>
       </View>
       <Text style={{ fontFamily: t.body, fontSize: 7, color: color ?? t.muted }} render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />

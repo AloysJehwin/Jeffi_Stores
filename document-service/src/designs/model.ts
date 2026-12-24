@@ -103,7 +103,8 @@ export function amountInWords(amount: number): string {
   return `Rupees ${words}${paise ? ` and ${two(paise)} Paise` : ''} Only`
 }
 
-// A party with no country is where the seller is. Outside India the town line follows the country and the country prints.
+// A party with no country is where the seller is. Outside India the town line follows the country; the country prints
+// there, and for an Indian party of a seller abroad.
 function party(p: RenderDocumentRequest['seller'] | undefined, gst: boolean, home: string): PartyView | undefined {
   if (!p) return undefined
   const country = p.country ?? home
@@ -114,7 +115,7 @@ function party(p: RenderDocumentRequest['seller'] | undefined, gst: boolean, hom
     lines: [
       p.address,
       india ? [p.city, p.state, p.pincode].filter(Boolean).join(', ') : localityLine(country, p.city, p.state, p.pincode),
-      india ? undefined : countryName(country),
+      india && country === home ? undefined : countryName(country),
       p.phone, p.email,
     ].filter(Boolean) as string[],
   }

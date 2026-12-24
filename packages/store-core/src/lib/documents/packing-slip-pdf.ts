@@ -249,12 +249,12 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
 
   // ── SHIP TO section (full width) ────────────────────────────────────────────
   const addr = order.shipping_address
-  // City, state and PIN for an Indian address; abroad the country's own locality line, then the country.
+  // City, state and PIN for an Indian address (and India, from a store abroad); abroad the country's own locality line, then the country.
   const where = addr ? addressCountryCode(addr, region.country) : region.country
   const placeLines = !addr
     ? []
     : where === INDIA_REGION.country
-      ? [`${addr.city}, ${addr.state}`, t('packingSlip.pin', { code: addr.postal_code })]
+      ? [`${addr.city}, ${addr.state}`, t('packingSlip.pin', { code: addr.postal_code }), ...(where === region.country ? [] : [countryLine({ ...addr, country_code: where })])]
       : [localityLine({ ...addr, country_code: where }), countryLine({ ...addr, country_code: where })]
   let addrContentH = 0
   if (addr) {
@@ -262,8 +262,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     addrContentH += 12 // line1
     if (addr.address_line2) addrContentH += 12
     if (addr.landmark) addrContentH += 12
-    addrContentH += 12 // city, state
-    addrContentH += 12 // PIN
+    addrContentH += 12 * placeLines.length // city and state, PIN (or the locality line), the country
     if (addr.phone || order.customer_phone) addrContentH += 13
   } else {
     addrContentH = 12

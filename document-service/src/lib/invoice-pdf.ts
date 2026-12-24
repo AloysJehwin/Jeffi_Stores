@@ -988,28 +988,32 @@ export async function generateInvoicePDF(
     const bottomH = 70
     const declW = pw * 0.48
     const bankW = pw - declW
+    // Abroad: no bank block without an account (the declaration takes the row), the code is a BIC, and no lone '&'.
+    const showBank = india || Boolean(business.bankAccount)
+    const declTextW = (showBank ? declW : pw) - 6
+    const branchCode = india ? `${business.bankBranch} & ${business.bankIfsc}` : [business.bankBranch, business.bankIfsc].filter(Boolean).join(' & ')
 
     doc
       .font(FB)
       .fontSize(7)
-      .text(t('tally.declaration'), LM + 3, y + 3, { width: declW - 6 })
+      .text(t('tally.declaration'), LM + 3, y + 3, { width: declTextW })
     y += local ? 13 : 10
     doc.font(F).fontSize(6.5)
-    doc.text(t('tally.declarationText'), LM + 3, y, { width: declW - 6 })
+    doc.text(t('tally.declarationText'), LM + 3, y, { width: declTextW })
 
     const bankX = LM + declW
     let by = bottomY + 3
     doc.font(F).fontSize(7)
-    doc.text(t('tally.bankDetails'), bankX + 2, by, { width: bankW - 4 })
+    if (showBank) doc.text(t('tally.bankDetails'), bankX + 2, by, { width: bankW - 4 })
     by += local ? 12 : 10
     const bankLabelW = 90
     const bankValX = bankX + bankLabelW + 10
     const bankValW = bankW - bankLabelW - 14
-    const bankDetails = [
+    const bankDetails = !showBank ? [] : [
       { label: t('tally.accountHolder'), value: (business.holderName || business.legalName || business.tradeName).toUpperCase() },
       { label: t('tally.bankName'), value: business.bankName.toUpperCase() },
       { label: t('tally.accountNo'), value: business.bankAccount },
-      { label: t('tally.branchIfsc'), value: `${business.bankBranch} & ${business.bankIfsc}` },
+      { label: india ? t('tally.branchIfsc') : t('tally.branchBic'), value: branchCode },
     ]
     for (const bd of bankDetails) {
       doc
@@ -1022,8 +1026,8 @@ export async function generateInvoicePDF(
 
     y = bottomY + bottomH
 
-    drawRect(doc, LM, bottomY, declW, bottomH)
-    drawRect(doc, bankX, bottomY, bankW, bottomH)
+    drawRect(doc, LM, bottomY, showBank ? declW : pw, bottomH)
+    if (showBank) drawRect(doc, bankX, bottomY, bankW, bottomH)
 
     const sigY = y
     const sigH = 30

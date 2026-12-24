@@ -115,6 +115,9 @@ export async function generateReceiptPDF(
   // Without its script's font the receipt goes in English: readable, where the language would print blank.
   const text = await docText(drawableLocale(wanted, fonts))
   const { t, local } = text
+  // MRP is India's printed price; elsewhere a discounted line shows its price before the discount.
+  const discountLine = (price: string, discount: string) =>
+    region.country === INDIA_REGION.country ? t('receipt.mrpDiscount', { mrp: price, discount }) : t('receipt.priceDiscount', { price, discount })
   // Indian scripts stand about this much taller than Latin at the same size.
   const tall = local ? 1.7 : 1
 
@@ -297,7 +300,7 @@ export async function generateReceiptPDF(
         doc
           .font('Helvetica')
           .fontSize(FS_SM)
-          .text(t('receipt.mrpDiscount', { mrp: money(mrpTotal), discount: `-${money(item.discount_amount!)}` }), col.item, ry + nameH, {
+          .text(discountLine(money(mrpTotal), `-${money(item.discount_amount!)}`), col.item, ry + nameH, {
             width: colW.item,
             lineGap: 0,
           })

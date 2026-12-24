@@ -101,7 +101,9 @@ describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
 
     expect(abroad).toContain('EUR 1,000.00')
     expect(india).toContain('Rs. 1,000.00')
-    expect(abroad).toContain('MRP EUR 1,200.00  Disc -EUR 200.00')
+    // MRP is India's printed price: abroad a discounted line shows its price before the discount.
+    expect(abroad).toContain('Price EUR 1,200.00  Disc -EUR 200.00')
+    expect(abroad.some(l => l.startsWith('MRP'))).toBe(false)
     expect(india).toContain('MRP ₹1,200.00  Disc -₹200.00')
 
     expect(abroad.some(l => l.startsWith('Amount in words'))).toBe(false)

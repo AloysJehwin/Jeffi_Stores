@@ -782,6 +782,9 @@ export async function generateQuotationPDF(
     const declW = Math.round(pw * 0.5)
     const bankX = LM + declW
     const bankW = pw - declW
+    // Abroad: no bank block without an account (the declaration takes the row), the code is a BIC, and no lone '&'.
+    const showBank = india || Boolean(business.bankAccount)
+    const branchCode = india ? `${business.bankBranch} & ${business.bankIfsc}` : [business.bankBranch, business.bankIfsc].filter(Boolean).join(' & ')
 
     doc
       .font(FB)
@@ -791,21 +794,18 @@ export async function generateQuotationPDF(
     doc
       .font(F)
       .fontSize(6.5)
-      .text(t('tally.declarationText'), LM + 3, y, { width: declW - 6 })
+      .text(t('tally.declarationText'), LM + 3, y, { width: (showBank ? declW : pw) - 6 })
 
     let by = botY + 3
-    doc
-      .font(F)
-      .fontSize(7)
-      .text(t('tally.bankDetails'), bankX + 3, by, { width: bankW - 6 })
+    if (showBank) doc.font(F).fontSize(7).text(t('tally.bankDetails'), bankX + 3, by, { width: bankW - 6 })
     by += local ? 12 : 10
     const lblW = 82,
       valX = bankX + lblW + 4,
       valW = bankW - lblW - 10
-    for (const bd of [
+    for (const bd of !showBank ? [] : [
       { l: t('tally.bankName'), v: business.bankName },
       { l: t('tally.accountNo'), v: business.bankAccount },
-      { l: t('tally.branchIfsc'), v: `${business.bankBranch} & ${business.bankIfsc}` },
+      { l: india ? t('tally.branchIfsc') : t('tally.branchBic'), v: branchCode },
     ]) {
       doc
         .font(F)
@@ -816,8 +816,8 @@ export async function generateQuotationPDF(
     }
 
     y = botY + botH
-    rect(doc, LM, botY, declW, botH)
-    rect(doc, bankX, botY, bankW, botH)
+    rect(doc, LM, botY, showBank ? declW : pw, botH)
+    if (showBank) rect(doc, bankX, botY, bankW, botH)
 
     rect(doc, LM, y, declW, sigH)
     rect(doc, bankX, y, bankW, sigH)
