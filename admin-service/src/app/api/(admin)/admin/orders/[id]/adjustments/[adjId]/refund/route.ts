@@ -6,6 +6,7 @@ import { isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { externalRefundCeiling, recordExternalRefund, refundAcrossPayments } from '@/lib/payments/refund'
 import { RAZORPAY_ONLY_METHODS, externalRefundLabel, parseExternalRefund } from '@/lib/payments/external-refund'
 import { logActivity } from '@/lib/shared/activity'
+import { moneyText } from '@/lib/orders/store-money'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export const dynamic = 'force-dynamic'
@@ -41,18 +42,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       )
   if (!claimed) return NextResponse.json({ error: 'This refund was already issued or is not due.' }, { status: 409 })
 
-  const order = await queryOne<{ order_number: string; user_id: string | null; original_order_id: string | null }>(
-    `SELECT order_number, user_id, original_order_id FROM orders WHERE id = $1`,
+  const order = await queryOne<{ order_number: string; user_id: string | null; original_order_id: string | null; currency?: string | null }>(
+    `SELECT order_number, user_id, original_order_id, COALESCE(currency, (SELECT public.store_currency())) AS currency FROM orders WHERE id = $1`,
     [orderId]
   )
   const amount = Number(claimed.amount)
+  // India keeps its rupee text; abroad the order's currency.
+  const money = (n: number) => moneyText(n, order?.currency, n.toFixed(2))
   const tenant = await resolveRequestTenant()
   if (external) {
     const paymentOrderId = order?.original_order_id || orderId
     const ceiling = await externalRefundCeiling(paymentOrderId)
     try {
       if (ceiling === null && RAZORPAY_ONLY_METHODS.includes(external.method)) throw new Error('This order has no Razorpay payment to refund.')
-      if (ceiling !== null && amount > ceiling + 0.01) throw new Error(`Only ₹${ceiling.toFixed(2)} is left to refund on this order's payments.`)
+      if (ceiling !== null && amount > ceiling + 0.01) throw new Error(`Only ${money(ceiling)} is left to refund on this order's payments.`)
       await recordExternalRefund({
         orderId: paymentOrderId,
         amount,
@@ -78,7 +81,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         kind: 'order_adjustment',
         referenceId: orderId,
         referenceType: 'orders',
-        summary: `Refund of ₹${amount.toFixed(2)} for the changes on #${order.order_number} recorded (${externalRefundLabel(external.method)})`,
+        summary: `Refund of ${money(amount)} for the changes on #${order.order_number} recorded (${externalRefundLabel(external.method)})`,
         metadata: { adjustmentId: adjId, legacy, external },
       }).catch(() => {})
     }
@@ -101,7 +104,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         kind: 'order_adjustment',
         referenceId: orderId,
         referenceType: 'orders',
-        summary: `Refunded ₹${amount.toFixed(2)} for the changes on #${order.order_number}`,
+        summary: `Refunded ${money(amount)} for the changes on #${order.order_number}`,
         metadata: { adjustmentId: adjId, legacy, refunds },
       }).catch(() => {})
     }

@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { AlertTriangle, Eye, EyeOff, Loader2, MessageSquareReply, Send, Sparkles, User, Users } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { fieldInputCls } from '@/components/admin/kit/form'
@@ -52,9 +53,8 @@ const orderVar = (t: Translate, key: string, name: string, sample: string): Comp
   section: t('orders.mail.variables.section'),
 })
 
-function orderVariables(t: Translate, locale: string): ComposerVariable[] {
-  const f = createFormatters(locale)
-  const sampleDate = (day: string) => f.date(`${day}T00:00:00+05:30`, { day: 'numeric', month: 'long', year: 'numeric' })
+function orderVariables(t: Translate, f: Formatters): ComposerVariable[] {
+  const sampleDate = (day: string) => f.date(day, { day: 'numeric', month: 'long', year: 'numeric' })
   return [
     orderVar(t, 'order_date', 'orderDate', sampleDate('2026-11-04')),
     orderVar(t, 'total', 'total', '2,499.00'),
@@ -83,9 +83,8 @@ export default function OrderMailForm({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const locale = useLocale()
-  const f = createFormatters(locale)
-  const variables = useMemo(() => orderVariables(t, locale), [t, locale])
+  const f = useStoreFormatters()
+  const variables = useMemo(() => orderVariables(t, f), [t, f])
   const isList = target.kind === 'list'
   const qs = target.kind === 'list' && target.query ? `?${target.query}` : ''
   const templatesUrl = target.kind === 'list' ? `/api/admin/orders/bulk-mail${qs}` : `/api/admin/orders/${target.orderId}/mail-templates`

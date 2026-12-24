@@ -16,24 +16,22 @@ admin-service/src/app/(admin)/admin/inventory/InventoryClient.tsx money time
 admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewCharts.tsx money time
 admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewTab.tsx money time
 admin-service/src/app/(admin)/admin/inventory/_components/inventoryOverviewPeriod.ts money time
-admin-service/src/app/(admin)/admin/invoices/_components/InvoicesMobileList.tsx money time
 admin-service/src/app/(admin)/admin/invoices/_components/invoices-insights.ts money
 admin-service/src/app/(admin)/admin/offers/OffersClient.tsx money time
 admin-service/src/app/(admin)/admin/offers/OffersOverview.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/AskItemUnavailableButton.tsx money time
-admin-service/src/app/(admin)/admin/orders/[id]/_components/CodRemittanceButton.tsx money time
+admin-service/src/app/(admin)/admin/orders/[id]/_components/CodRemittanceButton.tsx money  # India-only: its ₹ figure, abroad the store formatter
 admin-service/src/app/(admin)/admin/orders/[id]/_components/DigitalAccessCard.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm.tsx money
 admin-service/src/app/(admin)/admin/orders/[id]/_components/InitiateRefundButton.tsx money  # India-only: its ₹ figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MailLogsPanel.tsx money time
-admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceActionDialogs.tsx money time
+admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceActionDialogs.tsx money time  # India-only: Indian marketplaces' ship dates and pickup slots are on IST
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/ProductAdjustments.tsx money  # India-only: its rupee figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/orders/[id]/_components/UpiConfirmationCard.tsx money time  # India-only: UPI
 admin-service/src/app/(admin)/admin/orders/[id]/view/page.tsx money time  # India-only: its Rs. figures; DATE columns read in India's zone keep their day in any store
 admin-service/src/app/(admin)/admin/orders/_components/OrderDetailModal.tsx money  # India-only: its ₹ figures, abroad the store formatter
-admin-service/src/app/(admin)/admin/orders/_components/OrderMailForm.tsx money time
 admin-service/src/app/(admin)/admin/orders/_components/OrdersMobileList.tsx money time  # DATE columns read in India's zone keep their day in any store
 admin-service/src/app/(admin)/admin/orders/_components/OrdersTable.tsx money time  # DATE columns read in India's zone keep their day in any store
 admin-service/src/app/(admin)/admin/orders/_components/status-maps.ts money  # India-only: inr(), abroad useOrderMoney
@@ -59,15 +57,14 @@ admin-service/src/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersTa
 admin-service/src/app/(admin)/admin/purchase-orders/new/_components/SupplierProductsPanel.tsx money time
 admin-service/src/app/(admin)/admin/purchase-orders/new/page.tsx money time
 admin-service/src/app/(admin)/admin/quotations/_components/QuotationsMobileList.tsx money time
-admin-service/src/app/(admin)/admin/replacements/AdminReplacementsClient.tsx money time
-admin-service/src/app/(admin)/admin/returns/AdminReturnsClient.tsx money time
+admin-service/src/app/(admin)/admin/replacements/AdminReplacementsClient.tsx money  # India-only: its whole-rupee figures, abroad the store formatter
+admin-service/src/app/(admin)/admin/returns/AdminReturnsClient.tsx money  # India-only: its whole-rupee figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/scan/ScanClient.tsx money
 admin-service/src/app/(admin)/admin/suppliers/[id]/_components/CatalogueHistoryDialog.tsx money time
 admin-service/src/app/(admin)/admin/suppliers/[id]/_components/CatalogueImportDialog.tsx money time
 admin-service/src/app/(admin)/admin/suppliers/[id]/_components/SupplierCatalogue.tsx money time
 admin-service/src/app/api/(admin)/admin/delhivery/overview/route.ts time  # India-only: Delhivery
 admin-service/src/app/api/(admin)/admin/inventory/overview/route.ts time
-admin-service/src/app/api/(admin)/admin/orders/[id]/adjustments/[adjId]/refund/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/[id]/delivery-charge/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/[id]/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/overview/route.ts time

@@ -2,8 +2,11 @@
 
 import { useState } from 'react'
 import { Check, Download, Eye, Mail, X } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { moneyText } from '@/lib/orders/store-money'
 import { useAp } from '@/contexts/AdminHostContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -51,8 +54,10 @@ export default function InvoicesMobileList({
   const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const locale = useLocale()
-  const f = createFormatters(locale)
+  const f = useStoreFormatters()
+  // Amounts in the store's currency; India keeps its rupee text.
+  const currency = useStoreConfig().region?.currency
+  const money = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const fmtDate = (s: string) => (s ? f.date(s) : '')
   // i18n-keys: admin.commerce.invoices.source.*
   const sourceLabel = (source: string) => t(`invoices.source.${sourceKey(source)}`)
@@ -129,7 +134,7 @@ export default function InvoicesMobileList({
                 {inv.ajio_invoice && <div className="text-xs text-foreground-muted mt-0.5">{t('invoices.badges.ajioInvoice')}</div>}
               </div>
               <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">
-                ₹{fmt(parseFloat(inv.total_amount))}
+                {money(inv.total_amount)}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-2">
@@ -203,10 +208,10 @@ export default function InvoicesMobileList({
             </div>
             <div>
               <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('invoices.list.total')}</p>
-              <p className="text-xl font-bold text-primary-500">₹{fmt(parseFloat(selected.total_amount))}</p>
-              {parseFloat(selected.taxable_amount) > 0 && (
+              <p className="text-xl font-bold text-primary-500">{money(selected.total_amount)}</p>
+              {india && parseFloat(selected.taxable_amount) > 0 && (
                 <p className="text-xs text-foreground-muted mt-0.5">
-                  {t('invoices.list.taxableAmount', { amount: `₹${fmt(parseFloat(selected.taxable_amount))}` })}
+                  {t('invoices.list.taxableAmount', { amount: money(selected.taxable_amount) })}
                 </p>
               )}
             </div>
