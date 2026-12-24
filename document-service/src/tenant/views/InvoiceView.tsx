@@ -32,7 +32,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
   const money = pageMoney(currency)
   const groupQty = quantityFormat(currency)
   // As typed in India; elsewhere grouped as the amounts are.
-  const qty = (n: any) => {
+  const showQty = (n: any) => {
     const plain = fmtQty(n)
     return india || !plain ? plain : groupQty(Number(plain))
   }
@@ -216,7 +216,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                       <td className="px-4 py-3 text-gray-800 font-medium leading-snug">{item.product_name}</td>
                       {gst && <td className="px-4 py-3 text-right text-gray-500 text-xs">{item.hsn_code || '—'}</td>}
                       <td className="px-4 py-3 text-right text-gray-600">
-                        {qty(item.quantity)} {item.unit || ''}
+                        {showQty(item.quantity)} {item.unit || ''}
                       </td>
                       <td className="px-4 py-3 text-right text-gray-600">{money(unitExclGST)}</td>
                       <td className="px-4 py-3 text-right text-gray-500 text-xs">{discLabel}</td>
