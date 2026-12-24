@@ -20,6 +20,7 @@ import SearchTab from './_components/SearchTab'
 import AudienceTab from './_components/AudienceTab'
 import RealtimeTab from './_components/RealtimeTab'
 import TrafficTabLoading from './_components/TrafficLoading'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Tabs with a report export.
 const EXPORT_KEYS: Partial<Record<TrafficTab, string>> = {
@@ -32,6 +33,7 @@ const EXPORT_KEYS: Partial<Record<TrafficTab, string>> = {
 
 export default function TrafficClient() {
   const t = useTranslations('admin.marketing')
+  const india = useStoreIsIndia()
   const tc = useTranslations('common')
   const sp = useSearchParams()
   const router = useRouter()
@@ -91,7 +93,7 @@ export default function TrafficClient() {
       {error ? (
         <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>{tc('actions.retry')}</button>} />
       ) : !ready ? (
-        <TrafficTabLoading tab={tab} />
+        <TrafficTabLoading tab={tab} abroad={!india} />
       ) : (
         <TabBody key={key} tab={tab} data={ready} />
       )}

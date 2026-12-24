@@ -3,11 +3,11 @@
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
-import { Empty, Kpi, Section, count, inputCls, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, inputCls, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { ProductRow, ProductsData } from '@/lib/traffic/types'
 import { HBars } from '@/components/admin/traffic/charts'
-import { Note, rateText, ratio } from './shared'
+import { Note, rateText, ratio, useTrafficFormats } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const name = (id: string, n: string) => (
@@ -18,6 +18,7 @@ const name = (id: string, n: string) => (
 
 export default function ProductsTab({ data }: { data: ProductsData }) {
   const t = useTranslations('admin.marketing')
+  const { money, count } = useTrafficFormats()
   const [q, setQ] = useState('')
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase()

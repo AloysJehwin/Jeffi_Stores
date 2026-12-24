@@ -1,11 +1,11 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Kpi, Section, count, money, pct, when, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, pct, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { FunnelBreakdownRow, FunnelData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
-import { Note, PointChange, rateText, ratio, useChannelLabel, useValueLabel } from './shared'
+import { Note, PointChange, rateText, ratio, useChannelLabel, useValueLabel, useTrafficFormats } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const COLORS = ['#3b82f6', '#a855f7', '#f59e0b', '#f97316', '#22c55e', '#16a34a']
@@ -14,6 +14,7 @@ type Abandoned = FunnelData['abandoned']['rows'][number]
 
 export default function FunnelTab({ data }: { data: FunnelData }) {
   const t = useTranslations('admin.marketing')
+  const { india, money, count, when } = useTrafficFormats()
   const channelLabel = useChannelLabel()
   const valueLabel = useValueLabel()
   const first = data.steps[0]
@@ -98,7 +99,7 @@ export default function FunnelTab({ data }: { data: FunnelData }) {
         <div className="mt-3">
           <Note>
             {/* i18n-keys: admin.marketing.traffic.steps.* */}
-            {t('traffic.funnel.note')}
+            {india ? t('traffic.funnel.note') : t('traffic.abroad.funnelNote')}
           </Note>
         </div>
       </Section>

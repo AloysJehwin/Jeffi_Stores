@@ -3,12 +3,12 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
-import { Badge, Kpi, Section, count, money, when, type Col } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { RealtimeData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
 import { BarSeries, HBars } from '@/components/admin/traffic/charts'
-import { Note, useChannelLabel, useValueLabel } from './shared'
+import { Note, useChannelLabel, useValueLabel, useTrafficFormats } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Sess = RealtimeData['sessions'][number]
@@ -18,6 +18,7 @@ const minutesSince = (iso: string, now: string) => Math.max(0, Math.round((Date.
 
 export default function RealtimeTab({ data }: { data: RealtimeData }) {
   const t = useTranslations('admin.marketing')
+  const { money, count, when } = useTrafficFormats()
   const tk = useTranslations('admin.kit')
   const channelLabel = useChannelLabel()
   const valueLabel = useValueLabel()

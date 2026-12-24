@@ -1,17 +1,18 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Section, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AudienceData, ShareRow } from '@/lib/traffic/types'
 import { Donut, HBars, PALETTE } from '@/components/admin/traffic/charts'
-import { Note, rateText, ratio, useValueLabel } from './shared'
+import { Note, rateText, ratio, useValueLabel, useTrafficFormats } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const DEVICE_COLORS: Record<string, string> = { Mobile: '#3b82f6', Tablet: '#8b5cf6', Desktop: '#22c55e', Bot: '#6b7280' }
 
 function ShareCard({ title, rows, colors }: { title: string; rows: ShareRow[]; colors?: Record<string, string> }) {
   const t = useTranslations('admin.marketing')
+  const { count } = useTrafficFormats()
   const valueLabel = useValueLabel()
   const total = rows.reduce((s, r) => s + r.sessions, 0)
   const cols: Col<ShareRow>[] = [
@@ -36,6 +37,7 @@ function ShareCard({ title, rows, colors }: { title: string; rows: ShareRow[]; c
 
 export default function AudienceTab({ data }: { data: AudienceData }) {
   const t = useTranslations('admin.marketing')
+  const { money, count } = useTrafficFormats()
   const sessions = data.devices.reduce((s, r) => s + r.sessions, 0)
   if (!sessions && !data.states.length) return <Empty msg={t('traffic.emptySessionsOrders')} />
   return (

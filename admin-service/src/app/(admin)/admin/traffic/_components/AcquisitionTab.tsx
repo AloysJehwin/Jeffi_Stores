@@ -2,17 +2,18 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Badge, Empty, Kpi, Section, Tabs, change, count, money, pct, type Col } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, Tabs, change, pct, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AcquisitionData, ChannelRow, DrillRow } from '@/lib/traffic/types'
 import { BarSeries } from '@/components/admin/traffic/charts'
-import { Change, Note, rateText, ratio, useBucketLabel, useChannelLabel } from './shared'
+import { Change, Note, rateText, ratio, useBucketLabel, useChannelLabel, useTrafficFormats } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Drill = 'source' | 'campaign' | 'referrer'
 
 export default function AcquisitionTab({ data }: { data: AcquisitionData }) {
   const t = useTranslations('admin.marketing')
+  const { money, count } = useTrafficFormats()
   const bucketLabel = useBucketLabel()
   const channelLabel = useChannelLabel()
   const [drill, setDrill] = useState<Drill>('source')

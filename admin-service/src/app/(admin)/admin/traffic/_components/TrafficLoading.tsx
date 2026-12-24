@@ -20,7 +20,7 @@ const Share = ({ title }: { title: string }) => (
 )
 
 /** A traffic tab's body while its data loads; the header, tabs and period bar are already on screen. */
-export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
+export default function TrafficTabLoading({ tab, abroad = false }: { tab: TrafficTab; abroad?: boolean }) {
   const t = useTranslations('admin.marketing')
   const col = (key: string) => t(`traffic.columns.${key}`)
   // The first column names the breakdown; the rest are numbers.
@@ -44,7 +44,7 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             <Share title={t('traffic.sections.viewsByPageType')} />
             <Bars title={t('traffic.sections.sessionDepth')} />
           </div>
-          <LoadingChart title={t('traffic.sections.heatmap')} height="h-44" />
+          <LoadingChart title={abroad ? t('traffic.abroad.heatmap') : t('traffic.sections.heatmap')} height="h-44" />
         </div>
       )
     case 'funnel':

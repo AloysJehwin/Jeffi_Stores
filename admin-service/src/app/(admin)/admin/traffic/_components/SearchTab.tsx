@@ -1,16 +1,17 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Kpi, Section, change, count, pct, when, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, change, pct, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { SearchData, SearchTerm } from '@/lib/traffic/types'
-import { Note, rateText, ratio } from './shared'
+import { Note, rateText, ratio, useTrafficFormats } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type ZeroTerm = SearchData['zeroTerms'][number]
 
 export default function SearchTab({ data }: { data: SearchData }) {
   const t = useTranslations('admin.marketing')
+  const { count, when } = useTrafficFormats()
   const c = data.current
   const p = data.previous
   if (!c.searches) return <Empty msg={t('traffic.search.empty')} />

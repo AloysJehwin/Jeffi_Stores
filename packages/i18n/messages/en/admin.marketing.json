@@ -1,5 +1,9 @@
 {
   "traffic": {
+    "abroad": {
+      "heatmap": "Page views by weekday and hour (store time)",
+      "funnelNote": "A step counts sessions that reached it or any later step (Buy now goes straight to checkout). Ordered means the shopper reached the order confirmation page; paid means the order is paid. \"Before\" is the previous period of the same length."
+    },
     "title": "Traffic",
     "description": "Visitors, where they come from and what they do",
     "live": "Live: the last 30 minutes of visits and the last hour of orders.",

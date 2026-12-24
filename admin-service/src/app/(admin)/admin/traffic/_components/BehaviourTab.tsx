@@ -1,17 +1,18 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Section, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { BehaviourData, PageRow } from '@/lib/traffic/types'
 import { Donut, HBars, Heatmap, PALETTE } from '@/components/admin/traffic/charts'
-import { Note, rateText, ratio } from './shared'
+import { Note, rateText, ratio, useTrafficFormats } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 type Landing = BehaviourData['landing'][number]
 
 export default function BehaviourTab({ data }: { data: BehaviourData }) {
   const t = useTranslations('admin.marketing')
+  const { india, money, count } = useTrafficFormats()
   if (!data.pages.length) return <Empty msg={t('traffic.behaviour.empty')} />
 
   const pageCols: Col<PageRow>[] = [
@@ -61,9 +62,15 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
         </Section>
       </WidgetArea>
 
-      <Section title={t('traffic.sections.heatmap')}>
-        <Heatmap cells={data.heatmap} />
-      </Section>
+      {india ? (
+        <Section title={t('traffic.sections.heatmap')}>
+          <Heatmap cells={data.heatmap} />
+        </Section>
+      ) : (
+        <Section title={t('traffic.abroad.heatmap')}>
+          <Heatmap cells={data.heatmap} />
+        </Section>
+      )}
 
       <Note>
         {t('traffic.behaviour.note')}
