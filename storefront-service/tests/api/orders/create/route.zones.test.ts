@@ -275,4 +275,33 @@ describe('POST /api/orders/create — shipping zones abroad', () => {
     expect(resolveCheckoutEdd).toHaveBeenLastCalledWith(expect.objectContaining({ pin: '75001', country: 'FR' }))
     expect(orderParams(client)[24]).toBe('2026-10-06')
   })
+
+  it('looks up a saved address in its own country abroad, and by street, city and postcode in India', async () => {
+    const lookup = (client: any) => client.query.mock.calls.find((c: any[]) => String(c[0]).includes('FROM addresses'))
+    asIndia()
+    let client = placeOrder()
+    expect((await POST(makeRequest(IN_ADDRESS) as any)).status).toBe(200)
+    expect(String(lookup(client)[0])).not.toContain('country_code')
+    expect(lookup(client)[1]).toEqual(['user-123', 'Street 1', 'City', '110001'])
+
+    asGermany()
+    client = placeOrder()
+    expect((await POST(makeRequest(DE_ADDRESS) as any)).status).toBe(200)
+    expect(String(lookup(client)[0])).toContain('AND country_code = $5')
+    expect(lookup(client)[1]).toEqual(['user-123', 'Street 1', 'Berlin', '10117', 'DE'])
+  })
+
+  it('refuses an order without an address abroad, where India places it at the amount shown', async () => {
+    asIndia()
+    let client = placeOrder()
+    expect((await POST(makeRequest(undefined) as any)).status).toBe(200)
+    expect(orderParams(client)[12]).toBe(9.9)
+
+    asGermany()
+    client = placeOrder()
+    const res = await POST(makeRequest(undefined) as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('Please select a delivery address')
+    expect(orderParams(client)).toBeUndefined()
+  })
 })

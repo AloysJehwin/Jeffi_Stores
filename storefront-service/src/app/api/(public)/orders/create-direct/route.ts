@@ -230,6 +230,11 @@ async function post(request: NextRequest) {
 
     const destinationPin = String(shippingAddress?.postalCode || shippingAddress?.postal_code || '')
     const destinationCountry = addressCountryCode(shippingAddress, region.country)
+    // Every order here ships (digital lines are refused above), abroad at its address's zone price: one without an
+    // address would skip the zones and take the browser's figure.
+    if (!region.isIndia && !shippingAddress) {
+      return NextResponse.json({ error: t('checkoutScreen.problem.selectAddress') }, { status: 400 })
+    }
     // Outside India the store's zones decide every delivery address, one without a postcode too (Hong Kong has none).
     const delivers = destinationPin !== '' || (!region.isIndia && !!shippingAddress)
     const refusalText = (reason: ShippingRefusal) =>
@@ -358,9 +363,12 @@ async function post(request: NextRequest) {
           shippingAddress.fullName || `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
         const phone = shippingAddress.phone || user.phone || '0000000000'
 
+        // Abroad the same street, city and postcode can be in another country.
         const existingAddress = await client.query(
-          `SELECT * FROM addresses WHERE user_id = $1 AND address_line1 = $2 AND city = $3 AND postal_code = $4 LIMIT 1`,
-          [userId, shippingAddress.addressLine1, shippingAddress.city, shippingAddress.postalCode]
+          `SELECT * FROM addresses WHERE user_id = $1 AND address_line1 = $2 AND city = $3 AND postal_code = $4${region.isIndia ? '' : ' AND country_code = $5'} LIMIT 1`,
+          region.isIndia
+            ? [userId, shippingAddress.addressLine1, shippingAddress.city, shippingAddress.postalCode]
+            : [userId, shippingAddress.addressLine1, shippingAddress.city, shippingAddress.postalCode, destinationCountry]
         )
 
         if (existingAddress.rows[0]) {

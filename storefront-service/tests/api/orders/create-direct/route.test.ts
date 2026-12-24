@@ -929,7 +929,7 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
     store.region = null
   })
 
-  function buy(shippingAddress: Record<string, unknown>) {
+  function buy(shippingAddress?: Record<string, unknown>) {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce(null)
     vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
@@ -942,6 +942,8 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
   // shipping_amount of the latest order insert (one client serves both stores in a test).
   const shipping = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO orders')).at(-1)?.[1]?.[12]
   const storedDate = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO orders')).at(-1)?.[1]?.[24]
+  // The saved-address lookup of the latest order.
+  const lookup = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('FROM addresses WHERE user_id')).at(-1)!
 
   it('keeps a zone price of 0 abroad, where India falls back to the amount shown', async () => {
     expect((await buy({ postalCode: '400001', state: 'MH' })).status).toBe(200)
@@ -991,5 +993,27 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
     expect((await buy({ postalCode: '75001', country: 'FR', city: 'Paris' })).status).toBe(200)
     expect(resolveCheckoutEdd).toHaveBeenLastCalledWith(expect.objectContaining({ pin: '75001', country: 'FR' }))
     expect(storedDate()).toBe('2026-10-06')
+  })
+
+  it('looks up a saved address in its own country abroad, and by street, city and postcode in India', async () => {
+    expect((await buy({ addressLine1: '12 MG Road', city: 'Mumbai', postalCode: '400001', state: 'MH' })).status).toBe(200)
+    expect(String(lookup()[0])).not.toContain('country_code')
+    expect(lookup()[1]).toEqual(['user-1', '12 MG Road', 'Mumbai', '400001'])
+
+    store.region = GERMANY
+    expect((await buy({ addressLine1: 'Invalidenstraße 12', city: 'Berlin', postalCode: '10117', country: 'DE' })).status).toBe(200)
+    expect(String(lookup()[0])).toContain('AND country_code = $5')
+    expect(lookup()[1]).toEqual(['user-1', 'Invalidenstraße 12', 'Berlin', '10117', 'DE'])
+  })
+
+  it('refuses an order without an address abroad, where India places it at the amount shown', async () => {
+    expect((await buy()).status).toBe(200)
+    expect(shipping()).toBe(50)
+
+    store.region = GERMANY
+    const res = await buy()
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('Please select a delivery address')
+    expect(client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO orders'))).toHaveLength(1)
   })
 })
