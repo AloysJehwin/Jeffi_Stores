@@ -1,0 +1,107 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { NextRequest } from 'next/server'
+
+const h = vi.hoisted(() => ({ client: { query: vi.fn() }, region: null as null | Record<string, unknown> }))
+vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
+vi.mock('@/lib/shared/db', () => ({ withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(h.client)) }))
+vi.mock('@/lib/shipping/zones-load', () => ({ loadShippingZones: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => h.region ?? INDIA_REGION }
+})
+
+import { GET, PUT } from '@admin/app/api/(admin)/admin/shipping-zones/route'
+import { authenticateAdmin } from '@/lib/auth/jwt'
+import { hasScope } from '@/lib/auth/scopes'
+import { withTransaction } from '@/lib/shared/db'
+import { loadShippingZones } from '@/lib/shipping/zones-load'
+import { defaultsForCountry } from '@/lib/region/store-region'
+
+const admin = { adminId: 'a1', username: 'a', role: 'admin', scopes: [] }
+const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+const URL_ = 'http://localhost/api/admin/shipping-zones'
+const get = () => GET(new NextRequest(URL_))
+const put = (body: unknown) => PUT(new NextRequest(URL_, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))
+const EU = {
+  name: 'EU',
+  countries: ['fr', 'AT'],
+  postcodes: [],
+  baseRate: 0,
+  weightBands: [{ upToKg: 2, price: 14.9 }, { upToKg: 0.5, price: 9.9 }],
+  freeThreshold: null,
+  transitDaysMin: 2,
+  transitDaysMax: 5,
+  isActive: true,
+}
+
+describe('/api/admin/shipping-zones', () => {
+  beforeEach(() => {
+    h.region = GERMANY
+    h.client.query.mockReset().mockResolvedValue({ rows: [], rowCount: 0 })
+    vi.mocked(authenticateAdmin).mockResolvedValue(admin as never)
+    vi.mocked(hasScope).mockReturnValue(true)
+    vi.mocked(loadShippingZones).mockResolvedValue([])
+  })
+
+  it('answers 401 and 403, and 404 to an Indian store', async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(null)
+    expect((await get()).status).toBe(401)
+    vi.mocked(authenticateAdmin).mockResolvedValue(admin as never)
+    vi.mocked(hasScope).mockReturnValue(false)
+    expect((await put({ zones: [] })).status).toBe(403)
+    expect(hasScope).toHaveBeenLastCalledWith('admin', [], 'settings:write')
+    expect((await get()).status).toBe(403)
+    expect(hasScope).toHaveBeenLastCalledWith('admin', [], 'settings:read')
+    vi.mocked(hasScope).mockReturnValue(true)
+    h.region = null
+    expect((await get()).status).toBe(404)
+    expect((await put({ zones: [EU] })).status).toBe(404)
+    expect(withTransaction).not.toHaveBeenCalled()
+    expect(loadShippingZones).not.toHaveBeenCalled()
+  })
+
+  it('lists the zones with the store country and currency', async () => {
+    vi.mocked(loadShippingZones).mockResolvedValue([{ id: 'z1' }] as never)
+    expect(await (await get()).json()).toEqual({ zones: [{ id: 'z1' }], country: 'DE', currency: 'EUR' })
+  })
+
+  it('refuses a bad zone with its own text and the zone it is in', async () => {
+    const empty = await put({ zones: [EU, { ...EU, countries: [] }] })
+    expect(empty.status).toBe(400)
+    expect(await empty.json()).toEqual({ error: 'Add at least one country.', zone: 1 })
+    const odd = await put({ zones: [{ ...EU, id: 'not-a-uuid' }] })
+    expect(await odd.json()).toEqual({ error: "Check the zone's fields and try again.", zone: 0 })
+    const days = await put({ zones: [{ ...EU, transitDaysMin: 6 }] })
+    expect(await days.json()).toEqual({ error: "The longest transit can't be shorter than the shortest.", zone: 0 })
+    expect(withTransaction).not.toHaveBeenCalled()
+  })
+
+  it('replaces the list in its order: deletes the zones left out, upserts each at its position', async () => {
+    const id = '7b0c5d1e-1d2a-4c55-9a7a-0d5e6f7a8b9c'
+    vi.mocked(loadShippingZones).mockResolvedValue([{ id }] as never)
+    const res = await put({ zones: [{ ...EU, id }, { ...EU, name: 'World', countries: ['*'], weightBands: [], baseRate: 29.9, transitDaysMin: null, transitDaysMax: null }] })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ zones: [{ id }] })
+    const [del, first, second] = h.client.query.mock.calls
+    expect(del[0]).toMatch(/DELETE FROM shipping_zones WHERE NOT \(id = ANY/)
+    expect(del[1]).toEqual([[id]])
+    expect(first[0]).toMatch(/ON CONFLICT \(id\) DO UPDATE/)
+    expect(first[1]).toEqual([id, 'EU', ['FR', 'AT'], [], 0, 0, JSON.stringify([{ upToKg: 0.5, price: 9.9 }, { upToKg: 2, price: 14.9 }]), null, 2, 5, true])
+    expect(second[1]).toEqual([null, 'World', ['*'], [], 1, 29.9, '[]', null, null, null, true])
+  })
+
+  it('deletes every zone when the list is empty', async () => {
+    await put({ zones: [] })
+    expect(h.client.query.mock.calls).toEqual([[expect.stringMatching(/DELETE FROM shipping_zones/), [[]]]])
+  })
+
+  it('answers 500 with its own text when the save fails', async () => {
+    h.client.query.mockRejectedValueOnce(new Error('db down'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await put({ zones: [EU] })
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ error: "The zones couldn't be saved. Try again." })
+    expect(loadShippingZones).not.toHaveBeenCalled()
+  })
+})

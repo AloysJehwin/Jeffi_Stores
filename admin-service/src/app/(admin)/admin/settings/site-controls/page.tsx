@@ -117,6 +117,7 @@ export default async function SiteControlsPage({
   const t = await getTranslations('admin.core')
   // i18n-keys: admin.tours.ui.*
   const tt = await getTranslations('admin.tours')
+  const tz = await getTranslations('admin.commerce.shippingZones')
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
@@ -506,6 +507,9 @@ export default async function SiteControlsPage({
                       description={t('siteControls.delivery.description')}
                       columns
                     >
+                      {/* Outside India the store's shipping zones price delivery (lib/shipping/zones), so these rates aren't read. */}
+                      {india ? (
+                      <>
                       <FullSpan>
                         <DeliverySettingsForm initial={delivery} />
                       </FullSpan>
@@ -545,6 +549,17 @@ export default async function SiteControlsPage({
                         prefix="₹"
                         initial={c.values.shippingMaxCharge}
                       />
+                      </>
+                      ) : (
+                        <FullSpan>
+                          <p className="text-sm text-foreground">
+                            {tz('siteControlsNote')}{' '}
+                            <Link href={ap('/admin/settings/shipping', host)} className="text-accent-600 dark:text-accent-400 hover:underline">
+                              {tz('siteControlsLink')}
+                            </Link>
+                          </p>
+                        </FullSpan>
+                      )}
                       <NumberControl
                         settingKey="default_product_weight_g"
                         label={t('siteControls.delivery.productWeight')}
@@ -576,9 +591,12 @@ export default async function SiteControlsPage({
                   <div>
                     <DeliveryEstimateCard />
                   </div>
+                  {/* Same-day runs on Delhivery and six-digit PIN lists, so only in India. */}
+                  {india && (
                   <div>
                     <SameDayDeliveryCard />
                   </div>
+                  )}
                 </>
               ),
             },

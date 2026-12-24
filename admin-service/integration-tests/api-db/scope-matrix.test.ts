@@ -345,7 +345,7 @@ describe('scope matrix: catalog coverage and middleware map', () => {
     for (const path of ['/admin/team', '/admin/service-accounts', '/api/admin/users', '/api/admin/team/overview', '/api/admin/settings/providers']) {
       expect(hasScope('admin', below('admin'), getScopeForPath(path)!), path).toBe(false)
     }
-    for (const path of ['/admin/settings/site-builder', '/admin/settings/site-controls', '/admin/controls', '/admin/inflation', '/admin/audit']) {
+    for (const path of ['/admin/settings/site-builder', '/admin/settings/site-controls', '/admin/settings/shipping', '/admin/controls', '/admin/inflation', '/admin/audit']) {
       expect(hasScope('moderator', below('moderator'), getScopeForPath(path)!), path).toBe(false)
       expect(hasScope('admin', below('admin'), getScopeForPath(path)!), path).toBe(true)
     }

@@ -1112,7 +1112,7 @@ export function getScopeForPath(pathname: string): string | null {
   // Old Server Pricing URL; it redirects to /admin/ecom/configuration.
   if (pathname === '/admin/settings/compute-pricing' || pathname.startsWith('/admin/settings/compute-pricing/')) return 'ecom_billing:read'
   // Store settings pages: Owner and Manager (settings:write), not every Settings reader.
-  if (/^\/admin\/settings\/(?:site-builder|site-controls|homepage)(?:\/|$)/.test(pathname)) return 'settings:write'
+  if (/^\/admin\/settings\/(?:site-builder|site-controls|homepage|shipping)(?:\/|$)/.test(pathname)) return 'settings:write'
 
   for (const scope of ADMIN_SCOPES) {
     for (const route of scope.routes) {
@@ -1189,6 +1189,8 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/team/')) return 'team:read'
   if (pathname.startsWith('/api/admin/settings/providers') || pathname.startsWith('/api/admin/settings/ai-enrichment')) return 'credentials:read'
   if (pathname.startsWith('/api/admin/site-controls')) return 'settings:read'
+  // Shipping zones (stores abroad): the handlers check settings:write for changes.
+  if (pathname.startsWith('/api/admin/shipping-zones')) return 'settings:read'
   if (pathname.startsWith('/api/admin/certificates')) return 'settings:read'
   if (pathname.startsWith('/api/admin/reviews')) return 'reviews:read'
   if (pathname.startsWith('/api/admin/coupons')) return 'coupons:read'
