@@ -3,6 +3,8 @@ import { VARIANT_MIN_PRICE_SQL } from '@/lib/queries'
 import { findSimilarProductIds } from '@/lib/shared/rag'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
+import { minReturnDays } from '@/lib/legals/europe'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 function vec(arr: number[]) {
   return '[' + arr.join(',') + ']'
@@ -188,6 +190,12 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
         [id || '', slug || '']
       )
       if (!row) return { error: 'Product not found' }
+      // A shopper of a store in Europe has the 14 days of the right of withdrawal at least; goods not returnable stay so.
+      const days = Number(row.return_window_days)
+      if (days > 0) {
+        const min = minReturnDays((await getStoreRegion().catch(() => null))?.country)
+        if (days < min) row.return_window_days = min
+      }
       // Drop empty fields so the model only sees what the store declared.
       return Object.fromEntries(
         Object.entries(row).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v as object).length))
