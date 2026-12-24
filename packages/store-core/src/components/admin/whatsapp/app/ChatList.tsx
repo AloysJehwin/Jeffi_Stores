@@ -11,6 +11,7 @@ import NewChatPanel from '@/components/admin/support/NewChatPanel'
 import { WaActiveDot, WaActivity, WaWindowChip } from '@/components/admin/support/WaStatus'
 import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
 import { dayLabel, sameDay, timeLabel } from '@/components/chat/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { WaChatFilter, WaChatList } from '@/lib/support/inbox-types'
 import { isPhoneOnlyText } from '@/lib/support/phone-only'
 import { withLiveWindow, type SupportEvent, type SupportSession } from '@/lib/support/types'
@@ -44,7 +45,8 @@ function fits(c: SupportSession, filter: WaChatFilter, label: string | null, me:
   return true
 }
 
-const rowTime = (iso: string | null) => (!iso ? '' : sameDay(iso, new Date().toISOString()) ? timeLabel(iso) : dayLabel(iso))
+const rowTime = (iso: string | null, timeZone?: string) =>
+  !iso ? '' : sameDay(iso, new Date().toISOString(), timeZone) ? timeLabel(iso, 'en', timeZone) : dayLabel(iso, undefined, 'en', undefined, timeZone)
 
 function Preview({ c, q }: { c: SupportSession; q: string }) {
   const t = useTranslations('admin.customers')
@@ -84,6 +86,7 @@ interface RowProps {
 }
 
 function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRead, onSession }: RowProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const t = useTranslations('admin.customers')
   const [menu, setMenu] = useState<null | 'main' | 'labels'>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -112,7 +115,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className={`min-w-0 flex-1 truncate text-[15px] ${unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{title}</span>
-            <span className={`shrink-0 text-xs ${unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(c.lastMessageAt)}</span>
+            <span className={`shrink-0 text-xs ${unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(c.lastMessageAt, timeZone)}</span>
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
             <span className={`min-w-0 flex-1 truncate text-[13px] ${unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>

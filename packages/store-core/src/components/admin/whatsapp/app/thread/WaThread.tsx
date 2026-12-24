@@ -10,6 +10,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { WaActiveDot, WaActivity } from '@/components/admin/support/WaStatus'
 import { windowInfo } from '@/components/admin/support/window'
 import { dayLabel, sameDay } from '@/components/chat/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { JumpToLatest, OlderHistory } from '@/components/chat/OlderHistory'
 import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { useWaApp } from '@/components/admin/whatsapp/app/context'
@@ -42,6 +43,7 @@ const NEAR_BOTTOM = 140
 
 /** The conversation view: header (window, AI switch and timer), messages, AI strip and composer. */
 export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatChange }: WaThreadProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const t = useTranslations('admin.customers')
   const canWrite = useCanWrite('whatsapp')
   const canFinancial = useCanWrite('financial')
@@ -216,7 +218,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
 
   const rows: Array<{ sep?: string; msg?: SupportMessage }> = []
   m.messages.forEach((msg, i) => {
-    if (i === 0 || !sameDay(m.messages[i - 1].at, msg.at)) rows.push({ sep: dayLabel(msg.at) })
+    if (i === 0 || !sameDay(m.messages[i - 1].at, msg.at, timeZone)) rows.push({ sep: dayLabel(msg.at, undefined, 'en', undefined, timeZone) })
     rows.push({ msg })
   })
 
