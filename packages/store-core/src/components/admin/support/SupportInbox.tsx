@@ -11,6 +11,7 @@ import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import { dayLabel, previewOf, sameDay, timeLabel } from '@/components/chat/format'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { withLiveWindow, type SupportChannel, type SupportEvent, type SupportSession } from '@/lib/support/types'
 import SupportConversation, { CHANNEL_ICON, CHANNEL_LABEL } from './SupportConversation'
 import NewChatPanel from './NewChatPanel'
@@ -24,6 +25,7 @@ type Filter = 'needs_human' | 'approval' | 'mine' | 'ai' | 'open' | 'closed'
 // i18n-keys: admin.customers.support.filter.*
 // i18n-keys: admin.customers.support.channel.*
 const TABS: Filter[] = ['needs_human', 'approval', 'mine', 'ai', 'open', 'closed']
+const CHANNELS = ['', 'web', 'app', 'whatsapp', 'email'] as const
 
 const needsHuman = (s: SupportSession) => s.status === 'open' && s.handler === 'human' && !s.assignedAdminId
 const order = (a: SupportSession, b: SupportSession) =>
@@ -78,6 +80,8 @@ function WhatsAppPageLink() {
 /** The support inbox: every conversation, the ones needing a person first, and the open one beside it. */
 export default function SupportInbox({ initialId, initialFilter, me }: { initialId?: string | null; initialFilter?: Filter | null; me: string | null }) {
   const timeZone = useStoreConfig().region?.timeZone
+  // WhatsApp is off outside India: no link to it, no new chat by number, no WhatsApp channel.
+  const isIndia = useStoreIsIndia()
   const t = useTranslations('admin.customers')
   const [filter, setFilter] = useState<Filter>(initialFilter ?? 'open')
   const [channel, setChannel] = useState<SupportChannel | ''>('')
@@ -227,8 +231,8 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
         subtitle={(counts.open ?? 0) > 0 ? t('support.inbox.openCount', { count: counts.open!, n: counts.open! }) : t('support.inbox.subtitle')}
         actions={
           <>
-            <WhatsAppPageLink />
-            {canWrite && (
+            {isIndia && <WhatsAppPageLink />}
+            {canWrite && isIndia && (
               <button
                 type="button"
                 onClick={() => setNewChat(v => !v)}
@@ -273,7 +277,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
             ))}
           </div>
           <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterByChannel')}>
-            {(['', 'web', 'app', 'whatsapp', 'email'] as const).map(c => (
+            {(isIndia ? CHANNELS : CHANNELS.filter(c => c !== 'whatsapp')).map(c => (
               <button key={c || 'all'} type="button" aria-pressed={channel === c} onClick={() => setChannel(c)} className={chip(channel === c)}>
                 {t(`support.channel.${c || 'all'}`)}
               </button>
