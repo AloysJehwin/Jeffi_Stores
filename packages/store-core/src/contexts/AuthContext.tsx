@@ -3,6 +3,8 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { ensureFingerprintCookie } from '@/lib/client/fp-beacon'
 import { bp } from '@/lib/shared/business-path'
+import { isEuropeanStore } from '@/lib/legals/europe'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 interface User {
   id: string
@@ -66,6 +68,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children, meEndpoint = '/api/auth/me' }: { children: ReactNode; meEndpoint?: string }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  // A store in Europe fingerprints no visitor on arrival: only someone signed in, or about to sign in here.
+  const fpAtSignIn = isEuropeanStore(useStoreConfig().region?.country)
 
   const isBusiness = meEndpoint === '/api/business/me'
   const logoutEndpoint = isBusiness ? '/api/business/logout' : '/api/auth/logout'
@@ -92,12 +96,17 @@ export function AuthProvider({ children, meEndpoint = '/api/auth/me' }: { childr
     fetchUser()
   }, [])
 
-  // Set the fp_hash device-binding cookie once on mount (SOFT/advisory session signal).
+  // Set the fp_hash device-binding cookie once on mount (SOFT/advisory session signal). evaluateBinding ignores a
+  // missing one, so a session without it keeps working.
   useEffect(() => {
-    ensureFingerprintCookie()
-  }, [])
+    if (!fpAtSignIn) ensureFingerprintCookie()
+  }, [fpAtSignIn])
+  useEffect(() => {
+    if (fpAtSignIn && user) ensureFingerprintCookie()
+  }, [fpAtSignIn, user])
 
   const login = async (email: string, otp: string, policiesAccepted?: boolean) => {
+    if (fpAtSignIn) await ensureFingerprintCookie()
     const response = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -113,6 +122,7 @@ export function AuthProvider({ children, meEndpoint = '/api/auth/me' }: { childr
   }
 
   const googleLogin = async (idToken: string) => {
+    if (fpAtSignIn) await ensureFingerprintCookie()
     const response = await fetch('/api/auth/google', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -127,6 +137,7 @@ export function AuthProvider({ children, meEndpoint = '/api/auth/me' }: { childr
   }
 
   const googleLoginWithAccessToken = async (accessToken: string): Promise<GoogleAuthResult> => {
+    if (fpAtSignIn) await ensureFingerprintCookie()
     const response = await fetch('/api/auth/google', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -145,6 +156,7 @@ export function AuthProvider({ children, meEndpoint = '/api/auth/me' }: { childr
   }
 
   const googleSignupComplete = async (args: GoogleSignupArgs): Promise<User> => {
+    if (fpAtSignIn) await ensureFingerprintCookie()
     const response = await fetch('/api/auth/google/complete', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -161,6 +173,7 @@ export function AuthProvider({ children, meEndpoint = '/api/auth/me' }: { childr
   }
 
   const signup = async (signupData: SignupData) => {
+    if (fpAtSignIn) await ensureFingerprintCookie()
     const response = await fetch('/api/auth/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

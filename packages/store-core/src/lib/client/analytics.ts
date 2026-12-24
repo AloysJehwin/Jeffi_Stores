@@ -90,8 +90,11 @@ function markTracked(orderNumber: string): void {
   }
 }
 
-/** Fires purchase (+ the Ads conversion when configured) once per order on this browser. */
-export function trackPurchase(order: PurchaseOrder): boolean {
+/**
+ * Fires purchase (+ the Ads conversion when configured) once per order on this browser. remember false (a store in
+ * Europe without the visitor's consent): the sent-order guard is not kept, so a reload may send it again.
+ */
+export function trackPurchase(order: PurchaseOrder, remember = true): boolean {
   const g = gtag()
   if (!g || !order.orderNumber || alreadyTracked(order.orderNumber)) return false
   const value = round2(Number(order.totalAmount) || 0)
@@ -108,6 +111,6 @@ export function trackPurchase(order: PurchaseOrder): boolean {
   if (sendTo) {
     g('event', 'conversion', { send_to: sendTo, value, currency: CURRENCY, transaction_id: order.orderNumber })
   }
-  markTracked(order.orderNumber)
+  if (remember) markTracked(order.orderNumber)
   return true
 }

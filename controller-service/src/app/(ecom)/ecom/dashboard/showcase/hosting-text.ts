@@ -1,5 +1,6 @@
 import type { useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { formatDate } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { HostingKind } from '@controller/lib/showcase/hosting'
 import type { ShowcaseConsoleState } from '@controller/lib/showcase/state'
 import { SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
@@ -10,7 +11,7 @@ type T = ReturnType<typeof useTranslations>
 
 export const showcaseDay = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
 
-export const showcasePrice = (inr: number = SHOWCASE_PRICE_INR) => formatMoney(inr, { fractionDigits: Number.isInteger(inr) ? 0 : 2 })
+export const showcasePrice = (inr: number = SHOWCASE_PRICE_INR) => formatPlatformMoney(inr, { fractionDigits: Number.isInteger(inr) ? 0 : 2 })
 
 export function hostingText(t: T, locale: string, s: ShowcaseConsoleState, kind: HostingKind): { label: string; detail: string | null } {
   const day = (iso: string) => showcaseDay(iso, locale)

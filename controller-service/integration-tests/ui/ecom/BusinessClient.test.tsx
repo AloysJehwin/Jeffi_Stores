@@ -29,6 +29,7 @@ vi.mock('@controller/app/(ecom)/ecom/dashboard/business/KybChecklist', async imp
 
 import { gstinCheckChar } from '@controller/lib/kyb/ids'
 import BusinessClient from '@controller/app/(ecom)/ecom/dashboard/business/BusinessClient'
+import BusinessAbroad from '@controller/app/(ecom)/ecom/dashboard/business/BusinessAbroad'
 
 afterEach(() => vi.useRealTimers())
 
@@ -266,5 +267,55 @@ describe('BusinessClient', () => {
       vi.advanceTimersByTime(10_000)
     })
     expect(f).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('BusinessAbroad', () => {
+  const de = (profile: Record<string, any> = {}) =>
+    kybView({
+      profile: { legalName: 'Acme GmbH', entityType: null, addressLine: 'Hauptstraße 1', city: 'Berlin', state: null, pincode: '10115', authorizedName: 'Anna Schmidt', authorizedDesignation: null, pan: 'DE123456789', ...profile },
+      rest: {
+        country: 'DE',
+        items: { ...kybView().items, pan: item('not_needed'), gst: item('not_needed'), photo_id: item(), address_proof: item(), tax_id: item('complete') },
+        services: { showcase: svc(false, false), store: svc(false, true), messaging: svc(false, false), documents: svc(false, false) },
+      },
+    })
+  const abroad = (kyb = de()) =>
+    render(
+      <ToastProvider>
+        <BusinessAbroad initial={kyb} today="2026-11-24" />
+      </ToastProvider>,
+    )
+
+  it('a German store gets its own address fields, the VAT number and the three documents; no PAN, GST or business type', () => {
+    abroad()
+    expect(screen.getByLabelText(/Postal code/)).toHaveValue('10115')
+    expect(screen.getByLabelText(/VAT number/)).toHaveValue('DE123456789')
+    expect(screen.getAllByTestId('doc-card').map(e => e.textContent)).toEqual(['photo_id|open', 'address_proof|open', 'business_reg|open'])
+    expect(screen.queryByLabelText(/Business type/)).toBeNull()
+    expect(screen.queryByLabelText(/PAN/)).toBeNull()
+    expect(screen.queryByLabelText(/PIN code/)).toBeNull()
+    expect(screen.getByTestId('checklist')).toHaveTextContent('store|showcase=false')
+  })
+
+  it('checks the postcode by Germany\'s rules before any request, then saves the address', async () => {
+    const f = putOk(de({ pincode: '10117' }))
+    abroad()
+    fireEvent.change(screen.getByLabelText(/Postal code/), { target: { value: '1011' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    expect(screen.getByText('Check the postcode, like 10115.')).toBeInTheDocument()
+    expect(f).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText(/Postal code/), { target: { value: '10117' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    await act(async () => {})
+    expect(body(f)).toEqual({
+      legalName: 'Acme GmbH', tradeName: null, authorizedName: 'Anna Schmidt', authorizedDesignation: null, mobile: null, addressLine: 'Hauptstraße 1', city: 'Berlin', state: '', pincode: '10117',
+    })
+  })
+
+  it('a verified name and VAT number stay locked', () => {
+    abroad({ ...de(), locked: ['legalName', 'pan'] })
+    expect(screen.getByLabelText(/Legal name/)).toHaveAttribute('readonly')
+    expect(screen.getByLabelText(/VAT number/)).toHaveAttribute('readonly')
   })
 })

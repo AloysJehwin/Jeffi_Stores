@@ -54,15 +54,19 @@ export function adsenseScriptSrc(client: string): string {
 /**
  * Inline <head> script that runs before adsbygoogle.js: non-personalised ads until the visitor accepts
  * marketing cookies (consent cookie `v1.<analytics>.<ads>`), and requests paused on no-ad pages.
- * components/visitor/AdSense.tsx keeps the pause in step on client-side navigation.
+ * nonPersonalisedOnly (a store in Europe): always non-personalised, as personalised ads there need a consent tool
+ * certified by Google. components/visitor/AdSense.tsx keeps the pause in step on client-side navigation.
  */
-export function adsenseInitScript(): string {
+export function adsenseInitScript(nonPersonalisedOnly = false): string {
   // Storefront paths may carry a language prefix (/hi/checkout).
   const prefix = `^/(${LOCALES.join('|')})(?=/|$)`
+  const npa = nonPersonalisedOnly
+    ? 'a.requestNonPersonalizedAds=1;'
+    : `try{var m=document.cookie.match(/(?:^|; )${CONSENT_COOKIE}=([^;]*)/),p=m?decodeURIComponent(m[1]).split('.'):[];` +
+      `a.requestNonPersonalizedAds=p[0]==='v1'&&p[2]==='1'?0:1}catch(e){a.requestNonPersonalizedAds=1}`
   return (
     `(function(){var a=window.adsbygoogle=window.adsbygoogle||[];` +
-    `try{var m=document.cookie.match(/(?:^|; )${CONSENT_COOKIE}=([^;]*)/),p=m?decodeURIComponent(m[1]).split('.'):[];` +
-    `a.requestNonPersonalizedAds=p[0]==='v1'&&p[2]==='1'?0:1}catch(e){a.requestNonPersonalizedAds=1}` +
+    npa +
     `var l=location.pathname.toLowerCase().replace(new RegExp(${JSON.stringify(prefix)}),''),b=${JSON.stringify(NO_AD_PREFIXES)}.some(function(q){return l===q||l.indexOf(q+'/')===0});` +
     `a.pauseAdRequests=b?1:0;if(b)document.documentElement.setAttribute('data-no-ads','')})()`
   )

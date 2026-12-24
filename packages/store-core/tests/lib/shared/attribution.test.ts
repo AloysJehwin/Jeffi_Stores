@@ -3,6 +3,7 @@ import {
   ATTRIBUTION_COOKIE,
   attributionFromCookieHeader,
   captureAttribution,
+  clearAttributionCookie,
   hasClickId,
   isExpired,
   mergeAttribution,
@@ -120,5 +121,18 @@ describe('captureAttribution (browser)', () => {
     const a = captureAttribution(NOW + DAY)!
     expect(a.gclid).toBeUndefined()
     expect(a.utm_source).toBe('newsletter')
+  })
+
+  it('captures a landing URL seen earlier in the page (ads allowed later)', () => {
+    window.history.pushState({}, '', '/cart')
+    expect(captureAttribution(NOW, { search: '?gclid=G2', path: '/products/x' })).toMatchObject({ gclid: 'G2', landing_path: '/products/x' })
+    expect(attributionFromCookieHeader(document.cookie, NOW)).toMatchObject({ gclid: 'G2' })
+  })
+
+  it('clearAttributionCookie drops the stored click', () => {
+    window.history.pushState({}, '', '/?gclid=G1')
+    captureAttribution(NOW)
+    clearAttributionCookie()
+    expect(attributionFromCookieHeader(document.cookie, NOW)).toBeNull()
   })
 })

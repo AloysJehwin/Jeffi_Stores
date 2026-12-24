@@ -197,7 +197,10 @@
       "email": "Enter a valid email.",
       "phone": "Enter a phone number.",
       "address": "Enter the address, city and state.",
-      "pin": "Enter the PIN code."
+      "pin": "Enter the PIN code.",
+      "phoneCode": "Enter the phone number with its country code.",
+      "addressCity": "Enter the address and city.",
+      "country": "Choose the country."
     },
     "somethingWrong": "Something went wrong",
     "buyError": "Could not buy the domain",
@@ -645,6 +648,7 @@
         "heroChip1": "Your own subdomain",
         "heroChip2": "Razorpay and Delhivery built in",
         "heroChip3": "GST-ready invoices",
+        "heroChipAbroad": "Now open outside India",
         "servicesEyebrow": "The whole platform",
         "servicesTitle": "Everything your business sells, in one place",
         "servicesBody": "Store apps, Showcase sites, messaging, documents, domains and your own server. Switch on only what you need.",
@@ -725,7 +729,8 @@
     "numberVerified": "Your number is verified. Add an email to finish — we will send it a code too.",
     "numberOnAccount": "This number is on the account <b>{email}</b>. Enter that email to sign in to it.",
     "showcaseTitle": "Create your account",
-    "showcaseSubtitle": "Then build your free business website: {days} days free from the day you publish it."
+    "showcaseSubtitle": "Then build your free business website: {days} days free from the day you publish it.",
+    "indiaOnly": "Codes reach Indian numbers only for now. Use your email."
   },
   "claim": {
     "title": "Claim your site",
@@ -879,6 +884,12 @@
     },
     "heroEyebrow": "Simple, honest pricing",
     "liveNote": "Prices are live from our current rates.",
+    "usd": {
+      "approx": "≈ {amount}",
+      "switch": "Show US dollars",
+      "note": "Approximate, at today's exchange rate. Plans are charged in Indian rupees."
+    },
+    "sellAnywhere": "Selling from outside India? Sign-up is now open in more countries. Choose yours when you start.",
     "wasPrice": "Was {price}",
     "included": "Included",
     "notIncluded": "Not included",
@@ -1140,6 +1151,20 @@
         "numberLabel": "Registration number",
         "enterNumber": "Enter the registration number.",
         "hint": "The registered deed or the registration certificate."
+      },
+      "photo_id": {
+        "label": "Photo ID (passport, national ID card or driving licence)",
+        "hint": "A clear photo or scan of the side with your photo and name. It must not have expired."
+      },
+      "address_proof": {
+        "label": "Proof of address",
+        "hint": "A utility bill, bank statement or tax letter from the last three months, with the business’s or your name and the address you entered."
+      },
+      "business_reg": {
+        "label": "Business registration certificate or register extract",
+        "numberLabel": "Registration number",
+        "enterNumber": "Enter the registration number.",
+        "hint": "The certificate or company register extract that shows the registration number."
       }
     },
     "docCard": {
@@ -1659,8 +1684,8 @@
     "walletBalance": "Wallet balance",
     "created": "Created",
     "plan": "Plan",
-    "priceMonth": "₹{amount}/mo",
-    "priceYear": "₹{amount}/yr",
+    "priceMonth": "{amount}/mo",
+    "priceYear": "{amount}/yr",
     "billingStartsLater": "Billing starts later",
     "store": {
       "title": "Store",
@@ -2881,7 +2906,9 @@
       "failed": "Something went wrong",
       "ready": "Your workspace is ready. Sending starts once your business is verified: add your documents here.",
       "creating": "Creating…",
-      "create": "Create workspace"
+      "create": "Create workspace",
+      "abroadNote": "Outside India, Messaging and Documents aren’t offered on their own yet. You can open a store instead.",
+      "openStore": "Open a store"
     },
     "business": {
       "yourBusiness": "Your business",
@@ -3045,7 +3072,8 @@
       "notProfile": "That doesn't look like a {network} profile.",
       "ownDomain": "Your own domain",
       "ownDomainBody": "Optional. Get a domain like yourbrand.in for your store. We buy it from your wallet once your store is approved, renew it yearly, and set it up for you.",
-      "pricePerYear": "{price}/year"
+      "pricePerYear": "{price}/year",
+      "noWhatsapp": "This number can't take WhatsApp messages, so your site shows no WhatsApp link."
     },
     "wizard": {
       "head": {
@@ -3429,6 +3457,12 @@
       "review": {
         "taxId": "Tax ID",
         "manualPayments": "Paid directly to you (bank transfer, PayPal, Wise)"
+      },
+      "postcodeLabel": {
+        "zip": "ZIP code",
+        "postal": "Postal code",
+        "postcode": "Postcode",
+        "eircode": "Eircode"
       }
     }
   },
@@ -7637,6 +7671,8 @@
     "title": "Free tools for Indian sellers",
     "intro": "Small, practical tools for the work every seller does: working out GST, making an invoice, checking a margin, taking UPI payments and writing store policies. No sign-up needed.",
     "privacyNote": "Runs in your browser. Nothing you type is sent to a server.",
+    "indiaBadge": "India",
+    "indiaBadgeHint": "Built for India's GST and UPI rules",
     "open": "Open tool",
     "aboutTitle": "About this tool",
     "faqTitle": "Questions people ask",

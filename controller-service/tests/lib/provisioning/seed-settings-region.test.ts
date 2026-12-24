@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ query: vi.fn(), city: vi.fn(), store: vi.fn(), regionRow: null as Record<string, unknown> | null }))
+const m = vi.hoisted(() => ({ query: vi.fn(), city: vi.fn(), store: vi.fn(), regionRow: null as Record<string, unknown> | null, profile: undefined as Record<string, unknown> | undefined }))
 vi.mock('@/lib/tenant-registry', () => ({
   getTenant: async () => ({ slug: 'muster', display_name: 'Muster', s3_bucket: null }),
-  getKyc: async () => ({ business_name: 'Muster Handel', business_address: 'Hauptstrasse 1, 560001', gst_number: null, mobile: '9876543210' }),
+  getKyc: async () => ({ business_name: 'Muster Handel', business_address: 'Hauptstrasse 1, 560001', gst_number: null, mobile: '9876543210', store_profile: m.profile }),
   getOwnerById: async () => ({ email: 'o@muster.test' }),
   getTenantBankAccount: async () => ({ account_number: '1234567890', ifsc: 'HDFC0000001', holder_name: 'Muster' }),
   getOwnerBankAccount: async () => null,
@@ -24,6 +24,7 @@ describe('buildSeedSettings: the store region', () => {
   const fetchMock = vi.fn()
   beforeEach(() => {
     vi.clearAllMocks()
+    m.profile = undefined
     m.query.mockImplementation(async (sql: string) => ({ rows: sql.includes('FROM tenants') && m.regionRow ? [m.regionRow] : [] }))
     m.city.mockResolvedValue({ district: 'Bengaluru' })
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ BANK: 'HDFC Bank', BRANCH: 'Main' }) })
@@ -51,6 +52,21 @@ describe('buildSeedSettings: the store region', () => {
     expect(s[REGION_KEYS.country]).toBe(INDIA_REGION.country)
     expect(s[REGION_KEYS.currency]).toBe(INDIA_REGION.currency)
     expect(s[REGION_KEYS.fyStartMonth]).toBe(String(INDIA_REGION.fyStartMonth))
+  })
+
+  it("keeps a German store's postcode from the Store step", async () => {
+    m.regionRow = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }
+    m.profile = { address: 'Hauptstrasse 1', city: 'Berlin', pincode: '10115' }
+    const s = await buildSeedSettings('t-1', 'o-1')
+    expect(s).toMatchObject({ business_address: 'Hauptstrasse 1, Berlin, 10115', business_city: 'Berlin', business_pincode: '10115' })
+  })
+
+  it('keeps only a six-digit PIN code from the Store step of an Indian store', async () => {
+    m.regionRow = null
+    m.profile = { address: 'MG Road 1', city: 'Bengaluru', state: 'Karnataka', pincode: '10115' }
+    expect((await buildSeedSettings('t-1', 'o-1')).business_pincode).toBe('560001')
+    m.profile = { ...m.profile, pincode: '560038' }
+    expect((await buildSeedSettings('t-1', 'o-1')).business_pincode).toBe('560038')
   })
 
   it('prices the starter catalogue as entered in a store abroad, once its settings name the country', async () => {

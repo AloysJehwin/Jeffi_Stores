@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { asLocale } from '@jeffi/i18n'
 import { ecomMetadata, ecomOrigin, faqLd, organizationLd, websiteLd } from '@controller/lib/ecom/seo'
+import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import JsonLd from '../JsonLd'
 import { faqs } from '../_sections/faq-items'
 import DemoStage from '../_demo/DemoStage'
@@ -18,6 +19,7 @@ import { SHOWCASE_SIGNUP, ShowcaseOffer } from '../_ui/ShowcaseOffer'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { CountUp, Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
 import { APP_GROUPS, appPlanTags } from '../apps'
+import { INDIA_ONLY } from '../tools/registry'
 import { HeroShapes, WordReveal } from './Hero'
 import ServicesStrip from './ServicesStrip'
 
@@ -28,9 +30,16 @@ export async function generateMetadata() {
   return ecomMetadata({ path: '/', title: t('meta.homeTitle'), description: t('meta.homeDescription') })
 }
 
-function HeroCopy({ beside, facts }: { beside?: boolean; facts: string }) {
+// intlOpen: stores outside India can sign up, so the "open outside India" chip shows. The GST chip hides abroad (CSS).
+function HeroCopy({ beside, facts, intlOpen }: { beside?: boolean; facts: string; intlOpen: boolean }) {
   const t = useTranslations('controller.ecom')
-  const chips = [t('site.home.v2.heroChip1'), t('site.home.v2.heroChip2'), t('site.home.v2.heroChip3')]
+  const chips: [string, string?][] = [
+    [t('site.home.v2.heroChip1')],
+    [t('site.home.v2.heroChip2')],
+    [t('site.home.v2.heroChip3'), INDIA_ONLY],
+    ...(intlOpen ? [[t('site.home.v2.heroChipAbroad')] as [string]] : []),
+  ]
+  const chipCls = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--org-gold)] px-3 py-1 text-xs font-semibold text-foreground-secondary'
   return (
     <div>
       <Display as="h1" className={beside ? 'text-5xl sm:text-7xl lg:text-7xl xl:text-8xl max-w-4xl' : 'text-5xl sm:text-7xl lg:text-8xl max-w-4xl'}>
@@ -53,8 +62,8 @@ function HeroCopy({ beside, facts }: { beside?: boolean; facts: string }) {
           </a>
         </div>
         <ul className="mt-6 flex flex-wrap gap-2 max-sm:justify-center">
-          {chips.map(c => (
-            <li key={c} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--org-gold)] px-3 py-1 text-xs font-semibold text-foreground-secondary">
+          {chips.map(([c, cls]) => (
+            <li key={c} className={cls ? `${chipCls} ${cls}` : chipCls}>
               <Check className="h-3.5 w-3.5 shrink-0 org-gold-text" aria-hidden />
               <span className="min-w-0 break-words">{c}</span>
             </li>
@@ -124,6 +133,7 @@ export default async function EcomLandingPage() {
   const facts = plansLine(t, fromInr)
   const [origin, locale] = [await ecomOrigin(), asLocale(await getLocale())]
   const domain = domainAnswer(t, plans)
+  const intlOpen = await intlSignupsEnabled()
   const pricingNote = fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')
   return (
     <div className="bg-surface text-foreground relative isolate overflow-hidden">
@@ -134,7 +144,7 @@ export default async function EcomLandingPage() {
         {DEMO_VIDEOS_READY ? (
           <FilmSound>
             <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-10 pb-8 sm:pt-24 sm:pb-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-center">
-              <HeroCopy beside facts={facts} />
+              <HeroCopy beside facts={facts} intlOpen={intlOpen} />
               <HeroFilm film={HERO_FILM} />
             </div>
             <div className="relative w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
@@ -143,7 +153,7 @@ export default async function EcomLandingPage() {
           </FilmSound>
         ) : (
           <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-10 pb-10 sm:pt-28 sm:pb-12">
-            <HeroCopy facts={facts} />
+            <HeroCopy facts={facts} intlOpen={intlOpen} />
           </div>
         )}
 

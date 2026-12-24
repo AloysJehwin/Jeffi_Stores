@@ -95,6 +95,13 @@ describe('trackPurchase', () => {
     for (let i = 0; i < 60; i++) trackPurchase({ ...order, orderNumber: `ORD-${i}` })
     expect(JSON.parse(localStorage.getItem('jeffi_ga_purchased')!)).toHaveLength(50)
   })
+
+  it('without remember (a store in Europe, no consent) sends the purchase but keeps nothing on the browser', () => {
+    expect(trackPurchase(order, false)).toBe(true)
+    expect(w.gtag).toHaveBeenCalledWith('event', 'purchase', expect.objectContaining({ transaction_id: 'ORD-1-ABC' }))
+    expect(localStorage.getItem('jeffi_ga_purchased')).toBeNull()
+    expect(trackPurchase(order, false)).toBe(true)
+  })
 })
 
 describe('funnel events', () => {

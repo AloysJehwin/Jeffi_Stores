@@ -1,4 +1,4 @@
-import { formatMoney } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { SHOWCASE_PRICE_INR, SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 
 export interface QA {
@@ -10,7 +10,7 @@ export interface QA {
 export const faqs = (t: (key: any, values?: any) => string, domainAnswer: string, pricingNote: string): QA[] => [
   { q: t('site.faq.domainQ'), a: domainAnswer },
   { q: t('site.faq.pricingQ'), a: t('site.faq.pricingA', { note: pricingNote }) },
-  { q: t('site.faq.trialQ'), a: t('site.faq.trialA', { days: SHOWCASE_TRIAL_DAYS, price: formatMoney(SHOWCASE_PRICE_INR, { fractionDigits: 0 }) }) },
+  { q: t('site.faq.trialQ'), a: t('site.faq.trialA', { days: SHOWCASE_TRIAL_DAYS, price: formatPlatformMoney(SHOWCASE_PRICE_INR, { fractionDigits: 0 }) }) },
   { q: t('site.faq.documentsQ'), a: t('site.faq.documentsA') },
   { q: t('site.faq.noGstQ'), a: t('site.faq.noGstA') },
   { q: t('site.faq.paymentsQ'), a: t('site.faq.paymentsA') },

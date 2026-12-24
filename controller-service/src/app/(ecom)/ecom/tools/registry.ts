@@ -9,6 +9,13 @@ export const TOOLS = [
 
 export type ToolKey = (typeof TOOLS)[number]['key']
 
+// Built for Indian rules (GST, UPI). Visitors outside India see an India badge on them and no menu entries for them;
+// the pages and links stay as they are.
+export const INDIA_TOOLS: ReadonlySet<ToolKey> = new Set<ToolKey>(['gst', 'invoice', 'qr'])
+export const isIndiaTool = (key: ToolKey): boolean => INDIA_TOOLS.has(key)
+/** Hides a menu entry from visitors outside India (ecom.css), CSS only. */
+export const INDIA_ONLY = 'ecom-india-only'
+
 // The tools that fit an app page's subject, for its "Related free tools" links.
 export const APP_TOOLS: Record<string, ToolKey[]> = {
   gst: ['gst', 'invoice'],
