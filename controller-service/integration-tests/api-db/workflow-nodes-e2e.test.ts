@@ -430,7 +430,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
           node('m', 'flow.merge', { mode: 'all' }),
           endNode('e', 'joined'),
         ],
-        edges: [edge('t', 'out', 'p'), edge('p', 'a', 'n'), edge('p', 'b', 'w'), edge('n', 'done', 'm'), edge('w', 'out', 'm'), edge('m', 'out', 'e')],
+        edges: [edge('t', 'out', 'p'), edge('p', 'a', 'n'), edge('p', 'b', 'w'), edge('n', 'done', 'm'), edge('n', 'handed_off', 'm'), edge('w', 'out', 'm'), edge('m', 'out', 'e')],
       })
       const { runId } = await startTest(wf.id, phone)
       const jobId = (await runOf(runId)).context.nodes.n.jobId as string
