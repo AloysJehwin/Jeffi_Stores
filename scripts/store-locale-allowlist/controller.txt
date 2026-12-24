@@ -40,7 +40,6 @@ controller-service/src/app/(controller)/controller/workflows/AddJobs.tsx time
 controller-service/src/app/(controller)/controller/workflows/AgentJobsClient.tsx money
 controller-service/src/app/(controller)/controller/workflows/CallPanelClient.tsx money
 controller-service/src/app/(controller)/controller/workflows/shared.ts money
-controller-service/src/app/(portal)/certportal/certs/CertList.tsx money time
 controller-service/src/components/admin/ecom/cells.tsx money time
 controller-service/src/components/admin/ecom/detail/BillingTables.tsx money time
 controller-service/src/components/admin/ecom/detail/ShipmentsTable.tsx money
@@ -68,8 +67,6 @@ controller-service/src/components/controller/support/OwnerConversation.tsx money
 controller-service/src/components/controller/support/TeamWaContact.tsx money time
 controller-service/src/components/controller/support/TeamWaMessageRow.tsx money time
 controller-service/src/components/controller/support/Tenant360View.tsx money time
-controller-service/src/components/ecom/KeepOnline.tsx money time
-controller-service/src/components/ecom/OwnerHelpChat.tsx time
 controller-service/src/lib/controller-agent/kit.ts money time
 controller-service/src/lib/costs/call-prices.ts money
 controller-service/src/lib/costs/manual.ts money

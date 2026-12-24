@@ -2,13 +2,15 @@
 
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import { ArrowRight, Check, Loader2, Store } from 'lucide-react'
 import type { ShowcaseConsoleState, StorePlanOffer } from '@controller/lib/showcase/state'
 import { hostingView } from '@controller/lib/showcase/hosting'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 
 const btn = 'inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
-const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+// Jeffi's prices, in rupees whatever the store's currency.
+const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 
 /** A store plan picked here opens the store application on it (onboard/page.tsx pickedPlan). */
 export const storeOnboardHref = (planSlug: string) => `/onboard?mode=add-store&plan=${encodeURIComponent(planSlug)}`
@@ -39,12 +41,12 @@ export default function KeepOnline({
   const title = halted ? t('keepOnline.titleHalted') : site.lineStatus === 'trial' ? t('keepOnline.titleTrial') : t('keepOnline.titleLapsed')
   const lead = halted
     ? site.graceUntil
-      ? t('keepOnline.payBy', { host: site.host, date: formatDate(site.graceUntil, locale, { day: 'numeric', month: 'short', year: 'numeric' }) })
+      ? t('keepOnline.payBy', { host: site.host, date: formatDate(site.graceUntil, locale, { day: 'numeric', month: 'short', year: 'numeric' }, TIME_ZONE) })
       : t('keepOnline.pay', { host: site.host })
     : offline
       ? t('keepOnline.offline', { host: site.host })
       : t('keepOnline.soon', { host: site.host })
-  const monthly = (n: number) => t('keepOnline.perMonth', { price: `₹${n.toLocaleString('en-IN')}` })
+  const monthly = (n: number) => t('keepOnline.perMonth', { price: formatPlatformMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 }) })
   const billingHref = `/dashboard/billing?tenant=${encodeURIComponent(tenantSlug)}`
 
   return (

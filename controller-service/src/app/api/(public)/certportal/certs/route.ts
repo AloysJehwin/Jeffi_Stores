@@ -42,16 +42,20 @@ export async function GET(request: NextRequest) {
   // admin-<slug>.<root>; the platform's certificates open admin.<root>.
   const tenantIds = [...new Set((rows as any[]).map(r => r.tenant_id).filter(Boolean))]
   const hosts = new Map<string, string>()
+  const zones = new Map<string, string>()
   if (tenantIds.length) {
     const { rows: tenants } = await controlPlanePool().query(
-      `SELECT t.id::text, t.slug,
+      `SELECT t.id::text, t.slug, t.time_zone,
               (SELECT cd.domain FROM tenant_custom_domains cd
                 WHERE cd.tenant_id = t.id AND cd.domain LIKE 'admin.%' AND cd.status = 'verified'
                 ORDER BY cd.created_at LIMIT 1) AS admin_domain
          FROM tenants t WHERE t.id = ANY($1::uuid[])`,
       [tenantIds]
     )
-    for (const t of tenants) hosts.set(t.id, t.admin_domain || `admin-${t.slug}.${ROOT_DOMAIN}`)
+    for (const t of tenants) {
+      hosts.set(t.id, t.admin_domain || `admin-${t.slug}.${ROOT_DOMAIN}`)
+      if (t.time_zone) zones.set(t.id, t.time_zone)
+    }
   }
 
   const now = Date.now()
@@ -68,6 +72,8 @@ export async function GET(request: NextRequest) {
       isController: r.role === 'controller',
       expiresAt: r.expires_at,
       downloadedAt: r.downloaded_at,
+      // A store's certificate is dated on its clock; Jeffi's own read on Indian time.
+      timeZone: r.tenant_id ? zones.get(r.tenant_id) ?? null : null,
       status,
       needsMobile: status === 'available' && r.role !== 'controller' && !!mobiles.get(r.tenant_id ?? 'platform')?.needsMobile,
       mobileHint: mobiles.get(r.tenant_id ?? 'platform')?.mobileHint ?? null,

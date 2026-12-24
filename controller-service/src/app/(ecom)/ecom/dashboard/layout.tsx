@@ -59,6 +59,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const label = (s: string) => t(`shared.serviceName.${s === 'messaging' ? 'messaging' : 'documents'}`)
   const lite = (w: typeof tenant) => ({ slug: w.slug, display_name: w.display_name, status: w.status, service_types: w.service_types ?? ['store'] })
   return (
+    <StoreRegionProvider zone={region?.timeZone} currency={region?.currency}>
     <div>
       <ConsoleShell owner={{ email: owner.email, name: owner.name }} tenants={tenants.map(lite)} current={lite(tenant)} flags={[...(computeSpecEnabled() ? ['compute'] : []), ...(isPartner ? ['partner'] : [])]}>
         {review.length > 0 && (
@@ -84,9 +85,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </Link>
           </Banner>
         )}
-        <StoreRegionProvider zone={region?.timeZone} currency={region?.currency}>{children}</StoreRegionProvider>
+        {children}
       </ConsoleShell>
       <OwnerHelpChat storeName={tenant.display_name} />
     </div>
+    </StoreRegionProvider>
   )
 }

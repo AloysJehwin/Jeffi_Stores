@@ -43,6 +43,14 @@ describe('GET /api/certportal/certs', () => {
     expect(query.mock.calls[0][1]).toEqual(['a@b.co'])
   })
 
+  it("gives a store's certificate its clock and Jeffi's own none", async () => {
+    query
+      .mockResolvedValueOnce({ rows: [row({ serial: 'A' }), row({ serial: 'P', tenant_id: null, store_name: null })] })
+      .mockResolvedValueOnce({ rows: [{ id: 't-1', slug: 'acme', admin_domain: null, time_zone: 'Europe/Berlin' }] })
+    const { certs } = await (await call()).json()
+    expect(certs.map((c: any) => c.timeZone)).toEqual(['Europe/Berlin', null])
+  })
+
   it('derives status and admin host per certificate', async () => {
     query
       .mockResolvedValueOnce({
