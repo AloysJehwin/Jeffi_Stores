@@ -65,7 +65,7 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
         </Section>
       </WidgetArea>
 
-      <Section title={t(india ? 'traffic.sections.heatmap' : 'traffic.abroad.heatmap')}>
+      <Section title={india ? t('traffic.sections.heatmap') : t('traffic.abroad.heatmap')}>
         <Heatmap cells={data.heatmap} />
       </Section>
 

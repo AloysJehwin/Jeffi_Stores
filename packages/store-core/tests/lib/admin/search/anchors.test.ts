@@ -95,15 +95,16 @@ describe('rowsForCountry', () => {
     row('/admin/x', 'cod'), row('/admin/x', 'max'), row('/admin/x', 'hours'), row('/admin/x', 'pin'), row('/admin/x', 'gst', { key: undefined, text: 'GST' }),
     row('/admin/x', 'site-controls-same-day', { kind: 'section' }), row('/admin/x', 'cutoff', { in: 'site-controls-same-day' }),
     row('/admin/x', 'store'), row('/admin/x', 'code'), row('/admin/x', 'taxId', { key: 'k.abroad.taxId' }), row('/admin/wallet', 'amount'),
+    row('/admin/x', 'form-ifsc', { store: 'india' }), row('/admin/x', 'form-bic', { store: 'abroad' }), row('/admin/x', 'wh-phone', { key: 'k.warehouseAbroad.phone' }),
   ]
   const ids = (isIndia: boolean) => rowsForCountry(rows, isIndia, k => english[k] ?? null).map(r => r.id)
 
   it('drops the Indian fields and sections elsewhere, except the wallet’s', () => {
-    expect(ids(false)).toEqual(['store', 'code', 'taxId', 'amount'])
+    expect(ids(false)).toEqual(['store', 'code', 'taxId', 'amount', 'form-bic', 'wh-phone'])
   })
 
   it('drops only the fields of stores elsewhere in India', () => {
-    expect(ids(true)).toEqual(rows.map(r => r.id).filter(id => id !== 'taxId'))
+    expect(ids(true)).toEqual(rows.map(r => r.id).filter(id => !['taxId', 'form-bic', 'wh-phone'].includes(id)))
   })
 })
 

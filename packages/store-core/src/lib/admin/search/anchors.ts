@@ -13,6 +13,8 @@ export interface AnchorRow {
   /** i18n key of the label; `text` when the label is a literal. */
   key?: string
   text?: string
+  /** A wording only Indian stores show, or only stores abroad. */
+  store?: 'india' | 'abroad'
   /** Tab ids around it, outermost first; the first one the page knows is its tab. */
   tabs?: string[]
   /** The section it sits in. */
@@ -71,9 +73,9 @@ const INDIAN_SECTIONS = new Set(['site-controls-same-day'])
  * India those with an `abroad` text. The wallet stays, as it is charged in rupees everywhere.
  */
 export function rowsForCountry(rows: AnchorRow[], isIndia: boolean, english: Text): AnchorRow[] {
-  if (isIndia) return rows.filter(r => !r.key?.includes('.abroad.'))
+  if (isIndia) return rows.filter(r => r.store !== 'abroad' && !/\.(\w+A|a)broad\./.test(r.key ?? ''))
   const label = (r: AnchorRow) => (r.key ? english(r.key) : r.text) ?? ''
-  const out = new Set(rows.filter(r => r.page !== '/admin/wallet' && (INDIAN_SECTIONS.has(r.id) || isIndian(label(r)))).map(r => `${r.page}#${r.id}`))
+  const out = new Set(rows.filter(r => r.page !== '/admin/wallet' && (r.store === 'india' || INDIAN_SECTIONS.has(r.id) || isIndian(label(r)))).map(r => `${r.page}#${r.id}`))
   return rows.filter(r => !out.has(`${r.page}#${r.id}`) && !(r.in && INDIAN_SECTIONS.has(r.in)))
 }
 
