@@ -1,6 +1,6 @@
 import { outreachPool } from '../../db'
 import type { NodeResult } from '../types'
-import type { NodeContext } from './types'
+import { stepKey, type NodeContext } from './types'
 
 // A node's step is saved only after it ran, so a crash between "message sent" and "step saved" re-runs the node. A send
 // must not go out twice: before sending, the node leaves a marker on the run row (outside the engine's in-memory
@@ -15,7 +15,7 @@ export interface OnceOptions {
   unconfirmed?: NodeResult
 }
 
-const keyOf = (ctx: NodeContext) => `${ctx.node.id}:${ctx.run.steps}`
+const keyOf = (ctx: NodeContext) => `${ctx.node.id}:${stepKey(ctx)}`
 
 export async function sendOnce(ctx: NodeContext, opts: OnceOptions, send: () => Promise<NodeResult>): Promise<NodeResult> {
   // A live call's tool is never replayed (nobody retries it), and the run's step stands still meanwhile: asked again, it sends again.

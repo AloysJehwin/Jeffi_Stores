@@ -1,7 +1,8 @@
 // Runs an app node (call, WhatsApp, Showcase, AI, store...) in the items engine: once per input item, in order. Its config
 // takes n8n expressions ('={{ $json.phone }}') and the older {{json.x}} templates; its exit picks the output slot and its
-// output becomes the item's json. A node that waits parks the run on that item and the rest follow once it resumes. The
-// recipient is the node's To, else the item's phone, else the run's subject; every outreach guard still applies.
+// output becomes the item's json. A node that waits parks the run on that item and the rest follow once it resumes; what it
+// has started by then stays on the run, where its resume reads it. The recipient is the node's To, else the item's phone,
+// else the run's subject; every outreach guard still applies.
 
 import { executorOf } from '../library/registry'
 import { keepsSecrets } from '../library/hooks'
@@ -22,8 +23,6 @@ interface AdapterState {
   i: number
   /** Results of the items before it: [slot, json] (null slot: the item ended there). */
   done: [number | null, Record<string, unknown>][]
-  /** The wait it is parked on (kept for a resume that keeps waiting). */
-  wait?: Omit<WaitSpec, 'nodeId'>
   /** Held back by the dialler: the item runs again when the time comes. */
   retry?: boolean
   /** What a delay hands on when it ends. */
@@ -76,6 +75,7 @@ async function legacyContext(env: RunEnv, ctx: ItemsContext, spec: NodeSpec, i: 
     allowedTools: graphTools(ctx.graph),
     now: new Date(),
     signal: ctx.signal,
+    item: i,
     dry: env.dry,
     testRecipient: contact !== NO_CONTACT && (await isTestRecipient(contact.phone, { testNumbers: env.workflow.testNumbers ?? [] } as never)),
   }
@@ -97,6 +97,17 @@ function finish(ctx: ItemsContext, done: AdapterState['done']): ItemsResult {
   return { kind: 'output', outputs }
 }
 
+/** The node's output on the run: its own resume reads it there, and older {{nodes.<id>.x}} templates further on. */
+function setOutput(ctx: ItemsContext, json: Record<string, unknown>): void {
+  ctx.run.context.nodes = { ...(ctx.run.context.nodes ?? {}), [ctx.node.id]: json }
+}
+
+/** Parks the node with what it has so far: the call or the agents it started, the approvals it has, how far a list is. */
+function park(ctx: ItemsContext, state: AdapterState, wait: Omit<WaitSpec, 'nodeId'>, output?: Record<string, unknown>): ItemsResult {
+  if (output) setOutput(ctx, output)
+  return { kind: 'wait', wait, state }
+}
+
 /** Applies one item's NodeResult; a result for the caller when the node parks or stops, else null to go on. */
 function applyResult(ctx: ItemsContext, st: AdapterState, r: NodeResult): ItemsResult | null {
   const io = nodeIO(ctx.node)
@@ -115,8 +126,8 @@ function applyResult(ctx: ItemsContext, st: AdapterState, r: NodeResult): ItemsR
     case 'fail':
       throw new NodeError(r.error, { itemIndex: st.i })
     case 'wait':
-      st.wait = r.wait
-      return { kind: 'wait', wait: r.wait, state: { ...st } }
+      // Without an output of its own it must not find the last item's.
+      return park(ctx, st, r.wait, r.output ?? {})
     case 'delay':
       if (r.blocked) return { kind: 'delay', until: r.until, state: { ...st, retry: true } }
       return { kind: 'delay', until: r.until, state: { ...st, after: { port: 'out', output: { until: r.until } } } }
@@ -142,7 +153,7 @@ async function runFrom(env: RunEnv, ctx: ItemsContext, spec: NodeSpec, st: Adapt
 /** Keeps the latest output on run.context.nodes so older {{nodes.<id>.x}} templates further on still read it. */
 function remember(ctx: ItemsContext, st: AdapterState): void {
   const last = st.done[st.done.length - 1]
-  if (last) ctx.run.context.nodes = { ...(ctx.run.context.nodes ?? {}), [ctx.node.id]: last[1] }
+  if (last) setOutput(ctx, last[1])
 }
 
 export async function runLegacyNode(env: RunEnv, ctx: ItemsContext, resume?: { event: WorkflowEvent | 'timeout'; state: unknown }): Promise<ItemsResult> {
@@ -172,21 +183,31 @@ export async function runLegacyNode(env: RunEnv, ctx: ItemsContext, resume?: { e
   }
   const exec = executorOf(ctx.node.type)!
   const nctx = await legacyContext(env, ctx, spec, st.i)
+  // The engine has taken the wait off the run; a step reads there when it began.
+  nctx.run = { ...ctx.run, wait: env.waited ?? null }
+  const before = ctx.run.context.nodes
   const io = nodeIO(ctx.node)
   const fallback = () => {
     const port = resume.event === 'timeout' ? (io.outputs.includes('timeout') ? 'timeout' : io.outputs.includes('failed') ? 'failed' : io.outputs[0] ?? 'out') : io.outputs[0] ?? 'out'
     return { port, output: resume.event === 'timeout' ? { timedOut: true } : { ...(resume.event as WorkflowEvent).data } }
   }
   const out = exec.resume ? await exec.resume(nctx, resume.event) : fallback()
-  if (isReWait(out)) return { kind: 'wait', wait: out.wait, state: { ...st, wait: out.wait } }
+  if (isReWait(out)) return park(ctx, st, out.wait, out.output)
   if (isKeepWaiting(out)) {
-    if (!st.wait) throw new NodeError('The node lost its wait')
-    return { kind: 'wait', wait: { ...st.wait, ...(out.match ? { match: out.match } : {}) }, state: st }
+    if (!env.waited) throw new NodeError('The node lost its wait')
+    return park(ctx, st, { ...env.waited, ...(out.match ? { match: out.match } : {}) }, { ...asObject(before?.[ctx.node.id]), ...out.progress })
   }
   const json = jsonOf(out.output, ctx.inputs[0]?.[st.i])
   st.done.push([io.outputs.length ? Math.max(0, io.outputs.indexOf(out.port)) : null, json])
-  delete st.wait
   remember(ctx, st)
+  // The reply an AI step reads by default.
+  if (resume.event !== 'timeout' && resume.event.kind === 'whatsapp.reply') ctx.run.context.nodes.last_reply = json
   st.i++
-  return runFrom(env, ctx, spec, st)
+  try {
+    return await runFrom(env, ctx, spec, st)
+  } catch (e) {
+    // A retry hears the same event again: it needs what this item had started.
+    ctx.run.context.nodes = before
+    throw e
+  }
 }

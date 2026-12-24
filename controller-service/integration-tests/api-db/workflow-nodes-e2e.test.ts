@@ -50,8 +50,8 @@ vi.mock('node:https', async orig => {
 
 const PROGRAM = 'showcase-offer'
 // Sub-nodes (agent, tools) are never steps of a run; the call and agent e2e tests run them under a call. A retired type
-// runs only on a version published before it was retired: publishing upgrades it. Items-engine nodes (core.*) never run in
-// these graphs; their executors are tested in tests/lib/outreach/workflows/items.
+// runs only on a version published before it was retired: publishing upgrades it. Items-engine nodes (core.*) do not run in
+// the one-node graphs; their executors are tested in tests/lib/outreach/workflows/items.
 const TYPES = Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode && !NODE_MANIFEST[t].deprecated && !NODE_MANIFEST[t].items)
 const TEXT = (text: string) => ({ operation: 'send_message', messageType: 'text', text })
 /** The trigger's declared schema: the phone the run is about, and the plain fields the fixtures read (other row keys are kept as given). */
@@ -89,6 +89,8 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
   const subst = <T>(v: T): T => JSON.parse(JSON.stringify(v).split(IDS.agent2).join(agents.b).split(IDS.agent).join(agents.a))
   const position = { x: 0, y: 0 }
   const endNode = (id: string, outcome: string) => ({ id, type: 'end', config: { outcome }, position })
+  const node = (id: string, type: string, config: Record<string, unknown> = {}) => ({ id, type, config, position })
+  const edge = (from: string, fromPort: string, to: string) => ({ id: `${from}.${fromPort}`, from, fromPort, to })
 
   /** trigger -> node -> an End per exit named `port:<exit>`; with `park`, the node follows a WhatsApp Wait for reply. */
   function graphOf(type: string, config: Record<string, unknown>, park = false) {
@@ -417,8 +419,6 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     }, 60_000)
 
     it('a run cancelled while one of its parallel branches waits for an agent stops that agent', async () => {
-      const node = (id: string, type: string, config: Record<string, unknown> = {}) => ({ id, type, config, position })
-      const edge = (from: string, fromPort: string, to: string) => ({ id: `${from}.${fromPort}`, from, fromPort, to })
       const phone = nextPhone()
       await leadContact(phone)
       const wf = await publish('branch cancel', {
@@ -437,6 +437,82 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       expect(await jobStatus([jobId])).toEqual(['queued'])
       await runsMod.cancelRun(runId, actor)
       expect(await jobStatus([jobId])).toEqual(['cancelled'])
+    }, 60_000)
+  })
+
+  // What createWorkflow and the n8n import give: the items engine runs these, the app nodes through its adapter.
+  describe('workflows built from blank', () => {
+    /** The trigger, then the node 'n' and what follows it. */
+    const blank = (nodes: unknown[], edges: unknown[] = []) => ({ engine: 'items', nodes: [node('t', 'trigger.manual', { subject: 'phone', inputs: INPUTS }), ...nodes], edges: [edge('t', 'out', 'n'), ...edges] })
+
+    it.each(['yes', null])('a call goes on with the outcome its agent recorded (%s), and its job is closed', async outcome => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish(`blank call ${outcome}`, blank(
+        [
+          node('n', 'phone_call', { operation: 'place', to: '={{ $json.phone }}' }),
+          node('a', 'ai_agent', { skillId: agents.a }),
+          node('o', 'structured_output', { fields: [{ name: 'outcome', type: 'string', description: 'How it went', values: ['yes', 'no'] }] }),
+          node('i', 'core.if', { conditions: { combinator: 'and', conditions: [{ leftValue: '={{ $json.output.outcome }}', rightValue: 'yes', operator: { type: 'string', operation: 'equals' } }] } }),
+          node('y', 'core.noOp'),
+          node('x', 'core.noOp'),
+        ],
+        [{ ...edge('a', 'agent', 'n'), kind: 'agent' }, { ...edge('o', 'output', 'a'), kind: 'output' }, edge('n', 'out', 'i'), edge('i', 'true', 'y'), edge('i', 'false', 'x')]
+      ))
+      const { runId } = await startTest(wf.id, phone)
+      const { callId, jobId } = (await runOf(runId)).context.nodes.n
+      if (outcome) await (await import('@controller/lib/outreach/agent/jobs')).completeJob(jobId, outcome)
+      expect((await engine.emitWorkflowEvent({ ...ev('call.ended', { callId, answered: true, status: 'completed' }), subjectId: c.id })).resumed).toBe(1)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'done' })
+      expect((await stepsOf(runId)).map(s => s.node_id)).toEqual(['t', 'n', 'n', 'i', outcome ? 'y' : 'x'])
+      expect((await q(`SELECT status, outcome FROM outreach_jobs WHERE id = $1`, [jobId])).rows).toEqual([{ status: 'completed', outcome: outcome ?? 'call_ended' }])
+    }, 60_000)
+
+    it('a team of agents: the run waits for the second after the first has finished', async () => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish('blank team', blank([node('n', 'agent_handover', { operation: 'team', agents: [agents.a, agents.b] })]))
+      const { runId } = await startTest(wf.id, phone)
+      const { wait } = await runOf(runId)
+      const [first, second] = wait.match.jobId as string[]
+      const finished = (jobId: string) => engine.emitWorkflowEvent({ ...ev('agent.finished', { jobId, status: 'completed', outcome: 'sold' }), subjectId: c.id })
+      await finished(first)
+      expect(await runOf(runId)).toMatchObject({ status: 'waiting', wait: { match: { jobId: [second] }, since: wait.since, timeoutAt: wait.timeoutAt } })
+      await finished(second)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', context: { nodes: { n: { results: [{ status: 'completed' }, { status: 'completed' }] } } } })
+      expect((await stepsOf(runId)).at(-1)).toMatchObject({ node_id: 'n', status: 'ok', port: 'done' })
+    }, 60_000)
+
+    it('a task for the team can be marked done, and an approval by two needs both', async () => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish('blank people', blank(
+        [node('n', 'team', { operation: 'create_task', title: 'Check the menu', waitUntilDone: true, timeoutMinutes: 60 }), node('ok', 'team', { operation: 'send_for_approval', title: 'Refund', approvals: 2, timeoutMinutes: 60 })],
+        [edge('n', 'out', 'ok')]
+      ))
+      const { runId } = await startTest(wf.id, phone)
+      const decide = (nodeId: string, decision: string, by: string) => engine.emitWorkflowEvent({ ...ev('approval.decided', { runId, nodeId, decision, by }), subjectId: c.id })
+      // `task` is how the run page knows to offer Done.
+      expect((await runOf(runId)).context.nodes.n).toMatchObject({ task: true, status: 'pending' })
+      await decide('n', 'done', 'admin:a')
+      await decide('ok', 'approve', 'admin:a')
+      expect(await runOf(runId)).toMatchObject({ status: 'waiting', current_node_id: 'ok' })
+      await decide('ok', 'approve', 'admin:b')
+      const run = await runOf(runId)
+      expect(run.status).toBe('completed')
+      expect(run.context.nodes.ok).toMatchObject({ decision: 'approved', approvals: [{ by: 'admin:a' }, { by: 'admin:b' }] })
+    }, 60_000)
+
+    it('a list in one run: who follows somebody it may not call gets a job of their own', async () => {
+      const [first, second] = [nextPhone(), nextPhone()]
+      await q(`UPDATE outreach_contacts SET dnd_status = 'dnd' WHERE id = $1`, [(await leadContact(first)).id])
+      await leadContact(second)
+      const wf = await publish('blank list', blank([node('n', 'phone_call', { operation: 'place', to: '={{ $json.phone }}', skillId: agents.a })]))
+      const r = await runsMod.startRun({ workflowId: wf.id, subject: { type: 'none' }, source: 'test', isTest: true, triggerData: { items: [{ phone: first }, { phone: second }] } })
+      const runId = 'run' in r ? r.run.id : ''
+      expect((await runOf(runId)).status).toBe('waiting')
+      const jobs = (await q(`SELECT c.phone, j.status FROM outreach_jobs j JOIN outreach_contacts c ON c.id = j.contact_id WHERE starts_with(j.source_ref, $1) ORDER BY j.created_at`, [`workflow:${runId}:`])).rows
+      expect(jobs).toEqual([{ phone: first, status: 'cancelled' }, { phone: second, status: 'active' }])
     }, 60_000)
   })
 

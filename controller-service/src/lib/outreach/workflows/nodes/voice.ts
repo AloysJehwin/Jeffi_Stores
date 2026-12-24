@@ -13,14 +13,14 @@ import { callOutcomes, voiceEngineOf } from '../node-manifest/voice'
 import { renderTemplateAsync } from '../template'
 import { appendTurns, keepOf, loadMemory, memorySubject, memoryText } from './memory'
 import { at, actorOf, agentInputs, callContext, errText, minutesOf, untilBookedCall } from './shared'
-import type { NodeContext, NodeExecutor } from './types'
+import { stepKey, type NodeContext, type NodeExecutor } from './types'
 
 export const jobSource = (ctx: NodeContext) => (ctx.run.source === 'test' ? ('test' as const) : ('api' as const))
 // One job per execution of the node: `steps` moves on for a failed attempt, the blocked count for a held-back one (its job is
 // cancelled when released), so a retry never meets a job a past attempt left behind. A replay of the same attempt reads the same ref.
 export const jobRef = (ctx: NodeContext) => {
   const n = (ctx.run.context.nodes[ctx.node.id] as { blockedN?: unknown } | undefined)?.blockedN
-  return `workflow:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}${typeof n === 'number' && n > 0 ? `:b${n}` : ''}`
+  return `workflow:${ctx.run.id}:${ctx.node.id}:${stepKey(ctx)}${typeof n === 'number' && n > 0 ? `:b${n}` : ''}`
 }
 export const actor = (ctx: NodeContext) => ({ id: null, label: actorOf(ctx) })
 const jobIdOf = (ctx: NodeContext): string | null => {

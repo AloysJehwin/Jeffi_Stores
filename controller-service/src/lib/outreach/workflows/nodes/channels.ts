@@ -2,7 +2,7 @@ import { sendOnce } from './send-once'
 import { actorOf, at, attributeMessage, errText, minutesOf } from './shared'
 import { sendWaButtons, sendWaMedia } from './wa-send'
 import type { NodeResult } from '../types'
-import type { NodeContext, NodeExecutor } from './types'
+import { stepKey, type NodeContext, type NodeExecutor } from './types'
 
 // The new message and staff nodes. Channel ones (media, buttons) run under the engine's phone lock and outreach gate.
 
@@ -141,7 +141,7 @@ export const notifyStaff: NodeExecutor = {
         message: String(ctx.config.message ?? '').trim().slice(0, 1000) || null,
         link: `/workflows/runs/${ctx.run.id}`,
         entityType: 'workflow_run',
-        entityId: `${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}`.slice(0, 64),
+        entityId: `${ctx.run.id}:${ctx.node.id}:${stepKey(ctx)}`.slice(0, 64),
         severity: sev === 'warning' || sev === 'critical' ? sev : 'info',
       })
       return { kind: 'next', port: 'ok', output: { ok: true } }
