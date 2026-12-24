@@ -26,7 +26,7 @@ from voice_service.calls import Call
 from voice_service.config import Settings
 from voice_service.controller import Session
 from voice_service.conversation import WINDOW_S
-from voice_service.greeting import START_S, WRITTEN_S, Greeting, ReadyAudio, only_hello
+from voice_service.greeting import GIVE_UP_S, START_S, WRITTEN_S, Greeting, ReadyAudio, only_hello, spend
 from voice_service.provider_config import merge
 
 prepare = greeting.prepare  # the real one: conftest.py replaces it while a test runs
@@ -144,12 +144,26 @@ async def test_a_failure_is_logged_and_leaves_it_to_be_spoken_live(
     assert g.call is not None and g.call.usage == {}
 
 
-async def test_audio_that_is_late_is_dropped_and_not_charged(settings: Settings) -> None:
-    g = ring(settings, Provider(hangs=True))
-    assert await g.take_audio("sarvam", 0.05) is None
+async def test_audio_that_is_late_is_dropped_but_counted(settings: Settings) -> None:
+    provider = Provider(hangs=True)
+    g = ring(settings, provider)
+    await until(lambda: provider.asked)
+    assert await g.take_audio("sarvam", 0.01) is None
     await until(lambda: g._voice.done())  # type: ignore[union-attr]
     assert g._voice.cancelled()  # type: ignore[union-attr]
-    assert g.call is not None and g.call.usage == {}
+    assert g.call is not None and g.call.usage == {"tts": SARVAM_ROW}
+
+
+def test_a_failed_request_takes_back_its_own_characters_only() -> None:
+    call = Call(call_id="c1", to=CALLER, from_="", language="hi", provider="exotel")
+    row = {"provider": "sarvam", "model": "bulbul:v3", "chars": 0}
+    spend(call, row, 40)
+    call.usage = {"llm": {}, "tts": {**row}}  # the pipeline runs by now: it has its own row, with those in it
+    call.usage["tts"]["chars"] += 25  # a filler
+    spend(call, row, -40)
+    assert call.usage["tts"]["chars"] == 25
+    spend(call, row, -25)
+    assert call.usage["tts"]["chars"] == 0  # still there to count in
 
 
 async def test_audio_in_the_other_engines_voice_is_not_played(settings: Settings) -> None:
@@ -182,6 +196,28 @@ async def test_it_waits_for_their_hello_and_a_short_pause(settings: Settings) ->
     g.heard(False, time.monotonic())
     assert await asyncio.wait_for(turn, 5) is True
     assert g.due_at is not None and g.cue.stopped_at is not None and g.due_at >= g.cue.stopped_at + s.greeting_pause_s
+
+
+async def test_what_waits_for_it_goes_on_once_it_is_heard(settings: Settings) -> None:
+    g = Greeting()
+    assert not g.to_come  # no line is open
+    g.open(time.monotonic(), settings, time.monotonic())
+    waiting = asyncio.ensure_future(g.under_way())
+    await asyncio.sleep(0.01)
+    assert g.to_come and not waiting.done()
+    g.started(time.monotonic())
+    assert await asyncio.wait_for(waiting, 5) is True and not g.to_come
+
+
+async def test_what_waits_for_it_is_told_when_it_will_not_be_heard(settings: Settings) -> None:
+    ending, stuck = Greeting(), Greeting()
+    ending.open(time.monotonic(), settings, time.monotonic())
+    waiting = asyncio.ensure_future(ending.under_way())
+    await asyncio.sleep(0.01)
+    ending.stop()
+    assert await asyncio.wait_for(waiting, 5) is False
+    stuck.open(time.monotonic() - GIVE_UP_S, settings, time.monotonic())
+    assert await asyncio.wait_for(stuck.under_way(), 5) is False
 
 
 async def test_a_call_that_ends_first_is_not_greeted(settings: Settings) -> None:
@@ -270,10 +306,10 @@ def test_a_greeting_that_never_starts_answers_nothing(settings: Settings) -> Non
     assert not g.answers("Hello? Hello?", 102.0 + START_S)
 
 
-def test_it_is_lost_when_its_turn_brings_no_sound(settings: Settings) -> None:
+def test_it_is_lost_when_its_turn_brings_no_sound_or_never_comes(settings: Settings) -> None:
     g = said_by(settings)
     assert not g.lost(200.0)  # it started
     g.started_at = None
     assert not g.lost(101.8 + START_S) and g.lost(102.0 + START_S)
     g.queued_at = None
-    assert not g.lost(200.0)  # its turn hasn't come
+    assert not g.lost(99.9 + GIVE_UP_S) and g.lost(100.0 + GIVE_UP_S)

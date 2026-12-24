@@ -418,10 +418,10 @@ class LiveBridge(FrameProcessor):
             tail = await self.down.flush()
             if tail:
                 await self.push_frame(self.keep(TTSAudioRawFrame(audio=tail, sample_rate=LINE_RATE, num_channels=1), greeting))
-            # Queued behind the audio: the bot stops speaking (and the recording gate opens) when it has played.
-            await self.push_frame(self.keep(TTSStoppedFrame(), greeting))
             if self.greeting == "speaking":
                 self.greeting, self.said_at = "said", time.monotonic()
+            # Queued behind the audio: the bot stops speaking (and the recording gate opens) when it has played.
+            await self.push_frame(self.keep(TTSStoppedFrame(), greeting))
         self.flush_user()
 
     def start_tool(self, c: dict[str, Any]) -> None:
@@ -468,6 +468,8 @@ class LiveBridge(FrameProcessor):
         if rt.end is not None or rt.stopping:
             return  # already ending: let the closing words play
         if code == 1000:
+            if self.greeting != "done":
+                rt.gate.drop_notice()  # cut off with the session
             rt.request_end("live_closed", grace_s=3.0, expect_speech_s=0.5)
             return
         await rt.fail(f"live_{reason}")
@@ -604,20 +606,20 @@ async def connect(call: Call, s: Any, session: Session, client_class: type[LiveC
 
 
 async def run_call(websocket: Any, rt: pl.CallRuntime, serializer: Any) -> None:
-    """The call's engine: Gemini Live when the session asks for it and the gateway takes it, else the pipeline. Live
-    refused with no usable pipeline: an `error` outcome, with the apology when a speech engine can say it."""
+    """The call's engine: Gemini Live when the session asks for it and the gateway takes it, else the pipeline. With no
+    usable pipeline a session refused or lost while the phone rang is tried again; refused then too, it is an `error`
+    outcome, with the apology when a speech engine can say it."""
     if live_wanted(rt.session) is None:
         await pl.run_pipeline(websocket, rt, serializer)
         return
-    s, call = rt.deps.settings, rt.call
+    s, call, usable = rt.deps.settings, rt.call, not rt.cfg.missing()
     client, why = await rt.greeting.take_live()
-    if client is None and why is None:
+    if client is None and (why is None or not usable):
         client, why = await connect(call, s, rt.session)
     if client is not None:
         log.info("speech engines", callId=call.call_id, engine=LIVE_KIND, provider=client.ready.provider, model=client.ready.model)
         await run_live(websocket, rt, serializer, client, client.ready)
         return
-    usable = not rt.cfg.missing()
     log.warning("live engine unavailable", callId=call.call_id, reason=why, fallback="pipeline" if usable else "none")
     if usable:
         await pl.run_pipeline(websocket, rt, serializer)

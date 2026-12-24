@@ -43,6 +43,7 @@ AZURE_TTS_URL = "https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
 OVERLAP_S = 0.5  # said this early in the greeting, it was said without hearing any of it
 WRITTEN_S = 4.0  # this far into the greeting, everything said before it has been transcribed
 START_S = 3.5  # Pipecat gives a line up when no audio has come for 3 s; the rest is for audio that came just in time
+GIVE_UP_S = 30.0  # from the line opening, whatever holds it up
 
 # A hello as the speech-to-text writes it, in the languages we call in.
 HELLOS = frozenset(
@@ -68,16 +69,30 @@ class ReadyAudio:
     pcm: bytes  # 16-bit mono at LINE_RATE
 
 
-async def make_audio(http: httpx.AsyncClient, cfg: VoiceConfig, settings: Settings, session: Session) -> tuple[ReadyAudio, dict[str, Any]]:
-    """The greeting as the call itself would speak it (engine, model, voice, language, speed), and its usage row."""
+async def make_audio(http: httpx.AsyncClient, cfg: VoiceConfig, settings: Settings, session: Session, call: Call) -> ReadyAudio:
+    """The greeting as the call itself would speak it: engine, model, voice, language, speed. Its characters are spent once
+    the provider is asked, whether or not anyone waits for the answer; a request that failed gives them back."""
     from .pipeline import call_tts
 
     tts, engine, row = call_tts(cfg, settings, session)  # built for its settings: this one never connects
     speech = azure_speech if engine == "azure" else sarvam_speech
-    pcm = await speech(http, cfg, tts, session.greeting)
-    if not pcm:
-        raise ValueError("no audio")
-    return ReadyAudio(session.greeting, engine, pcm), row
+    spend(call, row, len(session.greeting))
+    try:
+        pcm = await speech(http, cfg, tts, session.greeting)
+        if not pcm:
+            raise ValueError("no audio")
+    except Exception:
+        spend(call, row, -len(session.greeting))
+        raise
+    return ReadyAudio(session.greeting, engine, pcm)
+
+
+def spend(call: Call, row: dict[str, Any], chars: int) -> None:
+    """Into the call's speech usage: `row`, until the pipeline has put its own there."""
+    used = call.usage.setdefault("tts", row)
+    used["chars"] += chars
+    if used is row and not row["chars"]:
+        del call.usage["tts"]
 
 
 async def sarvam_speech(http: httpx.AsyncClient, cfg: VoiceConfig, tts: Any, text: str) -> bytes:
@@ -133,6 +148,7 @@ class Greeting:
     call: Call | None = None
     cue: GreetingCue = field(default_factory=GreetingCue)
     over: bool = False  # the call is ending: don't start it any more
+    broken: bool = False  # its voice broke off: the recording notice may not have been heard
     models: dict[str, Any] = field(default_factory=dict)  # "pipeline": (VAD, Smart Turn) | "live": VAD
     live: Any = None  # gateway_live.LiveAhead, asked for the greeting and holding what the model says
     live_refused: str | None = None  # why there is none
@@ -168,7 +184,7 @@ class Greeting:
                 await self._hold_live(s, session)  # comes back only when there is no such session: the pipeline takes the call
                 self._live_tried.set()
             t0 = time.monotonic()
-            audio, row = await make_audio(http, cfg, s, session)
+            audio = await make_audio(http, cfg, s, session, self.call)
         except Exception as e:  # noqa: BLE001
             status = getattr(getattr(e, "response", None), "status_code", None)
             log.warning("greeting not prepared, it will be spoken live", callId=self.call.call_id, error=type(e).__name__, status=status)
@@ -176,7 +192,6 @@ class Greeting:
         finally:
             self._live_tried.set()
         self.made_ms = round((time.monotonic() - t0) * 1000)
-        self.call.usage.setdefault("tts", row)["chars"] += len(audio.text)  # spent, whether or not anyone hears it
         return audio
 
     async def _hold_live(self, s: Settings, session: Session) -> None:
@@ -269,11 +284,30 @@ class Greeting:
         """Its first audio went out."""
         if self.started_at is None:
             self.started_at = now
+            self._changed.set()
             self.log_timing()
 
+    @property
+    def to_come(self) -> bool:
+        """The line is open and it hasn't been heard yet: nothing else may be said."""
+        return self.opened_at is not None and self.started_at is None
+
+    async def under_way(self) -> bool:
+        """Waits until it is heard; False when it won't be."""
+        while self.started_at is None and not self.over and not self.lost(time.monotonic()):
+            self._changed.clear()
+            try:
+                await asyncio.wait_for(self._changed.wait(), START_S)
+            except TimeoutError:
+                pass
+        return self.started_at is not None
+
     def lost(self, now: float) -> bool:
-        """It had its turn and no audio came for it."""
-        return self.queued_at is not None and self.started_at is None and now - self.queued_at >= START_S
+        """It had its turn and no audio came for it, or its turn never came."""
+        if self.started_at is not None:
+            return False
+        no_sound = self.queued_at is not None and now - self.queued_at >= START_S
+        return no_sound or (self.opened_at is not None and now - self.opened_at >= GIVE_UP_S)
 
     def answers(self, said: str, now: float) -> bool:
         """It is the reply to `said`, all they have said so far: they said it before it began, whatever it was, or only
@@ -308,6 +342,7 @@ class Greeting:
         await asyncio.shield(self._closing)
 
     async def _close(self) -> None:
+        self.stop()
         client, self.live = self.live, None
         for t in (self._voice, self._loading):
             if t is not None:

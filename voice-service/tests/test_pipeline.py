@@ -8,8 +8,9 @@ from typing import Any
 
 import pytest
 from conftest import FakeController, make_session
+from test_greeting import until
 
-from voice_service import phrases
+from voice_service import phrases, speech_services
 from voice_service import pipeline as pl
 from voice_service.calls import Call, Outcome
 from voice_service.config import Settings
@@ -54,6 +55,13 @@ def runtime(settings: Settings, **session: Any) -> pl.CallRuntime:
     rt.worker = FakeWorker()
     rt.posted = posted  # type: ignore[attr-defined]
     return rt
+
+
+async def seen(rt: pl.CallRuntime, *frames: Any) -> None:
+    """The call's observer sees these go by."""
+    observer = pl.CallObserver.build(rt)
+    for f in frames:
+        await observer.on_push_frame(SimpleNamespace(frame=f, first_push=True, source=None))
 
 
 def test_end_request_waits_for_the_closing_words() -> None:
@@ -395,6 +403,7 @@ def picked_up(settings: Settings, audio: ReadyAudio | None, after_s: float = 0) 
     """A call whose greeting was made while it rang: `audio`, there in `after_s`, or None when that failed."""
     rt, tts = runtime(settings), GreetingTTS()
     rt.tts = tts
+    rt.turn.start(time.monotonic())
     rt.greeting._voice = asyncio.ensure_future(asyncio.sleep(after_s, audio))
     return rt, tts, FakeHold()
 
@@ -410,22 +419,109 @@ async def test_the_greeting_is_said_once_from_its_audio_or_live(
     from pipecat.frames.frames import TTSSpeakFrame
 
     rt, tts, hold = picked_up(replace(settings, greeting_grace_s=0.01), audio, after_s)
-    await pl.open_with_greeting(rt, tts, "sarvam", hold)
+    opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
+    await until(lambda: tts.frames)
     (line,) = tts.frames
     assert isinstance(line, TTSSpeakFrame) and line.text == rt.session.greeting and rt.worker.frames == []
     assert line.interruptible is False and line.append_to_context is False  # the model has it from the start
     assert rt.greeting.source == said and tts.ready is (READY if said == "ready" else None)
-    assert rt.gate.notice_queued and not rt.gate.open and hold.released
+    assert rt.gate.notice_queued and not rt.gate.open and not hold.released
+    rt.greeting.started(time.monotonic())
+    await asyncio.wait_for(opening, 10)
+    assert hold.released and len(tts.frames) == 1
+
+
+async def test_a_greeting_spoken_live_waits_for_the_connection(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[Any] = []
+    connected = asyncio.Event()
+
+    async def wait_connected(service: Any, timeout: float) -> None:
+        waits.append((service, timeout))
+        await connected.wait()
+
+    monkeypatch.setattr(speech_services, "wait_connected", wait_connected)
+    rt, tts, hold = picked_up(settings, None)
+    opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
+    await until(lambda: waits)
+    assert waits == [(tts, pl.CONNECT_WAIT_S)] and tts.frames == [] and rt.greeting.queued_at is None  # its 3 s haven't begun
+    connected.set()
+    await until(lambda: tts.frames)
+    rt.request_end("hangup")
+    await asyncio.wait_for(opening, 10)
 
 
 async def test_a_greeting_without_any_sound_ends_the_call_before_something_else_is_said(settings: Settings) -> None:
     rt, tts, hold = picked_up(settings, None)
-    await pl.open_with_greeting(rt, tts, "sarvam", hold)
+    opening = asyncio.ensure_future(pl.open_with_greeting(rt, tts, "sarvam", hold))
+    await until(lambda: tts.frames)
     assert rt.greeting.queued_at is not None
     assert await pl.tick(rt, rt.greeting.queued_at + START_S - 0.1) is False and rt.end is None
     assert await pl.tick(rt, rt.greeting.queued_at + START_S + 0.1) is True
     assert rt.call.outcome == Outcome.ERROR and rt.call.error_reason == "tts_error"
-    assert len(tts.frames) == 1 and rt.worker.frames == [] and not rt.gate.open  # no apology either: no voice, no notice
+    await asyncio.wait_for(opening, 10)
+    assert len(tts.frames) == 1 and rt.worker.frames == []  # no apology either: no voice, no notice
+    assert not hold.released and not rt.gate.open
+
+
+@pytest.mark.parametrize("pending", ["a reply", "a result"])
+async def test_nothing_else_is_said_before_the_greeting_is_heard(settings: Settings, pending: str) -> None:
+    rt, now = runtime(settings), time.monotonic()
+    rt.greeting.open(now, settings, now)
+    rt.turn.start(now)
+    if pending == "a reply":
+        rt.turn.on_user_stopped(now - 5)  # late enough for a filler
+    else:
+        rt.queue_result("lookup", "The shop is on the map.")
+    assert await pl.tick(rt, now) is False and rt.worker.frames == []
+    rt.greeting.started(now)
+    assert await pl.tick(rt, now) is False and len(rt.worker.frames) == 1
+
+
+@pytest.mark.parametrize("playing", [False, True], ids=["before the greeting", "during it"])
+async def test_the_apology_does_not_pass_for_the_recording_notice(settings: Settings, playing: bool) -> None:
+    from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame
+
+    rt = runtime(settings)
+    rt.tts = FakeTTS()
+    rt.gate.queue_notice()
+    if playing:
+        await seen(rt, BotStartedSpeakingFrame())
+    await rt.fail("llm_error")
+    if playing:
+        await seen(rt, BotStoppedSpeakingFrame())
+    await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame())
+    assert len(rt.tts.frames) == 1 and not rt.gate.open
+    assert (rt.greeting.started_at is not None) is playing  # nor is it timed as the greeting
+
+
+@pytest.mark.parametrize(
+    ("source", "broken", "recorded"),
+    [("live", "went quiet", False), ("live", "failed", False), ("ready", "failed", True)],
+    ids=["went quiet", "failed", "made ahead"],
+)
+async def test_a_greeting_whose_voice_broke_off_leaves_the_recording_off(
+    settings: Settings, source: str, broken: str, recorded: bool
+) -> None:
+    from unittest.mock import MagicMock
+
+    from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame, ErrorFrame
+    from pipecat.serializers.exotel import ExotelFrameSerializer
+
+    rt = runtime(settings)
+    built = pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
+    rt.audiobuffer = None
+    rt.greeting.source = source
+    rt.gate.queue_notice()
+    await seen(rt, BotStartedSpeakingFrame())
+    if broken == "went quiet":
+        rt.tts.on_broken_off()
+    else:
+        await built.worker._call_event_handler("on_pipeline_error", ErrorFrame(error="connection reset", processor=rt.tts))
+        await until(lambda: rt.activity)
+    await seen(rt, BotStoppedSpeakingFrame())
+    assert rt.greeting.finished_at is not None and rt.gate.open is recorded
+    await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame())  # the call goes on
+    assert rt.gate.open is recorded and rt.end is None
 
 
 async def test_a_call_that_is_ending_is_not_greeted(settings: Settings) -> None:
@@ -446,20 +542,14 @@ async def test_the_greeting_is_timed_written_down_once_and_opens_the_recording_w
     from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame, TTSTextFrame
 
     rt = runtime(settings)
-    observer = pl.CallObserver.build(rt)
-
-    async def seen(*frames: Any) -> None:
-        for f in frames:
-            await observer.on_push_frame(SimpleNamespace(frame=f, first_push=True, source=None))
-
     rt.talk.picked_up_at = time.monotonic() - 1
     rt.gate.queue_notice()
-    await seen(BotStartedSpeakingFrame(), TTSTextFrame(text=rt.session.greeting, text_type="sentence"))
+    await seen(rt, BotStartedSpeakingFrame(), TTSTextFrame(text=rt.session.greeting, text_type="sentence"))
     first = rt.greeting.started_at
     assert first is not None and not rt.gate.open
-    await seen(BotStoppedSpeakingFrame())
+    await seen(rt, BotStoppedSpeakingFrame())
     assert rt.gate.open
-    await seen(BotStartedSpeakingFrame(), TTSTextFrame(text="And now?", text_type="sentence"), BotStoppedSpeakingFrame())
+    await seen(rt, BotStartedSpeakingFrame(), TTSTextFrame(text="And now?", text_type="sentence"), BotStoppedSpeakingFrame())
     assert rt.greeting.started_at == first
     assert [(t["role"], t["text"]) for t in rt.transcript.turns] == [("agent", rt.session.greeting), ("agent", "And now?")]
     metrics = rt.talk.report(time.monotonic())
@@ -480,12 +570,12 @@ async def test_nobody_waits_for_a_reply_the_greeting_has_given(settings: Setting
     )
 
     rt = runtime(settings, greeting=greeting)
-    observer = pl.CallObserver.build(rt)
+    rt.turn_params = SimpleNamespace(empty_user_turn=None)
     rt.gate.queue_notice()
-    for f in (BotStartedSpeakingFrame(), UserStartedSpeakingFrame(), TranscriptionFrame(said, "", ""), UserStoppedSpeakingFrame()):
-        await observer.on_push_frame(SimpleNamespace(frame=f, first_push=True, source=None))
+    await seen(rt, BotStartedSpeakingFrame(), UserStartedSpeakingFrame(), TranscriptionFrame(said, "", ""), UserStoppedSpeakingFrame())
     assert (rt.turn.awaiting_reply_since is not None) is owed
     assert pl.greeting_answers(rt, said) is not owed  # what holds the reply back goes by the same
+    assert (rt.turn_params.empty_user_turn is not None) is owed  # a cough from now on may cut that reply off
 
 
 async def test_a_turn_without_words_is_asked_about_only_after_the_greeting(settings: Settings) -> None:
@@ -499,10 +589,8 @@ async def test_a_turn_without_words_is_asked_about_only_after_the_greeting(setti
     pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
     rt.audiobuffer = None
     assert rt.turn_params.empty_user_turn is None  # a cough over the greeting: it plays on
-    observer = pl.CallObserver.build(rt)
     rt.gate.queue_notice()
-    for f in (BotStartedSpeakingFrame(), BotStoppedSpeakingFrame()):
-        await observer.on_push_frame(SimpleNamespace(frame=f, first_push=True, source=None))
+    await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame())
     assert rt.greeting.finished_at is not None and rt.turn_params.empty_user_turn.interrupted_prompt
 
 

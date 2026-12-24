@@ -18,7 +18,7 @@ from websockets.protocol import State
 
 from voice_service import speech_services
 from voice_service.greeting import ReadyAudio
-from voice_service.speech_services import CallVAD, ReplyHold, stt_class, tts_class
+from voice_service.speech_services import CallVAD, ReplyHold, stt_class, tts_class, wait_connected
 
 DOWN = FrameDirection.DOWNSTREAM
 PCM = b"\x01\x00" * 80
@@ -31,8 +31,6 @@ def at_once(monkeypatch: pytest.MonkeyPatch) -> None:
 
 class FakeService:
     """A Pipecat websocket service: setup() connects, and the handshake ends when `answers` is set."""
-
-    is_usable = True
 
     def __init__(self) -> None:
         self.answers = asyncio.Event()
@@ -162,16 +160,31 @@ async def test_setup_does_not_wait_for_the_handshake_and_there_is_only_one(servi
     assert service.handshakes == 1 and service._is_connected()
 
 
-@pytest.mark.parametrize(("refusals", "usable", "handshakes"), [(1, True, 2), (2, True, 2), (1, False, 1)])
-async def test_a_refused_connection_is_reported_and_tried_once_more(service: Any, refusals: int, usable: bool, handshakes: int) -> None:
-    service.refusals, service.is_usable = refusals, usable
+@pytest.mark.parametrize("refusals", [1, 2])
+async def test_a_refused_connection_is_tried_once_more_before_it_is_reported(service: Any, refusals: int) -> None:
+    service.refusals = refusals
     await service.setup(None)
     service.answers.set()
     await service._opened()
-    assert service.errors == ["Failed to connect"] * refusals and service.handshakes == handshakes
-    assert service._is_connected() is (refusals < handshakes)
+    assert service.handshakes == 2 and service.errors == ["Failed to connect"] * (refusals - 1)
+    assert service._is_connected() is (refusals == 1)
+    await service.push_error("Lost")  # any later one
+    assert service.errors[-1] == "Lost"
     await service._connect()  # whoever needs it next tries again
     assert service._is_connected()
+
+
+async def test_the_greeting_can_wait_for_the_connection_but_not_for_ever(service: Any) -> None:
+    await service.setup(None)
+    await asyncio.wait_for(wait_connected(service, 0.01), 1)
+    assert not service._is_connected()
+    waiting = asyncio.ensure_future(wait_connected(service, 30))
+    await asyncio.sleep(0.01)
+    assert not waiting.done()
+    service.answers.set()
+    await asyncio.wait_for(waiting, 1)
+    assert service._is_connected()
+    await asyncio.wait_for(wait_connected(object(), 30), 1)  # Azure's: nothing to wait for
 
 
 async def test_what_is_heard_while_a_connection_is_refused_is_not_lost() -> None:
@@ -274,6 +287,22 @@ async def test_other_words_are_spoken_live_and_leave_the_ready_line() -> None:
     assert frame.audio == PCM and tts.asked == ["Sorry, one moment."]
 
 
+@pytest.mark.parametrize("due", [True, False], ids=["went quiet", "ended"])
+async def test_a_line_that_went_quiet_is_told_from_one_that_ended(due: bool) -> None:
+    done: list[str] = []
+
+    class Plays(SarvamTts):
+        async def _end_audio_context(self, context_id: str, _playback: Any) -> None:
+            done.append(context_id)
+
+    tts = tts_class(Plays)()
+    playback = SimpleNamespace(stop_frame_due=due)
+    await tts._end_audio_context("c1", playback)  # nobody asked to know
+    tts.on_broken_off = lambda: done.append("broken off")
+    await tts._end_audio_context("c2", playback)
+    assert done == (["c1", "broken off", "c2"] if due else ["c1", "c2"])
+
+
 # ── the model after the greeting ──
 
 
@@ -287,7 +316,7 @@ def reply_hold(**kw: Any) -> tuple[ReplyHold, list[Any]]:
     return hold, out
 
 
-async def test_a_reply_waits_until_the_greeting_has_its_place() -> None:
+async def test_a_reply_waits_until_the_greeting_is_heard() -> None:
     hold, out = reply_hold()
     first, latest, later = (LLMContextFrame(LLMContext()) for _ in range(3))
     line = TTSSpeakFrame("x")
@@ -361,16 +390,18 @@ def test_the_pinned_services_still_have_what_this_leans_on() -> None:
     from pipecat.services.azure.tts import AzureTTSService
     from pipecat.services.sarvam.stt import SarvamSTTService
     from pipecat.services.sarvam.tts import SarvamTTSService
+    from pipecat.services.tts_service import _AudioContextPlayback
 
     connects = {"setup", "cleanup", "_connect", "_disconnect", "create_task", "cancel_task", "push_error"}
+    speaks = {"run_tts", "flush_audio", "_end_audio_context"}
     stt = stt_class(SarvamSTTService)(api_key="sarvam-test")
     tts = tts_class(SarvamTTSService, background=True)(api_key="sarvam-test")
     for of, names in (
         (SarvamSTTService, connects | {"run_stt", "process_frame", "process_generator"}),
-        (SarvamTTSService, connects | {"run_tts", "flush_audio"}),
-        (AzureTTSService, {"run_tts", "flush_audio", "_construct_ssml"}),
+        (SarvamTTSService, connects | speaks),
+        (AzureTTSService, speaks | {"_construct_ssml"}),
     ):
         assert {n for n in names if not callable(getattr(of, n, None))} == set(), of.__name__
     assert type(stt).__name__ == "SarvamSTTService" and not stt._is_connected() and hasattr(stt._settings, "vad_signals")
     assert type(tts).__name__ == "SarvamTTSService" and not tts._is_connected()
-    assert stt.is_usable is True and tts.is_usable is True
+    assert stt.is_usable is True and tts.is_usable is True and _AudioContextPlayback().stop_frame_due is False

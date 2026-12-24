@@ -73,7 +73,7 @@ event goes out 30 s later with what is known (`durationSource: "local"`, `provid
 `redialLanguage` on `ended` asks the controller to ring back in that language (the `switchLanguage` tool).
 
 A terminal event also carries `usage`, what the call spent on AI (`llm` tokens, `stt` seconds, `tts` characters, or
-`live`); a call nobody answered has it once its greeting was made while the phone rang. An answered call's `metrics`
+`live`); a call nobody answered has it once a provider was asked for its greeting. An answered call's `metrics`
 (`talk_metrics.py`) time the conversation in ms: `agentTalkMs`, `callerTalkMs`, `longestMonologueMs`, `replyCount`,
 `replyP50Ms`, `replyP90Ms`, `overTalks`, and for its start `greetingDelayMs` (from the pick-up to the greeting's first
 audio) and `helloReplyMs` (from the end of their hello to the same, null when they said nothing before it).
@@ -87,16 +87,18 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
     of quiet) if they are speaking by then; at once if it was over long before; never later than 2 s
     (`conversation.GreetingCue`; the `VOICE_GREETING_*` knobs below). It listens to each window the VAD judges, not to the
     VAD's events, which can't come in the first 0.7 s of a line.
-  - *Not ready.* Audio that isn't there at that moment gets 0.3 s more, then the greeting is spoken live; the same when
-    making it failed. It is always exactly one of the two. An incoming call has less time to make it: no phone rings.
+  - *Not ready.* Audio that isn't there at that moment gets 0.3 s more, then the greeting is spoken live, as soon as
+    Sarvam's connection is open; the same when making it failed. It is always exactly one of the two. An incoming call has
+    less time to make it: no phone rings.
   - *Their hello.* A greeting that asks them something is the reply to what they said before it, and to a hello said over
     it: the model makes none of its own, which would play right behind it. It answers what they say next.
   - *No sound.* When no audio has come for it 3.5 s after its turn, the call ends (`tts_error`): whatever played next
     would open the recording without the notice.
-  - It is not interruptible, because it carries the recording notice. A reply to something said before it waits for it.
+  - It is not interruptible, because it carries the recording notice, and nothing is said before it is heard: a reply to
+    something they said before it waits.
 - **Recording consent.** Nothing is recorded until the greeting has played to the end (`recording.py`,
-  `RecordingGate`); then both sides are recorded, mixed to mono, encoded to MP3 and stored at
-  `[S3_KEY_PREFIX/]outreach/recordings/{callId}.mp3`.
+  `RecordingGate`), so nothing at all on a call that fails before that or whose voice breaks off in it; then both sides
+  are recorded, mixed to mono, encoded to MP3 and stored at `[S3_KEY_PREFIX/]outreach/recordings/{callId}.mp3`.
 - **Incoming calls.** A media stream for no call placed here is someone calling one of our numbers, and the controller
   says whether a workflow answers. If none does, they hear its line in their own language and the call ends. The stream
   waits (up to 3 s) only while a call is being placed, whose answer may not be back yet.
@@ -126,7 +128,7 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
   The apology is the session's `apology` if given, else "sorry, the line's breaking up, we'll call you back later";
   it promises a WhatsApp message only when the session says `consentWhatsApp: true`. If TTS is what broke, it hangs
   up straight away (`tts_error`); two lines in a row without any audio count as that. A speech connection refused as the
-  call starts is tried once more.
+  call starts is tried once more, and only a second refusal counts as an error.
 - **Limits.** `maxDurationS` from the session (a polite goodbye), a hard `TimeLimit` at the provider
   (`VOICE_MAX_CALL_S`, 900 s), a 35 s ring timeout, and `MAX_CONCURRENT_CALLS`.
 - **Restarts.** In-flight call ids are kept in `VOICE_STATE_DIR` (an emptyDir in k8s). On SIGTERM `/readyz` turns 503
@@ -151,7 +153,8 @@ A call runs one of two engines, picked at call start from the session's `voiceEn
 The Live session, too, is opened while the phone rings and asked for the greeting then. What the model says is held until
 it is the greeting's turn, by the same rules. If nobody answers, the session is closed and what it spent is reported. If
 the gateway refuses it, or loses it while the phone still rings, the pipeline takes the call, with a greeting made ahead in
-the same way (what a lost session spent stays in the call's `usage`).
+the same way (what a lost session spent stays in the call's `usage`); with no usable pipeline, Live is tried once more at
+the pick-up.
 
 What Live keeps from the pipeline: the greeting first and in full (the model is asked to say the session `greeting`
 word for word; caller audio is held until it has played, then the recording gate opens), barge-in (the gateway's

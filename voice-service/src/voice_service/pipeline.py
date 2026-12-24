@@ -9,9 +9,9 @@ Barge-in: the user turn starts on VAD speech after `vad_start_s` and interrupts 
 unfinished sentence. A CallObserver watches the frames for silence, dead air, voicemail, the recording gate and the
 transcript; a ticker turns its state into actions. A ProviderWatch turns a broken STT or LLM that pipecat calls
 recoverable into the apology path, and the filler and the apology go straight to TTS so a stuck LLM can't hold them.
-The greeting goes the same way, with the audio made while the phone rang when there is any (greeting.py). A reply to
-something said before it waits until the greeting is queued, and a greeting that asks them something is itself the reply
-to their hello: the model answers what they say next.
+The greeting goes the same way, with the audio made while the phone rang when there is any (greeting.py). Nothing is said
+before it is heard, a reply to something they said before it included, and a greeting that asks them something is itself the
+reply to their hello: the model answers what they say next.
 """
 
 from __future__ import annotations
@@ -51,6 +51,7 @@ GOODBYE_WHATSAPP_NOTE = (  # only to someone who agreed to WhatsApp messages
 TIME_UP_NOTE = "[The call has reached its time limit. Thank them and say a short goodbye in one sentence.]"
 BACKGROUND_RESULT_NOTE = "[A task you started in the background has finished. When it fits, tell the caller the result in one short sentence, then carry on.]"
 RESULT_MAX_WAIT_S = 15.0
+CONNECT_WAIT_S = 5.0  # for the voice's connection, when a call's first line has no audio yet
 
 SUPPORTED_LANGS = ("en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu")
 MAX_ACTIVITY = 200  # trace items per call
@@ -195,6 +196,8 @@ class CallRuntime:
         elif now + grace_s < self.end.deadline:
             self.end.deadline = now + grace_s  # the more urgent end wins (voicemail, a failure, a hangup)
         self.greeting.stop()
+        if self.greeting.started_at is None:
+            self.gate.drop_notice()
 
     async def end_after_speech(self, redial_language: str | None, spoke: bool) -> None:
         if redial_language:
@@ -218,6 +221,8 @@ class CallRuntime:
         self.call.error_reason = reason
         log.warning("call failing", callId=self.call.call_id, reason=reason)
         self.note("failure", reason=reason)
+        if self.greeting.finished_at is None:
+            self.gate.drop_notice()  # what broke may have cut it off, and the apology would pass for it
         if can_speak and self.live is not None:
             can_speak = self.live.can_speak()
         if can_speak:
@@ -282,10 +287,10 @@ class CallObserver:
                         rt.talk.bot_stopped(now)
                         rt.last_bot_stop = now
                         flush_bot_text(rt)
-                        if rt.gate.on_bot_stopped(now):
+                        if rt.greeting.started_at is not None and rt.greeting.finished_at is None:
                             greeted(rt, now)
-                            if rt.audiobuffer is not None:
-                                await rt.audiobuffer.start_recording()
+                        if rt.gate.on_bot_stopped(now, interrupted=rt.greeting.broken) and rt.audiobuffer is not None:
+                            await rt.audiobuffer.start_recording()
                 elif isinstance(f, VADUserStartedSpeakingFrame):
                     rt.voicemail.on_user_started(now)
                     began = now - float(getattr(f, "start_secs", 0.0) or 0.0)
@@ -306,7 +311,10 @@ class CallObserver:
                 elif isinstance(f, UserStoppedSpeakingFrame):
                     if rt.turn.user_speaking:
                         heard = rt.watch.on_user_turn_stopped(now)
-                        rt.turn.on_user_stopped(now, reply_owed=heard and not greeting_answers(rt, rt.transcript.said("user")))
+                        owed = heard and not greeting_answers(rt, rt.transcript.said("user"))
+                        rt.turn.on_user_stopped(now, reply_owed=owed)
+                        if owed:
+                            ask_after_empty_turns(rt)
                 elif isinstance(f, InterruptionFrame):
                     rt.watch.on_interrupted()
                 elif isinstance(f, TranscriptionFrame):
@@ -355,12 +363,19 @@ def greeting_answers(rt: CallRuntime, said: str) -> bool:
 
 
 def greeted(rt: CallRuntime, now: float) -> None:
-    """The greeting has played to its end. From here a turn nothing was transcribed in may have cut the agent off, and
-    Pipecat has the model ask them to repeat it; a cough over the greeting cuts nothing off."""
+    """The greeting is over: it has played to its end, or broken off."""
+    rt.greeting.finished_at = now
+    if rt.live is not None and rt.live.greeting == "speaking":
+        rt.greeting.broken = True  # the model went quiet in the middle of it
+    ask_after_empty_turns(rt)
+
+
+def ask_after_empty_turns(rt: CallRuntime) -> None:
+    """From here a turn nothing was transcribed in may have cut the model's reply off, and Pipecat has it ask them to repeat
+    it. That is so once a reply is owed or the greeting is over: a cough over the greeting alone cuts nothing off."""
     from pipecat.turns.empty_user_turn import EmptyUserTurnConfig
 
-    rt.greeting.finished_at = now
-    if rt.turn_params is not None:
+    if rt.turn_params is not None and rt.turn_params.empty_user_turn is None:
         rt.turn_params.empty_user_turn = EmptyUserTurnConfig()
 
 
@@ -474,6 +489,8 @@ async def tick(rt: CallRuntime, now: float) -> bool:
         await rt.nudge(TIME_UP_NOTE)
         rt.request_end("max_duration", grace_s=12.0)
         return False
+    if rt.greeting.to_come:
+        return False
     await flush_results(rt, now)
     action = rt.turn.tick(now)
     if action is not None:
@@ -533,10 +550,14 @@ def turn_models(s: Any) -> tuple[Any, Any]:
 
 async def open_with_greeting(rt: CallRuntime, tts: Any, engine: str, hold: Any) -> None:
     """The call's first words, once it is their turn: the audio made while the phone rang, else spoken live."""
+    from .speech_services import wait_connected
+
     if not await rt.greeting.my_turn():
         return
     audio = await rt.greeting.take_audio(engine, rt.deps.settings.greeting_grace_s)
-    if rt.end is not None:
+    if audio is None:
+        await wait_connected(tts, CONNECT_WAIT_S)  # Pipecat gives a line up 3 s after it was queued, connected or not
+    if rt.greeting.over:
         return
     rt.greeting.source = "live" if audio is None else "ready"
     if audio is not None:
@@ -545,7 +566,8 @@ async def open_with_greeting(rt: CallRuntime, tts: Any, engine: str, hold: Any) 
     rt.gate.queue_notice()
     rt.greeting.queued_at = time.monotonic()
     await rt.speak(rt.session.greeting, False, False, direct=True)
-    await hold.release()
+    if await rt.greeting.under_way():  # behind a greeting without any sound, a reply would pass for the notice
+        await hold.release()
 
 
 def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
@@ -632,7 +654,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
             start=[VADUserTurnStartStrategy(), TranscriptionUserTurnStartStrategy()],
             stop=[TurnAnalyzerUserTurnStopStrategy(turn_analyzer=smart_turn)],
         ),
-        empty_user_turn=None,  # until the greeting is over (`greeted`)
+        empty_user_turn=None,  # until ask_after_empty_turns
     )
     aggregators = LLMContextAggregatorPair(context, user_params=rt.turn_params)
     recorder = CallRecorder(gate=rt.gate, sample_rate=8000)
@@ -644,6 +666,12 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         recorder.add(audio, sample_rate, num_channels)
 
     rt.llm, rt.tts = llm, tts
+
+    def broken_off() -> None:
+        if rt.greeting.source == "live" and rt.greeting.finished_at is None:
+            rt.greeting.broken = True
+
+    tts.on_broken_off = broken_off
     meta = tool_meta(session.tools)
     dispatcher = build_dispatcher(rt, lambda text, ctx: rt.speak(text, ctx), rt.filler)
 
@@ -695,6 +723,8 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
             log.warning("recoverable pipeline error", callId=call.call_id, processor=type(proc).__name__)
             if kind == "stt":
                 rt.watch.on_stt_error()
+            elif kind == "tts":
+                broken_off()  # Azure ends a line that failed like any other
             if rt.watch.failure is None:
                 return
         await rt.fail(rt.watch.failure or f"{kind}_error", can_speak=kind != "tts")
@@ -787,6 +817,8 @@ async def run_apology_only(websocket: Any, serializer: Any, cfg: VoiceConfig, se
     from pipecat.pipeline.worker import PipelineParams, PipelineWorker
     from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPIWebsocketTransport
 
+    from .speech_services import wait_connected
+
     transport = FastAPIWebsocketTransport(
         websocket=websocket,
         params=FastAPIWebsocketParams(audio_in_enabled=True, audio_out_enabled=True, serializer=serializer),
@@ -801,6 +833,7 @@ async def run_apology_only(websocket: Any, serializer: Any, cfg: VoiceConfig, se
 
     @transport.event_handler("on_client_connected")
     async def _go(_t: Any, _ws: Any) -> None:
+        await wait_connected(tts, CONNECT_WAIT_S)
         await worker.queue_frames([TTSSpeakFrame(text=text or phrases.apology(language), append_to_context=False), EndFrame()])
 
     runner = WorkerRunner(handle_sigint=False)

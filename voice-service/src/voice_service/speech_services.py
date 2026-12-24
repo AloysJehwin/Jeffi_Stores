@@ -2,10 +2,12 @@
 
 - Sarvam's two services connect in the background. Pipecat's setup() waits for the handshake, and the first words with
   it; here setup() starts it and returns, and whoever needs the socket waits for it. A refused connection is tried once
-  more: nothing later on would connect the speech-to-text again, and the agent would stay deaf. Each failure still goes
-  through push_error, so it reaches `on_pipeline_error` as before. (Azure's services don't wait for a handshake.)
+  more: nothing later on would connect the speech-to-text again, and the agent would stay deaf. Only a second refusal
+  reaches `on_pipeline_error`: the first would count against a call that hears and speaks fine by then. (Azure's services
+  don't wait for a handshake.)
 - A line whose audio was made beforehand (greeting.py) plays from the text-to-speech service's own place, as its speech:
   the queue, interruptions, the transcript and the recording gate can't tell it from a line spoken live.
+- A line that broke off is told from one that ended: to Pipecat's "bot stopped", and the recording gate, both are the same.
 - ReplyHold, before the model, keeps a reply from starting ahead of the greeting, and from following a hello the greeting
   has answered.
 - CallVAD hears a hello right at the start, which Pipecat's voice detection can't.
@@ -29,6 +31,9 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from websockets.protocol import State
 
 from .greeting import LINE_RATE
+from .log import get_logger, mask_text
+
+log = get_logger("voice.speech_services")
 
 RETRY_S = 0.5  # between a refused connection and its second try
 
@@ -37,6 +42,7 @@ _Service: Any = object  # stands for the Pipecat service each of these is mixed 
 
 class _BackgroundConnect(_Service):
     _in_setup = False
+    _first_try = False  # in the first of setup()'s handshakes
     _opening: asyncio.Task[None] | None = None  # setup()'s connecting, while it lasts
 
     def _is_connected(self) -> bool:
@@ -62,25 +68,41 @@ class _BackgroundConnect(_Service):
                 return
         await super()._connect()
 
+    async def push_error(self, error_msg: str, *args: Any, **kw: Any) -> None:
+        if self._first_try:
+            log.warning("speech connection refused, trying once more", service=type(self).__name__, error=mask_text(str(error_msg))[:200])
+            return
+        await super().push_error(error_msg, *args, **kw)
+
     async def _open(self) -> None:
         try:
-            await super()._connect()
-            if not self._is_connected() and self.is_usable:
+            self._first_try = True
+            try:
+                await super()._connect()
+            finally:
+                self._first_try = False
+            if not self._is_connected():
                 await asyncio.sleep(RETRY_S)
                 await super()._connect()
             await self._on_open()
         finally:
             self._opening = None
 
-    async def _opened(self) -> None:
+    async def _opened(self, timeout: float | None = None) -> None:
         if self._opening is not None:
-            await asyncio.wait({self._opening})
+            await asyncio.wait({self._opening}, timeout=timeout)
 
     async def _disconnect(self) -> None:
         task, self._opening = self._opening, None
         if task is not None and task is not asyncio.current_task():
             await self.cancel_task(task)
         await super()._disconnect()
+
+
+async def wait_connected(service: Any, timeout: float) -> None:
+    """Until a service that connects in the background has done so, or failed; any other has nothing to wait for."""
+    if isinstance(service, _BackgroundConnect):
+        await service._opened(timeout)
 
 
 class _SttInBackground(_BackgroundConnect):
@@ -142,9 +164,11 @@ class _TtsInBackground(_BackgroundConnect):
             yield f
 
 
-class _ReadyLine(_Service):
-    """Speaks one line from audio made beforehand (greeting.ReadyAudio): no request, no connection, no characters."""
+class _CallLines(_Service):
+    """Speaks one line from audio made beforehand (greeting.ReadyAudio): no request, no connection, no characters. Tells when
+    a line went quiet before the provider had ended it (`on_broken_off`)."""
 
+    on_broken_off: Callable[[], None] | None = None
     _ready: Any = None
     _ready_context: str | None = None
 
@@ -165,6 +189,11 @@ class _ReadyLine(_Service):
         if context_id is None or context_id != self._ready_context:
             await super().flush_audio(context_id)
 
+    async def _end_audio_context(self, context_id: str, playback: Any) -> None:
+        if playback.stop_frame_due and self.on_broken_off is not None:
+            self.on_broken_off()
+        await super()._end_audio_context(context_id, playback)
+
 
 @lru_cache(maxsize=None)
 def stt_class(service: Any) -> Any:
@@ -175,7 +204,7 @@ def stt_class(service: Any) -> Any:
 @lru_cache(maxsize=None)
 def tts_class(service: Any, background: bool = False) -> Any:
     """A text-to-speech service that can play a ready line; `background` (Sarvam): it also connects in the background."""
-    mixins = (_ReadyLine, _TtsInBackground) if background else (_ReadyLine,)
+    mixins = (_CallLines, _TtsInBackground) if background else (_CallLines,)
     return type(service.__name__, (*mixins, service), {})
 
 
@@ -188,9 +217,9 @@ def said_so_far(context: Any) -> str | None:
 
 
 class ReplyHold(FrameProcessor):
-    """Between the user turn and the model: a reply to something said before the greeting has its place in the queue
-    waits, so the model never speaks first. One the greeting has given already (`answered`, asked with all they have said
-    so far) isn't made at all, so the agent doesn't speak twice in a row."""
+    """Between the user turn and the model: a reply waits until the greeting is heard (`release`), so the model never
+    speaks first. One the greeting has given already (`answered`, asked with all they have said so far) isn't made at all,
+    so the agent doesn't speak twice in a row."""
 
     def __init__(self, answered: Callable[[str], bool] = lambda _said: False, **kw: Any) -> None:
         super().__init__(**kw)

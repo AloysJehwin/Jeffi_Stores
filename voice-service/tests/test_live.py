@@ -11,10 +11,18 @@ from typing import Any
 import numpy as np
 import pytest
 from conftest import FakeController, make_session
-from pipecat.frames.frames import TTSAudioRawFrame, TTSSpeakFrame, TTSStartedFrame, TTSStoppedFrame
+from pipecat.frames.frames import (
+    BotStartedSpeakingFrame,
+    BotStoppedSpeakingFrame,
+    TTSAudioRawFrame,
+    TTSSpeakFrame,
+    TTSStartedFrame,
+    TTSStoppedFrame,
+)
 from test_greeting import Provider, prepare, until
 from test_greeting_call import COMPLETED, next_audio, service, serving
 from test_inbound import CALLER
+from test_pipeline import seen
 from test_routing import EXOTEL_HANDSHAKE
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
@@ -299,6 +307,24 @@ async def test_the_greeting_plays_in_full_before_the_caller_is_heard(settings: S
     b.on_bot_stopped(time.monotonic())
     await b.on_input_audio(tone(16000, 0.2), 16000)
     assert b.greeting == "done" and b.audio_q.qsize() == 5  # 200 ms in 40 ms messages
+
+
+@pytest.mark.parametrize("closed", [False, True], ids=["the model went quiet", "the session closed"])
+async def test_a_greeting_that_broke_off_leaves_the_recording_off(settings: Settings, closed: bool) -> None:
+    rt = runtime(settings)
+    b, _, client = bridge(rt)
+    rt.gate.queue_notice()
+    await b.greet(rt.session.greeting)
+    await b.on_audio(tone(24000, 0.2))
+    await seen(rt, BotStartedSpeakingFrame())
+    if closed:
+        client.close_code = 1000
+        await b.on_closed()
+    await seen(rt, BotStoppedSpeakingFrame())
+    assert b.greeting == "speaking" and not rt.gate.open
+    await b.on_event({"type": "turn_complete"})
+    await seen(rt, BotStartedSpeakingFrame(), BotStoppedSpeakingFrame())
+    assert not rt.gate.open
 
 
 async def test_no_greeting_from_live_fails_the_call(settings: Settings) -> None:
@@ -682,6 +708,26 @@ async def test_a_live_session_gone_while_it_rings_leaves_the_pipeline_a_greeting
         await le.run_call(object(), rt, None)
     assert pipeline_runs == [rt] and len(gw.requests) == 1  # not tried again
     assert await rt.greeting.take_audio("sarvam", 0) is not None and set(rt.call.usage) == spent
+
+
+async def test_with_no_pipeline_a_session_refused_while_it_rang_is_tried_once_more(
+    settings: Settings, ring: Any, pipeline_runs: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[Any] = []
+
+    async def run_live(_ws: Any, rt: Any, _serializer: Any, client: Any, _ready: Any) -> None:
+        ran.append(rt)
+        await client.close()
+
+    monkeypatch.setattr(le, "run_live", run_live)
+    async with FakeGateway(refuse=(503, json.dumps({"error": "too many sessions", "code": "session_limit"}))) as gw:
+        rt = ring(gw)
+        rt.cfg = merge(None, replace(settings, anthropic_api_key=""))
+        assert rt.cfg.missing()
+        await until(lambda: rt.greeting._voice.done())
+        gw.refuse = None
+        await le.run_call(object(), rt, None)
+    assert ran == [rt] and pipeline_runs == [] and len(gw.requests) == 2 and rt.call.outcome is None
 
 
 async def test_a_live_call_opens_with_the_greeting_said_while_it_rang(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:

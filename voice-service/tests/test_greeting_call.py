@@ -139,7 +139,7 @@ async def test_a_call_nobody_takes_drops_a_greeting_still_being_made(settings: S
     await asyncio.gather(svc.on_status("call-1", BUSY), g.close())  # the watchdog may be ending the call as well
     await until(lambda: g._voice.done())  # type: ignore[union-attr]
     assert g._voice.cancelled()  # type: ignore[union-attr]
-    assert ctl.types("call-1") == ["ringing", "busy"] and "usage" not in ctl.events[-1][2]
+    assert ctl.types("call-1") == ["ringing", "busy"] and ctl.events[-1][2]["usage"] == {"tts": SARVAM_ROW}  # it was asked
 
 
 @asynccontextmanager
