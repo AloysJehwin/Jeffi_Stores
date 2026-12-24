@@ -98,7 +98,7 @@ describe('applyVariantChange', () => {
   const order = { id: 'o1', order_number: 'ORD-1', user_id: 'u1', status: 'confirmed', payment_status: 'paid', payment_mode: 'prepaid', awb_number: null, is_igst: false }
   const item = { id: 'it1', product_id: 'p1', quantity: '2', gst_rate: '18' }
 
-  function script(over: { vcr?: any; order?: any; item?: any; newV?: any } = {}) {
+  function script(over: { vcr?: any; order?: any; item?: any; newV?: any; charges?: any } = {}) {
     // loadVariantPriceRow uses the pool queryOne, not the tx client.
     vi.mocked(queryOne).mockResolvedValue(over.newV === undefined ? (priceRow as any) : (over.newV === null ? null : over.newV))
     mockClient.query.mockImplementation(async (sql: string) => {
@@ -106,7 +106,7 @@ describe('applyVariantChange', () => {
       if (/FROM orders WHERE id = \$1 FOR UPDATE/.test(sql)) return { rows: over.order === null ? [] : [over.order ?? order] }
       if (/FROM order_items WHERE id = \$1 AND order_id/.test(sql)) return { rows: over.item === null ? [] : [over.item ?? item] }
       if (/SUM\(total_price\)/.test(sql)) return { rows: [{ subtotal: 472, taxable: 400, cgst: 36, sgst: 36, igst: 0, tax: 72 }] }
-      if (/discount_amount, business_discount_amount, shipping_amount FROM orders/.test(sql)) return { rows: [{ discount_amount: 0, business_discount_amount: 0, shipping_amount: 0 }] }
+      if (/discount_amount, business_discount_amount, shipping_amount, cod_fee_amount FROM orders/.test(sql)) return { rows: [{ discount_amount: 0, business_discount_amount: 0, shipping_amount: 0, cod_fee_amount: 0, ...over.charges }] }
       return { rows: [] }
     })
   }
@@ -164,6 +164,12 @@ describe('applyVariantChange', () => {
     await applyVariantChange('vc1')
     const upd = mockClient.query.mock.calls.find(c => /UPDATE order_items SET\s+variant_id/.test(c[0]))!
     expect(upd[1][5]).toBe(150)
+  })
+  it('keeps delivery and the cash on delivery fee in the new total', async () => {
+    script({ vcr: { ...vcr, settlement_type: 'cod_adjust' }, order: { ...order, payment_mode: 'cod' }, charges: { discount_amount: '20.00', shipping_amount: '50.00', cod_fee_amount: '40.00' } })
+    await applyVariantChange('vc1')
+    const ou = mockClient.query.mock.calls.find(c => /UPDATE orders SET\s+subtotal/.test(c[0]))!
+    expect(ou[1][6]).toBe(542) // 472 - 20 + 50 + 40
   })
   it('GST off zeroes order tax columns', async () => {
     vi.mocked(getFeatureFlags).mockResolvedValueOnce({ gstEnabled: false } as any)

@@ -266,7 +266,7 @@ export async function applyVariantChange(
       ]
     )
 
-    // Re-sum ALL items → order totals (keep existing discounts + shipping).
+    // Re-sum ALL items → order totals (keep existing discounts, shipping and the COD fee).
     const sumRes = await client.query(
       `SELECT
          COALESCE(SUM(total_price), 0) AS subtotal,
@@ -280,7 +280,7 @@ export async function applyVariantChange(
     )
     const s = sumRes.rows[0]
     const curRes = await client.query(
-      `SELECT discount_amount, business_discount_amount, shipping_amount FROM orders WHERE id = $1`,
+      `SELECT discount_amount, business_discount_amount, shipping_amount, cod_fee_amount FROM orders WHERE id = $1`,
       [vcr.order_id]
     )
     const cur = curRes.rows[0]
@@ -288,7 +288,8 @@ export async function applyVariantChange(
     const discount = money(Number(cur.discount_amount || 0))
     const bizDiscount = money(Number(cur.business_discount_amount || 0))
     const shipping = money(Number(cur.shipping_amount || 0))
-    const total = money(Math.max(0, subtotal - discount - bizDiscount + shipping))
+    const codFee = money(Number(cur.cod_fee_amount || 0))
+    const total = money(Math.max(0, subtotal - discount - bizDiscount + shipping + codFee))
 
     await client.query(
       `UPDATE orders SET
