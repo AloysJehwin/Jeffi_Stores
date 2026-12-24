@@ -313,6 +313,24 @@ describe('BusinessAbroad', () => {
     })
   })
 
+  it('with Messaging, the website and messaging sections the checklist links to are on the page and save', async () => {
+    const kyb = { ...de(), services: { ...de().services, messaging: svc(false, true) } }
+    const f = putOk({ ...kyb, profile: { ...kyb.profile, website: 'https://acme.de' } })
+    const { container } = abroad(kyb)
+    expect(container.querySelector('#kyb-website')).not.toBeNull()
+    expect(container.querySelector('#kyb-messaging')).not.toBeNull()
+    fireEvent.change(screen.getByLabelText('Website or business page'), { target: { value: 'https://acme.de' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-2)!)
+    expect(await screen.findByText('Website saved.')).toBeInTheDocument()
+    expect(body(f)).toEqual({ website: 'https://acme.de' })
+  })
+
+  it('without Messaging, neither section shows', () => {
+    const { container } = abroad()
+    expect(container.querySelector('#kyb-website')).toBeNull()
+    expect(container.querySelector('#kyb-messaging')).toBeNull()
+  })
+
   it('a verified name and VAT number stay locked', () => {
     abroad({ ...de(), locked: ['legalName', 'pan'] })
     expect(screen.getByLabelText(/Legal name/)).toHaveAttribute('readonly')
