@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
-// The API sends the order's address snapshot as stored (snake_case). India keeps its "City, State" line; Germany reads "10115 Berlin" and its country.
+// The API sends the order's address snapshot as stored (snake_case). India reads "City, State PIN"; Germany "10115 Berlin" and its country.
 const store = vi.hoisted(() => ({ region: undefined as any }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, region: store.region }) }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('orderId=o1') }))
@@ -29,18 +29,21 @@ describe('order confirmation address by country', () => {
     store.region = INDIA_REGION
   })
 
-  it('an Indian store keeps the "City, State" line and adds no country line', async () => {
-    load(order({ city: 'Pune', state: 'MH', postal_code: '411001', country: 'India', country_code: 'IN' }))
+  it('an Indian store shows the street, city, state and PIN, and adds no country line', async () => {
+    load(order({ address_line2: 'Near the park', city: 'Pune', state: 'MH', postal_code: '411001', country: 'India', country_code: 'IN' }))
     render(<OrderConfirmationPage />)
-    expect(await screen.findByText(/^Pune, MH/)).toBeInTheDocument()
+    expect(await screen.findByText('Pune, MH 411001')).toBeInTheDocument()
+    expect(screen.getByText('12 MG Road')).toBeInTheDocument()
+    expect(screen.getByText('Near the park')).toBeInTheDocument()
     expect(screen.queryByText('India')).not.toBeInTheDocument()
   })
 
   it('a German store reads the address postcode first and names its country', async () => {
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
-    load(order({ city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }))
+    load(order({ address_line1: 'Torstraße 1', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }))
     render(<OrderConfirmationPage />)
     expect(await screen.findByText('10115 Berlin')).toBeInTheDocument()
+    expect(screen.getByText('Torstraße 1')).toBeInTheDocument()
     expect(screen.getByText('Germany')).toBeInTheDocument()
   })
 })

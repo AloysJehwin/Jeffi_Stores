@@ -24,15 +24,14 @@ interface OrderDetails {
   couponCode?: string | null
   status: string
   createdAt: string
+  // The order's address snapshot as it is stored.
   shippingAddress: {
-    addressLine1: string
-    addressLine2?: string
+    address_line1: string
+    address_line2?: string | null
     city: string
     state: string
-    postalCode: string
+    postal_code: string
     phone: string
-    // The API sends the order's address snapshot as it is stored (snake_case); stores abroad read these.
-    postal_code?: string
     country?: string | null
     country_code?: string | null
   }
@@ -217,12 +216,12 @@ function OrderConfirmationPage() {
             <div className="ui-card bg-surface-elevated rounded-lg shadow-md p-4 sm:p-6">
               <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('confirmation.shippingAddress')}</h2>
               <div className="text-foreground-secondary break-words">
-                <p>{order.shippingAddress.addressLine1}</p>
-                {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
+                <p>{order.shippingAddress.address_line1}</p>
+                {order.shippingAddress.address_line2 && <p>{order.shippingAddress.address_line2}</p>}
                 <p>
                   {addressCountry(order.shippingAddress) === 'IN' ? (
                     <>
-                      {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}
+                      {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
                     </>
                   ) : (
                     localityLine(order.shippingAddress)
