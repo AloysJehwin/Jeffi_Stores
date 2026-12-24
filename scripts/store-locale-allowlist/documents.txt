@@ -6,7 +6,6 @@ document-service/src/designs/model.ts money
 document-service/src/designs/sample.ts money
 document-service/src/lib/format.ts money
 document-service/src/lib/invoice-pdf.ts money
-document-service/src/lib/mail.ts money
 document-service/src/lib/po-pdf.ts money
 document-service/src/lib/qr-payment.ts money
 document-service/src/lib/quotation-pdf.ts money
