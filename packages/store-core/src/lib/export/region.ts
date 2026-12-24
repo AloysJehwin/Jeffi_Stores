@@ -55,9 +55,12 @@ export const indianLabel = (label: string) => INDIAN.test(unqualified(label))
 const TRADE_FILTERS = new Set(['payment_mode', 'payment_status', 'payment_type', 'methods', 'source', 'sources', 'channels', 'marketplaces'])
 const INDIAN_CHOICES = new Set(['cod', 'cod_pending', 'cod_collected', 'upi', 'upi_qr', 'razorpay', 'amazon', 'myntra', 'ajio', 'flipkart', 'marketplace'])
 
-/** A filter's choices without the payments and marketplaces a store abroad never has. */
+// A parcel's way back to the store, which only the Indian courier integration reports.
+const isReturnLeg = (value: string) => value.startsWith('rto_')
+
+/** A filter's choices without the payments, marketplaces and courier statuses a store abroad never has. */
 export const choicesAbroad = <O extends ExportFilterOption>(filter: string, options: O[]): O[] =>
-  TRADE_FILTERS.has(filter) ? options.filter(o => !INDIAN_CHOICES.has(o.value)) : options
+  options.filter(o => !isReturnLeg(o.value) && !(TRADE_FILTERS.has(filter) && INDIAN_CHOICES.has(o.value)))
 
 /**
  * The columns a store abroad exports: Indian tax columns dropped, the rest relabelled. A column written as the

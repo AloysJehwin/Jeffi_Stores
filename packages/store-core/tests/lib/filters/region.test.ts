@@ -58,12 +58,15 @@ describe('regionFields', () => {
       { name: 'cod_pending', label: 'COD pending remittance', type: 'boolean' },
       { name: 'eway', label: 'E-way bill', type: 'toggle' },
       { name: 'prime', label: 'Prime', type: 'toggle', section: 'Marketplace' },
+      { name: 'shipment_status', label: 'Shipment status', type: 'multi-select', options: opts('in_transit', 'delivered', 'rto_initiated', 'rto_delivered') },
+      { name: 'rto', label: 'Returned to origin', type: 'boolean' },
     ]
     expect(regionFields(trade, INDIA_REGION)).toBe(trade)
     expect(regionFields(trade, DE).map(f => [f.name, f.options?.map(o => o.value)])).toEqual([
       ['payment_mode', ['cash', 'card', 'bank_transfer']],
       ['source', ['online', 'business']],
       ['brand', ['amazon', 'bosch']],
+      ['shipment_status', ['in_transit', 'delivered']],
     ])
   })
 

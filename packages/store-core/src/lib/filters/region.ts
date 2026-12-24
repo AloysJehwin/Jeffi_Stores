@@ -24,7 +24,7 @@ export function regionFields<F extends FilterField>(fields: F[], region?: StoreR
   const signed = (f: F): F => (f.unit === MONEY_UNIT ? { ...f, unit: sign } : f)
   if (!region || region.isIndia) return fields.some(f => f.unit === MONEY_UNIT) ? fields.map(signed) : fields
   return fields
-    .filter(f => !indianLabel(f.label) && f.section !== 'Marketplace')
+    .filter(f => !indianLabel(f.label) && f.section !== 'Marketplace' && f.name !== 'rto')
     .map(f =>
       signed({
         ...f,
