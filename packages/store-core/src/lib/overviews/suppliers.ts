@@ -3,8 +3,6 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { bucketFor, previousPeriod, ratio, type Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { kpi, n, nn, plural, snapshot, type OverviewKpi } from './ops-kpi'
-import { moneyText } from '@/lib/orders/store-money'
-import { getStoreRegion } from '@/lib/region/store-region-server'
 
 // Suppliers overview. Received value is GRN lines (qty x unit cost) by received date; raised is
 // PO totals by order date; paid follows finance (live expense payments). Open POs follow the
@@ -113,32 +111,19 @@ export interface OverduePo {
   total_amount: number
 }
 
-/** The store's currency abroad; undefined in India, which keeps its Rs text. */
-export async function abroadCurrency(): Promise<string | undefined> {
-  const region = await getStoreRegion()
-  return region.isIndia ? undefined : region.currency
-}
-
-/** Overdue supplier bills, whole, in a store abroad's currency. */
-export const payablesAbroad = (amount: number, currency: string) => moneyText(Math.round(amount), currency, { maximumFractionDigits: 0 })
-
 export function supplierAttention(
   overdue: OverduePo[],
   payables: { overdue_amount: number; overdue_count: number; due_soon_amount: number; due_soon_count: number },
-  staleDrafts: number,
-  currency?: string
+  staleDrafts: number
 ): AttentionItem[] {
   const out: AttentionItem[] = []
-  const owed = currency && payables.overdue_count ? payablesAbroad(payables.overdue_amount, currency) : ''
   if (payables.overdue_count)
     out.push({
       key: 'payables_overdue',
       severity: 'critical',
-      title: owed ? `${owed} of supplier bills past due` : `Rs ${Math.round(payables.overdue_amount).toLocaleString('en-IN')} of supplier bills past due`,
+      title: `Rs ${Math.round(payables.overdue_amount).toLocaleString('en-IN')} of supplier bills past due`,
       sub: plural(payables.overdue_count, 'bill'),
-      i18n: owed
-        ? { title: 'suppliers.abroad.payables', sub: 'suppliers.payablesOverdue.sub', params: { amount: owed, count: payables.overdue_count } }
-        : { title: 'suppliers.payablesOverdue.title', sub: 'suppliers.payablesOverdue.sub', params: { amount: Math.round(payables.overdue_amount).toLocaleString('en-IN'), count: payables.overdue_count } },
+      i18n: { title: 'suppliers.payablesOverdue.title', sub: 'suppliers.payablesOverdue.sub', params: { amount: Math.round(payables.overdue_amount).toLocaleString('en-IN'), count: payables.overdue_count } },
       href: '/admin/financial?tab=payables',
     })
   if (overdue.length) {
@@ -302,6 +287,6 @@ export async function getSupplierOverview(period: Period, scope?: FilterScope) {
       open_pos: n(t.open_pos),
     })),
     overdue_pos: overduePos.slice(0, 8),
-    attention: supplierAttention(overduePos, pay, n(drafts?.n), await abroadCurrency()),
+    attention: supplierAttention(overduePos, pay, n(drafts?.n)),
   }
 }

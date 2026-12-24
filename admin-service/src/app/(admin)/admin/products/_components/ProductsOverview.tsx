@@ -97,12 +97,13 @@ export default function ProductsOverview({ fields }: { fields: FilterField[] }) 
   const t = useTranslations('admin.commerce')
   const insights = useProductsInsights()
   const query = useFilterQuery(fields)
+  const india = useStoreIsIndia()
   return (
     <OverviewFrame<ProductsOverviewData>
       endpoint="/api/admin/products/overview"
       query={query}
       actions={<PageInsights config={insights} />}
-      skeleton={<ProductsOverviewLoading />}
+      skeleton={<ProductsOverviewLoading india={india} />}
       filters={
         <ListFilters entity="products" fields={fields} search={PRODUCT_SEARCH} period noun={t('products.page.title')} tab="overview" />
       }
@@ -120,8 +121,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
   const cur = region?.currency
   const tz = region?.timeZone
   const india = useStoreIsIndia()
-  // HSN codes and GST rates matter only on India's invoices.
-  const issues = useIssues().filter(i => india || (i.id !== 'no_hsn' && i.id !== 'no_gst'))
+  const issues = useIssues(india)
   const known = (i: Issue) => issues.some(x => x.id === i)
   const canWrite = useCanWrite('products')
   const c = d.current

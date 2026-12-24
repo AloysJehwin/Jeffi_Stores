@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, type Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Badge, Field } from '@/components/admin/kit'
 import UnitsManager from '@/components/admin/UnitsManager'
 import { CollapsibleCard, FieldGrid, Row } from './CollapsibleCard'
@@ -13,13 +14,15 @@ const day = (f: Formatters, v: unknown) => (v ? f.date(v as string, { day: 'nume
 
 function Details({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   return (
     <CollapsibleCard title={t('products.view.sections.details')} defaultOpen>
       <FieldGrid>
         <Row label={t('products.view.fields.category')} value={p.categories?.name} />
         <Row label={t('products.view.fields.brand')} value={p.brands?.name} />
-        <Row label="GST" value={p.gst_percentage != null ? `${Number(p.gst_percentage).toFixed(2)}%` : null} />
-        <Row label={t('products.detail.hsnCode')} value={p.hsn_code} mono />
+        {/* The GST rate and HSN code are India's. */}
+        {india && <Row label="GST" value={p.gst_percentage != null ? `${Number(p.gst_percentage).toFixed(2)}%` : null} />}
+        {india && <Row label={t('products.detail.hsnCode')} value={p.hsn_code} mono />}
         <Row label="MPN" value={p.mpn} mono />
         <Row label="GTIN" value={p.gtin} mono />
         <Row label={t('products.view.fields.barcode')} value={p.barcode} mono />

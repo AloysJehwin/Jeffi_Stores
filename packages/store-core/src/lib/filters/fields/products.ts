@@ -10,7 +10,8 @@ export const PRODUCT_QUICK_PARAMS = ['category_id', 'brand_id', 'is_active', 'st
 export function productFields(
   categories: FilterOption[],
   brands: FilterOption[],
-  specFields: FilterField[] = []
+  specFields: FilterField[] = [],
+  india = true
 ): FilterField[] {
   return [
     { name: 'category_id', label: 'Category', type: 'select', quick: true, section: 'Catalogue', options: categories },
@@ -37,7 +38,8 @@ export function productFields(
         { value: 'out', label: 'Out of Stock' },
       ],
     },
-    ...priceUnits(ADMIN_PRODUCT_FILTER_FIELDS),
+    // Cash on delivery is for stores in India.
+    ...priceUnits(ADMIN_PRODUCT_FILTER_FIELDS).filter(f => india || f.name !== 'is_cod_allowed'),
     ...specFields,
   ]
 }

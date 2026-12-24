@@ -4087,7 +4087,9 @@
       "statusHistory": "Status history",
       "abroad": {
         "quantityLine": "Quantity: {qty} × {price}",
-        "taxIncluded": "Tax (incl.)"
+        "taxIncluded": "Tax (incl.)",
+        "codFee": "Cash on delivery fee",
+        "paymentFee": "Payment fee"
       }
     },
     "bankProof": {

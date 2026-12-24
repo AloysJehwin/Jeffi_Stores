@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { getStoreRegion } from '@/lib/region/store-region-server'
 import { localizeListsForStaff, STAFF_PRODUCT_ROW } from '@/lib/i18n/content/staff'
 import { bucketFor, parsePeriod, previousPeriod } from '@/lib/overview/period'
 import { margin, num, numOrNull, periodArgs, priceChange } from '@/lib/overviews/catalog'
@@ -163,7 +162,7 @@ export async function GET(request: NextRequest) {
       },
       sellersOutOfStock: outList,
       filtered: !scope.empty,
-      attention: productAttention(h, outList, neverTotal, (await getStoreRegion()).isIndia),
+      attention: productAttention(h, outList, neverTotal),
     })
   } catch (err) {
     console.error('[products/overview]', err)
