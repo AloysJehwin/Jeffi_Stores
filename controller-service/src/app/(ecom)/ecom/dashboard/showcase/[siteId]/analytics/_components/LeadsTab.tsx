@@ -9,7 +9,7 @@ import { GrowBars, GrowHBars } from './charts'
 import type { LeadRow, ShowcaseLeads } from '@/lib/traffic/showcase-types'
 import { Note, bucketLabel, countryName, rateText, serverLabel, whenText } from './shared'
 import Truncate from '../../../Truncate'
-import { useStoreZone } from '@controller/components/ecom/StoreZone'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 
 /** The report's key for leads with no matched visit. */
 const UNLINKED = 'Not linked to a visit'

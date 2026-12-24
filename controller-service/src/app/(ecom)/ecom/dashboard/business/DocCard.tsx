@@ -11,7 +11,7 @@ import { useToast } from '@/contexts/ToastContext'
 import type { CheckStatus } from '@controller/lib/kyb/extract'
 import { KYB_DOCS, docNumberProblem, formatDocNumber } from '@controller/lib/kyb/requirements'
 import type { KybDocView, KybView } from '@controller/lib/kyb/view'
-import { useStoreZone } from '@controller/components/ecom/StoreZone'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { Badge, fieldInput, fieldLabel, ghostBtn, primaryBtn, secondaryBtn } from '../../onboard/ui'
 import { kybCall } from './api'
 

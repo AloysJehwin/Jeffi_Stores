@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY, formatMoney, intlTag } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { TenantTransaction, LedgerEntry, LinkedPayout } from '@/lib/tenant-registry'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import type { CodeTranslator } from '@/lib/i18n/code-label'
@@ -28,8 +29,9 @@ const LEDGER_COLORS: Record<string, string> = {
   cod_remittance: 'org-brown',
 }
 
+/** An amount that is always in rupees, unsigned: Jeffi's charges and the settlement and payouts of its Indian payment route. */
 export function fmt(n: number) {
-  return '₹' + Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return formatPlatformMoney(Math.abs(n))
 }
 /** fmt in a store's currency: rupees read exactly as fmt. */
 export function fmtIn(n: number, currency?: string | null, locale?: string) {
@@ -39,7 +41,7 @@ export function fmtIn(n: number, currency?: string | null, locale?: string) {
 /** Like fmt, without ".00" on whole rupees (₹1,180; ₹1,234.12 keeps its paise). */
 export function fmtWhole(n: number) {
   const a = Math.abs(n)
-  return '₹' + a.toLocaleString('en-IN', { minimumFractionDigits: Math.round(a * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 })
+  return formatPlatformMoney(a, { fractionDigits: Math.round(a * 100) % 100 ? 2 : 0 })
 }
 export function fmtDate(s: string, locale = 'en') {
   return new Date(s).toLocaleDateString(intlTag(locale), {

@@ -6,7 +6,7 @@ import { CHART_MUTED, chartColor } from '@/components/admin/traffic/charts'
 import { GrowBars, GrowHBars } from './charts'
 import type { ShowcaseRealtime } from '@/lib/traffic/showcase-types'
 import { Note, countryName, serverLabel, targetLabel, whenText, type T } from './shared'
-import { useStoreZone } from '@controller/components/ecom/StoreZone'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 
 type Sess = ShowcaseRealtime['sessions'][number]
 type Ev = ShowcaseRealtime['events'][number]

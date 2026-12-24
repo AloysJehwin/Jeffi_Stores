@@ -5,7 +5,7 @@ import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import ConsoleShell from './ConsoleShell'
 import OwnerHelpChat from '@controller/components/ecom/OwnerHelpChat'
-import { StoreZoneProvider } from '@controller/components/ecom/StoreZone'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { hasService, listServiceApprovals } from '@/lib/tenant-registry'
 import { computeSpecEnabled } from '@controller/lib/compute/catalog'
@@ -34,8 +34,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const locale = await getLocale()
   const billingLines = listLines(tenant.id).catch(() => [])
   const isPartner = (await partnerForOwner(owner.id)) !== null
-  // The pages' dates read on the store's clock; a failed read leaves them on India's.
-  const zone = (await readTenantRegion(tenant.id).catch(() => null))?.timeZone
+  // The pages' dates and the store's own amounts follow its region; a failed read leaves India's.
+  const region = await readTenantRegion(tenant.id).catch(() => null)
   const review = (await listServiceApprovals(tenant.id).catch(() => [])).filter(a => a.status !== 'approved')
   // Jeffi can't approve a service until its business verification is complete.
   const unverified = await kybUnready(tenant, owner.id, review.map(r => r.service))
@@ -84,7 +84,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </Link>
           </Banner>
         )}
-        <StoreZoneProvider zone={zone}>{children}</StoreZoneProvider>
+        <StoreRegionProvider zone={region?.timeZone} currency={region?.currency}>{children}</StoreRegionProvider>
       </ConsoleShell>
       <OwnerHelpChat storeName={tenant.display_name} />
     </div>

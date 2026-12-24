@@ -7,7 +7,7 @@ import { ChevronDown, Loader2, Mail, MessageCircle, Phone } from 'lucide-react'
 import type { ShowcaseLead } from '@/lib/showcase/store'
 import { phoneLinks } from '@/lib/showcase/phone'
 import Truncate from '../../Truncate'
-import { useStoreZone } from '@controller/components/ecom/StoreZone'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 
 // formatDate takes the store's zone on the server render and in the browser alike (a server in UTC would otherwise disagree).
 const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }

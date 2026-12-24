@@ -24,7 +24,7 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/CompliancePanel', () => ({
 }))
 
 import LicencesClient, { type LicenceDoc } from '@controller/app/(ecom)/ecom/dashboard/licences/LicencesClient'
-import { StoreZoneProvider } from '@controller/components/ecom/StoreZone'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 
 const TODAY = '2026-11-24'
 const doc = (over: Partial<LicenceDoc> = {}): LicenceDoc => ({
@@ -59,9 +59,9 @@ describe('LicencesClient', () => {
   it("dates a store abroad's licences on its own clock", () => {
     render(
       <ToastProvider>
-        <StoreZoneProvider zone="America/New_York">
+        <StoreRegionProvider zone="America/New_York">
           <LicencesClient tenantId="t1" today={TODAY} selling={[]} documents={[doc()]} />
-        </StoreZoneProvider>
+        </StoreRegionProvider>
       </ToastProvider>,
     )
     expect(screen.getByText(/Sent 30 Sep 2026 · approved 4 Oct 2026/)).toBeInTheDocument()

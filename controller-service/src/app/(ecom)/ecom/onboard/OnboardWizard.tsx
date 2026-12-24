@@ -3,7 +3,8 @@
 import { useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { countryInfo, formatDate, formatMoney } from '@jeffi/i18n'
+import { countryInfo, formatDate } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { HOME_COUNTRY, SIGNUP_ALLOWLIST, draftRegion, signupAccess, signupCountryCodes, signupCurrency, signupTimeZone } from '@controller/lib/region/signup-countries'
 import { CheckMark } from '@controller/app/(ecom)/ecom/Shapes'
@@ -380,7 +381,7 @@ export default function OnboardWizard({
   // The configurator only runs on the Plan step; a draft resumed past it keeps what was chosen there.
   const chosenSpec = compute?.spec ?? init.computeSpec ?? null
   const totalMonth: number | null = compute?.total?.total ?? (typeof init.priceInrMonth === 'number' ? init.priceInrMonth : null)
-  const inr = (n: number) => formatMoney(Math.round(n), { fractionDigits: 0 })
+  const inr = (n: number) => formatPlatformMoney(Math.round(n), { fractionDigits: 0 })
   // Yearly is charged once a year at 10× the month (2 months free).
   const priceLabel =
     totalMonth == null
@@ -908,7 +909,7 @@ export default function OnboardWizard({
           eyebrow={t('onboard.wizard.stepOf', { step: step + 1, total: STEPS.length })}
           // i18n-keys: controller.ecom.onboard.wizard.head.*, controller.ecom.onboard.intl.head.*
           title={t(`${headKey}.title`)}
-          description={t(`${headKey}.description`, { amount: formatMoney(1, { fractionDigits: 0 }) })}
+          description={t(`${headKey}.description`, { amount: formatPlatformMoney(1, { fractionDigits: 0 }) })}
           actions={key === 'site' && siteMode === 'ai' ? <FreeChip free={studio.free} /> : undefined}
         />
 
@@ -1588,7 +1589,7 @@ export default function OnboardWizard({
                     ? [
                         [
                           t('onboard.wizard.review.domain'),
-                          t('onboard.wizard.value.domain', { name: domainPick.name, price: formatMoney(domainPick.priceInr, { fractionDigits: 0 }) }),
+                          t('onboard.wizard.value.domain', { name: domainPick.name, price: formatPlatformMoney(domainPick.priceInr, { fractionDigits: 0 }) }),
                         ] as [string, string],
                       ]
                     : []),
@@ -1719,8 +1720,8 @@ export default function OnboardWizard({
                 <Card title={t('onboard.wizard.review.domainTitle', { name: domainPick.name })}>
                   <p className="text-sm text-foreground-secondary mb-4">
                     {t('onboard.wizard.review.domainBody', {
-                      price: formatMoney(domainPick.priceInr, { fractionDigits: 0 }),
-                      renewal: formatMoney(domainPick.renewalPriceInr, { fractionDigits: 0 }),
+                      price: formatPlatformMoney(domainPick.priceInr, { fractionDigits: 0 }),
+                      renewal: formatPlatformMoney(domainPick.renewalPriceInr, { fractionDigits: 0 }),
                     })}
                   </p>
                   <ContactFields value={domainContact} onChange={setDomainContact} abroad={abroad} />

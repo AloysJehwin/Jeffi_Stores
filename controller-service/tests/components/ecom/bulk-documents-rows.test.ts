@@ -15,6 +15,12 @@ describe('bulk documents CSV', () => {
     expect(docs[0].items[1]).toMatchObject({ discount: 20 })
     expect(docs[0]).toMatchObject({ discount: { percent: 5, label: 'Promo' }, charges: [{ label: 'Shipping', amount: 50 }, { label: 'Install', amount: 200 }], round_off: true, amount_paid: 30 })
   })
+  it('reads amounts typed with a currency sign, whichever the currency', () => {
+    const { docs, errors } = groupRows([row({ buyer_name: 'B', unit_price: '€1,299', shipping: '₹ 50', amount_paid: '$10' })], 'invoice')
+    expect(errors).toEqual([])
+    expect(docs[0].items[0]).toMatchObject({ unit_price: 1299 })
+    expect(docs[0]).toMatchObject({ charges: [{ label: 'Shipping', amount: 50 }], amount_paid: 10 })
+  })
   it('rejects both forms of a discount', () => {
     expect(groupRows([row({ buyer_name: 'B', discount: '5', discount_pct: '5' })], 'invoice').errors[0]).toMatch(/not both/)
     expect(groupRows([row({ buyer_name: 'B', doc_discount: '5', doc_discount_pct: '5' })], 'invoice').errors[0]).toMatch(/not both/)

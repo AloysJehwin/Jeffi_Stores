@@ -23,7 +23,7 @@ import {
   type KybService,
 } from '@controller/lib/kyb/requirements'
 import type { KybView } from '@controller/lib/kyb/view'
-import { useStoreZone } from '@controller/components/ecom/StoreZone'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { ChoiceCards, ChoiceChips } from '../../_ui'
 import { PhoneInput, isValidPhone } from '../../_ui/phone'
 import { Badge, fieldInput, fieldLabel, noteCls } from '../../onboard/ui'
