@@ -420,6 +420,8 @@ interface ShippingQuoteItem {
   variantId?: string | null
   subVariantId?: string | null
   quantity: number
+  /** The unit bought; computeShippingRate weighs it abroad only. */
+  buyUnit?: string | null
 }
 
 export interface ShippingQuote {
@@ -452,6 +454,7 @@ export async function quoteShipping(input: {
         variantId: i.variantId || null,
         subVariantId: i.subVariantId || null,
         quantity: i.quantity,
+        buyUnit: i.buyUnit || null,
       })),
       subtotal: input.subtotal,
       isCod: !!input.isCod,

@@ -1,5 +1,5 @@
 import 'server-only'
-import { queryOne } from '@/lib/shared/db'
+import { queryMany, queryOne } from '@/lib/shared/db'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { zoneServiceability } from '@/lib/shipping/zone-check'
 import { addressCountryCode } from '@/lib/shared/address-formats'
@@ -23,6 +23,25 @@ export const ORDER_ADDRESS_SELECT = `
          ) AS current_address
     FROM orders o`
 
+// Abroad, the order's parcel as checkout weighed it, for the new zone's weight bands; null when it can't be told. The
+// rate module loads the carriers, so it is imported only here.
+async function orderParcelGrams(orderId: string): Promise<number | null> {
+  try {
+    const lines = await queryMany<{ product_id: string; variant_id: string | null; sub_variant_id: string | null; quantity: string | number; buy_unit: string | null }>(
+      `SELECT product_id, variant_id, sub_variant_id, quantity, buy_unit FROM order_items WHERE order_id = $1 AND is_digital IS NOT TRUE`,
+      [orderId]
+    )
+    if (!lines?.length) return null
+    const [{ zoneParcelGrams }, { getBusinessValues }] = await Promise.all([import('@/lib/shipping/shipping-rate'), import('@/lib/catalog/site-controls')])
+    return await zoneParcelGrams(
+      lines.map(l => ({ productId: l.product_id, variantId: l.variant_id, subVariantId: l.sub_variant_id, quantity: Number(l.quantity), buyUnit: l.buy_unit })),
+      await getBusinessValues()
+    )
+  } catch {
+    return null
+  }
+}
+
 export async function submitAddressChange(order: any, addressId: string, userId: string): Promise<AddressChangeSubmit> {
   const blocked = addressChangeBlockReason(order)
   if (blocked) return { ok: false, status: 400, error: blocked }
@@ -36,11 +55,12 @@ export async function submitAddressChange(order: any, addressId: string, userId:
   }
 
   // Same gate checkout applies, so an address change cannot route around it. Outside India the store's zones answer,
-  // for a new country as well as a new postcode; in India the carrier answers for a new pincode.
+  // for a new country as well as a new postcode, and the new zone must take the order's weight; in India the carrier
+  // answers for a new pincode. The price stays as it is.
   const pinChanged = String(newAddress.postal_code) !== String(order.current_address?.postal_code ?? '')
   const zoned =
     pinChanged || String(newAddress.country ?? '') !== String(order.current_address?.country ?? '')
-      ? await zoneServiceability(String(newAddress.postal_code ?? ''), addressCountryCode(address, '') || null)
+      ? await zoneServiceability(String(newAddress.postal_code ?? ''), addressCountryCode(address, '') || null, () => orderParcelGrams(order.id))
       : null
   if (zoned && !zoned.serviceable) {
     return { ok: false, status: 422, error: 'Delivery is not available to this address.', unserviceable: true }

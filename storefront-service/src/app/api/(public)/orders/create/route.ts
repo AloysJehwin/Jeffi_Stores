@@ -296,6 +296,7 @@ async function post(request: NextRequest) {
             variantId: c.variant_id,
             subVariantId: c.sub_variant_id,
             quantity: Number(c.quantity),
+            buyUnit: c.buy_unit,
           })),
           subtotal,
           isCod,

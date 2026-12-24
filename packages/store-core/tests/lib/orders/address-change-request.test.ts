@@ -20,9 +20,12 @@ vi.mock('@/lib/region/store-region-server', async () => {
   return { getStoreRegion: async () => store.region ?? INDIA_REGION }
 })
 vi.mock('@/lib/shipping/zones-load', () => ({ loadShippingZones: async () => store.zones }))
+// The order's parcel abroad, as the rate weighs it.
+const rate = vi.hoisted(() => ({ zoneParcelGrams: vi.fn<(lines: unknown[], bv: unknown) => Promise<number>>(async () => 0) }))
+vi.mock('@/lib/shipping/shipping-rate', () => rate)
 
 import { submitAddressChange, ORDER_ADDRESS_SELECT } from '@/lib/orders/address-change-request'
-import { queryOne } from '@/lib/shared/db'
+import { queryMany, queryOne } from '@/lib/shared/db'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { logActivity } from '@/lib/shared/activity'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
@@ -242,5 +245,27 @@ describe('submitAddressChange in a store abroad', () => {
     vi.mocked(queryOne).mockResolvedValueOnce(deAddr({ postal_code: '10117', city: 'New York', state: 'NY', country: 'United States', country_code: 'US' }))
     const r = await submitAddressChange(deOrder(), 'addr-new', 'u1')
     expect(r).toMatchObject({ ok: false, status: 422, unserviceable: true })
+  })
+
+  it("refuses a zone that can't take the order's weight, where India weighs nothing", async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(addr()).mockResolvedValueOnce(INSERTED)
+    expect((await submitAddressChange(order(), 'addr-new', 'u1')).ok).toBe(true)
+    expect(queryMany).not.toHaveBeenCalled()
+
+    store.region = GERMANY
+    store.zones = [zoneFromRow({ id: 'de', name: 'Germany', countries: ['DE'], base_rate: '0', weight_bands: [{ upToKg: 5, price: 6.9 }, { upToKg: 30, price: 19.9 }] })]
+    const lines = [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '2', buy_unit: 'box' }]
+    vi.mocked(queryMany).mockResolvedValueOnce(lines)
+    rate.zoneParcelGrams.mockResolvedValueOnce(40000)
+    vi.mocked(queryOne).mockResolvedValueOnce(deAddr())
+    expect(await submitAddressChange(deOrder(), 'addr-new', 'u1')).toEqual({ ok: false, status: 422, error: 'Delivery is not available to this address.', unserviceable: true })
+    expect(vi.mocked(queryMany).mock.calls[0]).toEqual([expect.stringContaining('is_digital IS NOT TRUE'), ['o1']])
+    expect(rate.zoneParcelGrams.mock.calls[0][0]).toEqual([{ productId: 'p1', variantId: null, subVariantId: null, quantity: 2, buyUnit: 'box' }])
+
+    // 20 kg fits the 30 kg band; the price is left as it is.
+    vi.mocked(queryMany).mockResolvedValueOnce(lines)
+    rate.zoneParcelGrams.mockResolvedValueOnce(20000)
+    vi.mocked(queryOne).mockResolvedValueOnce(deAddr()).mockResolvedValueOnce(INSERTED)
+    expect((await submitAddressChange(deOrder(), 'addr-new', 'u1')).ok).toBe(true)
   })
 })

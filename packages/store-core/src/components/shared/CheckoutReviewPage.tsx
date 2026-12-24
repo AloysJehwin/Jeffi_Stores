@@ -475,6 +475,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               variantId: buyNowItem.variantId,
               subVariantId: buyNowItem.subVariantId,
               quantity: buyNowItem.qty,
+              buyUnit: buyNowItem.buyUnit,
             },
           ]
         : cartItems
@@ -484,6 +485,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               variantId: i.variant_id || null,
               subVariantId: i.sub_variant_id || null,
               quantity: parseFloat(i.quantity),
+              // Abroad a box weighs its pieces; India's rate ignores the unit (shipping-rate weighedLines).
+              buyUnit: i.buy_unit || null,
             }))
     fetch('/api/shipping/rate', {
       method: 'POST',

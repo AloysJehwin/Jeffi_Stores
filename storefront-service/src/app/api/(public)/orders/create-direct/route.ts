@@ -268,6 +268,7 @@ async function post(request: NextRequest) {
               variantId: resolved.item.variantId,
               subVariantId: resolved.item.subVariantId,
               quantity: resolved.item.qty,
+              buyUnit: resolved.item.buyUnit,
             },
           ],
           subtotal,

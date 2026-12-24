@@ -92,7 +92,7 @@ async function post(req: NextRequest) {
   let buyNowItem: any = null
   let businessDiscountAmount = 0
   // Digital lines never ship: they are left out of the shipping quote and the free-shipping subtotal.
-  let shippingItems: { productId: string; variantId: string | null; subVariantId: string | null; quantity: number }[] =
+  let shippingItems: { productId: string; variantId: string | null; subVariantId: string | null; quantity: number; buyUnit: string | null }[] =
     []
   let physicalSubtotal = 0
   // Services / warranty: own charged lines, outside the goods subtotal (coupons, minimum order, free shipping).
@@ -119,6 +119,7 @@ async function post(req: NextRequest) {
       variantId: c.variant_id,
       subVariantId: c.sub_variant_id,
       quantity: Number(c.quantity),
+      buyUnit: c.buy_unit,
     }))
 
     const discountMap = await getBusinessDiscountMap(authUser.userId)
@@ -181,6 +182,7 @@ async function post(req: NextRequest) {
           variantId: resolved.item.variantId,
           subVariantId: resolved.item.subVariantId,
           quantity: resolved.item.qty,
+          buyUnit: resolved.item.buyUnit,
         },
       ]
     }

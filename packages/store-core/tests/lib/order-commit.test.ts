@@ -710,6 +710,15 @@ describe('quoteShipping', () => {
       mockComputeShippingRate.mockResolvedValue(rate({ charge: 9.905, source: 'zone' }))
       expect((await quoteShipping({ destinationPin: '1010', country: 'AT', items: [], subtotal: 0 })).shipping).toBe(9.91)
     })
+
+    it('passes each line in the unit bought; the rate decides whether it counts', async () => {
+      mockComputeShippingRate.mockResolvedValue(rate({ charge: 19.9, source: 'zone' }))
+      await quoteShipping({ destinationPin: '10115', country: 'DE', items: [{ productId: 'p1', quantity: 1, buyUnit: 'box' }, { productId: 'p2', quantity: 2 }], subtotal: 0 })
+      expect(mockComputeShippingRate.mock.calls.at(-1)![0].cartItems).toEqual([
+        { productId: 'p1', variantId: null, subVariantId: null, quantity: 1, buyUnit: 'box' },
+        { productId: 'p2', variantId: null, subVariantId: null, quantity: 2, buyUnit: null },
+      ])
+    })
   })
 })
 
