@@ -32,6 +32,7 @@ vi.mock('@/components/visitor/pdp/StickyAddToCartBar', () => ({ default: ({ name
 vi.mock('@/components/subscriptions/SubscribeOption', () => ({ default: ({ isSubscription }: any) => <div data-testid="subscribe">{String(isSubscription)}</div> }))
 
 import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices } from '@/components/visitor/ProductActions'
+import { resolveEdd } from '@/lib/shipping/edd-cache'
 
 const fetchMock = vi.fn()
 const variant = (id: string, over: Record<string, any> = {}) => ({
@@ -241,6 +242,43 @@ describe('ProductActions', () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ addresses: [{ postal_code: '411001', is_default: true }] }) })
     mount()
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/user/addresses'))
+  })
+
+  async function pickSecondAddress(addresses: Record<string, unknown>[], postcode: string) {
+    user = { id: 'u1' }
+    fetchMock.mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => (url === '/api/user/addresses' ? { addresses } : { edd: '2027-01-08' }),
+    }))
+    vi.mocked(resolveEdd).mockResolvedValueOnce('2027-01-06')
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Change' }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(postcode) }))
+  }
+
+  it('abroad asks for the delivery date with the address country, on the first load and for another address picked', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    await pickSecondAddress(
+      [
+        { full_name: 'Ana', city: 'Berlin', postal_code: '10117', country_code: 'DE', is_default: true },
+        { full_name: 'Ana', city: 'Paris', postal_code: '75001', country_code: 'FR' },
+      ],
+      '75001'
+    )
+    expect(resolveEdd).toHaveBeenCalledWith(true, 2, 0, undefined, true)
+    expect(fetchMock).toHaveBeenCalledWith('/api/products/edd?pin=75001&country=FR&handlingDays=2')
+  })
+
+  it('in India asks for the delivery date with the pincode only', async () => {
+    await pickSecondAddress(
+      [
+        { full_name: 'Asha', city: 'Pune', state: 'Maharashtra', postal_code: '411001', is_default: true },
+        { full_name: 'Asha', city: 'Chennai', state: 'Tamil Nadu', postal_code: '600001' },
+      ],
+      '600001'
+    )
+    expect(resolveEdd).toHaveBeenCalledWith(true, 2, 0, undefined, false)
+    expect(fetchMock).toHaveBeenCalledWith('/api/products/edd?pin=600001&handlingDays=2')
   })
 })
 
