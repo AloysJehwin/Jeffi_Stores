@@ -81,7 +81,10 @@ export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
             <div className="space-y-5">
               <div>
                 <Label>{t('identifierLabel')}</Label>
-                <div className={INPUT}>{t('identifierPlaceholder')}</div>
+                {/* The page's placeholder: no "10-digit" abroad. */}
+                <div className={INPUT}>
+                  <ByRegion india={t('identifierPlaceholder')} abroad={t('identifierPlaceholderIntl')} />
+                </div>
               </div>
               <div>
                 <Label>{t('sendVia')}</Label>
@@ -156,6 +159,8 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
   const t = useTranslations('storefront.skeleton')
   const tb = useTranslations('storefront.skeleton.businessAuth')
   const tc = useTranslations('common')
+  // The pages' own abroad wording (useStoreIsIndia): no GST in the sign-up pitch or the history point.
+  const tAbroad = useTranslations('business.abroad')
   const signin = kind === 'signin'
   const c = signin
     ? {
@@ -168,7 +173,7 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
       }
     : {
         headline: tb('signup.headline'),
-        sub: tb('signup.sub'),
+        sub: <ByRegion india={tb('signup.sub')} abroad={tAbroad('signup.shellSub')} />,
         footnote: tb('signup.footnote'),
         corner: [tb('signup.cornerPrompt'), tb('signup.cornerAction')],
         title: tb('signup.title'),
@@ -176,7 +181,10 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
       }
   const link = (chunks: ReactNode) => <span className="text-accent-600 dark:text-accent-400 font-medium">{chunks}</span>
   const theme = AUTH_THEMES.business
-  const points = (['rates', 'rfq', 'support', 'history'] as const).map(k => tb(`points.${k}`))
+  const points = (['rates', 'rfq', 'support', 'history'] as const).map(k => ({
+    k,
+    text: k === 'history' ? <ByRegion india={tb('points.history')} abroad={tAbroad('signin.history')} /> : tb(`points.${k}`),
+  }))
   return (
     <div className="relative grid min-h-[100dvh] grid-cols-1 bg-surface lg:grid-cols-2" role="status" aria-busy="true" aria-label={t('loadingNamed', { title: c.title })}>
       <div className="absolute right-4 top-4 z-10 flex items-center gap-3 sm:right-6 sm:top-6">
@@ -203,9 +211,9 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
           <p className="mt-4 text-base leading-relaxed opacity-80">{c.sub}</p>
           <ul className="mt-8 space-y-3">
             {points.map(p => (
-              <li key={p} className="flex items-start gap-3 opacity-90">
+              <li key={p.k} className="flex items-start gap-3 opacity-90">
                 <Check cls={theme.check} />
-                {p}
+                {p.text}
               </li>
             ))}
           </ul>
@@ -256,9 +264,9 @@ export function BusinessAuthSkeleton({ kind }: { kind: 'signin' | 'signup' }) {
           <p className="text-base font-bold leading-snug text-foreground">{c.headline}</p>
           <ul className="mt-3 space-y-2.5">
             {points.map(p => (
-              <li key={p} className="flex items-start gap-3 text-sm text-foreground-secondary">
+              <li key={p.k} className="flex items-start gap-3 text-sm text-foreground-secondary">
                 <Check cls={theme.accent} />
-                <span className="min-w-0">{p}</span>
+                <span className="min-w-0">{p.text}</span>
               </li>
             ))}
           </ul>

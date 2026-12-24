@@ -1,0 +1,77 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
+
+// The installed React has no `use`; the component reads its route params with it, so give it a pass-through.
+vi.mock('react', async () => {
+  const actual = await vi.importActual<any>('react')
+  return { ...actual, use: (v: any) => v }
+})
+// The shipping address reads in its own country's order: India keeps "City, State PIN", Germany reads "10115 Berlin".
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, orderAutoCancelMinutes: 30, identity: { name: 'Halo' }, region: store.region }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' }, isLoading: false }) }))
+vi.mock('@/contexts/CartContext', () => ({ useCart: () => ({ refreshCart: vi.fn() }) }))
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }))
+vi.mock('@/lib/tenancy/forms-host', () => ({ documentUrlForLocation: () => 'https://docs.test/doc' }))
+vi.mock('@/components/visitor/AccountMobileHeader', () => ({ default: () => null }))
+vi.mock('@/components/visitor/CustomSelect', () => ({ default: () => null }))
+vi.mock('@/components/DelhiveryTracking', () => ({ default: () => null }))
+vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null }))
+vi.mock('@/components/shared/OrderAddressChange', () => ({ default: () => null }))
+vi.mock('@/components/visitor/skeletons/account', () => ({ OrderDetailSkeleton: () => null }))
+vi.mock('@storefront/app/(storefront)/account/orders/[id]/ReviewModal', () => ({ default: () => null }))
+vi.mock('@/components/payments', () => ({
+  PaymentSections: () => null,
+  UpiManualDialog: () => null,
+  razorpayDisplayConfig: () => ({}),
+  upiFlag: () => false,
+  useUpiPayment: () => ({ start: vi.fn(), state: null }),
+}))
+
+import OrderDetailClient from '@storefront/app/(storefront)/account/orders/[id]/OrderDetailClient'
+
+const order = (shippingAddress: Record<string, any>) => ({
+  id: 'o1', orderNumber: 'ORD-1001', invoiceNumber: 'INV-1', viewToken: 'tok', totalAmount: 2000, subtotal: 2000, taxAmount: 0, discountAmount: 0, shippingAmount: 0,
+  status: 'confirmed', paymentStatus: 'paid', paymentMode: 'online', source: 'online', upiConfirmation: null,
+  createdAt: '2026-03-05T10:00:00Z', updatedAt: '2026-03-05T10:00:00Z', deliveredAt: null, notes: null, trackingUrl: null, awbNumber: null, estimatedDeliveryDate: null,
+  originalOrderId: null, originalOrderNumber: null, orderType: 'cart', hasDigital: false, isAllDigital: false,
+  shippingAddress: { full_name: 'Asha Rao', phone: '', ...shippingAddress },
+  items: [{
+    id: 'i1', productId: 'p1', productName: 'Halo Speaker', productSku: null, variantName: null, subVariantName: null, subVariantSku: null, quantity: 2, unitPrice: 1000, totalPrice: 2000,
+    buyMode: 'unit', buyUnit: null, returnAllowed: true, returnWindowDays: 7, replacementAllowed: false, replacementWindowDays: 0,
+    products: { slug: 'halo-speaker', product_images: [{ thumbnail_url: '/t.png', image_url: '/i.png', is_primary: true }] },
+  }],
+})
+const load = (o: any) =>
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: any) => {
+    if (url === '/api/orders/o1') return { ok: true, json: async () => ({ order: o }) }
+    if (url.startsWith('/api/reviews')) return { ok: true, json: async () => ({ reviews: [] }) }
+    if (url === '/api/orders/o1/return' && !init) return { ok: true, json: async () => ({ returnRequest: null, monthlyLimitReached: false }) }
+    return { ok: true, json: async () => ({}) }
+  }))
+const mount = () => render(<OrderDetailClient params={{ id: 'o1' } as any} />)
+
+describe('OrderDetailClient shipping address by country', () => {
+  beforeEach(() => {
+    store.region = INDIA_REGION
+  })
+
+  it('an Indian store keeps the "City, State PIN" line and adds no country line', async () => {
+    load(order({ address_line1: '12 MG Road', city: 'Pune', state: 'MH', postal_code: '411001', country: 'India', country_code: 'IN' }))
+    mount()
+    expect((await screen.findAllByText('Pune, MH 411001')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('India')).not.toBeInTheDocument()
+  })
+
+  it('a German store reads the address postcode first and names its country', async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    load(order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }))
+    mount()
+    expect((await screen.findAllByText('10115 Berlin')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Germany').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Berlin,/)).not.toBeInTheDocument()
+  })
+})

@@ -1,4 +1,4 @@
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale, useTimeZone, useTranslations } from 'next-intl'
 import { priorDate } from '@/lib/site/data/format'
 import { Heart, Star } from 'lucide-react'
 import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, type CardIconName } from './shared'
@@ -26,10 +26,12 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '')
 function PriorMark({ prior, className }: { prior: MarkProduct['prior']; className?: string }) {
   const t = useTranslations('common.priorPrice')
   const locale = useLocale()
+  // next-intl carries the store's zone (the request config), the same one the note's sentence is dated in.
+  const timeZone = useTimeZone()
   const price = text(prior?.formatted)
   if (!price) return null
   const since = text(prior?.since)
-  const date = since ? priorDate(since, locale) : ''
+  const date = since ? priorDate(since, locale, timeZone) : ''
   return (
     <span className={className || 'block basis-full text-[11px] font-normal leading-tight opacity-70'} title={text(prior?.note) || undefined} data-prior-price>
       {date ? t('shortSince', { date, price }) : t('short', { price })}

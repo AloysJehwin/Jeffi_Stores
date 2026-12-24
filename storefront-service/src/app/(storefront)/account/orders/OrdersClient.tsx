@@ -5,6 +5,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { useEffect, useState, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import { formatDate, TIME_ZONE, zonedToday } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
@@ -52,6 +53,8 @@ interface Order {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
   }
   order_items: OrderItem[]
 }
@@ -495,8 +498,15 @@ export default function OrdersPage() {
                               <p>{order.addresses.address_line1}</p>
                               {order.addresses.address_line2 && <p>{order.addresses.address_line2}</p>}
                               <p>
-                                {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                {addressCountry(order.addresses) === 'IN' ? (
+                                  <>
+                                    {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                  </>
+                                ) : (
+                                  localityLine(order.addresses)
+                                )}
                               </p>
+                              {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses)}</p>}
                             </div>
                           </div>
                         )}

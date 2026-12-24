@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { SupportMessage } from '@/lib/support/types'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import MessageBubble from './MessageBubble'
 import { JumpToLatest, OlderHistory } from './OlderHistory'
 import { dayLabel, sameDay } from './format'
@@ -43,6 +44,8 @@ const noOlder = async () => false
 export default function MessageList({ messages, isMine, labelFor, showTicks, onRetry, onDecide, onChip, orderHref, footer, empty, className = '', hasMore = false, loadOlder = noOlder, ready = true, conversationKey = null }: Props) {
   const t = useTranslations('ui.chat.list')
   const locale = useLocale()
+  // The store's clock; with no store config (the controller console) the labels keep India's.
+  const timeZone = useStoreConfig().region?.timeZone
   const box = useRef<HTMLDivElement>(null)
   const atBottom = useRef(true)
   const lastKey = useRef<string | null>(null)
@@ -107,7 +110,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
         {messages.length === 0 && empty}
         {messages.map((m, i) => {
           const prev = messages[i - 1]
-          const newDay = !prev || !sameDay(prev.at, m.at)
+          const newDay = !prev || !sameDay(prev.at, m.at, timeZone)
           const label = labelFor?.(m) ?? null
           const sameRun = prev && !newDay && prev.sender === m.sender && prev.senderName === m.senderName && prev.sender !== 'system'
           return (
@@ -115,7 +118,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
               {newDay && (
                 <div className="flex justify-center py-2 sticky top-0 z-[1] pointer-events-none">
                   <span className="text-[11px] font-medium text-foreground-secondary bg-surface-secondary/95 backdrop-blur border border-border-default rounded-full px-3 py-0.5 shadow-sm">
-                    {dayLabel(m.at, undefined, locale, { today: t('today'), yesterday: t('yesterday') })}
+                    {dayLabel(m.at, undefined, locale, { today: t('today'), yesterday: t('yesterday') }, timeZone)}
                   </span>
                 </div>
               )}

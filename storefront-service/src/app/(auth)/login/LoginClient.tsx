@@ -433,7 +433,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   spellCheck={false}
                   onChange={e => setIdentifier(e.target.value)}
                   className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  placeholder={t('login.identifierPlaceholder')}
+                  placeholder={abroad ? t('login.identifierPlaceholderIntl') : t('login.identifierPlaceholder')}
                 />
               </div>
 

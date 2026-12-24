@@ -6,10 +6,10 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import AccountSearch from '@/components/visitor/AccountSearch'
 import { useInfiniteList, InfiniteFooter } from '@/components/admin/kit/infinite'
@@ -48,6 +48,8 @@ interface Order {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
   }
   order_items: OrderItem[]
 }
@@ -91,10 +93,9 @@ const KNOWN_STATUSES = [
 
 export default function OrdersPage() {
   const t = useTranslations('business')
-  const money = useStoreFormatters().money
+  const { money, date } = useStoreFormatters()
   const fmt = (n: number | string | null | undefined): string => money(Number(n))
   const unitWord = useUnitWord()
-  const locale = useLocale()
   // i18n-keys: business.order.status.*
   const getStatusLabel = (status: string) =>
     KNOWN_STATUSES.includes(status) ? t(`order.status.${status}`) : status.charAt(0).toUpperCase() + status.slice(1)
@@ -230,7 +231,7 @@ export default function OrdersPage() {
                   firstItem?.products?.product_images?.find(img => img.is_primary) ||
                   firstItem?.products?.product_images?.[0]
                 const extraItems = order.order_items.length - 1
-                const orderDate = formatDate(order.created_at, locale, {
+                const orderDate = date(order.created_at, {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
@@ -430,8 +431,15 @@ export default function OrdersPage() {
                               <p>{order.addresses.address_line1}</p>
                               {order.addresses.address_line2 && <p>{order.addresses.address_line2}</p>}
                               <p>
-                                {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                {addressCountry(order.addresses) === 'IN' ? (
+                                  <>
+                                    {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                  </>
+                                ) : (
+                                  localityLine(order.addresses)
+                                )}
                               </p>
+                              {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses)}</p>}
                             </div>
                           </div>
                         )}

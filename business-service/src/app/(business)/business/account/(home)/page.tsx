@@ -4,8 +4,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { bp } from '@/lib/shared/business-path'
 import { BusinessAccountMobileTabBar } from '@/components/business/AccountMobileHeader'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
@@ -17,6 +16,7 @@ import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { storedPhone, toE164 } from '@/lib/shared/phone'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 // BusinessAccountNavBar is rendered by layout.tsx for all /business/account/* pages
 
 interface DashboardData {
@@ -37,6 +37,8 @@ interface DashboardData {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
     phone: string
   } | null
 }
@@ -68,7 +70,6 @@ const PH = { 'X-Auth-Portal': 'business' }
 export default function AccountPage() {
   const t = useTranslations('business')
   const tc = useTranslations('common')
-  const locale = useLocale()
   // i18n-keys: business.order.status.*
   const getStatusLabel = (s: string) =>
     s === 'cancel_requested'
@@ -564,7 +565,7 @@ export default function AccountPage() {
                     <div className="flex justify-between gap-3">
                       <span className="text-xs text-foreground-muted">{t('account.home.memberSince')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {formatDate(user.createdAt, locale, { month: 'short', year: 'numeric' })}
+                        {fmt.date(user.createdAt, { month: 'short', year: 'numeric' })}
                       </span>
                     </div>
                   </div>
@@ -672,9 +673,16 @@ export default function AccountPage() {
                     <p className="text-xs text-foreground-muted">{t('account.home.near', { landmark: dashboard.defaultAddress.landmark })}</p>
                   )}
                   <p className="text-xs">
-                    {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
-                    {dashboard.defaultAddress.postal_code}
+                    {addressCountry(dashboard.defaultAddress) === 'IN' ? (
+                      <>
+                        {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
+                        {dashboard.defaultAddress.postal_code}
+                      </>
+                    ) : (
+                      localityLine(dashboard.defaultAddress)
+                    )}
                   </p>
+                  {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress)}</p>}
                   <p className="text-xs text-foreground-muted pt-1">{dashboard.defaultAddress.phone}</p>
                 </div>
               ) : (
@@ -761,7 +769,7 @@ export default function AccountPage() {
                         )}
                       </p>
                       <p className="text-xs text-foreground-muted">
-                        {formatDate(order.created_at, locale, {
+                        {fmt.date(order.created_at, {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',

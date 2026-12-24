@@ -193,13 +193,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-function buildProductJsonLd(product: any, baseUrl: string, currency: string) {
+function buildProductJsonLd(product: any, baseUrl: string, currency: string, country: string) {
   const fromMedia = resolveImageUrls(product.media ?? [])
   const images = fromMedia.length ? fromMedia : (product.product_images || []).map((img: any) => img.image_url)
   const subjectOf = mediaStructuredData(resolveMedia(product.media ?? []), product.name, product.description)
   const hasVariants = product.has_variants && product.product_variants?.length > 0
   const itemCondition = itemConditionLd(product)
-  const returns = returnPolicyLd(product)
+  const returns = returnPolicyLd(product, country)
 
   const offers = hasVariants
     ? product.product_variants.map((v: any) => {
@@ -429,7 +429,7 @@ export default async function ProductDetailPage({
   ])
   const freeShippingThreshold = deliverySettings.freeThreshold
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistoress.com'
-  const jsonLd = buildProductJsonLd(product, baseUrl, region.currency)
+  const jsonLd = buildProductJsonLd(product, baseUrl, region.currency, region.country)
   const faqLd = faqJsonLd(product.faqs ?? [])
   const cat = product.categories?.id ? product.categories : null
   // Breadcrumb links use each category's slug in the visitor's language; the row keeps the store's (a filter value).

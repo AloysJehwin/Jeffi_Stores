@@ -13,6 +13,7 @@ import ConfirmationSkeleton from './ConfirmationSkeleton'
 import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import { trackPurchase } from '@/lib/client/analytics'
 import UnitLabel from '@/components/shared/UnitLabel'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 
 interface OrderDetails {
   id: string
@@ -30,6 +31,10 @@ interface OrderDetails {
     state: string
     postalCode: string
     phone: string
+    // The API sends the order's address snapshot as it is stored (snake_case); stores abroad read these.
+    postal_code?: string
+    country?: string | null
+    country_code?: string | null
   }
   items: Array<{
     id: string
@@ -215,8 +220,15 @@ function OrderConfirmationPage() {
                 <p>{order.shippingAddress.addressLine1}</p>
                 {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
                 <p>
-                  {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}
+                  {addressCountry(order.shippingAddress) === 'IN' ? (
+                    <>
+                      {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}
+                    </>
+                  ) : (
+                    localityLine(order.shippingAddress)
+                  )}
                 </p>
+                {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
                 {order.shippingAddress.phone && <p className="mt-2">{t('confirmation.phone', { phone: order.shippingAddress.phone })}</p>}
               </div>
             </div>

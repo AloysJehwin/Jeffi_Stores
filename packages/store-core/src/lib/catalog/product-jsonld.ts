@@ -40,15 +40,15 @@ export function productExtrasLd(p: any): Record<string, unknown> {
   }
 }
 
-/** The offer's return policy: the product's own window, else its brand's, else its category's. */
-export function returnPolicyLd(p: any): Record<string, unknown> | undefined {
+/** The offer's return policy: the product's own window, else its brand's, else its category's. `country`: the store's (ISO 3166-1 alpha-2). */
+export function returnPolicyLd(p: any, country = 'IN'): Record<string, unknown> | undefined {
   const allowed = p?.categories?.return_allowed !== false && p?.brands?.return_allowed !== false
-  if (!allowed) return { '@type': 'MerchantReturnPolicy', applicableCountry: 'IN', returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' }
+  if (!allowed) return { '@type': 'MerchantReturnPolicy', applicableCountry: country, returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' }
   const days = [p?.return_window_days, p?.brands?.return_window_days, p?.categories?.return_window_days].map(Number).find(n => n > 0)
   if (!days) return undefined
   return {
     '@type': 'MerchantReturnPolicy',
-    applicableCountry: 'IN',
+    applicableCountry: country,
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: days,
   }

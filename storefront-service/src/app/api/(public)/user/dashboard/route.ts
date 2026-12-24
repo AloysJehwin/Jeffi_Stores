@@ -45,7 +45,7 @@ async function get(request: NextRequest) {
         [userId]
       ),
       queryOne(
-        `SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone
+        `SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone, country, country_code
          FROM addresses WHERE user_id = $1 AND is_default = true LIMIT 1`,
         [userId]
       ),

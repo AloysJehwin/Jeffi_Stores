@@ -8,8 +8,9 @@ import { SiteCardView } from '@/components/visitor/site/code/common/SiteCard'
 import { ratingsFor, rowViews } from '@/components/visitor/site/code/parts/product/views'
 import { siteCard } from '@/lib/site/card'
 import { money, siteData, type ProductView } from '@/lib/site/data'
-import { priorView, type PriorText } from '@/lib/site/data/format'
+import { priorView, type MoneyFormat, type PriorText } from '@/lib/site/data/format'
 import { priorText } from '@/lib/site/data/prior-text'
+import { siteFormat } from '@/lib/site/data/site-format'
 import { getPageSections, loadSectionData } from '@/lib/catalog/homepage-model'
 import type { HomepageDraftState } from '@/lib/catalog/homepage-draft'
 import { HALF_CELL, HALF_ROW } from '@/components/visitor/home/HomeSections'
@@ -94,8 +95,8 @@ const WRAP =
 type CardProps = ComponentProps<typeof ProductCard>
 const isProductCard = (n: ReactNode): n is ReactElement<CardProps> => isValidElement(n) && n.type === ProductCard
 
-/** A ProductCard's props as the site card's product (no second picture: a listing row's card carries only one). */
-function cardView(c: CardProps, offBadge: (percent: number) => string, rating?: { rating: number; count: number }, pt?: PriorText): ProductView {
+/** A ProductCard's props as the site card's product (no second picture: a listing row's card carries only one). `m`: the store's money format. */
+function cardView(c: CardProps, offBadge: (percent: number) => string, rating?: { rating: number; count: number }, pt?: PriorText, m?: MoneyFormat): ProductView {
   const price = Number(c.displayPrice) || 0
   const mrp = c.mrp && c.mrp > price ? c.mrp : null
   const pct = Number(c.mrpDiscount) || 0
@@ -106,10 +107,10 @@ function cardView(c: CardProps, offBadge: (percent: number) => string, rating?: 
     url: `/products/${c.slug}`,
     image: c.primaryImage?.image_url ?? null,
     hoverImage: null,
-    price: money(price),
-    mrp: mrp ? money(mrp) : null,
+    price: money(price, m),
+    mrp: mrp ? money(mrp, m) : null,
     discountPct: pct,
-    prior: mrp || pct > 0 ? priorView(c.priorPrice, pt) : null,
+    prior: mrp || pct > 0 ? priorView(c.priorPrice, pt, m) : null,
     badge: c.badge ?? (pct >= 5 ? offBadge(pct) : null),
     brand: c.brandName ?? null,
     category: c.categoryName ?? null,
@@ -130,7 +131,8 @@ async function withSiteCards(items: PagedItem[]): Promise<PagedItem[]> {
   if (!drawn.length) return items
   const card = await siteCard()
   if (!card) return items
-  const [t, pt] = await Promise.all([getTranslations('storefront.listing'), priorText()])
+  const f = await siteFormat()
+  const [t, pt] = await Promise.all([getTranslations('storefront.listing'), priorText(f.timeZone)])
   const offBadge = (percent: number) => t('percentOff', { percent })
   const ratings = await ratingsFor(drawn.map(i => String((i.node as ReactElement<CardProps>).props.id))).catch(() => new Map<string, { rating: number; count: number }>())
   const data = siteData()
@@ -138,7 +140,7 @@ async function withSiteCards(items: PagedItem[]): Promise<PagedItem[]> {
   return items.map(i => {
     if (!swap.has(i)) return i
     const c = (i.node as ReactElement<CardProps>).props
-    return { ...i, card: true, node: <SiteCardView card={card} product={cardView(c, offBadge, ratings.get(String(c.id)), pt)} data={data} /> }
+    return { ...i, card: true, node: <SiteCardView card={card} product={cardView(c, offBadge, ratings.get(String(c.id)), pt, f.money)} data={data} /> }
   })
 }
 

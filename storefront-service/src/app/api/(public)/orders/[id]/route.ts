@@ -100,7 +100,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
           COALESCE(
             o.shipping_address_snapshot,
             (SELECT to_jsonb(a) FROM (
-              SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone
+              SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone, country, country_code
               FROM addresses WHERE id = o.shipping_address_id
             ) a)
           ) AS shipping_address,
@@ -121,7 +121,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
           COALESCE(
             o.shipping_address_snapshot,
             (SELECT to_jsonb(a) FROM (
-              SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone
+              SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone, country, country_code
               FROM addresses WHERE id = o.shipping_address_id
             ) a)
           ) AS shipping_address,

@@ -1417,6 +1417,7 @@
       "signupDivider": "or sign up with email",
       "identifierLabel": "Email or Mobile Number",
       "identifierPlaceholder": "your@email.com or 10-digit number",
+      "identifierPlaceholderIntl": "your@email.com or phone number",
       "sendVia": "Send OTP via",
       "firstName": "First Name *",
       "firstNameExample": "John",
