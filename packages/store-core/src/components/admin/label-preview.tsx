@@ -5,6 +5,9 @@ import { useTranslations } from 'next-intl'
 import { MM, SHEET_STOCK, findLabelSpec, type LabelSpec } from '@/lib/documents/label-sizes'
 import { DOT_MM, DOT_PT, layoutLabel, type LabelCodes, type LabelContent, type LabelNote } from '@/lib/documents/label-layout'
 import { batchContent, productContent, scanQuery, serialContent } from '@/lib/documents/label-content'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { moneyCurrency, moneyText } from '@/lib/orders/store-money'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 // On-screen label previews, drawn from the same layout as the PDF.
 
@@ -22,8 +25,9 @@ export interface PreviewProduct {
   flammable?: boolean | null
 }
 
-export function fmtPrice(p: number | null | undefined): string {
+export function fmtPrice(p: number | null | undefined, currency?: string | null): string {
   if (!p || p === 0) return ''
+  if (moneyCurrency(currency) !== INDIA_REGION.currency) return moneyText(p, currency, { maximumFractionDigits: 0 })
   return `Rs. ${Number(p).toFixed(0)}`
 }
 
@@ -149,6 +153,8 @@ export function LabelPreview({
   qrUrl?: string
   sheet?: boolean
 }) {
+  // A store abroad prints its own currency (the label routes pass it too); India's labels read rupees.
+  const region = useStoreConfig().region
   if (!findLabelSpec(size.size)) return null
   const content = productContent({
     name: product?.name || 'Product Name',
@@ -159,6 +165,7 @@ export function LabelPreview({
     price_ex_gst: product?.price_ex_gst,
     base_price: product?.base_price,
     gst_percentage: product?.gst_percentage,
+    currency: region && !region.isIndia ? region.currency : undefined,
     fragile: product?.fragile,
     hazardous: product?.hazardous,
     flammable: product?.flammable,

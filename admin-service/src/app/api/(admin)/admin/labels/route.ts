@@ -7,6 +7,7 @@ import { queryMany } from '@/lib/shared/db'
 import { generateLabelPDF, generateLabelSheetPDF, LABEL_SIZES, LabelProduct, LabelSize } from '@/lib/documents/label-pdf'
 import { scanQuery } from '@/lib/documents/label-content'
 import { adminApi } from '@/lib/i18n/api-text'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export async function POST(request: NextRequest) {
   try {
@@ -112,8 +113,11 @@ export async function POST(request: NextRequest) {
     const ordered = product_ids.map(id => results.find(r => r.id === id)).filter(Boolean) as LabelProduct[]
 
     const host = await getHost()
+    const region = await getStoreRegion()
     const orderedWithPrice = ordered.map(p => {
       const item: LabelProduct = { ...p, showPrice: showPrice === true }
+      // A missing currency prints rupees with India's label words (label-layout).
+      if (!region.isIndia) item.currency = region.currency
       if (codes === 'barcode' || codes === 'qr') item.codes = codes
       if (qrAction === true && p.product_id) {
         const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http'
