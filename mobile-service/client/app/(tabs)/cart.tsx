@@ -287,6 +287,7 @@ export default function CartScreen() {
             <CardSegment position={segmentAt(index, n)}>
               <CartLineItem
                 item={item}
+                gstEnabled={gstEnabled}
                 last={index === n - 1}
                 updating={updating.has(item.id)}
                 businessPct={business.discountFor(item.products.category_id)}
@@ -299,6 +300,7 @@ export default function CartScreen() {
             <CardSegment position={segmentAt(index, n, { header: true })}>
               <SavedItemRow
                 item={item}
+                gstEnabled={gstEnabled}
                 last={index === n - 1}
                 updating={updating.has(item.id)}
                 onMove={() => handleMove(item.id)}

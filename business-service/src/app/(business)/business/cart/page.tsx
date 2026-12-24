@@ -13,7 +13,9 @@ import { ChevronRight, ImageIcon, Minus, Plus, ShoppingCart } from 'lucide-react
 import FeaturedForYou from '@/components/visitor/FeaturedForYou'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import RequestQuoteButton from '@/components/business/RequestQuoteButton'
-import { mrpDiscountPct, applyDiscount } from '@/lib/catalog/pricing'
+import { mrpDiscountPct, applyDiscount, pickUnitPrice } from '@/lib/catalog/pricing'
+import { cartLineMrp, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreLine } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
 import { CartSkeleton } from '@/components/visitor/skeletons/commerce'
@@ -30,6 +32,18 @@ interface AppliedCoupon {
 }
 
 const SUMMARY_CTA_ID = 'biz-cart-summary-cta'
+
+type CartLine = ReturnType<typeof useCart>['cartItems'][number]
+const inclusivePiece = (item: CartLine) => item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price
+const isCustomQtyLine = (item: CartLine) => item.buy_mode === 'weight' || item.buy_mode === 'length'
+const countFactor = (item: CartLine) =>
+  !isCustomQtyLine(item) && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
+
+/** One of the unit bought, before the business discount. GST off: the ex-GST price, as the order charges it. */
+function regularPrice(item: CartLine, gstEnabled: boolean, currency: string | undefined): number {
+  if (!gstEnabled) return cartLineUnitPrice(item, false, currency)
+  return isCustomQtyLine(item) ? Number(item.price_at_addition) : Number(inclusivePiece(item)) * countFactor(item)
+}
 
 // Phones and tablets: the total and checkout stay in reach until the summary's own button is on screen.
 function MobileTotalBar({ watchId, label, amount, children }: { watchId: string; label: string; amount: string; children: ReactNode }) {
@@ -90,7 +104,9 @@ export default function CartPage() {
     setLineAddons,
   } = useCart()
   const taddons = useTranslations('checkout.addons')
-  const gstEnabled = useStoreConfig().flags.gstEnabled
+  const { flags, region } = useStoreConfig()
+  const gstEnabled = flags.gstEnabled
+  const storeCurrency = region?.currency
   const fmt = useStoreFormatters()
   const isIndia = useStoreIsIndia()
   const { user } = useAuth()
@@ -183,16 +199,14 @@ export default function CartPage() {
   }
 
   const total = cartItems.reduce((sum, item) => {
-    const price =
-      Number(item.price_at_addition) ||
-      Number(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+    const price = cartLineUnitPrice(item, gstEnabled, storeCurrency)
     const categoryId = item.products.category_id
     const discountPct =
       user?.isBusiness && user.approvalStatus === 'approved' && categoryId
         ? (user.businessDiscountMap?.[categoryId] ?? 0)
         : 0
     const effectivePrice = discountPct > 0 ? price * (1 - discountPct / 100) : price
-    return sum + effectivePrice * Number(item.quantity)
+    return sum + roundStoreLine(effectivePrice * Number(item.quantity), storeCurrency)
   }, 0)
   const tax = getCartTax()
   const discount = appliedCoupon?.discountAmount ?? 0
@@ -268,14 +282,12 @@ export default function CartPage() {
                 {cartItems.map(item => {
                   const primaryImage =
                     item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
-                  const isCustomQty = item.buy_mode === 'weight' || item.buy_mode === 'length'
-                  const unitFactor =
-                    !isCustomQty && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
+                  const isCustomQty = isCustomQtyLine(item)
+                  const unitFactor = countFactor(item)
                   const qtyMax = item.cart_item_unit?.max_qty != null ? Number(item.cart_item_unit.max_qty) : undefined
-                  const price = isCustomQty
-                    ? item.price_at_addition
-                    : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
-                  const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
+                  // Per unit bought (e.g. box = 10 pcs → the price of the box).
+                  const regularUnitPrice = regularPrice(item, gstEnabled, storeCurrency)
+                  const mrp = cartLineMrp(item, gstEnabled)
                   const isOutOfStock =
                     (item.sub_variant?.stock_status ?? item.variant?.stock_status ?? item.products.stock_status) ===
                     'Out of Stock'
@@ -284,14 +296,10 @@ export default function CartPage() {
                     !isCustomQty && user?.isBusiness && user.approvalStatus === 'approved' && categoryId
                       ? (user.businessDiscountMap?.[categoryId] ?? 0)
                       : 0
-                  const discountedPrice =
-                    itemDiscountPct > 0 ? applyDiscount(Number(price), itemDiscountPct) : Number(price)
-                  // Apply unit factor for display (e.g. box = 10 pcs → show price per box)
-                  const displayUnitPrice = discountedPrice * unitFactor
-                  const displayMrp = mrp ? Number(mrp) * unitFactor : null
-                  const itemTotal = isCustomQty
-                    ? item.price_at_addition * item.quantity
-                    : displayUnitPrice * item.quantity
+                  const displayUnitPrice =
+                    itemDiscountPct > 0 ? applyDiscount(regularUnitPrice, itemDiscountPct) : regularUnitPrice
+                  const displayMrp = mrp ? mrp * unitFactor : null
+                  const itemTotal = roundStoreLine(displayUnitPrice * Number(item.quantity), storeCurrency)
                   const isUpdating = updatingItems.has(item.id)
                   const showMrp = !isCustomQty && displayMrp !== null && displayMrp > displayUnitPrice
                   const discountPct = showMrp ? mrpDiscountPct(displayMrp!, displayUnitPrice) : 0
@@ -360,7 +368,7 @@ export default function CartPage() {
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs text-foreground-muted">{t('item.regular')}</span>
                                   <span className="text-sm text-foreground-muted line-through">
-                                    {fmt.money(Number(price) * unitFactor)}
+                                    {fmt.money(regularUnitPrice)}
                                     {isCustomQty
                                       ? `/${unitLabel ?? item.buy_unit}`
                                       : showUnitLabel
@@ -434,7 +442,7 @@ export default function CartPage() {
                                 />
                                 <span className="text-sm text-foreground-muted">{unitLabel ?? item.buy_unit}</span>
                                 <span className="text-xs text-foreground-muted">
-                                  @ {fmt.money(Number(item.price_at_addition))}
+                                  @ {fmt.money(regularUnitPrice)}
                                   /{unitLabel ?? item.buy_unit}
                                 </span>
                               </div>
@@ -552,10 +560,7 @@ export default function CartPage() {
                   {savedItems.map(item => {
                     const primaryImage =
                       item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
-                    const isCustomQty = item.buy_mode === 'weight' || item.buy_mode === 'length'
-                    const price = isCustomQty
-                      ? item.price_at_addition
-                      : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+                    const isCustomQty = isCustomQtyLine(item)
                     const isUpdating = updatingItems.has(item.id)
                     const savedUnitLabel =
                       item.cart_item_unit?.display_label ?? item.cart_item_unit?.unit ?? item.buy_unit ?? null
@@ -605,7 +610,7 @@ export default function CartPage() {
                           </div>
                           <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                           <p className="text-sm font-bold text-primary-600 dark:text-primary-400 mt-1">
-                            {fmt.money(Number(price))}
+                            {fmt.money(regularPrice(item, gstEnabled, storeCurrency))}
                             {isCustomQty
                               ? `/${savedUnitLabel ?? item.buy_unit}`
                               : savedShowUnitLabel
@@ -798,18 +803,24 @@ export default function CartPage() {
 
                 <RequestQuoteButton
                   items={cartItems.map(item => {
-                    const isCustomQty = item.buy_mode === 'weight' || item.buy_mode === 'length'
-                    const qItemFactor =
-                      !isCustomQty && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
+                    const isCustomQty = isCustomQtyLine(item)
+                    const qItemFactor = countFactor(item)
+                    // Per piece: the quote dialog applies the factor.
                     const price = isCustomQty
-                      ? item.price_at_addition
-                      : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+                      ? regularPrice(item, gstEnabled, storeCurrency)
+                      : pickUnitPrice(
+                          {
+                            inclusive: inclusivePiece(item),
+                            exGst: item.sub_variant?.price_ex_gst ?? item.variant?.price_ex_gst ?? item.products.price_ex_gst,
+                          },
+                          gstEnabled
+                        )
                     const categoryId = item.products.category_id
                     const discountPct =
                       !isCustomQty && user?.isBusiness && user.approvalStatus === 'approved' && categoryId
                         ? (user.businessDiscountMap?.[categoryId] ?? 0)
                         : 0
-                    const currentPrice = discountPct > 0 ? Number(price) * (1 - discountPct / 100) : Number(price)
+                    const currentPrice = discountPct > 0 ? price * (1 - discountPct / 100) : price
                     const primaryImage =
                       item.products.product_images?.find((img: any) => img.is_primary) ||
                       item.products.product_images?.[0]

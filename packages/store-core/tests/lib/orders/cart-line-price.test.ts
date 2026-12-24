@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cartLineTotal, cartLineUnitPrice, type PricedCartLine } from '@/lib/orders/cart-line-price'
+import { cartLineMrp, cartLineTotal, cartLineUnitPrice, type PricedCartLine } from '@/lib/orders/cart-line-price'
 
 // €2 a piece, nothing saved yet: the shape loadActiveCart and GET /api/cart give.
 const line = (over: Partial<PricedCartLine> = {}): PricedCartLine => ({
@@ -76,5 +76,21 @@ describe('cartLineTotal', () => {
   it('leaves the INR product as it was', () => {
     expect(cartLineTotal(line({ quantity: 2.5, price_at_addition: 333.33 }), true, 'INR')).toBe(333.33 * 2.5)
     expect(cartLineTotal(line({ quantity: 2.5, products: { base_price: 400, price_ex_gst: 333.33 } }), false, null)).toBe(333.33 * 2.5)
+  })
+})
+
+describe('cartLineMrp', () => {
+  const products = { mrp: 1475, gst_percentage: 18 }
+
+  it('is the MRP as printed with GST on, the most specific one first', () => {
+    expect(cartLineMrp({ products }, true)).toBe(1475)
+    expect(cartLineMrp({ products, variant: { mrp: 1200 }, sub_variant: { mrp: null } }, true)).toBe(1200)
+    expect(cartLineMrp({ products: {} }, true)).toBeNull()
+  })
+
+  it('drops the GST with GST off, and leaves goods without a rate alone', () => {
+    expect(cartLineMrp({ products }, false)).toBe(1250)
+    expect(cartLineMrp({ products: { mrp: 1475, gst_percentage: 0 } }, false)).toBe(1475)
+    expect(cartLineMrp({ products: { mrp: null, gst_percentage: 18 } }, false)).toBeNull()
   })
 })

@@ -9,11 +9,12 @@ import { BrandChip, LineDeliveryNote, SkuText, VariantChips } from './Chips'
 import { inr } from '../../lib/format'
 import { parsePriorPrice, shownPrior } from '../../lib/prior-price'
 import PriorPriceText from '../product/PriorPriceText'
-import { inclusiveUnit, isCustomQty, isDigitalLine, lineSku, money, primaryImage, qtyText, unitFactor, unitText } from './lines'
+import { inclusiveUnit, isCustomQty, isDigitalLine, lineMrp, linePrice, lineSku, money, primaryImage, qtyText, unitFactor, unitText } from './lines'
 
 // One active line of the web's cart page (controller-service app/(storefront)/cart/page.tsx) at the mobile breakpoint.
 export default function CartLineItem({
   item,
+  gstEnabled,
   updating,
   last,
   onQuantity,
@@ -22,6 +23,7 @@ export default function CartLineItem({
   businessPct = 0,
 }: {
   item: CartLine
+  gstEnabled: boolean
   /** A business account's discount for this line's category, in percent. */
   businessPct?: number
   updating: boolean
@@ -36,20 +38,19 @@ export default function CartLineItem({
   const img = primaryImage(item)
   const custom = isCustomQty(item)
   const factor = unitFactor(item)
-  const unitPrice = inclusiveUnit(item)
   const biz = custom ? 0 : businessPct
-  const listPrice = custom ? Number(item.price_at_addition) : unitPrice * factor
+  const listPrice = linePrice(item, gstEnabled)
   const price = biz > 0 ? listPrice * (1 - biz / 100) : listPrice
-  const rawMrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
+  const ownMrp = lineMrp(item, gstEnabled)
   // The business price strikes through the regular one when there's no higher MRP.
-  const mrp = biz > 0 && !(rawMrp != null && Number(rawMrp) * factor > listPrice) ? unitPrice : rawMrp
+  const mrp = biz > 0 && !(ownMrp != null && ownMrp * factor > listPrice) ? (gstEnabled ? inclusiveUnit(item) : listPrice / factor) : ownMrp
   const inactive = item.products?.is_active === false
   const qty = Number(item.quantity)
-  const itemTotal = custom ? Number(item.price_at_addition) * qty : price * Math.round(qty)
+  const itemTotal = price * (custom ? qty : Math.round(qty))
   const showMrp = !custom && mrp !== null && Number(mrp) * factor > price
   const discountPct = showMrp ? Math.round(((Number(mrp) * factor - price) / (Number(mrp) * factor)) * 100) : 0
-  // The cart shows GST-inclusive prices per buy unit; so does the prior next to a struck MRP.
-  const prior = showMrp && biz === 0 && item.prior_price !== undefined ? shownPrior(parsePriorPrice(item.prior_price), true, price, factor) : undefined
+  // The prior next to a struck MRP reads on the price's own basis, per buy unit.
+  const prior = showMrp && biz === 0 && item.prior_price !== undefined ? shownPrior(parsePriorPrice(item.prior_price), gstEnabled, price, factor) : undefined
   const sku = lineSku(item)
   const unitLabel = (item.cart_item_unit?.display_label ?? item.buy_unit) || ''
   const showUnitLabel = !!item.buy_unit && item.buy_unit !== 'unit'
@@ -133,7 +134,7 @@ export default function CartLineItem({
                   />
                   <Text className="text-sm text-foreground-muted">{unitText(unitLabel || item.buy_unit)}</Text>
                   <Text className="text-xs text-foreground-muted">
-                    @ ₹{inr(item.price_at_addition)}/{'\u2009'}{unitText(unitLabel || item.buy_unit)}
+                    @ ₹{inr(price)}/{'\u2009'}{unitText(unitLabel || item.buy_unit)}
                   </Text>
                 </View>
               ) : (

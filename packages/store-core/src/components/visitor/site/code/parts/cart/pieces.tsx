@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CouponNudge from '@/components/visitor/cart/CouponNudge'
@@ -14,6 +15,7 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import CartLineAddons from '@/components/shared/CartLineAddons'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { shownPrior } from '@/lib/catalog/prior-price-shared'
+import { cartLineMrp, cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
 
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
@@ -75,24 +77,28 @@ export function CartLinesEmptyBox() {
   )
 }
 
-/** A line's prices and quantity rules, as the cart has always worked them out. */
-export function lineInfo(item: CartLine, updatingItems: Set<string>) {
+/** A line's prices and quantity rules. GST off: the ex-GST price of the unit bought, as the total and the order charge it. */
+export function lineInfo(item: CartLine, updatingItems: Set<string>, gstEnabled = true, currency?: string) {
   const primaryImage = item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
   const isCustomQty = !!(item.cart_item_unit?.dimension && item.cart_item_unit.dimension !== 'count')
   const unitFactor = !isCustomQty && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
-  const price = isCustomQty
-    ? item.price_at_addition
-    : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price) * unitFactor
-  const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
+  const inclusive = item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price
+  const price = !gstEnabled ? cartLineUnitPrice(item, false, currency) : isCustomQty ? item.price_at_addition : inclusive * unitFactor
+  const piecePrice = gstEnabled ? inclusive : price / unitFactor
+  const mrp = cartLineMrp(item, gstEnabled)
   const isOutOfStock =
     (item.sub_variant?.stock_status ?? item.variant?.stock_status ?? item.products.stock_status) === 'Out of Stock'
   const isInactive = item.products?.is_active === false
-  const itemTotal = isCustomQty ? item.price_at_addition * Number(item.quantity) : price * Math.round(Number(item.quantity))
+  const itemTotal = !gstEnabled
+    ? cartLineTotal(item, false, currency)
+    : isCustomQty
+      ? item.price_at_addition * Number(item.quantity)
+      : price * Math.round(Number(item.quantity))
   const isUpdating = updatingItems.has(item.id)
   const showMrp = !isCustomQty && mrp !== null && Number(mrp) * unitFactor > Number(price)
   const discountPct = showMrp ? Math.round(((Number(mrp) * unitFactor - Number(price)) / (Number(mrp) * unitFactor)) * 100) : 0
-  // On the line's own basis: GST-inclusive, per buy unit.
-  const prior = showMrp && item.prior_price !== undefined ? shownPrior(item.prior_price, true, Number(price), unitFactor) : undefined
+  // On the price's own basis, per buy unit.
+  const prior = showMrp && item.prior_price !== undefined ? shownPrior(item.prior_price, gstEnabled, Number(price), unitFactor) : undefined
   const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
   const unitLabel = (item.cart_item_unit?.display_label ?? item.buy_unit) || ''
   const showUnitLabel = !!item.buy_unit && item.buy_unit !== 'unit'
@@ -104,6 +110,7 @@ export function lineInfo(item: CartLine, updatingItems: Set<string>) {
     isCustomQty,
     unitFactor,
     price,
+    piecePrice,
     mrp,
     isOutOfStock,
     isInactive,
@@ -161,7 +168,7 @@ function VariantChips({ item, className = 'flex flex-wrap gap-1 mt-1' }: { item:
 
 function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
   const money = useMoney()
-  const { isCustomQty, unitLabel, showUnitLabel, unitFactor, showMrp, mrp, discountPct, price } = info
+  const { isCustomQty, unitLabel, showUnitLabel, unitFactor, showMrp, mrp, discountPct, price, piecePrice } = info
   const t = useTranslations('checkout')
   return (
     <div className="mt-2 flex items-center gap-3 flex-wrap">
@@ -183,7 +190,7 @@ function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
       </span>
       {!isCustomQty && unitFactor > 1 && (
         <span className="text-xs text-foreground-muted">
-          {t('parts.perPiece', { amount: money(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price) })}
+          {t('parts.perPiece', { amount: money(piecePrice) })}
         </span>
       )}
       {showMrp && (
@@ -239,7 +246,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
           <UnitLabel label={unitLabel || item.buy_unit || ''} />
         </span>
         <span className="text-xs text-foreground-muted">
-          @ {money(Number(item.price_at_addition))}
+          @ {money(info.price)}
           /&thinsp;
           <UnitLabel label={unitLabel || item.buy_unit || ''} />
         </span>
@@ -328,7 +335,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
   const money = useMoney()
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
-  const info = lineInfo(item, c.updatingItems)
+  const info = lineInfo(item, c.updatingItems, c.gstEnabled, useStoreConfig().region?.currency)
   const { isCustomQty, showUnitLabel, unitLabel, isInactive, itemTotal } = info
   return (
     <div className="p-4 sm:p-6 border-b border-border-default last:border-b-0">
@@ -416,7 +423,7 @@ export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
   const money = useMoney()
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
-  const info = lineInfo(item, c.updatingItems)
+  const info = lineInfo(item, c.updatingItems, c.gstEnabled, useStoreConfig().region?.currency)
   return (
     <div className="ui-card flex flex-col bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
       <LocaleLink href={`/products/${item.products.slug}`} className="block">
@@ -477,7 +484,8 @@ export function CartLineList({ c }: { c: CartParts }) {
 /** The saved-for-later list under the lines. */
 export function SavedForLater({ c }: { c: CartParts }) {
   const money = useMoney()
-  const { savedItems, updatingItems } = c
+  const { savedItems, updatingItems, gstEnabled } = c
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   if (savedItems.length === 0) return null
@@ -493,10 +501,7 @@ export function SavedForLater({ c }: { c: CartParts }) {
       </div>
       <div className="divide-y divide-border-default">
         {savedItems.map(item => {
-          const primaryImage = item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
-          const isCustomQty = !!(item.cart_item_unit?.dimension && item.cart_item_unit.dimension !== 'count')
-          const price = isCustomQty ? item.price_at_addition : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
-          const isUpdating = updatingItems.has(item.id)
+          const { primaryImage, isCustomQty, price, isUpdating } = lineInfo(item, updatingItems, gstEnabled, currency)
           return (
             <div key={item.id} className="p-4 sm:p-6 flex gap-4">
               <LocaleLink href={`/products/${item.products.slug}`} className="shrink-0">

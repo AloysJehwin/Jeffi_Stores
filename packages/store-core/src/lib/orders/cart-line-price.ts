@@ -1,4 +1,5 @@
 // What a cart line costs: one rule for the order routes, order-commit and the checkout screens. Pure, so client code can use it.
+import { round2 } from '@/lib/catalog/gst'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 
@@ -49,4 +50,18 @@ function boughtFactor(item: PricedCartLine): number {
 /** The line at its quantity. INR keeps the plain product; other currencies round it, so 2.5 m at ¥333 is whole yen. */
 export function cartLineTotal(item: PricedCartLine, gstEnabled: boolean, currency: string | null | undefined = item.currency): number {
   return roundStoreLine(cartLineUnitPrice(item, gstEnabled, currency) * Number(item.quantity), currency)
+}
+
+interface LineMrp {
+  products: { mrp?: Price; gst_percentage?: Price }
+  variant?: { mrp?: Price } | null
+  sub_variant?: { mrp?: Price } | null
+}
+
+/** The MRP of one piece on the shown price's basis: without GST when GST is off, as the product page shows it. */
+export function cartLineMrp(item: LineMrp, gstEnabled: boolean): number | null {
+  const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
+  if (mrp === null) return null
+  const rate = Number(item.products.gst_percentage || 0)
+  return !gstEnabled && rate > 0 ? round2(Number(mrp) / (1 + rate / 100)) : Number(mrp)
 }

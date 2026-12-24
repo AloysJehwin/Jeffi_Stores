@@ -133,6 +133,42 @@ describe('lineInfo', () => {
   })
 })
 
+describe('GST switched off', () => {
+  // ₹1,180 with 18% GST is ₹1,000 without; the saved price of an option holds the GST.
+  const off = (over: any = {}) =>
+    line({ price_at_addition: 1180, products: { ...line().products, base_price: 1180, price_ex_gst: 1000, mrp: 1475, gst_percentage: 18 }, ...over })
+  const box = { unit_factor: 6, buy_unit: 'box', cart_item_unit: { dimension: 'count', display_label: 'Box', factor: 6 } }
+
+  it('prices a line as the total and the order do, with the MRP on the same basis', () => {
+    const info = lineInfo(off(), new Set(), false)
+    expect([info.price, info.itemTotal, info.mrp, info.discountPct]).toEqual([1000, 2000, 1250, 20])
+    const pack = lineInfo(off(box), new Set(), false)
+    expect([pack.price, pack.piecePrice, pack.itemTotal]).toEqual([6000, 1000, 12000])
+    const metres = lineInfo(off({ quantity: '2.5', unit_factor: 1, cart_item_unit: { dimension: 'length', display_label: 'm' } }), new Set(), false)
+    expect([metres.price, metres.itemTotal]).toEqual([1000, 2500])
+  })
+
+  it('shows those prices in the row, and the ones with GST when it is on', () => {
+    const { unmount } = render(<CartLineRow item={off()} c={parts({ gstEnabled: false })} />)
+    expect(screen.getByText('₹1,000.00')).toBeInTheDocument()
+    expect(screen.getByText('₹1,250.00')).toHaveClass('line-through')
+    expect(screen.getByText('₹2,000.00')).toBeInTheDocument()
+    expect(screen.queryByText(/1,180/)).not.toBeInTheDocument()
+    unmount()
+    render(<CartLineRow item={off()} c={parts()} />)
+    expect(screen.getByText('₹1,180.00')).toBeInTheDocument()
+    expect(screen.getByText('₹2,360.00')).toBeInTheDocument()
+  })
+
+  it('shows a saved box at the price of the box', () => {
+    const { unmount } = render(<SavedForLater c={parts({ gstEnabled: false, savedItems: [off(box)] })} />)
+    expect(screen.getByText('₹6,000.00')).toBeInTheDocument()
+    unmount()
+    render(<SavedForLater c={parts({ savedItems: [off(box)] })} />)
+    expect(screen.getByText('₹7,080.00')).toBeInTheDocument()
+  })
+})
+
 describe('CartLineRow', () => {
   it('shows the product, brand, price, discount and subtotal, without the SKU', () => {
     render(<CartLineRow item={line()} c={parts()} />)

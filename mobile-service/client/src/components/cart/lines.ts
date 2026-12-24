@@ -42,6 +42,18 @@ const boughtFactor = (item: CartLine) => {
 export const exGstLinePrice = (item: CartLine) =>
   parseFloat((pickUnitPrice(inclusiveUnit(item), exGstUnit(item), false) * boughtFactor(item)).toFixed(2))
 
+/** One of the unit bought, as the total and the order charge it: ex-GST when GST is off. */
+export const linePrice = (item: CartLine, gstEnabled: boolean): number =>
+  !gstEnabled ? exGstLinePrice(item) : isCustomQty(item) ? Number(item.price_at_addition) : inclusiveUnit(item) * unitFactor(item)
+
+/** The MRP of one piece on the shown price's basis: without GST when GST is off (the web's cartLineMrp). */
+export function lineMrp(item: CartLine, gstEnabled: boolean): number | null {
+  const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
+  if (mrp === null) return null
+  const rate = Number(item.products.gst_percentage || 0)
+  return !gstEnabled && rate > 0 ? parseFloat((Number(mrp) / (1 + rate / 100)).toFixed(2)) : Number(mrp)
+}
+
 export const isDigitalLine = (item: CartLine) => item.is_digital === true || item.products?.is_digital === true
 
 export const primaryImage = (item: CartLine) =>
@@ -52,15 +64,8 @@ export const lineSku = (item: CartLine) => item.sub_variant?.sku || item.variant
 /** `discountFor`: a business account's per-category discount, in percent (the business cart's total). */
 export function cartTotal(items: CartLine[], gstEnabled: boolean, discountFor?: (categoryId: string | null) => number): number {
   return items.reduce((total, item) => {
-    const custom = isCustomQty(item)
-    const factor = unitFactor(item)
-    const price = !gstEnabled
-      ? exGstLinePrice(item)
-      : custom
-        ? Number(item.price_at_addition)
-        : inclusiveUnit(item) * factor
-    const pct = !custom && discountFor ? discountFor(item.products.category_id) : 0
-    return total + price * (1 - pct / 100) * Number(item.quantity)
+    const pct = !isCustomQty(item) && discountFor ? discountFor(item.products.category_id) : 0
+    return total + linePrice(item, gstEnabled) * (1 - pct / 100) * Number(item.quantity)
   }, 0)
 }
 

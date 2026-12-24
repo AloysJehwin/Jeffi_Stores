@@ -5,17 +5,19 @@ import { useTranslations } from 'use-intl'
 import type { CartLine } from '../../api/cart'
 import LineThumb from './LineThumb'
 import { BrandChip, SkuText, VariantChips } from './Chips'
-import { isCustomQty, lineSku, money, primaryImage, unitText } from './lines'
+import { isCustomQty, linePrice, lineSku, money, primaryImage, unitText } from './lines'
 
 // A "Saved for later" row of the web's cart page.
 export default function SavedItemRow({
   item,
+  gstEnabled,
   updating,
   last,
   onMove,
   onRemove,
 }: {
   item: CartLine
+  gstEnabled: boolean
   updating: boolean
   last: boolean
   onMove: () => void
@@ -26,7 +28,7 @@ export default function SavedItemRow({
   const common = useTranslations('common')
   const img = primaryImage(item)
   const custom = isCustomQty(item)
-  const price = custom ? item.price_at_addition : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+  const price = linePrice(item, gstEnabled)
   const sku = lineSku(item)
   const openProduct = () => router.push(`/product/${item.products.slug}`)
 
