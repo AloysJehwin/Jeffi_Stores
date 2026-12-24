@@ -90,6 +90,16 @@ describe('getDeliverySettings', () => {
     expect(mockQueryMany).toHaveBeenCalledTimes(2)
   })
 
+  it("reads India's rules as charges on and no free-delivery threshold in a store abroad", async () => {
+    mockQueryMany.mockResolvedValue([...makeRows({ delivery_charges_enabled: 'false' }), { key: 'store_country', value: 'DE' }])
+    expect(await getDeliverySettings()).toEqual({ enabled: true, freeThreshold: 0, ratePerKg: 60, freeWeightCeilingKg: 3 })
+    expect(mockQueryMany.mock.calls[0][1]).toEqual([expect.arrayContaining(['delivery_free_threshold', 'store_country'])])
+
+    invalidateDeliverySettingsCache()
+    mockQueryMany.mockResolvedValue([...makeRows({ delivery_charges_enabled: 'false' }), { key: 'store_country', value: 'IN' }])
+    expect(await getDeliverySettings()).toEqual({ enabled: false, freeThreshold: 500, ratePerKg: 60, freeWeightCeilingKg: 3 })
+  })
+
   it('handles empty rows by using DEFAULTS for each field', async () => {
     mockQueryMany.mockResolvedValue([])
     const s = await getDeliverySettings()

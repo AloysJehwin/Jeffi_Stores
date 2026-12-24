@@ -91,4 +91,15 @@ describe('visitor product page payments by store region', () => {
     expect(screen.queryByText(METHODS)).not.toBeInTheDocument()
     expect(screen.getByText('256-bit SSL encrypted checkout')).toBeInTheDocument()
   })
+
+  it('leaves the free-delivery tile out abroad when no threshold applies, where India keeps it', () => {
+    const { unmount } = render(<DeliveryInfo {...policy} freeShippingThreshold={0} />)
+    expect(screen.getByText('Free Delivery')).toBeInTheDocument()
+    unmount()
+    store.region = GERMANY
+    render(<DeliveryInfo {...policy} freeShippingThreshold={0} />)
+    expect(screen.queryByText('Free Delivery')).not.toBeInTheDocument()
+    expect(screen.getByText('Easy Returns')).toBeInTheDocument()
+    expect(screen.getByText('100% Genuine').closest('button')).toHaveClass('col-span-2')
+  })
 })

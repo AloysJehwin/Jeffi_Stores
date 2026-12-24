@@ -1,4 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
+import { REGION_KEYS, parseStoreRegion } from '@/lib/region/store-region'
 import type { DeliverySettings } from '@/lib/shipping/delivery-rules'
 
 export type { DeliverySettings, ApplyDeliverySource, ApplyDeliveryResult } from '@/lib/shipping/delivery-rules'
@@ -16,6 +17,7 @@ const KEYS = [
   'delivery_free_threshold',
   'delivery_rate_per_kg',
   'delivery_free_weight_ceiling_kg',
+  REGION_KEYS.country,
 ]
 
 let cache: { value: DeliverySettings; expiresAt: number } | null = null
@@ -35,9 +37,12 @@ export async function getDeliverySettings(): Promise<DeliverySettings> {
       const n = parseFloat(v)
       return Number.isFinite(n) ? n : def
     }
+    // These are India's rules. Abroad the zones price delivery (lib/shipping/zones), so no reader (product page, cart
+    // bar, home page, ads) may promise free delivery from them: charges on, no threshold.
+    const india = parseStoreRegion(Object.fromEntries(map)).isIndia
     const result: DeliverySettings = {
-      enabled: (map.get('delivery_charges_enabled') ?? 'true').toLowerCase() === 'true',
-      freeThreshold: Math.max(0, parseNum(map.get('delivery_free_threshold'), 0)),
+      enabled: !india || (map.get('delivery_charges_enabled') ?? 'true').toLowerCase() === 'true',
+      freeThreshold: india ? Math.max(0, parseNum(map.get('delivery_free_threshold'), 0)) : 0,
       ratePerKg: Math.max(0, parseNum(map.get('delivery_rate_per_kg'), 0)),
       freeWeightCeilingKg: Math.max(0, parseNum(map.get('delivery_free_weight_ceiling_kg'), 3)),
     }
