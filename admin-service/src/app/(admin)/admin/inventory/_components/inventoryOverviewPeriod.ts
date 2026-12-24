@@ -1,5 +1,5 @@
-// Period presets for the inventory overview. All dates are IST calendar days (YYYY-MM-DD).
-import { createFormatters } from '@jeffi/i18n'
+// Period presets for the inventory overview. All dates are the store's calendar days (YYYY-MM-DD).
+import { createFormatters, TIME_ZONE } from '@jeffi/i18n'
 
 export type PresetId = '7d' | '30d' | 'this_month' | 'last_month' | '90d' | 'fy'
 export interface Range {
@@ -13,8 +13,9 @@ const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 const shift = (d: string, n: number) => iso(t(d) + n * DAY)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
-export function istToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now)
+/** Today on the store's clock; India's while no zone is known. */
+export function storeToday(timeZone: string = TIME_ZONE, now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now)
 }
 
 export const PRESETS: { id: PresetId; label: string }[] = [

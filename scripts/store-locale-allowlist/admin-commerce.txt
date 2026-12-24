@@ -12,10 +12,9 @@ admin-service/src/app/(admin)/admin/data-source/_components/OverviewTab.tsx mone
 admin-service/src/app/(admin)/admin/delhivery/DelhiveryPageClient.tsx money time  # India-only: Delhivery
 admin-service/src/app/(admin)/admin/delhivery/_components/EligibleOrdersMobileList.tsx money time
 admin-service/src/app/(admin)/admin/delhivery/_components/PickupHistoryMobileList.tsx money time
-admin-service/src/app/(admin)/admin/inventory/InventoryClient.tsx money time
-admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewCharts.tsx money time
-admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewTab.tsx money time
-admin-service/src/app/(admin)/admin/inventory/_components/inventoryOverviewPeriod.ts money time
+admin-service/src/app/(admin)/admin/inventory/InventoryClient.tsx money time  # DATE columns read in India's zone keep their day in any store
+admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewCharts.tsx money time  # month labels in UTC; the tick text drops India's Rs prefix only
+admin-service/src/app/(admin)/admin/inventory/_components/inventoryOverviewPeriod.ts money time  # calendar days formatted in UTC, the same in any store
 admin-service/src/app/(admin)/admin/invoices/_components/invoices-insights.ts money
 admin-service/src/app/(admin)/admin/offers/OffersClient.tsx money time
 admin-service/src/app/(admin)/admin/offers/OffersOverview.tsx money time
@@ -63,7 +62,6 @@ admin-service/src/app/(admin)/admin/suppliers/[id]/_components/CatalogueHistoryD
 admin-service/src/app/(admin)/admin/suppliers/[id]/_components/CatalogueImportDialog.tsx money time
 admin-service/src/app/(admin)/admin/suppliers/[id]/_components/SupplierCatalogue.tsx money time
 admin-service/src/app/api/(admin)/admin/delhivery/overview/route.ts time  # India-only: Delhivery
-admin-service/src/app/api/(admin)/admin/inventory/overview/route.ts time
 admin-service/src/app/api/(admin)/admin/orders/[id]/delivery-charge/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/[id]/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/overview/route.ts time

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
@@ -72,9 +73,11 @@ const VAL_TH = '!whitespace-normal px-3 py-2.5 text-xs font-medium text-foregrou
 function StockTab({ view }: { view: StockView }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
-  const formatINR = (n: number) => f.money(n, { fractionDigits: 0 })
-  const formatDate = (s: string) => f.date(s) || '—'
+  const f = useStoreFormatters()
+  // expiry_date and manufacture_date are DATE columns: India's zone keeps their day in any store.
+  const dateCol = createFormatters(useLocale())
+  const money0 = (n: number) => f.money(n, { fractionDigits: 0 })
+  const formatDate = (s: string) => dateCol.date(s) || '—'
   // DB values: translate the known ones, show others as stored.
   const typeWord = (v: string) =>
     v === 'purchase'
@@ -623,15 +626,15 @@ function StockTab({ view }: { view: StockView }) {
               )}
             </span>
           </td>
-          <td className="px-3 py-2 text-right whitespace-nowrap text-foreground">{formatINR(parseFloat(p.cost_price || '0'))}</td>
+          <td className="px-3 py-2 text-right whitespace-nowrap text-foreground">{money0(parseFloat(p.cost_price || '0'))}</td>
           <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-secondary text-sm">
             {parseFloat(p.gst_percentage || '0')}%
           </td>
           <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
-            {formatINR(parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0'))}
+            {money0(parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0'))}
           </td>
           <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
-            {formatINR(parseFloat(p.inventory_quantity || '0') * parseFloat(p.selling_price || '0'))}
+            {money0(parseFloat(p.inventory_quantity || '0') * parseFloat(p.selling_price || '0'))}
           </td>
           <td className="px-3 py-2 text-right whitespace-nowrap align-middle">
             <div className="flex items-center justify-end gap-1 flex-nowrap">
@@ -794,7 +797,7 @@ function StockTab({ view }: { view: StockView }) {
                           </td>
                           <td className="py-1.5 pr-4 text-right font-medium text-foreground">{qty}</td>
                           <td className="py-1.5 pr-4 text-right font-semibold text-foreground">
-                            {formatINR(batchValue)}
+                            {money0(batchValue)}
                           </td>
                           <td className="py-1.5 text-right">
                             {canWrite && (
@@ -842,7 +845,7 @@ function StockTab({ view }: { view: StockView }) {
                           {parseFloat(p.inventory_quantity || '0')}
                         </td>
                         <td className="py-1.5 pr-4 text-right font-semibold text-foreground">
-                          {formatINR(parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0'))}
+                          {money0(parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0'))}
                         </td>
                       </tr>
                     )}
@@ -1436,13 +1439,13 @@ function StockTab({ view }: { view: StockView }) {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <SummaryCard
                   label={t('inventory.valuation.stockValueEx')}
-                  value={formatINR(valuation.totalValue || 0)}
+                  value={money0(valuation.totalValue || 0)}
                   accent
                   sub={t('inventory.valuation.nSkus', { count: valTotal })}
                 />
                 <SummaryCard
                   label={t('inventory.valuation.stockValueIncl')}
-                  value={formatINR(valuation.totalValueInclGst || 0)}
+                  value={money0(valuation.totalValueInclGst || 0)}
                   accent
                   sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.allProducts')}
                 />
@@ -1520,13 +1523,13 @@ function StockTab({ view }: { view: StockView }) {
                                   <div className="flex justify-between">
                                     <span className="text-foreground-secondary">{t('inventory.valuation.priceExGst')}</span>
                                     <span className="font-medium text-foreground">
-                                      {formatINR(parseFloat(p.cost_price || '0'))}
+                                      {money0(parseFloat(p.cost_price || '0'))}
                                     </span>
                                   </div>
                                   <div className="flex justify-between">
                                     <span className="text-foreground-secondary">{t('inventory.valuation.stockValue')}</span>
                                     <span className="font-semibold text-foreground">
-                                      {formatINR(
+                                      {money0(
                                         parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0')
                                       )}
                                     </span>
@@ -1577,7 +1580,7 @@ function StockTab({ view }: { view: StockView }) {
                                         <div className="flex justify-between">
                                           <span className="text-foreground-secondary">{t('inventory.valuation.stockValue')}</span>
                                           <span className="font-semibold text-foreground">
-                                            {formatINR(prod.valueEx)}
+                                            {money0(prod.valueEx)}
                                           </span>
                                         </div>
                                       </div>
@@ -1601,10 +1604,10 @@ function StockTab({ view }: { view: StockView }) {
                               <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
                               <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>
                               <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
-                                {formatINR(prod.valueEx)}
+                                {money0(prod.valueEx)}
                               </td>
                               <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
-                                {formatINR(prod.valueIncl)}
+                                {money0(prod.valueIncl)}
                               </td>
                               <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
                             </tr>
@@ -1654,10 +1657,10 @@ function StockTab({ view }: { view: StockView }) {
                                       <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
                                       <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>
                                       <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
-                                        {formatINR(variant.valueEx)}
+                                        {money0(variant.valueEx)}
                                       </td>
                                       <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
-                                        {formatINR(variant.valueIncl)}
+                                        {money0(variant.valueIncl)}
                                       </td>
                                       <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
                                     </tr>
