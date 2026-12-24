@@ -34,8 +34,7 @@ admin-service/src/app/(admin)/admin/customers/_components/status-maps.ts money
 admin-service/src/app/(admin)/admin/dashboard/_components/AnalyticsDashboardClient.tsx time
 admin-service/src/app/(admin)/admin/dashboard/_components/OpsInsights.tsx money
 admin-service/src/app/(admin)/admin/dashboard/_components/PendingTasksCard.tsx time
-admin-service/src/app/(admin)/admin/financial/_components/bank/AccountDialog.tsx money
-admin-service/src/app/(admin)/admin/financial/_components/financial-insights.ts money
+admin-service/src/app/(admin)/admin/financial/_components/bank/AccountDialog.tsx money  # India-only: Indian bank statements (the Bank tab is hidden abroad)
 admin-service/src/app/(admin)/admin/financial/upi/UpiConfirmationsClient.tsx money time  # India-only: UPI
 admin-service/src/app/(admin)/admin/google-ads/_components/AlertsPanel.tsx time
 admin-service/src/app/(admin)/admin/google-ads/_components/AudiencesView.tsx time
