@@ -163,6 +163,26 @@ describe('handleCallEvent', () => {
     expect(sqlCalls('UPDATE outreach_calls SET outcome = COALESCE(outcome, $2)')[0][1]).toEqual([CALL, 'interested'])
   })
 
+  it("a workflow's call: published once the site went live on it, interested while the publish waits for the design, also when a canvas step asked", async () => {
+    const rest = h.query.getMockImplementation()!
+    let tools: object[] = []
+    h.query.mockImplementation(async (sql: string, params?: unknown[]) => (sql.startsWith("SELECT data->>'tool' AS tool") ? { rows: tools } : rest(sql, params)))
+    contact.status = 'new'
+    terminalRow = { ...terminalRow, workflow_run_id: 'r1' }
+    const outcome = async (...rows: object[]) => {
+      h.query.mockClear()
+      tools = rows
+      await ev('ended', { durationS: 90 })
+      return sqlCalls('UPDATE outreach_calls SET outcome = COALESCE(outcome, $2)')[0]?.[1][1]
+    }
+    const live = { tool: 'publishSite', queued: null, canvas: false }
+    const queued = { ...live, queued: true }
+    const step = { ...live, canvas: true }
+    expect([await outcome(live), await outcome(live, step), await outcome(step), await outcome(queued, live)]).toEqual(['published', 'published', 'published', 'published'])
+    expect([await outcome(queued), await outcome(queued, step), await outcome({ ...live, tool: 'startPreview' })]).toEqual(['interested', 'interested', 'interested'])
+    expect(await outcome()).toBeUndefined()
+  })
+
   it('only the latest call moves the contact', async () => {
     contact.last_call_id = 'another'
     await ev('busy', { reason: 'busy' })

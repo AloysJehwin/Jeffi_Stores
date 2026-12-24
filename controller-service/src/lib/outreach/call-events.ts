@@ -303,11 +303,14 @@ async function settleContact(call: OutreachCall, type: CallEventType, redial: st
 /** A site made live on the call, else a preview started (or a publish queued): what the agent's successful tools show. */
 async function outcomeFromTools(contactId: string, callId: string): Promise<CallOutcome | null> {
   const r = await outreachPool().query(
-    `SELECT data->>'tool' AS tool, (data->'detail'->>'queued') = 'true' AS queued FROM outreach_events
-      WHERE contact_id = $1 AND call_id = $2 AND kind = 'tool_call' AND data->>'ok' = 'true' AND data->>'tool' IN ('startPreview', 'publishSite')`,
+    `SELECT data->>'tool' AS tool, (data->'detail'->>'queued') = 'true' AS queued, data ? 'custom' AS canvas FROM outreach_events
+      WHERE contact_id = $1 AND call_id = $2 AND kind = 'tool_call' AND data->>'ok' = 'true' AND data->>'tool' IN ('startPreview', 'publishSite') ORDER BY id`,
     [contactId, callId]
   )
-  const rows = r.rows as { tool: string; queued: boolean | null }[]
-  if (rows.some(x => x.tool === 'publishSite' && !x.queued)) return 'published'
+  const rows = r.rows as { tool: string; queued: boolean | null; canvas: boolean }[]
+  const publishes = rows.filter(x => x.tool === 'publishSite')
+  // A canvas step's own row never says "queued"; the publish it ran left one that does.
+  const last = publishes.filter(x => !x.canvas).pop() ?? publishes.pop()
+  if (last && !last.queued) return 'published'
   return rows.length ? 'interested' : null
 }
