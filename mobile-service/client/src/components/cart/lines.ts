@@ -31,6 +31,17 @@ export const inclusiveUnit = (item: CartLine) =>
 export const exGstUnit = (item: CartLine) =>
   item.sub_variant?.price_ex_gst ?? item.variant?.price_ex_gst ?? item.products.price_ex_gst
 
+/** GET /api/cart's factor of the unit bought (buy_mode), for every dimension; an answer without it keeps the count unit's. */
+const boughtFactor = (item: CartLine) => {
+  const raw = (item as CartLine & { unit_factor?: number | string | null }).unit_factor
+  const f = raw === undefined ? unitFactor(item) : Number(raw)
+  return f > 0 ? f : 1
+}
+
+/** GST off: one of the unit bought at the ex-GST price, to the paisa, as the order charges it (the web's cart-line-price.ts). */
+export const exGstLinePrice = (item: CartLine) =>
+  parseFloat((pickUnitPrice(inclusiveUnit(item), exGstUnit(item), false) * boughtFactor(item)).toFixed(2))
+
 export const isDigitalLine = (item: CartLine) => item.is_digital === true || item.products?.is_digital === true
 
 export const primaryImage = (item: CartLine) =>
@@ -44,7 +55,7 @@ export function cartTotal(items: CartLine[], gstEnabled: boolean, discountFor?: 
     const custom = isCustomQty(item)
     const factor = unitFactor(item)
     const price = !gstEnabled
-      ? pickUnitPrice(inclusiveUnit(item), exGstUnit(item), false) * factor
+      ? exGstLinePrice(item)
       : custom
         ? Number(item.price_at_addition)
         : inclusiveUnit(item) * factor

@@ -18,6 +18,7 @@ import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useFastDelivery } from '@/components/shared/DeliverySpeed'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
+import { roundStoreCents, roundStoreLine } from '@/lib/orders/store-money'
 
 // The checkout page's state and the whole payment flow, shared by the built-in checkout and the AI-placed checkout
 // parts. Moved unchanged from the old CheckoutClient: intent and buy-now loading, address and shipping rates, coupon,
@@ -137,6 +138,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const storeManualMethods = useStoreConfig().manualMethods
   const storeIdentity = useStoreConfig().identity
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  // A fractional buy-now quantity is whole yen in a JPY store, as the order takes it; INR keeps the plain product.
+  const currency = useStoreConfig().region?.currency
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const router = useLocaleRouter()
   const searchParams = useSearchParams()
@@ -435,7 +438,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       return
     }
     const subtotal = isBuyNow
-      ? buyNowItem!.price * buyNowItem!.qty
+      ? roundStoreLine(buyNowItem!.price * buyNowItem!.qty, currency)
       : Math.max(0, getCartTotal() - digitalLinesSubtotal(cartItems as any[], gstEnabled))
     const items = isBuyNow
       ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty }]
@@ -530,7 +533,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
 
   useEffect(() => {
     if (!couponId) return
-    const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+    const subtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, currency) : 0) : getCartTotal()
     if (subtotal === 0) return
     fetch('/api/coupons/apply', {
       method: 'POST',
@@ -942,11 +945,11 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     }
   }
 
-  const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+  const subtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, currency) : 0) : getCartTotal()
   const tax = isBuyNow ? 0 : getCartTax()
   const effectiveCodFee = paymentMethod === 'cod' ? codFee : 0
   const addonsTotal = isBuyNow
-    ? Math.round((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0) * 100) / 100
+    ? roundStoreCents((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0), currency)
     : getAddonsTotal()
   const finalTotal = Math.max(0, subtotal - discountAmount + (deliveryCharge ?? 0) + effectiveCodFee) + addonsTotal
 

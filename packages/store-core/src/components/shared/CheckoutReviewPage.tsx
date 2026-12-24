@@ -15,9 +15,12 @@ import AddressFormModal from '@/components/visitor/AddressFormModal'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CouponHintBanner from '@/components/visitor/CouponHintBanner'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
-import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
+import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
+import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummary'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
@@ -399,7 +402,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     }
   }
 
-  const cartSubtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+  // A fractional quantity is whole yen in a JPY store, as the order takes it; INR keeps the plain product.
+  const cartSubtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, prices.currency) : 0) : getCartTotal()
 
   // Line items for the AI recap — works for both cart and buy-now flows.
   const recapItems = isBuyNow
@@ -652,7 +656,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   }, [isBusiness, user, isBuyNow, buyNowItem, cartCount])
 
   // Services and warranty are charged on top: coupons and free-delivery thresholds count goods only.
-  const addonsTotal = isBuyNow ? round2(buyNowAddons.reduce((s, a) => s + Number(a.total || 0), 0)) : getAddonsTotal()
+  const addonsTotal = isBuyNow ? roundStoreMoney(buyNowAddons.reduce((s, a) => s + Number(a.total || 0), 0), prices.currency) : getAddonsTotal()
   const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (deliveryCharge ?? 0)) + addonsTotal
 
   // COD shows only when enabled at BOTH the site level AND for every item; never for B2B.
@@ -1206,8 +1210,15 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           <p className="text-foreground-secondary text-sm">{ta('landmarkLine', { landmark: address.landmark })}</p>
                         )}
                         <p className="text-foreground-secondary text-sm">
-                          {address.city}, {address.state} {address.postal_code}
+                          {addressCountry(address) === 'IN' ? (
+                            <>
+                              {address.city}, {address.state} {address.postal_code}
+                            </>
+                          ) : (
+                            localityLine(address)
+                          )}
                         </p>
+                        {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary text-sm">{countryLine(address)}</p>}
                         {address.phone && <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: address.phone })}</p>}
                       </div>
                     </label>
@@ -1287,7 +1298,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           (buyNowItem.buyMode && buyNowItem.buyMode !== 'unit') ||
                           !!(buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit')
                         const effectiveQty = isFractional ? buyNowItem.qty : Math.round(buyNowItem.qty)
-                        const lineTotal = buyNowItem.price * effectiveQty
+                        const lineTotal = roundStoreLine(buyNowItem.price * effectiveQty, prices.currency)
                         const displayUnit =
                           buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit'
                             ? buyNowItem.buyUnit
@@ -1359,22 +1370,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       item.products.product_images?.find((img: any) => img.is_primary) ||
                       item.products.product_images?.[0]
                     const isCustomQty = item.buy_mode && item.buy_mode !== 'unit'
+                    // GST off: the ex-GST price times the unit's factor, as the order charges it.
                     const price = !gstEnabled
-                      ? pickUnitPrice(
-                          {
-                            inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-                            exGst:
-                              item.sub_variant?.price_ex_gst ??
-                              item.variant?.price_ex_gst ??
-                              item.products.price_ex_gst,
-                          },
-                          false
-                        )
+                      ? cartLineUnitPrice(item, false, prices.currency)
                       : isCustomQty
                         ? item.price_at_addition
                         : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
                     const effectiveQty = isCustomQty ? Number(item.quantity) : Math.round(Number(item.quantity))
-                    const itemTotal = price * effectiveQty
+                    const itemTotal = roundStoreLine(price * effectiveQty, prices.currency)
                     const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
                     const showMrp = mrp !== null && Number(mrp) > Number(price)
                     const discountPct = showMrp ? mrpDiscountPct(Number(mrp), Number(price)) : 0

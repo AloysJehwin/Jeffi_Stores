@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
-import { round2 } from '@/lib/catalog/gst'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { cartOwner, existingCartOwner } from '@/lib/shared/guest-user'
 import { recordImplicitSignal } from '@/lib/shared/ai-feedback'
@@ -24,6 +23,7 @@ import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { calendarDay, zonedToday } from '@jeffi/i18n'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { roundStoreMoney } from '@/lib/orders/store-money'
 
 const AddCartSchema = z
   .object({
@@ -169,6 +169,11 @@ async function handleGet(request: NextRequest) {
           ),
           NULL
         ) AS cart_item_unit,
+        -- What one of the unit bought holds (buy_mode, in the set in force): GST-off lines are priced with it.
+        (SELECT pu.factor FROM product_units pu
+          WHERE ${unitScopeSql('pu', 'ci.product_id', 'ci.variant_id', 'ci.sub_variant_id')}
+            AND pu.unit = ci.buy_mode AND ci.buy_mode <> 'unit'
+          LIMIT 1) AS unit_factor,
         COALESCE(p.is_digital, FALSE) AS is_digital
       FROM cart_items ci
       LEFT JOIN products p ON ci.product_id = p.id
@@ -218,7 +223,8 @@ async function post(request: NextRequest) {
     if (!productId || !product) return NextResponse.json({ error: t('errors.cart.productNotFound') }, { status: 404 })
     if (!product.is_active) return NextResponse.json({ error: t('errors.cart.unavailable') }, { status: 410 })
     // Launch and discontinue dates are calendar days, read against the store's own today.
-    const today = zonedToday((await getStoreRegion()).timeZone)
+    const region = await getStoreRegion()
+    const today = zonedToday(region.timeZone)
     if (product.launch_date && calendarDay(product.launch_date) > today) {
       return NextResponse.json({ error: t('errors.cart.notYetAvailable') }, { status: 410 })
     }
@@ -281,7 +287,7 @@ async function post(request: NextRequest) {
         [productId, buyMode, effectiveVariantId, effectiveSubVariantId]
       )
       if (unitRow) {
-        priceAtAddition = round2(priceAtAddition * Number(unitRow.factor))
+        priceAtAddition = roundStoreMoney(priceAtAddition * Number(unitRow.factor), region.currency)
       }
     }
 

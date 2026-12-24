@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next/link', () => ({
@@ -29,6 +29,12 @@ vi.mock('@/components/payments', () => ({
   ),
 }))
 vi.mock('@/components/visitor/site/code/parts/checkout/context', () => ({}))
+// No region reads as India and keeps the real default config; set one to render as a store elsewhere.
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const real = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...real, useStoreConfig: () => (store.region ? { ...real.useStoreConfig(), region: store.region } : real.useStoreConfig()) }
+})
 
 import {
   CheckoutError,
@@ -44,6 +50,7 @@ import {
   CheckoutMobileBar,
   CheckoutUpiDialog,
 } from '@/components/visitor/site/code/parts/checkout/pieces'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const cartLine = (over: any = {}) => ({
   id: 'l1',
@@ -226,6 +233,27 @@ describe('SummaryLines', () => {
     render(<SummaryLines c={parts({ isBuyNow: true })} />)
     expect(screen.getByText('Subtotal')).toBeInTheDocument()
     expect(screen.queryByText('Incl. GST')).toBeNull()
+  })
+})
+
+describe('SummaryLines by store region', () => {
+  afterEach(() => {
+    store.region = undefined
+  })
+
+  it('keeps the all-taxes note in an Indian store, with GST on or off', () => {
+    store.region = INDIA_REGION
+    const { rerender } = render(<SummaryLines c={parts()} />)
+    expect(screen.getByText('Price inclusive of all taxes')).toBeInTheDocument()
+    rerender(<SummaryLines c={parts({ gstEnabled: false })} />)
+    expect(screen.getByText('Price inclusive of all taxes')).toBeInTheDocument()
+  })
+
+  it('leaves the note out in a German store', () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(<SummaryLines c={parts({ gstEnabled: false })} />)
+    expect(screen.getByText('Total')).toBeInTheDocument()
+    expect(screen.queryByText('Price inclusive of all taxes')).toBeNull()
   })
 })
 

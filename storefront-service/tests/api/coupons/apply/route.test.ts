@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // ---------------------------------------------------------------------------
 // Mocks — no top-level variables referenced inside vi.mock() factories
@@ -43,6 +43,13 @@ vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
 
+// India unless a test sets another store.
+const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
+
 // ---------------------------------------------------------------------------
 // Import handlers AFTER mocks
 // ---------------------------------------------------------------------------
@@ -50,6 +57,7 @@ import { POST } from '@storefront/app/api/(public)/coupons/apply/route'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { wonCouponDescriptions } from '@/lib/rewards/game'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440001'
 const COUPON_ID = '550e8400-e29b-41d4-a716-446655440099'
@@ -281,5 +289,29 @@ describe('POST /api/coupons/apply — description', () => {
     const res = await POST(makeRequest({ code: 'SAVE10', subtotal: 1000 }) as any)
     expect((await res.json()).description).toBe('10% off')
     expect(wonCouponDescriptions).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/coupons/apply — store currency', () => {
+  beforeEach(() => {
+    vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: USER_ID } as any)
+    vi.mocked(queryOne).mockReset()
+  })
+  afterEach(() => {
+    store.region = null
+  })
+
+  it('gives a JPY store a whole-yen discount', async () => {
+    store.region = { country: 'JP', isIndia: false, ...defaultsForCountry('JP') }
+    setupCouponMocks(makeCoupon())
+    const res = await POST(makeRequest({ code: 'SAVE10', subtotal: 1234 }) as any)
+    expect(res.status).toBe(200)
+    expect((await res.json()).discountAmount).toBe(123) // 10% of ¥1234 is ¥123.4
+  })
+
+  it('keeps paise for an Indian store', async () => {
+    setupCouponMocks(makeCoupon())
+    const res = await POST(makeRequest({ code: 'SAVE10', subtotal: 1234 }) as any)
+    expect((await res.json()).discountAmount).toBe(123.4)
   })
 })

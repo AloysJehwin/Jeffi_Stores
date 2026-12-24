@@ -6,7 +6,6 @@ import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { sendOrderConfirmationEmail, sendNewOrderNotification } from '@/lib/email'
 import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
-import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { logActivity } from '@/lib/shared/activity'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { recordImplicitSignalsForProducts } from '@/lib/shared/ai-feedback'
@@ -32,6 +31,9 @@ import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
+import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { addressCountryCode, countryNameFor } from '@/lib/shared/address-formats'
 import { plainPrice } from '@/components/visitor/prices'
 
@@ -116,6 +118,10 @@ async function post(request: NextRequest) {
       `
       SELECT
         ci.*,
+        (SELECT pu.factor FROM product_units pu
+          WHERE ${unitScopeSql('pu', 'ci.product_id', 'ci.variant_id', 'ci.sub_variant_id')}
+            AND pu.unit = ci.buy_mode AND ci.buy_mode <> 'unit'
+          LIMIT 1) AS unit_factor,
         json_build_object(
           'id', p.id, 'name', p.name, 'sku', p.sku,
           'base_price', p.base_price, 'price_ex_gst', p.price_ex_gst,
@@ -213,28 +219,15 @@ async function post(request: NextRequest) {
       }
     }
 
-    // Resolve the charged unit price for a cart line, honouring the GST flag.
-    // GST off ⇒ charge the ex-GST column (fallback to inclusive/price_at_addition).
-    const lineUnitPrice = (item: any): number => {
-      if (!isGSTEnabled) {
-        return pickUnitPrice(
-          {
-            inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-            exGst: item.sub_variant?.price_ex_gst ?? item.variant?.price_ex_gst ?? item.products.price_ex_gst,
-          },
-          false
-        )
-      }
-      const pia = parseFloat(item.price_at_addition)
-      return pia > 0 ? pia : parseFloat(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
-    }
-
-    const subtotal: number = cartItems.reduce((sum: number, item: any) => {
-      return sum + lineUnitPrice(item) * parseFloat(item.quantity)
-    }, 0)
-
     // The order is placed, priced and summarised in the store's currency.
     const region = await getStoreRegion()
+    // A line is charged as the cart and order-commit price it: GST off is the ex-GST price times the unit's factor.
+    const lineUnitPrice = (item: any): number => cartLineUnitPrice(item, isGSTEnabled, region.currency)
+    // INR keeps plain products and sums; other currencies round them at their minor unit (whole yen).
+    const money = (n: number) => roundStoreLine(n, region.currency)
+    const subtotal: number = money(
+      cartItems.reduce((sum: number, item: any) => sum + cartLineTotal(item, isGSTEnabled, region.currency), 0)
+    )
     const minOrderSetting = await queryOne(`SELECT value FROM site_settings WHERE key = 'min_order_amount'`, [])
     const minOrderAmount = minOrderSetting ? parseFloat(minOrderSetting.value) || 0 : 0
     if (minOrderAmount > 0 && subtotal < minOrderAmount) {
@@ -253,7 +246,7 @@ async function post(request: NextRequest) {
           businessDiscountAmount += (linePrice * parseFloat((item as any).quantity) * pct) / 100
         }
       }
-      businessDiscountAmount = round2(businessDiscountAmount)
+      businessDiscountAmount = roundStoreMoney(businessDiscountAmount, region.currency)
     }
 
     const taxAmount = !isGSTEnabled
@@ -318,11 +311,11 @@ async function post(request: NextRequest) {
       : quoteResolved
         ? quote.shipping
         : clientShipping != null
-          ? round2(clientShipping)
+          ? roundStoreMoney(clientShipping, region.currency)
           : 0
     // COD fee only ever applies to COD orders. Prefer the live quote's codFee when the
     // quote resolved; else fall back to the client value (still gated on isCod).
-    const appliedCodFee = !isCod ? 0 : quoteResolved ? quote.codFee : clientCodFee != null ? round2(clientCodFee) : 0
+    const appliedCodFee = !isCod ? 0 : quoteResolved ? quote.codFee : clientCodFee != null ? roundStoreMoney(clientCodFee, region.currency) : 0
 
     const _eddPin = String(destinationPin || '')
     const _eddHandling = Math.max(0, ...cartItems.map((i: any) => Number(i.products?.handling_days ?? 0)))
@@ -405,7 +398,7 @@ async function post(request: NextRequest) {
         const unitPrice = lineUnitPrice(item)
         const qty = parseFloat(item.quantity)
         const gstRate = parseFloat(item.products.gst_percentage || '0')
-        const itemTotal = unitPrice * qty
+        const itemTotal = money(unitPrice * qty)
 
         if (isGSTEnabled) {
           const gst = calculateGST(itemTotal, gstRate, isIGST)
@@ -459,7 +452,9 @@ async function post(request: NextRequest) {
           appliedDiscount = couponResult.appliedDiscount
         }
       }
-      const txTotal = Math.max(0, subtotal - appliedDiscount - businessDiscountAmount + appliedShipping + appliedCodFee)
+      const txTotal = money(
+        Math.max(0, subtotal - money(appliedDiscount) - money(businessDiscountAmount) + money(appliedShipping) + money(appliedCodFee))
+      )
 
       const orderResult = await client.query(
         `INSERT INTO orders (order_number, user_id, customer_email, customer_phone, customer_name, status, payment_status, payment_mode, subtotal, discount_amount, business_discount_amount, tax_amount, shipping_amount, total_amount, shipping_address_id, billing_address_id, notes, taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst, shipping_address_snapshot, billing_address_snapshot, estimated_delivery_date, cod_fee_amount, currency)
@@ -475,10 +470,10 @@ async function post(request: NextRequest) {
           isCod ? 'cod_pending' : isBank || isManualMethod ? 'pending' : 'unpaid',
           isCod ? 'cod' : isManual ? 'manual' : isBank ? 'bank_transfer' : isManualMethod ? 'manual_method' : 'razorpay',
           subtotal,
-          round2(appliedDiscount),
-          round2(businessDiscountAmount),
+          roundStoreMoney(appliedDiscount, region.currency),
+          roundStoreMoney(businessDiscountAmount, region.currency),
           round2(taxAmount),
-          appliedShipping,
+          money(appliedShipping),
           txTotal,
           shippingAddressId,
           billingAddressId,
@@ -499,7 +494,7 @@ async function post(request: NextRequest) {
               ? JSON.stringify(addrSnapshot)
               : null,
           _edd,
-          round2(appliedCodFee),
+          roundStoreMoney(appliedCodFee, region.currency),
           region.currency,
         ]
       )
@@ -512,15 +507,15 @@ async function post(request: NextRequest) {
         const tax = isGSTEnabled && gst ? gst.totalTax : itemTax || 0
         const catId = (item as any).products?.category_id
         const bizPct = catId ? (bizDiscountMap[catId] ?? 0) : 0
-        const itemBizDiscount = bizPct > 0 ? round2((itemTotal * bizPct) / 100) : 0
+        const itemBizDiscount = bizPct > 0 ? roundStoreMoney((itemTotal * bizPct) / 100, region.currency) : 0
 
         // Product-level discount: discount_pct lives on the product and applies to all variants
         const variantDiscPct = Number((item as any).products?.discount_pct ?? 0)
         const mrpUnitPrice = variantDiscPct > 0 ? unitPrice / (1 - variantDiscPct / 100) : unitPrice
         const itemProductDiscount =
-          variantDiscPct > 0 ? round2((mrpUnitPrice - unitPrice) * parseFloat(item.quantity)) : 0
+          variantDiscPct > 0 ? roundStoreMoney((mrpUnitPrice - unitPrice) * parseFloat(item.quantity), region.currency) : 0
 
-        const totalItemDiscount = round2(itemBizDiscount + itemProductDiscount)
+        const totalItemDiscount = roundStoreMoney(itemBizDiscount + itemProductDiscount, region.currency)
         const itemMrp =
           item.sub_variant?.mrp != null
             ? Number(item.sub_variant.mrp)
@@ -585,7 +580,7 @@ async function post(request: NextRequest) {
         orderId: createdOrder.id, orderItemIds, lines: lineAddons, gstEnabled: isGSTEnabled, isIgst: isIGST,
       })
       if (added.amount > 0) {
-        createdOrder.total_amount = String(round2(Number(createdOrder.total_amount) + added.amount))
+        createdOrder.total_amount = String(roundStoreMoney(Number(createdOrder.total_amount) + added.amount, region.currency))
         createdOrder.addons_amount = String(added.amount)
       }
 
@@ -596,7 +591,7 @@ async function post(request: NextRequest) {
       if (couponId && appliedDiscount > 0) {
         await client.query(
           `INSERT INTO coupon_usage (coupon_id, user_id, order_id, discount_amount) VALUES ($1, $2, $3, $4)`,
-          [couponId, userId, createdOrder.id, round2(appliedDiscount)]
+          [couponId, userId, createdOrder.id, roundStoreMoney(appliedDiscount, region.currency)]
         )
         await client.query(`UPDATE coupons SET times_used = times_used + 1 WHERE id = $1`, [couponId])
       }
@@ -611,9 +606,7 @@ async function post(request: NextRequest) {
     })
 
     const orderItems = cartItems.map((item: any) => {
-      const _pia4 = parseFloat(item.price_at_addition)
-      const unitPrice =
-        _pia4 > 0 ? _pia4 : parseFloat(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+      const unitPrice = lineUnitPrice(item)
       return {
         order_id: order.id,
         product_id: item.product_id,
@@ -625,7 +618,7 @@ async function post(request: NextRequest) {
         product_sku: item.sub_variant?.sku || item.variant?.sku || item.products.sku,
         quantity: item.quantity,
         unit_price: unitPrice,
-        total_price: unitPrice * parseFloat(item.quantity),
+        total_price: money(unitPrice * parseFloat(item.quantity)),
         buy_mode: item.buy_mode || 'unit',
         buy_unit: item.buy_unit || null,
       }

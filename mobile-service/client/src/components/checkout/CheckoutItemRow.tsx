@@ -5,7 +5,7 @@ import type { BuyNowIntent, CartLine } from '../../api/cart'
 import LineThumb from '../cart/LineThumb'
 import WarningBadges from '../cart/WarningBadges'
 import { BrandChip, LineDeliveryNote, SkuText, VariantChips } from '../cart/Chips'
-import { exGstUnit, inclusiveUnit, lineSku, money, pickUnitPrice, primaryImage, qtyText, unitText } from '../cart/lines'
+import { exGstLinePrice, inclusiveUnit, lineSku, money, primaryImage, qtyText, unitText } from '../cart/lines'
 
 // The "Order Items" rows of the web's CheckoutReviewPage (components/shared/CheckoutReviewPage.tsx).
 
@@ -34,7 +34,7 @@ export function CartReviewRow({ item, gstEnabled, last }: { item: CartLine; gstE
   const img = primaryImage(item)
   const custom = !!item.buy_mode && item.buy_mode !== 'unit'
   const price = !gstEnabled
-    ? pickUnitPrice(inclusiveUnit(item), exGstUnit(item), false)
+    ? exGstLinePrice(item)
     : custom
       ? Number(item.price_at_addition)
       : inclusiveUnit(item)

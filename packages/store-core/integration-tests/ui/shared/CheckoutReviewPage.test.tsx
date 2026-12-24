@@ -19,7 +19,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }))
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 let flags: Record<string, boolean>
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags, identity: { name: 'Halo' } }) }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags, identity: { name: 'Halo' }, region }) }))
 vi.mock('@/components/visitor/AddressFormModal', () => ({ default: () => <div data-testid="address-modal" /> }))
 vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null }))
 vi.mock('@/components/visitor/CouponHintBanner', () => ({ default: () => null }))
@@ -34,6 +35,7 @@ vi.mock('@/components/payments', () => ({
 }))
 
 import { CheckoutReviewPageVisitorWrapper as CheckoutReviewPage } from '@/components/shared/CheckoutReviewPage'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const address = { id: 'a1', full_name: 'Priya Shah', address_line1: '12 MG Road', city: 'Pune', state: 'MH', postal_code: '411001', country: 'IN', phone: '9800000000', is_default: true, address_type: 'home' }
 const cartItem = {
@@ -47,6 +49,7 @@ describe('CheckoutReviewPage', () => {
   beforeEach(() => {
     search = new URLSearchParams()
     flags = { codEnabled: true, razorpayEnabled: false, gstEnabled: true, upiEnabled: false }
+    region = undefined
     Object.assign(cart, { cartItems: [cartItem], cartCount: 1, getCartTotal: () => 2000, getCartTax: () => 305, getAddonsTotal: () => 0, clearCart: vi.fn(), isLoading: false })
     Object.assign(auth, { user: { id: 'u1' }, isLoading: false })
     fetchMock = vi.fn<(...a: any[]) => any>(async (url: string, init?: any) => {
@@ -160,5 +163,27 @@ describe('CheckoutReviewPage', () => {
     flags = { codEnabled: false, razorpayEnabled: false, gstEnabled: true, upiEnabled: false }
     render(<CheckoutReviewPage />)
     expect(await screen.findByText(/unable to accept orders right now/)).toBeInTheDocument()
+  })
+
+  it('keeps the City, State PIN line and the all-taxes note in an Indian store', async () => {
+    region = INDIA_REGION
+    render(<CheckoutReviewPage />)
+    const locality = await screen.findByText('Pune, MH 411001')
+    expect(locality.nextElementSibling).toHaveTextContent('Phone: 9800000000')
+    expect(screen.getByText('Price inclusive of all taxes')).toBeInTheDocument()
+  })
+
+  it('writes a German address in its own order with its country, and drops the all-taxes note, in a German store', async () => {
+    region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    flags = { codEnabled: false, razorpayEnabled: false, gstEnabled: false, upiEnabled: false }
+    const berlin = { ...address, id: 'a2', full_name: 'Lena Vogel', address_line1: 'Invalidenstraße 12', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE', phone: '' }
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url === '/api/user/addresses' ? ok({ addresses: [berlin] }) : base(url, init)))
+    render(<CheckoutReviewPage />)
+    const locality = await screen.findByText('10115 Berlin')
+    expect(locality.nextElementSibling).toHaveTextContent('Germany')
+    expect(screen.queryByText(/Berlin,/)).toBeNull()
+    expect(screen.getByText('Order Summary')).toBeInTheDocument()
+    expect(screen.queryByText('Price inclusive of all taxes')).toBeNull()
   })
 })
