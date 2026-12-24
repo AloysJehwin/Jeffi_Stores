@@ -9,10 +9,8 @@ import { trackOwnerAuth } from '@controller/lib/client/ecom-analytics'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useEcomHref } from './EcomLink'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
-import { visitorGeo } from '@controller/lib/marketing/ecom-traffic/geo'
-import { HOME_COUNTRY, foreignNumber } from '@controller/lib/region/signup-countries'
-
-const NO_HEADERS = { get: () => null }
+import { foreignNumber } from '@controller/lib/region/signup-countries'
+import { useVisitorAbroad } from './_visitor/Visitor'
 
 // OTP + Google auth form for ecom owners. mode 'signup' collects a name; 'signin'
 // doesn't. Both hit the same ecom auth endpoints (findOrCreateOwner upserts).
@@ -33,12 +31,8 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
   const [errors, setErrors] = useState<{ name?: string; email?: string; otp?: string }>({})
   const { leaving, go } = useLeaveTo()
   const showcase = onboardQuery === 'service=showcase'
-  // Codes reach Indian numbers only for now (D11): a visitor from elsewhere, by the browser's zone or language, isn't offered the phone.
-  const [abroad, setAbroad] = useState(false)
-  useEffect(() => {
-    const { country } = visitorGeo(NO_HEADERS, Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language)
-    setAbroad(!!country && country !== HOME_COUNTRY)
-  }, [])
+  // Codes reach Indian numbers only for now (D11): a visitor whose clock is elsewhere isn't offered the phone.
+  const abroad = useVisitorAbroad()
 
   const field = 'w-full rounded-xl bg-surface-elevated px-4 py-3 text-foreground ecom-field border-transparent'
   const input = `${field} text-[16px] sm:text-sm`
