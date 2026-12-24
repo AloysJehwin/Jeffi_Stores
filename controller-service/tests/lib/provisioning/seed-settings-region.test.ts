@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ query: vi.fn(), city: vi.fn(), regionRow: null as Record<string, unknown> | null }))
+const m = vi.hoisted(() => ({ query: vi.fn(), city: vi.fn(), store: vi.fn(), regionRow: null as Record<string, unknown> | null }))
 vi.mock('@/lib/tenant-registry', () => ({
   getTenant: async () => ({ slug: 'muster', display_name: 'Muster', s3_bucket: null }),
   getKyc: async () => ({ business_name: 'Muster Handel', business_address: 'Hauptstrasse 1, 560001', gst_number: null, mobile: '9876543210' }),
@@ -11,8 +11,11 @@ vi.mock('@/lib/tenant-registry', () => ({
   controlPlanePool: () => ({ query: m.query }),
 }))
 vi.mock('@/lib/shipping/delhivery', () => ({ checkPincodeServiceability: m.city }))
+vi.mock('@controller/lib/provisioning/tenant-admin-pool', () => ({
+  withTenantAdminPool: async (_target: unknown, fn: (pool: unknown) => unknown) => fn({ connect: async () => ({ query: m.store, release: () => {} }) }),
+}))
 
-import { buildSeedSettings } from '@controller/lib/provisioning/seed-settings'
+import { buildSeedSettings, seedTenantSiteSettings } from '@controller/lib/provisioning/seed-settings'
 import { INDIA_REGION, REGION_KEYS } from '@/lib/region'
 
 const indianKey = (k: string) => k.startsWith('bank_') || k.startsWith('delhivery_') || k === 'business_state_code'
@@ -48,5 +51,22 @@ describe('buildSeedSettings: the store region', () => {
     expect(s[REGION_KEYS.country]).toBe(INDIA_REGION.country)
     expect(s[REGION_KEYS.currency]).toBe(INDIA_REGION.currency)
     expect(s[REGION_KEYS.fyStartMonth]).toBe(String(INDIA_REGION.fyStartMonth))
+  })
+
+  it('prices the starter catalogue as entered in a store abroad, once its settings name the country', async () => {
+    m.store.mockImplementation(async (sql: string) => (sql.includes('to_regprocedure') ? { rows: [{ ready: true }] } : { rows: [], rowCount: 1 }))
+    m.regionRow = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }
+    await seedTenantSiteSettings('t-1', 'o-1', { endpoint: 'db.local' } as any)
+    const calls = m.store.mock.calls
+    const reprice = calls.findIndex(c => c[0] === 'SELECT public.reprice_as_entered()')
+    expect(reprice).toBeGreaterThan(calls.findIndex(c => c[1]?.[0] === REGION_KEYS.country))
+    expect(calls.findIndex(c => c[0] === 'COMMIT')).toBeGreaterThan(reprice)
+  })
+
+  it('leaves the prices of an Indian store alone', async () => {
+    m.store.mockResolvedValue({ rows: [], rowCount: 1 })
+    m.regionRow = null
+    await seedTenantSiteSettings('t-1', 'o-1', { endpoint: 'db.local' } as any)
+    expect(m.store.mock.calls.filter(c => String(c[0]).includes('reprice_as_entered'))).toEqual([])
   })
 })

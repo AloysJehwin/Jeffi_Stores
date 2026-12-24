@@ -6,7 +6,7 @@ import { INDIA_REGION, TAX_REGIMES, defaultsForCountry, invalidateStoreRegionCac
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { withTenantAdminPool, type TenantDbTarget } from '@controller/lib/provisioning/tenant-admin-pool'
 import { normalCountry } from './signup-countries'
-import { readTenantRegion, regionSettings, writeTenantRegion } from './tenant-region'
+import { readTenantRegion, regionSettings, repriceAsEntered, writeTenantRegion } from './tenant-region'
 
 // Staff changes to a store's region. Currency and country lock once money is recorded in the store: any row in
 // MONEY_TABLES, whose amounts are in the store currency. The store's site_settings are written in the transaction
@@ -137,13 +137,6 @@ async function writeSettings(c: PoolClient, settings: Record<string, string>): P
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
     [keys, keys.map(k => settings[k])]
   )
-}
-
-// Outside India a store charges prices as entered: its price_as_entered triggers (admin-service SQL) only apply to rows
-// saved after the move, so the move re-saves them. A store schema without the function yet is left for the next save.
-async function repriceAsEntered(c: PoolClient): Promise<void> {
-  const ready = (await c.query(`SELECT to_regprocedure('public.reprice_as_entered()') IS NOT NULL AS ready`)).rows[0]?.ready
-  if (ready) await c.query('SELECT public.reprice_as_entered()')
 }
 
 // Store pods keep their own region cache and catch up within its lifetime.

@@ -13,7 +13,8 @@ import { getStateCode, stateNameFromCode } from '@/lib/catalog/gst'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, cleanSocials, whatsappDigits } from '@/lib/catalog/store-socials'
 import { withTenantAdminPool, type TenantDbTarget } from './tenant-admin-pool'
-import { REGION_SETTING_KEYS, readTenantRegion, regionSettings } from '@controller/lib/region/tenant-region'
+import { REGION_KEYS, isIndiaStore } from '@/lib/region'
+import { REGION_SETTING_KEYS, readTenantRegion, regionSettings, repriceAsEntered } from '@controller/lib/region/tenant-region'
 
 /**
  * Seed a store's own `site_settings` from what the owner entered at onboarding (control-plane
@@ -248,6 +249,8 @@ export async function seedTenantSiteSettings(
         )
         written += r.rowCount ?? 0
       }
+      // The starter catalogue is seeded before these settings name the country.
+      if (!isIndiaStore({ country: settings[REGION_KEYS.country] })) await repriceAsEntered(client)
       await client.query('COMMIT')
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {})

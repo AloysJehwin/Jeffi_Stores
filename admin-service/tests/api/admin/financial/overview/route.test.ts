@@ -4,12 +4,17 @@ import { NextRequest, NextResponse } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), queryMany: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 import { GET } from '@admin/app/api/(admin)/admin/financial/overview/route'
 import { periodTotals } from '@admin/app/api/(admin)/admin/financial/overview/summary'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const admin = { adminId: 'a1', role: 'manager', scopes: ['financial:read'] }
 const req = (qs = '') => new NextRequest(`http://localhost/api/admin/financial/overview${qs}`)
@@ -62,6 +67,18 @@ describe('GET /api/admin/financial/overview', () => {
     expect(j.attention.cod_stale_days).toBe(7)
     const firstParams = vi.mocked(queryOne).mock.calls[0][1]
     expect(firstParams).toEqual(['2026-10-01', '2026-10-10', true])
+  })
+
+  it("without dates, answers the 30 days up to the store's own today", async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z'), toFake: ['Date'] })
+    try {
+      const range = async () => (await (await GET(req())).json()).range
+      expect(await range()).toEqual({ from: '2026-11-26', to: '2026-12-25' })
+      vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'none', fyStartMonth: 1, isIndia: false })
+      expect(await range()).toEqual({ from: '2026-11-25', to: '2026-12-24' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('leaves GST out without gst:read', async () => {

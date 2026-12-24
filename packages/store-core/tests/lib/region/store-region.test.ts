@@ -151,4 +151,19 @@ describe('getStoreRegion', () => {
     expect(await getStoreRegion()).toBe(INDIA_REGION)
     expect((await getStoreRegion()).country).toBe('DE')
   })
+
+  it('keeps the last region known when a later read fails, and tries again on the next call', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    try {
+      m.queryMany.mockResolvedValue([{ key: 'store_country', value: 'DE' }, { key: 'store_currency', value: 'EUR' }])
+      await getStoreRegion()
+      now.mockReturnValue(31_001)
+      m.queryMany.mockRejectedValueOnce(new Error('down'))
+      expect(await getStoreRegion()).toMatchObject({ country: 'DE', currency: 'EUR' })
+      await getStoreRegion()
+      expect(m.queryMany).toHaveBeenCalledTimes(3)
+    } finally {
+      now.mockRestore()
+    }
+  })
 })

@@ -108,6 +108,7 @@ describe('POST variant-change', () => {
     payment_mode: 'razorpay',
     awb_number: null,
     user_id: 'user-1',
+    currency: 'EUR',
     customer_email: 'c@x.com',
     customer_name: 'Cust',
     user_email: 'u@x.com',
@@ -215,6 +216,7 @@ describe('POST variant-change', () => {
     expect(body.success).toBe(true)
     expect(body.requestId).toBe('vcr-1')
     expect(body.preview.settlementType).toBe('collect')
+    expect(vc.computeVariantChangePreview).toHaveBeenCalledWith(expect.objectContaining({ currency: 'EUR' }))
     expect(email.sendVariantChangeRequestedEmail).toHaveBeenCalled()
     expect(notify.notifyVariantChangeRequested).toHaveBeenCalled()
     // SMS/WhatsApp get this store's order page, never NEXT_PUBLIC_BASE_URL or localhost.

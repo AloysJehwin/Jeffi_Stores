@@ -101,7 +101,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const settlePayment = parsed.data.settlePayment !== false
 
     const order = await queryOne<any>(
-      `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.awb_number, o.user_id,
+      `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.awb_number, o.user_id, o.currency,
               o.customer_email, o.customer_name,
               u.email AS user_email, u.first_name, u.last_name
        FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
@@ -140,6 +140,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       qty,
       newV,
       gstEnabled,
+      currency: order.currency,
     })
     // Admin chose not to settle: the swap is quoted at the current line price, so no refund or
     // payment request is raised and the order total does not move.
