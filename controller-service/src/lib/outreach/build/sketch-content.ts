@@ -1,7 +1,7 @@
 import { seedOf, stockPicture, pictureFor, type StockShape } from '@/lib/ai/stock'
 import { platformFunding, runPlatformFunded } from '@/lib/ai/billing'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
-import type { ShowcasePagePicture, ShowcaseService } from '@/lib/showcase/types'
+import type { ShowcaseContent, ShowcasePagePicture, ShowcaseService } from '@/lib/showcase/types'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
@@ -23,6 +23,7 @@ import { clashes, categoryName, deriveProfession, kindText, photoQueries, sketch
 export const STOCK_LIMIT_MS = 6000
 /** Hero, story (a portrait slot), then two more for the full design's galleries. */
 const SLOTS: StockShape[] = ['hero', 'story', 'landscape', 'landscape']
+/** Also longer than a search goes without a save: its limits add up to 52 s. */
 const RETRY_AFTER_MS = 60_000
 const MAX_TRIES = 2
 
@@ -60,14 +61,24 @@ type Stored = ShowcasePagePicture[] | null
 const storedPictures = async (siteId: string): Promise<Stored> =>
   (await controlPlanePool().query(`SELECT content->'pictures' AS pictures FROM showcase_sites WHERE id = $1`, [siteId])).rows[0]?.pictures ?? null
 
-/** Saves over exactly what this search knows is stored; false when a design, the owner or a newer search wrote since. */
-async function savePictures(siteId: string, prior: Stored, pictures: ShowcasePagePicture[]): Promise<boolean> {
+/**
+ * Saves over exactly what this search knows is stored; false when a design, the owner or a newer search wrote since.
+ * While `more` are to come `picturesAt` stands beside the list, so one whose process died is seen (leftHalf).
+ */
+async function savePictures(siteId: string, prior: Stored, pictures: ShowcasePagePicture[], more: boolean): Promise<boolean> {
   const r = await controlPlanePool().query(
-    `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || jsonb_build_object('pictures', $2::jsonb), updated_at = now()
+    `UPDATE showcase_sites SET content = (COALESCE(content, '{}'::jsonb) - 'picturesAt') || jsonb_build_object('pictures', $2::jsonb)
+            || CASE WHEN $4::boolean THEN jsonb_build_object('picturesAt', now()) ELSE '{}'::jsonb END, updated_at = now()
      WHERE id = $1 AND content->'pictures' IS NOT DISTINCT FROM $3::jsonb RETURNING id`,
-    [siteId, JSON.stringify(pictures), prior && JSON.stringify(prior)]
+    [siteId, JSON.stringify(pictures), prior && JSON.stringify(prior), more]
   )
   return r.rows.length > 0
+}
+
+/** A sketch's list whose search stopped without ending (a restart): places are still empty. */
+function leftHalf(content: ShowcaseContent): boolean {
+  const at = Date.parse(String((content as { picturesAt?: unknown }).picturesAt))
+  return at < Date.now() - RETRY_AFTER_MS && !!content.pictures?.every(p => p.sketch)
 }
 
 /** Waits for `work`, but no longer than `ms`. */
@@ -93,28 +104,40 @@ export interface PictureSearch {
   stop: () => void
 }
 
-/** Fills the sketch's picture places side by side, each on its own time limits, saving every picture as it lands. */
-export function searchPictures(siteId: string, plan: string[][], ctx: { contactId: string; kind: string; city?: string | null }): PictureSearch {
+const imagesOf = (list: Stored) => JSON.stringify((list ?? []).map(p => p.image))
+
+/** Fills the sketch's picture places side by side, each on its own time limits, saving every picture as it lands. `have`: a list left half full, whose other places are filled. */
+export function searchPictures(siteId: string, plan: string[][], ctx: { contactId: string; kind: string; city?: string | null }, have: ShowcasePagePicture[] = []): PictureSearch {
   const warn = (what: string) => (err: unknown) => console.warn(`[outreach-build] sketch ${what} for ${siteId}: ${errText(err)}`)
   const got: (ShowcasePagePicture | null)[] = SLOTS.map(() => null)
   const used = new Set<string>()
+  have.forEach((p, i) => {
+    got[p.at ?? i] = { ...p, at: undefined }
+    // Its photos are not picked again: copyStock keeps them at stock/<library>-<id>.
+    const photo = /\/stock\/([a-z]+)-(\w+)\./.exec(p.image)
+    if (photo) used.add(`${photo[1]}:${photo[2]}`)
+  })
   const seed = seedOf(siteId)
   // One save at a time, each over what the last one wrote. Once the list is another's, nothing more is saved or made.
   let prior: Stored = null
+  let going = have.length > 0
   let taken = false
+  let ended = false
   let saves = storedPictures(siteId)
     .then(p => {
       prior = p
-      if (p?.length) taken = true
+      if (imagesOf(p) !== imagesOf(have)) taken = true
     })
     .catch(warn('pictures not read'))
-  const save = (last = false) =>
+  const save = () =>
     (saves = saves
       .then(async () => {
-        const next = placed(got, last)
-        if (taken || !next.length || JSON.stringify(next) === JSON.stringify(prior)) return
-        if (!(await savePictures(siteId, prior, next))) taken = true
+        const more = !ended && got.includes(null)
+        const next = placed(got, !more)
+        if (taken || !next.length || (more === going && JSON.stringify(next) === JSON.stringify(prior))) return
+        if (!(await savePictures(siteId, prior, next, more))) taken = true
         prior = next
+        going = more
       })
       .catch(warn('pictures not saved')))
   const put = async (i: number, p: ShowcasePagePicture) => {
@@ -152,7 +175,7 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
     await within(picture.then(p => (p ? put(i, { image: p.url, ai: true, sketch: true }) : undefined)).catch(warn('picture not made')), AI_LIMIT_MS)
   }
 
-  const first = SLOTS.map((_, i) => find(i, plan[i] ?? plan[0]))
+  const first = SLOTS.map((_, i) => (got[i] ? Promise.resolve() : find(i, plan[i] ?? plan[0])))
   const rest = runPlatformFunded('outreach', AI_BUDGET_INR, () =>
     Promise.all(
       first.map(async (own, i) => {
@@ -164,7 +187,10 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
   )
   return {
     stock: Promise.all(first).then(() => saves),
-    done: rest.catch(warn('pictures not found')).then(() => save(true)),
+    done: rest.catch(warn('pictures not found')).then(() => {
+      ended = true
+      return save()
+    }),
     empty: () => got.filter(p => !p).length,
     stop: () => {
       taken = true
@@ -192,9 +218,10 @@ export async function dropSketchPhotos(siteId: string): Promise<void> {
 
 type PictureContact = { id: string; category: string | null; city: string | null }
 
-/** Starts looking for the sketch's pictures, or gives the search under way. Null when it has some, there is nothing to look for, or (unless `again`) this was just tried. */
+/** Starts looking for the sketch's pictures, or gives the search under way. Null when it has them, there is nothing to look for, or (unless `again`) this was just tried. */
 export function startPictures(site: ShowcaseSiteRow, brief: StoredBrief, contact: PictureContact, again = false): PictureSearch | null {
-  if (site.content.pictures?.length) return null
+  const have = site.content.pictures ?? []
+  if (have.length && !leftHalf(site.content)) return null
   const plan = photoQueries(contact.category, brief.whatTheyDo)
   if (!plan) return null
   const was = searches.get(site.id)
@@ -203,7 +230,7 @@ export function startPictures(site: ShowcaseSiteRow, brief: StoredBrief, contact
   const tries = was?.key === key ? was.tries : 0
   if (!again && tries && (tries >= MAX_TRIES || Date.now() - was!.at < RETRY_AFTER_MS)) return null
   if (searches.size > 1000) searches.clear()
-  const now = searchPictures(site.id, plan, { contactId: contact.id, kind: kindName(contact.category, brief.whatTheyDo), city: contact.city ?? site.business.city })
+  const now = searchPictures(site.id, plan, { contactId: contact.id, kind: kindName(contact.category, brief.whatTheyDo), city: contact.city ?? site.business.city }, have)
   const mine = { key, tries: tries + 1, at: Date.now(), now: now as PictureSearch | null }
   searches.set(site.id, mine)
   void now.done.finally(() => (mine.now = null))

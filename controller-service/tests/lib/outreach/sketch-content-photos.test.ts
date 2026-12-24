@@ -11,8 +11,9 @@ const h = vi.hoisted(() => ({
   funded: [] as { label: string; budget: number }[],
   made: 0,
   countFails: false,
-  /** The site's pictures as the database holds them, and every list a search saved. */
+  /** The site's pictures as the database holds them, whether more are marked as coming, and every list a search saved. */
   stored: null as any[] | null,
+  going: false,
   saves: [] as any[][],
 }))
 vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock, pictureFor: h.pictureFor }))
@@ -40,6 +41,7 @@ vi.mock('@/lib/tenant-registry', () => ({
       }
       if (JSON.stringify(h.stored) !== (p[2] ?? 'null')) return { rows: [] }
       h.stored = JSON.parse(p[1])
+      h.going = p[3]
       h.saves.push(h.stored!)
       return { rows: [{ id: p[0] }] }
     },
@@ -73,6 +75,7 @@ beforeEach(() => {
   h.made = 0
   h.countFails = false
   h.stored = null
+  h.going = false
   vi.spyOn(console, 'warn').mockImplementation(() => {})
 })
 afterEach(() => {
@@ -90,6 +93,7 @@ describe('searchPictures', () => {
     await vi.waitFor(() => expect(h.saves).toHaveLength(1))
     // Past an empty first place it names its own, so it does not jump when that one is filled.
     expect(h.stored).toEqual([{ image: 'https://s/b.jpg', alt: 'b', credit: { name: 'P', source: 'pexels' }, sketch: true, at: 1 }])
+    expect(h.going).toBe(true)
     waits.a.done(stockPic('a'))
     await vi.waitFor(() => expect(h.saves).toHaveLength(2))
     expect(h.stored!.map(p => [p.image, p.at])).toEqual([['https://s/a.jpg', undefined], ['https://s/b.jpg', undefined]])
@@ -99,6 +103,7 @@ describe('searchPictures', () => {
     expect(images()).toEqual(['https://s/a.jpg', 'https://s/b.jpg', 'https://s/c.jpg', 'https://s/d.jpg'])
     // Marked as the sketch's, so the full build replaces them with pictures from the art direction.
     expect(h.stored!.every(p => p.sketch === true && !('at' in p))).toBe(true)
+    expect(h.going).toBe(false)
     expect(s.empty()).toBe(0)
     expect(h.pictureFor).not.toHaveBeenCalled()
   })
@@ -155,6 +160,26 @@ describe('searchPictures', () => {
     made.done(ai('a'))
     await s.done
     expect(images()[0]).toBe('https://s/a.jpg')
+  })
+
+  it('puts one made after its limit in its place, and names no place once the search has ended', async () => {
+    vi.useFakeTimers()
+    const waits: Record<number, ReturnType<typeof later>> = { 1344: later(), 768: later() }
+    h.stock.mockImplementation(async (r: any) => (r.shape === 'landscape' ? stockPic(r.queries[0]) : null))
+    h.pictureFor.mockImplementation((r: any) => waits[r.ai.width].p)
+    const s = searchPictures('site-1', PLAN, CTX)
+    await vi.advanceTimersByTimeAsync(AI_LIMIT_MS)
+    await s.done
+    const places = () => h.stored!.map(p => [p.image, p.at])
+    expect(places()).toEqual([['https://s/c.jpg', undefined], ['https://s/d.jpg', undefined]])
+    expect(h.going).toBe(false)
+    waits[768].done(ai('b'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(places()).toEqual([['https://ai/b.jpg', undefined], ['https://s/c.jpg', undefined], ['https://s/d.jpg', undefined]])
+    waits[1344].done(ai('a'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(images()).toEqual(['https://ai/a.jpg', 'https://ai/b.jpg', 'https://s/c.jpg', 'https://s/d.jpg'])
+    expect(h.going).toBe(false)
   })
 
   it('counts each picture before making it: none past the cap, none when it cannot be counted', async () => {
@@ -238,6 +263,22 @@ describe('startPictures', () => {
     const again = startPictures(site('s-1'), {}, { ...LEAD, category: 'Mobile shop' }, true)!
     expect(again).toBeTruthy()
     await again.done
+  })
+
+  it('finishes a list a restart left half full: only its empty places, never a photo it has', async () => {
+    const photo = 'https://cdn/x/stock/pexels-11.webp'
+    h.stored = [{ image: 'https://s/b.jpg', sketch: true, at: 1 }, { image: photo, sketch: true, at: 3 }]
+    h.stock.mockImplementation(async (r: any) => stockPic(r.shape))
+    const left = (secondsAgo: number) => site('s-4', { pictures: h.stored, picturesAt: new Date(Date.now() - secondsAgo * 1000).toISOString() })
+    // Still being filled, maybe by the other pod.
+    expect(startPictures(left(30), {}, LEAD)).toBeNull()
+    await startPictures(left(61), {}, LEAD)!.done
+    expect(h.stock.mock.calls.map(c => c[0].shape)).toEqual(['hero', 'landscape'])
+    expect([...h.stock.mock.calls[0][0].used]).toEqual(['pexels:11'])
+    expect(images()).toEqual(['https://s/hero.jpg', 'https://s/b.jpg', 'https://s/landscape.jpg', photo])
+    expect([h.stored!.some(p => 'at' in p), h.going]).toEqual([false, false])
+    // The owner's pictures are never a half-filled list.
+    expect(startPictures(site('s-5', { pictures: [{ image: 'https://owner/1.jpg' }], picturesAt: '2026-11-24T10:00:00.000Z' }), {}, LEAD)).toBeNull()
   })
 
   it('starts none for a site that has pictures, or a business nobody has described', () => {
