@@ -5,6 +5,12 @@ import { COUNTRIES, countryInfo, isSupportedStoreCurrency } from '@jeffi/i18n'
 /** Sign-up here is always open: the home market. */
 export const HOME_COUNTRY = 'IN'
 
+/** A whole number from another country. Sign-in and account codes reach the home country's numbers only for now (D11). */
+export function foreignNumber(raw: unknown): boolean {
+  const v = String(raw ?? '').replace(/[\s().-]/g, '').replace(/^00/, '+')
+  return /^\+\d{8,15}$/.test(v) && !v.startsWith(`+${countryInfo(HOME_COUNTRY)?.callingCode ?? ''}`)
+}
+
 /** Open once international sign-ups are switched on (the pilot list); every other country joins the waitlist. */
 export const SIGNUP_ALLOWLIST: readonly string[] = ['IN', 'US', 'GB', 'CA', 'AU', 'NZ', 'IE', 'DE', 'FR', 'NL', 'ES', 'IT', 'AE', 'SG', 'MY']
 

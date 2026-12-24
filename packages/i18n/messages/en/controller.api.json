@@ -98,5 +98,6 @@
   "teamWaSystemHandoff": "Handed to the team by a workflow: {reason}",
   "teamWaSystemHandoffTo": "Handed to {to} by a workflow: {reason}",
   "teamWaSystemTakeover": "{name} took over from the workflow",
-  "teamWaSystemHandback": "{name} handed back to the workflow"
+  "teamWaSystemHandback": "{name} handed back to the workflow",
+  "codesReachIndianNumbersOnly": "Codes reach Indian numbers only for now. Use your email."
 }
