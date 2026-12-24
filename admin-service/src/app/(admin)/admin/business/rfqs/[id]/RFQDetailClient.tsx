@@ -4,8 +4,8 @@ import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, FileOutput, FileText, Receipt, X } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { DEFAULT_CURRENCY, currencySymbol, formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, currencySymbol, formatNumber, type Formatters } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -93,11 +93,11 @@ function fmt2(n: number) {
   return formatNumber(Number(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function fmtTime(iso: string, locale: string) {
+function fmtTime(iso: string, sf: Formatters) {
   return (
-    formatDate(iso, locale, { hour: '2-digit', minute: '2-digit', hour12: true }) +
+    sf.date(iso, { hour: '2-digit', minute: '2-digit', hour12: true }) +
     ', ' +
-    formatDate(iso, locale, { day: 'numeric', month: 'short' })
+    sf.date(iso, { day: 'numeric', month: 'short' })
   )
 }
 
@@ -139,7 +139,6 @@ function applyDiscount(price: number, pct: number): number {
 // i18n-keys: admin.customers.business.rfqs.detail.status.*
 export default function RFQDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
   const toast = useActionToast()
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => (type === 'error' ? toast.error(msg) : toast.success(msg))
   const canWrite = useCanWrite('business_rfqs:write')
@@ -524,7 +523,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
           title={<span className="font-mono">{rfq.rfq_number}</span>}
           status={<StatusBadge status={rfq.status} map={rfqStatus(t)} label={t.has(`business.rfqs.detail.status.${rfq.status}`) ? t(`business.rfqs.detail.status.${rfq.status}`) : undefined} />}
           subtitle={rfq.company_name || rfq.email}
-          identifiers={[{ label: t('business.col.submitted'), value: fmtDay(rfq.created_at, locale) }]}
+          identifiers={[{ label: t('business.col.submitted'), value: fmtDay(rfq.created_at, sf) }]}
           actions={
             <>
               <ShareMenu record={{ kind: 'rfq', id: rfq.id }} title={rfq.rfq_number} />
@@ -1143,7 +1142,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             })}
                           </div>
                         )}
-                        <span className="text-[10px] text-foreground-muted px-8">{fmtTime(msg.created_at, locale)}</span>
+                        <span className="text-[10px] text-foreground-muted px-8">{fmtTime(msg.created_at, sf)}</span>
                       </div>
                     )
                   })

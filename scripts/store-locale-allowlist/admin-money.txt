@@ -4,8 +4,7 @@
 
 admin-service/src/app/(admin)/admin/_insights/stats.ts money
 admin-service/src/app/(admin)/admin/audit/AdminAuditClient.tsx money time
-admin-service/src/app/(admin)/admin/business/_status.ts time
-admin-service/src/app/(admin)/admin/business/rfqs/[id]/RFQDetailClient.tsx money time
+admin-service/src/app/(admin)/admin/business/rfqs/[id]/RFQDetailClient.tsx money
 admin-service/src/app/(admin)/admin/campaigns/[kind]/CampaignDetailClient.tsx money
 admin-service/src/app/(admin)/admin/campaigns/[kind]/_components/CampaignOpsPanels.tsx money
 admin-service/src/app/(admin)/admin/campaigns/[kind]/view/CampaignViewClient.tsx money

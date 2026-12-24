@@ -2,7 +2,7 @@
 
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useState, useEffect } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ap } from '@/lib/shared/admin-path'
@@ -17,6 +17,7 @@ import { approvalStatus, fmtDay } from '../../_status'
 import { ChangeLog } from '@/components/admin/change-log'
 import DetailLoading from './view/loading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface Customer {
   id: string
@@ -50,7 +51,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.customers')
   // Abroad a buyer's tax ID is not a GST number.
   const taxLabel = useStoreIsIndia() ? t('business.gstNumber') : t('business.abroad.taxId')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const canWrite = useCanWrite('business_customers:write')
   const confirm = useConfirm()
   const [customer, setCustomer] = useState<Customer | null>(null)
@@ -228,7 +229,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
           subtitle={customer.email}
           identifiers={[
             ...(customer.phone ? [{ label: t('business.col.phone'), value: `+91 ${customer.phone}` }] : []),
-            { label: t('business.col.joined'), value: fmtDay(customer.created_at, locale) },
+            { label: t('business.col.joined'), value: fmtDay(customer.created_at, sf) },
           ]}
 
           actions={<ShareMenu record={{ kind: 'customer', id: customer.id }} title={customer.company_name} />}
@@ -349,7 +350,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
           {customer.approval_status === 'approved' && (
             <div className="space-y-3">
               <div className="rounded-lg border border-green-500/40 bg-green-500/5 p-3 text-sm text-green-700 dark:text-green-400">
-                {customer.approved_at ? t('business.customers.detail.approvedOn', { date: fmtDay(customer.approved_at, locale) }) : t('business.status.approved')}
+                {customer.approved_at ? t('business.customers.detail.approvedOn', { date: fmtDay(customer.approved_at, sf) }) : t('business.status.approved')}
               </div>
               <RequireWrite scope="business_customers:write">{!showRejectForm ? rejectButton(t('business.customers.detail.revokeReject')) : rejectForm}</RequireWrite>
             </div>

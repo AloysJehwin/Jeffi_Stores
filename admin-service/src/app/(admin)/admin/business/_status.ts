@@ -1,5 +1,5 @@
 import type { useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import type { Formatters } from '@jeffi/i18n'
 import type { StatusMap } from '@/components/admin/kit/status'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
@@ -20,4 +20,4 @@ export const rfqStatus = (t: T): StatusMap => ({
   rejected: { label: t('business.status.rejected'), tone: 'red' },
 })
 
-export const fmtDay = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+export const fmtDay = (iso: string, sf: Formatters) => sf.date(iso, { day: 'numeric', month: 'short', year: 'numeric' })
