@@ -7,6 +7,7 @@ import { Button, Notice, Text } from '../../ui'
 import { money } from '../../lib/format'
 import { PaymentSections } from '../checkout/PaymentSections'
 import { BankTransferNotice } from './BankTransferNotice'
+import { ManualPayNotice } from './ManualPayNotice'
 import type { PayMethod } from '../checkout/checkoutStore'
 import type { Order } from './shared'
 
@@ -49,6 +50,8 @@ export function PaymentNotices({
   if (order.paymentMode === 'bank_transfer' || (order.paymentMode === 'razorpay' && order.paymentStatus === 'pending')) {
     return <BankTransferNotice orderId={order.id} />
   }
+  // PayPal, Wise and the like: the pay screen has the payee and takes the payment details.
+  if (order.paymentMode === 'manual_method') return <ManualPayNotice orderId={order.id} />
   const expired = tr('payment.expired')
   if (order.paymentStatus !== 'paid' && order.paymentMode === 'upi_qr' && order.razorpayQrImageUrl) {
     return (

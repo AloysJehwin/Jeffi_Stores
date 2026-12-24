@@ -114,8 +114,8 @@ export default function OrderDetailScreen() {
     if (!order) return
     if (order.status === 'cancelled' || order.status === 'cancel_requested') return
     if (order.paymentStatus !== 'failed' && order.paymentStatus !== 'unpaid') return
-    // Only an online-payment checkout has a pay-by deadline; COD, manual, bank transfer and UPI QR orders wait.
-    if (order.paymentMode === 'cod' || order.paymentMode === 'manual' || order.paymentMode === 'bank_transfer' || order.paymentMode === 'upi_qr') return
+    // Only an online-payment checkout has a pay-by deadline; COD, manual, bank transfer, manual method and UPI QR orders wait.
+    if (['cod', 'manual', 'bank_transfer', 'manual_method', 'upi_qr'].includes(order.paymentMode ?? '')) return
     if (order.status !== 'pending') return
     if (!isRazorpayEnabled && !isUpiEnabled) return
     const deadline = new Date(order.createdAt).getTime() + orderAutoCancelMinutes * 60 * 1000

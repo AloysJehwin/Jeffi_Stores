@@ -40,6 +40,11 @@ export function money(n: number | string | null | undefined, style?: MoneyStyle)
   return formatAmount(n, currentRegion().currency, currentLocale(), style)
 }
 
+/** An amount in a given currency (an order's own), else in the store's. */
+export function moneyIn(n: number | string | null | undefined, currency?: string | null, style?: MoneyStyle): string {
+  return formatAmount(n, currency || currentRegion().currency, currentLocale(), style)
+}
+
 /** The store currency's sign, for the box in front of a price field: "₹", "€", or the code. */
 export const moneySign = (): string => moneySignOf(currentRegion().currency, currentLocale())
 

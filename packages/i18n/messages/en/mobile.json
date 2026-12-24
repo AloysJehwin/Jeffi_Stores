@@ -1248,7 +1248,8 @@
     "goBack": "Go back",
     "backToCart": "Back to Cart",
     "secure": "Secure Checkout",
-    "bankNotice": "After placing the order you will see our account details. Transfer the amount and upload the receipt."
+    "bankNotice": "After placing the order you will see our account details. Transfer the amount and upload the receipt.",
+    "orderAndPay": "Order and pay"
   },
   "confirmation": {
     "celebration": {
@@ -1285,7 +1286,8 @@
       "upiHint": "PhonePe, GPay, Paytm, BHIM — any UPI app",
       "other": "Other payment methods",
       "bank": "Bank transfer",
-      "bankHint": "Send to our account, then upload the receipt"
+      "bankHint": "Send to our account, then upload the receipt",
+      "manualMethodHint": "Pay the store directly, then send us the payment details"
     },
     "title": "Payment",
     "failed": "Payment failed. Please try again.",
@@ -2857,6 +2859,58 @@
     },
     "gallery": "Photos",
     "chooseDate": "Choose the date"
+  },
+  "manualPay": {
+    "label": "Manual payment",
+    "title": "Pay with {method}",
+    "amountLabel": "Amount to pay",
+    "currencyLabel": "Currency",
+    "orderRef": "If you can add a note to the payment, write {number}.",
+    "qrAlt": "QR code to pay with {method}",
+    "openLink": "Open payment link",
+    "unavailable": "This payment method is not available any more. Please contact the store.",
+    "recordTitle": "Tell us about your payment",
+    "referenceLabel": "Transaction ID",
+    "referenceOptional": "Transaction ID (optional)",
+    "referenceHint": "The ID or reference {method} shows for this payment.",
+    "amountField": "Amount paid",
+    "dateLabel": "Date paid",
+    "filesRequired": "Add a screenshot of the payment: JPG, PNG, WEBP or PDF, up to {max} files, {size} MB in all.",
+    "filesOptional": "A screenshot helps us find your payment (optional): JPG, PNG, WEBP or PDF, up to {max} files, {size} MB in all.",
+    "submit": "Send payment details",
+    "pendingBody": "We have your payment details for order {number}. We will email you once they are checked.",
+    "closedBody": "This order is not waiting for a payment.",
+    "rejectedNext": "Check the details and send them again.",
+    "card": {
+      "waiting": "Pay {amount} with {method}, then send us the payment details.",
+      "review": "Your payment details are being checked.",
+      "rejected": "Your payment details were not accepted. {reason}",
+      "send": "Send payment details",
+      "resend": "Send details again"
+    },
+    "errors": {
+      "reference": "Enter the transaction ID from your payment.",
+      "referenceOrFile": "Enter the transaction ID or add a screenshot of the payment."
+    },
+    "fields": {
+      "account": {
+        "paypal": "PayPal email or link",
+        "wise": "Wise email or account",
+        "intl_bank": "IBAN / account number",
+        "zelle": "Zelle email or mobile number",
+        "venmo": "Venmo username",
+        "cash_app": "$Cashtag",
+        "interac": "Interac e-Transfer email",
+        "pix": "PIX key",
+        "mpesa": "M-Pesa number or till",
+        "other": "Pay to"
+      },
+      "holder": "Account holder",
+      "bankName": "Bank",
+      "swift": "SWIFT / BIC",
+      "routing": "Routing number / sort code",
+      "bankAddress": "Bank address"
+    }
   },
   "server": {
     "signIn": "Sign in to continue",

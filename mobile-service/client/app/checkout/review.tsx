@@ -31,6 +31,7 @@ import { useAuthStore } from '../../src/stores/authStore'
 import { useBusiness, useUpdateChannelsLabel } from '../../src/components/account/hooks'
 import { businessDiscountPreview } from '../../src/api/business'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
+import { manualChoice } from '../../src/api/manualPay'
 import { invalidateEddCache } from '../../src/lib/edd'
 import { trackBeginCheckout } from '../../src/lib/analytics'
 import { calendarDate } from '../../src/lib/format'
@@ -129,7 +130,8 @@ export default function CheckoutReviewScreen() {
   const couponFromParams = params.couponCode || null
   const user = useAuthStore(s => s.user)
   const authLoading = useAuthStore(s => s.isLoading)
-  const { razorpayEnabled, codEnabled, gstEnabled, upiEnabled = false, bankTransferEnabled = false } = useStoreConfig().flags
+  const storeConfig = useStoreConfig()
+  const { razorpayEnabled, codEnabled, gstEnabled, upiEnabled = false, bankTransferEnabled = false, manualPaymentsEnabled = false } = storeConfig.flags
   const submitError = useCheckoutStore(s => s.submitError)
   const existingOrder = useCheckoutStore(s => s.existingOrder)
 
@@ -338,20 +340,38 @@ export default function CheckoutReviewScreen() {
   const manualAvailable = business.isBusiness && !hasDigital
   // A transfer is checked by hand, so it can't deliver digital lines either.
   const bankAvailable = bankTransferEnabled && !hasDigital
-  const noPaymentMethod = !upiEnabled && !razorpayEnabled && !bankAvailable && !codAvailable && !manualAvailable
+  // PayPal, Wise and the like are checked by hand as well.
+  const manualMethods = manualPaymentsEnabled && !hasDigital ? (storeConfig.manualMethods ?? []) : []
+  const manualKey = manualMethods.map(m => m.id).join(',')
+  const chosenManual = manualMethods.find(m => manualChoice(m.id) === paymentMethod) ?? null
+  const noPaymentMethod = !upiEnabled && !razorpayEnabled && !bankAvailable && !codAvailable && !manualAvailable && manualMethods.length === 0
   const methodUnavailable =
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && !razorpayEnabled) ||
     (paymentMethod === 'bank_transfer' && !bankAvailable) ||
     (paymentMethod === 'cod' && !codAvailable) ||
-    (paymentMethod === 'manual' && !manualAvailable)
+    (paymentMethod === 'manual' && !manualAvailable) ||
+    (paymentMethod.startsWith('method:') && !chosenManual)
 
   // Keep the chosen method valid as flags / the cart change.
   useEffect(() => {
     if (!methodUnavailable) return
-    const next: PayMethod | null = upiEnabled ? 'upi' : razorpayEnabled ? 'razorpay' : manualAvailable ? 'manual' : codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : null
+    const next: PayMethod | null = upiEnabled
+      ? 'upi'
+      : razorpayEnabled
+        ? 'razorpay'
+        : manualAvailable
+          ? 'manual'
+          : codAvailable
+            ? 'cod'
+            : bankAvailable
+              ? 'bank_transfer'
+              : manualMethods[0]
+                ? manualChoice(manualMethods[0].id)
+                : null
     if (next && next !== paymentMethod) setPaymentMethod(next)
-  }, [paymentMethod, methodUnavailable, upiEnabled, razorpayEnabled, codAvailable, manualAvailable, bankAvailable])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentMethod, methodUnavailable, upiEnabled, razorpayEnabled, codAvailable, manualAvailable, bankAvailable, manualKey])
 
   // ── coupon ──
   const runApply = async (code: string) => {
@@ -750,6 +770,7 @@ export default function CheckoutReviewScreen() {
               bank={bankAvailable}
               cod={codAvailable}
               manual={manualAvailable}
+              methods={manualMethods}
             />
             {paymentMethod === 'manual' && manualAvailable && (
               <Notice tone="info">{tr('manualNotice')}</Notice>

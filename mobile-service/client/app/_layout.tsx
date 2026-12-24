@@ -230,6 +230,7 @@ export default function RootLayout() {
             <Stack.Screen name="checkout/payment" />
             <Stack.Screen name="checkout/upi" />
             <Stack.Screen name="checkout/bank-transfer" />
+            <Stack.Screen name="checkout/manual-pay" />
             <Stack.Screen name="orders/index" />
             <Stack.Screen name="orders/[id]" />
             <Stack.Screen name="account/profile" />

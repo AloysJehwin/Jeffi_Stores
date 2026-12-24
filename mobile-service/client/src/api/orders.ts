@@ -83,7 +83,9 @@ export function placeUnpaidOrder(
   body: {
     shippingAddress: ShippingAddressBody
     notes: string
-    paymentMethod: 'cod' | 'manual' | 'bank_transfer'
+    paymentMethod: 'cod' | 'manual' | 'bank_transfer' | 'manual_method'
+    /** Which of the store's manual methods, with 'manual_method'. */
+    manualMethodId?: string | null
     couponId: string | null
     discountAmount: number
     shippingAmount: number
