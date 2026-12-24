@@ -1,10 +1,20 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { LoadingSection, LoadingSplit, LoadingTable, PageLoading } from '@/components/admin/kit/skeleton'
 import { LoadingFields } from '../../../products/_components/loading-parts'
 
 export default function Loading() {
   const t = useTranslations('admin.commerce')
-  const numeric = [t('cashSale.detail.gstPercent'), t('cashSale.detail.qty'), t('cashSale.detail.unitPrice'), t('cashSale.detail.taxable'), t('cashSale.detail.tax'), t('cashSale.detail.total')]
+  const india = useStoreIsIndia()
+  const numeric = [
+    ...(india ? [t('cashSale.detail.gstPercent')] : []),
+    t('cashSale.detail.qty'),
+    t('cashSale.detail.unitPrice'),
+    ...(india ? [t('cashSale.detail.taxable'), t('cashSale.detail.tax')] : []),
+    t('cashSale.detail.total'),
+  ]
   return (
     <PageLoading back={t('cashSale.detail.back')} actions={1}>
       <LoadingSplit

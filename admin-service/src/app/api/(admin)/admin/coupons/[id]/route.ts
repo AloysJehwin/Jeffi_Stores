@@ -13,6 +13,8 @@ import {
 import { deleteCouponRow, discardReply } from '@/lib/admin/discard-rows'
 import { adminApi } from '@/lib/i18n/api-text'
 import { trackTranslations } from '@/lib/i18n/content/save'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { isWallTime, storeClockTime } from '@admin/app/(admin)/admin/coupons/_lib/store-clock'
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -39,11 +41,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const updates: string[] = []
   const values: unknown[] = []
   let i = 1
+  // Outside India a typed time means the store's clock.
+  const region = isWallTime(body.valid_from) || isWallTime(body.valid_until) ? await getStoreRegion() : null
 
   for (const field of fields) {
     if (field in body) {
       updates.push(`${field} = $${i++}`)
-      values.push(field === 'code' ? (body[field] as string).toUpperCase() : body[field])
+      values.push(
+        field === 'code' ? (body[field] as string).toUpperCase() : region && field.startsWith('valid_') ? storeClockTime(body[field], region) : body[field]
+      )
     }
   }
 

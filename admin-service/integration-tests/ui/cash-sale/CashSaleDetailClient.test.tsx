@@ -4,6 +4,12 @@ import { render, screen, waitFor } from '@testing-library/react'
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), usePathname: () => '/admin/cash-sale/s1' }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: ({ kind, id }: any) => <div>changelog:{kind}:{id}</div> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import CashSaleDetailClient from '@admin/app/(admin)/admin/cash-sale/[id]/CashSaleDetailClient'
 
@@ -33,6 +39,7 @@ describe('CashSaleDetailClient', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
+    region = undefined
   })
 
   it('shows the sale header, line items and CGST/SGST split', async () => {
@@ -70,6 +77,25 @@ describe('CashSaleDetailClient', () => {
     expect(screen.queryByText('CGST')).not.toBeInTheDocument()
     expect(screen.getByText('unpaid')).toBeInTheDocument()
     expect(screen.queryByText('Notes')).not.toBeInTheDocument()
+  })
+
+  it('shows a German sale paid by card in euros, with no GST columns or split', async () => {
+    region = GERMANY
+    fetchMock.mockResolvedValue({
+      json: async () => ({
+        sale: { ...sale, payment_mode: 'card', currency: 'EUR', taxable_amount: '0', cgst_amount: '0', sgst_amount: '0' },
+        items: [{ ...items[0], gst_rate: '0', taxable_amount: '0', cgst_amount: '0', sgst_amount: '0' }],
+      }),
+    })
+    render(<CashSaleDetailClient id="s1" />)
+    expect(await screen.findByText('Hammer')).toBeInTheDocument()
+    expect(screen.getByText('Card')).toBeInTheDocument()
+    expect(screen.getAllByText('€1,180.00').length).toBeGreaterThan(0)
+    expect(screen.getByText('€500.00')).toBeInTheDocument()
+    expect(screen.queryByText('GST%')).not.toBeInTheDocument()
+    expect(screen.queryByText('0%')).not.toBeInTheDocument()
+    expect(screen.queryByText('Taxable Amount')).not.toBeInTheDocument()
+    expect(screen.queryAllByText(/₹/)).toHaveLength(0)
   })
 
   it('shows not found with a link back to invoices', async () => {

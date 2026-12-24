@@ -2,8 +2,11 @@
 
 import { useEffect, useState, useCallback, useMemo, Fragment } from 'react'
 import { Undo2 } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import { EmptyState, ErrorState, Pager, PageBody, SortTh, fetchJson, usePagedList, useListSort, PageHeader, LoadingTable, Sk, badgeCls, fieldInputCls, useActionToast, type SortCol } from '@/components/admin/kit'
@@ -82,12 +85,19 @@ interface InflationLog {
 
 type T = (key: string) => string
 
-const previewColumns = (t: T): { key: keyof PriceSnapshot; label: string }[] => [
-  { key: 'mrp_ex_gst', label: t('inflation.col.mrpExGst') },
-  { key: 'mrp', label: t('inflation.col.mrpInclGst') },
-  { key: 'price_ex_gst', label: t('inflation.col.sellingExGst') },
-  { key: 'base_price', label: t('inflation.col.sellingInclGst') },
-]
+// Abroad prices carry no GST: no ex-GST columns, and the MRP reads as the list price.
+const previewColumns = (t: T, india: boolean): { key: keyof PriceSnapshot; label: string }[] =>
+  india
+    ? [
+        { key: 'mrp_ex_gst', label: t('inflation.col.mrpExGst') },
+        { key: 'mrp', label: t('inflation.col.mrpInclGst') },
+        { key: 'price_ex_gst', label: t('inflation.col.sellingExGst') },
+        { key: 'base_price', label: t('inflation.col.sellingInclGst') },
+      ]
+    : [
+        { key: 'mrp', label: t('inflation.col.listPrice') },
+        { key: 'base_price', label: t('inflation.col.sellingPrice') },
+      ]
 
 const logColumns = (t: T): SortCol[] => [
   { key: 'category', label: t('inflation.col.category') },
@@ -97,17 +107,15 @@ const logColumns = (t: T): SortCol[] => [
   { key: 'applied_at', label: t('inflation.col.date'), type: 'date' },
 ]
 
-function fmt(val: number | null): string {
-  if (val == null) return '—'
-  return `₹${val.toFixed(2)}`
-}
-
 export default function InflationClient({ categories, brands }: { categories: Category[]; brands: Brand[] }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const formatters = createFormatters(useLocale())
+  const formatters = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  const fmt = (val: number | null): string => (val == null ? '—' : moneyText(val, currency, val.toFixed(2)))
   const dateOnly = (v: string) => formatters.date(v, { day: 'numeric', month: 'numeric', year: 'numeric' })
-  const PREVIEW_COLS = previewColumns(t)
+  const PREVIEW_COLS = previewColumns(t, india)
   const LOG_COLS = logColumns(t)
   const tab = useListTab()
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)

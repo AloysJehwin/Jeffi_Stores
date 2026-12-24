@@ -8,6 +8,8 @@ import { revalidatePath } from 'next/cache'
 import { query } from '@/lib/shared/db'
 import { actionActor, lockNewDraft } from '@/lib/admin/draft-locks'
 import { requireActionScope } from '@/lib/auth/action-scope'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storeClockTime } from '../_lib/store-clock'
 
 export async function createCoupon(formData: FormData) {
   await requireActionScope('coupons:write')
@@ -25,8 +27,9 @@ export async function createCoupon(formData: FormData) {
   const usage_limit_per_user = formData.get('usage_limit_per_user')
     ? parseInt(formData.get('usage_limit_per_user') as string, 10)
     : null
-  const valid_from = formData.get('valid_from') || null
-  const valid_until = formData.get('valid_until') || null
+  const region = await getStoreRegion()
+  const valid_from = storeClockTime(formData.get('valid_from') || null, region)
+  const valid_until = storeClockTime(formData.get('valid_until') || null, region)
   const is_active = formData.get('is_active') === 'true'
   const eligible_user_ids = formData.getAll('eligible_user_ids') as string[]
 

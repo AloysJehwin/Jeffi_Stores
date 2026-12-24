@@ -12,6 +12,7 @@ import { logActivity } from '@/lib/shared/activity'
 import { openReplyContextSafe } from '@/lib/replies/context'
 import { withReplyContext } from '@/lib/replies/scope'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { moneyText } from '@/lib/orders/store-money'
 
 export const dynamic = 'force-dynamic'
 
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const order = await queryOne<any>(
       `SELECT o.order_number, o.user_id, o.customer_email, o.customer_name, u.email AS user_email, u.first_name, u.last_name,
-              COALESCE(NULLIF(u.phone, ''), o.customer_phone) AS phone
+              COALESCE(NULLIF(u.phone, ''), o.customer_phone) AS phone, COALESCE(o.currency, (SELECT public.store_currency())) AS currency
          FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
       [orderId]
     )
@@ -117,7 +118,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         kind: 'order_adjustment',
         referenceId: orderId,
         referenceType: 'orders',
-        summary: `Product adjustment requested on #${order.order_number} (${preview.settlementType} ₹${Math.abs(preview.netDiff).toFixed(2)})`,
+        summary: `Product adjustment requested on #${order.order_number} (${preview.settlementType} ${moneyText(Math.abs(preview.netDiff), order.currency, Math.abs(preview.netDiff).toFixed(2))})`,
         metadata: { adjustmentId: id, netDiff: preview.netDiff },
       }).catch(() => {})
     }

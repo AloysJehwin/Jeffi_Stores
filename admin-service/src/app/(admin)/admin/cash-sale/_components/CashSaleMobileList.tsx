@@ -4,8 +4,12 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { PAYMENT_STATUS } from '@/components/admin/kit/status'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -44,7 +48,10 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
   const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  const cur = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const fmtDate = (s: string) => (s ? f.date(s) : '')
   const [active, setActive] = useState<CashSale | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -98,7 +105,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
                 <span className="text-xs text-foreground-muted font-mono">{sale.order_number}</span>
               </div>
               <span className="shrink-0 font-semibold text-foreground text-sm tabular-nums">
-                &#8377;{fmt(parseFloat(sale.total_amount))}
+                {cur(sale.total_amount)}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -160,15 +167,15 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
               <span className="text-foreground-secondary">{t('cashSale.columns.customer')}</span>
               <span className="text-foreground font-medium">{t('cashSale.walkInCustomer')}</span>
             </div>
-            {parseFloat(active.taxable_amount) > 0 && (
+            {india && parseFloat(active.taxable_amount) > 0 && (
               <div className="flex justify-between">
                 <span className="text-foreground-secondary">{t('cashSale.detail.taxable')}</span>
-                <span className="text-foreground">&#8377;{fmt(parseFloat(active.taxable_amount))}</span>
+                <span className="text-foreground">{cur(active.taxable_amount)}</span>
               </div>
             )}
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('cashSale.fields.total')}</span>
-              <span className="text-foreground font-semibold">&#8377;{fmt(parseFloat(active.total_amount))}</span>
+              <span className="text-foreground font-semibold">{cur(active.total_amount)}</span>
             </div>
             {active.notes && (
               <div className="border-t border-border-default pt-3">

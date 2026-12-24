@@ -21,11 +21,25 @@ vi.mock('@/lib/documents/label-pdf', () => ({
   generateSerialLabelPDF: vi.fn().mockResolvedValue(Buffer.from('serial-pdf')),
 }))
 
+vi.mock('@/lib/region/store-region-server', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  getStoreRegion: vi.fn(async () => (await import('@/lib/region/store-region')).INDIA_REGION),
+}))
+
 import { POST } from '@admin/app/api/(admin)/admin/labels/batch/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
 import { generateBatchLabelPDF, generateSerialLabelPDF } from '@/lib/documents/label-pdf'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { batchContent } from '@/lib/documents/label-content'
+import { layoutLabel } from '@/lib/documents/label-layout'
+
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none' as const, fyStartMonth: 1, isIndia: false }
+const INDIA_WORDS = ['Rs.', 'Rupees Only', 'GSTIN', 'MRP', 'incl. of all taxes']
+// The label's printed text, from the layout the PDF draws.
+const printed = (item: any) =>
+  layoutLabel(batchContent(item), 100, 50).ops.flatMap(op => (op.type === 'text' ? [op.text] : [])).join(' | ')
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -385,5 +399,29 @@ describe('POST /api/admin/labels/batch — copies clamping & errors', () => {
     expect(res.status).toBe(500)
     const body = await res.json()
     expect(body.error).toBe('Label generation failed')
+  })
+
+  const batchRow = (prices: Record<string, number>) => ({
+    batch_id: 'bid1', product_id: 'p1', product_name: 'Bolt', sku: 'B1', variant_name: null, lot_number: 'L1',
+    manufacture_date: null, expiry_date: null, quantity_remaining: 5, ...prices,
+  })
+
+  it("prints a German store's batch price in euros, with none of India's label words", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(GERMANY)
+    mockQueryMany.mockResolvedValue([batchRow({ base_price: 19, mrp: 19, price_ex_gst: 19, gst_percentage: 0 })])
+    await POST(makeReq({ batch_ids: ['bid1'], showPrice: true }))
+    const [[batch]] = mockBatchPdf.mock.calls[0]
+    expect(batch.currency).toBe('EUR')
+    const text = printed(batch)
+    expect(text).toContain('EUR 19.00')
+    for (const word of INDIA_WORDS) expect(text).not.toContain(word)
+  })
+
+  it("prints an Indian store's batch price in rupees, as before", async () => {
+    mockQueryMany.mockResolvedValue([batchRow({ base_price: 19, mrp: 19, price_ex_gst: 16.1, gst_percentage: 18 })])
+    await POST(makeReq({ batch_ids: ['bid1'], showPrice: true }))
+    const [[batch]] = mockBatchPdf.mock.calls[0]
+    expect(batch).not.toHaveProperty('currency')
+    expect(printed(batch)).toContain('MRP Rs. 19.00')
   })
 })

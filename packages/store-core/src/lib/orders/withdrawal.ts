@@ -105,7 +105,8 @@ async function alertStaff(
       category: 'returns',
       title: `Withdrawal — ${ref}`,
       message: `${d.name} <${d.email}> — ${what}`,
-      link: order ? `/admin/orders/${order.id}` : undefined,
+      // One that matched no order opens the admin's list of withdrawals.
+      link: order ? `/admin/orders/${order.id}` : '/admin/returns?tab=withdrawals',
       entityType: 'withdrawal',
       entityId: id,
       severity: 'warning',

@@ -14,6 +14,11 @@ const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: () => <div>filters</div> }))
 vi.mock('@admin/app/(admin)/admin/returns/_components/RequestCardsLoading', () => ({ default: () => <div>cards-loading</div> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import AdminReturnsClient from '@admin/app/(admin)/admin/returns/AdminReturnsClient'
 
@@ -42,6 +47,7 @@ const fetchMock = vi.fn()
 describe('AdminReturnsClient', () => {
   beforeEach(() => {
     sp = new URLSearchParams()
+    region = undefined
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (_u: string, init?: any) => (init?.method === 'POST' ? json(true, {}) : json(true, { returns: [row()], total: 1 })))
@@ -142,5 +148,13 @@ describe('AdminReturnsClient', () => {
     render(asAdmin(<AdminReturnsClient />))
     fireEvent.click(await screen.findByAltText('Return photo 1'))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('a store in Germany shows the refund in euros', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    render(asAdmin(<AdminReturnsClient />, ['returns:write']))
+    expect(await screen.findByText(/Total refund: €1,000\.00/)).toBeInTheDocument()
+    expect(screen.getByText(/Qty 2 × €500\.00/)).toBeInTheDocument()
+    expect(screen.queryByText(/₹/)).not.toBeInTheDocument()
   })
 })

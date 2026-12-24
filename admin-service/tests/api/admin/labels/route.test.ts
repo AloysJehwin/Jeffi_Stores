@@ -22,6 +22,11 @@ vi.mock('@/lib/documents/label-pdf', () => ({
   LABEL_SIZES: [{ size: '40x25' }, { size: '60x40' }],
 }))
 
+vi.mock('@/lib/region/store-region-server', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  getStoreRegion: vi.fn(async () => (await import('@/lib/region/store-region')).INDIA_REGION),
+}))
+
 vi.mock('@/lib/tenancy/get-host', () => ({
   getHost: vi.fn().mockResolvedValue('localhost'),
 }))
@@ -35,6 +40,15 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
 import { generateLabelPDF } from '@/lib/documents/label-pdf'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { productContent } from '@/lib/documents/label-content'
+import { layoutLabel } from '@/lib/documents/label-layout'
+
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none' as const, fyStartMonth: 1, isIndia: false }
+const INDIA_WORDS = ['Rs.', 'Rupees Only', 'GSTIN', 'MRP', 'incl. of all taxes']
+// The label's printed text, from the layout the PDF draws.
+const printed = (item: any) =>
+  layoutLabel(productContent(item), 100, 50).ops.flatMap(op => (op.type === 'text' ? [op.text] : [])).join(' | ')
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -130,5 +144,28 @@ describe('POST /api/admin/labels', () => {
     expect(items).toHaveLength(2)
     expect(items[0]).toMatchObject({ codes: 'qr', showPrice: false })
     expect(items[0].qrUrl).toContain('/admin/dashboard?scan_pid=p1')
+  })
+
+  it("prints a German store's price in euros, with none of India's label words", async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(GERMANY)
+    mockQueryMany.mockResolvedValue([{ id: 'p1', product_id: 'p1', variant_id: null, name: 'Bolt', sku: 'B1', base_price: 19, mrp: 19, price_ex_gst: 19, gst_percentage: 0 }])
+    await POST(makeReq({ product_ids: ['product:p1'], size: '60x40', showPrice: true }))
+    const [[item]] = vi.mocked(generateLabelPDF).mock.calls[0]
+    expect(item.currency).toBe('EUR')
+    const text = printed(item)
+    expect(text).toContain('EUR 19.00')
+    for (const word of INDIA_WORDS) expect(text).not.toContain(word)
+  })
+
+  it("prints an Indian store's price in rupees, as before", async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockQueryMany.mockResolvedValue([{ id: 'p1', product_id: 'p1', variant_id: null, name: 'Bolt', sku: 'B1', base_price: 19, mrp: 19, price_ex_gst: 16.1, gst_percentage: 18 }])
+    await POST(makeReq({ product_ids: ['product:p1'], size: '60x40', showPrice: true }))
+    const [[item]] = vi.mocked(generateLabelPDF).mock.calls[0]
+    expect(item).not.toHaveProperty('currency')
+    expect(printed(item)).toContain('MRP Rs. 19.00')
   })
 })

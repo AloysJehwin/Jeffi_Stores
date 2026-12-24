@@ -5,9 +5,13 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { productLabel, variantLabel } from '@/lib/catalog/product-label'
 import { round2 } from '@/lib/catalog/gst'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ArrowLeft, FileText, ExternalLink, Plus, X } from 'lucide-react'
@@ -83,13 +87,19 @@ function fmt(n: number) {
   return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function calcTotals(items: LineItem[]) {
+// A typed 0 stays 0 and an empty rate reads 18. Under any regime but Indian GST every rate reads 0, as on the server.
+function lineRate(v: string | number | null | undefined, takesGst = true): number {
+  if (!takesGst) return 0
+  return v === '' || v == null ? 18 : parseFloat(String(v)) || 0
+}
+
+function calcTotals(items: LineItem[], takesGst = true) {
   let subtotal = 0
   let totalTax = 0
   items.forEach(it => {
     const unitPrice = parseFloat(String(it.unit_price || 0))
     const rawQty = parseFloat(String(it.quantity || 0))
-    const gstRate = parseFloat(String(it.gst_rate || 18))
+    const gstRate = lineRate(it.gst_rate, takesGst)
     const discPct = parseFloat(String(it.discount_pct || 0))
     const factor = it.sell_unit_dimension === 'count' && it.sell_unit_factor > 1 ? it.sell_unit_factor : 1
     const effectiveQty = rawQty * factor
@@ -106,8 +116,13 @@ function calcTotals(items: LineItem[]) {
 export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: View) => void } = {}) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const fmtDate = (s: string) => (s ? f.date(s) : '')
+  // HSN and the GST lines are India's; amounts in the store's currency, India keeping its rupee text.
+  const india = useStoreIsIndia()
+  const region = useStoreConfig().region
+  const takesGst = (region?.taxRegime ?? 'in_gst') === 'in_gst'
+  const cur = (n: number) => moneyText(n, region?.currency, fmt(n))
   const sortCols: SortCol[] = [
     { key: 'invoice_number', label: t('cashSale.columns.receiptNo') },
     { key: 'invoice_date', label: t('cashSale.columns.date'), type: 'date' },
@@ -115,15 +130,21 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
     { key: 'total_amount', label: t('cashSale.columns.amount'), type: 'number' },
     { key: 'payment_status', label: t('cashSale.columns.payment') },
   ]
-  const paymentModes = [
-    { value: 'cash', label: t('cashSale.modes.cash') },
-    { value: 'upi', label: 'UPI' },
-    { value: 'upi_qr', label: t('cashSale.modes.upiQr') },
-  ]
+  // Abroad: cash, or card on the shop's own terminal (we don't process it); UPI and its QR are India's.
+  const paymentModes = india
+    ? [
+        { value: 'cash', label: t('cashSale.modes.cash') },
+        { value: 'upi', label: 'UPI' },
+        { value: 'upi_qr', label: t('cashSale.modes.upiQr') },
+      ]
+    : [
+        { value: 'cash', label: t('cashSale.modes.cash') },
+        { value: 'card', label: t('cashSale.modes.card') },
+      ]
   // i18n-keys: admin.commerce.cashSale.paymentStatus.*
   const statusWord = (s: string) => (CASH_PAYMENT_STATUS[s] ? t(`cashSale.paymentStatus.${s}`) : s)
   const modeWord = (m: string) =>
-    m === 'cash' ? t('cashSale.receiptModes.cash') : m === 'upi' ? t('cashSale.receiptModes.upi') : m === 'upi_qr' ? t('cashSale.receiptModes.upiQr') : m.replace(/_/g, ' ')
+    m === 'cash' ? t('cashSale.receiptModes.cash') : m === 'upi' ? t('cashSale.receiptModes.upi') : m === 'upi_qr' ? t('cashSale.receiptModes.upiQr') : m === 'card' ? t('cashSale.receiptModes.card') : m.replace(/_/g, ' ')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('invoices')
@@ -142,14 +163,14 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
 
   const [paymentMode, setPaymentMode] = useState('cash')
   const [notes, setNotes] = useState('')
-  const [items, setItems] = useState<LineItem[]>([newLineItem()])
+  const [items, setItems] = useState<LineItem[]>([newLineItem(india)])
 
   useEffect(() => {
     const pid = searchParams.get('product')
     if (!pid) return
     const vid = searchParams.get('variant')
     let cancelled = false
-    fetchSeedLineItem(pid, vid).then(seed => {
+    fetchSeedLineItem(pid, vid, india).then(seed => {
       if (cancelled || !seed) return
       setItems(prev => (prev.length === 1 && !prev[0].product_id ? [seed] : [seed, ...prev]))
     })
@@ -197,11 +218,11 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   function billBody() {
     return {
       label: billLabel.trim() || null,
-      payment_mode: paymentMode as 'cash' | 'upi' | 'upi_qr',
+      payment_mode: paymentMode as 'cash' | 'upi' | 'upi_qr' | 'card',
       notes: notes || null,
       items: items.filter(it => !isBlankLine(it)),
       assignments: { batches: batchAssignments, batch_labels: assignedBatchLabels, serials: serialAssignments },
-      total_estimate: calcTotals(items).subtotal,
+      total_estimate: calcTotals(items, takesGst).subtotal,
     }
   }
 
@@ -255,11 +276,11 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         return
       }
       const d = j.draft
-      const lines: LineItem[] = Array.isArray(d.items) && d.items.length ? d.items : [newLineItem()]
+      const lines: LineItem[] = Array.isArray(d.items) && d.items.length ? d.items : [newLineItem(india)]
       skipSaveRef.current = true
       completingRef.current = false
       setItems(lines)
-      setPaymentMode(d.payment_mode || 'cash')
+      setPaymentMode(paymentModes.some(m => m.value === d.payment_mode) ? d.payment_mode : 'cash')
       setNotes(d.notes || '')
       setBillLabel(d.label || '')
       setBatchAssignments(d.assignments?.batches || {})
@@ -269,7 +290,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       setView('new')
       const fresh = await Promise.all(
         lines.map(it =>
-          it.product_id && !it.sub_variant_id ? fetchSeedLineItem(it.product_id, it.variant_id).then(seed => [it.id, seed] as const) : null
+          it.product_id && !it.sub_variant_id ? fetchSeedLineItem(it.product_id, it.variant_id, india).then(seed => [it.id, seed] as const) : null
         )
       )
       if (cancelled) return
@@ -407,7 +428,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   function resetForm() {
     setPaymentMode('cash')
     setNotes('')
-    setItems([newLineItem()])
+    setItems([newLineItem(india)])
     setFormError('')
     setBatchAssignments({})
     setAssignedBatchLabels({})
@@ -619,7 +640,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         setFormError(data.error || t('cashSale.errors.create'))
         return
       }
-      const { subtotal, tax } = calcTotals(items)
+      const { subtotal, tax } = calcTotals(items, takesGst)
       setReceipt({
         invoiceNumber: data.invoiceNumber,
         saleId: data.saleId,
@@ -729,11 +750,11 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                           {item.variant_name && (
                             <p className="text-xs text-foreground-muted mt-0.5">{variantLabel(item)}</p>
                           )}
-                          {item.hsn_code && <p className="text-xs text-foreground-muted">HSN: {item.hsn_code}</p>}
+                          {india && item.hsn_code && <p className="text-xs text-foreground-muted">HSN: {item.hsn_code}</p>}
                         </td>
                         <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{qty}</td>
-                        <td data-label={t('cashSale.receipt.rate')} className="px-4 py-3 text-right tabular-nums text-foreground-secondary">₹{fmt(price)}</td>
-                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-right font-semibold tabular-nums text-foreground">₹{fmt(qty * price)}</td>
+                        <td data-label={t('cashSale.receipt.rate')} className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{cur(price)}</td>
+                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-right font-semibold tabular-nums text-foreground">{cur(qty * price)}</td>
                       </tr>
                     )
                   })}
@@ -754,16 +775,18 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               <div className="space-y-2 text-sm tabular-nums">
                 <div className="flex justify-between text-foreground-secondary">
                   <span>{t('cashSale.receipt.subtotalInclTax')}</span>
-                  <span>₹{fmt(receipt.subtotal)}</span>
+                  <span>{cur(receipt.subtotal)}</span>
                 </div>
-                <div className="flex justify-between text-foreground-secondary">
-                  {/* i18n-ignore */}
-                  <span>GST (18%)</span>
-                  <span>₹{fmt(receipt.tax)}</span>
-                </div>
+                {india && (
+                  <div className="flex justify-between text-foreground-secondary">
+                    {/* i18n-ignore */}
+                    <span>GST (18%)</span>
+                    <span>{cur(receipt.tax)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between font-bold text-foreground text-base border-t border-border-default pt-2 mt-2">
                   <span>{t('cashSale.fields.total')}</span>
-                  <span>₹{fmt(receipt.total)}</span>
+                  <span>{cur(receipt.total)}</span>
                 </div>
               </div>
             </div>
@@ -806,7 +829,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   }
 
   if (view === 'new') {
-    const { subtotal: liveSubtotal, tax: liveTax } = calcTotals(items)
+    const { subtotal: liveSubtotal, tax: liveTax } = calcTotals(items, takesGst)
     return (
       <div className="space-y-4">
         {batchPickerItem && (
@@ -983,15 +1006,17 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 <div className="space-y-2 text-sm mb-4 tabular-nums">
                   <div className="flex justify-between text-foreground-secondary">
                     <span>{t('cashSale.editor.itemsCount', { count: items.filter(it => it.product_name).length })}</span>
-                    <span>₹{fmt(liveSubtotal)}</span>
+                    <span>{cur(liveSubtotal)}</span>
                   </div>
-                  <div className="flex justify-between text-foreground-secondary">
-                    <span>{t('cashSale.editor.gstEstimate')}</span>
-                    <span>₹{fmt(liveTax)}</span>
-                  </div>
+                  {india && (
+                    <div className="flex justify-between text-foreground-secondary">
+                      <span>{t('cashSale.editor.gstEstimate')}</span>
+                      <span>{cur(liveTax)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between font-bold text-foreground text-lg border-t border-border-default pt-3 mt-2">
                     <span>{t('cashSale.fields.total')}</span>
-                    <span>₹{fmt(liveSubtotal)}</span>
+                    <span>{cur(liveSubtotal)}</span>
                   </div>
                 </div>
                 <div className="pt-2 border-t border-border-default">
@@ -1130,7 +1155,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                               <span className="text-foreground">{fmtDate(sale.invoice_date)}</span>
                               <span className="text-foreground-muted">{t('cashSale.fields.total')}</span>
                               <span className="text-foreground font-semibold">
-                                ₹{fmt(parseFloat(sale.total_amount))}
+                                {cur(parseFloat(sale.total_amount))}
                               </span>
                               <span className="text-foreground-muted">{t('cashSale.columns.payment')}</span>
                               <span
@@ -1149,12 +1174,11 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                       <td className="hidden xl:table-cell px-4 py-3 text-sm text-foreground">{t('cashSale.walkInCustomer')}</td>
                       <td className="px-4 py-3 whitespace-nowrap text-right tabular-nums">
                         <div className="font-semibold text-foreground text-sm">
-                          ₹
-                          {fmt(parseFloat(sale.total_amount))}
+                          {cur(parseFloat(sale.total_amount))}
                         </div>
-                        {parseFloat(sale.taxable_amount) > 0 && (
+                        {india && parseFloat(sale.taxable_amount) > 0 && (
                           <div className="text-xs text-foreground-muted mt-0.5">
-                            {t('cashSale.list.taxableAmount', { amount: `₹${fmt(parseFloat(sale.taxable_amount))}` })}
+                            {t('cashSale.list.taxableAmount', { amount: cur(parseFloat(sale.taxable_amount)) })}
                           </div>
                         )}
                       </td>
@@ -1241,7 +1265,9 @@ function SaleDetailModal({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('invoices')
@@ -1281,7 +1307,7 @@ function SaleDetailModal({
   const isCancelled = sale.status === 'cancelled'
   // i18n-keys: admin.commerce.cashSale.paymentStatus.*
   const modalStatus = CASH_PAYMENT_STATUS[sale.payment_status] ? t(`cashSale.paymentStatus.${sale.payment_status}`) : sale.payment_status
-  const inr2 = (v: string) => fmt(parseFloat(v))
+  const money = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const linkCls = 'control-md border border-border-default text-foreground hover:bg-surface-secondary'
   return (
     <Dialog
@@ -1326,9 +1352,9 @@ function SaleDetailModal({
           <Field label={t('cashSale.fields.order')} value={sale.order_number} mono />
         </Fields>
         <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3 tabular-nums sm:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
-          <Field label={t('cashSale.detail.taxable')} value={`₹${inr2(sale.taxable_amount)}`} />
-          {parseFloat(sale.cgst_amount) > 0 && <Field label="CGST + SGST" value={`₹${inr2(sale.cgst_amount)} + ₹${inr2(sale.sgst_amount)}`} />}
-          <Field label={t('cashSale.fields.total')} value={<span className="font-bold">₹{inr2(sale.total_amount)}</span>} />
+          {india && <Field label={t('cashSale.detail.taxable')} value={money(sale.taxable_amount)} />}
+          {india && parseFloat(sale.cgst_amount) > 0 && <Field label="CGST + SGST" value={`${money(sale.cgst_amount)} + ${money(sale.sgst_amount)}`} />}
+          <Field label={t('cashSale.fields.total')} value={<span className="font-bold">{money(sale.total_amount)}</span>} />
         </div>
         {sale.notes && (
           <Fields cols={1}>

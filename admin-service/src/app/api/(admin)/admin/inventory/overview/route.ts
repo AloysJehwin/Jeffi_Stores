@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
-import { istDate } from '@/lib/channels/report-store'
 import { buildReorder, num, resolvePeriod, turnoverStats } from './compute'
 import { LEAVES } from '@/lib/purchasing/leaves-sql'
 import { VALUATION_ENTITY } from '@/lib/filters/entities/inventory'
@@ -10,13 +9,13 @@ import { localizeListsForStaff, STAFF_PRODUCT_NAMED } from '@/lib/i18n/content/s
 
 export const dynamic = 'force-dynamic'
 
-// $1..$4 = cur from/to, prev from/to (IST days); $5 = days in period. `f`: the valuation filters, from $6.
+// $1..$4 = cur from/to, prev from/to (the store's days); $5 = days in period. `f`: the valuation filters, from $6.
 const stockSql = (f = '') => `${LEAVES}
 , bounds AS (
-  SELECT ($1::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS cur_start,
-         (($2::date) + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' AS cur_end,
-         ($3::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS prev_start,
-         (($4::date) + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' AS prev_end,
+  SELECT ($1::date)::timestamp AT TIME ZONE (SELECT public.store_tz()) AS cur_start,
+         (($2::date) + 1)::timestamp AT TIME ZONE (SELECT public.store_tz()) AS cur_end,
+         ($3::date)::timestamp AT TIME ZONE (SELECT public.store_tz()) AS prev_start,
+         (($4::date) + 1)::timestamp AT TIME ZONE (SELECT public.store_tz()) AS prev_end,
          now() - INTERVAL '90 days' AS dead_since
 ),
 sales AS (
@@ -95,14 +94,14 @@ SELECT
 // $1..$4 = cur from/to, prev from/to. `f`: the valuation filters, from $5.
 const movementSql = (f = '') => `
 WITH b AS (
-  SELECT ($1::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS cur_start,
-         (($2::date) + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' AS cur_end,
-         ($3::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS prev_start,
-         (($4::date) + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' AS prev_end
+  SELECT ($1::date)::timestamp AT TIME ZONE (SELECT public.store_tz()) AS cur_start,
+         (($2::date) + 1)::timestamp AT TIME ZONE (SELECT public.store_tz()) AS cur_end,
+         ($3::date)::timestamp AT TIME ZONE (SELECT public.store_tz()) AS prev_start,
+         (($4::date) + 1)::timestamp AT TIME ZONE (SELECT public.store_tz()) AS prev_end
 ),
 m AS (
   SELECT it.quantity_change AS q, it.transaction_type AS t,
-         (it.created_at AT TIME ZONE 'Asia/Kolkata')::date AS d,
+         (it.created_at AT TIME ZONE (SELECT public.store_tz()))::date AS d,
          it.created_at >= b.cur_start AS cur
   FROM inventory_transactions it CROSS JOIN b
   WHERE it.created_at >= b.prev_start AND it.created_at < b.cur_end
@@ -200,7 +199,8 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   try {
     const sp = request.nextUrl.searchParams
-    const today = istDate()
+    // Today on the store's clock (India's in India).
+    const today = (await queryOne<{ today: string }>(`SELECT (NOW() AT TIME ZONE (SELECT public.store_tz()))::date::text AS today`))?.today ?? ''
     const period = resolvePeriod(sp.get('from'), sp.get('to'), today)
     const range = [period.from, period.to, period.prevFrom, period.prevTo]
 

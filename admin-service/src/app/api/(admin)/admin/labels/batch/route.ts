@@ -7,6 +7,7 @@ import { queryMany } from '@/lib/shared/db'
 import { generateBatchLabelPDF, generateSerialLabelPDF, type LabelBatch, type LabelSerial } from '@/lib/documents/label-pdf'
 import { scanQuery } from '@/lib/documents/label-content'
 import { adminApi } from '@/lib/i18n/api-text'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 function buildQrUrl(host: string, productId: string, variantId?: string | null): string {
   const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http'
@@ -41,6 +42,9 @@ export async function POST(request: NextRequest) {
     const qrAction = body?.qrAction === true
     const codes = body?.codes === 'barcode' || body?.codes === 'qr' ? body.codes : undefined
     const host = qrAction ? await getHost() : ''
+    // A missing currency prints rupees with India's label words (label-layout).
+    const region = await getStoreRegion()
+    const currency = region.isIndia ? {} : { currency: region.currency }
 
     // ── Serial mode ──
     const serialIds: string[] = Array.isArray(body?.serial_ids) ? body.serial_ids.filter(Boolean) : []
@@ -68,6 +72,7 @@ export async function POST(request: NextRequest) {
         basePrice: r.base_price,
         priceExGst: r.price_ex_gst,
         gstPercentage: r.gst_percentage,
+        ...currency,
         showPrice,
         qrUrl: qrAction && r.product_id ? buildQrUrl(host, r.product_id, r.variant_id) : undefined,
         codes,
@@ -120,6 +125,7 @@ export async function POST(request: NextRequest) {
           basePrice: r.base_price,
           priceExGst: r.price_ex_gst,
           gstPercentage: r.gst_percentage,
+          ...currency,
           showPrice,
           qrUrl: qrAction && r.product_id ? buildQrUrl(host, r.product_id, r.variant_id) : undefined,
           codes,

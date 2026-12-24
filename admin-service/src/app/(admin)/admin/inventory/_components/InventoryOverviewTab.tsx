@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
+import { formatNumber, type Formatters } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { AlertTriangle, ArrowRight, CircleAlert, Info, RefreshCw } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -36,7 +38,7 @@ import {
 import {
   PRESETS,
   formatRange,
-  istToday,
+  storeToday,
   matchPreset,
   presetRange,
   rangeFromParams,
@@ -182,7 +184,6 @@ const dateFmt = (f: Formatters, d: string) =>
   })
 const when = (f: Formatters, v: string) =>
   f.date(v, {
-    timeZone: 'Asia/Kolkata',
     day: 'numeric',
     month: 'short',
     hour: 'numeric',
@@ -450,12 +451,13 @@ function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): Att
 export default function InventoryOverviewTab() {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const tz = useStoreConfig().region?.timeZone
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const canWrite = useCanWrite('inventory')
-  const today = useMemo(() => istToday(), [])
+  const today = useMemo(() => storeToday(tz), [tz])
   const range = useMemo(
     () => rangeFromParams(searchParams.get('from'), searchParams.get('to'), today),
     [searchParams, today]

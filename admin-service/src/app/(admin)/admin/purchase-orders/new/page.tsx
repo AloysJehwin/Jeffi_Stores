@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import Link from 'next/link'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -130,9 +131,12 @@ function poLineBaseLabel(
 export default function NewPOPage() {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const fmt = createFormatters(useLocale())
-  const formatINR = (n: number) => fmt.money(n, { fractionDigits: 0 })
+  const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const money0 = (n: number) => fmt.money(n, { fractionDigits: 0 })
   const fmtINR2 = (n: number) => fmt.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  // India keeps its rupee figures; abroad the store's currency.
+  const money2 = (n: number) => (india ? `₹${fmtINR2(n)}` : fmt.money(n))
   // i18n-keys: admin.commerce.purchaseOrders.form.purchaseUnits.*
   const purchaseUnitOptions = PURCHASE_UNITS.map(u => ({ value: u.value, label: t(`purchaseOrders.form.purchaseUnits.${u.key}`) }))
   const router = useRouter()
@@ -143,6 +147,10 @@ export default function NewPOPage() {
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
   const [form, setForm] = useState({ supplier_id: '', order_date: '', expected_date: '', notes: '', status: 'draft' })
   const [lineItems, setLineItems] = useState<POLineItem[]>([newPOLineItem()])
+  // No tax abroad: a line that comes in with a product's rate is repriced at 0%.
+  useEffect(() => {
+    if (!india && lineItems.some(it => it.tax_rate !== '0')) setLineItems(items => items.map(it => (it.tax_rate === '0' ? it : repriceLine({ ...it, tax_rate: '0' }))))
+  }, [india, lineItems])
 
   // Deep-link preseed (scan → New PO): ?product=<id> seeds the first PO line.
   // Best-effort via the shared scan resolver; silent no-op if it can't resolve.
@@ -1150,6 +1158,7 @@ export default function NewPOPage() {
                         )}
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {india && (
                           <div>
                             <label className={labelCls}>{t('purchaseOrders.form.hsnCode')}</label>
                             <input
@@ -1164,6 +1173,8 @@ export default function NewPOPage() {
                               placeholder="9999"
                             />
                           </div>
+                          )}
+                          {india && (
                           <div>
                             <label className={labelCls}>{t('purchaseOrders.detail.taxPct')}</label>
                             <AdminSelect
@@ -1181,6 +1192,7 @@ export default function NewPOPage() {
                               ]}
                             />
                           </div>
+                          )}
                           <div>
                             <label className={labelCls}>
                               {t('purchaseOrders.form.qtyUnit', { unit: it.purchase_unit || poLineBaseLabel(it, t) })} <span className="text-red-500">*</span>
@@ -1262,10 +1274,12 @@ export default function NewPOPage() {
                                 </div>
                                 <div>
                                   <label className={labelCls}>
-                                    {t('purchaseOrders.form.lineTotal')} <span className="text-red-500">*</span>
+                                    {india ? t('purchaseOrders.form.lineTotal') : t('purchaseOrders.abroad.lineTotal')} <span className="text-red-500">*</span>
+                                    {india && (
                                     <span className="ml-1 text-foreground-muted normal-case font-normal">
                                       {it.gst_inclusive ? t('purchaseOrders.form.inclGst') : t('purchaseOrders.form.exclGst')}
                                     </span>
+                                    )}
                                   </label>
                                   <input
                                     type="number"
@@ -1285,6 +1299,7 @@ export default function NewPOPage() {
                                 </div>
                               </div>
 
+                              {india && (
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
@@ -1303,6 +1318,7 @@ export default function NewPOPage() {
                                 </button>
                                 <span className="text-xs text-foreground-secondary">{t('purchaseOrders.form.amountInclGst')}</span>
                               </div>
+                              )}
 
                               {perPc > 0 && (
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-border-default text-xs tabular-nums">
@@ -1313,21 +1329,23 @@ export default function NewPOPage() {
                                     </div>
                                   </div>
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
-                                    <div className="text-foreground-muted mb-0.5">{t('purchaseOrders.form.exGstTotal')}</div>
-                                    <div className="font-semibold text-foreground">₹{fmtINR2(totalExGst)}</div>
+                                    <div className="text-foreground-muted mb-0.5">{india ? t('purchaseOrders.form.exGstTotal') : t('purchaseOrders.mobile.total')}</div>
+                                    <div className="font-semibold text-foreground">{money2(totalExGst)}</div>
                                   </div>
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
                                     <div className="text-foreground-muted mb-0.5">
-                                      {t('purchaseOrders.form.perUnitExGst', { unit: poLineBaseLabel(it, t) })}
+                                      {india ? t('purchaseOrders.form.perUnitExGst', { unit: poLineBaseLabel(it, t) }) : t('purchaseOrders.abroad.perUnit', { unit: poLineBaseLabel(it, t) })}
                                     </div>
                                     <div className="font-semibold text-foreground-secondary">
-                                      ₹{fmtINR2(perPc)}
+                                      {money2(perPc)}
                                     </div>
                                   </div>
+                                  {india && (
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
                                     <div className="text-foreground-muted mb-0.5">GST ({it.tax_rate}%)</div>
                                     <div className="font-semibold text-foreground">₹{fmtINR2(gstAmt)}</div>
                                   </div>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -1356,6 +1374,8 @@ export default function NewPOPage() {
             {lineItems.some(it => it.line_total_incl_gst) && (
               <div className="border-t border-border-default pt-3 mt-3 flex justify-end">
                 <div className="text-right tabular-nums space-y-1 w-full sm:w-auto sm:min-w-[220px]">
+                  {india && (
+                  <>
                   <div className="flex justify-between text-xs text-foreground-secondary">
                     <span>{t('purchaseOrders.form.taxableValue')}</span>
                     <span>₹{fmtINR2(taxableValue)}</span>
@@ -1370,17 +1390,19 @@ export default function NewPOPage() {
                     <span>SGST</span>
                     <span>₹{fmtINR2(sgst)}</span>
                   </div>
+                  </>
+                  )}
                   {Math.abs(roundOff) >= 0.005 && (
                     <div className="flex justify-between text-xs text-foreground-secondary">
                       <span>{t('purchaseOrders.form.roundOff')}</span>
                       <span>
-                        {roundOff > 0 ? '+' : ''}₹{fmtINR2(roundOff)}
+                        {roundOff > 0 ? '+' : ''}{money2(roundOff)}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm font-bold text-foreground border-t border-border-default pt-1 mt-1">
                     <span>{t('purchaseOrders.mobile.total')}</span>
-                    <span>{formatINR(poTotal)}</span>
+                    <span>{money0(poTotal)}</span>
                   </div>
                 </div>
               </div>
@@ -1499,7 +1521,7 @@ export default function NewPOPage() {
                                       </span>
                                     </td>
                                     <td className="px-4 py-2.5 text-right tabular-nums font-medium text-foreground">
-                                      {p.base_price != null ? `₹${p.base_price}` : '—'}
+                                      {p.base_price != null ? (india ? `₹${p.base_price}` : fmt.money(Number(p.base_price))) : '—'}
                                     </td>
                                   </tr>
                                 ))}

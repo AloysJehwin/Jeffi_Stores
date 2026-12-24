@@ -11,6 +11,7 @@ import {
   parseLabelSize,
 } from '@/lib/documents/order-documents'
 import { adminApi } from '@/lib/i18n/api-text'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const result = await buildOrderDocuments({ orderIds: [id], docs, labelSize: parseLabelSize(sp.get('label')), admin })
     if (!result) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
-    return documentsResponse(result, documentsFilename(docs, result.orderNumbers), sp.get('inline') === '1')
+    return documentsResponse(result, documentsFilename(docs, result.orderNumbers, (await getStoreRegion()).timeZone), sp.get('inline') === '1')
   } catch (e: any) {
     if (e instanceof NothingToDownload) return NextResponse.json({ error: e.message }, { status: 422 })
     return NextResponse.json({ error: e?.message || 'Failed to build documents' }, { status: 500 })

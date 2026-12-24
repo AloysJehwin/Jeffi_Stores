@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, ListPlus, Plus } from 'lucide-react'
-import { createFormatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Card } from '@/components/admin/kit/layout'
 import { Badge } from '@/components/admin/kit/core'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
@@ -32,7 +32,7 @@ export default function SupplierProductsPanel({
   onAdd: (picks: CataloguePick[]) => void
 }) {
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
   const [rows, setRows] = useState<CatalogueRow[]>([])
   const [days, setDays] = useState(30)
   const [loading, setLoading] = useState(true)

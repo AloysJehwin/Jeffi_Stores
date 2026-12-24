@@ -2,8 +2,9 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { ScanLine } from 'lucide-react'
 import { RequireScope } from '@/contexts/AdminScopesContext'
 import { canonicalQuery, filterScope, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
@@ -40,14 +41,15 @@ function sp(resolvedSearchParams: SP, key: string) {
 async function OrdersStats({ q }: { q: FilterQuery }) {
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const f = createFormatters(await getLocale())
+  const [f, region] = await Promise.all([getStoreFormatters(), getStoreRegion()])
   const ctx = (await ORDERS_ENTITY.context?.(q)) ?? {}
   const [summary, revenueTrend] = await Promise.all([
     getOrdersSummary(q, ctx),
     getRevenueTrendBySource('12m', filterScope(ORDERS_ENTITY, q, { omit: ['created'], ctx })),
   ])
 
-  const money = (v: number) => `Rs. ${f.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  // India keeps its "Rs." figure; abroad the store's currency.
+  const money = (v: number) => (region.isIndia ? `Rs. ${f.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(v))
   return (
     <SplitRow
       at="xl"

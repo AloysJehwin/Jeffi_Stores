@@ -1,13 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import AdminSelect from '@/components/admin/AdminSelect'
-import { api, btnPrimary, fieldInputCls, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
-import PhoneInput from '@/components/shared/PhoneInput'
+import { useTranslations } from 'next-intl'
+import { api, btnPrimary, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
+import CountryPhoneInput from './CountryPhoneInput'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { postcodeLabel } from '@/lib/shared/address-formats'
+import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
 import type { WarehouseRow } from '@/lib/warehouses/types'
 import { btnSm, Switch } from './ui'
 
@@ -39,9 +38,9 @@ export default function WarehouseForm({ warehouse, onSaved, onCancel }: { wareho
   const t = useTranslations('admin.warehouses')
   const ta = useTranslations('account')
   const tw = useTranslations('admin.commerce')
-  const locale = useLocale()
   const region = useStoreConfig().region
-  // Abroad: the country's postcode and an international phone; the 6- and 10-digit checks and GSTIN are India's.
+  // Abroad: the country's region and postcode labels, an international phone and an optional tax ID; the 6- and 10-digit
+  // checks and GSTIN are India's.
   const abroad = region?.isIndia === false
   const country = region?.country ?? 'IN'
   const toast = useActionToast()
@@ -88,34 +87,17 @@ export default function WarehouseForm({ warehouse, onSaved, onCancel }: { wareho
         {text('address', t('form.address'), { span: 2 })}
         {text('address_line2', t('form.addressLine2'))}
         {text('city', t('form.city'))}
-        {text('state', t('form.state'))}
+        {abroad ? text('state', ta(`addressFormat.region.${addressFormat(country).regionLabel}`)) : text('state', t('form.state'))}
         {abroad ? text('pincode', ta(`addressFormat.postcode.${postcodeLabel(country)}`)) : text('pincode', t('form.pincode'), { max: 6 })}
         {abroad ? (
           <FormField label={tw('warehouseAbroad.phone')} htmlFor="wh-phone" error={errors.phone}>
-            <PhoneInput
-              id="wh-phone"
-              value={f.phone}
-              onChange={phone => setF(x => ({ ...x, phone }))}
-              defaultCountry={country}
-              inputClassName={`${fieldInputCls} min-w-0 flex-1`}
-              picker={p => (
-                <AdminSelect
-                  ariaLabel={tw('warehouseAbroad.countryCode')}
-                  className="w-40 shrink-0"
-                  options={p.countries
-                    .map(c => ({ value: c.iso, label: `${p.nameOf(c)} +${c.code}` }))
-                    .sort((a, b) => a.label.localeCompare(b.label, locale))}
-                  value={p.value}
-                  onChange={p.onChange}
-                />
-              )}
-            />
+            <CountryPhoneInput id="wh-phone" value={f.phone} onChange={phone => setF(x => ({ ...x, phone }))} country={country} />
           </FormField>
         ) : (
           text('phone', t('form.phone'), { max: 10 })
         )}
         {text('email', t('form.email'), { type: 'email' })}
-        {!abroad && text('gstin', t('form.gstin'), { max: 20 })}
+        {text('gstin', abroad ? t('form.taxId') : t('form.gstin'), { max: 20 })}
         {text('opens_at', t('form.opensAt'), { type: 'time' })}
         {text('closes_at', t('form.closesAt'), { type: 'time' })}
         {text('cutoff_time', t('form.cutoff'), { type: 'time', hint: t('form.cutoffHint') })}

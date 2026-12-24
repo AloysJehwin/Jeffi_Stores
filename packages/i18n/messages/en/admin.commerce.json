@@ -2036,7 +2036,8 @@
       "cash": "Cash",
       "upi": "UPI",
       "upiQr": "UPI (QR Scan)",
-      "credit": "Credit"
+      "credit": "Credit",
+      "card": "Card"
     },
     "source": {
       "online": "Online",
@@ -2121,6 +2122,7 @@
       "state": "State",
       "statePlaceholder": "Tamil Nadu",
       "postalCode": "Postal Code",
+      "taxId": "Tax ID",
       "buyerHeading": "Buyer <muted>(Bill to)</muted>",
       "buyerTitle": "Buyer (Bill to)",
       "sameAsConsignee": "Same as consignee",
@@ -2664,12 +2666,14 @@
       "cash": "Cash",
       "upiQr": "UPI (QR Scan)",
       "upiQrShort": "UPI (QR)",
-      "credit": "Credit"
+      "credit": "Credit",
+      "card": "Card"
     },
     "receiptModes": {
       "cash": "cash",
       "upi": "upi",
-      "upiQr": "upi qr"
+      "upiQr": "upi qr",
+      "card": "card"
     },
     "paymentStatus": {
       "paid": "paid",
@@ -3789,7 +3793,13 @@
       "approve": "Approve Address Change",
       "reject": "Reject (Keep Address)",
       "earlier": "Earlier requests",
-      "note": "Note: {note}"
+      "note": "Note: {note}",
+      "abroad": {
+        "paid": "Delivery paid on this order: {amount}",
+        "newCharge": "Delivery to the requested address would cost {amount}.",
+        "noZone": "None of your shipping zones delivers this parcel to the requested address.",
+        "kept": "The order keeps the delivery price it paid. On approval the delivery estimate follows the new zone's transit days."
+      }
     },
     "update": {
       "status": {
@@ -3949,6 +3959,8 @@
         "delayed": "Delayed"
       },
       "paymentStatus": "Payment: {status}",
+      "withdrawalOpen": "Withdrawal received",
+      "withdrawalHandled": "Withdrawal handled",
       "replacementFor": "Replacement for <link>#{number}</link>",
       "placed": "Placed",
       "sourceOrder": "{source} order",
@@ -4050,7 +4062,10 @@
         "handledByPlatform": "Handled by the platform"
       },
       "changeLog": "Change log",
-      "statusHistory": "Status history"
+      "statusHistory": "Status history",
+      "abroad": {
+        "quantityLine": "Quantity: {qty} × {price}"
+      }
     },
     "bankProof": {
       "title": "Bank transfer",
@@ -4225,6 +4240,8 @@
       "bankName": "Bank Name",
       "accountNumber": "Account Number",
       "upiId": "UPI ID",
+      "taxId": "Tax ID",
+      "bic": "BIC / SWIFT",
       "namePlaceholder": "Supplier or company name",
       "ifscPlaceholder": "e.g. HDFC0001234",
       "bankNamePlaceholder": "Auto-filled from IFSC",
@@ -4270,6 +4287,7 @@
       "account": "Account",
       "noContact": "No contact",
       "noGstin": "No GSTIN",
+      "noTaxId": "No tax ID",
       "termsAndPos": "{days}d · {count, plural, one {{count} PO} other {{count} POs}}",
       "view": "View supplier",
       "deactivate": "Deactivate",
@@ -4352,6 +4370,7 @@
       "editMyDraft": "Edit my draft",
       "contact": "Contact",
       "gstPayment": "GST & Payment",
+      "taxPayment": "Tax & Payment",
       "summary": "Summary",
       "notes": "Notes",
       "phone": "Phone",
@@ -4821,6 +4840,10 @@
       "openCatalogue": "Open catalogue",
       "loadFailed": "Could not load this supplier's products.",
       "addedToast": "{count, plural, one {{count} product added} other {{count} products added}}"
+    },
+    "abroad": {
+      "lineTotal": "Line total",
+      "perUnit": "Per {unit}"
     }
   },
   "coupons": {
@@ -4870,6 +4893,7 @@
     "form": {
       "percentageOption": "Percentage (%)",
       "fixedOption": "Fixed Amount (₹)",
+      "fixedOptionCurrency": "Fixed Amount ({currency})",
       "codeAndDiscount": "Code & Discount",
       "code": "Coupon Code",
       "codePlaceholder": "e.g. REVIEW10",
@@ -4877,9 +4901,11 @@
       "discountValue": "Discount Value",
       "valuePlaceholder": "e.g. 10",
       "maxDiscount": "Max Discount (₹)",
+      "maxDiscountCurrency": "Max Discount ({currency})",
       "optionalCap": "Optional cap",
       "limits": "Limits",
       "minPurchase": "Min Purchase (₹)",
+      "minPurchaseCurrency": "Min Purchase ({currency})",
       "optional": "Optional",
       "totalUsageLimit": "Total Usage Limit",
       "unlimited": "Unlimited",
@@ -4942,6 +4968,7 @@
     "table": {
       "percentOff": "{value}% off",
       "rupeesOff": "₹{value} off",
+      "amountOff": "{value} off",
       "deleteTitle": "Delete Coupon",
       "deleteMessage": "Delete coupon \"{code}\"? This action cannot be undone.",
       "deleteFailed": "Failed to delete coupon",
@@ -6242,6 +6269,8 @@
       "mrpInclGst": "MRP (incl. GST)",
       "sellingExGst": "Selling Price (Ex. GST)",
       "sellingInclGst": "Selling Price (incl. GST)",
+      "listPrice": "List price",
+      "sellingPrice": "Selling price",
       "category": "Category",
       "products": "Products",
       "appliedBy": "Applied by",
@@ -6914,7 +6943,34 @@
     "description": "Return rate, reasons and refunds, and the active requests to review, track and valuate",
     "tabs": {
       "overview": "Overview",
-      "list": "Return requests"
+      "list": "Return requests",
+      "withdrawals": "Withdrawals"
+    },
+    "withdrawals": {
+      "intro": "Declarations of withdrawal from your store's withdrawal page. Check the order and whether each came in time, refund by hand, then mark it handled.",
+      "show": "Show",
+      "status": {
+        "open": "Open",
+        "handled": "Handled",
+        "all": "All"
+      },
+      "received": "Received {when}",
+      "order": "Order",
+      "noMatch": "No order matched this number and email",
+      "items": "Items",
+      "wholeOrder": "The whole order",
+      "email": "Email",
+      "handledBy": "Handled by {name} on {when}",
+      "handledOn": "Handled on {when}",
+      "markHandled": "Mark handled",
+      "handledToast": "Marked as handled",
+      "empty": {
+        "open": "No open withdrawals",
+        "handled": "No handled withdrawals yet",
+        "all": "No withdrawals yet"
+      },
+      "emptyBody": "Declarations sent through your store's withdrawal page show up here.",
+      "noun": "withdrawals"
     },
     "insights": {
       "title": "Return requests",
@@ -7948,7 +8004,11 @@
       "discountRange": "discount must be between 0 and 100%.",
       "priceRequired": "selling price is required to publish.",
       "aboveMrp": "selling price (₹{price}) cannot be higher than MRP (₹{mrp}).",
-      "exGstAboveMrp": "selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp})."
+      "exGstAboveMrp": "selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp}).",
+      "aboveListPrice": "selling price ({price}) cannot be higher than the list price ({mrp}).",
+      "notNumberListPrice": "list price must be a number.",
+      "negativeListPrice": "list price cannot be negative.",
+      "tooLargeListPrice": "list price is too large."
     },
     "gst": {
       "slab": "GST rate must be one of {rates}%."

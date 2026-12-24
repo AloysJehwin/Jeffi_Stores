@@ -13,6 +13,7 @@ import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/filters/fields/cash-sale'
 import CashSaleOverviewSkeleton from './CashSaleOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 const MODE_COLORS = ['rgb(16 185 129)', 'rgb(59 130 246)', 'rgb(168 85 247)', 'rgb(234 179 8)', 'rgb(236 72 153)']
 
@@ -47,6 +48,7 @@ export default function CashSaleOverview() {
 
 function Body({ d }: { d: Data }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const series: SeriesDef[] = [
     { key: 'sales', label: t('cashSale.overview.sales'), color: 'rgb(16 185 129)', kind: 'area', axis: 'money' },
     { key: 'bills', label: t('cashSale.overview.bills'), color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
@@ -82,7 +84,7 @@ function Body({ d }: { d: Data }) {
           value={count(d.units.current.units)}
           delta={delta(d.units.current.units, d.units.previous.units)}
         />
-        <Kpi label={t('cashSale.overview.gstCollected')} value={money(c.gst)} delta={delta(c.gst, p.gst)} />
+        {india && <Kpi label={t('cashSale.overview.gstCollected')} value={money(c.gst)} delta={delta(c.gst, p.gst)} />}
         <Kpi
           label={t('cashSale.overview.cancelled')}
           value={count(c.cancelled)}

@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  getStoreRegion: vi.fn(async () => (await import('@/lib/region/store-region')).INDIA_REGION),
+}))
 vi.mock('@/lib/documents/order-documents', () => {
   class NothingToDownload extends Error {}
   return {
@@ -20,6 +24,8 @@ import { GET } from '@admin/app/api/(admin)/admin/packing-slips/[id]/documents/r
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import * as od from '@/lib/documents/order-documents'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 const admin = { adminId: 'a1', username: 'admin', role: 'admin', scopes: [] }
 const call = (qs = '') =>
@@ -68,6 +74,14 @@ describe('GET /api/admin/packing-slips/[id]/documents', () => {
     expect(od.parseDocs).toHaveBeenCalledWith('packing_slip')
     expect(od.buildOrderDocuments).toHaveBeenCalledWith({ orderIds: ['o1'], docs: ['packing_slip'], labelSize: '4x6', admin })
     expect(od.documentsResponse).toHaveBeenCalledWith(result, 'docs.pdf', true)
+    expect(od.documentsFilename).toHaveBeenCalledWith(['packing_slip'], ['ORD-1'], INDIA_REGION.timeZone)
+  })
+
+  it("dates the file name on a store abroad's clock", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false })
+    vi.mocked(od.buildOrderDocuments).mockResolvedValue({ orderNumbers: ['ORD-1'] } as never)
+    expect((await call('?docs=packing_slip')).status).toBe(200)
+    expect(od.documentsFilename).toHaveBeenCalledWith(['packing_slip'], ['ORD-1'], 'Europe/Berlin')
   })
 
   it('returns 422 when there is nothing to download', async () => {

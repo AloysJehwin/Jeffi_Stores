@@ -9,6 +9,7 @@ import { barcodeFits, type LabelCodes } from '@/lib/documents/label-layout'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import BatchSerialLabels from '@/components/admin/BatchSerialLabels'
 import { CodesToggle, LabelPreview, fmtPrice, previewActionUrl, type PreviewProduct } from '@/components/admin/label-preview'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import CopySku from '@/components/ui/CopySku'
 import Popover from '@/components/ui/Popover'
 import { Tabs } from '@/components/admin/channels/ui'
@@ -77,6 +78,7 @@ interface Props {
 
 export default function LabelsClient({ labelSizes, categories }: Props) {
   const t = useTranslations('admin.commerce')
+  const currency = useStoreConfig().region?.currency
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -531,7 +533,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                 {!searching &&
                   searchResults.map(p => {
                     const isSelected = selectedProducts.some(sp => sp.id === p.id)
-                    const displayPrice = fmtPrice(p.base_price)
+                    const displayPrice = fmtPrice(p.base_price, currency)
                     return (
                       <label
                         key={p.id}

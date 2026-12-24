@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react'
 const scopes = vi.hoisted(() => ({ canWrite: true }))
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite, RequireWrite: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 vi.mock('@admin/app/(admin)/admin/orders/packing/LabelsPanel', () => ({ default: () => null }))
 import { ToastProvider } from '@/contexts/ToastContext'
@@ -69,6 +75,7 @@ describe('BenchView', () => {
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
+    region = undefined
   })
 
   it('lists the queue and opens an order on the bench', async () => {
@@ -129,6 +136,32 @@ describe('BenchView', () => {
     expect(calls.findIndex(c => c === patch)).toBeLessThan(calls.findIndex(c => /\/seal$/.test(c.url)))
     await waitFor(() => expect(calls.filter(c => /\/packing\/sessions$/.test(c.url) && c.method === 'POST')).toHaveLength(2))
     expect(calls.filter(c => /\/packing\/sessions$/.test(c.url)).at(-1)!.body.orderId).toBe('o2')
+  })
+
+  const autoBook = () => {
+    extra = (url, init) =>
+      url.includes('/packing/sessions/s1') && (init?.method ?? 'GET') === 'GET'
+        ? { body: { ...benchPayload({ packed: 2, orderStatus: 'processing' }), settings: { ...benchPayload().settings, autoBookOnSeal: true } } }
+        : undefined
+  }
+
+  it('books on seal when the setting is on', async () => {
+    autoBook()
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
+    await waitFor(() => expect(sent(/\/book$/)).toBeTruthy())
+  })
+
+  it('books nothing on seal abroad, the setting on or not', async () => {
+    region = GERMANY
+    autoBook()
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
+    await waitFor(() => expect(sent(/\/seal$/)).toBeTruthy())
+    await waitFor(() => expect(calls.filter(c => /\/packing\/sessions$/.test(c.url) && c.method === 'POST')).toHaveLength(2))
+    expect(sent(/\/book$/)).toBeUndefined()
   })
 
   it('skips the status PATCH for an order already processing', async () => {

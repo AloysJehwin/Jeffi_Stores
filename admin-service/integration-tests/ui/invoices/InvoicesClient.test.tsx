@@ -53,6 +53,12 @@ vi.mock('@/components/admin/RowActions', () => ({
   ),
 }))
 vi.mock('@admin/app/(admin)/admin/invoices/_components/InvoicesMobileList', () => ({ default: () => <div>mobile-list</div> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import InvoicesClient from '@admin/app/(admin)/admin/invoices/InvoicesClient'
 
@@ -75,6 +81,7 @@ describe('InvoicesClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     sp = new URLSearchParams()
+    region = undefined
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     invoices = [inv(), inv({ id: 'i2', invoice_number: 'INV-101', customer_name: 'Beta', source: 'online', payment_status: 'unpaid', customer_email: '', irn: 'IRN1', irn_status: 'generated' }),
       inv({ id: 'i3', invoice_number: 'INV-102', status: 'cancelled', customer_name: 'Gamma' })]
@@ -211,6 +218,42 @@ describe('InvoicesClient', () => {
     render(asMember(<InvoicesClient canWrite={false} />, ['invoices:read']))
     expect(await screen.findByText('New Offline Invoice')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument()
+  })
+
+  describe('a German store', () => {
+    beforeEach(() => { region = GERMANY })
+
+    it('lists totals in euros, with no taxable line', async () => {
+      render(asAdmin(<InvoicesClient canWrite />))
+      await screen.findByRole('link', { name: 'INV-100' })
+      expect(screen.queryByText('₹1,180.00')).not.toBeInTheDocument()
+      expect(screen.getAllByText(/€/).length).toBeGreaterThan(0)
+      expect(screen.queryByText(/Taxable/)).not.toBeInTheDocument()
+    })
+
+    it('the new invoice takes cash, card or credit and a tax ID, and posts card', async () => {
+      sp = new URLSearchParams('view=create')
+      render(asAdmin(<InvoicesClient canWrite />))
+      await screen.findByText('New Offline Invoice')
+      expect(screen.queryByLabelText(/^UPI/)).not.toBeInTheDocument()
+      expect(screen.getByLabelText(/^Cash/)).toBeInTheDocument()
+      expect(screen.getByLabelText(/^Credit/)).toBeInTheDocument()
+      expect(screen.queryByText('GSTIN')).not.toBeInTheDocument()
+      expect(screen.getAllByText('Tax ID').length).toBeGreaterThan(0)
+      expect(screen.queryByText('+91')).not.toBeInTheDocument()
+      const fill = (label: RegExp, v: string) => fireEvent.change(screen.getByText(label).closest('div')!.querySelector('input')!, { target: { value: v } })
+      fill(/^Name/, 'Lena Graf')
+      fill(/^Phone/, '+49 30 1234567')
+      fill(/^Address Line 1/, 'Unter den Linden 1')
+      fill(/^City/, 'Berlin')
+      fireEvent.click(screen.getByText('fill-line'))
+      fireEvent.click(screen.getByLabelText(/^Card/))
+      fireEvent.click(screen.getByRole('button', { name: 'Create Invoice' }))
+      await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/orders/create')).toBe(true))
+      const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/orders/create')!
+      expect(JSON.parse(post[1].body)).toMatchObject({ customerName: 'Lena Graf', paymentMode: 'card', customerPhone: '+49301234567' })
+      expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/payments/qr-intents')).toBe(false)
+    })
   })
 
   describe('drafts section', () => {

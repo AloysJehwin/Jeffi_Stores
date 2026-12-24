@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { moneyText } from '@/lib/orders/store-money'
 import { ReceiptText } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { timeAgo } from '@/lib/client/draft-lock-client'
@@ -28,7 +30,8 @@ interface HeldBill {
 /** Bills parked at the counter: no invoice number or stock change until Complete Sale. */
 export default function HeldBills() {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('invoices')
@@ -93,7 +96,7 @@ export default function HeldBills() {
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground" title={b.label || undefined}>{b.label || t('cashSale.held.fallbackName')}</p>
                 <p className="text-xs text-foreground-muted">
-                  {t('cashSale.held.items', { count: b.line_count })} · ₹{f.number(Number(b.total_estimate || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · {t('cashSale.held.heldBy', { name: b.admin_name || t('cashSale.held.someone') })} · {timeAgo(b.updated_at)}
+                  {t('cashSale.held.items', { count: b.line_count })} · {moneyText(Number(b.total_estimate || 0), currency, f.number(Number(b.total_estimate || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} · {t('cashSale.held.heldBy', { name: b.admin_name || t('cashSale.held.someone') })} · {timeAgo(b.updated_at)}
                   {b.lock && !b.lock.mine && ` · ${t('cashSale.held.beingRungUp', { name: b.lock.ownerName || t('cashSale.held.anotherCashier') })}`}
                 </p>
               </div>

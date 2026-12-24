@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { api, Badge, Card, TabAction, useActionToast } from '@/components/admin/kit'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { localityLine } from '@/lib/site/address-lines'
 import type { WarehouseRow } from '@/lib/warehouses/types'
 import WarehouseForm from './WarehouseForm'
 import { btnDangerSm, btnSm, SyncPills } from './ui'
@@ -15,6 +17,10 @@ export default function WarehousesClient() {
   const t = useTranslations('admin.warehouses')
   const toast = useActionToast()
   const canWrite = useCanWrite('warehouses:write')
+  // Abroad the town line follows the warehouse's country ("10115 Berlin"); India keeps "City, State, PIN".
+  const abroad = useStoreConfig().region?.isIndia === false
+  const place = (w: WarehouseRow) =>
+    abroad ? localityLine({ city: w.city, state: w.state, postal_code: w.pincode, country: w.country }) : [w.city, w.state, w.pincode].filter(Boolean).join(', ')
   const [rows, setRows] = useState<WarehouseRow[] | null>(null)
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
@@ -57,7 +63,7 @@ export default function WarehousesClient() {
                     {w.is_default && <Badge tone="blue">{t('list.default')}</Badge>}
                     {!w.is_active && <Badge tone="muted">{t('list.inactive')}</Badge>}
                   </div>
-                  <p className="text-sm text-foreground-secondary">{[w.city, w.state, w.pincode].filter(Boolean).join(', ') || t('list.noAddress')}</p>
+                  <p className="text-sm text-foreground-secondary">{place(w) || t('list.noAddress')}</p>
                   <p className="text-xs text-foreground-muted">
                     {t('list.counts', { products: w.product_count, orders: w.open_order_count, bins: w.bin_count })}
                   </p>

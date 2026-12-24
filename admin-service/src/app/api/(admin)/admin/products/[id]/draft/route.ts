@@ -18,6 +18,7 @@ import {
 import { productDraftIdFor, startProductDraft } from '@/lib/catalog/product-draft-id'
 import { closeProductSessions, discardProductDraft } from '@/lib/catalog/product-draft-discard'
 import { discardReply } from '@/lib/admin/discard-rows'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -126,11 +127,12 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       }
     }
 
+    const { currency } = await getStoreRegion()
     const variantsFromBody = body?.variants
     const variantsJson = Array.isArray(variantsFromBody)
       ? JSON.stringify(
           variantsFromBody.map((v: any) => ({
-            ...roundMoneyFields(v),
+            ...roundMoneyFields(v, undefined, currency),
             subscription_price: normalizeSubscriptionPrice(v?.subscription_price),
             subscription_prices: normalizeSubscriptionPrices(v?.subscription_prices),
           }))
@@ -148,7 +150,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
            images = COALESCE($3::jsonb, images),
            variants = COALESCE($4::jsonb, variants),
            updated_at = NOW() WHERE id = $1`,
-          [draftId, JSON.stringify(roundMoneyFields(fields)), imagesJson, variantsJson]
+          [draftId, JSON.stringify(roundMoneyFields(fields, undefined, currency)), imagesJson, variantsJson]
         ),
       { epoch: epochFrom(req) }
     )

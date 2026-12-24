@@ -10,6 +10,12 @@ const confirm = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@admin/app/(admin)/admin/inflation/_components/InflationOverview', () => ({ default: () => <div>inflation-overview</div> }))
 vi.mock('@admin/app/(admin)/admin/inflation/_components/InflationHistoryMobileList', () => ({ default: () => null }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 let tab = 'list'
 vi.mock('@admin/app/(admin)/admin/products/_components/catalog-overview', () => ({
   useListTab: () => tab,
@@ -57,6 +63,7 @@ async function pickCategory() {
 describe('InflationClient', () => {
   beforeEach(() => {
     tab = 'list'
+    region = undefined
     logs = [log({ category_name: 'Fasteners' }), log({ id: 'l2', category_name: 'Hand Tools', percentage: 5, is_rollback: true, snapshot: null }), log({ id: 'l3', category_name: 'Old', rolled_back_at: '2026-03-02T10:00:00Z' })]
     showToast.mockReset()
     confirm.mockReset()
@@ -139,6 +146,21 @@ describe('InflationClient', () => {
     expect(screen.getAllByText('see variants').length).toBeGreaterThan(0)
     expect(screen.getByText('18V Kit')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apply to 2 products' })).toBeInTheDocument()
+  })
+
+  it("previews a German store's list and selling prices in euros, with no ex-GST columns", async () => {
+    region = GERMANY
+    render(asAdmin(<InflationClient categories={categories} brands={brands} />))
+    await pickCategory()
+    fireEvent.change(screen.getByPlaceholderText('e.g. 10 for +10%'), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview Changes' }))
+    expect(await screen.findByText('Preview — Power Tools')).toBeInTheDocument()
+    expect(screen.queryByText('MRP (Ex. GST)')).not.toBeInTheDocument()
+    expect(screen.queryByText('Selling Price (Ex. GST)')).not.toBeInTheDocument()
+    expect(screen.getByText('List price')).toBeInTheDocument()
+    expect(screen.getByText('Selling price')).toBeInTheDocument()
+    expect(screen.getByText('€129.80')).toBeInTheDocument()
+    expect(screen.queryAllByText(/₹/)).toHaveLength(0)
   })
 
   it('toasts the preview error', async () => {

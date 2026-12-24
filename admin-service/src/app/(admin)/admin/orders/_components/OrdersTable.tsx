@@ -5,6 +5,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Mail, Phone } from 'lucide-react'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import HoverCard from '@/components/ui/HoverCard'
@@ -16,7 +17,8 @@ import OrdersMobileList from './OrdersMobileList'
 import { useMarketplaceBulk } from './marketplace-bulk'
 import { useWarehouseBulk } from './warehouse-bulk'
 import { useWarehouseColumn } from './warehouse-column'
-import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { useOrderMoney } from './order-money'
 
 const customerName = (o: any, guest: string) =>
   o.users ? `${o.users.first_name || ''} ${o.users.last_name || ''}`.trim() || o.customer_name || guest : o.customer_name || guest
@@ -69,7 +71,10 @@ function CustomerPopover({ order }: { order: any }) {
 export default function OrdersTable({ orders, total, page, pageSize, backUrl, pageUrls, loadPage }: { orders: any[]; total: number; page: number; pageSize: number; backUrl: string; pageUrls: PageUrls; loadPage: LoadPage<any> }) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  // DATE columns come as the server's midnight: India's zone keeps their day in any store.
+  const dateCol = createFormatters(useLocale())
+  const money = useOrderMoney()
   const guest = t('orders.guest')
   const orderStatuses = orderStatusMap(t)
   const paymentStatuses = paymentStatusMap(t)
@@ -109,7 +114,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
                 <span className="text-foreground-muted">{t('orders.columns.date')}</span>
                 <span className="text-foreground">{f.date(o.created_at, day)}</span>
                 <span className="text-foreground-muted">{t('orders.columns.total')}</span>
-                <span className="font-semibold text-foreground">{inr(o.total_amount)}</span>
+                <span className="font-semibold text-foreground">{money(o.total_amount, o.currency)}</span>
                 <span className="text-foreground-muted">{t('orders.columns.payment')}</span>
                 <span>
                   <StatusBadge status={o.payment_status} map={paymentStatuses} />
@@ -166,12 +171,12 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
       hideBelow: 'lg',
       render: o =>
         o.estimated_delivery_date ? (
-          <span className="whitespace-nowrap text-sm text-foreground">{f.date(o.estimated_delivery_date, day)}</span>
+          <span className="whitespace-nowrap text-sm text-foreground">{dateCol.date(o.estimated_delivery_date, day)}</span>
         ) : (
           <span className="text-foreground-muted">-</span>
         ),
     },
-    { key: 'total', label: t('orders.columns.total'), sortParam: 'total', num: true, render: o => <span className="font-medium text-foreground">{inr(o.total_amount)}</span> },
+    { key: 'total', label: t('orders.columns.total'), sortParam: 'total', num: true, render: o => <span className="font-medium text-foreground">{money(o.total_amount, o.currency)}</span> },
     { key: 'payment', label: t('orders.columns.payment'), sortParam: 'payment', hideBelow: 'lg', render: o => <StatusBadge status={o.payment_status} map={paymentStatuses} /> },
     { key: 'status', label: t('orders.columns.status'), sortParam: 'status', render: o => <StatusBadge status={o.status} map={orderStatuses} /> },
     ...warehouseCol,
