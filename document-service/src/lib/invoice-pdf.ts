@@ -662,6 +662,8 @@ export async function generateInvoicePDF(
       y += rowH
     }
 
+    // Without GST the lines and the taxable value are already net of the business discount: no row takes it off again.
+    const bizDiscountRow = plain ? 0 : order.business_discount_amount || 0
     const roundOff =
       order.total_amount -
       (summaryTaxable +
@@ -670,7 +672,7 @@ export async function generateInvoicePDF(
         order.igst_amount +
         (order.shipping_amount || 0) -
         (order.discount_amount || 0) -
-        (order.business_discount_amount || 0))
+        bizDiscountRow)
     if (order.discount_amount > 0) {
       checkPageBreak(rowH)
       drawHLine(doc, LM, R, y)
@@ -684,7 +686,7 @@ export async function generateInvoicePDF(
         .text(`-${fmt(order.discount_amount)}`, amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
       y += rowH
     }
-    if ((order.business_discount_amount || 0) > 0) {
+    if (bizDiscountRow > 0) {
       checkPageBreak(rowH)
       drawHLine(doc, LM, R, y)
       doc

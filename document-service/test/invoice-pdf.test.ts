@@ -569,4 +569,46 @@ describe('invoice-pdf', () => {
       expect(has(lines, /, India$/)).toBe(false)
     })
   })
+
+  describe('a business discount, with and without GST', () => {
+    const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const printed = () =>
+      vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+
+    it('is taken off once on a paper without GST, abroad and on an Indian bill of supply: no false round-off, the same total', async () => {
+      // Goods 100 less a business discount of 10: the paper totals 90.
+      const order: InvoiceOrder = {
+        ...mockOrder, subtotal: 100, tax_amount: 0, taxable_amount: 0, cgst_amount: 0, sgst_amount: 0, igst_amount: 0,
+        total_amount: 90, business_discount_amount: 10,
+      }
+      const items: InvoiceOrderItem[] = [
+        { ...mockItems[0], quantity: 1, unit_price: 100, total_price: 100, gst_rate: 0, taxable_amount: 0, cgst_amount: 0, sgst_amount: 0 },
+      ]
+      await generateInvoicePDF({ ...order, currency: 'EUR' }, items, { ...mockBusiness, region: DE }, mockBuyer)
+      const abroad = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF(order, items, mockBusiness, mockBuyer, undefined, false, undefined, true)
+      const billOfSupply = printed()
+
+      for (const lines of [abroad, billOfSupply]) {
+        expect(lines).not.toContain('BUSINESS DISCOUNT')
+        expect(lines).not.toContain('-10.00')
+        expect(lines).not.toContain('ROUND OFF')
+        expect(lines).not.toContain('10.00')
+        expect(lines).toContain('90.00')
+      }
+      expect(abroad).toContain('EUR')
+      expect(billOfSupply).toContain('Rs.')
+    })
+
+    it('keeps its row on a paper with GST, whose taxable value comes before it', async () => {
+      // 1,000 with GST (847.46 + 76.27 + 76.27) less a business discount of 118: 882.
+      await generateInvoicePDF({ ...mockOrder, business_discount_amount: 118, total_amount: 882 }, mockItems, mockBusiness, mockBuyer)
+      const lines = printed()
+      expect(lines).toContain('BUSINESS DISCOUNT')
+      expect(lines).toContain('-118.00')
+      expect(lines).not.toContain('ROUND OFF')
+      expect(lines).toContain('882.00')
+    })
+  })
 })
