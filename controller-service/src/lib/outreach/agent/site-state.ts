@@ -32,10 +32,13 @@ export async function siteLive(ctx: For, site: Pick<ShowcaseSiteRow, 'status'> |
   return (r?.rows?.length ?? 0) > 0
 }
 
-/** True when a preview_ready message to this contact went out (did not fail), since `since` when given. */
+/** True when a preview_ready message to this contact went out (did not fail), since `since` when given, and none is owed: one asked for later that did not go (preview_pending, runtime.ts). */
 export async function previewSent(contactId: string, since?: string): Promise<boolean> {
   const r = await outreachPool().query(
-    `SELECT 1 FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' AND template_slug = 'outreach/preview_ready' AND COALESCE(status, '') <> 'failed'${since ? ' AND created_at >= $2' : ''} LIMIT 1`,
+    `SELECT 1 FROM outreach_messages m
+      WHERE contact_id = $1 AND direction = 'out' AND template_slug = 'outreach/preview_ready' AND COALESCE(status, '') <> 'failed'${since ? ' AND created_at >= $2' : ''}
+        AND NOT EXISTS (SELECT 1 FROM outreach_events e WHERE e.contact_id = m.contact_id AND e.kind = 'preview_pending' AND e.created_at > m.created_at)
+      LIMIT 1`,
     since ? [contactId, since] : [contactId]
   )
   return (r?.rows?.length ?? 0) > 0

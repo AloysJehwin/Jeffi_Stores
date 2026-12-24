@@ -95,6 +95,53 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect((await cp.query(`SELECT count(*)::int AS n FROM showcase_sites WHERE owner_id = $1 AND business->>'name' = $2`, [s.owner_id, name])).rows[0].n).toBe(1)
   }, 60_000)
 
+  it('still owes a link asked for again on a later call when that send failed, until the next one goes', async () => {
+    const { siteLinkSent } = await import('@controller/lib/outreach/agent/site-state')
+    const { notePendingPreview } = await import('@controller/lib/outreach/agent/runtime')
+    const { recordEvent } = await import('@controller/lib/outreach/events')
+    const went = () => siteLinkSent({ contact: { id: contactId } } as never, null)
+    const linkAt = async (ago: string) => {
+      await cp.query(`INSERT INTO outreach_messages (contact_id, direction, template_slug, body, status, created_at) VALUES ($1, 'out', 'outreach/preview_ready', 'link', 'sent', now() - $2::interval)`, [contactId, ago])
+      await cp.query(`INSERT INTO outreach_events (contact_id, kind, data, created_at) VALUES ($1, 'whatsapp_out', '{"template": "preview_ready", "status": "sent"}'::jsonb, now() - $2::interval)`, [contactId, ago])
+    }
+    const call = async () => (await cp.query(`INSERT INTO outreach_calls (contact_id, language, status) VALUES ($1, 'hi', 'in_progress') RETURNING id`, [contactId])).rows[0].id as string
+    // The rows a workflow's own step leaves: the tool's, with what came of it, then the step's.
+    const asked = async (callId: string, row: { ok: boolean; error?: string; detail: object }) => {
+      await recordEvent(contactId, 'tool_call', { callId, data: { tool: 'startPreview', ...row } })
+      await recordEvent(contactId, 'tool_call', { callId, data: { tool: 'startPreview', ok: row.ok, custom: 'node' } })
+    }
+    const notSent = { ok: true, detail: { previewReady: true, linkSent: false, whatsapp: 'failed' } }
+    expect(await went()).toBe(false)
+    await linkAt('2 hours')
+    expect(await went()).toBe(true)
+
+    // Nothing is owed for a site that is live, nor to someone who now says no to WhatsApp.
+    for (const row of [{ ok: true, detail: { alreadySent: true, alreadyLive: true } }, { ok: false, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }]) {
+      const callId = await call()
+      await asked(callId, row)
+      expect(await notePendingPreview(callId, contactId), JSON.stringify(row)).toBe(false)
+    }
+    expect(await went()).toBe(true)
+
+    const failed = await call()
+    await asked(failed, notSent)
+    expect(await notePendingPreview(failed, contactId)).toBe(true)
+    expect((await kinds()).filter((e: any) => e.kind === 'preview_pending').map((e: any) => e.data.reason)).toEqual(['failed'])
+    expect(await went()).toBe(false)
+    await linkAt('0 seconds')
+    expect(await went()).toBe(true)
+
+    // The send failed first, then the link went on the same call.
+    const recovered = await call()
+    await asked(recovered, notSent)
+    await linkAt('0 seconds')
+    expect(await notePendingPreview(recovered, contactId)).toBe(false)
+    expect(await went()).toBe(true)
+    await cp.query(`DELETE FROM outreach_messages WHERE contact_id = $1`, [contactId])
+    await cp.query(`DELETE FROM outreach_calls WHERE contact_id = $1`, [contactId])
+    await cp.query(`DELETE FROM outreach_events WHERE contact_id = $1 AND kind IN ('whatsapp_out', 'tool_call', 'preview_pending')`, [contactId])
+  }, 30_000)
+
   it("takes the listing's address and map off the lead and its draft once Google's cache limit has passed", async () => {
     const { sweepPlacesCache } = await import('@controller/lib/outreach/places/leads')
     const mapsUrl = 'https://maps.google.com/?cid=1'

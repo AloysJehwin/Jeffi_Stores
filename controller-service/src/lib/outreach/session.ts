@@ -47,13 +47,14 @@ export async function readVoiceSettings(): Promise<{ provider: VoiceProviderName
   }
 }
 
-/** Whether a preview link reached them: a preview_ready WhatsApp (sent or captured) that did not fail. */
-export async function previewLinkSent(contactId: string): Promise<boolean> {
+/** Whether a preview link reached them: a preview_ready WhatsApp (sent or captured) that did not fail. With `callId`, since that call was placed. */
+export async function previewLinkSent(contactId: string, callId: string | null = null): Promise<boolean> {
   const r = await outreachPool().query(
     `SELECT 1 FROM outreach_events
       WHERE contact_id = $1 AND kind = 'whatsapp_out' AND data->>'template' = 'preview_ready' AND COALESCE(data->>'status', '') <> 'failed'
+        AND ($2::uuid IS NULL OR created_at >= (SELECT created_at FROM outreach_calls WHERE id = $2::uuid))
       LIMIT 1`,
-    [contactId]
+    [contactId, callId]
   )
   return r.rows.length > 0
 }

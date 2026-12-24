@@ -564,6 +564,7 @@ describe('a call about another business than the lead row', () => {
     h.previewLinkSent.mockResolvedValue(false)
     expect(await notePendingPreview(CALL, 'k1')).toBe(true)
     expect(h.event).toHaveBeenCalledWith('k1', 'preview_pending', expect.objectContaining({ callId: CALL, data: expect.objectContaining({ reason: 'no_whatsapp_consent' }) }))
+    expect(h.previewLinkSent).toHaveBeenLastCalledWith('k1', null) // they said no: a link from an earlier call will do
     for (const detail of [{ siteId: 's1', messageId: 'm1' }, { alreadySent: true, alreadyLive: true, siteId: 's1' }]) {
       h.startPreviews.push({ ok: true, detail })
       expect(await notePendingPreview(CALL, 'k1')).toBe(false)
@@ -571,6 +572,7 @@ describe('a call about another business than the lead row', () => {
     h.startPreviews.push({ ok: true, detail: { previewReady: true, linkSent: false, whatsapp: 'failed' } })
     h.previewLinkSent.mockResolvedValue(true)
     expect(await notePendingPreview(CALL, 'k1')).toBe(false)
+    expect(h.previewLinkSent).toHaveBeenLastCalledWith('k1', CALL) // they were told it is coming: only one from this call will do
   })
 })
 

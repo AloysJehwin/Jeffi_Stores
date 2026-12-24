@@ -16,7 +16,7 @@ import { appendCallLog, dialFailureLine, dialingLine, linkCallToStep, type CallL
 import { sendOutreachText, windowOpen } from '../whatsapp'
 import { callCounts, inCallingWindow, nextWindowTime, place } from '../worker'
 import { allowedTools, llmSchemas } from './catalog'
-import { nodeTakesConsent, takesConsent, withConsent, withConsentArgs } from './consent'
+import { CONSENT_REFUSALS, nodeTakesConsent, takesConsent, withConsent, withConsentArgs } from './consent'
 import { agentCallQuota, deniesBeingAi, istDayStart, turnBudget } from './guards'
 import { invokeTool } from './invoke'
 import { cancelJob, completeJob, failJob, jobOfRun, liveJobOf, phoneBusy, setJobStatus, SHOWCASE_PROGRAM, toJob } from './jobs'
@@ -380,16 +380,20 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
 // ---- after a call ----
 
 /**
- * The call's last startPreview sent no link (no consent, the send refused or failed, the tool failed) and none reached
- * them since: logged as preview_pending with the reason, for the workflow's link step, the follow-up turn and the team.
+ * The call's last startPreview sent no link (no consent, the send refused or failed, the tool failed) and none reached them
+ * on this call: logged as preview_pending with the reason, for the workflow's link step, the follow-up turn and the team.
  */
 export async function notePendingPreview(callId: string, contactId: string): Promise<boolean> {
+  // A canvas tool leaves a row of its own behind the tool's, without what came of it.
   const r = await outreachPool().query(
-    `SELECT data FROM outreach_events WHERE contact_id = $1 AND call_id = $2 AND kind = 'tool_call' AND data->>'tool' = 'startPreview' ORDER BY created_at DESC LIMIT 1`,
+    `SELECT data FROM outreach_events WHERE contact_id = $1 AND call_id = $2 AND kind = 'tool_call' AND data->>'tool' = 'startPreview'
+      ORDER BY data->'detail' IS NULL, created_at DESC LIMIT 1`,
     [contactId, callId]
   )
   const last = r.rows[0]?.data as { ok?: boolean; error?: string; detail?: { messageId?: string; alreadySent?: boolean; whatsapp?: string; error?: string; siteId?: string } } | undefined
-  if (!last || (last.ok && (last.detail?.messageId || last.detail?.alreadySent)) || (await previewLinkSent(contactId))) return false
+  // To someone who said no to WhatsApp on this call nothing is owed when they have an earlier link.
+  const since = CONSENT_REFUSALS.has(last?.error ?? '') ? null : callId
+  if (!last || (last.ok && (last.detail?.messageId || last.detail?.alreadySent)) || (await previewLinkSent(contactId, since))) return false
   const d = last.detail
   await recordEvent(contactId, 'preview_pending', { callId, actor: AGENT_ACTOR, data: { reason: last.error ?? d?.whatsapp ?? 'not_sent', ...(d?.error ? { error: d.error } : {}), siteId: d?.siteId ?? null } })
   return true
