@@ -1,5 +1,5 @@
 import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
-import type { FilterField } from '@jeffi/list-filters/client'
+import { MONEY_UNIT, type FilterField } from '@jeffi/list-filters/client'
 import type { StoreRegion } from '@/lib/region/store-region'
 import { indianTaxLabel, regionLabel } from '@/lib/export/region'
 
@@ -7,8 +7,7 @@ import { indianTaxLabel, regionLabel } from '@/lib/export/region'
 // store's currency sign. Outside India the Indian tax filters (GST rate, HSN code, IGST) and the rupee-sized choices
 // go, and the rest read as an export abroad does (Tax ID, List price, the country's postcode word).
 
-/** The unit of a range over the store's money: shown as its currency sign. */
-export const MONEY_UNIT = 'money'
+export { MONEY_UNIT }
 
 const INDIA_SIGN = currencySymbol(DEFAULT_CURRENCY)
 

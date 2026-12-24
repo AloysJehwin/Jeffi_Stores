@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { FilterField } from '@jeffi/list-filters/client'
+import { INVOICE_FIELDS, PO_FIELDS, QUOTATION_FIELDS } from '@jeffi/list-filters/fields'
 import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 import { MONEY_UNIT, priceUnits, regionFields, regionPlaceholder } from '@/lib/filters/region'
 
@@ -51,6 +52,15 @@ describe('regionFields', () => {
   it('gives the same result when run twice', () => {
     const once = regionFields(FIELDS, DE)
     expect(regionFields(once, DE)).toEqual(once)
+  })
+
+  it('signs the invoice, purchase-order and quotation totals in the store currency', () => {
+    const lists = [[INVOICE_FIELDS, 'Invoice total'], [PO_FIELDS, 'PO total'], [QUOTATION_FIELDS, 'Quote total']] as [FilterField[], string][]
+    for (const [fields, label] of lists) {
+      const unit = (region: StoreRegion) => regionFields(fields, region).find(f => f.label === label)?.unit
+      expect(unit(DE)).toBe('€')
+      expect(unit(INDIA_REGION)).toBe('₹')
+    }
   })
 })
 
