@@ -43,7 +43,7 @@ export const accent = (shade = 600, alpha?: number) => (alpha == null ? `rgb(var
 export const healthColor = (score: number) => (score < 40 ? SERIES.bad : score < 60 ? SERIES.warn : SERIES.returning)
 
 export const inr = (v: number | null | undefined) => money(v)
-const compactInr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 })
+const compactInr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })
 export const inrShort = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '-' : Math.abs(v) < 1000 ? money(v) : compactInr.format(v))
 export const num = (v: number | null | undefined) => count(v)
 
