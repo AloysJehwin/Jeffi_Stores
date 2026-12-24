@@ -481,7 +481,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       : refusal === 'area'
         ? t('zones.areaNotServed')
         : t('zones.countryNotServed')
-  const dutyNotice = abroad && !!address && !allDigital && crossesCustoms(storeRegion?.country ?? '', addressCountry(address))
+  const dutyNotice = abroad && serviceable && !!address && !allDigital && crossesCustoms(storeRegion?.country ?? '', addressCountry(address))
 
   const fetchAddress = async (addressId: string, skipShipping = false) => {
     try {

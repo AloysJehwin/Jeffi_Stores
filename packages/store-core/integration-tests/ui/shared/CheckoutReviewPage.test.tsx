@@ -164,10 +164,12 @@ describe('CheckoutReviewPage', () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url === '/api/user/addresses') return ok({ addresses: [address] })
       if (url === '/api/shipping/rate') return ok({ serviceable: false })
+      if (url.startsWith('/api/products/edd')) return ok({ edd: '2026-03-06' })
       return ok({})
     })
     render(<CheckoutReviewPage />)
     expect((await screen.findAllByText(/Delivery is not available to this pincode/)).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Expected Delivery')).toBeNull()
     expect(screen.getByRole('button', { name: /Place Order/ })).toBeDisabled()
   })
 
