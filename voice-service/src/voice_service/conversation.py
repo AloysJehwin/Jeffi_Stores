@@ -214,6 +214,12 @@ class ProviderWatch:
     llm_waiting_since: float | None = None
     failure: str | None = None
     _speech_started: float | None = None
+    _unwritten: bool = False  # speech that ended after the last transcript
+
+    @property
+    def words_owed(self) -> bool:
+        """They have spoken, and it isn't transcribed yet."""
+        return self._speech_started is not None or self._unwritten
 
     def _fail(self, reason: str) -> None:
         if self.failure is None:
@@ -227,6 +233,7 @@ class ProviderWatch:
     def on_transcript(self) -> None:
         self.stt_errors = 0
         self.turn_transcripts += 1
+        self._unwritten = False
 
     def on_speech_started(self, at: float) -> None:
         """VAD speech start, back-dated to when the speech began."""
@@ -237,7 +244,7 @@ class ProviderWatch:
         """VAD speech stop, back-dated to when the speech ended."""
         if self._speech_started is not None:
             self.turn_speech_s += max(0.0, at - self._speech_started)
-            self._speech_started = None
+            self._speech_started, self._unwritten = None, True
 
     def on_user_turn_started(self) -> None:
         self.turn_speech_s = 0.0  # speech that never became a turn doesn't count against this one

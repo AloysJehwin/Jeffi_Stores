@@ -260,6 +260,22 @@ def test_watch_speech_outside_a_turn_does_not_count() -> None:
     assert w.tick(10.0) is None
 
 
+def test_watch_words_are_owed_until_they_are_transcribed() -> None:
+    w = ProviderWatch()
+    assert not w.words_owed
+    w.on_speech_started(1.0)
+    assert w.words_owed
+    w.on_speech_stopped(2.0)
+    assert w.words_owed
+    w.on_speech_started(2.5)
+    w.on_transcript()  # of the first part
+    assert w.words_owed
+    w.on_speech_stopped(3.0)
+    assert w.words_owed
+    w.on_transcript()
+    assert not w.words_owed
+
+
 def test_watch_llm_first_token_timeout() -> None:
     w = ProviderWatch(llm_first_token_s=8)
     w.on_llm_started(10)

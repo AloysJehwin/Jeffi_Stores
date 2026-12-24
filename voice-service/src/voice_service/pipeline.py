@@ -57,6 +57,7 @@ BACKGROUND_RESULT_NOTE = "[A task you started in the background has finished. Wh
 RESULT_MAX_WAIT_S = 15.0
 INTRODUCE_AFTER_S = 0.5  # of quiet: they may be about to speak themselves
 CONNECT_WAIT_S = 2.5  # for the voice's connection, when a call's first line has no audio yet: 6 s of silence with START_S
+LAST_WORDS_S = 1.5  # at most, once they have hung up, for what they were saying to be transcribed
 
 SUPPORTED_LANGS = ("en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu")
 MAX_ACTIVITY = 200  # trace items per call
@@ -144,6 +145,7 @@ class CallRuntime:
     noted: int = 0
     cut_in: bool = False  # the person spoke over the line now playing
     stopping: bool = False  # we are ending the call, so a disconnect isn't the caller's
+    left: bool = False  # they hung up: nothing is said, and nothing fails, any more
     results: list[tuple[str, str, float]] = field(default_factory=list)  # background tool results to tell: (tool, text, queued at)
     live: Any = None  # live_engine.LiveBridge on a Gemini Live call: lines and notes go to the model
     greeting: Greeting = field(default_factory=Greeting)  # what was made of it while the phone rang, and its cue
@@ -221,7 +223,7 @@ class CallRuntime:
 
     async def fail(self, reason: str, can_speak: bool = True) -> None:
         """A service broke mid-call: apologise (when TTS still works) and end with an `error` outcome."""
-        if self.failed or self.call.outcome == Outcome.VOICEMAIL:
+        if self.failed or self.left or self.call.outcome == Outcome.VOICEMAIL:
             return
         self.failed = True
         self.call.outcome = Outcome.ERROR
@@ -335,7 +337,8 @@ class CallObserver:
                     if rt.voicemail.on_transcript(f.text, now) == Verdict.MACHINE:
                         await on_voicemail(rt)
                 elif isinstance(f, TTSTextFrame):
-                    rt.bot_text.append(f.text)
+                    if not rt.left:  # else nobody hears it, and it would pass for an answer to their last words
+                        rt.bot_text.append(f.text)
                 elif isinstance(f, TTSStartedFrame):
                     rt.greeting.voice_started(f.context_id)
                 elif isinstance(f, MetricsFrame):
@@ -502,6 +505,8 @@ async def introduce(rt: CallRuntime, now: float) -> None:
 async def tick(rt: CallRuntime, now: float) -> bool:
     """One ticker step. Returns True when the pipeline should stop now."""
     post_trace(rt)
+    if rt.left:
+        return False
     if rt.voicemail.open:
         rt.voicemail.tick(now)
     if rt.voicemail.verdict == Verdict.MACHINE:
@@ -531,6 +536,21 @@ async def tick(rt: CallRuntime, now: float) -> bool:
     if action is not None:
         await apply_action(rt, action)
     return False
+
+
+async def last_words(rt: CallRuntime) -> None:
+    """They hung up on what they were saying, "don't call me again" perhaps. Some silence behind it ends the sentence for the
+    VAD and the speech-to-text, and it still gets into the transcript, where the controller looks for that."""
+    from pipecat.frames.frames import InputAudioRawFrame
+
+    if rt.stopping or rt.failed or not rt.watch.words_owed:
+        return
+    rt.left = True
+    quiet = bytes(2 * int(rt.audio_rate * (rt.deps.settings.turn_silence_s + 0.3)))
+    await rt.queue(InputAudioRawFrame(audio=quiet, sample_rate=rt.audio_rate, num_channels=1))
+    until = time.monotonic() + LAST_WORDS_S
+    while rt.watch.words_owed and time.monotonic() < until:
+        await asyncio.sleep(0.05)
 
 
 @dataclass
@@ -776,6 +796,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         if not rt.stopping and call.hangup_by is None:
             call.hangup_by, call.end_reason = "caller", rt.end.reason if rt.end else "remote_hangup"
         rt.greeting.stop()
+        await last_words(rt)
         await worker.cancel(reason="remote_hangup")
 
     return Built(worker=worker, audiobuffer=audiobuffer, recorder=recorder, llm=llm)

@@ -83,6 +83,31 @@ def test_an_end_asked_for_in_the_middle_of_a_line_waits_for_the_closing_words_be
     assert e.done(21.2, bot_speaking=False, last_bot_stop=17.1)  # they never came
 
 
+async def test_a_hang_up_waits_for_the_words_they_were_saying(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    from pipecat.frames.frames import TTSTextFrame
+
+    rt = runtime(settings)
+    await pl.last_words(rt)
+    assert rt.worker.frames == [] and not rt.left  # they had finished: nothing to wait for
+    rt.watch.on_speech_started(1.0)
+    waiting = asyncio.ensure_future(pl.last_words(rt))
+    await until(lambda: rt.worker.frames)
+    quiet = rt.worker.frames[0]
+    assert not any(quiet.audio) and len(quiet.audio) / 2 / quiet.sample_rate > settings.turn_silence_s  # ends the sentence for the VAD
+    rt.watch.failure = "stt_timeout"
+    await rt.fail("stt_error")
+    assert await pl.tick(rt, time.monotonic()) is False and not rt.failed  # nobody is left to apologise to
+    await seen(rt, TTSTextFrame(text="Sorry, I will not.", text_type="sentence"))
+    assert rt.bot_text == []  # nor to hear this
+    assert not waiting.done()
+    rt.watch.on_speech_stopped(2.0)
+    rt.watch.on_transcript()
+    await asyncio.wait_for(waiting, pl.LAST_WORDS_S / 2)
+    monkeypatch.setattr(pl, "LAST_WORDS_S", 0.1)
+    rt.watch.on_speech_started(3.0)  # a cough
+    await asyncio.wait_for(pl.last_words(rt), 1.0)
+
+
 async def test_voicemail_ends_immediately_without_a_message(settings: Settings) -> None:
     rt = runtime(settings)
     rt.voicemail.start(0)

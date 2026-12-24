@@ -91,10 +91,11 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
     Sarvam's connection is open; the same when making it failed. It is always exactly one of the two.
   - *Their hello.* A greeting that asks them something is itself the reply to a hello, before it or over it, and to the other
     ways people pick up ("yes", "tell me", "who is this", in all nine languages) before it: the model makes none of its own,
-    which would play right behind it. Any other words reach the model, and its answer waits behind the greeting, so a "don't
-    call me again" is always heard.
-  - *No sound.* When no audio has come for it 3.5 s after its turn, or 6 s when Sarvam's connection isn't open yet, the call
-    ends (`tts_error`): whatever played next would open the recording without the notice.
+    which would play right behind it. Any other words reach the model, and its answer waits behind the greeting. Someone who
+    says "don't call me again" and hangs up before that is taken at their word all the same (*Last words* below).
+  - *No sound.* When no audio has come for it 3.5 s after its turn, or 6 s when the voice's connection isn't open yet
+    (Azure's opens with the line itself), the call ends (`tts_error`): whatever played next would open the recording without
+    the notice.
   - *Broken off.* Spoken live, it counts as heard only when the voice itself finished it. When that fails or goes quiet in the
     middle, Claude says in a few words who is calling and carries on, and the call isn't recorded.
   - It is not interruptible, because it carries the recording notice, and nothing is said before it is heard: a reply to
@@ -109,6 +110,9 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
 - **Barge-in.** The user turn starts on Silero VAD speech after `VOICE_VAD_START_S` (0.2 s) and interrupts the bot.
 - **Turn-taking.** End of turn is semantic (Smart Turn v3): after `VOICE_TURN_SILENCE_S` (0.48 s) of silence the model
   judges whether the sentence is finished; "my shop is called… um" is held for up to `VOICE_TURN_MAX_WAIT_S` (2 s).
+- **Last words.** When they hang up on something not transcribed yet, the call closes up to 1.5 s later: a moment of silence
+  ends the sentence for the speech-to-text, so it is in the transcript. The controller reads what the agent never answered for
+  a "don't call me again" and opts them out (its `last-words.ts`).
 - **Fillers.** A tool call that takes longer than 1.8 s plays a filler ("one moment" in the call's language). One set on
   the tool, or for the session (`fillers`), is said only on a call in the language it is written in, which its letters
   show. If the reply to a turn hasn't started 3 s after the person stopped, a filler plays too. Fillers and the failure
@@ -158,7 +162,8 @@ The Live session, too, is opened while the phone rings and asked for the greetin
 it is the greeting's turn, by the same rules. If nobody answers, the session is closed and what it spent is reported. If
 the gateway refuses it, or loses it while the phone still rings, or the model says nothing within 3 s of being asked, the
 pipeline takes the call, with a greeting made ahead in the same way (what that session spent stays in the call's `usage`);
-with no usable pipeline, Live is tried once more at the pick-up.
+with no usable pipeline, Live is tried once more at the pick-up. A call picked up sooner waits until the model has begun
+to speak or those 3 s are over.
 
 What Live keeps from the pipeline: the greeting first and in full (the model is asked to say the session `greeting`
 word for word; caller audio is held until it has played, then the recording gate opens, or until the model has been quiet
