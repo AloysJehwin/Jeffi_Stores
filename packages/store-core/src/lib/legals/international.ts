@@ -6,7 +6,7 @@ import { MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
 // The policies of a store outside India: the same pages, slugs and section numbers, with India's law, tax, payment,
 // carrier and grievance-officer clauses replaced. Written in the flagship's name like the Indian text, so the tenant
 // template (applyReplacements) puts in the store's own name, address and email. Pure: country, city and currency are
-// passed in. Lawyer review pending (D17).
+// passed in. Lawyer review pending.
 
 const UPDATED = '24 Dec 2026'
 
