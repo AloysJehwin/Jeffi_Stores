@@ -158,3 +158,37 @@ describe('India-only Controls operations abroad', () => {
     expect(region.getStoreRegion).not.toHaveBeenCalled()
   })
 })
+
+describe('Controls previews abroad', () => {
+  const rollback = CONTROLS_TOOLS.find(t => t.name === 'propose_rollback_bulk_update')!
+  const bolt = { id: P1, name: 'Bolt', sku: 'B1', mrp_ex_gst: 100, discount_pct: 10, price: 90, has_variants: false, total: 1 }
+  const nowAfter = (r: any) => r.ui_blocks.find((b: any) => b.type === 'table').rows[0].slice(2)
+
+  it('keeps the MRP ex-GST words and rupees in India', async () => {
+    db.queryMany.mockResolvedValueOnce([{ id: P1 }]).mockResolvedValueOnce([{ ...bolt, gst_pct: 18 }])
+    const r = (await propose.handler({ operation: 'inflate_price', value: 5, product_ids: [P1] })) as any
+    expect(nowAfter(r)).toEqual(['₹90.00 (MRP ₹100.00 ex-GST, 10% off)', '₹111.51 (MRP ₹105.00 ex-GST)'])
+    expect(JSON.stringify(r.ui_blocks)).toContain('each from its own MRP (Ex-GST).')
+  })
+
+  it("shows the list price in the store's currency abroad", async () => {
+    region.getStoreRegion.mockResolvedValue(GERMANY)
+    db.queryMany.mockResolvedValueOnce([{ id: P1 }]).mockResolvedValueOnce([{ ...bolt, gst_pct: 0 }])
+    const r = (await propose.handler({ operation: 'inflate_price', value: 5, product_ids: [P1] })) as any
+    expect(nowAfter(r)).toEqual(['€90.00 (list price €100.00, 10% off)', '€94.50 (list price €105.00)'])
+    const text = JSON.stringify(r.ui_blocks)
+    expect(text).toContain('each from its own list price.')
+    expect(text).not.toMatch(/₹|MRP|GST/)
+  })
+
+  it("tells when an undone change ran on the store's clock", async () => {
+    region.getStoreRegion.mockResolvedValue(GERMANY)
+    db.queryMany.mockResolvedValueOnce([
+      { id: '22222222-2222-4222-8222-222222222222', operation: 'set_discount', value: '10', product_count: 2, applied_by: 'Ana', applied_at: '2026-12-24T23:30:00Z', rolled_back_at: null, sample_names: ['Bolt'], later_ops: 0 },
+    ])
+    const r = (await rollback.handler({})) as any
+    expect(r.proposed).toBe(true)
+    expect(r.confirmation).toContain('applied 25 Dec, 0:30')
+    expect(JSON.stringify(r.ui_blocks)).toContain('25 Dec, 0:30 by Ana')
+  })
+})

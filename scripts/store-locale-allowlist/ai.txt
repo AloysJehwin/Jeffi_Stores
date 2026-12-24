@@ -2,15 +2,15 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-packages/store-core/src/lib/admin-agent/format.ts money
-packages/store-core/src/lib/admin-agent/tools/catalog.ts money
-packages/store-core/src/lib/admin-agent/tools/controls-extra-ops.ts money
-packages/store-core/src/lib/admin-agent/tools/controls.ts money time
-packages/store-core/src/lib/admin-agent/tools/marketing.ts money
-packages/store-core/src/lib/admin-agent/tools/operations.ts money
-packages/store-core/src/lib/admin-agent/tools/orders.ts money
-packages/store-core/src/lib/admin-agent/tools/sales.ts money
-packages/store-core/src/lib/admin-agent/tools/task-proposals.ts time
+packages/store-core/src/lib/admin-agent/format.ts money  # India's formatter (₹, en-IN grouping); abroad blocks draw through formatMoney
+packages/store-core/src/lib/admin-agent/tools/catalog.ts money  # India's ₹ price text; abroad the store's currency
+packages/store-core/src/lib/admin-agent/tools/controls-extra-ops.ts money  # India-only: the GST rate operation's ₹ prices; the value parser drops a typed ₹
+packages/store-core/src/lib/admin-agent/tools/controls.ts money time  # India's MRP ex-GST previews and IST times; abroad the list price in the store's currency and zone
+packages/store-core/src/lib/admin-agent/tools/marketing.ts money  # India's ₹ coupon text; abroad the store's currency
+packages/store-core/src/lib/admin-agent/tools/operations.ts money  # India's ₹ text, India-only Delhivery pickups and GSTR-1; abroad the store's currency
+packages/store-core/src/lib/admin-agent/tools/orders.ts money  # India's ₹ text; abroad the order's own currency
+packages/store-core/src/lib/admin-agent/tools/sales.ts money  # India's ₹ quotation text; abroad the quote's currency
+packages/store-core/src/lib/admin-agent/tools/task-proposals.ts time  # India's IST reminder rule; abroad the store's zone
 packages/store-core/src/lib/ai/paid-generation.ts money
 packages/store-core/src/lib/replies/scenarios/order-adjustment.ts money
 packages/store-core/src/lib/replies/scenarios/payment.ts money

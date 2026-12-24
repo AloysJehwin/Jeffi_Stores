@@ -6,6 +6,7 @@ import { ALL_DIMENSIONS, UNITS, type Dimension } from '@/lib/catalog/units'
 import type { ToolDef, ToolInputSchema } from '../tools'
 import { ok } from '../tool-envelope'
 import { INDIA_ONLY_OPERATIONS, storeRegion } from '../region'
+import { formatMoney, type StoreRegion } from '@jeffi/i18n'
 import { EXTRA_KEYS, EXTRA_VALUE_HELP, EXTRA_VALUE_HELP_ABROAD, describeLogged, extraOperation, resolveRef } from './controls-extra-ops'
 
 // Bulk product changes as the admin Controls page makes them: its filters, operations and value rules.
@@ -508,31 +509,39 @@ function unresolvedNote(t: Targets): string {
 // The Controls API's price derivation: selling price incl. GST from MRP (Ex-GST), discount and GST.
 const priceFrom = (mrpEx: number, disc: number, gst: number) => round2(round2(mrpEx * (1 - disc / 100)) * (1 + gst / 100))
 
-function priceNow(r: Row): string {
+// How a preview names the price: India's MRP ex-GST, the list price in the store's currency abroad.
+interface PriceWords { money: (n: number) => string; mrp: string; ex: string; name: string; basis: string; noBasis: string }
+const INDIA_PRICE: PriceWords = { money: inr, mrp: 'MRP', ex: ' ex-GST', name: 'MRP (Ex-GST)', basis: 'an MRP (Ex-GST)', noBasis: 'no MRP (Ex-GST)' }
+const priceWords = (region: StoreRegion): PriceWords =>
+  region.isIndia
+    ? INDIA_PRICE
+    : { money: n => formatMoney(n, { currency: region.currency, locale: 'en' }), mrp: 'list price', ex: '', name: 'list price', basis: 'a list price', noBasis: 'no list price' }
+
+function priceNow(r: Row, w = INDIA_PRICE): string {
   if (r.mrp_ex_gst > 0) {
-    const mrp = `MRP ${inr(r.mrp_ex_gst)} ex-GST, ${r.discount_pct ?? 0}% off`
+    const mrp = `${w.mrp} ${w.money(r.mrp_ex_gst)}${w.ex}, ${r.discount_pct ?? 0}% off`
     // Variant products often keep 0 as the product row's price.
-    return r.price > 0 ? `${inr(r.price)} (${mrp})` : mrp
+    return r.price > 0 ? `${w.money(r.price)} (${mrp})` : mrp
   }
   if (r.has_variants && r.variant_mrp_min != null) {
-    return `variants, MRP ${inr(r.variant_mrp_min)}${r.variant_mrp_max !== r.variant_mrp_min ? `–${inr(r.variant_mrp_max)}` : ''} ex-GST`
+    return `variants, ${w.mrp} ${w.money(r.variant_mrp_min)}${r.variant_mrp_max !== r.variant_mrp_min ? `–${w.money(r.variant_mrp_max)}` : ''}${w.ex}`
   }
-  return 'no MRP (Ex-GST)'
+  return w.noBasis
 }
 
-function priceAfter(operation: string, n: number, r: Row): string {
+function priceAfter(operation: string, n: number, r: Row, w = INDIA_PRICE): string {
   const disc = r.discount_pct ?? 0
   const gst = r.gst_pct ?? 0
   const variants = r.has_variants ? (operation === 'set_mrp_ex_gst' ? '; variants unchanged' : '; variants too') : ''
-  if (operation === 'set_mrp_ex_gst') return `${inr(priceFrom(n, disc, gst))} (MRP ${inr(n)} ex-GST)${variants}`
+  if (operation === 'set_mrp_ex_gst') return `${w.money(priceFrom(n, disc, gst))} (${w.mrp} ${w.money(n)}${w.ex})${variants}`
   if (!(r.mrp_ex_gst > 0)) return operation === 'set_discount' ? `variants at ${n}% off` : `variant prices +${n}%`
-  if (operation === 'set_discount') return `${inr(priceFrom(r.mrp_ex_gst, n, gst))} (${n}% off)${variants}`
+  if (operation === 'set_discount') return `${w.money(priceFrom(r.mrp_ex_gst, n, gst))} (${n}% off)${variants}`
   const mrp = round2(r.mrp_ex_gst * (1 + n / 100))
-  return `${inr(priceFrom(mrp, disc, gst))} (MRP ${inr(mrp)} ex-GST)${variants}`
+  return `${w.money(priceFrom(mrp, disc, gst))} (${w.mrp} ${w.money(mrp)}${w.ex})${variants}`
 }
 
-function nowOf(op: BulkOp, r: Row): string {
-  if (op.field === 'price') return priceNow(r)
+function nowOf(op: BulkOp, r: Row, w = INDIA_PRICE): string {
+  if (op.field === 'price') return priceNow(r, w)
   if (op.kind === 'unit') return r.unit ? `${r.unit} (×${r.factor})` : '—'
   const v = r[op.field]
   if (v == null || v === '') return '—'
@@ -572,8 +581,15 @@ function compact(r: Row): Row {
   return out
 }
 
-const when = (d: string | Date) =>
-  new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+// When a Controls change ran, on the store's clock; India's text as before.
+const whenFor = (region: StoreRegion) => (d: string | Date) =>
+  new Date(d).toLocaleString(region.isIndia ? 'en-IN' : 'en-GB', {
+    timeZone: region.isIndia ? 'Asia/Kolkata' : region.timeZone,
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
 
 // The Controls operations of controls-extra-ops.ts: same selection and approval flow as the older ones.
 async function proposeExtra(input: Record<string, unknown>, operation: string, ex: NonNullable<ReturnType<typeof extraOperation>>) {
@@ -769,13 +785,14 @@ export const CONTROLS_TOOLS: ToolDef[] = [
       }
 
       const priceless = op.kind === 'percent' || op.kind === 'discount'
+      const w = op.field === 'price' ? priceWords(await storeRegion()) : INDIA_PRICE
       const rows = t.rows.filter(r => !unchanged(op, value, r))
       const left = t.rows.length - rows.length
       if (!rows.length) {
         return {
           proposed: false,
           info: priceless
-            ? `None of the ${plural(t.rows.length, 'product')} has an MRP (Ex-GST) or variants, so Controls would skip them all.`
+            ? `None of the ${plural(t.rows.length, 'product')} has ${w.basis} or variants, so Controls would skip them all.`
             : `All ${plural(t.rows.length, 'matching product')} already have ${shown}.${
                 operation === 'set_active' && value === 'true' ? ' Only active products match unless status is inactive or any.' : ''
               }`,
@@ -784,7 +801,7 @@ export const CONTROLS_TOOLS: ToolDef[] = [
 
       const n = rows.length
       const first = rows.slice(0, 3).map(r => short(r.name))
-      const after = (r: Row) => (op.field === 'price' ? priceAfter(operation, Number(value), r) : shown)
+      const after = (r: Row) => (op.field === 'price' ? priceAfter(operation, Number(value), r, w) : shown)
       const ui_blocks: any[] = [
         { type: 'heading', value: `${op.label}: ${shown}`, level: 2 },
         {
@@ -796,19 +813,19 @@ export const CONTROLS_TOOLS: ToolDef[] = [
             { key: 'Undo', value: 'Controls → History, or ask me to roll it back' },
           ],
         },
-        { type: 'table', headers: ['Product', 'SKU', 'Now', 'After'], rows: rows.map(r => [r.name, r.sku || '—', nowOf(op, r), after(r)]) },
+        { type: 'table', headers: ['Product', 'SKU', 'Now', 'After'], rows: rows.map(r => [r.name, r.sku || '—', nowOf(op, r, w), after(r)]) },
       ]
       if (left) {
         ui_blocks.push({
           type: 'callout',
           tone: 'info',
           message: priceless
-            ? `Left out ${plural(left, 'product')} with no MRP (Ex-GST) and no variants; Controls skips them.`
+            ? `Left out ${plural(left, 'product')} with ${w.noBasis} and no variants; Controls skips them.`
             : `Left out ${plural(left, 'product')} that already have this value.`,
         })
       }
       if (t.leftOut) ui_blocks.push({ type: 'callout', tone: 'warn', message: `${plural(t.leftOut, 'listed product')} left out by the filters.` })
-      if (priceless) ui_blocks.push({ type: 'callout', tone: 'info', message: 'Active variants and sub-variants are re-priced too, each from its own MRP (Ex-GST).' })
+      if (priceless) ui_blocks.push({ type: 'callout', tone: 'info', message: `Active variants and sub-variants are re-priced too, each from its own ${w.name}.` })
       if (operation === 'set_active' && value === 'false') {
         ui_blocks.push({
           type: 'callout',
@@ -883,6 +900,7 @@ export const CONTROLS_TOOLS: ToolDef[] = [
             : `Controls → History has no ${kind ? `${operationLabel(kind)} ` : ''}operation to undo.`,
         }
       }
+      const when = whenFor(await storeRegion())
       const label = operationLabel(log.operation)
       const value = valueLabel(log.operation, log.value)
       const what = `${label}${value ? `: ${value}` : ''}`

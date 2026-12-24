@@ -1,10 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
   queryMany: vi.fn(),
   queryOne: vi.fn(),
 }))
+// Undefined reads as India; a test abroad sets the region.
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { OPERATIONS_TOOLS } from '@/lib/admin-agent/tools/operations'
 import * as db from '@/lib/shared/db'
@@ -736,5 +739,26 @@ describe('admin-agent/tools/operations', () => {
       const result = await getTool('propose_export_gstr1').handler({ month: '2024-11' })
       expect((result as any).proposed).toBe(false)
     })
+  })
+})
+
+describe('propose_pay_payable abroad', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-24T23:30:00Z'))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it("records the payment in the store's currency, dated on its clock", async () => {
+    mockQueryOne.mockResolvedValueOnce({ id: 'pay2', expense_number: 'EXP-002', supplier_name: 'BigVendor', total_amount: '75000', status: 'pending', paid_amount: '0' })
+    const r = (await getTool('propose_pay_payable').handler({ payableId: 'pay2', paymentMode: 'bank_transfer' })) as any
+    expect(r.confirmation).toBe('Record €75,000.00 payment to BigVendor (EXP-002) via bank_transfer?')
+    expect(r.payload.paidAt).toBe('2026-12-25')
+    const text = JSON.stringify(r.ui_blocks)
+    expect(text).toContain('€0.00')
+    expect(text).toContain('over the €50,000 threshold')
+    expect(text).not.toContain('₹')
   })
 })
