@@ -1,5 +1,5 @@
 import { countryInfo } from '@jeffi/i18n'
-import { LEGAL_NOTICE, isEuropeanStore } from '@/lib/legals/europe'
+import { LEGAL_NOTICE, isEuMember, isEuropeanStore } from '@/lib/legals/europe'
 import type { Policy, Section } from '@/lib/legals/policies'
 import { MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
 
@@ -21,6 +21,8 @@ export interface LegalTerms {
   currency: string
   /** A store in the EU, the EEA or the UK: its consumers may withdraw from a purchase within 14 days. */
   europe: boolean
+  /** The store's phone number in international form, for a store in an EU member state only: its legal pages name it. */
+  phone?: string
 }
 
 // Names read with "the": the United Kingdom, the Netherlands, the Cayman Islands.
@@ -35,7 +37,7 @@ function currencyLabel(code: string): string {
   }
 }
 
-export function legalTerms(region: { country: string; currency: string }, city?: string): LegalTerms {
+export function legalTerms(region: { country: string; currency: string }, city?: string, phone?: string): LegalTerms {
   const code = region.country.trim().toUpperCase()
   const info = countryInfo(code)
   const name = info?.english ?? code
@@ -47,6 +49,8 @@ export function legalTerms(region: { country: string; currency: string }, city?:
     place: town ? `${town}, ${name}` : country,
     currency: currencyLabel(region.currency),
     europe: isEuropeanStore(code),
+    // Shoppers are never shown the store's phone number, except on the legal pages of a store in the EU.
+    ...(isEuMember(code) && phone?.trim() ? { phone: phone.trim() } : {}),
   }
 }
 
@@ -177,7 +181,7 @@ function privacy(p: Policy, t: LegalTerms): Policy {
       'Complain — write to us first at support@jeffistores.in. You can also complain to the data protection or consumer authority where you live.',
     ],
     // The postal line keeps the flagship's wording: applyReplacements puts the store's operator and address there.
-    '14. Contact': 'Privacy questions: support@jeffistores.in. Complaints: see the Complaints page. Postal: Jeffi Stores, Raipur, Chhattisgarh.',
+    '14. Contact': `Privacy questions: support@jeffistores.in.${t.phone ? ` Phone: ${t.phone}.` : ''} Complaints: see the Complaints page. Postal: Jeffi Stores, Raipur, Chhattisgarh.`,
   })
 }
 
@@ -208,27 +212,32 @@ function terms(p: Policy, t: LegalTerms): Policy {
         }
       : {}),
     '11. Governing law': `The law of ${t.country} applies. Disputes go to the courts in ${t.place}, unless the law gives you the right to go to the courts where you live. Nothing in these terms takes away the rights you have as a consumer under the law of the country where you live.`,
-    '12. Contact': 'For account, order, or terms-related queries write to support@jeffistores.in. How to make a complaint is set out on the Complaints page.',
+    '12. Contact': `For account, order, or terms-related queries write to support@jeffistores.in${t.phone ? ` or call ${t.phone}` : ''}. How to make a complaint is set out on the Complaints page.`,
   })
 }
 
 // The EU's model withdrawal information (Directive 2011/83/EU, Annex I), which the UK's 2013 regulations follow. The
 // form's address is the flagship's so applyReplacements puts in the store's operator, address, email and host. The
-// online line is § 356a BGB's withdrawal button (Art. 11a of the Directive). Exported for the order confirmation.
-export const WITHDRAWAL: Section = {
+// online line is § 356a BGB's withdrawal button (Art. 11a of the Directive). `phone`: a store in the EU's, named with
+// its address and email where the model asks for them. WITHDRAWAL, without one, is exported for the order confirmation.
+export const withdrawalSection = (phone?: string): Section => ({
   heading: 'Your Right of Withdrawal (14 Days)',
   body: [
     'You have the right to withdraw from your purchase within 14 days without giving any reason.',
     'The 14 days end 14 days after the day you, or someone you name other than the carrier, receive the goods. For an order delivered in several parts, they run from the day you receive the last part.',
-    'To withdraw, tell us of your decision with a clear statement before the 14 days are over, for example by email to support@jeffistores.in or with the return option in My Orders. You may use the model form at the end of this section, but you do not have to.',
+    phone
+      ? `To withdraw, tell us (Jeffi Stores, Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092, phone ${phone}, email support@jeffistores.in) of your decision with a clear statement before the 14 days are over, for example by letter or email, or with the return option in My Orders. You may use the model form at the end of this section, but you do not have to.`
+      : 'To withdraw, tell us of your decision with a clear statement before the 14 days are over, for example by email to support@jeffistores.in or with the return option in My Orders. You may use the model form at the end of this section, but you do not have to.',
     'You can also withdraw online with "Withdraw from contract here" at the foot of every page of our shop, at jeffistores.in/withdrawal. When you use it, we confirm receipt of your withdrawal by email without delay.',
     'We refund all payments received from you, including the standard delivery charge, without undue delay and within 14 days of the day we are told of your decision. We use the payment method you used unless you agree otherwise, and you pay no fee for the refund. We may hold the refund until we have the goods back or you have shown that you sent them, whichever is earlier.',
     'Send the goods back without undue delay and no later than 14 days after telling us. You bear the direct cost of returning them, unless we say we will.',
     'You are only liable for any loss in value of the goods caused by handling them beyond what is needed to establish their nature, characteristics and functioning.',
     'The right does not apply to goods made to your specifications or clearly personalised, goods that can spoil or expire quickly, sealed goods unsuitable for return for health or hygiene reasons once unsealed, sealed audio or video recordings or software once unsealed, or digital content you began to download or stream after agreeing that you would lose the right.',
-    'Model withdrawal form — To Jeffi Stores, Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092, support@jeffistores.in: I hereby give notice that I withdraw from my contract for the sale of the following goods: … Ordered on / received on: … Name: … Address: … Signature (only if this form is sent on paper): … Date: …',
+    `Model withdrawal form — To Jeffi Stores, Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092, ${phone ? `phone ${phone}, email ` : ''}support@jeffistores.in: I hereby give notice that I withdraw from my contract for the sale of the following goods: … Ordered on / received on: … Name: … Address: … Signature (only if this form is sent on paper): … Date: …`,
   ],
-}
+})
+
+export const WITHDRAWAL: Section = withdrawalSection()
 
 function returns(p: Policy, t: LegalTerms): Policy {
   const steps = [
@@ -288,7 +297,7 @@ function returns(p: Policy, t: LegalTerms): Policy {
         'When you withdraw within 14 days, we also refund the standard delivery charge you paid.',
       ],
     },
-    [WITHDRAWAL]
+    [withdrawalSection(t.phone)]
   )
 }
 
@@ -379,7 +388,7 @@ function accountDeletion(p: Policy): Policy {
 }
 
 // Same address as India's grievance page, which the support pages and the app link to; no grievance officer abroad.
-function complaints(p: Policy): Policy {
+function complaints(p: Policy, t: LegalTerms): Policy {
   return {
     ...p,
     title: 'Complaints',
@@ -393,7 +402,9 @@ function complaints(p: Policy): Policy {
       {
         heading: '2. How to Make a Complaint',
         body: [
-          'Step 1: Contact us through the Support page, or by email at support@jeffistores.in, with full details of your complaint.',
+          t.phone
+            ? `Step 1: Contact us through the Support page, by email at support@jeffistores.in or by phone on ${t.phone}, with full details of your complaint.`
+            : 'Step 1: Contact us through the Support page, or by email at support@jeffistores.in, with full details of your complaint.',
           'Step 2: You will receive an acknowledgement within 48 hours.',
           'Step 3: We aim to resolve every complaint within 15 business days, and will tell you what we decided and why.',
         ],
@@ -416,10 +427,12 @@ function complaints(p: Policy): Policy {
 }
 
 /** A store in Europe's legal notice (§ 5 DDG, Art. 5 of Directive 2000/31/EC): who runs it and how to reach it. The
- *  flagship's details are swapped for the store's by applyReplacements; each number only when the store has one. */
-export function legalNotice(numbers: { registration?: string; vatId?: string } = {}): Policy {
+ *  flagship's details are swapped for the store's by applyReplacements; each number only when the store has one, the
+ *  phone only for a store in the EU (LegalTerms.phone). */
+export function legalNotice(numbers: { registration?: string; vatId?: string; phone?: string } = {}): Policy {
   const registration = numbers.registration?.trim()
   const vatId = numbers.vatId?.trim()
+  const phone = numbers.phone?.trim()
   return {
     slug: LEGAL_NOTICE,
     title: 'Legal Notice',
@@ -427,7 +440,7 @@ export function legalNotice(numbers: { registration?: string; vatId?: string } =
     lastUpdated: UPDATED,
     sections: [
       { heading: 'Operator', body: 'Jeffi Stores, Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092' },
-      { heading: 'Contact', body: ['Email: support@jeffistores.in', 'Support page: jeffistores.in/support'] },
+      { heading: 'Contact', body: ['Email: support@jeffistores.in', ...(phone ? [`Phone: ${phone}`] : []), 'Support page: jeffistores.in/support'] },
       ...(registration ? [{ heading: 'Register', body: `Registration number: ${registration}` }] : []),
       ...(vatId ? [{ heading: 'VAT', body: `VAT identification number: ${vatId}` }] : []),
     ],

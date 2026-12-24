@@ -17,6 +17,7 @@ export interface TenantLegalInfo {
   legalName?: string
   gstin?: string
   email?: string
+  /** International form. Set only for a store in the EU, whose legal pages print it. */
   phone?: string
   /** The store's host, e.g. acme.jeffistores.in or its own domain. */
   web?: string
@@ -110,9 +111,11 @@ function templateSection(section: Section, info: TenantLegalInfo): Section {
 /** `region`: the store's. Outside India the pages are their versions abroad (international.ts), and a store in Europe
  *  adds its legal notice; India's text otherwise. */
 export function buildTenantPolicies(info: TenantLegalInfo, region?: Pick<StoreRegion, 'country' | 'currency' | 'isIndia'> | null): Policy[] {
-  const terms = region?.isIndia === false ? legalTerms(region, info.city) : null
+  const terms = region?.isIndia === false ? legalTerms(region, info.city, info.phone) : null
   const list = terms ? internationalPolicies(policies, terms) : policies
-  const source = terms?.europe ? [...list, legalNotice({ registration: info.registrationNumber, vatId: info.vatId })] : list
+  const source = terms?.europe
+    ? [...list, legalNotice({ registration: info.registrationNumber, vatId: info.vatId, phone: terms.phone })]
+    : list
   return source
     .filter(p => !TENANT_HIDDEN_POLICIES.has(p.slug))
     .map(policy => ({

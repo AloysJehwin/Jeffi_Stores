@@ -22,10 +22,12 @@ async function currentSlug(): Promise<string | null> {
   return (await resolveCurrentTenant().catch(() => null))?.slug ?? null
 }
 
-async function tenantLegalInfo(slug: string): Promise<TenantLegalInfo> {
-  const [{ getStoreIdentity }, { queryMany }] = await Promise.all([
+/** `country`: the store's, which decides whether its phone number is printed. */
+async function tenantLegalInfo(slug: string, country?: string): Promise<TenantLegalInfo> {
+  const [{ getStoreIdentity }, { queryMany }, { legalPhone }] = await Promise.all([
     import('@/lib/catalog/site-controls'),
     import('@/lib/shared/db'),
+    import('@/lib/legals/eu-phone'),
   ])
   const identity = await getStoreIdentity()
   const rows = await queryMany<{ key: string; value: string }>(
@@ -40,8 +42,8 @@ async function tenantLegalInfo(slug: string): Promise<TenantLegalInfo> {
     address: m.business_address || '',
     gstin: m.business_gstin || undefined,
     email: identity.email || undefined,
-    // Shoppers are never shown the store's phone number, so the policies carry none.
-    phone: undefined,
+    // Shoppers are never shown the store's phone number, except on the legal pages of a store in the EU.
+    phone: legalPhone(identity.phone, country),
     web: identity.web || undefined,
     jurisdiction: [m.business_city, m.business_state].filter(Boolean).join(', ') || undefined,
     city: m.business_city || undefined,
@@ -63,7 +65,8 @@ async function load(): Promise<{ slug: string | null; value: Policy[]; info: Ten
   if (!slug) return { slug: null, value: policies, info: null }
   const hit = cache.get(slug)
   if (hit && Date.now() < hit.expiresAt) return { slug, value: hit.value, info: hit.info }
-  const [info, region] = await Promise.all([tenantLegalInfo(slug), storeRegion()])
+  const region = await storeRegion()
+  const info = await tenantLegalInfo(slug, region?.country)
   const value = buildTenantPolicies(info, region)
   cache.set(slug, { value, info, expiresAt: Date.now() + TTL_MS })
   return { slug, value, info }
