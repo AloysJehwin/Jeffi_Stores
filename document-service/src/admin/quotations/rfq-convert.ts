@@ -8,6 +8,7 @@ import { sendRfqConvertedToQuotationEmail } from '../../lib/mail-business'
 import { lockNewDraft } from '../../lib/draft-locks'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 import { chargesGst, getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
+import { splitAddress } from '../../lib/address-lines'
 import { zonedToday } from '@jeffi/i18n'
 
 function parseAddress(
@@ -112,8 +113,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const { storeOrigin } = await import('../../lib/brand')
-  const addr = parseAddress(rfq.business_address, (await storeOrigin()).state)
   const region = await getStoreRegion()
+  const addr = region.isIndia
+    ? parseAddress(rfq.business_address, (await storeOrigin()).state)
+    : splitAddress(rfq.business_address, region.country)
   // Under any regime but Indian GST a catalogue or typed price is the price: every line's rate reads 0.
   const taxed = chargesGst(region)
 

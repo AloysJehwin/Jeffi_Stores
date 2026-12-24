@@ -105,7 +105,8 @@ export async function POST(request: NextRequest) {
     const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
     const quoteNumber = `${prefix}${seq}`
     const { storeOrigin } = await import('../../lib/brand')
-    const storeState = (await storeOrigin()).state
+    // An Indian customer without a state is taken to be in the store's own; abroad the line stays empty.
+    const storeState = region.isIndia ? (await storeOrigin()).state : ''
 
     const { qt, savedItems } = await withTransaction(async client => {
       const qt = (

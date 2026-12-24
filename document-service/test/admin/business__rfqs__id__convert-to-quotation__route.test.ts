@@ -25,11 +25,19 @@ vi.mock('@/lib/shared/email-business', () => ({
   sendRfqConvertedToQuotationEmail: vi.fn(),
 }))
 
+// India unless a test names another store.
+vi.mock('../../src/lib/store-region', async importOriginal => {
+  const real = await importOriginal<typeof import('../../src/lib/store-region')>()
+  return { ...real, getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
+
 // ---------------------------------------------------------------------------
 // Import handler AFTER mocks
 // ---------------------------------------------------------------------------
 
 import { POST } from '@/app/api/(admin)/admin/business/rfqs/[id]/convert-to-quotation/route'
+import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
+import { getStoreRegion } from '../../src/lib/store-region'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
 import { sendRfqConvertedToQuotationEmail } from '@/lib/shared/email-business'
@@ -293,6 +301,22 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
 
     const res = await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })
     expect(res.status).toBe(200)
+  })
+
+  it("splits a German buyer's address the way their sign-up wrote it", async () => {
+    const saved = async (rfq: object) => {
+      vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+      vi.mocked(queryOne).mockReset()
+      vi.mocked(queryOne)
+        .mockResolvedValueOnce({ ...BASE_RFQ, ...rfq } as any)
+        .mockResolvedValueOnce(null as any)
+        .mockResolvedValueOnce({ max_seq: '0' } as any)
+        .mockResolvedValueOnce(QUOTATION_ROW as any)
+      expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+      const insert = vi.mocked(queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotations'))!
+      return (insert[1] as unknown[]).slice(3, 8)
+    }
+    expect(await saved({ business_address: 'Musterstr. 1, 2. OG, 10115 Berlin, Germany' })).toEqual(['Musterstr. 1', '2. OG', 'Berlin', '', '10115'])
   })
 
   it('handles address without pincode', async () => {
