@@ -38,6 +38,7 @@ from . import pipeline as pl
 from .calls import Call, Outcome
 from .controller import Session
 from .gateway_live import LiveAhead, LiveClient, LiveReady, LiveRefused, close_reason, live_url
+from .greeting import says_bye
 from .log import get_logger, mask_text
 from .recording import CallRecorder
 from .tools import FAILED_RESULT, ToolOutcome, tool_schemas
@@ -394,7 +395,7 @@ class LiveBridge(FrameProcessor):
         self.heard = True
         rt.watch.on_transcript()
         if text.strip():
-            pl.went_on(rt, now)
+            pl.went_on(rt, self.user_text if says_bye(self.user_text) else text, now)  # a piece may be half a word
         t = rt.turn
         if not (t.user_speaking or t.bot_speaking or self.responding) and t.awaiting_reply_since is None:
             t.awaiting_reply_since, t.filler_played = now, False

@@ -121,6 +121,8 @@ async def test_what_does_not_call_an_end_off(settings: Settings) -> None:
     assert rt.end is not None
     await say_something(rt, None)  # a cough
     assert rt.end is not None and await pl.tick(rt, time.monotonic() + 7) is True
+    await say_something(rt, "Okay, thank you, bye.")  # the answer to the goodbye
+    assert rt.end is not None and await pl.tick(rt, time.monotonic() + 7) is True
     rt.request_end("hangup", grace_s=0.0)  # somebody here hangs up meanwhile
     await say_something(rt)
     assert rt.end is not None and await pl.tick(rt, time.monotonic()) is True
@@ -129,6 +131,23 @@ async def test_what_does_not_call_an_end_off(settings: Settings) -> None:
     await rt.fail("llm_error")
     await say_something(rt)
     assert rt.end is not None  # nobody could answer them
+
+
+async def test_after_an_okay_they_have_time_to_go_on(settings: Settings) -> None:
+    rt = runtime(settings)
+    rt.request_end("tool_end")
+    rt.end.spoke, rt.end.at = True, rt.end.at - 5  # type: ignore[union-attr]
+    await say_something(rt, "Okay.")
+    assert await pl.tick(rt, time.monotonic() + 0.5) is False
+    await say_something(rt)
+    assert rt.end is None
+
+
+async def test_after_a_goodbye_for_silence_an_okay_shows_they_are_there(settings: Settings) -> None:
+    rt = runtime(settings)
+    rt.request_end("silence")
+    await say_something(rt, "Okay.")
+    assert rt.end is None
 
 
 async def test_a_radio_does_not_keep_a_call_open(settings: Settings) -> None:

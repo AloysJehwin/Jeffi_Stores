@@ -239,6 +239,24 @@ async def test_words_over_the_goodbye_are_answered_before_the_call_ends(settings
     assert (data["hangupBy"], data["endReason"]) == ("agent", "tool_end")
 
 
+async def test_an_ok_bye_over_the_goodbye_ends_the_call(settings: Settings, talk: Talk) -> None:
+    s = replace(settings, ws_key="wk", greeting_delay_s=0.05)
+    ctl = Ends(make_session(greeting=ASKS))
+    svc = service(s, Provider(), ctl)
+    talk.lines[GOODBYE] = (PCM * 15, None)
+    async with on_the_line(s, svc, talk) as (prt, phone):
+        await until(lambda: prt.gate.open)
+        await prt.dispatcher.dispatch("endCall", {}, "t1")
+        await until(lambda: prt.end.spoke)
+        await on_their_side(prt, phone, speaking=True)
+        await on_their_side(prt, phone, speaking=False)
+        await talk.said("Okay, thank you, bye.")
+        await phone.hung_up
+    data = ctl.events[-1][2]
+    assert [t["text"] for t in data["transcript"]][:3] == [ASKS, GOODBYE, "Okay, thank you, bye."] and prt.went_on == 0
+    assert (data["hangupBy"], data["endReason"]) == ("agent", "tool_end")
+
+
 async def test_dont_call_me_again_before_the_greeting_opts_them_out(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, talk: Talk
 ) -> None:

@@ -28,7 +28,7 @@ from . import phrases
 from .calls import Call, Outcome
 from .controller import ControllerClient, Session, TranscriptBuffer, iso_now
 from .conversation import Action, ProviderWatch, TurnState
-from .greeting import Greeting
+from .greeting import Greeting, says_bye
 from .llm_client import build_llm_client
 from .log import get_logger, mask_text
 from .provider_config import VoiceConfig
@@ -349,7 +349,7 @@ class CallObserver:
                     if rt.dispatcher is not None:
                         rt.dispatcher.new_turn()
                     rt.transcript.add("user", f.text)
-                    went_on(rt, now)
+                    went_on(rt, f.text, now)
                     log.debug("user said", callId=rt.call.call_id, text=f.text)
                     if rt.voicemail.on_transcript(f.text, now) == Verdict.MACHINE:
                         await on_voicemail(rt)
@@ -398,13 +398,17 @@ def greeting_answers(rt: CallRuntime, said: str) -> bool:
     return "?" in rt.session.greeting and rt.greeting.answers(said, time.monotonic())
 
 
-def went_on(rt: CallRuntime, now: float) -> None:
+def went_on(rt: CallRuntime, said: str, now: float) -> None:
     """They have said something since the agent ended the call, which doesn't end on it: they get their answer, and the
-    model ends it again (tools.ENDS_NOTE). An end that wasn't the agent's stands."""
+    model ends it again (tools.ENDS_NOTE). An "ok, bye" only answers its goodbye, unless they had been silent before it.
+    An end that wasn't the agent's stands."""
     end = rt.end
     if end is None or not end.talked_over or end.reason not in ("tool_end", "silence") or rt.went_on >= MAX_WENT_ON:
         return
     if rt.stopping or now >= end.deadline or rt.call.outcome is not None:  # over, hung up here meanwhile, or failed
+        return
+    if end.reason == "tool_end" and says_bye(said):
+        end.at = now  # "Okay ... one question": time to go on
         return
     rt.end = None
     rt.went_on += 1

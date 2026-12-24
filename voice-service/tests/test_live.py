@@ -478,6 +478,9 @@ async def test_words_over_the_goodbye_call_the_end_off(settings: Settings) -> No
     await b.on_event({"type": "transcript", "role": "user", "text": "Bye."})
     assert rt.end is not None  # said before it
     rt.end.talked_over = True
+    for piece in (" Thank you.", " சரி", "ங்க."):  # the answer to it, whose last word comes in two
+        await b.on_event({"type": "transcript", "role": "user", "text": piece})
+        assert rt.end is not None
     await b.on_event({"type": "transcript", "role": "user", "text": " One more thing."})
     assert rt.end is None and not rt.turn.ending
 

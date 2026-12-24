@@ -26,7 +26,7 @@ from voice_service.calls import Call
 from voice_service.config import Settings
 from voice_service.controller import Session
 from voice_service.conversation import WINDOW_S
-from voice_service.greeting import GIVE_UP_S, START_S, WRITTEN_S, Greeting, ReadyAudio, only_hello, spend
+from voice_service.greeting import GIVE_UP_S, START_S, WRITTEN_S, Greeting, ReadyAudio, only_hello, says_bye, spend
 from voice_service.provider_config import merge
 
 prepare = greeting.prepare  # the real one: conftest.py replaces it while a test runs
@@ -326,6 +326,21 @@ def said_by(settings: Settings, *spells: tuple[bool, float]) -> Greeting:
 )
 def test_a_hello_in_every_language_and_nothing_else(text: str, hello: bool) -> None:
     assert only_hello(text) is hello
+
+
+@pytest.mark.parametrize(
+    ("text", "bye"),
+    [("Okay, thank you, bye!", True), ("Ok sir, thanks", True), ("You too, have a nice day.", True), ("ठीक है जी, धन्यवाद।", True),
+     ("बहुत बहुत शुक्रिया, थैंक यू सर", True), ("ठीक आहे, आभारी आहे", True), ("சரிங்க சார், தேங்க்யூ", True), ("ஓகே, பை பை", True),
+     ("సరేనండి, థాంక్యూ", True), ("ಆಯ್ತು, ಥ್ಯಾಂಕ್ಸ್", True), ("ശരി, താങ്ക്യൂ", True), ("আচ্ছা, ঠিক আছে", True), ("સારું, આભાર", True),
+     ("Thank you so much, good evening", True), ("ठीक आहे, ठेवतो", True), ("ஓகே சார், பாய்", True), ("എന്നാ ശരി", True),
+     ("ઓકે, જય શ્રી કૃષ્ણ", True), ("Too much.", False), ("Evening.", False), ("എന്നാ?", False), ("No thank you", False),
+     ("Okay, wait.", False), ("No.", False), ("Hello?", False), ("Sir? Sir!", False), ("Thank you, but don't call me again.", False),
+     ("ठीक है, पर कितने का है?", False), ("சரி, ஒரு நிமிஷம்", False), ("సరే, ఆగండి", False), ("ಸರಿ, ಇರಿ", False),
+     ("ശരി, പിന്നെ വിളിക്കൂ", False), ("ঠিক আছে, দাঁড়ান", False), ("સારું, પણ", False), ("बरं, थांबा", False), ("", False)],
+)
+def test_an_ok_bye_needs_no_answer_and_nothing_else(text: str, bye: bool) -> None:
+    assert says_bye(text) is bye
 
 
 @pytest.mark.parametrize("text", [
