@@ -20,7 +20,7 @@ beforeEach(() => {
 describe('contactHandoff with a Team WhatsApp chat', () => {
   it('off (the default): hands off as before, no chat', async () => {
     expect(await contactHandoff.execute(ctx({ reason: 'wants a person' }))).toEqual({ kind: 'next', port: 'out', output: { reason: 'wants a person' } })
-    expect(h.callTool).toHaveBeenCalledWith(expect.anything(), 'handOff', { reason: 'wants a person' })
+    expect(h.callTool).toHaveBeenCalledWith(expect.anything(), 'handOff', { reason: 'wants a person', why: 'other' })
     expect(h.open).not.toHaveBeenCalled()
   })
 

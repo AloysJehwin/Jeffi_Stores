@@ -1,14 +1,12 @@
 import { randomUUID } from 'crypto'
 import { resolveRecipientLocale } from '@jeffi/i18n'
-import { missingOf } from '../build/brief'
-import { heldBrief } from '../build/facts'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
-import { corrections, jobName, nameOf, otherBusinessThan, otherName, personSaid, saidBrief, type FactKey } from '../lead-facts'
+import { saidBrief } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
-import { asLanguage, greeting, LINES, LISTING_FACTS, PLACE_FACTS, shopperGreeting, withRecordingNotice } from '../prompt'
+import { asLanguage, greeting, LINES, shopperGreeting, withRecordingNotice } from '../prompt'
 import { hadAnsweredCall, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
@@ -27,6 +25,7 @@ import { getAgentModel } from './model'
 import * as runs from './runs'
 import { callLanguage, personaNameFor, renderSystemPrompt, STORE_NAME } from './skill/render'
 import { loadJobSkill, loadRunSkill, resolveSkillForContact } from './skill/store'
+import { callSlots } from './slots'
 import { shopperConsent } from './store/consent'
 import type { AgentAttachment, AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobContext, JobRow, LlmToolSchema, RenderContext, ResolvedSkill, ToolMeta } from './types'
 import { fallbackLine, OPT_OUT_CONFIRMATION, transcript } from './wa-lines'
@@ -127,47 +126,6 @@ const isTestJob = (job: Pick<JobRow, 'context'> | null | undefined): boolean => 
 /** The extra render context of a task-agent job (none for a Showcase lead, so its prompt stays as it was). */
 const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderContext, 'audience' | 'inputs' | 'refs'> =>
   job ? { audience: skill.skill.meta.audience, inputs: job.inputs, refs: job.refs } : {}
-
-/**
- * The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block.
- * What they said themselves beats the call's facts. A business or trade they corrected, or a call about another business
- * than the lead row's that nobody has confirmed yet, drops the listing's numbers: they may be the other business's.
- * `onFile` is what came with the lead for their site and nobody has said, `missing` what the site still lacks.
- */
-export function callSlots(job: JobRow | null, contact: OutreachContact) {
-  const jc = (job?.context ?? {}) as Partial<JobContext>
-  const f = jc.facts ?? {}
-  const left = { ...f }
-  const stale = corrections(contact)
-  const unsure = otherBusinessThan(contact, jobName(f))
-  if (stale.name || stale.trade || unsure) for (const k of LISTING_FACTS) delete left[k]
-  if (stale.name || stale.place || unsure) for (const k of PLACE_FACTS) delete left[k]
-  const pick = (keys: string[], key: FactKey, own: string | null): string | null => {
-    let found: string | null = null
-    for (const k of keys) {
-      if (f[k] !== undefined && f[k] !== null && String(f[k]) !== '') {
-        delete left[k]
-        found = String(f[k])
-        break
-      }
-    }
-    return personSaid(contact, key) && own ? own : (found ?? own)
-  }
-  const business = pick(['business_name', 'store_name', 'business'], 'businessName', contact.business_name) ?? ''
-  const owner = pick(['owner_name', 'name'], 'ownerName', contact.owner_name)
-  // The row's trade and place are the other business's when the call is about one nobody has confirmed, the trade also once they named another.
-  const trade = pick(['category', 'business_type'], 'whatTheyDo', unsure ? null : contact.category)
-  const category = stale.name && !personSaid(contact, 'whatTheyDo') ? null : trade
-  const city = pick(['city'], 'city', unsure ? null : contact.city)
-  const confirmed = personSaid(contact, 'whatTheyDo') && personSaid(contact, 'city')
-  // The listing is theirs once they gave the business name themselves and the call is about that same business.
-  const named = jobName(f)
-  const listingConfirmed = personSaid(contact, 'businessName') && !stale.name && !(named && otherName(nameOf(contact), named))
-  const held = heldBrief(contact, f)
-  const own = (key: FactKey, v: string | null | undefined) => (v && !personSaid(contact, key) ? { [key]: v } : {})
-  const onFile: NonNullable<RenderContext['onFile']> = { ...own('whatTheyDo', held.whatTheyDo ?? category), ...own('city', city), ...own('address', held.address), ...own('hours', held.hours) }
-  return { business, owner, category, city, confirmed, listingConfirmed, facts: left, instruction: jc.instruction, onFile, missing: missingOf(held) }
-}
 
 /** The place facts the prompt lists on their own (on file, or as they said them), out of a lead's other facts. */
 const withoutPlace = (facts: Record<string, string | number | boolean>) => Object.fromEntries(Object.entries(facts).filter(([k]) => !['address', 'hours', 'opening_hours'].includes(k)))

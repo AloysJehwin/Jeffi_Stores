@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { LEAD_KEYS } from '@controller/lib/outreach/workflows/inputs'
 import { renderTemplate } from '@controller/lib/outreach/workflows/template'
-import { corrections, forgetSaid, jobName, leadScope, otherBusinessThan, planFacts, sameBusinessFacts, saidBrief, setFacts, toolSource, unlessSaid, withPlan, type FactSource, type FactsRow, type LeadFacts } from '@controller/lib/outreach/lead-facts'
+import { corrections, forgetSaid, jobName, leadScope, otherBusinessThan, planFacts, sameBusinessFacts, saidBrief, setFacts, toolSource, tradeOf, unlessSaid, withPlan, type FactSource, type FactsRow, type LeadFacts } from '@controller/lib/outreach/lead-facts'
 
 // "Which value wins": staff > what they said (call or WhatsApp, the later one) > inputs, which only fill gaps.
 
@@ -31,12 +31,57 @@ describe('which value wins', () => {
     const db = { query: async (sql: string, p?: unknown[]) => void calls.push([sql, p ?? []]) }
     expect(await forgetSaid(db, { ...said, id: 'k1' })).toBe(true)
     const [sql, p] = calls[0]
-    expect(sql).toContain("- 'brief' - 'inferred' - 'provenance'")
+    expect(sql).toContain("- 'brief' - 'inferred' - 'facts' - 'provenance'")
     const set = Object.fromEntries([...sql.matchAll(/(\w+) = \$(\d+)/g)].map(m => [m[1], p[Number(m[2]) - 1]]))
     expect(set).toMatchObject({ business_name: 'Apple Store', city: 'Madurai', category: 'Sweet shop' })
     // An input's stamp is no person's word: it stays.
     expect(Object.keys(JSON.parse(String(p.at(-1))))).toEqual(['ownerName'])
     expect(await forgetSaid(db, { ...listed, id: 'k1' })).toBe(false)
+  })
+
+  it('a test also empties what a person filled where there was nothing, and a name goes back to the number', async () => {
+    const stranger: FactsRow = { phone: '+919876543210', business_name: '+919876543210', category: null, city: null, extra: { facts: { address: 'MG Road' } } }
+    const said = write(stranger, { businessName: 'Refone', city: 'Whitefield', address: '12 Main Road' }, 'call')
+    expect(said).toMatchObject({ business_name: 'Refone', city: 'Whitefield', address: '12 Main Road' })
+    const query = vi.fn(async () => ({}))
+    expect(await forgetSaid({ query }, { ...said, id: 'k1' })).toBe(true)
+    const [sql, p] = query.mock.calls[0] as unknown as [string, unknown[]]
+    const set = Object.fromEntries([...sql.matchAll(/(\w+) = \$(\d+)/g)].map(m => [m[1], p[Number(m[2]) - 1]]))
+    expect(set).toMatchObject({ business_name: '+919876543210', city: null, address: null })
+  })
+
+  it('another name or place leaves the listed address and hours behind; what they gave themselves stays', () => {
+    const c: FactsRow = { ...listed, business_name: 'Sri Ganesh Sweets', extra: { brief: { whatTheyDo: 'Sweets', address: '12 East Masi Street', hours: '9-9' } } }
+    const renamed = write(c, { businessName: 'Refone' }, 'call')
+    expect((renamed.extra as any).brief).toEqual({ said: { businessName: 'Refone' } })
+    const moved = write(write(c, { hours: '10-8' }, 'call'), { city: 'Whitefield' }, 'call')
+    expect((moved.extra as any).brief).toMatchObject({ whatTheyDo: 'Sweets', hours: '10-8' })
+    expect((moved.extra as any).brief).not.toHaveProperty('address')
+    // and no later input brings the old place back
+    const again = write(moved, { address: '12 East Masi Street' }, 'input', { refresh: true })
+    expect(again.address).toBeUndefined()
+  })
+
+  it('has no trade for a business they renamed until they say what it does', () => {
+    expect(tradeOf(listed)).toBe('Sweet shop')
+    expect(tradeOf({ ...listed, category: null }, 'Bakery')).toBe('Bakery')
+    expect(tradeOf({ ...listed, category: null })).toBeNull()
+    const renamed = write({ ...listed, business_name: 'Sri Ganesh Sweets' }, { businessName: 'Refone' }, 'call')
+    expect(tradeOf(renamed, 'Bakery')).toBeNull()
+    expect(tradeOf(write(renamed, { whatTheyDo: 'We sell refurbished phones' }, 'call'))).toBe('Refurbished phone seller')
+  })
+
+  it('what they asked us not to show is not brought back by an input, only by themselves', () => {
+    const c: FactsRow = { ...listed, extra: { brief: { leaveOut: ['address'] } } }
+    expect(write(c, { address: '12 Main Road' }, 'input').address).toBeUndefined()
+    const back = write(c, { address: '14 Main Road' }, 'call')
+    expect(back.address).toBe('14 Main Road')
+    expect((back.extra as any).brief).toMatchObject({ address: '14 Main Road', leaveOut: [] })
+  })
+
+  it('knows the trade they gave even when only the kind was saved', () => {
+    expect(saidBrief(write(listed, { category: 'Phone shop' }, 'call'))).toEqual({ whatTheyDo: expect.stringMatching(/phone shop/i) })
+    expect(saidBrief(listed)).toEqual({})
   })
 
   it('a call named for another business than the row keeps no listing numbers or place', () => {
@@ -115,6 +160,13 @@ describe('{{lead.*}}', () => {
   it('leaves the input’s notes out once they said it is another trade', () => {
     const said = write(listed, { whatTheyDo: 'We sell refurbished phones' }, 'call')
     expect(leadScope(said, { notes: 'famous for laddoos' }).notes).toBe('')
+  })
+
+  it('gives the steps the address and hours that came with the lead, not those of a place they left', () => {
+    const c: FactsRow = { ...listed, address: '12 Main Road', extra: { hours: '9-9' } }
+    expect(leadScope(c, {})).toMatchObject({ address: '12 Main Road', hours: '9-9' })
+    expect(leadScope(listed, { address: '3 Temple Street', hours: '8-8' })).toMatchObject({ address: '3 Temple Street', hours: '8-8' })
+    expect(leadScope(write(c, { city: 'Whitefield' }, 'call'), { address: '3 Temple Street', hours: '8-8' })).toMatchObject({ address: '', hours: '' })
   })
 
   it('gives the latest flags as plain values, empty when no call settled one', () => {

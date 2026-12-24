@@ -12,6 +12,8 @@ import { endPool } from '../../../packages/store-core/integration-tests/db/helpe
 
 const startRun = vi.hoisted(() => vi.fn())
 vi.mock('@controller/lib/outreach/build/run', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/build/run')>()), startRun }))
+// The draft looks for its own pictures: none are found or made here.
+vi.mock('@/lib/ai/stock', async orig => ({ ...(await orig<typeof import('@/lib/ai/stock')>()), stockPicture: async () => null, pictureFor: async () => null }))
 
 describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
   let cp: any

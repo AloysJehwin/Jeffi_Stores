@@ -74,6 +74,14 @@ describe('runs', () => {
     expect(events()[0]).toMatchObject({ kind: 'agent_resumed', actor: 'admin:1' })
   })
 
+  it('endHandoff clears the flag and ends the runs it stopped, so a new test can start one', async () => {
+    await runs.endHandoff('k1', NOW)
+    const s = sqls()
+    expect(s[0]).toContain('SET handoff_at = NULL, handoff_reason = NULL')
+    expect(s[1]).toMatch(/SET status = 'stopped'.* AND status = 'handed_off'/)
+    expect(h.query.mock.calls[1][1]).toEqual(['k1', NOW])
+  })
+
   it('scheduleTask inserts and returns the row', async () => {
     h.query.mockResolvedValueOnce({ rows: [{ id: 't1', kind: 'call' }] })
     const t = await runs.scheduleTask({ runId: 'r1', contactId: 'k1', kind: 'call', dueAt: NOW, reason: 'callback', createdBy: 'voice' })

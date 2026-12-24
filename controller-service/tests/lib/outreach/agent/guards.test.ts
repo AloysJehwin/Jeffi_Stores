@@ -21,9 +21,9 @@ beforeEach(() => {
 })
 
 describe('contactGate', () => {
-  it('lets reads, optOut, handOff and logOutcome through for anyone', async () => {
+  it('lets reads, optOut, handOff, askTeam and logOutcome through for anyone', async () => {
     const stopped = contact({ status: 'opted_out', opted_out_at: '2026-11-27T05:00:00Z' })
-    for (const t of [tool('getLead', 'read'), tool('optOut', 'write'), tool('handOff', 'write'), tool('logOutcome', 'write')]) expect(await contactGate(stopped, t)).toBeNull()
+    for (const t of [tool('getLead', 'read'), tool('optOut', 'write'), tool('handOff', 'write'), tool('askTeam', 'write'), tool('logOutcome', 'write')]) expect(await contactGate(stopped, t)).toBeNull()
   })
 
   it('refuses side effects for opted-out and suppressed contacts', async () => {

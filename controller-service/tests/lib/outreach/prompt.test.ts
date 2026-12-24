@@ -6,9 +6,12 @@ import {
   SCRIPT_VERSION,
   asLanguage,
   greeting,
+  helloAt,
   istStamp,
   knownLines,
+  shopperGreeting,
   spokenTime,
+  withRecordingNotice,
 } from '@controller/lib/outreach/prompt'
 import { LANGUAGES } from '@controller/lib/outreach/types'
 
@@ -20,7 +23,7 @@ describe('the showcase-offer script', () => {
       expect(Object.keys(LINES[l]).sort(), l).toEqual(keys)
       expect(PERSONA_NAMES[l], l).toBeTruthy()
       for (const [k, v] of Object.entries(LINES[l])) {
-        const s = typeof v === 'function' ? v('Priya', { business: 'Ravi Stores', owner: 'Ravi' }) : v
+        const s = k === 'greeting' ? LINES[l].greeting('Priya', { business: 'Ravi Stores', owner: 'Ravi' }) : typeof v === 'function' ? (v as (x: string) => string)('Priya') : v
         expect(String(s).trim().length, `${l}.${k}`).toBeGreaterThan(5)
       }
     }
@@ -35,6 +38,56 @@ describe('the showcase-offer script', () => {
       expect(greeting({ language: l, personaName: 'X', business: 'Biz', continuing: false }), l).toContain('Biz')
       expect(greeting({ language: l, personaName: 'X', business: 'Biz', continuing: true }), l).toContain('Jeffi Stores')
     }
+  })
+
+  it('says good morning, afternoon or evening by the time in India, in every language', () => {
+    const at = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 24, h, m) - 330 * 60_000)
+    for (const l of LANGUAGES) {
+      expect(helloAt(l, at(9, 30)), l).toBe('Good morning')
+      expect(helloAt(l, at(11, 59)), l).toBe('Good morning')
+      expect(helloAt(l, at(12)), l).toBe('Good afternoon')
+      expect(helloAt(l, at(16, 59)), l).toBe('Good afternoon')
+      expect(helloAt(l, at(17)), l).toBe('Good evening')
+      expect(helloAt(l, at(20, 30)), l).toBe('Good evening')
+      const g = greeting({ language: l, personaName: 'Kavya', business: 'Biz', continuing: false, now: at(18) })
+      expect(g.startsWith('Good evening'), l).toBe(true)
+      expect(shopperGreeting({ language: l, personaName: 'Kavya', store: 'Biz', name: null, continuing: false, now: at(18) }), l).toContain('Good evening')
+    }
+  })
+
+  it('keeps the everyday English words: no formal hello or thank you in any line', () => {
+    const FORMAL = /வணக்கம்|நன்றி|नमस्कार|नमस्ते|धन्यवाद|నమస్కారం|ధన్యవాద|ನಮಸ್ಕಾರ|ಧನ್ಯವಾದ|നമസ്കാരം|നന്ദി|নমস্কার|ধন্যবাদ|નમસ્તે|નમસ્કાર|આભાર/
+    for (const l of LANGUAGES) {
+      for (const [k, v] of Object.entries(LINES[l])) {
+        const s = k === 'greeting' ? LINES[l].greeting('X', { business: 'B', owner: 'O' }) : typeof v === 'function' ? (v as (x: string) => string)('X') : v
+        expect(String(s), `${l}.${k}`).not.toMatch(FORMAL)
+      }
+    }
+    expect(LINES.ta.handedOff).toContain('Thank you')
+  })
+
+  it('a caller who rang us is thanked for calling, with the recording notice', () => {
+    for (const l of LANGUAGES) {
+      const g = greeting({ language: l, personaName: 'Priya', business: 'Biz', continuing: true, called: true })
+      expect(g, l).toBe(LINES[l].greetingCalled('Priya'))
+      expect(g, l).toMatch(/record/i)
+      expect(g, l).toContain('Jeffi Stores')
+    }
+  })
+
+  it("adds the recording notice to an agent's own greeting, before its question, and only when it has none", () => {
+    const notice = 'This call may be recorded so we get your details right.'
+    expect(withRecordingNotice('Hi, Priya here. Is this Ravi Stores?', 'en')).toBe(`Hi, Priya here. ${notice} Is this Ravi Stores?`)
+    expect(withRecordingNotice('Hi, Priya here.', 'en')).toBe(`Hi, Priya here. ${notice}`)
+    expect(withRecordingNotice(`Hi. ${notice} Is this Ravi?`, 'en')).toBe(`Hi. ${notice} Is this Ravi?`)
+    expect(withRecordingNotice('Hi, इस कॉल को रिकॉर्ड किया जा सकता है।', 'hi')).toBe('Hi, इस कॉल को रिकॉर्ड किया जा सकता है।')
+    for (const l of LANGUAGES) {
+      expect(withRecordingNotice('Hello.', l), l).toMatch(/record/i)
+      // our own greetings already carry it
+      const own = greeting({ language: l, personaName: 'X', business: 'B', continuing: false })
+      expect(withRecordingNotice(own, l), l).toBe(own)
+    }
+    expect(withRecordingNotice('  ', 'en')).toBe('')
   })
 
   it('keeps the persona rule word for word (the skill renderer puts it in every voice prompt)', () => {
@@ -53,8 +106,9 @@ describe('the showcase-offer script', () => {
     expect(asLanguage('hi-IN')).toBe('hi')
     expect(asLanguage('fr')).toBe('en')
     expect(asLanguage(undefined)).toBe('en')
-    const t = spokenTime(new Date('2026-11-25T11:30:00Z'), 'en')
+    const t = spokenTime(new Date('2026-11-25T11:30:00Z'))
     expect(t).toMatch(/Wednesday/)
-    expect(t).toMatch(/5:00/)
+    expect(t).toMatch(/\b5\spm/i)
+    expect(spokenTime(new Date('2026-11-25T11:45:00Z'))).toMatch(/5:15\spm/i)
   })
 })

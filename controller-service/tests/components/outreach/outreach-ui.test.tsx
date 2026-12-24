@@ -195,6 +195,7 @@ describe('Contact detail and call panel', () => {
         calls: [{ id: 'k1', status: 'completed', outcome: 'interested', created_at: '2026-11-24T10:00:00Z', started_at: null }],
         messages: [{ id: 'm1', direction: 'out', template_slug: 'preview', body: 'Your site', status: 'sent', created_at: '' }],
         events: [
+          { id: 3, contact_id: 'c1', call_id: 'k1', kind: 'team_question', data: { question: 'What does it cost after the trial?' }, actor: 'voice', created_at: '2026-11-24T10:03:00Z' },
           { id: 2, contact_id: 'c1', call_id: null, kind: 'published', data: { claimLinkCreated: true, claimExpiresAt: '2026-12-08T00:00:00.000Z' }, actor: 'build', created_at: '2026-11-24T10:05:00Z' },
           { id: 1, contact_id: 'c1', call_id: null, kind: 'preview.minted', data: { previewUrl: 'https://preview.example/x' }, actor: 'system', created_at: '2026-11-24T10:00:00Z' },
         ],
@@ -204,6 +205,7 @@ describe('Contact detail and call panel', () => {
     const { container } = render(<ContactDetailClient contactId="c1" />)
     await screen.findByText('Acme Sweets')
     expect(screen.getByText('preview minted')).toBeTruthy()
+    expect(screen.getByText('What does it cost after the trial?')).toBeTruthy()
     expect(screen.getByText(/^Claim link sent · expires /)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'https://preview.example/x' })).toBeTruthy()
     expect(screen.getByText(/Given/)).toBeTruthy()

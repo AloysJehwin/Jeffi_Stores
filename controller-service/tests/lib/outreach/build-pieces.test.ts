@@ -3,9 +3,9 @@ import { describe, it, expect } from 'vitest'
 import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readyToBuild, siteLanguage, studioAnswersOf } from '@controller/lib/outreach/build/brief'
 import { designOf, finishRun, isRunning, MAX_BUILDS, planRun, readBuild, RUN_STALE_MS, type BuildState } from '@controller/lib/outreach/build/state'
 import { namesColourOrLook, pickTheme, wornTheme, directionOf } from '@controller/lib/outreach/build/sketch'
-import { routeByWords } from '@controller/lib/outreach/build/change'
+import { besides, routeByWords, takenOff } from '@controller/lib/outreach/build/change'
 import { stylesFor } from '@controller/lib/outreach/build/sketch-copy'
-import { contactFacts, factStatsOf, mergeFacts, mergeStats, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
+import { contactFacts, factStatsOf, heldBrief, knownFacts, mergeFacts, mergeStats, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
 import { templateReady } from '@/lib/site/themes/pages'
 
 // The build's pure parts: the progressive brief, the one-run-plus-one-queued rule, the sketch's theme pick, and
@@ -126,6 +126,56 @@ describe('real data from the lead', () => {
     const own = [{ value: '10+', label: 'years of experience' }, { value: '500', label: 'weddings shot' }]
     expect(mergeStats(facts, own)).toEqual([...facts, { value: '500', label: 'weddings shot' }])
     expect(mergeStats([], own)).toEqual(own)
+  })
+})
+
+describe('what came with the lead', () => {
+  const at = '2026-12-07T18:20:00Z'
+  const lead = { business_name: 'Lens & Light', category: 'Photographer', city: 'Chennai', address: '12 Anna Salai', extra: { hours: '9-9' } }
+
+  it('is known without asking: the brief with its gaps filled, what they said first', () => {
+    expect(heldBrief(lead)).toEqual({ whatTheyDo: 'Photographer', address: '12 Anna Salai', hours: '9-9' })
+    expect(missingOf(heldBrief(lead))).toEqual(['audience', 'highlights', 'contact', 'style'])
+    const told = { business_name: 'Lens & Light', extra: { brief: { hours: '10-6' }, provenance: { hours: { source: 'call', at } } } }
+    expect(heldBrief(told, { category: 'Photographer', address: '5 Mount Road', opening_hours: '9-9' })).toEqual({ whatTheyDo: 'Photographer', address: '5 Mount Road', hours: '10-6' })
+    expect(knownFacts(told, { address: '5 Mount Road', hours: '9-9' })).toEqual({ known: { hours: '10-6' }, onFile: { address: '5 Mount Road' } })
+  })
+
+  it('is left out once they name another place or business, or the run is about another', () => {
+    const moved = { ...lead, city: 'Madurai', extra: { hours: '9-9', provenance: { city: { source: 'call', at, was: 'Chennai' } } } }
+    expect(heldBrief(moved, { address: '5 Mount Road' })).toEqual({ whatTheyDo: 'Photographer' })
+    const other = { ...lead, business_name: 'Apple Store', extra: { hours: '9-9', provenance: { businessName: { source: 'call', at, was: 'Lens & Light' } } } }
+    expect(heldBrief(other)).toEqual({})
+    expect(heldBrief(lead, { business_name: 'Sri Ganesh Sweets', hours: '8-8' })).toEqual({})
+  })
+
+  it('is neither shown nor asked for once they want it off, until they give it again', () => {
+    const off = mergeBriefs({ address: '12 Anna Salai', hours: '9-9' }, { leaveOut: ['address'] })
+    expect(off).toEqual({ hours: '9-9', leaveOut: ['address'] })
+    expect(missingOf(off)).not.toContain('address')
+    expect(heldBrief({ ...lead, extra: { brief: off } }).address).toBeUndefined()
+    expect(businessWith({ name: 'Lens & Light', address: '12 Anna Salai' }, off).address).toBeFalsy()
+    expect(mergeBriefs(off, { address: '14 Lake Road' })).toEqual({ hours: '9-9', address: '14 Lake Road' })
+  })
+
+  it('knows a request to take it off from one to change or move it', () => {
+    const asked: Record<string, [string[], string]> = {
+      "Don't show our address": [['address'], ''],
+      'The address should not be shown': [['address'], ''],
+      'No address on the site please': [['address'], ''],
+      'Take off the address and the timings': [['address', 'hours'], ''],
+      'Remove the address and make the headline bigger': [['address'], 'make the headline bigger'],
+      'Hide the hours and use a blue theme': [['hours'], 'use a blue theme'],
+      'Change the address to 5 Main Street': [[], ''],
+      'Remove the old address and put the new one': [[], ''],
+      'Remove the photo next to the address': [[], ''],
+      'Show the opening hours at the top': [[], ''],
+      'Address is not correct, it is 12 Lake Road': [[], ''],
+    }
+    for (const [text, [off, rest]] of Object.entries(asked)) {
+      expect(takenOff(text), text).toEqual(off)
+      if (off.length) expect(besides(text), text).toBe(rest)
+    }
   })
 })
 

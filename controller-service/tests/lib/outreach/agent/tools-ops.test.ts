@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ ticket: vi.fn(), query: vi.fn(), transition: vi.fn(), scheduleTask: vi.fn(), handOff: vi.fn(), agentCallQuota: vi.fn(), taskQuota: vi.fn() }))
+const h = vi.hoisted(() => ({ ticket: vi.fn(), notify: vi.fn(), query: vi.fn(), transition: vi.fn(), scheduleTask: vi.fn(), handOff: vi.fn(), agentCallQuota: vi.fn(), taskQuota: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -17,9 +17,10 @@ vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ scheduleTask: h.scheduleTask, handOff: h.handOff, pendingTaskCount: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/guards', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/agent/guards')>()), agentCallQuota: h.agentCallQuota, taskQuota: h.taskQuota }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn() }))
+vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: h.notify }))
 vi.mock('@controller/lib/outreach/owners/state', () => ({ raiseOwnerTicket: h.ticket }))
 
-import { handOff, optOut, placeCall, scheduleCallback, scheduleFollowUp } from '@controller/lib/outreach/agent/tools/ops'
+import { askTeam, handOff, optOut, placeCall, scheduleCallback, scheduleFollowUp } from '@controller/lib/outreach/agent/tools/ops'
 import { endCall, switchLanguage } from '@controller/lib/outreach/agent/tools/voice'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
 import { LINES } from '@controller/lib/outreach/prompt'
@@ -34,6 +35,7 @@ const ctx = (o: Record<string, unknown> = {}, contact: Record<string, unknown> =
     call: null, run: { id: 'r1' }, language: 'en', now: NOW, limits: HARD_LIMITS, scriptVersion: 'x', ...o,
   }) as any
 const voice = (contact: Record<string, unknown> = {}) => ctx({ channel: 'voice', actor: 'voice', call: { id: 'c1', transcript: [] } }, contact)
+const events = () => h.query.mock.calls.filter(c => String(c[0]).startsWith('INSERT INTO outreach_events')).map(c => ({ kind: c[1][2], callId: c[1][1], data: JSON.parse(c[1][3]) }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -64,6 +66,66 @@ describe('optOut / handOff', () => {
     expect(h.handOff).toHaveBeenCalledWith({ contactId: 'k1', reason: 'asks about price', channel: 'whatsapp', actor: 'outreach:agent', now: NOW })
     expect(r).toMatchObject({ ok: true, end: true })
     expect(r.say).toBeUndefined()
+    expect(h.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'outreach_handoff', message: 'asks about price', link: '/workflows/contacts/k1' }))
+  })
+
+  it('a hand-off on a call says so before it hangs up, and rings the team once', async () => {
+    for (const why of ['asked_for_person', 'upset', 'other'] as const) {
+      expect(await handOff.run(voice(), { reason: 'wants a person', why }), why).toEqual({ ok: true, say: LINES.en.handedOff, end: true, data: { handedOff: true } })
+    }
+    expect(h.notify.mock.calls[0][0]).toMatchObject({ type: 'outreach_handoff', entityId: 'k1', link: '/outreach/calls/c1' })
+  })
+
+  it('a hand-off on a call must say why: without it nothing happens and the call goes on', async () => {
+    const r = await handOff.run(voice(), { reason: 'asks about price' })
+    expect(r).toEqual({ ok: false, error: expect.stringContaining('asked_for_person, upset, question, other') })
+    expect(h.handOff).not.toHaveBeenCalled()
+  })
+
+  it("a workflow's own hand-off step rings nobody here", async () => {
+    await handOff.run(ctx({ actor: 'workflow:r1' }), { reason: 'x', why: 'other' })
+    expect(h.handOff).toHaveBeenCalled()
+    expect(h.notify).not.toHaveBeenCalled()
+  })
+})
+
+describe('askTeam', () => {
+  it('keeps the question for the team and leaves the call running: nothing said for the agent, no hang-up', async () => {
+    const r = await askTeam.run(voice({ business_name: 'Ravi Stores' }), { question: 'What does it cost after the trial?' })
+    expect(r).toEqual({ ok: true, data: { recorded: true, next: expect.stringContaining('do not end the call') } })
+    expect(events()).toEqual([{ kind: 'team_question', callId: 'c1', data: { question: 'What does it cost after the trial?', channel: 'voice', runId: 'r1' } }])
+    expect(h.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'outreach_question', title: 'Question on a call: Ravi Stores', message: expect.stringContaining('What does it cost after the trial?'), link: '/outreach/calls/c1' }))
+    expect(h.handOff).not.toHaveBeenCalled()
+  })
+
+  it('rings once per question, not once per contact', async () => {
+    for (const question of ['What does it cost?', 'what does it cost?', 'Is there EMI?']) await askTeam.run(voice(), { question })
+    const ids = h.notify.mock.calls.map(c => c[0].entityId)
+    expect(ids[0]).toBe(ids[1])
+    expect(ids[2]).not.toBe(ids[0])
+  })
+
+  it('takes a price sent to handOff as a question, so an older script cannot end the call with it', async () => {
+    const r = await handOff.run(voice(), { reason: 'asks about price', why: 'question' })
+    expect(r.end).toBeUndefined()
+    expect(r.say).toBeUndefined()
+    expect(events()[0]).toMatchObject({ kind: 'team_question', data: { question: 'asks about price' } })
+    expect(h.handOff).not.toHaveBeenCalled()
+  })
+
+  it('goes to the inbox for a store owner, and a failing bell never fails the call', async () => {
+    h.ticket.mockResolvedValue({ conversationId: 'conv-1', status: 'open' })
+    await askTeam.run(voice({ kind: 'owner', owner_id: 'o1', tenant_id: 't1', owner_name: 'Asha' }), { question: 'Can I get a refund?' })
+    expect(h.ticket).toHaveBeenCalledWith(expect.objectContaining({ ownerId: 'o1', summary: 'Asked on a call: Can I get a refund?' }))
+    expect(h.notify).not.toHaveBeenCalled()
+    h.notify.mockRejectedValueOnce(new Error('db down'))
+    expect(await askTeam.run(voice(), { question: 'Price?' })).toMatchObject({ ok: true })
+  })
+
+  it('is told apart from handOff in what the model reads on a call', () => {
+    expect(handOff.voice!.description).toContain('use askTeam')
+    expect(askTeam.description).toContain('The call goes on')
+    expect(askTeam.channels).toEqual(['voice'])
   })
 })
 

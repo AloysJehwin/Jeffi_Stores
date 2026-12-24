@@ -21,6 +21,7 @@ const defs = [
   def('markOutcome', ALL),
   def('logOutcome', ALL),
   def('handOff', ALL, 'write', true),
+  def('askTeam', ['voice'], 'write', true),
   def('getSiteStatus', ALL, 'read'),
   def('startPreview', ['voice', 'whatsapp', 'follow_up'], 'send'),
   def('addDetails', ['voice', 'whatsapp']),
@@ -61,7 +62,7 @@ const defs = [
 
 export const TOOLS: Record<string, ReturnType<typeof def>> = Object.fromEntries(defs.map(d => [d.name, d]))
 export const TOOL_NAMES = defs.map(d => d.name)
-export const MANDATORY_TOOLS = ['optOut', 'handOff'] as const
+export const MANDATORY_TOOLS = ['optOut', 'handOff', 'askTeam'] as const
 export const getTool = (name: string) => TOOLS[name] ?? null
 export const allowedTools = (channel: Ch, allow: readonly string[]) => defs.filter(d => d.channels.includes(channel) && (allow.includes(d.name) || d.mandatory))
 export const llmSchemas = (list: typeof defs) => list.map(d => ({ name: d.name, description: d.description, input_schema: d.inputSchema }))

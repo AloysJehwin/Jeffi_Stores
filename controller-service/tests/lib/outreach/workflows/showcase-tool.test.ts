@@ -1,0 +1,124 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// The Showcase step as an agent's tool on a live call: the link goes first and nothing behind it holds it up, and the
+// model is told the line a tool has for the caller.
+const h = vi.hoisted(() => ({
+  order: [] as string[],
+  invokeTool: vi.fn(),
+  facts: vi.fn(),
+  copy: vi.fn(),
+  pictures: vi.fn(),
+  compose: vi.fn(),
+  qa: vi.fn(),
+  preview: vi.fn(),
+}))
+vi.mock('@controller/lib/outreach/agent/invoke', () => ({ invokeTool: (...a: unknown[]) => h.invokeTool(...a) }))
+vi.mock('@controller/lib/outreach/agent/catalog', () => ({ MANDATORY_TOOLS: ['optOut'], getTool: (name: string) => ({ channels: name === 'sendSms' ? ['follow_up'] : ['voice', 'follow_up'] }) }))
+vi.mock('@controller/lib/outreach/agent/limits', () => ({ effectiveLimits: () => ({}), UNLIMITED_LIMITS: {} }))
+vi.mock('@controller/lib/outreach/agent/runtime', () => ({ settingsProgram: () => 'showcase' }))
+vi.mock('@controller/lib/outreach/agent/store/refs', () => ({ resolveRefs: async () => ({ refs: {}, errors: [] }) }))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: async () => ({ rows: [] }) }) }))
+vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: async () => null }))
+vi.mock('@controller/lib/outreach/workflows/recipient', () => ({ recipientRefusal: async () => null }))
+vi.mock('@controller/lib/outreach/workflows/nodes/showcase', () => ({
+  showcaseFacts: { execute: h.facts },
+  showcaseCopy: { execute: h.copy },
+  showcasePictures: { execute: h.pictures },
+  showcaseCompose: { execute: h.compose },
+  showcaseQa: { execute: h.qa },
+  showcasePreview: { execute: h.preview },
+  showcaseChange: { execute: vi.fn() },
+  showcasePublish: { execute: vi.fn() },
+}))
+
+import { TOOL_ARGS_KEY } from '@controller/lib/outreach/workflows/expr'
+import { callTool } from '@controller/lib/outreach/workflows/nodes/shared'
+import { showcase } from '@controller/lib/outreach/workflows/nodes/showcase-app'
+
+const CALL = { id: 'call-1', started_at: '2026-12-24T06:00:00.000Z', ended_at: null }
+const ctx = (options: Record<string, unknown> = {}, over: Record<string, unknown> = {}) =>
+  ({
+    config: { resource: 'site', operation: 'create', businessName: 'Sri Ganesh Sweets', whatTheyDo: 'Sweet shop', options },
+    now: new Date('2026-12-24T06:02:00.000Z'),
+    contact: { id: 'c1', phone: '+919876543210', business_name: 'Sri Ganesh Sweets', language: 'ta' },
+    workflow: { id: 'w1', slug: 'showcase-call' },
+    run: { id: 'r1', steps: 3, started_at: '2026-12-24T06:00:00.000Z', source_ref: null, context: { trigger: { data: {} }, vars: {}, nodes: {} } },
+    node: { id: 'preview_tool' },
+    scope: { [TOOL_ARGS_KEY]: {} },
+    allowedTools: [],
+    liveCall: CALL,
+    ...over,
+  }) as any
+
+const ok = (step: string, output: Record<string, unknown> = {}) => async () => {
+  h.order.push(step)
+  return { kind: 'next', port: 'ok', output }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  h.order.length = 0
+  h.invokeTool.mockImplementation(async (i: { name: string }) => {
+    h.order.push(i.name)
+    return { status: 200, ok: true, say: 'I have just sent it.', data: { sent: true } }
+  })
+  h.facts.mockImplementation(ok('facts', { siteId: 's1', missing: ['hours'] }))
+  h.copy.mockImplementation(ok('copy'))
+  h.pictures.mockImplementation(ok('pictures', { pictures: 0 }))
+  h.compose.mockImplementation(async () => {
+    h.order.push('design')
+    return { kind: 'wait', wait: { event: 'site.ready', match: {}, timeoutAt: '2026-12-24T06:32:00.000Z' }, output: { siteId: 's1' } }
+  })
+  h.preview.mockImplementation(ok('preview', { previewUrl: 'https://preview.test/s1' }))
+})
+
+describe('creating the site on a call', () => {
+  it('sends the link before anything else, and waits for no picture and no design', async () => {
+    h.pictures.mockImplementation(() => {
+      h.order.push('pictures')
+      return new Promise(() => {})
+    })
+    const r = await showcase.execute(ctx({ sendPreviewLink: true }))
+    expect(h.order).toEqual(['startPreview', 'facts', 'copy', 'pictures', 'design'])
+    expect(h.invokeTool.mock.calls[0][0]).toMatchObject({ name: 'startPreview', args: { business_name: 'Sri Ganesh Sweets' }, channel: 'voice', call: CALL })
+    expect(r).toEqual({ kind: 'next', port: 'out', output: { ok: true, linkSent: true, sent: true, note: 'I have just sent it.', missing: ['hours'], design: 'designing' } })
+  })
+
+  it('a step that fails after the link went does not turn it into a failed tool', async () => {
+    h.facts.mockResolvedValue({ kind: 'next', port: 'failed', output: { error: 'db down' } })
+    h.copy.mockResolvedValue({ kind: 'next', port: 'failed', output: { error: 'no_site' } })
+    expect(await showcase.execute(ctx({ sendPreviewLink: true, startDesign: false }))).toMatchObject({ kind: 'next', output: { ok: true, linkSent: true } })
+  })
+
+  it('a refused link stops there, with the reason', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: false, error: 'no_whatsapp_consent' })
+    expect(await showcase.execute(ctx({ sendPreviewLink: true }))).toEqual({ kind: 'fail', error: 'no_whatsapp_consent' })
+    expect(h.facts).not.toHaveBeenCalled()
+  })
+
+  it('without the link it hands the agent no address to read out; off a call it returns one', async () => {
+    const live: any = await showcase.execute(ctx({ startDesign: false }))
+    expect(live.output).toEqual({ ok: true, missing: ['hours'] })
+    expect(h.preview).not.toHaveBeenCalled()
+    const off: any = await showcase.execute(ctx({ startDesign: false }, { liveCall: undefined }))
+    expect(off.output).toMatchObject({ ok: true, previewUrl: 'https://preview.test/s1' })
+  })
+})
+
+describe('callTool on a live call', () => {
+  it('runs as that call, and what the tool would say reaches the model as a note', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: true, say: 'It goes live in a few minutes.', end: true, redialLanguage: 'en', data: { queued: true } })
+    expect(await callTool(ctx(), 'publishSite', {})).toEqual({ status: 200, ok: true, data: { queued: true, note: 'It goes live in a few minutes.' } })
+    expect(h.invokeTool.mock.calls[0][0]).toMatchObject({ channel: 'voice', call: CALL, actor: 'voice' })
+    h.invokeTool.mockResolvedValue({ status: 200, ok: false, say: 'That did not work.', error: 'send_failed' })
+    expect(await callTool(ctx(), 'publishSite', {})).toEqual({ status: 200, ok: false, error: 'send_failed (That did not work.)' })
+  })
+
+  it('leaves the outcome alone off a call, and for a tool that does not work on calls', async () => {
+    const outcome = { status: 200, ok: true, say: 'Done.', data: { sent: true } }
+    h.invokeTool.mockResolvedValue(outcome)
+    expect(await callTool(ctx({}, { liveCall: undefined }), 'publishSite', {})).toEqual(outcome)
+    expect(await callTool(ctx(), 'sendSms', {})).toEqual(outcome)
+    for (const [i] of h.invokeTool.mock.calls) expect(i).toMatchObject({ channel: 'follow_up', call: null, actor: 'workflow:w1' })
+  })
+})

@@ -172,6 +172,8 @@ describe('sendOnce', () => {
     const send = vi.fn(async () => ok)
     expect(await sendOnce(ctx({}, { sends: SENDS }), { channel: 'whatsapp', replayed }, send)).toEqual(ok)
     expect(send).toHaveBeenCalledTimes(1)
+    // A message that failed did not go out either.
+    expect(String(h.query.mock.calls[0][0])).toContain("status IS DISTINCT FROM 'failed'")
   })
 
   it('a channel that leaves no trace cannot tell, so it sends nothing and says so', async () => {

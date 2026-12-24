@@ -10,7 +10,7 @@ vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: vi.fn() }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn() }))
 
 import { MANDATORY_TOOLS, TOOLS, TOOL_NAMES, allowedTools, catalogSummary, getTool, llmSchemas } from '@controller/lib/outreach/agent/catalog'
-import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
+import { MANIFEST_MANDATORY, TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
 import * as prompt from '@controller/lib/outreach/prompt'
 import type { AgentChannel } from '@controller/lib/outreach/agent/types'
 
@@ -21,7 +21,7 @@ const VWF = ALL
 const WF: AgentChannel[] = ['whatsapp', 'follow_up']
 // The contracts table: name -> channels, in catalog order.
 const TABLE: [string, AgentChannel[]][] = [
-  ['getLead', ALL], ['updateLead', ALL], ['recordConsent', VW], ['optOut', ALL], ['markOutcome', ALL], ['logOutcome', ALL], ['handOff', ALL],
+  ['getLead', ALL], ['updateLead', ALL], ['recordConsent', VW], ['optOut', ALL], ['markOutcome', ALL], ['logOutcome', ALL], ['handOff', ALL], ['askTeam', V],
   ['getSiteStatus', ALL], ['startPreview', VWF], ['addDetails', VW], ['setAccountEmail', VW], ['requestChange', VW], ['publishSite', VW], ['sendLink', ALL],
   ['sendWhatsAppTemplate', ALL], ['sendWhatsAppText', WF], ['readMessages', ALL], ['placeCall', WF], ['scheduleCallback', VWF],
   ['scheduleFollowUp', ALL], ['endCall', V], ['switchLanguage', V],
@@ -48,8 +48,9 @@ describe('catalog', () => {
     }
   })
 
-  it('optOut and handOff are the mandatory tools', () => {
-    expect(MANDATORY_TOOLS).toEqual(['optOut', 'handOff'])
+  it('optOut, handOff and askTeam are the mandatory tools, askTeam on calls only', () => {
+    expect(MANDATORY_TOOLS).toEqual(['optOut', 'handOff', 'askTeam'])
+    expect(MANIFEST_MANDATORY).toEqual(MANDATORY_TOOLS)
   })
 
   it('getTool is null for unknown names, including Object.prototype keys', () => {
@@ -73,6 +74,7 @@ describe('catalog', () => {
       const shape = (t.args as any).shape ?? (t.args as any)._def?.schema?.shape
       for (const p of props) expect(Object.keys(shape), `${t.name}.${p}`).toContain(p)
       for (const r of required) expect(t.args.safeParse({}).success, `${t.name} requires ${r}`).toBe(false)
+      for (const p of Object.keys((t.voice?.inputSchema?.properties as Record<string, unknown>) ?? {})) expect(Object.keys(shape), `${t.name}.${p} on a call`).toContain(p)
     }
   })
 
@@ -100,15 +102,19 @@ describe('catalog', () => {
 
   it('allowedTools intersects the allow-list with the channel and adds the mandatory tools', () => {
     const names = (c: AgentChannel, allow: string[]) => allowedTools(c, allow).map(t => t.name)
-    expect(names('voice', ['startPreview', 'sendWhatsAppText', 'endCall', 'nope'])).toEqual(['optOut', 'handOff', 'startPreview', 'endCall'])
+    expect(names('voice', ['startPreview', 'sendWhatsAppText', 'endCall', 'nope'])).toEqual(['optOut', 'handOff', 'askTeam', 'startPreview', 'endCall'])
     expect(names('whatsapp', ['sendWhatsAppText', 'endCall', 'placeCall'])).toEqual(['optOut', 'handOff', 'sendWhatsAppText', 'placeCall'])
     expect(names('follow_up', [])).toEqual(['optOut', 'handOff'])
   })
 
   it('llmSchemas and catalogSummary expose the schemas', () => {
     const defs = allowedTools('voice', ['markOutcome'])
-    expect(llmSchemas(defs).map(s => s.name)).toEqual(['optOut', 'markOutcome', 'handOff'])
+    expect(llmSchemas(defs).map(s => s.name)).toEqual(['optOut', 'markOutcome', 'handOff', 'askTeam'])
     expect(llmSchemas(defs)[0]).toEqual({ name: 'optOut', description: TOOLS.optOut.description, input_schema: TOOLS.optOut.inputSchema })
+    // on a call a tool may read differently: handOff has to say why
+    const voiced = llmSchemas(defs, 'voice').find(s => s.name === 'handOff')!
+    expect(voiced).toMatchObject({ description: TOOLS.handOff.voice!.description, input_schema: { required: ['reason', 'why'] } })
+    expect(llmSchemas(defs, 'whatsapp').find(s => s.name === 'handOff')).toMatchObject({ description: TOOLS.handOff.description, input_schema: { required: ['reason'] } })
     const sum = catalogSummary()
     expect(sum.map(s => s.name)).toEqual(TOOL_NAMES)
     expect(sum.find(s => s.name === 'handOff')).toMatchObject({ mandatory: true, effect: 'write', channels: ALL })

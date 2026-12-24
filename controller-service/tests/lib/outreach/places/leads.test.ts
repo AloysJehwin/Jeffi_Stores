@@ -273,11 +273,22 @@ describe('sweepPlacesCache', () => {
     }
     expect(del[1]).toEqual([30])
     const [clear] = sqlOf(d.query, /UPDATE outreach_contacts SET address/)
-    expect(clear[0]).toMatch(/extra = extra - 'google_maps_url', place_fetched_at = NULL/)
+    expect(clear[0]).toMatch(/- 'google_maps_url',\s+place_fetched_at = NULL/)
+    for (const copy of ['{facts,address}', '{brief,address}', '{facts,mapsUrl}']) expect(clear[0]).toContain(copy)
     expect(clear[0]).not.toMatch(/phone|attempts|status =/)
+    expect(sqlOf(d.query, /UPDATE showcase_sites/)).toHaveLength(0)
     expect(sqlOf(d.query, /UPDATE outreach_lists l SET row_count/)[0][1]).toEqual([['l1']])
     expect(sqlOf(d.query, /UPDATE outreach_place_searches/)[0][1]).toEqual([24])
     expect(h.event).toHaveBeenCalledWith(null, 'places_cache_swept', expect.objectContaining({ data: { removed: 3, cleared: 1, days: 30 } }), d)
+  })
+
+  it('takes the listing\'s address and map off a draft made from it, never off a live site', async () => {
+    const d = db([], [{ id: 'c8', site_id: null }, { id: 'c9', site_id: 'site-9' }], [])
+    await sweepPlacesCache(d)
+    const [draft] = sqlOf(d.query, /UPDATE showcase_sites/)
+    expect(draft[0]).toMatch(/"address": "", "mapUrl": ""/)
+    expect(draft[0]).toMatch(/status = 'draft'/)
+    expect(draft[1]).toEqual([['site-9']])
   })
 
   it('records nothing when nothing was stale', async () => {

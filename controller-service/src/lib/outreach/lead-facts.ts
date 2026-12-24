@@ -318,8 +318,9 @@ export async function forgetSaid(db: Db, c: FactsRow & { id: string }): Promise<
     // whatTheyDo's stamp holds the category it replaced.
     const column = k === 'whatTheyDo' ? 'category' : (TEXT as Partial<Record<FactKey, { column?: Column }>>)[k]?.column
     if (!column || typeof st.was !== 'string') continue
-    if (st.was.trim()) columns[column] = st.was
-    else if (column !== 'business_name') columns[column] = null
+    // A contact with no name goes by its number.
+    const back = st.was.trim() ? st.was : column === 'business_name' ? c.phone : null
+    if (back !== undefined) columns[column] = back
   }
   const extra = rec(c.extra)
   if (Object.keys(kept).length === Object.keys(stamps).length && !['brief', 'inferred', 'facts'].some(k => k in extra)) return false

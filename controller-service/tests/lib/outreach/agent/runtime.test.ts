@@ -75,8 +75,8 @@ vi.mock('@controller/lib/outreach/agent/skill/store', async orig => ({
 }))
 
 import {
+  attachmentTools,
   buildVoiceSession,
-  callSlots,
   dialAgentCall,
   dialJobCall,
   ensureRun,
@@ -89,6 +89,7 @@ import {
 } from '@controller/lib/outreach/agent/runtime'
 import { setAgentModel } from '@controller/lib/outreach/agent/model'
 import { builtinSkill } from '@controller/lib/outreach/agent/skill/store'
+import { callSlots } from '@controller/lib/outreach/agent/slots'
 import { OPT_OUT_CONFIRMATION } from '@controller/lib/outreach/agent/wa-lines'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
 import { InvalidTransitionError } from '@controller/lib/outreach/state'
@@ -204,19 +205,21 @@ describe('ensureRun', () => {
 describe('buildVoiceSession', () => {
   const callRowFor = (o: Record<string, unknown> = {}) => ({ id: CALL, contact_id: 'k1', language: 'ta', ended_at: null, ...o })
 
-  it('for the builtin default gives today\'s nine tools plus handOff, the skill ref and the old session fields', async () => {
+  it('for the builtin default gives its own tools plus the always-on ones, the skill ref and the session fields', async () => {
     openRun = null
     h.loadCallContext.mockResolvedValue({ call: callRowFor(), contact: contactRow({ language: 'ta', status: 'calling', consent_whatsapp_at: null, showcase_site_id: null }) })
     h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
     const s = (await buildVoiceSession(CALL, NOW))!
     expect(s.skillRef).toBe(SCRIPT_VERSION)
     expect(s.scriptVersion).toBe(SCRIPT_VERSION)
-    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'setAccountEmail', 'startPreview', 'switchLanguage'])
+    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'askTeam', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'setAccountEmail', 'startPreview', 'switchLanguage'])
     expect(s.tools.find(t => t.name === 'startPreview')!.input_schema).toBeTruthy()
     expect(s.language).toBe('ta')
     expect(s.persona).toEqual({ name: 'Kavya', voiceId: 'kavya' })
-    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }))
+    expect(s.greeting).toBe(LINES.ta.greeting('Kavya', { business: 'Ravi Silks', owner: 'Ravi' }, NOW))
+    expect(s.greeting).toContain('Good morning')
     expect(s.apology).toBe(LINES.ta.apologyCallBack)
+    expect(s.consentWhatsApp).toBe(false)
     expect(s.maxDurationS).toBe(720)
     expect(s.silenceS).toBe(14)
     expect(s.testNumbers).toEqual(['+919876543210'])
@@ -243,10 +246,29 @@ describe('buildVoiceSession', () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor(), contact: contactRow({ language: 'ta', consent_whatsapp_at: '2026-11-26T05:00:00Z', extra: said }) })
     h.hadAnsweredCall.mockResolvedValue(true)
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.greeting).toBe(LINES.ta.greetingAgain('Kavya'))
+    expect(s.greeting).toBe(LINES.ta.greetingAgain('Kavya', NOW))
     expect(s.apology).toBe(LINES.ta.apologyWhatsApp)
+    expect(s.consentWhatsApp).toBe(true)
     expect(s.systemPrompt).toContain('What they do: silk sarees')
     expect(h.hadAnsweredCall).toHaveBeenCalledWith('k1', CALL)
+  })
+
+  it('answers a call they made to us without asking for them by name', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ direction: 'inbound' }), contact: contactRow({ language: 'ta' }) })
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.greeting).toBe(LINES.ta.greetingCalled('Kavya', NOW))
+    expect(s.greeting).not.toContain('Ravi')
+  })
+
+  it('tells the agent which of the site\'s details came with the lead, and asks only for the rest', async () => {
+    const listed = contactRow({ language: 'en', address: '12 Car Street, Chennai', extra: { hours: '9 am to 9 pm' } })
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: listed })
+    const s = (await buildVoiceSession(CALL, NOW))!
+    expect(s.systemPrompt).toContain('12 Car Street, Chennai')
+    expect(s.systemPrompt).toContain('9 am to 9 pm')
+    const slots = callSlots(null, listed as any)
+    expect(slots.onFile).toEqual({ whatTheyDo: 'Sarees', city: 'Chennai', address: '12 Car Street, Chennai', hours: '9 am to 9 pm' })
+    expect(slots.missing).toEqual(['audience', 'highlights', 'contact', 'style'])
   })
 
   it('falls back to English and no test numbers; null for an unknown call', async () => {
@@ -257,6 +279,22 @@ describe('buildVoiceSession', () => {
     expect([s.language, s.testNumbers, s.persona.voiceId]).toEqual(['en', [], ''])
     h.loadCallContext.mockResolvedValue(null)
     expect(await buildVoiceSession(CALL, NOW)).toBeNull()
+  })
+})
+
+describe('attachmentTools', () => {
+  const tool = (o: Record<string, unknown> = {}) => ({ name: 'startPreview', description: 'Sends the preview.', inputSchema: { type: 'object', properties: { note: { type: 'string' } } }, kind: 'node', ...o })
+  const attached = (o: Record<string, unknown> = {}) => ({ tools: [], meta: {}, custom: [], ...o }) as any
+
+  it('always has the ways to stop, to reach the team and to pass a question on', () => {
+    expect(attachmentTools(attached()).map(t => t.name).sort()).toEqual(['askTeam', 'handOff', 'optOut'])
+    expect(attachmentTools(attached({ outcomes: ['interested'] })).map(t => t.name)).toContain('setOutcome')
+  })
+
+  it('a canvas step that sends them a link takes their yes with it; another step does not', () => {
+    const [send, own, plain] = attachmentTools(attached({ custom: [tool(), tool({ name: 'mail_link', consent: true }), tool({ name: 'lookup' })] })).slice(-3)
+    for (const t of [send, own]) expect(Object.keys(t.input_schema.properties as object)).toEqual(['note', 'whatsapp_consent', 'consent_quote'])
+    expect(Object.keys(plain.input_schema.properties as object)).toEqual(['note'])
   })
 })
 
@@ -476,6 +514,16 @@ describe('a call about another business than the lead row', () => {
     expect(slots.business).toBe('Apple Store')
     expect(slots.facts).toEqual({})
     expect(callSlots(job({ ...listing, business_name: 'Sri Ganesh Sweets' }), sweets as any).facts).toMatchObject({ google_rating: 4.6, review_count: 312 })
+  })
+
+  it('counts the call\'s address and hours as known only for the business the row is about', () => {
+    const same = callSlots(job({ business_name: 'Sri Ganesh Sweets', address: '12 MG Road', hours: '9 to 9' }), sweets as any)
+    expect(same.onFile).toEqual({ whatTheyDo: 'Sweet shop', city: 'Bengaluru', address: '12 MG Road', hours: '9 to 9' })
+    expect(same.missing).not.toContain('address')
+    expect(same.missing).not.toContain('hours')
+    const other = callSlots(job(listing), sweets as any)
+    expect(other.onFile).not.toHaveProperty('address')
+    expect(other.missing).toContain('address')
   })
 
   it('once they confirm the call\'s name, the old row\'s listing is another business\'s', () => {

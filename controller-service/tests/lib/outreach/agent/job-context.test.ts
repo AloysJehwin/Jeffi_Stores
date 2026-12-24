@@ -112,7 +112,7 @@ describe('buildVoiceSession with a job context', () => {
 
   it('takes the business and the owner from the facts, for the prompt and the greeting, and lists the rest', async () => {
     const s = (await session({ facts: FACTS, instruction: 'Pitch the 7-day trial' }))!
-    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Sri Ganesh Sweets', owner: 'Murugan' }))
+    expect(s.greeting).toBe(LINES.en.greeting('Priya', { business: 'Sri Ganesh Sweets', owner: 'Murugan' }, NOW))
     expect(s.systemPrompt).toContain('Sri Ganesh Sweets')
     expect(s.systemPrompt).toContain('Sweet shop, Madurai (from the lead list, not confirmed)')
     expect(s.systemPrompt).toContain('- Google rating: 4.6')
@@ -120,6 +120,22 @@ describe('buildVoiceSession with a job context', () => {
     expect(s.systemPrompt).toContain('- Source: google_maps')
     expect(s.systemPrompt).not.toContain('- Business name:')
     expect(s.systemPrompt).toContain('## For this call\nPitch the 7-day trial')
+  })
+
+  it('gives an address and hours from the run as known, so the agent asks for neither', async () => {
+    const s = (await session({ facts: { ...FACTS, address: '3 Temple Street', hours: '8 am to 9 pm' } }))!
+    expect(s.systemPrompt).toContain('3 Temple Street')
+    expect(s.systemPrompt).toContain('8 am to 9 pm')
+    const without = (await session({ facts: FACTS }))!
+    expect(without.systemPrompt).not.toContain('Temple Street')
+  })
+
+  it('adds the recording notice to an agent\'s own greeting that has none', async () => {
+    const agent = { tools: [], custom: [], meta: {}, greeting: 'Hello, this is Priya. Is this a good time?' }
+    const s = (await session({ facts: FACTS, agent }))!
+    expect(s.greeting).toMatch(/^Hello, this is Priya\. .*record.* Is this a good time\?$/)
+    const own = { ...agent, greeting: 'Hello, this is Priya. This call may be recorded. Okay?' }
+    expect((await session({ facts: FACTS, agent: own }))!.greeting).toBe(own.greeting)
   })
 
   it('keeps the language the call was dialled in (the context language is applied at dial)', async () => {

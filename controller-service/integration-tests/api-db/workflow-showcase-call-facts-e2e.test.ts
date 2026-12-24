@@ -3,19 +3,22 @@
 // DB-backed (jeffi_test): the showcase-call template from its trigger to the preview link, with a caller who corrects the
 // inputs. The test row says a Madurai sweet shop; on the call the owner says refurbished phones in Whitefield, Bangalore.
 // What the caller said must win everywhere after the call: the lead's columns and provenance, the facts step, the site,
-// the photo search and the WhatsApp link (docs/plans/WORKFLOW_GENERIC_INPUTS.md "Which value wins"). The fake
-// voice-service plays the call through the real session builder, tools route and events handler; the AI design run and
-// the photo search are mocked; WhatsApp stays in capture mode.
+// the photo search and the WhatsApp link (docs/plans/WORKFLOW_GENERIC_INPUTS.md "Which value wins"). A second lead's
+// address and hours come with it: they are on the site without being asked for, and a price question goes to the team
+// while the call goes on. The fake voice-service plays the calls through the real session builder, tools route and events
+// handler; the AI design run and the picture providers are mocked; WhatsApp stays in capture mode.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
 import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
-import { FakeVoiceService, until } from '@controller/lib/outreach/workflows/simulate'
+import { FakeVoiceService, until, type CallScript } from '@controller/lib/outreach/workflows/simulate'
 import { getWorkflowTemplate } from '@controller/lib/outreach/workflows/templates'
 import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 
 const h = vi.hoisted(() => ({
   sim: null as null | import('@controller/lib/outreach/workflows/simulate').FakeVoiceService,
-  photos: [] as { category: string | null; city: string | null; whatTheyDo?: string }[],
+  /** What the picture providers were asked for: the stock searches, and the prompts of the pictures to make. */
+  searched: [] as string[],
+  prompts: [] as string[],
 }))
 
 vi.mock('@controller/lib/outreach/voice-client', async orig => ({
@@ -26,12 +29,10 @@ vi.mock('@controller/lib/outreach/voice-client', async orig => ({
 }))
 vi.mock('@controller/lib/outreach/build/run', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/build/run')>()), startRun: vi.fn() }))
 vi.mock('@/lib/shared/ai-client', async orig => ({ ...(await orig<typeof import('@/lib/shared/ai-client')>()), aiChat: async () => ({ content: 'ok' }) }))
-vi.mock('@controller/lib/outreach/build/sketch-content', async orig => ({
-  ...(await orig<typeof import('@controller/lib/outreach/build/sketch-content')>()),
-  findPhotos: async (_site: unknown, brief: { whatTheyDo?: string }, contact: { category: string | null; city: string | null }) => {
-    h.photos.push({ category: contact.category, city: contact.city, whatTheyDo: brief.whatTheyDo })
-    return false
-  },
+vi.mock('@/lib/ai/stock', async orig => ({
+  ...(await orig<typeof import('@/lib/ai/stock')>()),
+  stockPicture: async (r: { queries: string[] }) => (h.searched.push(...r.queries), null),
+  pictureFor: async (r: { ai?: { prompt: string } | null }) => (r.ai && h.prompts.push(r.ai.prompt), null),
 }))
 
 const PROGRAM = 'showcase-offer'
@@ -46,19 +47,21 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
   let engine: typeof import('@controller/lib/outreach/workflows/engine')
   let whatsapp: typeof import('@controller/lib/outreach/whatsapp')
   const suffix = crypto.randomBytes(3).toString('hex')
-  const phone = `+91${9_500_000_000 + (parseInt(suffix, 16) % 1_000_000) * 100 + 7}`
+  const [phone, phone2] = [7, 8].map(n => `+91${9_500_000_000 + (parseInt(suffix, 16) % 1_000_000) * 100 + n}`)
   const actor = { id: null as string | null, label: `wf-facts-e2e-${suffix}` }
   const made = { workflows: [] as string[], skills: [] as string[] }
   let agentId = ''
-  let siteId = ''
+  let workflowId = ''
+  const sites: string[] = []
+  const callIds: string[] = []
   let programBefore: { enabled: boolean; daily_cap: number; concurrency: number; test_numbers: string[] } | null = null
   let voiceConfigBefore: { value: unknown } | null | undefined
   const q = (sql: string, params?: unknown[]) => pool.query(sql, params)
 
-  /** The template's trigger, first call (agent, tools, speech), its result Switch and site steps up to the preview link; every other exit ends. */
+  /** The template's trigger, first call (agent, tools, speech), its result Switch, the link and the site steps up to the preview; every other exit ends. */
   function cut(): WorkflowGraph {
     const full = getWorkflowTemplate('showcase-call')!.build({ showcaseAgentId: agentId })
-    const keep = new Set(['start', 'call', 'call_result', 'site_facts', 'site_copy', 'site_pictures', 'preview'])
+    const keep = new Set(['start', 'call', 'call_result', 'link_now', 'site_facts', 'site_copy', 'site_pictures', 'preview'])
     const subs = full.edges.filter(e => e.kind && e.kind !== 'main' && (e.to === 'call' || full.edges.some(a => a.kind === 'agent' && a.to === 'call' && a.from === e.to)))
     const subIds = new Set(subs.map(e => e.from))
     const nodes = full.nodes
@@ -71,7 +74,9 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
         ...subs,
         main('m0', 'start', 'out', 'call'),
         main('m1', 'call', 'out', 'call_result'),
-        main('m2', 'call_result', 'interested', 'site_facts'),
+        main('m2', 'call_result', 'interested', 'link_now'),
+        main('m2a', 'link_now', 'out', 'site_facts'),
+        main('m2e', 'link_now', 'error', 'site_facts'),
         main('m2b', 'call_result', 'published', 'site_facts'),
         ...CALL_EXITS.map((p, i) => main(`x${i}`, 'call_result', p, 'e_other')),
         main('m3', 'site_facts', 'out', 'site_copy'),
@@ -84,7 +89,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     } as WorkflowGraph
   }
 
-  const script = {
+  const corrected: CallScript = {
     turns: [
       { caller: 'Hello, who is this?' },
       { caller: 'Yes, that is fine, you can send it on WhatsApp.', tools: [{ tool: 'recordConsent', args: { whatsapp: true, recording_ack: true, quote: 'Yes, that is fine, you can send it on WhatsApp.' } }] },
@@ -95,6 +100,43 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
       { caller: 'Yes, Apple Store is right. Please make the preview.', tools: [{ tool: 'startPreview', args: { business_name: 'Apple Store' } }], say: 'The link will come on WhatsApp.' },
     ],
   }
+
+  const asked = 'What does the website cost after the free trial?'
+  const priced: CallScript = {
+    turns: [
+      { caller: 'Hello?' },
+      { caller: 'Yes, that is us. Yes, send it on WhatsApp.', tools: [{ tool: 'startPreview', args: { business_name: 'Sri Ganesh Sweets', whatsapp_consent: true, consent_quote: 'Yes, send it on WhatsApp.' } }], say: 'It is on your WhatsApp now.' },
+      { caller: 'And what does it cost later?', tools: [{ tool: 'askTeam', args: { question: asked } }], say: 'Our team will check and get back to you. Shall we show this number on the website?' },
+      { caller: 'Yes, this number is fine.', tools: [{ tool: 'addDetails', args: { use_called_number: true } }], say: 'Done, thank you.' },
+    ],
+  }
+
+  /** One lead through the workflow: its call is played, then every step up to the end of the run. */
+  async function play(row: Record<string, unknown>, script: CallScript) {
+    const sim = new FakeVoiceService({ scripts: [script], autoStartMs: null })
+    h.sim = sim
+    h.searched.length = 0
+    h.prompts.length = 0
+    const exec = await executions.createExecution({ workflowId, mode: 'test', source: { kind: 'rows', rows: [row] } }, actor)
+    const runId = (await q(`SELECT id FROM workflow_runs WHERE execution_id = $1`, [exec.id])).rows[0].id as string
+    await sim.settle()
+    const run = await until(async () => {
+      await q(`UPDATE workflow_runs SET wake_at = now() - interval '1 minute', lease_until = NULL WHERE id = $1 AND status = 'waiting'`, [runId])
+      await engine.runDueWorkflows(new Date())
+      const r = (await q(`SELECT * FROM workflow_runs WHERE id = $1`, [runId])).rows[0]
+      return r.status === 'waiting' || r.status === 'running' ? null : r
+    }, 'the run to finish', 60_000)
+    const steps = (await q(`SELECT node_id, status, port, output FROM workflow_steps WHERE run_id = $1 AND status NOT IN ('waiting', 'blocked') ORDER BY id`, [runId])).rows
+    const contact = (await q(`SELECT * FROM outreach_contacts WHERE program = $1 AND phone = $2`, [PROGRAM, `+91${row.phone}`])).rows[0]
+    const site = (await q(`SELECT id, business FROM showcase_sites WHERE id = $1`, [contact.showcase_site_id])).rows[0]
+    const call = sim.all()[0]
+    sites.push(site.id)
+    callIds.push(call.callId)
+    return { call, run, steps: steps as { node_id: string; port: string; output: Record<string, any> }[], contact, site }
+  }
+
+  /** The preview links that went out on WhatsApp (captured). */
+  const previewsTo = async (contactId: string, since: Date) => (await whatsapp.readCapturedWhatsApp({ contactId, since })).filter(m => m.slug === 'outreach/preview_ready')
 
   beforeAll(async () => {
     const url = requireTestDb()
@@ -113,7 +155,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
 
     const ps = await (await import('@controller/lib/outreach/program-state')).getProgramState(PROGRAM)
     programBefore = { enabled: ps.enabled, daily_cap: ps.daily_cap, concurrency: ps.concurrency, test_numbers: ps.test_numbers ?? [] }
-    await q(`UPDATE outreach_program_state SET enabled = true, daily_cap = 100000, concurrency = 100000, test_numbers = array_append(test_numbers, $2) WHERE program = $1`, [PROGRAM, phone])
+    await q(`UPDATE outreach_program_state SET enabled = true, daily_cap = 100000, concurrency = 100000, test_numbers = test_numbers || $2::text[] WHERE program = $1`, [PROGRAM, [phone, phone2]])
     // A fresh test DB has no caller id, and voice-service refuses a dial without one.
     voiceConfigBefore = (await q(`SELECT value FROM platform_provider_settings WHERE tenant_id IS NULL AND key = 'voice_config'`)).rows[0] ?? null
     const exotel = { ...((voiceConfigBefore?.value as { exotel?: object } | undefined)?.exotel ?? {}), callerId: '+911401234567' }
@@ -126,6 +168,10 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     const created = await skills.createSkill({ tenantId: null, program: PROGRAM, content: src.content.replace('name: showcase-offer', `name: wffacts-${suffix}`), actor })
     made.skills.push(created.skill.id)
     agentId = created.skill.id
+    workflowId = (await store.createWorkflow({ name: `wffacts ${suffix}` }, actor)).id
+    made.workflows.push(workflowId)
+    await store.updateDraft(workflowId, { graph: cut() }, actor)
+    await store.publishWorkflow(workflowId, actor)
   }, 60_000)
 
   afterAll(async () => {
@@ -138,12 +184,11 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     await quiet(q(`UPDATE workflows SET current_version_id = NULL WHERE id = ANY($1::uuid[])`, [wf]))
     await quiet(q(`DELETE FROM workflow_versions WHERE workflow_id = ANY($1::uuid[])`, [wf]))
     await quiet(q(`DELETE FROM workflows WHERE id = ANY($1::uuid[])`, [wf]))
-    if (siteId) {
-      await quiet(q(`DELETE FROM showcase_preview_tokens WHERE site_id = $1`, [siteId]))
-      await quiet(q(`DELETE FROM site_studio_sessions WHERE site_id = $1`, [siteId]))
-    }
-    await quiet(q(`DELETE FROM outreach_contacts WHERE phone = $1`, [phone]))
-    if (siteId) await quiet(q(`DELETE FROM showcase_sites WHERE id = $1`, [siteId]))
+    await quiet(q(`DELETE FROM showcase_preview_tokens WHERE site_id = ANY($1::uuid[])`, [sites]))
+    await quiet(q(`DELETE FROM site_studio_sessions WHERE site_id = ANY($1::uuid[])`, [sites]))
+    await quiet(q(`DELETE FROM admin_notifications WHERE link = ANY($1::text[])`, [callIds.map(id => `/outreach/calls/${id}`)]))
+    await quiet(q(`DELETE FROM outreach_contacts WHERE phone = ANY($1::text[])`, [[phone, phone2]]))
+    await quiet(q(`DELETE FROM showcase_sites WHERE id = ANY($1::uuid[])`, [sites]))
     await quiet(q(`DELETE FROM outreach_skills WHERE id = ANY($1::uuid[])`, [made.skills]))
     if (voiceConfigBefore === null) await quiet(q(`DELETE FROM platform_provider_settings WHERE tenant_id IS NULL AND key = 'voice_config'`))
     else if (voiceConfigBefore) await quiet(q(`UPDATE platform_provider_settings SET value = $1::jsonb WHERE tenant_id IS NULL AND key = 'voice_config'`, [JSON.stringify(voiceConfigBefore.value)]))
@@ -151,37 +196,16 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
   }, 60_000)
 
   it('builds and sends the preview for refurbished phones in Whitefield, not a Madurai sweet shop', async () => {
-    const sim = new FakeVoiceService({ scripts: [script], autoStartMs: null })
-    h.sim = sim
-    const wf = await store.createWorkflow({ name: `wffacts ${suffix}` }, actor)
-    made.workflows.push(wf.id)
-    await store.updateDraft(wf.id, { graph: cut() }, actor)
-    await store.publishWorkflow(wf.id, actor)
-    const row = { business_name: 'Apple Store', phone: phone.slice(3), category: 'Sweet shop', source: 'google_maps', city: 'Madurai', owner_name: 'Ramesh', language: 'en' }
-    const exec = await executions.createExecution({ workflowId: wf.id, mode: 'test', source: { kind: 'rows', rows: [row] } }, actor)
-    const runId = (await q(`SELECT id FROM workflow_runs WHERE execution_id = $1`, [exec.id])).rows[0].id as string
     const since = new Date(Date.now() - 1000)
-
-    await sim.settle()
-    const run = await until(async () => {
-      await q(`UPDATE workflow_runs SET wake_at = now() - interval '1 minute', lease_until = NULL WHERE id = $1 AND status = 'waiting'`, [runId])
-      await engine.runDueWorkflows(new Date())
-      const r = (await q(`SELECT * FROM workflow_runs WHERE id = $1`, [runId])).rows[0]
-      return r.status === 'waiting' || r.status === 'running' ? null : r
-    }, 'the run to finish', 60_000)
-
-    const call = sim.all()[0]
+    const { call, run, steps, contact: c, site } = await play({ business_name: 'Apple Store', phone: phone.slice(3), category: 'Sweet shop', source: 'google_maps', city: 'Madurai', address: '12 East Masi Street, Madurai', hours: '9 am to 9 pm', owner_name: 'Ramesh', language: 'en' }, corrected)
     expect(call.problems, 'the call plays cleanly').toEqual([])
     expect(call.tools.map(t => [t.tool, t.ok, t.error ?? ''])).toEqual([['recordConsent', true, ''], ['addDetails', true, ''], ['startPreview', true, '']])
     expect(call.session?.systemPrompt).toContain('(from the lead list, not confirmed)')
 
-    const steps = (await q(`SELECT node_id, status, port, output FROM workflow_steps WHERE run_id = $1 AND status NOT IN ('waiting', 'blocked') ORDER BY id`, [runId])).rows
-    expect(steps.map((s: { node_id: string; port: string }) => `${s.node_id}:${s.port}`)).toEqual(expect.arrayContaining(['call:out', 'call_result:interested', 'site_facts:out', 'site_copy:out', 'site_pictures:out', 'preview:out']))
+    expect(steps.map(s => `${s.node_id}:${s.port}`)).toEqual(expect.arrayContaining(['call:out', 'call_result:interested', 'link_now:out', 'site_facts:out', 'site_copy:out', 'site_pictures:out', 'preview:out']))
     expect(run.outcome).toBe('preview_sent')
 
     // The lead: the call's city and trade replaced the inputs, with who said it and what it replaced.
-    const c = (await q(`SELECT * FROM outreach_contacts WHERE program = $1 AND phone = $2`, [PROGRAM, phone])).rows[0]
-    siteId = c.showcase_site_id
     expect(c.city).toBe('Whitefield, Bangalore')
     expect(c.business_name).toBe('Apple Store')
     expect(String(c.category ?? '')).not.toMatch(/sweet/i)
@@ -189,24 +213,50 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     expect(c.extra.provenance.whatTheyDo).toMatchObject({ source: 'call' })
 
     // The facts step and the site carry what was said.
-    const facts = steps.find((s: { node_id: string }) => s.node_id === 'site_facts').output
+    const facts = steps.find(s => s.node_id === 'site_facts')!.output
     expect(`${facts.kind} ${facts.whatTheyDo}`).toMatch(/phone/i)
     expect(`${facts.kind} ${facts.whatTheyDo}`).not.toMatch(/sweet/i)
-    const site = (await q(`SELECT business FROM showcase_sites WHERE id = $1`, [siteId])).rows[0]
     expect(site.business.city).toBe('Whitefield, Bangalore')
     expect(JSON.stringify(site.business)).not.toMatch(/madurai|sweet/i)
 
-    // The photo search looks for phones in Whitefield.
-    expect(h.photos.length).toBeGreaterThan(0)
-    for (const p of h.photos) {
-      expect(p.city).toBe('Whitefield, Bangalore')
-      expect(`${p.category ?? ''} ${p.whatTheyDo ?? ''}`).not.toMatch(/sweet/i)
-    }
+    // Pictures are looked for and made for phones in Whitefield.
+    expect(h.searched.length).toBeGreaterThan(0)
+    expect(h.prompts.length).toBeGreaterThan(0)
+    expect([...h.searched, ...h.prompts].join(' ')).not.toMatch(/sweet|madurai/i)
+    for (const p of h.prompts) expect(p).toContain('Whitefield, Bangalore')
 
-    // The preview link went out on WhatsApp (captured) as the utility template, to the business as named.
-    const sent = await whatsapp.readCapturedWhatsApp({ contactId: c.id, since })
-    const previews = sent.filter(m => m.slug === 'outreach/preview_ready')
-    expect(previews.length).toBeGreaterThan(0)
-    expect(previews.every(m => m.variables['2'] === 'Apple Store')).toBe(true)
+    // The preview link went out on WhatsApp once, as the utility template, to the business as named: the call sent it, so
+    // neither the link step nor the last one sent another.
+    expect((await previewsTo(c.id, since)).map(m => m.variables['2'])).toEqual(['Apple Store'])
+  }, 120_000)
+
+  it('puts what came with the lead on the site unasked, and passes a price question on without ending the call', async () => {
+    const since = new Date(Date.now() - 1000)
+    const { call, run, contact, site } = await play({ business_name: 'Sri Ganesh Sweets', phone: phone2.slice(3), category: 'Sweet shop', source: 'google_maps', city: 'Madurai', address: '12 East Masi Street, Madurai', hours: '9 am to 9 pm', owner_name: 'Ramesh', language: 'en' }, priced)
+
+    // The agent has the address and hours as known, and neither is among what it may still ask for.
+    const prompt = call.session!.systemPrompt
+    expect(prompt).toContain('- Address: 12 East Masi Street, Madurai')
+    expect(prompt).toContain('- Hours: 9 am to 9 pm')
+    const missing = prompt.match(/- Not known yet: .*/)?.[0] ?? ''
+    expect(missing).toContain('who their customers are')
+    expect(missing).not.toMatch(/address|hours/)
+    expect(site.business.address).toBe('12 East Masi Street, Madurai')
+    expect(JSON.stringify(site.business)).toContain('9 am to 9 pm')
+
+    // The question went to the team; the call went on until the caller hung up.
+    expect(call.problems, 'the call plays cleanly').toEqual([])
+    expect(call.tools.map(t => [t.tool, t.ok, t.error ?? '', t.end ?? false])).toEqual([['startPreview', true, '', false], ['askTeam', true, '', false], ['addDetails', true, '', false]])
+    expect([call.hangupBy, call.endedWith]).toEqual(['caller', 'ended'])
+    const events = (await q(`SELECT call_id, data FROM outreach_events WHERE contact_id = $1 AND kind = 'team_question'`, [contact.id])).rows
+    expect(events).toEqual([{ call_id: call.callId, data: expect.objectContaining({ question: asked, channel: 'voice' }) }])
+    const bells = (await q(`SELECT type, title, message FROM admin_notifications WHERE link = $1`, [`/outreach/calls/${call.callId}`])).rows
+    expect(bells).toEqual([{ type: 'outreach_question', title: 'Question on a call: Sri Ganesh Sweets', message: expect.stringContaining(asked) }])
+    expect(contact.handoff_at).toBeNull()
+
+    // Their yes to WhatsApp came with the send itself, and the link went out once.
+    expect(contact.consent_whatsapp_at).toBeTruthy()
+    expect(await previewsTo(contact.id, since)).toHaveLength(1)
+    expect(run.outcome).toBe('preview_sent')
   }, 120_000)
 })

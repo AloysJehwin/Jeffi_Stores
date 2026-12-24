@@ -136,6 +136,19 @@ describe('showcase step nodes', () => {
     expect(b.runFacts).toHaveBeenLastCalledWith('c', {}, expect.objectContaining({ whatTheyDo: 'refurbished phones' }))
   })
 
+  it('Business facts takes the address, hours and map link the run was given; its own address and hours win', async () => {
+    b.runFacts.mockResolvedValue({ siteId: 's1', ready: true, missing: [], brief: {} })
+    const given = (config: Record<string, unknown> = {}) => {
+      const c = sctx({ whatTheyDo: 'Sweet shop', ...config })
+      c.run.context = { trigger: { data: { address: '12 Car Street, Madurai', opening_hours: '9 am to 9 pm', google_maps_url: 'https://maps.google.com/?cid=42' } } }
+      return c
+    }
+    await showcaseFacts.execute(given())
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ address: '12 Car Street, Madurai', hours: '9 am to 9 pm', mapsUrl: 'https://maps.google.com/?cid=42' }))
+    await showcaseFacts.execute(given({ address: '4 West Masi Street', hours: '10 to 6' }))
+    expect(b.runFacts).toHaveBeenLastCalledWith('c', expect.anything(), expect.objectContaining({ address: '4 West Masi Street', hours: '10 to 6' }))
+  })
+
   it('Business facts fails when the brief lacks what they do, and when the draft cannot start', async () => {
     b.runFacts.mockResolvedValue({ siteId: 's1', ready: false, missing: ['whatTheyDo'], brief: {} })
     expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'brief_incomplete', ready: false } })
@@ -154,9 +167,12 @@ describe('showcase step nodes', () => {
   })
 
   it('Find pictures exits ok with a warning when there are none, and fails only without a site', async () => {
-    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 3, searched: true })
+    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 3, searched: true, coming: 0 })
     expect(await showcasePictures.execute(sctx())).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', pictures: 3 } })
-    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 0, searched: true })
+    // Pictures still being made land by themselves: no warning, and nothing waits for them.
+    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 0, searched: true, coming: 2 })
+    expect(await showcasePictures.execute(sctx())).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', pictures: 0 } })
+    b.runPictures.mockResolvedValue({ siteId: 's1', pictures: 0, searched: true, coming: 0 })
     expect(await showcasePictures.execute(sctx())).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', pictures: 0, warning: 'no_pictures' } })
     expect(b.recordStep).toHaveBeenLastCalledWith('c', 'pictures', true, { siteId: 's1', pictures: 0, warning: 'no_pictures' })
     b.runPictures.mockRejectedValue(new Error('no_site'))

@@ -77,12 +77,15 @@ const h = vi.hoisted(() => {
     requestRevision: vi.fn(),
     askJson: vi.fn(),
     tweakSection: vi.fn(),
+    stock: vi.fn(),
     models: [] as string[],
     ai: { down: false },
   }
 })
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
+vi.mock('@/lib/tenant-registry', async orig => ({ ...(await orig<typeof import('@/lib/tenant-registry')>()), controlPlanePool: () => ({ query: async () => ({ rows: [] }) }) }))
+vi.mock('@/lib/ai/stock', () => ({ seedOf: () => 7, stockPicture: h.stock, pictureFor: async () => null }))
 vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: { owner_id?: string | null }) => c.owner_id || SYSTEM.id, transferOutreachSite: vi.fn(), createClaimToken: h.createClaimToken }))
 vi.mock('@/lib/showcase/store', () => ({
   getShowcaseById: h.getShowcaseById,
@@ -119,6 +122,7 @@ vi.mock('@/lib/site/studio', () => ({
 
 import { mergeBrief, OutreachBuildError, publish, requestChange, startDraft } from '@controller/lib/outreach/build'
 import { directionOf } from '@controller/lib/outreach/build/sketch'
+import { dropSketchPhotos } from '@controller/lib/outreach/build/sketch-content'
 import { photoQueries } from '@controller/lib/outreach/build/sketch-copy'
 
 const contact = (over: Record<string, unknown> = {}) => ({
@@ -133,11 +137,14 @@ const contact = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 const DOC = { order: ['hdr', 'hero', 'svc'], blocks: { hdr: { id: 'hdr', props: { label: 'Header' } }, hero: { id: 'hero', props: { label: 'Opening' } }, svc: { id: 'svc', props: { label: 'Our services', source: 'x' }, visibility: { hidden: false } } } }
+const PICTURE = { url: 'https://s/1.jpg', width: 1, height: 1, credit: { name: 'P', source: 'pexels' }, alt: 'x' }
 const events = (kind: string) => h.db.events.filter(e => e.kind === kind)
 const row = () => h.db.contacts.get(CONTACT)
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks()
+  h.stock.mockReset().mockResolvedValue(PICTURE)
+  await dropSketchPhotos(SITE)
   h.db.contacts.clear()
   h.db.events.length = 0
   h.models.length = 0
@@ -241,6 +248,27 @@ describe('startDraft', () => {
     expect(h.mintPreview).toHaveBeenCalledTimes(3)
   })
 
+  it('looks for its pictures at once, and the link waits for none', async () => {
+    let found!: (p: unknown) => void
+    h.stock.mockReturnValue(new Promise(r => (found = r)))
+    expect((await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' })).previewUrl).toContain('/preview?t=')
+    expect(h.stock).toHaveBeenCalledTimes(4)
+    found(PICTURE)
+  })
+
+  it('shows the address, hours and map that came with the lead or the run', async () => {
+    h.db.contacts.set(CONTACT, contact({ address: '12 Anna Salai' }))
+    await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' }, { address: '9 Other Road', hours: 'Mon-Sat 10-7', mapsUrl: 'https://maps.google.com/?cid=1' })
+    expect(h.createShowcaseDraft.mock.calls[0][0].business).toMatchObject({ address: '12 Anna Salai', hours: 'Mon-Sat 10-7', mapUrl: 'https://maps.google.com/?cid=1' })
+  })
+
+  it('gives an earlier draft what it lacks of them, never over what it shows', async () => {
+    h.db.contacts.set(CONTACT, contact({ showcase_site_id: SITE, address: '12 Anna Salai', extra: { hours: '9-9' } }))
+    h.site.business = { ...h.site.business, hours: '10-6' }
+    await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' })
+    expect(h.site.business).toMatchObject({ address: '12 Anna Salai', hours: '10-6' })
+  })
+
   it('moves a contact still in its call through interested', async () => {
     h.db.contacts.set(CONTACT, contact({ status: 'calling' }))
     await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'en' })
@@ -271,6 +299,19 @@ describe('mergeBrief', () => {
     expect(h.syncShowcaseStudio).toHaveBeenCalled()
     expect(h.startRun).toHaveBeenCalledTimes(1)
     expect(events('brief_updated')[0].data.keys).toEqual(['whatTheyDo', 'hours', 'contact'])
+  })
+
+  it('counts nothing as missing that came with the lead or the run, and shows it', async () => {
+    h.db.contacts.set(CONTACT, { ...row(), address: '12 Anna Salai' })
+    const r = await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' }, { hours: 'Mon-Sat 10-7' }, { source: 'call' })
+    expect(r.missing).toEqual(['audience', 'highlights', 'contact', 'style'])
+    expect(h.site.business).toMatchObject({ address: '12 Anna Salai', hours: 'Mon-Sat 10-7' })
+  })
+
+  it('looks for other pictures once they name another trade than the lead row', async () => {
+    h.stock.mockClear()
+    await mergeBrief(CONTACT, { whatTheyDo: 'We bake cakes' }, undefined, { source: 'call' })
+    expect(h.stock.mock.calls.map(c => c[0].queries[0])).toEqual(photoQueries('Bakery', 'We bake cakes')!.map(q => q[0]))
   })
 
   it('starts one background generation once it knows what they do, and queues one follow-up while it runs', async () => {
@@ -335,6 +376,28 @@ describe('requestChange', () => {
     h.db.contacts.get(CONTACT).extra.build = { ...row().extra.build, state: 'done', builtAt: '2026-11-24T10:02:00.000Z' }
     h.db.events.length = 0
     h.startRun.mockClear()
+  })
+
+  it('takes the address off when asked; no input brings it back, only they do', async () => {
+    h.db.contacts.set(CONTACT, { ...row(), address: '12 Anna Salai' })
+    await startDraft(CONTACT, { businessName: 'Lens & Light', language: 'ta' })
+    expect(h.site.business.address).toBe('12 Anna Salai')
+    expect(await requestChange(CONTACT, "Don't show our address on the website")).toEqual({ ok: true, summary: "Done. The address won't show on your website." })
+    expect(h.site.business.address).toBeFalsy()
+    const later = await mergeBrief(CONTACT, { audience: 'Families' }, { address: '12 Anna Salai' })
+    expect(h.site.business.address).toBeFalsy()
+    expect(later.missing).not.toContain('address')
+    await mergeBrief(CONTACT, { address: '14 Lake Road' }, undefined, { source: 'call' })
+    expect(h.site.business.address).toBe('14 Lake Road')
+  })
+
+  it('makes the other change of a request that also takes a detail off', async () => {
+    h.site.business = { ...h.site.business, hours: '9-9' }
+    h.askJson.mockResolvedValue({ target: 'section', section: 1 })
+    h.tweakSection.mockResolvedValue({ id: 'new', type: 'code_section', props: { label: 'Opening', source: 'y' } })
+    expect((await requestChange(CONTACT, 'Hide the timings and make the headline bigger')).ok).toBe(true)
+    expect(h.site.business.hours).toBeFalsy()
+    expect(h.tweakSection.mock.calls[0][2]).toBe('make the headline bigger')
   })
 
   it('folds a change into the next design while the first is not done', async () => {
