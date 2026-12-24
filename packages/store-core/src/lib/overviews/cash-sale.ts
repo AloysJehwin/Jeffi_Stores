@@ -2,18 +2,20 @@ import type { FilterScope } from '@jeffi/list-filters'
 import type { Bucket, Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import {
   BOUNDS,
-  TODAY_IST,
+  TODAY,
   bucketsCte,
   byPeriod,
   inBucket,
-  istDay,
   num,
   periodArgs,
+  storeDay,
   str,
   type Row,
 } from './sales-documents'
+import { CURRENCY_COL, amountParam, billsInRupees, wholeMoney } from './store-figures'
 
 // Counter (POS) sales from cash_sales, dated by invoice_date like the cash-sale list. A cancelled
 // sale (status 'cancelled') is excluded from sales and counted separately. Cash sales record no
@@ -33,7 +35,7 @@ export const cashSaleSql = (f = '', f1 = '') => ({
            COALESCE(SUM(cs.cgst_amount + cs.sgst_amount + cs.igst_amount) FILTER (WHERE ${LIVE}), 0) AS gst,
            COUNT(*) FILTER (WHERE NOT ${LIVE}) AS cancelled,
            COALESCE(SUM(cs.total_amount) FILTER (WHERE NOT ${LIVE}), 0) AS cancelled_value,
-           COUNT(DISTINCT ${istDay(AT)}) FILTER (WHERE ${LIVE}) AS trading_days
+           COUNT(DISTINCT ${storeDay(AT)}) FILTER (WHERE ${LIVE}) AS trading_days
       FROM cash_sales cs, b
      WHERE ${AT} >= b.p0 AND ${AT} < b.c1${f}
      GROUP BY 1`,
@@ -44,10 +46,10 @@ export const cashSaleSql = (f = '', f1 = '') => ({
      WHERE ${LIVE} AND ${AT} >= b.p0 AND ${AT} < b.c1${f}
      GROUP BY 1`,
   today: `SELECT
-      COUNT(*) FILTER (WHERE ${istDay(AT)} = ${TODAY_IST}) AS bills,
-      COALESCE(SUM(cs.total_amount) FILTER (WHERE ${istDay(AT)} = ${TODAY_IST}), 0) AS sales,
-      COUNT(*) FILTER (WHERE ${istDay(AT)} = ${TODAY_IST} - 7) AS last_week_bills,
-      COALESCE(SUM(cs.total_amount) FILTER (WHERE ${istDay(AT)} = ${TODAY_IST} - 7), 0) AS last_week_sales
+      COUNT(*) FILTER (WHERE ${storeDay(AT)} = ${TODAY}) AS bills,
+      COALESCE(SUM(cs.total_amount) FILTER (WHERE ${storeDay(AT)} = ${TODAY}), 0) AS sales,
+      COUNT(*) FILTER (WHERE ${storeDay(AT)} = ${TODAY} - 7) AS last_week_bills,
+      COALESCE(SUM(cs.total_amount) FILTER (WHERE ${storeDay(AT)} = ${TODAY} - 7), 0) AS last_week_sales
     FROM cash_sales cs
     WHERE ${LIVE} AND ${AT} >= now() - INTERVAL '9 days'${f1}`,
   byMode: `WITH ${BOUNDS}
@@ -60,7 +62,7 @@ export const cashSaleSql = (f = '', f1 = '') => ({
       FROM generate_series(0, 23) h
       CROSS JOIN b
       LEFT JOIN cash_sales cs ON ${LIVE} AND ${AT} >= b.c0 AND ${AT} < b.c1
-                             AND EXTRACT(HOUR FROM ${AT} AT TIME ZONE 'Asia/Kolkata') = h${f}
+                             AND EXTRACT(HOUR FROM ${AT} AT TIME ZONE ${STORE_TZ}) = h${f}
      GROUP BY h ORDER BY h`,
   topItems: `WITH ${BOUNDS}
     SELECT csi.product_id, MIN(csi.product_name) AS name, COALESCE(SUM(csi.quantity), 0) AS units,
@@ -70,7 +72,7 @@ export const cashSaleSql = (f = '', f1 = '') => ({
      GROUP BY csi.product_id, csi.variant_id, csi.sub_variant_id, CASE WHEN csi.product_id IS NULL THEN csi.product_name END
      ORDER BY amount DESC LIMIT 10`,
   unlinked: `WITH ${BOUNDS}
-    SELECT COUNT(*) AS lines, COALESCE(SUM(csi.total_price), 0) AS amount
+    SELECT COUNT(*) AS lines, COALESCE(SUM(csi.total_price), 0) AS amount, ${CURRENCY_COL}
       FROM cash_sale_items csi JOIN cash_sales cs ON cs.id = csi.sale_id, b
      WHERE ${LIVE} AND csi.product_id IS NULL AND ${AT} >= b.c0 AND ${AT} < b.c1${f}`,
   series: (bucket: Bucket) => `WITH ${BOUNDS}, ${bucketsCte(bucket)}
@@ -129,19 +131,25 @@ export function cashSaleAttention(a: {
   current: CashSaleStats
   unlinkedLines: number
   unlinkedAmount: number
+  /** The store's, INR when not given. */
+  currency?: string | null
 }): AttentionItem[] {
   const out: AttentionItem[] = []
   const { cancelled, cancelledValue, cancelRate } = a.current
+  const rupee = billsInRupees(a.currency)
   if (cancelled)
     out.push({
       key: 'cancelled',
       severity: cancelRate != null && cancelRate >= CANCEL_RATE_WARN ? 'warning' : 'info',
       title: `${cancelled} cash sale${cancelled === 1 ? '' : 's'} cancelled in this period`,
-      sub: `₹${Math.round(cancelledValue).toLocaleString('en-IN')} reversed${cancelRate != null ? `, ${(cancelRate * 100).toFixed(1)}% of bills` : ''}`,
+      sub: `${wholeMoney(cancelledValue, a.currency)} reversed${cancelRate != null ? `, ${(cancelRate * 100).toFixed(1)}% of bills` : ''}`,
       i18n: {
         title: 'cashSale.cancelled.title',
-        sub: cancelRate != null ? 'cashSale.cancelled.subRate' : 'cashSale.cancelled.sub',
-        params: { count: cancelled, amount: Math.round(cancelledValue).toLocaleString('en-IN'), rate: cancelRate != null ? (cancelRate * 100).toFixed(1) : '' },
+        sub:
+          cancelRate != null
+            ? rupee ? 'cashSale.cancelled.subRate' : 'cashSale.cancelled.subRateAbroad'
+            : rupee ? 'cashSale.cancelled.sub' : 'cashSale.cancelled.subAbroad',
+        params: { count: cancelled, amount: amountParam(cancelledValue, a.currency), rate: cancelRate != null ? (cancelRate * 100).toFixed(1) : '' },
       },
       href: '/admin/cash-sale?tab=list&payment=cancelled',
     })
@@ -150,8 +158,12 @@ export function cashSaleAttention(a: {
       key: 'unlinked',
       severity: 'info',
       title: `${a.unlinkedLines} line${a.unlinkedLines === 1 ? '' : 's'} sold without a catalogue product`,
-      sub: `₹${Math.round(a.unlinkedAmount).toLocaleString('en-IN')} not tracked against stock`,
-      i18n: { title: 'cashSale.unlinked.title', sub: 'cashSale.unlinked.sub', params: { count: a.unlinkedLines, amount: Math.round(a.unlinkedAmount).toLocaleString('en-IN') } },
+      sub: `${wholeMoney(a.unlinkedAmount, a.currency)} not tracked against stock`,
+      i18n: {
+        title: 'cashSale.unlinked.title',
+        sub: rupee ? 'cashSale.unlinked.sub' : 'cashSale.unlinked.subAbroad',
+        params: { count: a.unlinkedLines, amount: amountParam(a.unlinkedAmount, a.currency) },
+      },
     })
   return out
 }
@@ -206,6 +218,7 @@ export async function loadCashSaleOverview(period: Period, scope?: FilterScope) 
       current: kpis.current,
       unlinkedLines: num(unlinked?.lines),
       unlinkedAmount: num(unlinked?.amount),
+      currency: str(unlinked?.currency),
     }),
   }
 }

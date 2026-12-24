@@ -821,6 +821,16 @@
       "chrome": "Settings > Privacy and security > Security > Manage certificates > Your certificates > Import, then choose the .p12 and enter the password.",
       "troubleTitle": "Certificate not working?",
       "trouble": "Make sure you imported into the same browser/profile you use for the admin panel, restart the browser, and confirm the certificate is not expired or revoked above. If it still fails, ask the store owner to re-issue it."
+    },
+    "downloadMail": {
+      "subject": "Your admin certificate for {store} was downloaded",
+      "kicker": "Admin access",
+      "title": "Your certificate was downloaded",
+      "preheader": "Your admin certificate for {store} was downloaded on {time}.",
+      "body": "Your admin certificate for {store} was downloaded from the certificate portal on {time}.",
+      "notYouTitle": "Wasn't you?",
+      "notYou": "Ask the store's owner to revoke the certificate under Team in the admin and to issue you a new one, then tell {brand} support.",
+      "footer": "{brand}. This is an automated security message. Do not reply."
     }
   },
   "studioPreview": {
@@ -1807,7 +1817,8 @@
       "provisioning": "Provisioning",
       "kyc": "KYC",
       "domain": "Domain",
-      "updated": "Updated"
+      "updated": "Updated",
+      "country": "Country"
     },
     "needsReview": "Needs review",
     "apiWorkspace": "API workspace",
@@ -3496,7 +3507,10 @@
         "flagship": "Jeffi Stores' region can't be changed here.",
         "not_found": "This store no longer exists.",
         "failed": "The region couldn't be saved. Try again."
-      }
+      },
+      "leavingIndia": "Every product's GST rate is set to 0 when the store leaves India, and moving it back later does not bring the rates back.",
+      "backToIndia": "The store's products keep a GST rate of 0 in India: set each product's rate after the move.",
+      "moveTitle": "Move the store to {country}?"
     }
   },
   "billing": {
@@ -3820,7 +3834,8 @@
       "noPaying": "No paying stores",
       "renewalsTitle": "Renewals in the next 7 days",
       "noRenewals": "No renewals due in the next 7 days"
-    }
+    },
+    "otherCurrency": "{amount} from {count, plural, one {{count} store} other {{count} stores}}"
   },
   "walletAdmin": {
     "credit": {

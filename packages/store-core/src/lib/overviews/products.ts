@@ -2,6 +2,8 @@ import type { AttentionItem } from '@/lib/overview/attention'
 import { PRODUCT_IN_STOCK_SQL } from '@/lib/queries/shared'
 import { NO_SCOPE, type BoundScope } from '@/lib/overview/filter-scope'
 import { inIst, istDay, num, soldLines } from './catalog'
+import { countText } from './store-figures'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 
 // Products overview: catalogue health (now), sales/views/price changes (period vs previous).
 // Params everywhere: $1/$2 current IST days, $3/$4 previous. `f` carries the products list's
@@ -187,7 +189,7 @@ const neverSold = (f: BoundScope) => `
     SELECT p.id, p.name, p.created_at,
            (SELECT COUNT(*) FROM product_views v WHERE v.product_id = p.id AND ${inIst('v.created_at', 1, 2)}) AS views
     FROM products p
-    WHERE p.is_active AND NOT p.is_draft AND p.created_at < (($2::date - 30)::timestamp AT TIME ZONE 'Asia/Kolkata')
+    WHERE p.is_active AND NOT p.is_draft AND p.created_at < (($2::date - 30)::timestamp AT TIME ZONE ${STORE_TZ})
       AND NOT EXISTS (SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id
                       WHERE oi.product_id = p.id AND o.payment_status = 'paid'
                         AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected'))${f.and}
@@ -237,7 +239,7 @@ export function healthCounts(row: Record<string, unknown> | null | undefined): H
   return Object.fromEntries(keys.map(k => [k, num(row?.[k])])) as HealthCounts
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`
+const plural = (n: number, one: string, many = `${one}s`) => `${countText(n)} ${n === 1 ? one : many}`
 
 /** Needs-attention items for the products overview, most severe first. */
 export function productAttention(

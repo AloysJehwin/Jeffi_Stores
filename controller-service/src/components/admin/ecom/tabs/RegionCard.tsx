@@ -8,6 +8,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { ActionButton, FormButton, FormField, useActionToast } from '@/components/admin/kit'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 
 // i18n-keys: controller.console.tenantTabs.storeRegion.*
 
@@ -71,6 +72,7 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
   const k = (key: string, values?: Record<string, string>) => t(`tenantTabs.storeRegion.${key}`, values)
   const names = useNames(useLocale())
   const toast = useActionToast()
+  const confirm = useConfirm()
   const canWrite = useCanWrite('ecom_customers')
   const url = `/api/admin/ecom/${tenantId}/region`
   const [status, setStatus] = useState<Status | null>(null)
@@ -109,6 +111,13 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
     return null
   }
 
+  // A built store has products: leaving India sets their GST rates to 0, and coming back leaves them there.
+  function gstNote(d: Draft | null, s: Status | null) {
+    if (!d || !s?.provisioned || d.country === s.region.country) return null
+    if (s.region.country === HOME) return k('leavingIndia')
+    return d.country === HOME ? k('backToIndia') : null
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!draft || !status) return
@@ -117,6 +126,8 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
       setDraft(null)
       return
     }
+    const note = gstNote(draft, status)
+    if (note && !(await confirm({ title: k('moveTitle', { country: names.country(draft.country) }), message: note, confirmLabel: k('save') }))) return
     setSaving(true)
     // India has one answer for each field, so only its country goes; an empty field takes the country's default.
     const body =
@@ -175,6 +186,7 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
     )
   }
   const india = draft?.country === HOME
+  const note = gstNote(draft, status)
 
   return (
     <section className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
@@ -254,6 +266,7 @@ export default function RegionCard({ tenantId }: { tenantId: string }) {
             </FormField>
           </div>
           {india && <p className="text-xs text-foreground-muted">{k('fixedIndia')}</p>}
+          {note && <p className="text-xs text-amber-700 dark:text-amber-400">{note}</p>}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <FormButton type="button" variant="secondary" onClick={() => setDraft(null)} disabled={saving}>{k('cancel')}</FormButton>
             <FormButton pending={saving} pendingLabel={k('saving')}>{k('save')}</FormButton>

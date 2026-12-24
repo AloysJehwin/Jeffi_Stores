@@ -1,12 +1,12 @@
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { Suspense } from 'react'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { TabActionsHost } from '@/components/admin/channels/ui'
 import { planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
 import { EcomHero, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
-import { inr } from '@controller/components/admin/ecom/cells'
+import { inr, otherSales, otherSalesText } from '@controller/components/admin/ecom/cells'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
 import { EcomBillingTable } from '../_components/EcomTables'
 import EcomBillingOverview from './_components/EcomBillingOverview'
@@ -39,7 +39,8 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
       </div>
     )
   const filters = { status: one(sp, 'status'), plan: one(sp, 'plan'), q: one(sp, 'q'), product: 'store' as const }
-  const [{ rows, totals }, plans] = await Promise.all([loadEcomRows(filters), planSlugs()])
+  const [{ rows, totals }, plans, locale] = await Promise.all([loadEcomRows(filters), planSlugs(), getLocale()])
+  const others = otherSales(rows)
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
@@ -54,7 +55,7 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
             { value: inr(totals.awsMonth), label: t('billing.list.awsCost') },
             { value: inr(totals.marginMonth), label: t('billing.list.margin') },
             { value: inr(totals.commission30), label: t('billing.list.commission30') },
-            { value: inr(totals.gmv30), label: t('billing.list.gmv30') },
+            { value: inr(totals.gmv30), label: t('billing.list.gmv30'), hint: others.length ? otherSalesText(t, others, locale) : undefined },
           ]}
         />
         <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 lg:min-h-[14rem] flex flex-col justify-center min-w-0">

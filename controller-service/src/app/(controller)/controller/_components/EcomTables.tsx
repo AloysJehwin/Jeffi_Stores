@@ -21,8 +21,10 @@ import {
   bytes,
   dateIN,
   dateTimeIN,
+  abroadText,
   inr,
   inrHr,
+  money,
   statusMapIn,
   storeHost,
 } from '@controller/components/admin/ecom/cells'
@@ -50,6 +52,20 @@ function Money({ v, signed }: { v: number | null | undefined; signed?: boolean }
   const neg = signed && v < 0
   return <span className={`tabular-nums ${neg ? 'text-red-600 dark:text-red-400' : 'text-foreground-secondary'}`}>{neg ? `−${inr(-v)}` : inr(v)}</span>
 }
+
+/** 30-day sales: rupees, then each other currency the store sold in, in its own. */
+function Gmv({ t }: { t: EcomRow }) {
+  const others = Object.entries(t.gmv_30d_other ?? {})
+  if (!others.length) return <Money v={t.gmv_30d} />
+  const parts = [...(t.gmv_30d ? [inr(t.gmv_30d)] : []), ...others.map(([c, v]) => money(v, c))]
+  return <span className="tabular-nums text-foreground-secondary">{parts.join(' · ')}</span>
+}
+
+/** The country column, only when some store is abroad: a fleet in India reads as before. */
+const regionCol = (tr: Translate, rows: EcomRow[], locale: string): DataCol<EcomRow>[] =>
+  rows.some(r => abroadText(r))
+    ? [{ key: 'country', label: tr('tables.columns.country'), hideBelow: 'lg', sort: t => abroadText(t, locale) ?? '', render: t => <span className="text-foreground-secondary">{abroadText(t, locale) ?? '—'}</span> }]
+    : []
 
 const reviewChip = (tr: Translate) => <span className={badgeCls('amber')}>{tr('tables.needsReview')}</span>
 
@@ -143,6 +159,7 @@ export function EcomCustomersTable({ rows, fleetKnown }: Props) {
       sort: t => (t.isStore ? t.plan || '' : '~'),
       render: t => (t.isStore ? <span className="capitalize text-foreground-secondary">{t.plan || '—'}</span> : <span className={badgeCls('blue')}>{tr('tables.payAsYouGo')}</span>),
     },
+    ...regionCol(tr, rows, locale),
     {
       key: 'running',
       label: tr('tables.columns.running'),
@@ -309,16 +326,18 @@ export function EcomInstancesTable({ rows, fleetKnown }: Props) {
 
 export function EcomBillingTable({ rows }: { rows: EcomRow[] }) {
   const tr = useTranslations('controller.console')
+  const locale = useLocale()
   const router = useRouter()
   const view = (t: EcomRow) => `/billing/${t.id}`
   const cols: DataCol<EcomRow>[] = [
     { key: 'name', label: tr('tables.columns.store'), sort: t => t.display_name.toLowerCase(), render: store },
     { key: 'plan', label: tr('tables.columns.plan'), hideBelow: 'lg', sort: t => t.plan || '', render: t => <span className="capitalize text-foreground-secondary">{t.plan || '—'}</span> },
+    ...regionCol(tr, rows, locale),
     { key: 'price', label: tr('tables.columns.priceMonth'), num: true, sort: t => num(priceMonth(t)), render: t => <Money v={priceMonth(t)} /> },
     { key: 'aws', label: tr('tables.columns.awsMonth'), num: true, hideBelow: 'lg', sort: t => num(t.cost.awsMonth), render: t => <Money v={t.cost.awsMonth} /> },
     { key: 'margin', label: tr('tables.columns.marginMonth'), num: true, sort: t => num(t.cost.marginMonth), render: t => <Money v={t.cost.marginMonth} signed /> },
     { key: 'mtd', label: tr('tables.columns.spendMtd'), num: true, hideBelow: 'xl', sort: t => num(t.cost.actualMtd ?? t.cost.mtdEstimate), render: t => <SpendCell mtd={t.cost.mtdEstimate} actual={t.cost.actualMtd} /> },
-    { key: 'gmv', label: tr('tables.columns.gmv30d'), num: true, hideBelow: 'xl', sort: t => t.gmv_30d, render: t => <Money v={t.gmv_30d} /> },
+    { key: 'gmv', label: tr('tables.columns.gmv30d'), num: true, hideBelow: 'xl', sort: t => t.gmv_30d, render: t => <Gmv t={t} /> },
     { key: 'commission', label: tr('tables.columns.commission30d'), num: true, hideBelow: 'lg', sort: t => t.commission_30d, render: t => <Money v={t.commission_30d} /> },
     { key: 'wallet', label: tr('tables.columns.wallet'), num: true, hideBelow: 'lg', sort: t => num(t.wallet_balance), render: t => <Money v={t.wallet_balance} signed /> },
     { key: 'payout', label: tr('tables.columns.payout'), hideBelow: 'xl', sort: t => (t.daily_payout ? 0 : 1), render: t => <span className="text-foreground-secondary">{t.daily_payout ? tr('tables.dailyPayout') : tr('tables.weeklyPayout')}</span> },

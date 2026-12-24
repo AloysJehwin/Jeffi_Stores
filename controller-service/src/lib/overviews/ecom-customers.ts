@@ -6,6 +6,7 @@ import {
   PAYING_SQL,
   bucketSeries,
   inIst,
+  inRupees,
   istBucket,
   num,
   periodParams,
@@ -87,15 +88,15 @@ export async function getEcomCustomersOverview(pool: Pool, cur: Period) {
     ),
     pool.query(
       `SELECT t.id, t.display_name AS name, t.slug, p.slug AS plan,
-              COALESCE(SUM(x.gross_amount - x.refunded_amount) FILTER (WHERE ${inIst('x.occurred_at', 1, 2)}), 0)::numeric AS gmv,
+              COALESCE(SUM(x.gross_amount - x.refunded_amount) FILTER (WHERE ${inIst('x.occurred_at', 1, 2)} AND ${inRupees('x')}), 0)::numeric AS gmv,
               COUNT(*) FILTER (WHERE ${inIst('x.occurred_at', 1, 2)})::int AS orders,
-              COALESCE(SUM(x.gross_amount - x.refunded_amount) FILTER (WHERE ${inIst('x.occurred_at', 3, 4)}), 0)::numeric AS gmv_prev
+              COALESCE(SUM(x.gross_amount - x.refunded_amount) FILTER (WHERE ${inIst('x.occurred_at', 3, 4)} AND ${inRupees('x')}), 0)::numeric AS gmv_prev
        FROM tenant_transactions x
        JOIN tenants t ON t.id = x.tenant_id
        LEFT JOIN plans p ON p.id = t.plan_id
        WHERE x.status <> 'failed' AND (${inIst('x.occurred_at', 1, 2)} OR ${inIst('x.occurred_at', 3, 4)})
        GROUP BY 1, 2, 3, 4
-       HAVING SUM(x.gross_amount) FILTER (WHERE ${inIst('x.occurred_at', 1, 2)}) > 0
+       HAVING SUM(x.gross_amount) FILTER (WHERE ${inIst('x.occurred_at', 1, 2)} AND ${inRupees('x')}) > 0
        ORDER BY gmv DESC LIMIT 10`,
       params
     ),

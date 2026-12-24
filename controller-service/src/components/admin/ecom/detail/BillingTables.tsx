@@ -10,13 +10,15 @@ import type { WalletLedgerEntry } from '@/lib/payments/wallet'
 import type { OverviewLine } from '@controller/lib/billing/overview'
 import type { TenantBillingCharge } from '@controller/lib/overviews/ecom-billing'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
-import { MONEY_STATUS, inr as inrBase } from '../cells'
+import { MONEY_STATUS, inr as inrBase, money } from '../cells'
 
 // Transactions, settlement ledger, wallet ledger and the workspace subscription's lines and charges for the Billing
 // page and the Commerce tab. Each paged table gets one server page of rows; its ‹ › arrows change that table's page
 // param (?tp, ?lp, ?wp, ?cp) in the URL.
 
 const inr = (n: number | string) => inrBase(n, 2)
+/** A transaction's amount in its own currency. */
+const txMoney = (tx: TenantTransaction, n: number | string) => money(n, tx.currency, 2)
 const day = (f: Formatters, v: string) => f.date(v, { day: 'numeric', month: 'short', year: 'numeric' })
 const signTone = (v: number) => (v >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${inr(Math.abs(v))}`
@@ -97,10 +99,10 @@ const mode = (t: Translate, tx: TenantTransaction) => (tx.is_cod ? t('billing.ta
 
 const txCols = (t: Translate, f: Formatters, money: StatusMap): DataCol<TenantTransaction>[] => [
   { key: 'order', label: t('billing.tables.order'), sort: tx => tx.order_ref || '', render: tx => <span className="font-medium text-foreground">{tx.order_ref || '-'}</span> },
-  { key: 'gross', label: t('billing.tables.gross'), num: true, sort: tx => Number(tx.gross_amount) || 0, render: tx => inr(tx.gross_amount) },
-  { key: 'share', label: t('billing.tables.tenantShare'), num: true, hideBelow: 'lg', sort: tx => Number(tx.tenant_share) || 0, render: tx => <span className="text-green-600 dark:text-green-400">{inr(tx.tenant_share)}</span> },
-  { key: 'commission', label: t('billing.tables.commission'), num: true, sort: tx => Number(tx.platform_commission) || 0, render: tx => <span className="text-accent-600">{inr(tx.platform_commission)}</span> },
-  { key: 'fee', label: t('billing.tables.gatewayFee'), num: true, hideBelow: 'lg', sort: tx => Number(tx.gateway_fee) || 0, render: tx => <span className="text-foreground-muted">{inr(tx.gateway_fee)}</span> },
+  { key: 'gross', label: t('billing.tables.gross'), num: true, sort: tx => Number(tx.gross_amount) || 0, render: tx => txMoney(tx, tx.gross_amount) },
+  { key: 'share', label: t('billing.tables.tenantShare'), num: true, hideBelow: 'lg', sort: tx => Number(tx.tenant_share) || 0, render: tx => <span className="text-green-600 dark:text-green-400">{txMoney(tx, tx.tenant_share)}</span> },
+  { key: 'commission', label: t('billing.tables.commission'), num: true, sort: tx => Number(tx.platform_commission) || 0, render: tx => <span className="text-accent-600">{txMoney(tx, tx.platform_commission)}</span> },
+  { key: 'fee', label: t('billing.tables.gatewayFee'), num: true, hideBelow: 'lg', sort: tx => Number(tx.gateway_fee) || 0, render: tx => <span className="text-foreground-muted">{txMoney(tx, tx.gateway_fee)}</span> },
   { key: 'mode', label: t('billing.tables.mode'), sort: tx => (tx.is_cod ? 'COD' : 'Prepaid'), render: tx => <span className="text-foreground-secondary">{mode(t, tx)}</span> },
   { key: 'status', label: t('billing.tables.status'), sort: tx => tx.status, render: tx => <StatusBadge status={tx.status} map={money} /> },
   { key: 'date', label: t('billing.tables.date'), sortType: 'date', sort: tx => new Date(tx.occurred_at).getTime(), render: tx => <span className="text-foreground-muted">{day(f, tx.occurred_at)}</span> },
@@ -131,11 +133,11 @@ export function TransactionsTable({ rows, total, paging }: { rows: TenantTransac
             <span>
               {mode(t, tx)} · {day(f, tx.occurred_at)}
             </span>
-            <span className="font-semibold text-foreground tabular-nums">{inr(tx.gross_amount)}</span>
+            <span className="font-semibold text-foreground tabular-nums">{txMoney(tx, tx.gross_amount)}</span>
           </div>
           <div className="flex justify-between gap-2 text-xs text-foreground-muted tabular-nums">
-            <span>{t('billing.tables.commissionAmount', { amount: inr(tx.platform_commission) })}</span>
-            <span>{t('billing.tables.feeAmount', { amount: inr(tx.gateway_fee) })}</span>
+            <span>{t('billing.tables.commissionAmount', { amount: txMoney(tx, tx.platform_commission) })}</span>
+            <span>{t('billing.tables.feeAmount', { amount: txMoney(tx, tx.gateway_fee) })}</span>
           </div>
         </div>
       )}

@@ -7,7 +7,8 @@ import Papa from 'papaparse'
 import { FileDown, FileUp, Loader2, X } from 'lucide-react'
 import { Card } from '../_components/Card'
 import BulkJobs, { type BulkItem } from '../_components/BulkJobs'
-import { fmt } from '../_components/finance'
+import { fmt, fmtIn } from '../_components/finance'
+import { useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 import { useToast } from '@/contexts/ToastContext'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import { Segmented, fieldCls } from '../../_ui'
@@ -35,7 +36,8 @@ const party = (r: Row, p: 'buyer' | 'ship_to') => {
   if (!v('name')) return undefined
   return { name: v('name'), address: v('address'), city: v('city'), state: v('state'), pincode: v('pincode'), gstin: v('gstin'), email: v('email'), phone: v('phone') }
 }
-const num = (s: string | undefined) => (s?.trim() ? Number(s.replace(/[,₹\s]/g, '')) : undefined)
+// Grouping commas, spaces and any currency sign are dropped, whichever currency the sheet was typed in.
+const num = (s: string | undefined) => (s?.trim() ? Number(s.replace(/[,\s\p{Sc}]/gu, '')) : undefined)
 
 // Preview only (GST-inclusive prices assumed); the service computes the real totals.
 function approxTotal(d: any) {
@@ -94,6 +96,8 @@ export function groupRows(rows: Row[], fallbackType: string, say: Say = english)
 export default function BulkDocuments({ seller, prices, balance }: { seller: Seller | null; prices: Record<string, number>; balance: number }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
+  // The documents are in the store's currency; what Jeffi charges for them (fmt) is in rupees.
+  const currency = useStoreCurrency()
   const [type, setType] = useState('invoice')
   const [file, setFile] = useState<{ name: string; rows: Row[] } | null>(null)
   const [reference, setReference] = useState('')
@@ -184,7 +188,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
                 <tbody className="divide-y divide-border-default">
                   {parsed!.docs.slice(0, 5).map(d => (
                     <tr key={d.reference}><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.reference}>{d.reference}</span></td><td className="px-3 py-1.5 capitalize">{typeName(d.type)}</td><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.buyer?.name}>{d.buyer?.name ?? '—'}</span></td><td className="px-3 py-1.5">{d.items.length}</td>
-                      <td className="px-3 py-1.5 tabular-nums">{fmt(approxTotal(d))}</td></tr>
+                      <td className="px-3 py-1.5 tabular-nums">{fmtIn(approxTotal(d), currency)}</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -220,7 +224,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
       row={(it: BulkItem) => [
         <span key="r" className="block max-w-[14rem] truncate text-xs" title={it.reference ?? undefined}>{it.reference ?? '—'}</span>,
         it.result ? <span key="n" className="font-mono text-xs">{it.result.number}<span className="ml-1.5 font-sans capitalize text-foreground-muted">{typeName(it.result.type)}</span></span> : '—',
-        it.result ? <span key="t" className="tabular-nums">{fmt(it.result.totals.total)}</span> : '—',
+        it.result ? <span key="t" className="tabular-nums">{fmtIn(it.result.totals.total, currency)}</span> : '—',
         it.result ? <span key="l" className="inline-flex items-center gap-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="font-semibold org-brown hover:underline">{t('documents.view')}</a><PdfLink href={it.result.pdf_url} className="inline-flex items-center gap-1 font-semibold org-brown hover:underline" /></span> : null,
       ]}
     />

@@ -18,6 +18,7 @@ import {
   bucketSeries,
   buildAttention,
   inIst,
+  inRupees,
   istBucket,
   num,
   periodParams,
@@ -203,7 +204,7 @@ SELECT wl.occurred_at, wl.tenant_id, ${WALLET_STREAM_SQL}, -wl.amount
 UNION ALL
 SELECT x.occurred_at, x.tenant_id, 'commission', x.platform_commission
   FROM tenant_transactions x
- WHERE x.status <> 'failed' AND x.platform_commission <> 0 AND x.tenant_id <> '${PLATFORM_TENANT_ID}'`
+ WHERE x.status <> 'failed' AND x.platform_commission <> 0 AND x.tenant_id <> '${PLATFORM_TENANT_ID}' AND ${inRupees('x')}`
 
 export interface StreamRevenue extends Change {
   stream: RevenueStream

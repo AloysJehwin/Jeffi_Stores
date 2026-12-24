@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react'
 import OwnerHelpChat from '@controller/components/ecom/OwnerHelpChat'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import type { HelpChatMessage } from '@controller/lib/owner-support/types'
 
 const fetchMock = vi.fn<(...a: any[]) => any>()
@@ -47,6 +48,17 @@ describe('OwnerHelpChat', () => {
     expect(screen.getByText(/via WhatsApp/)).toBeTruthy()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/ecom/support')
     expect(document.activeElement).toBe(input)
+  })
+
+  it("dates an older message on the store's clock", async () => {
+    state.messages = [{ ...msg('m1', 'team', 'Fixed it'), at: '2026-10-05T02:00:00Z' }]
+    render(
+      <StoreRegionProvider zone="America/New_York">
+        <OwnerHelpChat storeName="Latte Cafe" />
+      </StoreRegionProvider>,
+    )
+    await open()
+    expect(await screen.findByText(/4 Oct/)).toBeTruthy()
   })
 
   it('shows a prompt when there is no thread yet', async () => {

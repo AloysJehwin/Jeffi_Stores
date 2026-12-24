@@ -1,4 +1,6 @@
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { getCentralRazorpay } from '@/lib/payments/razorpay'
+import { moneyCurrency } from '@/lib/orders/store-money'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { loadMargins, withPlatformMargin } from '@/lib/billing/margins'
 import {
@@ -280,6 +282,8 @@ export async function recordCapturedPayment(opts: {
   orderId?: string
   paymentId: string
   grossInr: number
+  /** The order's currency, which grossInr is in; rupees when left out. */
+  currency?: string | null
   collectedOn: CollectedOn
   isCod?: boolean
   /** Snapshot taken at subscription creation; otherwise resolved from the control plane. */
@@ -293,14 +297,17 @@ export async function recordCapturedPayment(opts: {
     const pool = await cpPool()
     const own = opts.collectedOn === 'own'
     const gateway = opts.gateway ?? (own ? 'razorpay_own' : 'razorpay_route')
+    // A rupee row leaves the currency to the column's default, so its insert reads as before.
+    const currency = moneyCurrency(opts.currency)
+    const tagged = currency !== DEFAULT_CURRENCY
     const ins = await pool.query(
       `INSERT INTO tenant_transactions
          (tenant_id, order_ref, gross_amount, tenant_share, platform_commission, gateway_fee, gateway, is_cod,
-          gateway_txn_id, payment_id, status, occurred_at)
-       VALUES ($1, $2, $3, $3, 0, 0, $4, $5, $6, $6, 'captured', now())
+          gateway_txn_id, payment_id, status, occurred_at${tagged ? ', currency' : ''})
+       VALUES ($1, $2, $3, $3, 0, 0, $4, $5, $6, $6, 'captured', now()${tagged ? ', $7' : ''})
        ON CONFLICT DO NOTHING
        RETURNING ${TXN_COLS}`,
-      [opts.tenantId, opts.orderRef, opts.grossInr, gateway, !!opts.isCod, opts.paymentId]
+      [opts.tenantId, opts.orderRef, opts.grossInr, gateway, !!opts.isCod, opts.paymentId, ...(tagged ? [currency] : [])]
     )
     const row = ins.rows?.[0] as TxnRow | undefined
     if (!row) return 'duplicate'

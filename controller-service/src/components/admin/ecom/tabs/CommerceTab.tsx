@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 import type { TenantDetail, BankAccount, TenantBilling } from '@/lib/tenant-registry'
 import { Field, FieldGrid, Mono, Section, StatusPill } from '../EcomUI'
-import { inr } from '../cells'
+import { inr, money, rowRegion } from '../cells'
 import { LedgerTable, TransactionsTable, type TablePage } from '../detail/BillingTables'
 
 function maskAccount(n: string | null): string {
@@ -39,6 +39,8 @@ export default function CommerceTab({
 }) {
   const tr = useTranslations('controller.console')
   const totals = billing?.totals
+  // The totals add up the store's own currency; the settlement balance is rupees.
+  const cur = (v: number) => money(v, rowRegion(t).currency, 2)
   const prepaidGross = (totals?.gross ?? 0) - (totals?.codGross ?? 0)
 
   return (
@@ -48,14 +50,14 @@ export default function CommerceTab({
           <p className="text-sm text-foreground-muted">{tr('tenantTabs.commerce.noTransactions')}</p>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-            <Stat label={tr('tenantTabs.commerce.gmv')} value={inr(totals!.gross, 2)} />
-            <Stat label={tr('tenantTabs.commerce.commission')} value={inr(totals!.commission, 2)} />
-            <Stat label={tr('tenantTabs.commerce.gatewayFees')} value={inr(totals!.fees, 2)} />
-            <Stat label={tr('tenantTabs.commerce.storeShare')} value={inr(totals!.tenantShare, 2)} />
+            <Stat label={tr('tenantTabs.commerce.gmv')} value={cur(totals!.gross)} />
+            <Stat label={tr('tenantTabs.commerce.commission')} value={cur(totals!.commission)} />
+            <Stat label={tr('tenantTabs.commerce.gatewayFees')} value={cur(totals!.fees)} />
+            <Stat label={tr('tenantTabs.commerce.storeShare')} value={cur(totals!.tenantShare)} />
             <Stat label={tr('tenantTabs.commerce.settlementBalance')} value={inr(billing.balance, 2)} tone={billing.balance >= 0 ? 'good' : 'bad'} />
             <Stat label={tr('tenantTabs.commerce.transactions')} value={billing.transactionCount.toLocaleString('en-IN')} />
-            <Stat label={tr('tenantTabs.commerce.prepaid')} value={inr(prepaidGross, 2)} />
-            <Stat label={tr('tenantTabs.commerce.cod')} value={inr(totals!.codGross, 2)} />
+            <Stat label={tr('tenantTabs.commerce.prepaid')} value={cur(prepaidGross)} />
+            <Stat label={tr('tenantTabs.commerce.cod')} value={cur(totals!.codGross)} />
           </div>
         )}
       </Section>

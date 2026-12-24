@@ -7,6 +7,7 @@ import { intlTag } from '@jeffi/i18n'
 import { BadgeCheck, ExternalLink } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { ChoiceChips } from '../../_ui'
 import { CountUp, Reveal, Stagger, StaggerItem } from '../../_ui/motion'
 import { DANGER, ERROR_TEXT } from '../domains/tones'
@@ -52,7 +53,8 @@ const STATUS_TONE: Record<DocStatus, Tone> = { pending: 'peach', approved: 'sage
 const SOON = EXPIRY_REMINDER_DAYS[0]
 const errCls = `text-xs break-words ${ERROR_TEXT}`
 const dateOf = (ymd: string, locale: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const dayOf = (ts: string, locale: string) => new Date(ts).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+/** A moment's day on the store's clock. */
+const dayOf = (ts: string, locale: string, timeZone: string) => new Date(ts).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone })
 const nameOf = (type: string) => DOCS[type]?.name ?? type
 
 type Save = (docType: string, category: string, u: ComplianceUpload) => Promise<boolean>
@@ -137,13 +139,14 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
 function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: LicenceDoc; today: string; index: number; open: boolean; onOpen: () => void; onClose: () => void; onSave: Save }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const doc = DOCS[d.docType]
   const { status, left, soon } = standing(d, today)
   const urgent = status === 'rejected' || status === 'expired' || soon
   const action = status === 'rejected' ? t('licences.uploadNewCopy') : status === 'expired' || soon ? t('licences.uploadRenewed') : t('licences.replace')
   const decided =
     d.reviewedAt && (status === 'approved' || status === 'rejected')
-      ? ` · ${t(status === 'rejected' ? 'licences.decidedRejected' : 'licences.decidedApproved', { date: dayOf(d.reviewedAt, locale) })}`
+      ? ` · ${t(status === 'rejected' ? 'licences.decidedRejected' : 'licences.decidedApproved', { date: dayOf(d.reviewedAt, locale, zone) })}`
       : ''
   const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-burgundy)]' : soon ? 'border-[color:var(--org-gold)]' : 'border-border-default'
   return (
@@ -177,7 +180,7 @@ function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: Lice
               </p>
               {d.sentAt && (
                 <p className="mt-0.5 text-xs text-foreground-muted">
-                  {t('licences.sentOn', { date: dayOf(d.sentAt, locale) })}
+                  {t('licences.sentOn', { date: dayOf(d.sentAt, locale, zone) })}
                   {decided}
                 </p>
               )}

@@ -1,6 +1,7 @@
 import type { FilterScope, ScopeSql } from '@jeffi/list-filters'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { previousPeriod, type Period } from '@/lib/overview/period'
 import {
   BOUNDS,
@@ -71,7 +72,7 @@ export async function loadPackingStrip(period: Period, handlingDays: number, sco
     ),
     (s1.params.length ? (sql: string) => queryOne<Row>(sql, s1.params) : (sql: string) => queryOne<Row>(sql))(
       `SELECT COUNT(*) AS shipped_today FROM orders o
-       WHERE o.shipped_at >= (NOW() AT TIME ZONE 'Asia/Kolkata')::date::timestamp AT TIME ZONE 'Asia/Kolkata'
+       WHERE o.shipped_at >= (NOW() AT TIME ZONE ${STORE_TZ})::date::timestamp AT TIME ZONE ${STORE_TZ}
          AND o.status NOT IN ('draft', 'cancelled') AND ${NEEDS_SHIP_SQL}${s1.sql}`
     ),
   ])

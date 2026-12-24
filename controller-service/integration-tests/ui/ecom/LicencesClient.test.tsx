@@ -24,6 +24,7 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/CompliancePanel', () => ({
 }))
 
 import LicencesClient, { type LicenceDoc } from '@controller/app/(ecom)/ecom/dashboard/licences/LicencesClient'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 
 const TODAY = '2026-11-24'
 const doc = (over: Partial<LicenceDoc> = {}): LicenceDoc => ({
@@ -53,6 +54,17 @@ describe('LicencesClient', () => {
     expect(screen.getByText(/Sent 1 Oct 2026 · approved 5 Oct 2026/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /View/ })).toHaveAttribute('href', '/api/ecom/compliance/d1')
     expect(screen.getByRole('button', { name: 'Replace' })).toBeInTheDocument()
+  })
+
+  it("dates a store abroad's licences on its own clock", () => {
+    render(
+      <ToastProvider>
+        <StoreRegionProvider zone="America/New_York">
+          <LicencesClient tenantId="t1" today={TODAY} selling={[]} documents={[doc()]} />
+        </StoreRegionProvider>
+      </ToastProvider>,
+    )
+    expect(screen.getByText(/Sent 30 Sep 2026 · approved 4 Oct 2026/)).toBeInTheDocument()
   })
 
   it('puts rejected first, shows the reason and asks for a new copy', () => {

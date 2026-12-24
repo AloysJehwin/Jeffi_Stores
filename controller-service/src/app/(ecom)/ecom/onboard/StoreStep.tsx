@@ -2,7 +2,8 @@
 
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { SUPPORTED_STORE_CURRENCIES, formatMoney } from '@jeffi/i18n'
+import { SUPPORTED_STORE_CURRENCIES } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ChoiceChips } from '../_ui'
@@ -393,7 +394,7 @@ export default function StoreStep({
           {domainPick ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl org-sand px-4 py-3 motion-safe:animate-fade-in">
               <span className="min-w-0 w-full break-all font-mono text-sm text-foreground sm:w-auto sm:flex-1">{domainPick.name}</span>
-              <span className="text-sm text-foreground">{t('onboard.store.pricePerYear', { price: formatMoney(domainPick.priceInr, { fractionDigits: 0 }) })}</span>
+              <span className="text-sm text-foreground">{t('onboard.store.pricePerYear', { price: formatPlatformMoney(domainPick.priceInr, { fractionDigits: 0 }) })}</span>
               <button type="button" onClick={() => onDomainPick(null)} className={`${ghostBtn} ml-auto shrink-0 sm:ml-0`}>
                 {tc('actions.remove')}
               </button>

@@ -84,6 +84,10 @@ describe('series and stream maths', () => {
     expect(REVENUE_ROWS_SQL).toContain(`wl.entry_type <> 'recharge'`)
     expect(REVENUE_ROWS_SQL).not.toContain(`'shipping`)
   })
+
+  it('adds up store commission from rupee rows only', () => {
+    expect(REVENUE_ROWS_SQL).toContain(`AND x.currency = 'INR'`)
+  })
 })
 
 describe('needs attention', () => {

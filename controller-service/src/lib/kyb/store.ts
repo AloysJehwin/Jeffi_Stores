@@ -1,6 +1,10 @@
+import { countryInfo } from '@jeffi/i18n'
 import { controlPlanePool, type TenantKyc } from '@/lib/tenant-registry'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { addressFormat, type AddressField } from '@/lib/shared/address-formats'
 import type { DocAnalysis } from './extract'
 import { kycBusinessType, type EntityType } from './ids'
+import { regionName } from './intl'
 import { KYB_CATEGORY, type KybDoc, type KybProfile, type MessagingUse } from './requirements'
 
 // KYB lives on the store's tenant_kyc row (the profile) and in tenant_compliance_documents (category KYB). One row
@@ -60,10 +64,42 @@ const COLUMN: Partial<Record<keyof KybProfileInput, string>> = {
   messagingUse: 'messaging_use',
 }
 
+export interface AddressParts {
+  line: string | null
+  city: string | null
+  region: string | null
+  postcode: string | null
+}
+
+/**
+ * A store abroad's address on one line: its parts in the order the country writes them, then the country's English
+ * name, as the onboarding writes it. The postcode goes with the city after it ('10115 Berlin'), else with the part
+ * before it ('London SW1A 2AA'), and stands alone when it opens the address.
+ */
+export function joinAddress(country: string, a: AddressParts): string {
+  const value: Record<AddressField, string> = {
+    line1: a.line?.trim() ?? '',
+    line2: '', // address_line holds both lines
+    city: a.city?.trim() ?? '',
+    region: regionName(country, a.region ?? ''),
+    postcode: a.postcode?.trim().toUpperCase() ?? '',
+  }
+  const fields = addressFormat(country).fields.filter(f => value[f])
+  const at = fields.indexOf('postcode')
+  const host = at < 0 ? -1 : fields[at + 1] === 'city' ? at + 1 : at - 1
+  const parts = fields.flatMap((f, i) => {
+    if (i === at) return host < 0 ? [value.postcode] : []
+    if (i !== host) return [value[f]]
+    return [host > at ? `${value.postcode} ${value[f]}` : `${value[f]} ${value.postcode}`]
+  })
+  return [...parts, countryInfo(country)?.english ?? country].join(', ')
+}
+
 /**
  * Saves the fields given (others stay as they are), creating the store's KYC row on first use (a showcase workspace
- * has none). business_type follows the entity type, and business_address is rebuilt from the address parts, so the
- * places that read them (invoices, Razorpay, the KYC tab) see the KYB answers.
+ * has none). business_type follows the entity type, and business_address is rebuilt from the address parts, the way
+ * the store's country writes an address, so the places that read them (invoices, Razorpay, the KYC tab) see the KYB
+ * answers.
  */
 export async function saveKybProfile(tenantId: string, ownerId: string, input: KybProfileInput): Promise<void> {
   const sets: string[] = []
@@ -87,6 +123,17 @@ export async function saveKybProfile(tenantId: string, ownerId: string, input: K
   const pool = controlPlanePool()
   await pool.query(`INSERT INTO tenant_kyc (tenant_id, owner_id) VALUES ($1, $2) ON CONFLICT (tenant_id) DO NOTHING`, [tenantId, ownerId])
   await pool.query(`UPDATE tenant_kyc SET ${sets.join(', ')}, updated_at = now() WHERE tenant_id = $1`, vals)
+  const { rows } = await pool.query<AddressParts & { country: string }>(
+    `SELECT t.country, k.address_line AS line, k.address_city AS city, k.address_state AS region, k.address_pincode AS postcode
+       FROM tenant_kyc k JOIN tenants t ON t.id = k.tenant_id WHERE k.tenant_id = $1`,
+    [tenantId]
+  )
+  const abroad = rows[0] && !isIndiaStore(rows[0]) ? rows[0] : null
+  if (abroad) {
+    if (abroad.line == null || abroad.city == null) return
+    await pool.query(`UPDATE tenant_kyc SET business_address = $2 WHERE tenant_id = $1`, [tenantId, joinAddress(abroad.country, abroad)])
+    return
+  }
   await pool.query(
     `UPDATE tenant_kyc SET business_address = concat_ws(', ', address_line, address_city, nullif(trim(concat_ws(' ', address_state, address_pincode)), ''))
       WHERE tenant_id = $1 AND address_line IS NOT NULL AND address_city IS NOT NULL`,

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { LifeBuoy, Send, X } from 'lucide-react'
 import { CHANNEL_LABEL, MAX_BODY, type HelpChatMessage, type HelpChatResponse } from '@controller/lib/owner-support/types'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 
 const OPEN_POLL_MS = 15_000
 const CLOSED_POLL_MS = 60_000
@@ -28,6 +29,8 @@ const store = {
 export default function OwnerHelpChat({ storeName }: { storeName: string }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  // Older messages are dated on the store's clock.
+  const zone = useStoreZone()
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<HelpChatMessage[]>([])
   const [outgoing, setOutgoing] = useState<HelpChatMessage[]>([])
@@ -131,7 +134,7 @@ export default function OwnerHelpChat({ storeName }: { storeName: string }) {
     if (s < 60) return t('helpChat.justNow')
     if (s < 3600) return t('helpChat.minutesAgo', { count: Math.floor(s / 60) })
     if (s < 86400) return t('helpChat.hoursAgo', { count: Math.floor(s / 3600) })
-    return new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+    return new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', timeZone: zone })
   }
 
   const thread = [...messages, ...outgoing]

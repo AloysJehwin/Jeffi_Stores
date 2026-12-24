@@ -115,6 +115,20 @@ describe('tenant-registry — extended coverage', () => {
       expect(String(sql)).toMatch(/LIKE \$3/)
       expect(args).toEqual(['active', 'pro', '%acme%'])
     })
+
+    it('adds up rupee sales only and keeps the other currencies apart, with the region columns', async () => {
+      const mod = await importRegistry()
+      queueRows({ rows: [{ id: 't-de', slug: 'berlin', country: 'DE', currency: null, gmv_30d: 0, gmv_30d_other: { EUR: 118 } }] })
+      const [row] = await mod.listTenants()
+      expect(row).toMatchObject({ country: 'DE', gmv_30d: 0, gmv_30d_other: { EUR: 118 } })
+      const sql = String(poolQuery.mock.calls[0][0])
+      expect(sql).toContain('t.country, t.currency')
+      expect(sql).toContain(`SUM(c.gross) FILTER (WHERE c.currency = 'INR') AS gmv`)
+      expect(sql).toContain(`SUM(c.commission) FILTER (WHERE c.currency = 'INR') AS commission`)
+      expect(sql).toContain(`jsonb_object_agg(c.currency, c.gross) FILTER (WHERE c.currency <> 'INR') AS gmv_other`)
+      expect(sql).toContain('tx.gmv_other AS gmv_30d_other')
+      expect(poolQuery).toHaveBeenCalledTimes(1)
+    })
   })
 
   // ── tenantSummary / activeTenantCount / planMix / listPlans ──────────────
@@ -281,6 +295,41 @@ describe('tenant-registry — extended coverage', () => {
       expect(out.ledger).toHaveLength(2)
       expect(poolQuery.mock.calls[0][1]).toEqual(['t-1', 2, 4])
       expect(poolQuery.mock.calls[1][1]).toEqual(['t-1', 50, 0])
+    })
+
+    it('getTenantBilling adds up the store currency and lists the others apart', async () => {
+      const mod = await importRegistry()
+      queueRows(
+        { rows: [] },
+        { rows: [] },
+        { rows: [{ txn_count: 3, gross: '118', share: '118', comm: '0', fees: '0', cod: '0', other: { INR: 500 }, ledger_count: 0, balance: '0' }] }
+      )
+      const out = await mod.getTenantBilling('t-1', { currency: ' eur ' })
+      expect(out.totals).toEqual({ gross: 118, tenantShare: 118, commission: 0, fees: 0, codGross: 0 })
+      expect(out.grossOther).toEqual({ INR: 500 })
+      expect(out.transactionCount).toBe(3)
+      const [sql, params] = poolQuery.mock.calls[2]
+      expect(params).toEqual(['t-1', 'EUR'])
+      expect(String(sql)).toContain('COALESCE(SUM(gross_amount) FILTER (WHERE currency = $2),0) AS gross')
+      expect(String(sql)).toContain('FILTER (WHERE is_cod AND currency = $2)')
+      expect(String(sql)).toContain('currency <> $2')
+    })
+
+    it('getTenantBilling adds up rupees when no currency is given', async () => {
+      const mod = await importRegistry()
+      queueRows({ rows: [] }, { rows: [] }, { rows: [{ txn_count: 1, gross: '100', share: '80', comm: '15', fees: '5', cod: '0', other: null, ledger_count: 0, balance: '0' }] })
+      const out = await mod.getTenantBilling('t-1')
+      expect(poolQuery.mock.calls[2][1]).toEqual(['t-1', 'INR'])
+      expect(out.totals.gross).toBe(100)
+      expect(out.grossOther).toEqual({})
+    })
+
+    it('billingSummary adds up rupee transactions only', async () => {
+      const mod = await importRegistry()
+      queueRows({ rows: [{ mrr: '0', paying: 0, comm: '0', gmv: '0' }] })
+      await mod.billingSummary()
+      const sql = String(poolQuery.mock.calls[0][0])
+      expect(sql.match(/AND currency = 'INR'/g)).toHaveLength(2)
     })
 
     it('billingSummary coerces the numeric aggregate columns', async () => {

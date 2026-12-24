@@ -17,6 +17,13 @@ describe('CertList', () => {
     expect(screen.queryByText(/Verify your mobile number/)).toBeNull()
   })
 
+  it("dates a store's certificate on its clock and Jeffi's own on Indian time", async () => {
+    stub([cert({ serial: 'S1', expiresAt: '2027-10-05T02:00:00Z', timeZone: 'America/New_York' }), cert({ serial: 'S2', expiresAt: '2027-10-05T02:00:00Z', timeZone: null })])
+    render(<CertList />)
+    expect(await screen.findByText('Expires 4 Oct 2027')).toBeInTheDocument()
+    expect(screen.getByText('Expires 5 Oct 2027')).toBeInTheDocument()
+  })
+
   it('keeps the admin wording and mobile step for an admin certificate', async () => {
     stub([cert({ needsMobile: true })])
     render(<CertList />)

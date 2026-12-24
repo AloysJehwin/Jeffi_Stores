@@ -150,6 +150,9 @@ ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS refund_ids      
 ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS failure_reason          character varying(255);
 ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS transferred_at          timestamp with time zone;
 ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS settled_at              timestamp with time zone;
+-- The amounts' currency: the order's own for a store's own payment abroad, rupees for the rest. Totals across stores
+-- add up rupee rows only.
+ALTER TABLE public.tenant_transactions ADD COLUMN IF NOT EXISTS currency                text NOT NULL DEFAULT 'INR';
 -- Idempotency key per money movement (cap:<pay>, trf:<trf>, refund id, reversal id, cod:<order>).
 ALTER TABLE public.settlement_ledger   ADD COLUMN IF NOT EXISTS external_ref            character varying(128);
 

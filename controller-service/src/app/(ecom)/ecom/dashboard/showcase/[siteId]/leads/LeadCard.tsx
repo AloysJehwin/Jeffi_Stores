@@ -7,8 +7,9 @@ import { ChevronDown, Loader2, Mail, MessageCircle, Phone } from 'lucide-react'
 import type { ShowcaseLead } from '@/lib/showcase/store'
 import { phoneLinks } from '@/lib/showcase/phone'
 import Truncate from '../../Truncate'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 
-// formatDate uses IST on the server render and in the browser alike (a server in UTC would otherwise disagree).
+// formatDate takes the store's zone on the server render and in the browser alike (a server in UTC would otherwise disagree).
 const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }
 const EASE = [0.2, 0.7, 0.2, 1] as const
 
@@ -20,8 +21,9 @@ type Props = { lead: ShowcaseLead; index: number; open: boolean; busy: boolean; 
 export default function LeadCard({ lead: l, index, open, busy, marking, onToggle, onMark }: Props) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const reduce = useReducedMotion()
-  const when = (iso: string) => formatDate(iso, locale, WHEN)
+  const when = (iso: string) => formatDate(iso, locale, WHEN, zone)
   const { tel, whatsapp: wa } = l.phone ? phoneLinks(l.phone) : { tel: '', whatsapp: '' }
 
   return (
