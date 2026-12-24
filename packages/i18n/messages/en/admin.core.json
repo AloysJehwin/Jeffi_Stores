@@ -2604,6 +2604,10 @@
         "title": "Shipping charges",
         "why": "Free-delivery threshold and per-kg charges shown at checkout."
       },
+      "shippingRatesAbroad": {
+        "title": "Shipping zones",
+        "why": "Where you deliver and what it costs. Checkout refuses an address that no zone takes."
+      },
       "wallet": {
         "title": "Wallet balance",
         "why": "Platform shipping, SMS, WhatsApp and AI are paid from your wallet; a low balance pauses them."

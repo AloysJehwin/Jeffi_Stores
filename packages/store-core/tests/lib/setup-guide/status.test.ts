@@ -176,7 +176,8 @@ describe('setup guide: visibility', () => {
     const india = visibleSteps(T, null, { isIndia: true }).find(s => s.id === 'shipping-rates')
     expect(india).toMatchObject({ title: 'Shipping charges', href: '/admin/settings/site-controls?tab=orders', optional: true })
     const abroad = visibleSteps(T, null, { isIndia: false }).find(s => s.id === 'shipping-rates')
-    expect(abroad).toMatchObject({ title: 'Shipping zones', href: '/admin/settings/shipping', optional: false })
+    expect(abroad).toMatchObject({ title: 'Shipping zones', textId: 'shipping-rates-abroad', href: '/admin/settings/shipping', optional: false })
+    expect(india?.textId).toBeUndefined()
     expect(HOW_TO_ABROAD['shipping-rates'].steps[0]).toContain('Shipping zones')
 
     const zones = vi.fn(async () => 0)

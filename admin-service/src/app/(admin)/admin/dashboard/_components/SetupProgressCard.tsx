@@ -21,7 +21,7 @@ export default function SetupProgressCard({ guide, host }: { guide: SetupGuideRe
   const t = useTranslations('admin.core')
   // i18n-keys: admin.core.setup.steps.*
   const titleOf = (s: ResolvedStep) => {
-    const key = `setup.steps.${stepKey(s.id)}.title`
+    const key = `setup.steps.${stepKey(s.textId ?? s.id)}.title`
     return t.has(key) ? t(key) : s.title
   }
   const next = nextSetupSteps(guide)

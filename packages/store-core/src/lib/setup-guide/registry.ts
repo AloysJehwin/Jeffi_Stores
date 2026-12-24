@@ -75,8 +75,10 @@ export interface SetupStep {
   /** Stores only; the flagship has no owner portal, KYC or wallet. */
   tenantOnly?: boolean
   ownCredentials?: OwnCredentials
+  /** Names its title and why in the catalog (admin.core setup.steps) when they are not the id's. */
+  textId?: string
   /** What a store outside India sees instead (visibleSteps); its walkthrough is HOW_TO_ABROAD. */
-  abroad?: Pick<SetupStep, 'title' | 'why' | 'href' | 'optional'>
+  abroad?: Pick<SetupStep, 'title' | 'why' | 'href' | 'optional' | 'textId'>
 }
 
 const STORE_PRIVACY: RegisterItem = { label: 'Privacy policy URL', value: { kind: 'store', path: '/legal/privacy-policy' } }
@@ -254,6 +256,7 @@ export const STEPS: SetupStep[] = [
     optional: true,
     // Outside India the zones page prices delivery (lib/shipping/zones) and the charges above aren't read.
     abroad: {
+      textId: 'shipping-rates-abroad',
       title: 'Shipping zones',
       why: 'Where you deliver and what it costs. Checkout refuses an address that no zone takes.',
       href: '/admin/settings/shipping',

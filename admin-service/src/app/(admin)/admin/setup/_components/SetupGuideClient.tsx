@@ -163,7 +163,7 @@ function StepRow({ step, canWrite, busy, onSave }: { step: ResolvedStep; canWrit
   const tc = useTranslations('common')
   const manualWords = useManualWords()
   // i18n-keys: admin.core.setup.steps.*
-  const at = `setup.steps.${stepKey(step.id)}`
+  const at = `setup.steps.${stepKey(step.textId ?? step.id)}`
   const title = t.has(`${at}.title`) ? t(`${at}.title`) : step.title
   const why = t.has(`${at}.why`) ? t(`${at}.why`) : step.why
   const [guide, setGuide] = useState<'how' | 'own' | null>(null)

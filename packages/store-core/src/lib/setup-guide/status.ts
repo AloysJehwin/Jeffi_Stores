@@ -563,6 +563,8 @@ export interface ResolvedOwnCredentials {
 }
 export interface ResolvedStep {
   id: string
+  /** Names its title and why in the catalog when they are not the id's. */
+  textId?: string
   section: string
   title: string
   why: string
@@ -731,6 +733,7 @@ export async function getSetupGuide(admin: { role: string; scopes: string[] }, t
     const link = resolveHref(s.href, urls)
     return {
       id: s.id,
+      textId: s.textId,
       section: s.section,
       title: s.title,
       why: s.why,
