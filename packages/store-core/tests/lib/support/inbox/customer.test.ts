@@ -21,7 +21,7 @@ import { linkOrCreateCustomer } from '@/lib/support/inbox/customer'
 import { InboxError } from '@/lib/support/inbox/errors'
 import { INDIA_REGION } from '@jeffi/i18n'
 
-const GERMANY = { ...INDIA_REGION, country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'eu_vat', fyStartMonth: 1, isIndia: false }
+const GERMANY = { ...INDIA_REGION, country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 const session = { id: 's1', user_id: null } as any
 const inserted = () => m.queryOne.mock.calls.find(c => String(c[0]).includes('INSERT INTO users'))!
 

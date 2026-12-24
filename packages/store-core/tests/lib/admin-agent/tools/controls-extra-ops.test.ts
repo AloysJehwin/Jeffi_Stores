@@ -27,7 +27,7 @@ beforeEach(() => {
   region.getStoreRegion.mockResolvedValue(undefined)
 })
 
-const GERMANY = { ...INDIA_REGION, country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'eu_vat', fyStartMonth: 1, isIndia: false }
+const GERMANY = { ...INDIA_REGION, country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 describe('extra Controls operations: value rules', () => {
   it('stock sync reads per-level status and defaults to computed when on', async () => {
