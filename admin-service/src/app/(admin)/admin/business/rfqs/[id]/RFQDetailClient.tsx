@@ -1081,7 +1081,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                     <p className="mb-1.5 text-xs text-foreground-muted">
                       {t.rich(india ? 'business.rfqs.detail.total' : 'business.abroad.total', {
                         b: c => <span className="font-semibold text-foreground">{c}</span>,
-                        amount: india ? formatNumber(Number(rfq.invoice_total), { maximumFractionDigits: 0 }) : sf.money(Number(rfq.invoice_total), { fractionDigits: 0 }),
+                        amount: india ? formatNumber(Number(rfq.invoice_total), { maximumFractionDigits: 0 }) : sf.money(Number(rfq.invoice_total)),
                       })}
                     </p>
                   )}

@@ -320,6 +320,17 @@ describe('quotation-pdf', () => {
       expect(india).toContain('Raipur')
     })
 
+    it('adds up a quotation without a saved total to the cent abroad and to the rupee in India', async () => {
+      const unsaved = { subtotal: 0, cgst_amount: 0, sgst_amount: 0, total_amount: 0 }
+      const line = [{ ...mockItems[0], amount: 1234.5, gst_rate: 0 }]
+      await generateQuotationPDF({ ...mockData, ...unsaved, currency: 'EUR' }, line, { ...mockBusiness, region: DE })
+      const abroad = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF({ ...mockData, ...unsaved }, line, mockBusiness)
+      expect(abroad).toContain('EUR 1,234.50')
+      expect(printed()).toContain('₹ 1,235.00')
+    })
+
     it('leaves the bank block out abroad without an account and names a BIC, never a lone &; the Indian one reads as before', async () => {
       const euro: QuotationData = { ...mockData, currency: 'EUR', subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000 }
       const untaxed = [{ ...mockItems[0], gst_rate: 0 }]

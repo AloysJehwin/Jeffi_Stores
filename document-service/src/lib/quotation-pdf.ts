@@ -1,7 +1,7 @@
 import path from 'path'
 import { INDIA_REGION, numberTagFor } from '@jeffi/i18n'
 import { numberToWords } from './format'
-import { amountFormat, chargesGst, columnDay, tallyDate, withCountry, type DocumentRegion } from './doc-region'
+import { amountFormat, chargesGst, columnDay, roundStoreMoney, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { tenantLogoBuffer } from './store-logo'
 import PDFDocument from 'pdfkit'
 import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
@@ -449,7 +449,7 @@ export async function generateQuotationPDF(
     const cgst = !gst ? 0 : storedTotal > 0 ? storedCgst : items.reduce((s, i) => s + (i.amount * i.gst_rate) / 200, 0)
     const sgst = !gst ? 0 : storedTotal > 0 ? storedSgst : cgst
     const rawTotal = storedTotal > 0 ? storedTotal : subtotal + cgst + sgst
-    const total = storedTotal > 0 ? storedTotal : Math.round(rawTotal)
+    const total = storedTotal > 0 ? storedTotal : inr ? Math.round(rawTotal) : roundStoreMoney(rawTotal, currency)
     const roundOff = total - (subtotal + cgst + sgst)
     const hasRound = Math.abs(roundOff) >= 0.005
 

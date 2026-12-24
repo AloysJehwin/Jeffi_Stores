@@ -846,7 +846,8 @@ export default function NewPOPage() {
   }, 0)
   const sgst = cgst
   const rawTotal = taxableValue + cgst + sgst
-  const poTotal = Math.round(rawTotal)
+  // Orders in rupees are rounded off to the rupee; other currencies keep their cents, as the saved order does.
+  const poTotal = india ? Math.round(rawTotal) : rawTotal
   const roundOff = poTotal - rawTotal
 
   const hasDraftContent = !!(form.supplier_id || form.notes || form.order_date || form.expected_date) || lineItems.some(it => it.product_id)
@@ -1402,7 +1403,7 @@ export default function NewPOPage() {
                   )}
                   <div className="flex justify-between text-sm font-bold text-foreground border-t border-border-default pt-1 mt-1">
                     <span>{t('purchaseOrders.mobile.total')}</span>
-                    <span>{money0(poTotal)}</span>
+                    <span>{india ? money0(poTotal) : money2(poTotal)}</span>
                   </div>
                 </div>
               </div>

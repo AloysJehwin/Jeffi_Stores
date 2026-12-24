@@ -211,8 +211,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const currency = useStoreConfig().region?.currency
   const money0 = (n: number) => sf.money(n, { fractionDigits: 0 })
   const india = useStoreIsIndia()
-  // India keeps its whole rupees; abroad a unit price keeps its cents.
-  const unitMoney = (n: number) => (india ? money0(n) : sf.money(n))
+  // India keeps its whole rupees; abroad an amount on the order keeps its cents.
+  const exact = (n: number) => (india ? money0(n) : sf.money(n))
   const formatDate = (s: string) => (s ? fmt.date(s) || '—' : '—')
   const statusMap = poStatusMap(t)
   const sortCols = poSortCols(t)
@@ -984,7 +984,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             if (!qty || !cost) return '—'
                             const baseQty = qty * factor
                             const lineTotal = baseQty * cost * (1 + tax / 100)
-                            return money0(lineTotal)
+                            return exact(lineTotal)
                           })()}
                         </td>
                       </tr>
@@ -1259,9 +1259,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           }
         />
         <WidgetArea area="purchase_orders.list.kpis">
-          <Kpi label={t('purchaseOrders.detail.subtotal')} value={money0(parseFloat(viewPO.po.subtotal))} />
-          {poTax && <Kpi label={t('purchaseOrders.detail.tax')} value={money0(parseFloat(viewPO.po.tax_amount))} />}
-          <Kpi label={t('purchaseOrders.mobile.total')} value={money0(parseFloat(viewPO.po.total_amount))} highlight />
+          <Kpi label={t('purchaseOrders.detail.subtotal')} value={exact(parseFloat(viewPO.po.subtotal))} />
+          {poTax && <Kpi label={t('purchaseOrders.detail.tax')} value={exact(parseFloat(viewPO.po.tax_amount))} />}
+          <Kpi label={t('purchaseOrders.mobile.total')} value={exact(parseFloat(viewPO.po.total_amount))} highlight />
         </WidgetArea>
         <POProgress items={viewPO.items} />
         {['draft', 'sent', 'partial'].includes(viewPO.po.status) && (
@@ -1353,14 +1353,14 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                         {qtyInPu}
                         {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                       </td>
-                      <td data-label={t('purchaseOrders.detail.unitCost')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{unitMoney(parseFloat(it.unit_cost))}</td>
+                      <td data-label={t('purchaseOrders.detail.unitCost')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{exact(parseFloat(it.unit_cost))}</td>
                       {poTax && (
                         <td data-label={t('purchaseOrders.detail.taxPct')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary hidden sm:table-cell">
                           {it.tax_rate}%
                         </td>
                       )}
                       <td data-label={t('purchaseOrders.mobile.total')} className="px-2 sm:px-4 py-3 text-right tabular-nums font-semibold text-foreground">
-                        {money0(parseFloat(it.total_cost))}
+                        {exact(parseFloat(it.total_cost))}
                       </td>
                       <td data-label={t('purchaseOrders.status.received')} className="px-2 sm:px-4 py-3 text-right tabular-nums">
                         <span
@@ -1421,7 +1421,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                               </span>
                               {costPerPu != null && (
                                 <span className="text-foreground-secondary text-xs">
-                                  @ {unitMoney(costPerPu)}/{puLabel}
+                                  @ {exact(costPerPu)}/{puLabel}
                                 </span>
                               )}
                             </div>
@@ -1595,7 +1595,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                       {po.item_count}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums font-semibold text-foreground">
-                      {money0(parseFloat(po.total_amount))}
+                      {exact(parseFloat(po.total_amount))}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <StatusBadge status={po.status} map={statusMap} />
