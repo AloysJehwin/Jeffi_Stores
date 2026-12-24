@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Check, ChevronDown } from 'lucide-react'
-import { formatDate } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 
 interface Task {
@@ -20,7 +20,7 @@ interface Task {
 export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]; viewAllHref: string }) {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const f = useStoreFormatters()
   const [open, setOpen] = useState(false)
   const { shown: paginated, pager } = usePagedRows(tasks)
   const overdueCount = tasks.filter(task => task.overdue).length
@@ -103,7 +103,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
                         >
                           {task.overdue
                             ? t('dashboard.tasks.overdue')
-                            : formatDate(task.due_date, locale, { day: 'numeric', month: 'short' })}
+                            : f.date(task.due_date, { day: 'numeric', month: 'short' })}
                         </span>
                       )}
                     </Link>

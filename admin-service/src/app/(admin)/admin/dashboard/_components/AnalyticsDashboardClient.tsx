@@ -10,7 +10,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics, DashboardPeriodCards, AnalyticsRange } from '@/lib/queries'
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
-import { DonutSplit, RankedBars, FunnelBar, LinkedLegend, MiniStat, ListRows, GroupLabel, StatusBadge, ORDER_STATUS, rs, rsCompact, pctStr, numStr, hoursStr, delta, formatBucket } from '@/components/admin/kit'
+import { DonutSplit, RankedBars, FunnelBar, LinkedLegend, MiniStat, ListRows, GroupLabel, StatusBadge, ORDER_STATUS, pctStr, hoursStr, delta, formatBucket } from '@/components/admin/kit'
 import { DashCard, SegmentedPills, DeltaChip, Sparkline, CompareArea, FlowStream, WeekdayBars, DotCalendar, MetricList, ActivityDrawer } from '@/components/admin/dashboard'
 import type { ActivityChannel, DashboardActivity } from '@/lib/dashboard/activity-types'
 import OpsInsights from './OpsInsights'
@@ -18,6 +18,10 @@ import ProductInsights from './ProductInsights'
 import GrowthInsights from './GrowthInsights'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useDashMoney } from './dash-money'
 
 
 // Live counts (all-time open orders); the period-bound lists come from `DashboardPeriodCards`.
@@ -36,9 +40,6 @@ interface RangeBundle {
 const WEEK_CHANNELS = ['all', 'online', 'cod', 'business']
 
 const RANGE_NAMES: Record<AnalyticsRange, string> = { today: 'today', '7d': 'week', '30d': 'month', '90d': 'quarter', month: 'thisMonth', year: 'year' }
-
-// The store's day (IST, as the activity queries count it), so the server render and the browser agree.
-const localDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 
 async function fetchActivity(query: string): Promise<DashboardActivity | null> {
   try {
@@ -129,6 +130,10 @@ export default function AnalyticsDashboardClient({
 }) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const { rs, rsCompact, numStr } = useDashMoney()
+  const india = useStoreIsIndia()
+  // The store's day, as the activity queries count it, so the server render and the browser agree.
+  const storeTz = useStoreConfig().region?.timeZone || TIME_ZONE
   const canFinancial = useHasScope('financial:read')
   const canInventory = useHasScope('inventory:read')
   const canReturns = useHasScope('returns:read')
@@ -144,7 +149,7 @@ export default function AnalyticsDashboardClient({
   const rangeSeq = useRef(0)
   const weekSeq = useRef(0)
   const shippedCard = useRef<HTMLDivElement>(null)
-  const today = useMemo(localDay, [])
+  const today = useMemo(() => zonedToday(storeTz), [storeTz])
 
   const loadDrawer = useCallback(({ weeks, channel }: { weeks: number; channel: ActivityChannel }) => fetchActivity(`weeks=${weeks}&channel=${channel}`), [])
 
@@ -371,14 +376,15 @@ export default function AnalyticsDashboardClient({
               centerLabel={t('dashboard.payment.collected')}
               segments={[
                 { label: t('dashboard.payment.online'), value: data.payment.online, color: 'rgb(59 130 246)' },
-                { label: t('dashboard.payment.cod'), value: data.payment.cod, color: 'rgb(245 158 11)' },
+                // Cash on delivery is for stores in India.
+                ...(india ? [{ label: t('dashboard.payment.cod'), value: data.payment.cod, color: 'rgb(245 158 11)' }] : []),
                 ...(data.payment.other > 0 ? [{ label: t('dashboard.payment.other'), value: data.payment.other, color: 'rgb(148 163 184)' }] : []),
               ]}
             />
             <LinkedLegend
               items={[
                 { label: t('dashboard.payment.online'), value: rs(data.payment.online), color: 'rgb(59 130 246)', href: ap('/admin/orders', host) },
-                { label: t('dashboard.payment.cod'), value: rs(data.payment.cod), color: 'rgb(245 158 11)', href: ap('/admin/orders', host) },
+                ...(india ? [{ label: t('dashboard.payment.cod'), value: rs(data.payment.cod), color: 'rgb(245 158 11)', href: ap('/admin/orders', host) }] : []),
               ]}
             />
             {data.payment.codOutstanding > 0 && (

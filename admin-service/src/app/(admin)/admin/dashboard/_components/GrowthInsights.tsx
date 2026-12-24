@@ -4,12 +4,17 @@ import { useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
-import { Section, DonutSplit, RankedBars, HourBars, CompactStat, MiniStat, rs, rsCompact, pctStr, numStr, delta } from '@/components/admin/kit'
+import { Section, DonutSplit, RankedBars, HourBars, CompactStat, MiniStat, pctStr, delta } from '@/components/admin/kit'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useDashMoney } from './dash-money'
 
 export default function GrowthInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
   const t = useTranslations('admin.core')
+  const { rs, rsCompact, numStr } = useDashMoney()
+  // GST and cash on delivery are for stores in India.
+  const india = useStoreIsIndia()
   const sourceLabels: Record<string, string> = {
     online: t('dashboard.growth.sources.online'),
     offline: t('dashboard.growth.sources.offline'),
@@ -208,7 +213,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
           <div className="space-y-0.5">
             {canFinancial && (
               <>
-                <MiniStat label={t('dashboard.growth.gst')} value={rs(cash.gstCollected)} href={ap('/admin/gst', host)} />
+                {india && <MiniStat label={t('dashboard.growth.gst')} value={rs(cash.gstCollected)} href={ap('/admin/gst', host)} />}
                 <MiniStat
                   label={t('dashboard.growth.shippingVsCost')}
                   value={`${rsCompact(cash.shippingCharged)} / ${rsCompact(cash.shippingCost)}`}
@@ -219,7 +224,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
                       : undefined
                   }
                 />
-                <MiniStat label={t('dashboard.growth.codFees')} value={rs(cash.codFees)} />
+                {india && <MiniStat label={t('dashboard.growth.codFees')} value={rs(cash.codFees)} />}
                 {canInvoices && (
                   <MiniStat
                     label={t('dashboard.growth.cashSales')}
