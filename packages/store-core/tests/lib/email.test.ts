@@ -174,6 +174,18 @@ describe('email.ts', () => {
       expect(result).toEqual({ success: true, messageId: 'msg-ok' })
     })
 
+    it('says the payment came in only once the order is paid', async () => {
+      await sendOrderConfirmationEmail('cust@example.com', { ...mockOrder, payment_mode: 'cod', payment_status: 'unpaid' }, mockOrderItems)
+      const cod = mockSendAuditedMail.mock.calls[0][0].html
+      expect(cod).toContain("We've received it and will keep you updated on dispatch.")
+      expect(cod).toContain("We're now preparing your order for dispatch.")
+      expect(cod).not.toMatch(/order and payment|payment has been received/)
+      await sendOrderConfirmationEmail('cust@example.com', mockOrder, mockOrderItems)
+      const paid = mockSendAuditedMail.mock.calls[1][0].html
+      expect(paid).toContain("We've received your order and payment")
+      expect(paid).toContain('Your payment has been received.')
+    })
+
     it("shows the store's own GSTIN when taxable_amount > 0, and none when the store has none", async () => {
       const order = {
         ...mockOrder,

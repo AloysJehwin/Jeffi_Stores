@@ -61,10 +61,11 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const hasDigital = allDigital || orderItems.some((i: any) => i.is_digital)
   const vaultLink = hasDigital ? await import('@/lib/vault/links').then(m => m.vaultLibraryUrl()) : null
   const awaitingTransfer = order.payment_mode === 'bank_transfer' && order.payment_status !== 'paid'
-  const manualMethod = order.payment_status !== 'paid' ? await manualMethodName(order) : null
+  const unpaid = order.payment_status !== 'paid'
+  const manualMethod = unpaid ? await manualMethodName(order) : null
   const nextSteps = manualMethod
     ? t('manualPay.next', { method: manualMethod })
-    : t(`orderConfirmation.${awaitingTransfer ? 'nextBankTransfer' : allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : 'next'}`)
+    : t(`orderConfirmation.${awaitingTransfer ? 'nextBankTransfer' : allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : unpaid ? 'nextUnpaid' : 'next'}`)
   const html = mailShell({
     brand,
     ...m.frame,
@@ -77,7 +78,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
     `,
     content: `
       <p>${t('core.hello', { name: order.customer_name ?? '' })}</p>
-      <p>${t(`orderConfirmation.${allDigital ? 'thanksDigital' : 'thanks'}`)}</p>
+      <p>${t(`orderConfirmation.${allDigital ? 'thanksDigital' : unpaid ? 'thanksUnpaid' : 'thanks'}`)}</p>
 
       <div class="order-box">
         <h3 style="margin-top: 0;">${t('core.orderDetails')}</h3>
