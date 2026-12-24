@@ -276,6 +276,7 @@ otherwise. Headings are the scope groups in `ADMIN_SCOPES`, not the sidebar sect
 - `customers:read` also opens Support (Conversations); `customers:write` replies there.
 - `whatsapp:read` opens Conversations > WhatsApp (chats on the store's own number; read-only members get no composer or actions); `whatsapp:write` replies and acts there. Link / unlink and the store-wide AI settings: `credentials:write` (the owner) with `whatsapp:write`. A `whatsapp:*` gate only reaches chats on the store's linked number (`channel = 'whatsapp'`, `wa_provider = 'meta'`); Support keeps web, app, email and Jeffi-assigned numbers. Sold on every store plan.
 - `invoices:read` also opens Cash sale; `delhivery:read` also opens Wallet (every plan with the platform's Delhivery).
+- `financial:*` decides the payments shoppers record. A store outside India whose plan doesn't sell it: `orders:read` shows one order's payment, `orders:write` approves or rejects it (`lib/payments/bank-transfer/access.ts`), because it can be paid no other way.
 - `products:read` also opens Data source.
 - `campaigns:read` also opens Programs, Loyalty and Referrals; `mailer:read` Messaging; `templates:read` Templates.
 - Legacy parents (`LEGACY_SCOPE_PARENTS`): `orders:*` still satisfies `delhivery:*`, `inventory:*` `shelving:*`, `mailer:*` `campaigns:*` and `templates:*`, `campaigns:*` `social:*`, `inflation:*` `controls:*`, `customers:*` `whatsapp:*` (WhatsApp chats lived in Support before the WhatsApp page).

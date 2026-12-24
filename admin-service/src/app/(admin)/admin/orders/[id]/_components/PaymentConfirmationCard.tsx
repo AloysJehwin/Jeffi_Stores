@@ -28,13 +28,13 @@ export default function PaymentConfirmationCard({
 function OrderBankProof({ orderId, paid, manual }: { orderId: string; paid: boolean; manual: boolean }) {
   const t = useTranslations('admin.commerce')
   const router = useRouter()
-  const [data, setData] = useState<{ proof: ProofRow | null; account: string | null } | null>(null)
+  const [data, setData] = useState<{ proof: ProofRow | null; account: string | null; decideScope?: string } | null>(null)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback((quiet = false) => {
-    // Staff without financial:read are refused: the card stays hidden.
+    // Staff who may not see payments are refused: the card stays hidden.
     fetchJson(`/api/admin/payments/bank-transfer?orderId=${encodeURIComponent(orderId)}&limit=1`)
-      .then(d => setData({ proof: d.items?.[0] ?? null, account: d.bank?.accountNumber ?? null }))
+      .then(d => setData({ proof: d.items?.[0] ?? null, account: d.bank?.accountNumber ?? null, decideScope: d.decideScope }))
       .catch(() => !quiet && setData(null))
       .finally(() => setLoading(false))
   }, [orderId])
@@ -58,6 +58,7 @@ function OrderBankProof({ orderId, paid, manual }: { orderId: string; paid: bool
           proof={data.proof}
           account={data.account}
           showOrder={false}
+          decideScope={data.decideScope}
           onDecided={() => {
             load(true)
             router.refresh()

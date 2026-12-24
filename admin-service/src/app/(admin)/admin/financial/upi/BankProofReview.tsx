@@ -42,7 +42,7 @@ const CHECK: Record<CheckResult, { key: string; tone: Tone }> = {
 const STATUS_TONE: Record<ProofRow['status'], Tone> = { pending: 'amber', approved: 'green', rejected: 'red' }
 
 /** A transfer proof beside what its receipt says, with Approve and Reject while it waits. */
-export default function BankProofReview({ proof, account, onDecided, showOrder = true }: { proof: ProofRow; account: string | null; onDecided: () => void; showOrder?: boolean }) {
+export default function BankProofReview({ proof, account, onDecided, showOrder = true, decideScope = 'financial:write' }: { proof: ProofRow; account: string | null; onDecided: () => void; showOrder?: boolean; decideScope?: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = createFormatters(useLocale())
@@ -173,13 +173,13 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
 
       {proof.status === 'pending' && (
         <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <ActionButton action={{ label: t('financial.bankProofs.reject'), icon: X, danger: true, scope: 'financial:write', onClick: () => setRejecting(true) }} />
+          <ActionButton action={{ label: t('financial.bankProofs.reject'), icon: X, danger: true, scope: decideScope, onClick: () => setRejecting(true) }} />
           <ActionButton
             variant="primary"
             action={{
               label: t('financial.bankProofs.approve'),
               icon: Check,
-              scope: 'financial:write',
+              scope: decideScope,
               confirm: {
                 title: manual ? t('manualPay.approveTitle', { method: manual.name }) : t('financial.bankProofs.approveTitle'),
                 message: manual

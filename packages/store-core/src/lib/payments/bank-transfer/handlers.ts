@@ -6,6 +6,7 @@ import { queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { readForm } from '@/lib/shared/form-file'
 import { parseBody } from '@/lib/shared/validate'
 import { presignObjectGet } from '@/lib/shared/s3'
+import { orderStaffConfirm } from './access'
 import { decideBankProof } from './decide'
 import { BankProofError, latestProof, listProofs, PROOF_STATUSES, type ProofStatus } from './proofs'
 import { placeRazorpayBankOrder } from './razorpay'
@@ -119,7 +120,7 @@ export async function handleRazorpayBankPost(request: NextRequest, buyer: { user
   }
 }
 
-/** Admin queue: ?status=pending|approved|rejected&orderId=&limit=&offset= with short-lived file links. */
+/** Admin queue: ?status=pending|approved|rejected&orderId=&limit=&offset= with short-lived file links, and the scope that decides. */
 export async function handleBankProofList(request: NextRequest): Promise<NextResponse> {
   try {
     const sp = request.nextUrl.searchParams
@@ -129,12 +130,14 @@ export async function handleBankProofList(request: NextRequest): Promise<NextRes
     if (orderId && !isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
     const limit = Math.min(100, Math.max(1, parseInt(sp.get('limit') || '20', 10) || 20))
     const offset = Math.max(0, parseInt(sp.get('offset') || '0', 10) || 0)
-    const [{ items, total }, bank] = await Promise.all([
+    const [{ items, total }, bank, byOrderStaff] = await Promise.all([
       listProofs({ status: (status as ProofStatus) || null, orderId, limit, offset }),
       getBankDetails(),
+      orderStaffConfirm(),
     ])
     return NextResponse.json({
       total,
+      decideScope: byOrderStaff ? 'orders:write' : 'financial:write',
       bank: bank ? { holder: bank.holder, accountNumber: bank.accountNumber, ifsc: bank.ifsc } : null,
       items: await Promise.all(
         items.map(async p => ({
