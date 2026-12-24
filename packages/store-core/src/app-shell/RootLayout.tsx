@@ -28,6 +28,7 @@ import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analyt
 import AdSense from '@/components/visitor/AdSense'
 import ConsentScript from '@/components/visitor/ConsentScript'
 import { isEuropeanStore } from '@/lib/legals/europe'
+import { selfHostedFontsHref } from '@/lib/site/self-hosted-fonts'
 import NavigationProgress from '@/components/visitor/NavigationProgress'
 import { storeIsAdFree } from '@/lib/billing/ad-free'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
@@ -274,7 +275,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {showAds && <meta name="google-adsense-account" content={adClient!} />}
         {showAds && <script id="adsense-init" dangerouslySetInnerHTML={{ __html: adsenseInitScript(consentFirst) }} />}
-        {siteTheme && <link rel="stylesheet" href={googleFontsHref(siteTheme)} />}
+        {siteTheme && <link rel="stylesheet" href={consentFirst ? selfHostedFontsHref(siteTheme) : googleFontsHref(siteTheme)} />}
         {siteThemeCss && <style id="site-theme" dangerouslySetInnerHTML={{ __html: siteThemeCss }} />}
         {fontCss && <style id="script-font" dangerouslySetInnerHTML={{ __html: fontCss }} />}
         {siteCardStyles}
