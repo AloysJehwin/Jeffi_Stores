@@ -127,8 +127,9 @@ export async function POST(request: NextRequest) {
         consignee_phone, consignee_pincode, consignee_email,
         buyer_same, buyer_name, buyer_addr1, buyer_addr2, buyer_city, buyer_state, buyer_gstin,
         buyer_phone, buyer_pincode, buyer_email,
-        notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by
-      ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)
+        notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by, currency
+      ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,
+        (SELECT public.store_currency()))
       RETURNING *`,
           [
             quoteNumber,

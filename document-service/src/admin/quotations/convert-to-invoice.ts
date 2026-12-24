@@ -7,7 +7,6 @@ import {
   isInterState,
   generateInvoiceNumber,
   getNextInvoiceSequence,
-  getFinancialYear,
   round2,
 } from '../../lib/gst'
 import { deductOrderStock, checkLineStock, InsufficientStockError } from '../../lib/inventory-deduct'
@@ -21,6 +20,7 @@ import { getFeatureFlags, getBusinessValues } from '../../lib/site-controls'
 import { findDigitalProductIds } from '../../lib/digital-guard'
 import { amountMismatch, DryRun, isDryRun, qrPaymentOf, recordQrPayment, upiQrRefused } from '../../lib/qr-payment'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom, lockNewDraft } from '../../lib/draft-locks'
+import { addressCountry, chargesGst, documentFinancialYear, getStoreRegion, lineGstRate } from '../../lib/store-region'
 
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -85,6 +85,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const buyerState = isBuyerSame ? quotation.consignee_state : quotation.buyer_state || quotation.consignee_state
     const buyerGstin = isBuyerSame ? quotation.consignee_gstin : quotation.buyer_gstin || quotation.consignee_gstin
     const gstEnabled = (await getFeatureFlags()).gstEnabled
+    // Under any regime but Indian GST the quoted rate is the price: every line's rate reads 0.
+    const region = await getStoreRegion()
     // Basic-plan tenants have no inventory module (flag locked off). When off, skip
     // stock validation + deduction so the conversion is never blocked by unmanaged stock.
     const { inventoryValidationEnabled } = await getFeatureFlags()
@@ -142,7 +144,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const baseQty = isCountWithFactor ? rawQty * factor : rawQty
       const rate = parseFloat(item.rate)
       const exGstLineTotal = lineItemExGst(baseQty, rate, parseFloat(item.discount_pct) || 0)
-      const gstRate = gstEnabled ? parseFloat(item.gst_rate || '18') : 0
+      const gstRate = gstEnabled && chargesGst(region) ? lineGstRate(item.gst_rate) : 0
 
       let cgst = 0,
         sgst = 0,
@@ -214,8 +216,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const result = await withTransaction(async client => {
       const addrResult = await client.query(
-        `INSERT INTO addresses (full_name, address_line1, address_line2, city, state, postal_code, phone, address_type)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'shipping')
+        `INSERT INTO addresses (full_name, address_line1, address_line2, city, state, postal_code, phone, address_type, country, country_code)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'shipping', $8, $9)
          RETURNING id`,
         [
           quotation.consignee_name,
@@ -225,6 +227,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           quotation.consignee_state || '',
           quotation.consignee_pincode || '',
           quotation.consignee_phone || '',
+          ...addressCountry(region),
         ]
       )
       const addressId = addrResult.rows[0].id
@@ -259,12 +262,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           shipping_address_id,
           subtotal, tax_amount, taxable_amount,
           cgst_amount, sgst_amount, igst_amount, total_amount,
-          needs_delivery, notes
+          needs_delivery, notes, currency
         ) VALUES (
           $1, $2, $3, $4, $5,
           $6, $7, $8, $9, $10, $11,
           $12, $13, $14, $15, $16, $17, $18,
-          $19, $20
+          $19, $20, COALESCE((SELECT q.currency FROM quotations q WHERE q.id = $21), (SELECT public.store_currency()))
         ) RETURNING id, order_number`,
         [
           (quotation.from_rfq ? 'BUS-' : 'OFF-') + Date.now(),
@@ -287,6 +290,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           totalAmount,
           enableDelivery,
           `Converted from quotation ${quotation.quote_number}`,
+          id,
         ]
       )
       const newOrder = orderResult.rows[0]
@@ -295,7 +299,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (!saveAsDraft) {
         const settingsResult = await client.query(`SELECT value FROM site_settings WHERE key = 'invoice_prefix'`)
         const prefix = settingsResult.rows[0]?.value || 'JS'
-        const fy = getFinancialYear(new Date())
+        const fy = documentFinancialYear(new Date(), region)
         const seq = await getNextInvoiceSequence(client, fy)
         invoiceNumber = generateInvoiceNumber(prefix, fy, seq)
 
@@ -305,7 +309,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           newOrder.id,
         ])
         await client.query(
-          `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number) VALUES ($1, $2, $3, $4)`,
+          `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number, currency)
+           VALUES ($1, $2, $3, $4, (SELECT o.currency FROM orders o WHERE o.id = $1))`,
           [newOrder.id, invoiceNumber, fy, seq]
         )
       }

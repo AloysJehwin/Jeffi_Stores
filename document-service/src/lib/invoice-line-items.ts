@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { calculateGST, round2 } from './gst'
 import { lineItemExGst, lineItemFromMrpIncl } from './pricing'
+import type { TaxRegime } from '@jeffi/i18n'
 
 /**
  * Shared line-item rules for quotations, invoices and cash sales.
@@ -163,11 +164,13 @@ export interface PricedInvoice {
 /**
  * Price invoice lines from an MRP-incl-GST per-piece `unit_price`. GST off ⇒ the
  * ex-GST equivalent is charged and tax columns are zero (same rule everywhere).
+ * Under a regime other than Indian GST the typed price is the price, every rate 0; none given is Indian GST.
  */
 export function priceInvoiceLines(
   items: InvoiceLineInput[],
-  opts: { gstEnabled: boolean; orderIsIgst: boolean }
+  opts: { gstEnabled: boolean; orderIsIgst: boolean; taxRegime?: TaxRegime }
 ): PricedInvoice {
+  const typedPriceIsPrice = opts.taxRegime != null && opts.taxRegime !== 'in_gst'
   let subtotal = 0
   let totalTaxable = 0
   let totalCgst = 0
@@ -181,7 +184,7 @@ export function priceInvoiceLines(
     const factor = lineFactor(item)
     const baseQty = qty * factor
     const discPct = Number(item.discount_pct) || 0
-    const gstRate = Number(item.gst_rate ?? 18)
+    const gstRate = typedPriceIsPrice ? 0 : Number(item.gst_rate ?? 18)
     const unit = isCustom ? (item.buy_unit || item.unit || 'PCS').trim().toUpperCase() : item.buy_unit || null
     const base = {
       product_id: item.product_id || null,

@@ -4,12 +4,12 @@ import { hasScope } from '../../lib/scopes'
 import { withTransaction, queryMany } from '@jeffi/tenancy'
 import {
   calculateGST,
-  getFinancialYear,
   generateInvoiceNumber,
   getNextInvoiceSequence,
   round2,
 } from '../../lib/gst'
 import { getFeatureFlags } from '../../lib/site-controls'
+import { chargesGst, documentFinancialYear, getStoreRegion, lineGstRate } from '../../lib/store-region'
 import { findDigitalProductIds } from '../../lib/digital-guard'
 import { lineItemFromMrpIncl, lineItemExGst } from '../../lib/pricing'
 import { deductStockForLines, InsufficientStockError, type LineItem } from '../../lib/inventory-deduct'
@@ -105,12 +105,14 @@ export async function POST(request: NextRequest) {
     // GST off ⇒ charge the ex-GST equivalent of the admin-entered incl price and
     // write zero tax columns. GST on ⇒ existing MRP-incl behaviour.
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
+    // Under any regime but Indian GST the typed price is the price: every line's rate reads 0.
+    const region = await getStoreRegion()
 
     const processedItems = items.map((item: any, idx: number) => {
       const unitPrice = parseFloat(item.unit_price) || 0
       const rawQty = parseFloat(item.quantity) || 0
       const discPct = parseFloat(item.discount_pct || '0') || 0
-      const gstRate = parseFloat(item.gst_rate || '18')
+      const gstRate = chargesGst(region) ? lineGstRate(item.gst_rate) : 0
       const unitInfo = item.product_id ? unitInfoAt.get(idx) : undefined
       const unitCode = item.product_id ? item.buy_unit || null : (item.buy_unit || item.unit || 'PCS').toUpperCase()
       const effectiveQty = unitInfo?.dimension === 'count' && unitInfo.factor > 1 ? rawQty * unitInfo.factor : rawQty
@@ -211,7 +213,7 @@ export async function POST(request: NextRequest) {
       {
         const settingsResult = await client.query(`SELECT value FROM site_settings WHERE key = 'invoice_prefix'`)
         const prefix = settingsResult.rows[0]?.value || 'JS'
-        fy = getFinancialYear(new Date())
+        fy = documentFinancialYear(new Date(), region)
         seq = await getNextInvoiceSequence(client, fy)
         invoiceNumber = generateInvoiceNumber(prefix, fy, seq)
       }
@@ -222,13 +224,13 @@ export async function POST(request: NextRequest) {
           customer_name, payment_mode, payment_status,
           subtotal, tax_amount, total_amount,
           taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
-          notes
+          notes, currency
         ) VALUES (
           $1, $2, now(), $3, $4,
           'Walk-in Customer', $5, 'paid',
           $6, $7, $8,
           $9, $10, $11, $12, false,
-          $13
+          $13, (SELECT public.store_currency())
         ) RETURNING id, sale_number`,
         [
           saleNumber,
@@ -251,7 +253,8 @@ export async function POST(request: NextRequest) {
 
       if (invoiceNumber && fy && seq !== null) {
         await client.query(
-          `INSERT INTO invoices (order_id, sale_id, invoice_number, financial_year, sequence_number) VALUES (NULL, $1, $2, $3, $4)`,
+          `INSERT INTO invoices (order_id, sale_id, invoice_number, financial_year, sequence_number, currency)
+           VALUES (NULL, $1, $2, $3, $4, (SELECT cs.currency FROM cash_sales cs WHERE cs.id = $1))`,
           [saleId, invoiceNumber, fy, seq]
         )
       }

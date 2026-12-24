@@ -75,6 +75,17 @@ describe('pricing', () => {
     expect(l.taxable_amount).toBe(250)
   })
 
+  it('a store with regime none saves a typed price as the price; India with GST off still takes GST out', () => {
+    const line = invoiceLineSchema.parse({ product_name: 'Installation', unit: 'JOB', unit_price: 118, quantity: 1, gst_rate: 18 })
+    for (const gstEnabled of [false, true]) {
+      const abroad = priceInvoiceLines([line], { gstEnabled, orderIsIgst: false, taxRegime: 'none' })
+      expect(abroad.lines[0]).toMatchObject({ total_price: 118, gst_rate: 0, tax_amount: 0 })
+      expect(abroad.totalAmount).toBe(118)
+    }
+    expect(priceInvoiceLines([line], { gstEnabled: false, orderIsIgst: false, taxRegime: 'in_gst' }).totalAmount).toBe(100)
+    expect(priceInvoiceLines([line], { gstEnabled: false, orderIsIgst: false }).totalAmount).toBe(100)
+  })
+
   it('count units price on base pieces (2 × SET of 10 @ ₹5/pc)', () => {
     expect(lineFactor({ product_id: PID, sell_unit_factor: 10, sell_unit_dimension: 'count' })).toBe(10)
     expect(lineFactor({ product_id: PID, sell_unit_factor: 1000, sell_unit_dimension: 'weight' })).toBe(1)

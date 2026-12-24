@@ -7,6 +7,7 @@ import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
 import { draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
 import { canDiscard, closeLock, draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
 
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -79,8 +80,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const sellerStateCode = (await getBusinessValues()).businessStateCode
     const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
     const { gstEnabled } = await getFeatureFlags()
+    const { taxRegime } = await getStoreRegion()
     // Same pricing as create: keeps the selling unit / factor / discount on save.
-    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst })
+    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime })
     const processedItems = priced.lines
     const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
 

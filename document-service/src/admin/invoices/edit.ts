@@ -21,6 +21,7 @@ import {
   type Shortfall,
 } from '../../lib/invoice-line-items'
 import { announceLock, assertHolder, draftLockResponse, epochFrom, lockNewDraft } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
 
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -59,7 +60,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // GST off ⇒ lines carry no tax and are charged at the ex-GST equivalent.
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
-    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst })
+    const { taxRegime } = await getStoreRegion()
+    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime })
     const processedItems = priced.lines
     const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
     // A draft never deducted stock — the finalize route does that in full.

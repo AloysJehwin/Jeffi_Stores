@@ -6,6 +6,7 @@ import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { sendRfqConvertedToQuotationEmail } from '../../lib/mail-business'
 import { lockNewDraft } from '../../lib/draft-locks'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
+import { chargesGst, getStoreRegion } from '../../lib/store-region'
 
 function buildQuoteNumber(now: Date, seq: number): string {
   const month = now.getMonth()
@@ -134,6 +135,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { storeOrigin } = await import('../../lib/brand')
   const addr = parseAddress(rfq.business_address, (await storeOrigin()).state)
+  // Under any regime but Indian GST a catalogue or typed price is the price: every line's rate reads 0.
+  const taxed = chargesGst(await getStoreRegion())
   const consigneeName = rfq.company_name || `${rfq.first_name} ${rfq.last_name}`.trim()
 
   let subtotal = 0
@@ -141,7 +144,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   let sgst = 0
 
   const lineItems = items.map((item: any) => {
-    const gstRate = Number(item.product_gst ?? 18)
+    const gstRate = taxed ? Number(item.product_gst ?? 18) : 0
 
     let baseRateExGst: number
     let discountPct: number
@@ -241,8 +244,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       consignee_pincode, consignee_gstin, consignee_email, consignee_phone,
       buyer_same,
       buyer_name, buyer_addr1, buyer_addr2, buyer_city, buyer_state, buyer_pincode, buyer_gstin, buyer_email, buyer_phone,
-      notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by
-    ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,true,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,$12,$13,$14,$15,$16,$17)
+      notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by, currency
+    ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,true,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,$12,$13,$14,$15,$16,$17,
+      (SELECT public.store_currency()))
     RETURNING *`,
     [
       quoteNumber,

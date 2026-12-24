@@ -273,8 +273,8 @@ export async function POST(request: NextRequest) {
 
     const po = await withTransaction(async client => {
       const poRow = await client.query<{ id: string }>(
-        `INSERT INTO purchase_orders (po_number, supplier_id, status, order_date, expected_date, notes, subtotal, tax_amount, total_amount)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+        `INSERT INTO purchase_orders (po_number, supplier_id, status, order_date, expected_date, notes, subtotal, tax_amount, total_amount, currency)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,(SELECT public.store_currency())) RETURNING id`,
         [
           poNumber,
           supplier_id,

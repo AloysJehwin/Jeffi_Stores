@@ -37,6 +37,7 @@ import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { generateInvoicePDF } from '@/lib/documents/invoice-pdf'
 import { uploadInvoicePDF } from '@/lib/shared/s3'
 import { getFinancialYear, generateInvoiceNumber, getNextInvoiceSequence, isInterState, calculateGST } from '@/lib/catalog/gst'
+import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
 
 const mockQueryOne = vi.mocked(queryOne)
 const mockQueryMany = vi.mocked(queryMany)
@@ -130,6 +131,8 @@ describe('createDraftInvoice', () => {
     expect(mockQueryOne).toHaveBeenCalledTimes(2)
     const [insertSql] = mockQueryOne.mock.calls[1]
     expect(insertSql).toContain("'draft'")
+    // The order's currency, not the column's INR default.
+    expect(insertSql).toContain('SELECT o.currency FROM orders o WHERE o.id = $1')
   })
 
   it('inserts with the correct order_id', async () => {
@@ -746,6 +749,28 @@ describe('assignInvoiceNumber', () => {
     // Both the UPDATE attempt and the fallback INSERT should appear
     expect(client.calls.some(c => /UPDATE invoices SET/i.test(c.sql))).toBe(true)
     expect(client.calls.some(c => /INSERT INTO invoices/i.test(c.sql))).toBe(true)
+  })
+
+  it("numbers a German store's invoice in its own year; India keeps the April series; both carry the order's currency", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-02-10T12:00:00Z'))
+    try {
+      const de = makeClient({ source: 'offline' })
+      await assignInvoiceNumber(de as any, 'order-2', { country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+      expect(getNextInvoiceSequence).toHaveBeenCalledWith(de, '2027')
+      expect(mockGetFinancialYear).not.toHaveBeenCalled()
+
+      const india = makeClient({ source: 'offline' })
+      await assignInvoiceNumber(india as any, 'order-3', INDIA_REGION)
+      expect(getNextInvoiceSequence).toHaveBeenLastCalledWith(india, '2024-25')
+
+      for (const c of [de, india]) {
+        const insert = c.calls.find(call => /INSERT INTO invoices/i.test(call.sql))!
+        expect(insert.sql).toContain('SELECT o.currency FROM orders o WHERE o.id = $1')
+      }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('handles business source like online (flips draft row)', async () => {
