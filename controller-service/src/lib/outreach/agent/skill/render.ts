@@ -98,12 +98,12 @@ export function callLanguage(skill: ParsedSkill, contact: string | null | undefi
   return skillLanguage(skill, set ? resolveRecipientLocale({ preferred: contact, storeDefault: override }) : null)
 }
 
-/** Added after the language rule of a non-English prompt: the everyday mix people speak, and the letters to write it in. */
+/** Added after the language rule of a non-English prompt: the everyday mix people speak, the letters to write it in, and English for the tools, which read no other. */
 function naturally(language: OutreachLanguage): string {
   const s = SPOKEN[language]
   if (!s) return ''
   const { english } = LANGUAGE_NAMES[language]
-  return ` Never formal, bookish or pure ${english}: people mix English in all the time, and so do you. Good morning, Thank you, Sorry, Okay, Bye, website, link, preview, details, business, shop, address, number, team, free and ready stay in English; never use the formal words for them (${s.formal}). Write every English word in English letters and every ${english} word in its own script, like: "${s.example}" Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them.`
+  return ` Never formal, bookish or pure ${english}: people mix English in all the time, and so do you. Good morning, Thank you, Sorry, Okay, Bye, website, link, preview, details, business, shop, address, number, team, free and ready stay in English; never use the formal words for them (${s.formal}). Write every English word in English letters and every ${english} word in its own script, like: "${s.example}" Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them. Fill in a tool's fields in English, with names and places in English letters, whatever they spoke; only a message to them or a quote of their words is in their language.`
 }
 
 /** Fills {{placeholders}}; unknown ones are left as written (validation warns). */

@@ -112,12 +112,14 @@ describe('the rules every call gets, whatever its skill says', () => {
       const p = renderSystemPrompt(OLD, ctx({ language }))
       if (language === 'en') {
         expect(p).not.toContain('bookish')
+        expect(p).not.toContain("a tool's fields")
         continue
       }
       const { english } = LANGUAGE_NAMES[language]
       expect(p, language).toContain(`Never formal, bookish or pure ${english}`)
       expect(p, language).toContain('Good morning, Thank you, Sorry')
       expect(p, language).toContain('Write every English word in English letters')
+      expect(p, language).toContain("Fill in a tool's fields in English, with names and places in English letters")
       expect(p, language).toContain(SPOKEN[language]!.example)
       expect(SPOKEN[language]!.example, language).toMatch(/[A-Za-z]{4}/)
     }

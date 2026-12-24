@@ -252,7 +252,7 @@ APIs (all `outreachGuard`, `ecom_outreach:read|write`):
 
 - Tool names stay camelCase and the 9 voice tools keep their names and schemas, so voice-service, `knownBrief()` and
   the harnesses keep working. Mandatory tools are `optOut` and `handOff` only, so the default voice session gains just
-  `handOff`.
+  `handOff`; since 2026-12-24 every call has `askTeam` too (§10).
 - Off voice, a tool's spoken line becomes `data.note` for the LLM; `end` and `redialLanguage` only mean something on
   a call. On a call, a spoken refusal carries no error code (the legacy reply bodies are unchanged).
 - A callback booked for an engaged contact is an agent task, not a status move to `callback`, so inbound WhatsApp
@@ -268,7 +268,8 @@ A published workflow runs its own copy of a skill, so these are in code (`skill/
 `packages/i18n/messages/*/voice.json`) and win over the skill's steps:
 
 - **Everyday speech.** In an Indian language the agent mixes in the English words people use, written in Latin letters
-  (what Sarvam's voice reads best), and greets by the time in India. Every fixed line is written that way.
+  (what Sarvam's voice reads best), and greets by the time in India. Every fixed line is written that way. A tool's
+  fields it fills in English, names and places in English letters: the code that reads them knows no other language.
 - **What we have is never asked for.** The prompt lists the address, hours and trade on file (`onFile`) and what is really
   missing (`missing`); at most the agent checks an address in a few words. The same facts go onto the site (`heldBrief`).
 - **A question never ends a call.** `askTeam` records it and the call goes on.
