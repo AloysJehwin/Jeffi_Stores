@@ -891,5 +891,11 @@
       "routing": "Routing number / sort code",
       "bankAddress": "Bank address"
     }
+  },
+  "reviewAmounts": {
+    "minOrderToast": "Minimum order value is {min}. Add {more} more to proceed.",
+    "minOrderNote": "Minimum order {min} — add {more} more to proceed.",
+    "inclGst": "incl. {amount} GST @ {rate}%",
+    "freeAbove": "Free delivery on orders above {amount}"
   }
 }
