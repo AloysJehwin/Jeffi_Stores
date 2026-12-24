@@ -25,8 +25,10 @@ export async function getBusinessAuthState(): Promise<BusinessAuthState> {
 }
 
 /** The /business landing, shown while the store has no business homepage. */
-export default function BusinessLanding({ host, authState }: { host: string; authState: BusinessAuthState }) {
+export default function BusinessLanding({ host, authState, isIndia = true }: { host: string; authState: BusinessAuthState; isIndia?: boolean }) {
   const t = useTranslations('business.landing')
+  // Outside India the same pitch without GST: plain invoices and an optional tax ID.
+  const tAbroad = useTranslations('business.abroad.landing')
   return (
     <div className="bg-surface min-h-screen">
       <BusinessPublicHeader authState={authState} />
@@ -71,7 +73,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               </h1>
 
               <p className="text-white/70 text-sm leading-relaxed max-w-sm sm:max-w-xs">
-                {t('heroBody')}
+                {isIndia ? t('heroBody') : tAbroad('heroBody')}
               </p>
 
               <div className="flex flex-col gap-2">
@@ -82,7 +84,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                   },
                   {
                     icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-                    label: t('bullets.invoices'),
+                    label: isIndia ? t('bullets.invoices') : tAbroad('invoices'),
                   },
                   {
                     icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
@@ -132,7 +134,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
             <div className="text-center max-w-2xl mx-auto mb-12">
               <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3">{t('advantages.title')}</h2>
               <p className="text-foreground-secondary">
-                {t('advantages.subtitle')}
+                {isIndia ? t('advantages.subtitle') : tAbroad('advantagesSubtitle')}
               </p>
             </div>
 
@@ -149,8 +151,8 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                   icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
                 },
                 {
-                  title: t('bullets.invoices'),
-                  body: t('advantages.invoicesBody'),
+                  title: isIndia ? t('bullets.invoices') : tAbroad('invoices'),
+                  body: isIndia ? t('advantages.invoicesBody') : tAbroad('invoicesBody'),
                   icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
                 },
                 {
@@ -187,7 +189,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
               {[
-                { n: '1', title: t('steps.registerTitle'), body: t('steps.registerBody') },
+                { n: '1', title: t('steps.registerTitle'), body: isIndia ? t('steps.registerBody') : tAbroad('registerBody') },
                 { n: '2', title: t('steps.verifyTitle'), body: t('steps.verifyBody') },
                 { n: '3', title: t('steps.browseTitle'), body: t('steps.browseBody') },
                 { n: '4', title: t('steps.orderTitle'), body: t('steps.orderBody') },
@@ -213,7 +215,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               {[
                 {
                   q: t('faq.approvalQ'),
-                  a: t('faq.approvalA'),
+                  a: isIndia ? t('faq.approvalA') : tAbroad('approvalA'),
                 },
                 {
                   q: t('faq.creditQ'),
@@ -225,7 +227,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                 },
                 {
                   q: t('faq.catalogQ'),
-                  a: t('faq.catalogA'),
+                  a: isIndia ? t('faq.catalogA') : tAbroad('catalogA'),
                 },
               ].map(item => (
                 <details key={item.q} className="group bg-surface-elevated rounded-xl border border-border-default">
