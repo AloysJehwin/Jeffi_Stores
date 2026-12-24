@@ -38,7 +38,7 @@ async function gate(contact: OutreachContact): Promise<NodeResult | null> {
  * The per-phone advisory lock is held (in a transaction) while the node runs, so the job runner's claim for the same
  * number waits behind it. Agent nodes also refuse while any job or agent run holds the phone; other sends only while a
  * call is live, since an idle Showcase run is no reason to hold back a message. The call an agent sends from
- * (`ownCall`) does not hold its own tools back.
+ * (`ownCall`) does not hold its own tools back, except an SMS: nobody is asked for a yes to that.
  */
 async function withPhoneLock(contact: OutreachContact, type: string, fn: () => Promise<NodeResult>, takeOver: () => Promise<boolean> = async () => false, ownCall: string | null = null): Promise<NodeResult> {
   const client = await outreachPool().connect()
@@ -119,7 +119,7 @@ async function runNode(ctx: NodeContext, spec: NodeSpec): Promise<NodeResult> {
   const blocked = await gate(ctx.contact)
   if (blocked) return blocked
   const contact = ctx.contact
-  return withPhoneLock(contact, ctx.node.type, () => exec.execute(ctx), async () => !!ctx.run.is_test && !ctx.run.is_dry && (await isTestNumber(contact.phone)), ctx.liveCall?.id)
+  return withPhoneLock(contact, ctx.node.type, () => exec.execute(ctx), async () => !!ctx.run.is_test && !ctx.run.is_dry && (await isTestNumber(contact.phone)), ctx.node.type === 'sms' ? null : ctx.liveCall?.id)
 }
 
 /** The node's time limit: `onTimeout` aborts its signal; a node that ignores the signal has its late answer dropped. */

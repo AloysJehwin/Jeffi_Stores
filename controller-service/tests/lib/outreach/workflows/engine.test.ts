@@ -501,6 +501,14 @@ describe('the gate for channel nodes', () => {
     expect(h.executors['whatsapp.template'].execute).toHaveBeenCalledTimes(1)
   })
 
+  it('an SMS is held back on every live call, also its own: nobody was asked for a yes to it', async () => {
+    db.liveCall = true
+    h.executors.sms = { execute: vi.fn(async () => ({ kind: 'next', port: 'ok' })) }
+    const ctx = { run: { id: 'r1', context: {} }, node: node('m', 'sms'), config: {}, contact: { ...CONTACT }, scope: {}, signal: new AbortController().signal, liveCall: { id: 'call0' } }
+    expect(await execute(ctx as any, { channel: true } as any)).toMatchObject({ kind: 'delay', blocked: true, reason: 'phone_busy' })
+    expect(h.executors.sms.execute).not.toHaveBeenCalled()
+  })
+
   it('holds an agent node 5 minutes while a job or agent run holds the phone', async () => {
     h.phoneBusy.mockResolvedValue(true)
     addWorkflow(line([node('t', 'trigger.manual'), node('a', 'ai.agent', { skillId: 's1' }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'a'), edge('a', 'done', 'e')]))
