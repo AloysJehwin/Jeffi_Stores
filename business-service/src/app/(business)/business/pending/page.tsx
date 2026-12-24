@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { bp } from '@/lib/shared/business-path'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export default function BusinessPendingPage() {
   const t = useTranslations('business.pending')

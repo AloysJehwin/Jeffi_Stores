@@ -22,7 +22,7 @@ import { CartSkeleton } from '@/components/visitor/skeletons/commerce'
 import CartLineAddons from '@/components/shared/CartLineAddons'
 import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface AppliedCoupon {
   couponId: string

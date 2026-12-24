@@ -15,7 +15,7 @@ import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { storedPhone, toE164 } from '@/lib/shared/phone'
 import PhoneInput from '@/components/shared/PhoneInput'
 

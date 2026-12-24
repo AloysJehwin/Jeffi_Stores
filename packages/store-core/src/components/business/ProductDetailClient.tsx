@@ -20,7 +20,7 @@ import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useStoreCurrency } from '@/components/business/store-money'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { DocumentList } from '@/components/media/MediaItemView'
 import { resolveMedia, type ProductMediaItem } from '@/lib/catalog/product-media-shared'
 

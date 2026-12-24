@@ -25,7 +25,7 @@ import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { FileText, Vault, X } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreCurrency } from '@/components/business/store-money'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
