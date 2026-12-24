@@ -217,6 +217,7 @@ describe('POST variant-change', () => {
     expect(body.requestId).toBe('vcr-1')
     expect(body.preview.settlementType).toBe('collect')
     expect(vc.computeVariantChangePreview).toHaveBeenCalledWith(expect.objectContaining({ currency: 'EUR' }))
+    expect(activity.logActivity).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Variant change requested on #ORD-1 (collect, €40.00)' }))
     expect(email.sendVariantChangeRequestedEmail).toHaveBeenCalled()
     expect(notify.notifyVariantChangeRequested).toHaveBeenCalled()
     // SMS/WhatsApp get this store's order page, never NEXT_PUBLIC_BASE_URL or localhost.

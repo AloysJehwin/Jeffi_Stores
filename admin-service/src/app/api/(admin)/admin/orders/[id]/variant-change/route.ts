@@ -7,6 +7,7 @@ import { computeVariantChangePreview, loadVariantPriceRow } from '@/lib/orders/v
 import { notifyVariantChangeRequested } from '@/lib/shared/notify'
 import { sendVariantChangeRequestedEmail } from '@/lib/email'
 import { logActivity } from '@/lib/shared/activity'
+import { moneyText } from '@/lib/orders/store-money'
 import { z } from 'zod'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { queryMany } from '@/lib/shared/db'
@@ -203,6 +204,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     notifyVariantChangeRequested(order.user_id, order.order_number, orderUrl).catch(() => {})
 
     if (order.user_id) {
+      const shown = (n: number) => moneyText(Math.abs(n), order.currency, Math.abs(n).toFixed(2))
       logActivity({
         userId: order.user_id,
         actorId: admin.adminId,
@@ -211,8 +213,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         referenceType: 'orders',
         summary:
           waivedDiff !== 0
-            ? `Variant change requested on #${order.order_number} (no payment — ₹${Math.abs(waivedDiff).toFixed(2)} difference waived)`
-            : `Variant change requested on #${order.order_number} (${settlementType}, ₹${Math.abs(preview.priceDiff).toFixed(2)})`,
+            ? `Variant change requested on #${order.order_number} (no payment — ${shown(waivedDiff)} difference waived)`
+            : `Variant change requested on #${order.order_number} (${settlementType}, ${shown(preview.priceDiff)})`,
         metadata: { vcrId: vcr?.id, settlement: settlementType, priceDiff: preview.priceDiff, waivedDiff },
       }).catch(() => {})
     }

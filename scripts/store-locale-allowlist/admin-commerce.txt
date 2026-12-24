@@ -59,6 +59,5 @@ admin-service/src/app/api/(admin)/admin/orders/[id]/adjustments/[adjId]/refund/r
 admin-service/src/app/api/(admin)/admin/orders/[id]/adjustments/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/[id]/delivery-charge/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/[id]/route.ts money
-admin-service/src/app/api/(admin)/admin/orders/[id]/variant-change/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/overview/route.ts time
 admin-service/src/app/api/(admin)/admin/products/[id]/suppliers/route.ts money
