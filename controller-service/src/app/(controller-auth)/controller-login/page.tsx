@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { appIcons } from '@/lib/shared/app-icons'
+import { sameSitePath } from '@/lib/shared/same-site-path'
 import ControllerLoginClient from './ControllerLoginClient'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,18 +10,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = 'force-dynamic'
 
-// Same-site paths only; anything else would make the sign-in page an open redirect. Parsed against a fixed origin so
-// tricks like "/\t/evil.com" (the parser drops the tab, leaving "//evil.com") resolve off-site and are refused.
+// Same-site paths only; anything else would make the sign-in page an open redirect.
 function safeNext(raw: string | string[] | undefined): string {
-  const v = Array.isArray(raw) ? raw[0] : raw
-  if (!v || !/^\/(?![/\\])/.test(v)) return '/'
-  try {
-    const u = new URL(v, 'http://controller.invalid')
-    if (u.origin !== 'http://controller.invalid' || u.pathname.startsWith('/login')) return '/'
-    return u.pathname + u.search + u.hash
-  } catch {
-    return '/'
-  }
+  const path = sameSitePath(Array.isArray(raw) ? raw[0] : raw)
+  return path && !path.startsWith('/login') ? path : '/'
 }
 
 const INVITE_RE = /^[A-Za-z0-9_-]{20,64}$/

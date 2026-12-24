@@ -22,6 +22,7 @@ vi.mock('@/lib/client/webauthn', () => webauthn)
 vi.mock('@/lib/client/google-oauth-popup', () => google)
 
 import ControllerLoginClient from '@controller/app/(controller-auth)/controller-login/ControllerLoginClient'
+import ControllerLoginPage from '@controller/app/(controller-auth)/controller-login/page'
 
 const fetchMock = vi.fn<(...a: any[]) => any>()
 const res = (ok: boolean, data: any, status = ok ? 200 : 400) => ({ ok, status, json: async () => data })
@@ -214,5 +215,14 @@ describe('ControllerLoginClient', () => {
     await waitFor(() => expect(webauthn.getPasskeyAssertion).toHaveBeenCalled())
     expect(await screen.findByRole('status')).toHaveTextContent('Choose another way below')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('ControllerLoginPage', () => {
+  const next = async (raw: string) => (await ControllerLoginPage({ searchParams: Promise.resolve({ next: raw }) })).props.next
+
+  it('goes back only to a page of the controller', async () => {
+    expect(await next('/tenants/7?tab=billing')).toBe('/tenants/7?tab=billing')
+    for (const raw of ['https://evil.example', '/\t/evil.example', '/.//evil.example', '/login?next=/x']) expect(await next(raw)).toBe('/')
   })
 })
