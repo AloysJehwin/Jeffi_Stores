@@ -66,6 +66,7 @@ import {
 import { auditSummaryText } from '@/lib/admin/audit-summary'
 import type { Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface AuditEvent {
   id: string
@@ -156,11 +157,13 @@ const metaOf = (json: any): LogMeta => ({ window: json?.window ?? null, capped: 
 
 function LogWindowNote({ meta, kind }: { meta: LogMeta; kind: 'emails' | 'messages' | 'events' }) {
   const t = useTranslations('admin.core')
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   if (!meta?.window && !meta?.capped) return null
   return (
     <p className="text-xs text-foreground-muted mb-3">
       {meta.window ? t('audit.window.showing', { days: meta.window.days, kind }) : ''}
-      {meta.capped ? ` ${t('audit.window.capped', { limit: LOG_COUNT_CAP.toLocaleString('en-IN'), kind })}` : ''}
+      {meta.capped ? ` ${t('audit.window.capped', { limit: india ? LOG_COUNT_CAP.toLocaleString('en-IN') : sf.number(LOG_COUNT_CAP), kind })}` : ''}
     </p>
   )
 }
@@ -206,6 +209,7 @@ type PageTab = 'audit' | 'mail_log' | 'sms_log' | 'whatsapp_log' | 'cron'
 export default function AdminAuditClient() {
   const t = useTranslations('admin.core')
   const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const toast = useActionToast()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -1175,7 +1179,7 @@ export default function AdminAuditClient() {
                         <p className="text-[11px] text-foreground-muted mt-0.5 font-mono break-all">{job.path}</p>
                         {job.inPlan && job.lastRun && (
                           <p className="[overflow-wrap:anywhere] text-[11px] text-foreground-muted mt-0.5">
-                            {t('audit.cron.lastRun', { date: new Date(job.lastRun).toLocaleString('en-IN') })}
+                            {t('audit.cron.lastRun', { date: india ? new Date(job.lastRun).toLocaleString('en-IN') : sf.dateTime(job.lastRun) })}
                             {job.lastError ? ` — ${job.lastError}` : ''}
                           </p>
                         )}
@@ -1235,7 +1239,7 @@ export default function AdminAuditClient() {
                               <XCircle className="w-3.5 h-3.5 text-red-500 shrink-0 mt-px" />
                             )}
                             <div className="flex-1 min-w-0">
-                              <span className="text-foreground-muted">{new Date(entry.t).toLocaleString('en-IN')}</span>
+                              <span className="text-foreground-muted">{india ? new Date(entry.t).toLocaleString('en-IN') : sf.dateTime(entry.t)}</span>
                               {!entry.ok && entry.err && (
                                 <span className="ml-2 text-red-500 font-mono break-words">{entry.err}</span>
                               )}
