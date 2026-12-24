@@ -43,6 +43,10 @@ import { getTranslations } from 'next-intl/server'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { cartItemKey, fitToCart } from '@/lib/orders/cart-limit'
 import { cartFitNotice } from '@storefront/lib/cart-fit-notice'
+import { withSign } from '@/components/visitor/prices'
+
+// A DATE column comes back as local midnight, so the local calendar day is the stored one, in any store's zone.
+const storedDay = (d: Date) => d.toLocaleDateString('en-CA')
 
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
@@ -264,14 +268,14 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       awbNumber: order.awb_number || null,
       estimatedDeliveryDate: order.estimated_delivery_date
         ? order.estimated_delivery_date instanceof Date
-          ? order.estimated_delivery_date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+          ? storedDay(order.estimated_delivery_date)
           : String(order.estimated_delivery_date).slice(0, 10)
         : null,
       deliverySpeed: order.delivery_speed || 'standard',
       deliveryPromiseAt: order.delivery_promise_at ? new Date(order.delivery_promise_at).toISOString() : null,
       courierEdd: order.courier_edd
         ? order.courier_edd instanceof Date
-          ? order.courier_edd.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+          ? storedDay(order.courier_edd)
           : String(order.courier_edd).slice(0, 10)
         : null,
       originalOrderId: order.original_order_id || null,
@@ -395,7 +399,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     const currentOrder = await queryOne(
       `
       SELECT
-        o.order_number, o.status, o.payment_status, o.total_amount, o.source,
+        o.order_number, o.status, o.payment_status, o.total_amount, o.currency, o.source,
         o.user_id, o.customer_name, o.customer_email, o.gclid, o.gbraid, o.wbraid,
         json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM orders o
@@ -616,7 +620,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
             sourceKind: 'contact_failed_payment',
             sourceRefId: orderId,
             title: `Reach out about failed payment on #${currentOrder.order_number}`,
-            description: `Payment failed for ₹${currentOrder.total_amount}. Customer may need help retrying.`,
+            description: `Payment failed for ${withSign(String(currentOrder.total_amount), currentOrder.currency)}. Customer may need help retrying.`,
             priority: 'medium',
             dueInDays: 1,
           }).catch(() => {})

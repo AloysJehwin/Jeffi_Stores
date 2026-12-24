@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -69,6 +69,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
   const skipFetchRef = useRef(false)
   const router = useLocaleRouter()
   const t = useTranslations('storefront.search')
+  const prices = useShopperPrices()
   const tc = useTranslations('common')
 
   // Keyboard order: categories, then brands, then products.
@@ -528,8 +529,8 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                               </p>
                               <p className="text-xs text-accent-600 dark:text-accent-400 font-semibold mt-0.5">
                                 {product.has_variants
-                                  ? t('fromPrice', { price: formatMoney(Number(displayPrice)) })
-                                  : formatMoney(Number(displayPrice))}
+                                  ? t('fromPrice', { price: prices.money(Number(displayPrice)) })
+                                  : prices.money(Number(displayPrice))}
                               </p>
                             </div>
                             <svg

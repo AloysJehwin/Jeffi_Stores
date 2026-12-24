@@ -1,5 +1,6 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION }))
 vi.mock('@/lib/auth/jwt', () => ({
   authenticateUser: vi.fn(),
   authenticateAdmin: vi.fn(),

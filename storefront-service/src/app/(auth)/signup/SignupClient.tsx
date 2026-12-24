@@ -4,7 +4,7 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { splitLocalePrefix } from '@jeffi/i18n'
+import { splitLocalePrefix, countryInfo } from '@jeffi/i18n'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
@@ -23,6 +23,10 @@ import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
 import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
+import { countryCodeFor } from '@/lib/shared/address-formats'
+import { toE164 } from '@/lib/shared/phone'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export default function SignupClient({ embedded = false, bare = false }: { embedded?: boolean; bare?: boolean }) {
   return (
@@ -101,8 +105,12 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       .catch(() => {})
   }, [])
 
+  // An Indian store keeps its 10-digit field; any other takes a number as typed. Both send E.164.
+  const storeCountry = countryCodeFor(useStoreConfig().region?.country) ?? INDIA_REGION.country
+  const abroad = !isIndiaStore({ country: storeCountry })
+  // SMS and WhatsApp reach only Indian numbers for now (isReachableBy), so a store abroad sends codes by email.
   const channelOptions = ALL_CHANNEL_OPTIONS.filter(
-    o => o.id === 'email' || (o.id === 'sms' && smsEnabled) || (o.id === 'whatsapp' && whatsappEnabled)
+    o => o.id === 'email' || (!abroad && ((o.id === 'sms' && smsEnabled) || (o.id === 'whatsapp' && whatsappEnabled)))
   )
   // A return URL may already carry a language prefix.
   const redirectTo = ['/login', '/signup'].some(p => splitLocalePrefix(rawRedirectTo).pathname.startsWith(p)) ? '/' : rawRedirectTo
@@ -133,6 +141,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const [showPhoneVerify, setShowPhoneVerify] = useState(false)
   const otpInputRef = useRef<HTMLInputElement>(null)
   const submittedOtpRef = useRef<string>('')
+  const phoneE164 = toE164(phone, storeCountry)
+  const phoneOk = abroad ? phoneE164 !== null : phone.length === 10
+  const invalidPhone = abroad ? t('phone.invalidPhoneIntl') : t('phone.invalidPhone')
 
   const [googleMode, setGoogleMode] = useState(isGoogleMode)
   const [googleAccessToken, setGoogleAccessToken] = useState('')
@@ -280,8 +291,8 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       setError(t('signup.firstNameRequired'))
       return
     }
-    if (phone.length !== 10) {
-      setError(t('phone.invalidPhone'))
+    if (!phoneOk || !phoneE164) {
+      setError(invalidPhone)
       return
     }
     if (!isValidDob(dob)) {
@@ -307,7 +318,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           body: JSON.stringify({
             firstName,
             lastName: lastName || undefined,
-            phone: `+91${phone}`,
+            phone: phoneE164,
             dateOfBirth: dob,
             ...(oauthPending.needsEmail ? { email: email.trim() } : {}),
           }),
@@ -320,7 +331,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           accessToken: googleAccessToken,
           firstName,
           lastName: lastName || undefined,
-          phone: `+91${phone}`,
+          phone: phoneE164,
           dateOfBirth: dob,
         })
       }
@@ -346,8 +357,8 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       setError(t('signup.firstNameRequired'))
       return
     }
-    if (phone.length > 0 && phone.length !== 10) {
-      setError(t('phone.invalidPhone'))
+    if (phone.length > 0 && !phoneOk) {
+      setError(invalidPhone)
       return
     }
     if (!isValidDob(dob)) {
@@ -358,7 +369,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     setIsLoading(true)
     try {
       const body: Record<string, unknown> = { email, isSignup: true, channel }
-      if (phone.length === 10) body.phone = `+91${phone}`
+      if (phoneOk) body.phone = phoneE164
       const response = await fetch('/api/auth/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -405,7 +416,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
         otp: otpValue,
         firstName,
         lastName: lastName || undefined,
-        phone: phone.length === 10 ? `+91${phone}` : undefined,
+        phone: (phoneOk && phoneE164) || undefined,
         dateOfBirth: dob,
       })
       await refreshCart()
@@ -442,7 +453,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     setIsLoading(true)
     try {
       const body: Record<string, unknown> = { email, isSignup: true, channel }
-      if (phone.length === 10) body.phone = `+91${phone}`
+      if (phoneOk) body.phone = phoneE164
       const response = await fetch('/api/auth/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -465,7 +476,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     }
   }
 
-  const otpDestination = channel === 'email' ? email : `+91 ••••• ${phone.slice(-4)}`
+  const otpDestination = channel === 'email' ? email : `+${countryInfo(storeCountry)?.callingCode ?? ''} ••••• ${phone.slice(-4)}`
 
   const googleBusy = googleLoading || (leaving && via.current === 'google')
   const formBusy = isLoading || (leaving && via.current === 'form')
@@ -592,6 +603,19 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 <label htmlFor="phone" className="block text-sm font-medium text-foreground-secondary mb-2">
                   {t('phone.mobileLabel')}
                 </label>
+                {abroad ? (
+                  <input
+                    id="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    maxLength={24}
+                    value={phone}
+                    required
+                    onChange={e => setPhone(e.target.value.replace(/[^\d+\s()-]/g, ''))}
+                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  />
+                ) : (
                 <div className="flex">
                   <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
@@ -609,8 +633,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     placeholder="00000 00000"
                   />
                 </div>
-                {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
+                )}
+                {phone.length > 0 && !phoneOk && (
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{invalidPhone}</p>
                 )}
               </div>
 
@@ -640,7 +665,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 <div className="flex flex-wrap gap-2">
                   {channelOptions.map(opt => {
                     const needsPhone = opt.id === 'sms' || opt.id === 'whatsapp'
-                    const disabled = needsPhone && phone.length !== 10
+                    const disabled = needsPhone && !phoneOk
                     return (
                       <button
                         key={opt.id}
@@ -742,6 +767,19 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 <label htmlFor="g-phone" className="block text-sm font-medium text-foreground-secondary mb-2">
                   {t('phone.mobileLabel')}
                 </label>
+                {abroad ? (
+                  <input
+                    id="g-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    maxLength={24}
+                    value={phone}
+                    required
+                    onChange={e => setPhone(e.target.value.replace(/[^\d+\s()-]/g, ''))}
+                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  />
+                ) : (
                 <div className="flex">
                   <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
@@ -759,8 +797,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     placeholder="00000 00000"
                   />
                 </div>
-                {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
+                )}
+                {phone.length > 0 && !phoneOk && (
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{invalidPhone}</p>
                 )}
               </div>
 
@@ -817,7 +856,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
 
               <button
                 type="submit"
-                disabled={formBusy || phone.length !== 10 || !isValidDob(dob) || !policyAccepted}
+                disabled={formBusy || !phoneOk || !isValidDob(dob) || !policyAccepted}
                 className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (

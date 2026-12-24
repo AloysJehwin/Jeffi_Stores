@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useCouponTerms } from '@/components/visitor/coupons/useCouponTerms'
 import { useAccountCoupons } from '@/components/visitor/coupons/useAccountCoupons'
@@ -19,6 +19,7 @@ export default function YourCoupons({
   onApply: (code: string) => void
 }) {
   const t = useTranslations('checkout')
+  const prices = useShopperPrices()
   const { couponTerms } = useCouponTerms()
   const { coupons } = useAccountCoupons(true, { usableOnly: true })
   if (!coupons || coupons.length === 0) return null
@@ -53,7 +54,7 @@ export default function YourCoupons({
                   <p className="text-xs text-foreground-muted">
                     {t.rich('yourCoupons.shortfall', {
                       b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
-                      amount: formatMoney(shortfall),
+                      amount: prices.money(shortfall),
                     })}
                   </p>
                 )}

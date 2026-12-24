@@ -12,6 +12,7 @@ import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import FeaturedProducts from '@/components/visitor/FeaturedProducts'
 import AccountAddressForm from '@/components/shared/AccountAddressForm'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { AddressesSkeleton } from '@/components/visitor/skeletons/account'
 
 interface Address {
@@ -51,6 +52,9 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
   const localize = useLocalizedHref()
   const t = useTranslations('ui.address')
   const tc = useTranslations('common')
+  const ta = useTranslations('account')
+  // Indian stores keep 10 digits under +91; a store abroad keeps the number as stored (E.164).
+  const intlPhone = useStoreConfig().region?.isIndia === false
   const [addresses, setAddresses] = useState<Address[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -133,8 +137,10 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.phone.length !== 10) {
-      showToast(t('phoneInvalid'), 'error')
+    // The form's phoneLooksValid() rule: 10 digits in India, else 6 to 15 (E.164's most).
+    const digits = formData.phone.replace(/\D/g, '').length
+    if (intlPhone ? digits < 6 || digits > 15 : formData.phone.length !== 10) {
+      showToast(intlPhone ? ta('addressFormat.phoneInvalid') : t('phoneInvalid'), 'error')
       return
     }
     setIsSaving(true)
@@ -179,7 +185,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
       state: address.state,
       postal_code: address.postal_code,
       country: address.country,
-      phone: (address.phone || '').replace(/^\+91/, ''),
+      phone: intlPhone ? address.phone || '' : (address.phone || '').replace(/^\+91/, ''),
       is_default: address.is_default,
     })
     setPinLookupState('found')
@@ -248,7 +254,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
               onClick={() => {
                 setEditingAddress(null)
                 const fullName = user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : ''
-                const phone = user?.phone ? user.phone.replace(/^\+91/, '') : ''
+                const phone = user?.phone ? (intlPhone ? user.phone : user.phone.replace(/^\+91/, '')) : ''
                 setFormData({ ...emptyForm, full_name: fullName, phone })
                 setPinLookupState('idle')
                 setLocalities([])

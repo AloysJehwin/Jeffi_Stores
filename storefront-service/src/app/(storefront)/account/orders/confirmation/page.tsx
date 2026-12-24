@@ -2,8 +2,8 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import RecommendedProducts from '@/components/visitor/RecommendedProducts'
@@ -57,7 +57,7 @@ function OrderConfirmationPage() {
   const searchParams = useSearchParams()
   const router = useLocaleRouter()
   const t = useTranslations('checkout')
-  const locale = useLocale()
+  const f = useStoreFormatters()
   const statusLabel = useOrderStatusLabel()
   const orderId = searchParams.get('orderId')
 
@@ -170,7 +170,7 @@ function OrderConfirmationPage() {
                           )}
                         </p>
                         <p className="text-sm text-foreground-secondary">
-                          {formatMoney(item.unitPrice)}
+                          {f.money(item.unitPrice)}
                           {unitLabel ? (
                             <>
                               {' '}
@@ -190,7 +190,7 @@ function OrderConfirmationPage() {
                           )}
                         </p>
                       </div>
-                      <p className="font-semibold text-foreground shrink-0">{formatMoney(item.unitPrice * item.quantity)}</p>
+                      <p className="font-semibold text-foreground shrink-0">{f.money(item.unitPrice * item.quantity)}</p>
                     </div>
                   )
                 })}
@@ -200,7 +200,7 @@ function OrderConfirmationPage() {
                 <div className="flex justify-between items-center">
                   <span className="text-lg font-bold text-foreground">{t('confirmation.total')}</span>
                   <span className="text-2xl font-bold text-accent-600 dark:text-accent-400">
-                    {formatMoney(order.totalAmount)}
+                    {f.money(order.totalAmount)}
                   </span>
                 </div>
               </div>
@@ -244,7 +244,7 @@ function OrderConfirmationPage() {
                 </span>
                 <span className="text-foreground-secondary">
                   {t('confirmation.placedOn', {
-                    date: formatDate(order.createdAt, locale, {
+                    date: f.date(order.createdAt, {
                       year: 'numeric',
                       month: 'long',
                       day: 'numeric',

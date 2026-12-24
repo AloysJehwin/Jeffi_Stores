@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
@@ -11,6 +10,7 @@ import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
+import { useShopperPrices } from './useShopperPrices'
 
 interface Product extends RibbonFields {
   id: string
@@ -28,6 +28,7 @@ export default function FeaturedProducts() {
   const [products, setProducts] = useState<Product[]>([])
   const t = useTranslations('storefront')
   const { gstEnabled } = useStoreConfig().flags
+  const prices = useShopperPrices()
 
   useEffect(() => {
     fetch('/api/products?sort=popular&limit=4')
@@ -99,10 +100,10 @@ export default function FeaturedProducts() {
                   {p.name}
                 </p>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-sm font-bold text-foreground">₹{formatNumber(Number(price))}</span>
+                  <span className="text-sm font-bold text-foreground">{prices.plain(Number(price))}</span>
                   {mrp && mrp > price && (
                     <span className="text-[10px] text-foreground-muted line-through">
-                      ₹{formatNumber(mrp)}
+                      {prices.plain(mrp)}
                     </span>
                   )}
                 </div>

@@ -55,10 +55,6 @@ export function stickyBarAction(s: {
   return s.needsChoice || !s.selectionInStock ? 'choose' : 'add'
 }
 
-export function formatRupees(n: number): string {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
 export function scrollToId(id: string, block: ScrollLogicalPosition = 'start'): void {
   const el = document.getElementById(id)
   if (!el) return

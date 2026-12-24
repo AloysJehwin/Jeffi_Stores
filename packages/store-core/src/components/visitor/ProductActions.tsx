@@ -29,6 +29,8 @@ import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } fro
 import AddonChoices from '@/components/shared/AddonChoices'
 import type { AddonLayout, AddonShow } from '@/components/shared/addon-choice-styles'
 import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useShopperPrices } from './useShopperPrices'
 
 interface VariantImage {
   id: string
@@ -137,7 +139,7 @@ const MODE_LABELS: Record<string, string> = {
   length: 'modes.length',
 }
 
-function getPerUnitRate(price: number, numeric_value: number, unit: string): string {
+function getPerUnitRate(price: number, numeric_value: number, unit: string, money: (n: number) => string): string {
   if (!price || !numeric_value || numeric_value === 0) return ''
   let rate = price / numeric_value
   let label = `/${unit}`
@@ -145,7 +147,7 @@ function getPerUnitRate(price: number, numeric_value: number, unit: string): str
     rate = (price / numeric_value) * 100
     label = '/100g'
   }
-  return `₹${rate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${label}`
+  return `${money(rate)}${label}`
 }
 
 export function useProductPurchase({
@@ -187,6 +189,7 @@ export function useProductPurchase({
   const isPreLaunch = !!launchDate && new Date(launchDate) > today
   const isDiscontinued = !!discontinueDate && new Date(discontinueDate) <= today
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  const prices = useShopperPrices()
   const { addToCart, cartItems } = useCart()
   const fly = useFlyToCart()
   const { showToast } = useToast()
@@ -427,7 +430,7 @@ export function useProductPurchase({
     selectedVariant.pricing_type !== 'unit' &&
     selectedVariant.numeric_value &&
     selectedVariant.unit
-      ? getPerUnitRate(effectivePrice, selectedVariant.numeric_value, selectedVariant.unit)
+      ? getPerUnitRate(effectivePrice, selectedVariant.numeric_value, selectedVariant.unit, prices.money)
       : null
 
   const productUnits = digital ? [] : (productUnitsProp ?? [])
@@ -866,22 +869,22 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
   )
 }
 
-const rs = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
 /** The live price for the selection; `compact` is the price line alone, without the total and savings. */
 export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; compact?: boolean }) {
   const t = useTranslations('storefront.product.price')
+  const prices = useShopperPrices()
+  const priceText = (n: number) => prices.amount(n, amount => t('rupees', { amount }))
   const { effectivePrice, effectiveMrp, effectiveUnitLabel, unitFactor, quantity, mrpDiscount } = s
   const priceLine = (
     <div className={compact ? 'flex items-baseline gap-2 flex-wrap' : 'flex items-baseline gap-2 flex-wrap mb-1'}>
-      <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">{t('rupees', { amount: rs(effectivePrice) })}</span>
+      <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">{priceText(effectivePrice)}</span>
       {s.showPerUnit && (
         <span className="text-sm text-foreground-secondary">
           / <UnitLabel label={s.perUnitLabel} />
         </span>
       )}
       {effectiveMrp && effectiveMrp > effectivePrice && (
-        <span className="text-xl text-foreground-muted line-through">{t('rupees', { amount: rs(effectiveMrp) })}</span>
+        <span className="text-xl text-foreground-muted line-through">{priceText(effectiveMrp)}</span>
       )}
       {compact && mrpDiscount > 0 && (
         <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
@@ -903,12 +906,12 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
       {s.showPerBasePrice && (
         <div className="mb-1">
           <span className="text-base font-semibold text-foreground">
-            {t('rupees', { amount: rs(effectivePrice * unitFactor) })}{' '}
+            {priceText(effectivePrice * unitFactor)}{' '}
             / <UnitLabel label={effectiveUnitLabel} />
           </span>
           <span className="text-xs text-foreground-muted ml-2">
             (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-            <UnitLabel label={s.baseUnitLabel ?? effectiveUnitLabel} /> × {t('rupees', { amount: rs(effectivePrice) })})
+            <UnitLabel label={s.baseUnitLabel ?? effectiveUnitLabel} /> × {priceText(effectivePrice)})
           </span>
         </div>
       )}
@@ -919,7 +922,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
           {t.rich('total', { quantity, unit: () => <UnitLabel label={effectiveUnitLabel} /> })}
         </span>
         <span className="text-base font-semibold text-foreground">
-          {t('rupees', { amount: rs(effectivePrice * unitFactor * quantity) })}
+          {priceText(effectivePrice * unitFactor * quantity)}
         </span>
       </div>
 
@@ -929,7 +932,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
             {t('off', { percent: mrpDiscount })}
           </span>
           <span className="text-sm text-foreground-secondary">
-            {t('youSave', { amount: rs((effectiveMrp! - effectivePrice) * unitFactor * quantity) })}
+            {prices.amount((effectiveMrp! - effectivePrice) * unitFactor * quantity, amount => t('youSave', { amount }), amount => t('youSaveAmount', { amount }))}
           </span>
         </div>
       )}
@@ -998,7 +1001,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                 <p className="text-xs text-foreground-secondary">
                   <span className="whitespace-nowrap">
                     {t.rich('delivery.deliverBy', {
-                      date: formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' }),
+                      date: formatDate(`${edd}T12:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC'),
                       b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
                     })}
                   </span>
@@ -1071,12 +1074,12 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
 /** Coming-soon and discontinued notices. */
 export function PurchaseNotices({ s }: { s: ProductPurchase }) {
   const t = useTranslations('storefront.product.notices')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   return (
     <>
       {s.isPreLaunch && s.launchDate && (
         <div className="text-sm text-amber-600 dark:text-amber-400 font-medium py-2 px-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
-          {t('comingSoon', { date: formatDate(s.launchDate, locale, { day: 'numeric', month: 'short', year: 'numeric' }) })}
+          {t('comingSoon', { date: fmt.date(s.launchDate, { day: 'numeric', month: 'short', year: 'numeric' }) })}
         </div>
       )}
       {s.isDiscontinued && (

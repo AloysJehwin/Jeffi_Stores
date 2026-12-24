@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
 import IconByName from './IconByName'
+import { WithShopperPrice } from '@/components/visitor/ShopperPrice'
+import ByRegion from '@/components/visitor/ByRegion'
 import { honestTrustTiles, tileDefaultsFor } from '@/lib/catalog/homepage-sections'
 
 export interface TrustStripItem {
@@ -26,17 +27,26 @@ const BUILT_IN = new Map([
 
 export default function TrustStrip({ freeShippingThreshold, items, codEnabled = true, flagshipCopy = true }: TrustStripProps) {
   const t = useTranslations('storefront.home.trust')
-  const amount = `₹${formatNumber(freeShippingThreshold)}`
+  // Labels keep the token; WithShopperPrice fills in the store's price, since this section renders on the server.
+  const amount = '{amount}'
   const base = items && items.length > 0 ? items : ((tileDefaultsFor('trust_strip', flagshipCopy) ?? []) as unknown as TrustStripItem[])
   const tiles = honestTrustTiles(base, { freeShippingThreshold, codEnabled }).map(item => {
     const key = BUILT_IN.get(item.label)
     return {
       ...item,
       // i18n-keys: storefront.home.trust.*
-      label: key ? t(key, { amount }) : item.label.replace(/\{amount\}/g, amount),
+      label: key ? t(key, { amount }) : item.label,
+      gst: key === 'gstInvoice',
     }
   })
 
+  // The built-in GST tile is Indian: stores abroad get the strip without it.
+  const strip = <TrustTiles tiles={tiles} amount={freeShippingThreshold} />
+  if (!tiles.some(tile => tile.gst)) return strip
+  return <ByRegion india={strip} abroad={<TrustTiles tiles={tiles.filter(tile => !tile.gst)} amount={freeShippingThreshold} />} />
+}
+
+function TrustTiles({ tiles, amount }: { tiles: TrustStripItem[]; amount: number }) {
   // One row from sm up for up to 5 tiles, else two even rows; two columns on phones, a lone last tile spans both.
   const n = tiles.length
   if (!n) return null
@@ -60,7 +70,7 @@ export default function TrustStrip({ freeShippingThreshold, items, codEnabled = 
             >
               <IconByName name={item.icon} className="w-5 h-5 text-accent-500 flex-shrink-0" />
               <span className="text-xs font-semibold text-foreground-secondary leading-tight min-w-0">
-                {item.label}
+                <WithShopperPrice text={item.label} amount={amount} />
               </span>
             </div>
           ))}

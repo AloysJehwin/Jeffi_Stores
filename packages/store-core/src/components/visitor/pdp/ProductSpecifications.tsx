@@ -1,6 +1,7 @@
 import { Flame, Timer, TriangleAlert, Wine, type LucideIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { buildSpecGroups, type HandlingFlag, type SpecRow, type SpecSource } from './spec-groups'
+import { buildSpecGroups, type HandlingFlag, type SpecGroup, type SpecRow, type SpecSource } from './spec-groups'
+import ByRegion from '@/components/visitor/ByRegion'
 
 const HANDLING: Record<HandlingFlag, { Icon: LucideIcon; tone: string }> = {
   fragile: {
@@ -44,6 +45,16 @@ export default function ProductSpecifications({ product }: { product: SpecSource
   const t = useTranslations('storefront.product.specs')
   const locale = useLocale()
   const { handling, groups } = buildSpecGroups(product, t, locale)
+  // GST is Indian, and abroad every rate is 0: stores abroad get the card without that row.
+  const gstLabel = t('labels.gstRate')
+  const india = <SpecCard handling={handling} groups={groups} />
+  if (!groups.some(g => g.rows.some(row => row.label === gstLabel))) return india
+  const abroad = groups.map(g => ({ ...g, rows: g.rows.filter(row => row.label !== gstLabel) })).filter(g => g.rows.length > 0)
+  return <ByRegion india={india} abroad={<SpecCard handling={handling} groups={abroad} />} />
+}
+
+function SpecCard({ handling, groups }: { handling: HandlingFlag[]; groups: SpecGroup[] }) {
+  const t = useTranslations('storefront.product.specs')
   if (groups.length === 0 && handling.length === 0) return null
 
   return (

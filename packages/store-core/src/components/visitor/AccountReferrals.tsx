@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
@@ -37,11 +38,11 @@ interface ReferralsData {
 
 const CARD = 'ui-card bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
 
-function statusChip(friend: Friend, t: ReturnType<typeof useTranslations>): { label: string; className: string } {
+function statusChip(friend: Friend, t: ReturnType<typeof useTranslations>, fmt: Formatters): { label: string; className: string } {
   switch (friend.status) {
     case 'rewarded':
       return {
-        label: t('referrals.status.rewarded', { points: formatNumber(friend.points ?? 0) }),
+        label: t('referrals.status.rewarded', { points: fmt.number(friend.points ?? 0) }),
         className: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
       }
     case 'reversed':
@@ -89,7 +90,8 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
   const [link, setLink] = useState('')
   useEffect(() => setLink(`${window.location.origin}/r/${data.code}`), [data.code])
   const message = t('referrals.shareMessage', { storeName, link })
-  const points = formatNumber(data.program.rewardPoints)
+  const fmt = useStoreFormatters()
+  const points = fmt.number(data.program.rewardPoints)
 
   const copy = async () => {
     try {
@@ -173,6 +175,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
 
 function Stats({ data }: { data: ReferralsData }) {
   const t = useTranslations('account')
+  const fmt = useStoreFormatters()
   const joined = data.counts.joined + data.counts.rewarded + data.counts.reversed + data.counts.capped
   const tiles = [
     { label: t('referrals.stats.joined'), value: joined },
@@ -185,7 +188,7 @@ function Stats({ data }: { data: ReferralsData }) {
     <div className="ui-card grid grid-cols-2 sm:grid-cols-4 gap-px rounded-xl border border-border-default bg-border-default overflow-hidden">
       {tiles.map(tile => (
         <div key={tile.label} className="bg-surface-elevated px-4 py-3">
-          <p className="text-xl font-bold tabular-nums text-foreground">{formatNumber(tile.value)}</p>
+          <p className="text-xl font-bold tabular-nums text-foreground">{fmt.number(tile.value)}</p>
           <p className="text-xs text-foreground-secondary">{tile.label}</p>
         </div>
       ))}
@@ -195,7 +198,7 @@ function Stats({ data }: { data: ReferralsData }) {
 
 function Friends({ friendsList }: { friendsList: ReturnType<typeof useFriendsList> }) {
   const t = useTranslations('account')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const { rows, total } = friendsList
   return (
     <div className={CARD}>
@@ -213,14 +216,14 @@ function Friends({ friendsList }: { friendsList: ReturnType<typeof useFriendsLis
         <>
           <ul className="mt-2 divide-y divide-border-default">
             {rows.map(friend => {
-              const chip = statusChip(friend, t)
+              const chip = statusChip(friend, t, fmt)
               return (
                 <li key={friend.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{friend.name}</p>
                     <p className="text-xs text-foreground-muted">
                       {t('referrals.friends.joinedOn', {
-                        date: formatDate(friend.signedUpAt, locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+                        date: fmt.date(friend.signedUpAt, { day: 'numeric', month: 'short', year: 'numeric' }),
                       })}
                     </p>
                   </div>
@@ -245,7 +248,8 @@ function useFriendsList(opts: Parameters<typeof useInfiniteList<Friend>>[0]) {
 
 function HowItWorks({ program }: { program: ReferralsData['program'] }) {
   const t = useTranslations('account')
-  const points = formatNumber(program.rewardPoints)
+  const fmt = useStoreFormatters()
+  const points = fmt.number(program.rewardPoints)
   const steps = [
     t('referrals.how.step1'),
     t('referrals.how.step2'),

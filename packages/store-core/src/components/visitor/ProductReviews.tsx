@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
@@ -188,6 +188,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
   const tCommon = useTranslations('common.actions')
   const tProduct = useTranslations('storefront.product.reviews')
   const locale = useLocale()
+  const fmt = useStoreFormatters()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
   const router = useLocaleRouter()
@@ -834,7 +835,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                               </span>
                             )}
                             <span className="text-xs text-foreground-muted ml-auto shrink-0">
-                              {formatDate(review.created_at, locale, {
+                              {fmt.date(review.created_at, {
                                 day: 'numeric',
                                 month: 'short',
                                 year: 'numeric',
@@ -1305,7 +1306,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 </div>
               )}
               <p className="text-xs text-foreground-muted">
-                {formatDate(expandedReview.created_at, locale, {
+                {fmt.date(expandedReview.created_at, {
                   day: 'numeric',
                   month: 'long',
                   year: 'numeric',

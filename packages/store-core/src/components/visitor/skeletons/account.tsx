@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { IndiaOnly } from '@/components/visitor/ByRegion'
 import AccountMobileHeader, { AccountMobileTabBar } from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader, { BusinessAccountMobileTabBar } from '@/components/business/AccountMobileHeader'
 import { AccountNavBar } from '@/components/visitor/AccountSidebar'
@@ -673,7 +674,9 @@ export function WishlistSkeleton() {
                   <Sk className="h-4 w-1/2" />
                 </div>
                 <Sk className="h-6 w-24 mb-1" />
-                <p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
+                <IndiaOnly>
+                  <p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
+                </IndiaOnly>
                 <Sk className="h-3.5 w-14 mb-3" />
                 <Sk className="h-9 w-full rounded-lg" />
               </div>

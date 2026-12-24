@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { IndiaOnly } from '@/components/visitor/ByRegion'
 
 // Loading screens for the product listings: the real headings and labels, shimmer where data goes.
 // Server-safe so loading.tsx and client components can both render them.
@@ -31,7 +32,9 @@ export function ProductCardSkeleton() {
         </div>
         <div className="mt-auto">
           <Sk className="h-5 sm:h-6 w-24 mb-1" />
-          <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p>
+          <IndiaOnly>
+            <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p>
+          </IndiaOnly>
           <div className="flex items-center justify-between gap-1 mt-1 sm:mt-0">
             <Sk className="h-3 w-14" />
             <span className="text-accent-500 font-semibold text-xs sm:text-sm whitespace-nowrap">{t('card.viewDetails')} &#x2192;</span>

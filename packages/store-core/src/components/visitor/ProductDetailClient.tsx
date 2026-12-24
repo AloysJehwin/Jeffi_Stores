@@ -5,7 +5,9 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatList, formatNumber } from '@jeffi/i18n'
+import { formatList } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import ProductImageGallery from './ProductImageGallery'
 import { ownerRibbon } from '@/lib/catalog/ribbon'
 import dynamic from 'next/dynamic'
@@ -43,7 +45,7 @@ export const DeliveryInfo = ({
     locale === 'en'
       ? updateChannelsLabel(channels)
       : formatList([channels.whatsapp && 'WhatsApp', channels.sms && 'SMS', t('email')].filter(Boolean) as string[], locale)
-  const threshold = formatNumber(freeShippingThreshold)
+  const threshold = useShopperPrices().plain(freeShippingThreshold)
   const [activePolicy, setActivePolicy] = useState<null | {
     label: string
     sub: string
@@ -71,8 +73,8 @@ export const DeliveryInfo = ({
         </svg>
       ),
       label: t('free.label'),
-      sub: t('free.sub', { amount: threshold }),
-      detail: t('free.detail', { amount: threshold }),
+      sub: t('free.subAbove', { amount: threshold }),
+      detail: t('free.detailAbove', { amount: threshold }),
       bullets: [t('free.time'), t('free.sameDay'), t('free.tracking', { channels: updatesVia }), t('free.areas')],
       color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400',
       href: '/legal/shipping-policy',
@@ -328,6 +330,9 @@ export const PincodeChecker = ({
   pincodeRef,
 }: PincodeCheckerProps) => {
   const t = useTranslations('storefront.product.delivery')
+  // The check asks the courier about an Indian PIN code; stores abroad show none.
+  const abroad = useStoreConfig().region?.isIndia === false
+  if (abroad) return null
   return (
     <div className="ui-card mt-3 p-3 rounded-xl border border-border-default bg-surface-elevated">
       <p className="ui-heading text-xs font-semibold text-foreground-secondary mb-2 uppercase tracking-wide">{t('checkTitle')}</p>

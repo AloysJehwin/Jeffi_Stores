@@ -4,7 +4,8 @@ import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
 import { useAuth } from '@/contexts/AuthContext'
 import { use, useEffect, useState, useRef, useCallback, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { formatDate, TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
@@ -152,36 +153,35 @@ interface OrderDetails {
 
 const LONG_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }
 
-// Whole rupees print without paise.
-const rupees = (n: number) => formatMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
-
 function resolveOrderEdd(order: OrderDetails, locale: string): string | null {
   if (!order.estimatedDeliveryDate) return null
-  return formatDate(order.estimatedDeliveryDate + 'T00:00:00Z', locale, LONG_DATE)
+  // A calendar day, read in UTC so no time zone moves it.
+  return formatDate(order.estimatedDeliveryDate + 'T00:00:00Z', locale, LONG_DATE, 'UTC')
 }
 function getEddDisplay(
   order: OrderDetails,
   edd: string,
   t: ReturnType<typeof useTranslations>,
-  locale: string
+  locale: string,
+  zone: string
 ): { label: string; sub: string; color: string } {
   if (order.status === 'delivered') {
     return {
       label: t('orderDetail.edd.delivered'),
-      sub: order.deliveredAt ? formatDate(order.deliveredAt, locale, LONG_DATE) : edd,
+      sub: order.deliveredAt ? formatDate(order.deliveredAt, locale, LONG_DATE, zone) : edd,
       color: 'text-green-600 dark:text-green-400',
     }
   }
   if (order.status === 'out_for_delivery') {
     return { label: t('orderDetail.edd.arrivingToday'), sub: t('orderDetail.edd.outForDelivery'), color: 'text-accent-500' }
   }
-  const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-  todayIST.setHours(0, 0, 0, 0)
+  // Today in the store's zone, as a local midnight.
+  const today = new Date(zonedToday(zone) + 'T00:00:00')
   // Compute the day diff from the normalized ISO date (YYYY-MM-DD) parsed as UTC —
   // matching the admin page — so both surfaces agree on the calendar day regardless
   // of the server's local timezone. (`edd` is the already-formatted display string.)
   const eddDate = new Date(String(order.estimatedDeliveryDate).slice(0, 10) + 'T00:00:00Z')
-  const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
+  const diffDays = Math.round((eddDate.getTime() - today.getTime()) / 86400000)
   if (diffDays === 0) return { label: t('orderDetail.edd.arrivingToday'), sub: edd, color: 'text-accent-500' }
   if (diffDays === 1) return { label: t('orderDetail.edd.arrivingTomorrow'), sub: edd, color: 'text-accent-500' }
   if (diffDays < 0)
@@ -253,6 +253,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const t = useTranslations('account')
   const tAddons = useTranslations('checkout.addons')
   const locale = useLocale()
+  const f = useStoreFormatters()
+  // Whole amounts print without decimals.
+  const rupees = (n: number) => f.money(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
   const statusLabel = useOrderStatusLabel()
   const localize = useLocalizedHref()
   const { user, isLoading: authLoading } = useAuth()
@@ -261,7 +264,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     flags: storeFlags,
     orderAutoCancelMinutes,
     identity: storeIdentity,
+    region,
   } = useStoreConfig()
+  const zone = region?.timeZone || TIME_ZONE
   const upiEnabled = upiFlag(storeFlags)
   const offerBank = !!storeFlags.razorpayBankTransferEnabled
   const canPayOnline = isRazorpayEnabled || upiEnabled
@@ -911,13 +916,13 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   )}
                   <p className="text-sm text-foreground-secondary mt-1">
                     {t('orderDetail.placedOn', {
-                      date: formatDate(order.createdAt, locale, LONG_DATE),
-                      time: formatDate(order.createdAt, locale, { hour: '2-digit', minute: '2-digit' }),
+                      date: f.date(order.createdAt, LONG_DATE),
+                      time: f.date(order.createdAt, { hour: '2-digit', minute: '2-digit' }),
                     })}
                   </p>
                   <p className="text-sm text-foreground-secondary mt-0.5">
                     {t('orderDetail.totals.total')}{' '}
-                    <span className="font-semibold text-foreground">{formatMoney(order.totalAmount)}</span>
+                    <span className="font-semibold text-foreground">{f.money(order.totalAmount)}</span>
                   </p>
                 </div>
                 {((order.hasDigital && order.vaultUrl) || canViewInvoice) && (
@@ -1094,7 +1099,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           {order.upiConfirmation.submittedAt
                             ? t.rich('orderDetail.payment.utrSent', {
                                 utr: order.upiConfirmation.utr,
-                                time: formatDate(order.upiConfirmation.submittedAt, locale, {
+                                time: f.date(order.upiConfirmation.submittedAt, {
                                   day: 'numeric',
                                   month: 'short',
                                   hour: '2-digit',
@@ -1291,7 +1296,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
             {/* Pending variant-change request — awaiting this customer's approval */}
             {order.pendingAdjustment && (() => {
               const a = order.pendingAdjustment
-              const amt = formatMoney(Math.abs(Number(a.net_diff)))
+              const amt = f.money(Math.abs(Number(a.net_diff)))
               const qty = (q: number, u: string | null) => `${q}${u ? ` ${u}` : ''}`
               return (
                 <div className="bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
@@ -1314,7 +1319,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   <p className="text-sm mt-2">
                     {a.settlement_type === 'refund' ? t.rich('orderDetail.settlement.refund', { amount: amt, b: bold })
                       : a.settlement_type === 'collect' ? t.rich('orderDetail.settlement.collect', { amount: amt, b: bold })
-                      : a.settlement_type === 'cod_adjust' ? t.rich('orderDetail.settlement.codTotal', { amount: formatMoney(Number(a.new_total)), b: bold })
+                      : a.settlement_type === 'cod_adjust' ? t.rich('orderDetail.settlement.codTotal', { amount: f.money(Number(a.new_total)), b: bold })
                       : t('orderDetail.settlement.nonePay')}
                   </p>
                   {a.settlement_type === 'collect' && upiEnabled && (
@@ -1366,12 +1371,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <p className="text-sm mt-1">
                       {order.pendingVariantChange.settlementType === 'refund'
                         ? t.rich('orderDetail.settlement.refund', {
-                            amount: formatMoney(Math.abs(order.pendingVariantChange.priceDiff)),
+                            amount: f.money(Math.abs(order.pendingVariantChange.priceDiff)),
                             b: bold,
                           })
                         : order.pendingVariantChange.settlementType === 'collect'
                           ? t.rich('orderDetail.settlement.collect', {
-                              amount: formatMoney(Math.abs(order.pendingVariantChange.priceDiff)),
+                              amount: f.money(Math.abs(order.pendingVariantChange.priceDiff)),
                               b: bold,
                             })
                           : order.pendingVariantChange.settlementType === 'cod_adjust'
@@ -1623,7 +1628,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                               <p className="text-xs text-foreground-muted">
                                 {t('orderDetail.returnForm.itemLine', {
                                   quantity: fmtQty(item.quantity),
-                                  price: formatMoney(item.unitPrice, { fractionDigits: 0 }),
+                                  price: f.money(item.unitPrice, { fractionDigits: 0 }),
                                 })}
                               </p>
                             </div>
@@ -1748,7 +1753,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               (() => {
                 const edd = resolveOrderEdd(order, locale)
                 if (!edd) return null
-                const { label, sub, color } = getEddDisplay(order, edd, t, locale)
+                const { label, sub, color } = getEddDisplay(order, edd, t, locale, zone)
                 return (
                   <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default px-4 sm:px-6 py-4 flex items-center gap-3">
                     <svg
@@ -1937,7 +1942,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                                 )}
                               </p>
                               <p className="text-sm font-semibold text-foreground mt-1">
-                                {formatMoney(item.unitPrice)}
+                                {f.money(item.unitPrice)}
                                 {unitLabel ? (
                                   <>
                                     {' '}
@@ -1955,7 +1960,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                                 ) : (
                                   ''
                                 )}{' '}
-                                = {formatMoney(item.totalPrice)}
+                                = {f.money(item.totalPrice)}
                               </p>
                             </>
                           )
@@ -1970,42 +1975,42 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               <div className="mt-6 pt-4 border-t-2 border-border-default space-y-2">
                 <div className="flex justify-between text-sm text-foreground-secondary">
                   <span>{t('orderDetail.totals.subtotal')}</span>
-                  <span>{formatMoney(order.subtotal)}</span>
+                  <span>{f.money(order.subtotal)}</span>
                 </div>
                 {order.taxAmount > 0 && (
                   <div className="flex justify-between text-sm text-foreground-muted">
-                    <span>{t('orderDetail.totals.inclGst')}</span>
-                    <span>{formatMoney(order.taxAmount)}</span>
+                    <span>{t(region?.isIndia === false ? 'orderDetail.totals.inclTax' : 'orderDetail.totals.inclGst')}</span>
+                    <span>{f.money(order.taxAmount)}</span>
                   </div>
                 )}
                 {order.discountAmount > 0 && (
                   <div className="flex justify-between text-sm text-green-600 dark:text-green-400 font-medium">
                     <span>{t('orderDetail.totals.discount')}</span>
-                    <span>−{formatMoney(order.discountAmount)}</span>
+                    <span>−{f.money(order.discountAmount)}</span>
                   </div>
                 )}
                 {order.shippingAmount > 0 && (
                   <div className="flex justify-between text-sm text-foreground-secondary">
                     <span>{t('orderDetail.totals.delivery')}</span>
-                    <span>{formatMoney(order.shippingAmount)}</span>
+                    <span>{f.money(order.shippingAmount)}</span>
                   </div>
                 )}
                 {(order.codFeeAmount ?? 0) > 0 && (
                   <div className="flex justify-between text-sm text-foreground-secondary">
                     <span>{t('orderDetail.totals.codFee')}</span>
-                    <span>{formatMoney(order.codFeeAmount ?? 0)}</span>
+                    <span>{f.money(order.codFeeAmount ?? 0)}</span>
                   </div>
                 )}
                 {(order.addonsAmount ?? 0) > 0 && (
                   <div className="flex justify-between text-sm text-foreground-secondary">
                     <span>{tAddons('summary')}</span>
-                    <span>{formatMoney(order.addonsAmount ?? 0)}</span>
+                    <span>{f.money(order.addonsAmount ?? 0)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center pt-2">
                   <span className="text-lg font-bold text-foreground">{t('orderDetail.totals.total')}</span>
                   <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                    {formatMoney(order.totalAmount)}
+                    {f.money(order.totalAmount)}
                   </span>
                 </div>
                 {order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('orderDetail.totals.allTaxes')}</p>}
@@ -2087,7 +2092,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           <audio key={a.id} controls preload="none" src={a.url} className="mt-3 w-full" />
                         ))}
                       <p className="text-[11px] text-foreground-muted mt-2">
-                        {formatDate(n.createdAt, locale, {
+                        {f.date(n.createdAt, {
                           year: 'numeric',
                           month: 'numeric',
                           day: 'numeric',

@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { type ShipmentStatus, SHIPMENT_STATUS_LABELS, isShipmentStatus, shipmentStatusToStep, shipmentStatusToReverseStep } from '@/lib/shipping/shipment-status'
 import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 
@@ -241,7 +242,7 @@ function HorizontalTimeline({ tracking }: { tracking: TrackingData }) {
 
 function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => void }) {
   const t = useTranslations('checkout')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   useEffect(() => {
     document.body.style.overflow = 'hidden'
     return () => {
@@ -275,7 +276,7 @@ function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => vo
                   className={`absolute -left-[5px] top-1.5 w-2 h-2 rounded-full ${i === 0 ? 'bg-accent-500' : 'bg-border-default'}`}
                 />
                 <p className="text-xs text-foreground-muted">
-                  {scan.date ? formatDate(scan.date, locale, DATE_TIME) : '—'}
+                  {scan.date ? fmt.date(scan.date, DATE_TIME) : '—'}
                 </p>
                 <p className="text-sm text-foreground font-medium">
                   {/* i18n-keys: checkout.tracking.status.* */}
@@ -309,7 +310,7 @@ export default function DelhiveryTracking({
   promise?: { speed?: string | null; at: string } | null
 }) {
   const t = useTranslations('checkout')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const [tracking, setTracking] = useState<TrackingData | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -471,12 +472,12 @@ export default function DelhiveryTracking({
           )}
           {tracking.pickUpDate && (
             <span className="text-foreground-secondary">
-              {t.rich('tracking.admin.pickedUp', { v: value, date: formatDate(tracking.pickUpDate, locale, DATE_ONLY) })}
+              {t.rich('tracking.admin.pickedUp', { v: value, date: fmt.date(tracking.pickUpDate, DATE_ONLY) })}
             </span>
           )}
           {tracking.expectedDelivery && (
             <span className="text-foreground-secondary">
-              {t.rich('tracking.admin.edd', { v: value, date: formatDate(tracking.expectedDelivery, locale, DATE_ONLY) })}
+              {t.rich('tracking.admin.edd', { v: value, date: fmt.date(tracking.expectedDelivery, DATE_ONLY) })}
             </span>
           )}
           {!tracking.manual && (
@@ -506,7 +507,7 @@ export default function DelhiveryTracking({
         {tracking.scans?.length > 0 && (
           <div className="flex items-center justify-between pt-1">
             <p className="text-xs text-foreground-secondary">
-              {t('tracking.lastUpdate', { date: latestScan?.date ? formatDate(latestScan.date, locale, DATE_TIME) : '—' })}
+              {t('tracking.lastUpdate', { date: latestScan?.date ? fmt.date(latestScan.date, DATE_TIME) : '—' })}
               {latestScan?.location ? ` · ${latestScan.location}` : ''}
             </p>
             <button
@@ -530,7 +531,7 @@ export default function DelhiveryTracking({
         */}
         {(tracking.shippingAmount != null || tracking.chargedWeightKg != null || tracking.billedAmount != null) &&
           (() => {
-            const inr = (n: number) => formatMoney(Number(n))
+            const inr = (n: number) => fmt.money(Number(n))
             const hasBilled = tracking.billedAmount != null
             const quoted = tracking.shippingAmount != null ? Number(tracking.shippingAmount) : null
 
@@ -552,7 +553,7 @@ export default function DelhiveryTracking({
                 : diff > 0
                   ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300'
                   : 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
-            const billedOn = tracking.billedAt ? formatDate(tracking.billedAt, locale, DATE_ONLY) : null
+            const billedOn = tracking.billedAt ? fmt.date(tracking.billedAt, DATE_ONLY) : null
             const billedNote =
               tracking.chargedAmount != null
                 ? billedOn
@@ -746,13 +747,13 @@ export default function DelhiveryTracking({
         {tracking.pickUpDate && (
           <div>
             <p className="text-foreground-secondary text-xs">{t('tracking.pickedUp')}</p>
-            <p className="text-foreground font-medium">{formatDate(tracking.pickUpDate, locale, DATE_ONLY)}</p>
+            <p className="text-foreground font-medium">{fmt.date(tracking.pickUpDate, DATE_ONLY)}</p>
           </div>
         )}
         {tracking.expectedDelivery && (
           <div>
             <p className="text-foreground-secondary text-xs">{t('tracking.expectedDelivery')}</p>
-            <p className="text-foreground font-medium">{formatDate(tracking.expectedDelivery, locale, DATE_ONLY)}</p>
+            <p className="text-foreground font-medium">{fmt.date(tracking.expectedDelivery, DATE_ONLY)}</p>
           </div>
         )}
         {promise && tracking.shipmentStatus !== 'delivered' && (
@@ -768,7 +769,7 @@ export default function DelhiveryTracking({
           return (
             <div className="flex items-center justify-between border-t border-border-default pt-3">
               <p className="text-xs text-foreground-secondary">
-                {t('tracking.lastUpdate', { date: latest?.date ? formatDate(latest.date, locale, DATE_TIME) : '—' })}
+                {t('tracking.lastUpdate', { date: latest?.date ? fmt.date(latest.date, DATE_TIME) : '—' })}
                 {latest?.location ? ` · ${latest.location}` : ''}
               </p>
               <button
@@ -810,6 +811,7 @@ function RepriceCharge({
   onDone: () => void
 }) {
   const t = useTranslations('checkout')
+  const prices = useShopperPrices()
   const tCommon = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [kg, setKg] = useState(currentKg != null ? String(currentKg) : '')
@@ -908,7 +910,7 @@ function RepriceCharge({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('tracking.admin.amountLabel')}</span>
+          <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('tracking.admin.amountLabel', { currency: prices.sign })}</span>
           <input
             type="number"
             step="0.01"

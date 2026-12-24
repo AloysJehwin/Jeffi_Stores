@@ -213,6 +213,7 @@
     "totals": {
       "subtotal": "Subtotal",
       "inclGst": "Incl. GST",
+      "inclTax": "Incl. tax",
       "discount": "Discount",
       "delivery": "Delivery",
       "codFee": "COD handling fee",
@@ -560,6 +561,7 @@
     "phoneNotVerified": "Mobile number not verified. Your name was saved.",
     "errors": {
       "phone": "Enter a valid 10-digit mobile number",
+      "phoneIntl": "Enter a valid phone number",
       "dob": "Enter a valid date of birth",
       "photoSize": "Photo must be under 10 MB",
       "canvas": "Canvas export failed",
@@ -915,6 +917,7 @@
     "optional": "{label} (optional)",
     "example": "e.g. {example}",
     "postcodeInvalid": "Check the format of this code",
-    "postcodeInvalidExample": "Check the format, for example {example}"
+    "postcodeInvalidExample": "Check the format, for example {example}",
+    "phoneInvalid": "Enter a valid phone number"
   }
 }

@@ -7,7 +7,7 @@ import { useDialogA11y } from '@/lib/a11y/use-dialog'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -99,7 +99,6 @@ interface QuickAddPickerProps {
 }
 
 const GENERIC_UNITS = new Set(['unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'each'])
-const amount = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const ICON_BTN =
   'ui-btn flex-shrink-0 w-11 h-11 sm:w-8 sm:h-8 rounded-full border border-border-default bg-surface-secondary flex items-center justify-center text-foreground-muted transition-colors disabled:opacity-60'
@@ -206,9 +205,13 @@ export default function QuickAddPicker({
   const router = useLocaleRouter()
   const localize = useLocalizedHref()
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
+  const priceText = (n: number) => prices.amount(n, amount => t('product.price.rupees', { amount }))
   const { addToCart, cartItems } = useCart()
   const { showToast } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  // Abroad we don't know whether a store's prices include tax, so no tax note there.
+  const india = useStoreConfig().region?.isIndia !== false
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -449,11 +452,11 @@ export default function QuickAddPicker({
           {displayPrice != null && (
             <div className="flex items-baseline gap-2 flex-wrap">
               <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                {t('card.quickAdd.fromRupees', { amount: amount(displayPrice) })}
+                {prices.amount(displayPrice, amount => t('card.quickAdd.fromRupees', { amount }), price => t('product.bundle.from', { price }))}
               </span>
               {mrp != null && mrp > displayPrice && (
                 <span className="text-sm text-foreground-muted line-through">
-                  {t('product.price.rupees', { amount: amount(mrp) })}
+                  {priceText(mrp)}
                 </span>
               )}
               {mrpDiscountPct(mrp, displayPrice) > 0 && (
@@ -476,7 +479,7 @@ export default function QuickAddPicker({
                 <span className={`w-1.5 h-1.5 rounded-full ${inStock ? 'bg-green-500' : 'bg-foreground-muted'}`} />
                 {inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
-              <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>
+              {india && <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>}
             </div>
           )}
         </div>
@@ -568,7 +571,7 @@ export default function QuickAddPicker({
 
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-              {t('product.price.rupees', { amount: amount(effectivePrice * unitFactor) })}
+              {priceText(effectivePrice * unitFactor)}
             </span>
             {showPerUnit && (
               <span className="text-xs text-foreground-secondary">

@@ -10,6 +10,7 @@ import { contentLocaleForRequest, localizeOne } from '@/lib/i18n/content/overlay
 import { COUPON } from '@/lib/i18n/content/entities/commerce'
 import { REWARD_GAME_CAMPAIGN_PREFIX, wonCouponDescriptions } from '@/lib/rewards/game'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const ApplyCouponSchema = z.union([
   z.object({ code: zNonEmpty, subtotal: zCurrency, couponId: z.string().uuid().optional() }),
@@ -102,7 +103,8 @@ async function post(request: NextRequest) {
 
     if (coupon.min_purchase_amount !== null && orderSubtotal < coupon.min_purchase_amount) {
       const min = Number(coupon.min_purchase_amount)
-      const amount = formatMoney(min, { fractionDigits: Number.isInteger(min) ? 0 : 2 })
+      const { currency } = await getStoreRegion()
+      const amount = formatMoney(min, { currency, fractionDigits: Number.isInteger(min) ? 0 : 2 })
       return NextResponse.json({ error: t('errors.coupon.minPurchase', { amount }) }, { status: 400 })
     }
 

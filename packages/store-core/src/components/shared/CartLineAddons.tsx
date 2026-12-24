@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { coverText, type PricedOffer, type ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 
 /** A cart line's services and warranty: what its variant offers, ticked when picked, and what they add. */
@@ -14,6 +14,7 @@ export default function CartLineAddons({
   onChange: (addonIds: string[]) => Promise<void> | void
 }) {
   const t = useTranslations('checkout.addons')
+  const fmt = useStoreFormatters()
   const [busy, setBusy] = useState(false)
   const offers = item.available_addons ?? []
   if (offers.length === 0) return null
@@ -40,11 +41,11 @@ export default function CartLineAddons({
               {o.name}
               {cover && <span className="ml-1 text-xs text-foreground-muted">({cover})</span>}
             </span>
-            <span className="text-foreground whitespace-nowrap">+{formatMoney(o.charged_price)}</span>
+            <span className="text-foreground whitespace-nowrap">+{fmt.money(o.charged_price)}</span>
           </label>
         )
       })}
-      {total > 0 && <p className="text-xs text-foreground-secondary">{t('lineTotal', { amount: formatMoney(total) })}</p>}
+      {total > 0 && <p className="text-xs text-foreground-secondary">{t('lineTotal', { amount: fmt.money(total) })}</p>}
     </div>
   )
 }
@@ -56,6 +57,7 @@ export function AddonLineList({
   addons: Array<{ name: string; kind: string; duration_months?: number | null; quantity: number | string; total: number | string }> | undefined
 }) {
   const t = useTranslations('checkout.addons')
+  const fmt = useStoreFormatters()
   if (!addons?.length) return null
   return (
     <ul className="mt-2 space-y-0.5" data-testid="line-addons">
@@ -69,7 +71,7 @@ export function AddonLineList({
               {cover ? ` (${cover})` : ''}
               {qty > 1 ? ` × ${qty}` : ''}
             </span>
-            <span className="whitespace-nowrap">{formatMoney(Number(a.total))}</span>
+            <span className="whitespace-nowrap">{fmt.money(Number(a.total))}</span>
           </li>
         )
       })}

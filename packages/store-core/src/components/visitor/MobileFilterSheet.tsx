@@ -12,6 +12,8 @@ import { countryName } from '@/components/visitor/pdp/spec-groups'
 import { PRODUCT_SORTS, productSortKey, type ProductSortId } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
 import { useSortLabel } from './listing/sort-labels'
+import { priceCuts, shortBandAmount } from './prices'
+import { useShopperPrices } from './useShopperPrices'
 
 type Category = { id: string; name: string; parent_category_id: string | null }
 type Brand = { id: string; name: string }
@@ -133,6 +135,17 @@ export default function MobileFilterSheet({
   const tc = useTranslations('common')
   const locale = useLocale()
   const sortLabel = useSortLabel()
+  const prices = useShopperPrices()
+  const short = (n: number) => shortBandAmount(n, prices.currency, locale)
+  const cuts = priceCuts(facets.priceMin, facets.priceMax, prices.currency)
+  // Chips: under the first cut, between each pair, above the last.
+  const pricePresets = cuts.length
+    ? [
+        { label: t('priceUnder', { price: short(cuts[0]) }), min: '', max: String(cuts[0]) },
+        ...cuts.slice(1).map((max, i) => ({ label: `${short(cuts[i])}–${short(max)}`, min: String(cuts[i]), max: String(max) })),
+        { label: `${short(cuts[cuts.length - 1])}+`, min: String(cuts[cuts.length - 1]), max: '' },
+      ]
+    : []
 
   const mainCats = categories.filter(c => !c.parent_category_id)
   const subCats = categories.filter(c => c.parent_category_id)
@@ -428,12 +441,7 @@ export default function MobileFilterSheet({
                 <div>
                   <h3 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('sections.priceRange')}</h3>
                   <div className="flex flex-wrap gap-2 mb-3">
-                    {[
-                      { label: t('priceUnder', { price: '₹500' }), min: '', max: '500' },
-                      { label: '₹500–₹2k', min: '500', max: '2000' },
-                      { label: '₹2k–₹10k', min: '2000', max: '10000' },
-                      { label: '₹10k+', min: '10000', max: '' },
-                    ].map(p => {
+                    {pricePresets.map(p => {
                       const isActive =
                         pendingMinPrice === p.min && pendingMaxPrice === p.max && (p.min !== '' || p.max !== '')
                       return (
@@ -455,7 +463,7 @@ export default function MobileFilterSheet({
                       type="number"
                       inputMode="numeric"
                       enterKeyHint="done"
-                      placeholder={t('minRupee')}
+                      placeholder={t('minPrice', { currency: prices.sign })}
                       value={pendingMinPrice}
                       onChange={e => setPendingMinPrice(e.target.value)}
                       className="ui-input flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
@@ -465,7 +473,7 @@ export default function MobileFilterSheet({
                       type="number"
                       inputMode="numeric"
                       enterKeyHint="done"
-                      placeholder={t('maxRupee')}
+                      placeholder={t('maxPrice', { currency: prices.sign })}
                       value={pendingMaxPrice}
                       onChange={e => setPendingMaxPrice(e.target.value)}
                       className="ui-input flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"

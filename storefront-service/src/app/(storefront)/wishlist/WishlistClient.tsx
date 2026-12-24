@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ShoppingCart, X } from 'lucide-react'
-import { formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
@@ -78,6 +78,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   const t = useTranslations('storefront')
   const tc = useTranslations('common')
   const { gstEnabled } = useStoreConfig().flags
+  // Abroad we don't know whether a store's prices include tax, so no tax note there.
+  const india = useStoreConfig().region?.isIndia !== false
+  const f = useStoreFormatters()
   const [addingToCart, setAddingToCart] = useState<Set<string>>(new Set())
   const [filterStock, setFilterStock] = useState<'all' | 'in' | 'out'>('all')
   // An AI-designed wishlist shows the products as the site's product cards, drawn on the server by product id.
@@ -455,25 +458,25 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                     <div className="flex items-baseline gap-2 mb-1">
                       <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
                         {hasVariants
-                          ? t('product.bundle.from', { price: formatMoney(price) })
-                          : formatMoney(price)}
+                          ? t('product.bundle.from', { price: f.money(price) })
+                          : f.money(price)}
                       </span>
                       {mrp && mrp > price && (
                         <span className="text-sm text-foreground-muted line-through">
-                          {formatMoney(mrp)}
+                          {f.money(mrp)}
                         </span>
                       )}
                     </div>
                     {badges.priceDrop && (
                       <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mb-1">
                         {t.rich('wishlist.was', {
-                          price: formatMoney(badges.priceDrop.was),
+                          price: f.money(badges.priceDrop.was),
                           s: chunks => <span className="line-through">{chunks}</span>,
                         })}
                       </p>
                     )}
                     {((mrp && mrp > price) || mrpDiscount > 0 || badges.priceDrop) && <PriorPriceNote prior={priorOf(item.products)} className="mb-1" />}
-                    <p className="text-[11px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
+                    {india && <p className="text-[11px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>}
 
                     <div className="flex items-center justify-between mb-3">
                       <span className={`text-xs font-medium ${isInStock ? 'text-green-600' : 'text-red-600'}`}>

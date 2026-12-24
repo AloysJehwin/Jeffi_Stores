@@ -5,12 +5,8 @@ import { generateOTP, storePhoneOTP, checkSendPhoneOtpRateLimit, recordSendPhone
 import { deliverPhoneOtp } from '@/lib/auth/phone-otp-delivery'
 import { queryOne } from '@/lib/shared/db'
 import { withApiErrors } from '@storefront/lib/api-messages'
-
-function normalizeIndianPhone(raw: string): string | null {
-  const digits = raw.replace(/\D/g, '')
-  const cleaned = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-  return cleaned.length === 10 ? cleaned : null
-}
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 async function post(request: NextRequest) {
   const t = await getTranslations('auth')
@@ -21,9 +17,11 @@ async function post(request: NextRequest) {
     }
 
     const { phone } = await request.json()
-    const cleaned = normalizeIndianPhone(String(phone || ''))
+    // An Indian store keeps 10 digits; a store abroad saves E.164.
+    const region = await getStoreRegion()
+    const cleaned = storedPhone(String(phone || ''), region.country)
     if (!cleaned) {
-      return NextResponse.json({ error: t('errors.invalidMobile') }, { status: 400 })
+      return NextResponse.json({ error: t(region.isIndia ? 'errors.invalidMobile' : 'phone.invalidPhoneIntl') }, { status: 400 })
     }
 
     const taken = await queryOne(

@@ -6,6 +6,7 @@ import { formatMoney } from '@jeffi/i18n'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { subscribeAllowed } from '@/lib/catalog/digital'
 import { bp } from '@/lib/shared/business-path'
 import { subscriptionSavingsPct } from '@/lib/subscriptions/sellable'
@@ -54,9 +55,8 @@ export function subscribeIntervalsFor(
   return (intervals ?? []).filter(isSubscriptionInterval)
 }
 
+// Rupees: the AutoPay cap is set in rupees. Store amounts go through the store's formatters.
 export const formatInr = (n: number) => formatMoney(Number(n))
-
-export const formatInrCompact = (n: number) => formatMoney(Number(n), { fractionDigits: Number.isInteger(Number(n)) ? 0 : 2 })
 
 /** The interval behind a quote's English `intervalLabel`. */
 export const intervalOfLabel = (label: string) => SUBSCRIPTION_INTERVALS.find(i => SUBSCRIPTION_INTERVAL_LABELS[i] === label)
@@ -75,6 +75,7 @@ export default function SubscribeOption({
   disabled,
 }: SubscribeOptionProps) {
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   const masterOn = useStoreConfig().flags.subscriptionsEnabled
   const { user } = useAuth()
   const router = useLocaleRouter()
@@ -177,7 +178,7 @@ export default function SubscribeOption({
                   {t(`subscribeOption.interval.${iv}`)}
                   {chipPrices[iv] != null && (
                     <span className="ml-1 opacity-80" data-testid={`interval-price-${iv}`}>
-                      · {formatInrCompact(chipPrices[iv]!)}
+                      · {fmt.money(Number(chipPrices[iv]!), { fractionDigits: Number.isInteger(Number(chipPrices[iv]!)) ? 0 : 2 })}
                     </span>
                   )}
                 </button>
@@ -215,12 +216,12 @@ export default function SubscribeOption({
             ) : quote ? (
               <span className="text-foreground">
                 <span className="text-lg font-bold text-primary-600 dark:text-primary-400">
-                  {formatInr(quote.amount)}
+                  {fmt.money(Number(quote.amount))}
                 </span>{' '}
                 {/* i18n-keys: checkout.subscribeOption.per.* */}
                 / {quoted ? t(`subscribeOption.per.${quoted}`) : quote.intervalLabel.toLowerCase()}
                 {quote.shipping > 0 && (
-                  <span className="text-foreground-muted"> {t('subscribeOption.inclShipping', { amount: formatInr(quote.shipping) })}</span>
+                  <span className="text-foreground-muted"> {t('subscribeOption.inclShipping', { amount: fmt.money(Number(quote.shipping)) })}</span>
                 )}
                 <SavingsNote oneTimePrice={quote.oneTimePrice} unitPrice={quote.unitPrice} />
                 <TermNote totalCycles={quote.totalCycles} minCycles={quote.minCycles} digital={digital} />
@@ -245,11 +246,12 @@ export default function SubscribeOption({
 
 export function SavingsNote({ oneTimePrice, unitPrice }: { oneTimePrice?: number; unitPrice: number }) {
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   const pct = subscriptionSavingsPct(Number(oneTimePrice ?? 0), unitPrice)
   if (!pct) return null
   return (
     <span className="block text-xs font-semibold text-green-700 dark:text-green-400" data-testid="subscribe-savings">
-      {t('subscribeOption.savings', { pct, amount: formatInr(Number(oneTimePrice)) })}
+      {t('subscribeOption.savings', { pct, amount: fmt.money(Number(oneTimePrice)) })}
     </span>
   )
 }

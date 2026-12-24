@@ -11,6 +11,7 @@ import {
   CountrySelect,
   IntlAddressFields,
   formCountryFields,
+  phoneLooksValid,
   useStoreCountry,
   type AddressFormData,
 } from '@/components/shared/AccountAddressForm'
@@ -87,6 +88,9 @@ export default function AddressFormModal({
   const { showToast } = useToast()
   const { user } = useAuth()
   const storeCountry = useStoreCountry()
+  // A store abroad takes any number as typed and keeps it as stored (E.164), with no +91; W15 brings a country picker.
+  const intlPhone = storeCountry !== 'IN'
+  const ta = useTranslations('account')
   const [isSaving, setIsSaving] = useState(false)
   const [pinLookupState, setPinLookupState] = useState<'idle' | 'loading' | 'found' | 'error'>('idle')
   const [localities, setLocalities] = useState<string[]>([])
@@ -212,14 +216,14 @@ export default function AddressFormModal({
         postal_code: editAddress.postal_code,
         country: editAddress.country,
         ...formCountryFields(countryCodeFor(editAddress.country_code) ?? countryCodeFor(editAddress.country) ?? storeCountry, storeCountry, editAddress.country),
-        phone: (editAddress.phone || '').replace(/^\+91/, ''),
+        phone: intlPhone ? editAddress.phone || '' : (editAddress.phone || '').replace(/^\+91/, ''),
         is_default: editAddress.is_default,
       })
       setPinLookupState('found')
       setLocalities([])
     } else {
       const fullName = user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : ''
-      const phone = user?.phone ? user.phone.replace(/^\+91/, '') : ''
+      const phone = user?.phone ? (intlPhone ? user.phone : user.phone.replace(/^\+91/, '')) : ''
       setFormData({
         address_type: 'shipping',
         full_name: fullName,
@@ -298,8 +302,8 @@ export default function AddressFormModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.phone.length !== 10) {
-      showToast(t('address.invalidPhone'), 'error')
+    if (!phoneLooksValid(formData.phone, storeCountry)) {
+      showToast(intlPhone ? ta('addressFormat.phoneInvalid') : t('address.invalidPhone'), 'error')
       return
     }
     setIsSaving(true)
@@ -378,6 +382,21 @@ export default function AddressFormModal({
               <label htmlFor="modal_phone" className="block text-sm font-medium text-foreground-secondary mb-2">
                 {t('address.phone')}
               </label>
+              {intlPhone ? (
+                <input
+                  id="modal_phone"
+                  type="tel"
+                  autoComplete="tel"
+                  aria-invalid={!!formData.phone && !phoneLooksValid(formData.phone, storeCountry)}
+                  aria-describedby={formData.phone && !phoneLooksValid(formData.phone, storeCountry) ? 'modal_phone_error' : undefined}
+                  inputMode="tel"
+                  maxLength={24}
+                  value={formData.phone}
+                  onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/[^\d+\s()-]/g, '') })}
+                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  required
+                />
+              ) : (
               <div className="flex">
                 <span className="ui-addon inline-flex items-center px-4 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-sm font-medium">
                   +91
@@ -397,8 +416,9 @@ export default function AddressFormModal({
                   required
                 />
               </div>
-              {formData.phone && formData.phone.length > 0 && formData.phone.length !== 10 && (
-                <p id="modal_phone_error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('address.invalidPhone')}</p>
+              )}
+              {formData.phone && formData.phone.length > 0 && !phoneLooksValid(formData.phone, storeCountry) && (
+                <p id="modal_phone_error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{intlPhone ? ta('addressFormat.phoneInvalid') : t('address.invalidPhone')}</p>
               )}
             </div>
 

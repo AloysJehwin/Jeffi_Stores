@@ -5,7 +5,9 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { useEffect, useState, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { formatDate, TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import Image from 'next/image'
@@ -54,22 +56,20 @@ interface Order {
   order_items: OrderItem[]
 }
 
-function fmt(n: number | string | null | undefined): string {
-  return formatMoney(Number(n))
-}
-
 function resolveOrderEdd(order: Order, locale: string): string | null {
   if (!order.estimated_delivery_date) return null
+  // A calendar day, read in UTC so no time zone moves it.
   return formatDate(order.estimated_delivery_date + 'T00:00:00Z', locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  })
+  }, 'UTC')
 }
 function getEddDisplay(
   order: Order,
   edd: string,
-  t: ReturnType<typeof useTranslations>
+  t: ReturnType<typeof useTranslations>,
+  zone: string
 ): { label: string; color: string } {
   if (order.status === 'delivered')
     return {
@@ -78,11 +78,11 @@ function getEddDisplay(
     }
   if (order.status === 'out_for_delivery')
     return { label: t('orders.edd.arrivingToday'), color: 'text-accent-500' }
-  const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-  todayIST.setHours(0, 0, 0, 0)
+  // Today in the store's zone, as a local midnight like eddDate.
+  const today = new Date(zonedToday(zone) + 'T00:00:00')
   // Compare the stored day, not the formatted text, which is in the visitor's language.
   const eddDate = new Date(String(order.estimated_delivery_date).slice(0, 10) + 'T00:00:00')
-  const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
+  const diffDays = Math.round((eddDate.getTime() - today.getTime()) / 86400000)
   if (diffDays === 0) return { label: t('orders.edd.arrivingToday'), color: 'text-accent-500' }
   if (diffDays === 1) return { label: t('orders.edd.arrivingTomorrow'), color: 'text-accent-500' }
   if (diffDays < 0)
@@ -126,6 +126,9 @@ export default function OrdersPage() {
   const t = useTranslations('account')
   const unitWord = useUnitWord()
   const locale = useLocale()
+  const f = useStoreFormatters()
+  const fmt = (n: number | string | null | undefined) => f.money(Number(n))
+  const zone = useStoreConfig().region?.timeZone || TIME_ZONE
   const statusLabel = useOrderStatusLabel()
   const router = useLocaleRouter()
   const { query: searchQuery, register } = useAccountSearch()
@@ -243,7 +246,7 @@ export default function OrdersPage() {
                   firstItem?.products?.product_images?.find(img => img.is_primary) ||
                   firstItem?.products?.product_images?.[0]
                 const extraItems = order.order_items.length - 1
-                const orderDate = formatDate(order.created_at, locale, {
+                const orderDate = f.date(order.created_at, {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
@@ -279,8 +282,8 @@ export default function OrdersPage() {
                             return e && !['cancelled', 'returned'].includes(order.status) ? (
                               <>
                                 <span className="w-px h-3 bg-border-default" />
-                                <span className={`font-medium ${getEddDisplay(order, e, t).color}`}>
-                                  {getEddDisplay(order, e, t).label}
+                                <span className={`font-medium ${getEddDisplay(order, e, t, zone).color}`}>
+                                  {getEddDisplay(order, e, t, zone).label}
                                 </span>
                               </>
                             ) : null
@@ -384,8 +387,8 @@ export default function OrdersPage() {
                               return e && !['cancelled', 'returned'].includes(order.status) ? (
                                 <div>
                                   <p className="text-xs text-foreground-muted mb-1">{t('orders.delivery')}</p>
-                                  <p className={`text-sm font-medium ${getEddDisplay(order, e, t).color}`}>
-                                    {getEddDisplay(order, e, t).label}
+                                  <p className={`text-sm font-medium ${getEddDisplay(order, e, t, zone).color}`}>
+                                    {getEddDisplay(order, e, t, zone).label}
                                   </p>
                                 </div>
                               ) : null

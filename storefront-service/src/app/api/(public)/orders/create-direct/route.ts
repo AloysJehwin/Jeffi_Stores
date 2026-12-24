@@ -25,6 +25,7 @@ import { recordManualPayment } from '@/lib/payments/manual-methods/placed'
 import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const DirectItemSchema = z.object({
   productId: zUuid,
@@ -200,10 +201,12 @@ async function post(request: NextRequest) {
     const itemTotal = round2(unitPrice * qty)
     const subtotal = itemTotal
 
+    // The order is placed and priced in the store's currency.
+    const region = await getStoreRegion()
     const minOrderSetting = await queryOne(`SELECT value FROM site_settings WHERE key = 'min_order_amount'`, [])
     const minOrderAmount = minOrderSetting ? parseFloat(minOrderSetting.value) || 0 : 0
     if (minOrderAmount > 0 && subtotal < minOrderAmount) {
-      const amount = formatMoney(minOrderAmount, { fractionDigits: Number.isInteger(minOrderAmount) ? 0 : 2 })
+      const amount = formatMoney(minOrderAmount, { currency: region.currency, fractionDigits: Number.isInteger(minOrderAmount) ? 0 : 2 })
       return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
     }
 
@@ -378,8 +381,8 @@ async function post(request: NextRequest) {
       }
 
       const orderResult = await client.query(
-        `INSERT INTO orders (order_number, user_id, customer_email, customer_phone, customer_name, status, payment_status, payment_mode, subtotal, discount_amount, business_discount_amount, tax_amount, shipping_amount, total_amount, shipping_address_id, billing_address_id, notes, taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst, order_type, shipping_address_snapshot, billing_address_snapshot, estimated_delivery_date, cod_fee_amount)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, 'direct', $23, $24, $25, $26)
+        `INSERT INTO orders (order_number, user_id, customer_email, customer_phone, customer_name, status, payment_status, payment_mode, subtotal, discount_amount, business_discount_amount, tax_amount, shipping_amount, total_amount, shipping_address_id, billing_address_id, notes, taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst, order_type, shipping_address_snapshot, billing_address_snapshot, estimated_delivery_date, cod_fee_amount, currency)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, 'direct', $23, $24, $25, $26, $27)
          RETURNING *`,
         [
           orderNumber,
@@ -416,6 +419,7 @@ async function post(request: NextRequest) {
               : null,
           _edd,
           round2(appliedCodFee),
+          region.currency,
         ]
       )
 

@@ -32,6 +32,7 @@ import { DeliverySpeedPicker, LineDeliveryNote, OptionChargeNote, useFastDeliver
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 
 interface CouponResult {
   couponId: string
@@ -62,6 +63,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const tc = useTranslations('common')
   const tpay = useTranslations('checkout.checkoutScreen')
   const taddons = useTranslations('checkout.addons')
+  // Rupee stores keep this page's rupee messages; other currencies print formatted amounts.
+  const tamount = useTranslations('checkout.reviewAmounts')
+  const prices = useShopperPrices()
+  const two = (n: number) => prices.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const locale = useLocale()
   const localize = useLocalizedHref()
   const storeName = useStoreConfig().identity.name
@@ -929,8 +934,13 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       return
     }
     if (belowMinimum) {
-      const more = (minOrderAmount - cartSubtotal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      showToast(t('minOrderToast', { min: String(minOrderAmount), more }), 'warning')
+      const gap = minOrderAmount - cartSubtotal
+      showToast(
+        prices.rupees
+          ? t('minOrderToast', { min: String(minOrderAmount), more: two(gap) })
+          : tamount('minOrderToast', { min: prices.money(minOrderAmount), more: prices.money(gap) }),
+        'warning',
+      )
       return
     }
     if (!serviceable) {
@@ -1287,11 +1297,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         return (
                           <div className="mt-2">
                             <p className="text-sm text-foreground-secondary">
-                              ₹
-                              {buyNowItem.price.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}{' '}
+                              {prices.money(buyNowItem.price)}{' '}
                               ×{' '}
                               {isFractional ? (
                                 <>
@@ -1312,11 +1318,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                                 <>
                                   {' '}
                                   <span className="line-through text-foreground-muted">
-                                    ₹
-                                    {buyNowItem.mrp.toLocaleString('en-IN', {
-                                      minimumFractionDigits: 2,
-                                      maximumFractionDigits: 2,
-                                    })}
+                                    {prices.money(buyNowItem.mrp)}
                                   </span>{' '}
                                   <span className="text-accent-600 dark:text-accent-400 font-semibold">
                                     {t('percentOff', { percent: mrpDiscountPct(buyNowItem.mrp, buyNowItem.price) })}
@@ -1326,11 +1328,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             </p>
                             {!isBusiness && buyNowItem.mrp != null && buyNowItem.mrp > buyNowItem.price && <PriorPriceNote prior={buyNowItem.prior} />}
                             <p className="text-sm font-semibold text-foreground mt-0.5">
-                              ₹
-                              {lineTotal.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {prices.money(lineTotal)}
                             </p>
                           </div>
                         )
@@ -1347,10 +1345,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           const gst = lineTotal - lineTotal / (1 + buyNowItem.gstPercentage / 100)
                           return (
                             <p className="text-[11px] text-foreground-muted mt-0.5">
-                              {t('inclGst', {
-                                amount: gst.toLocaleString('en-IN', { minimumFractionDigits: 3 }),
-                                rate: String(buyNowItem.gstPercentage),
-                              })}
+                              {prices.rupees
+                                ? t('inclGst', { amount: prices.number(gst, { minimumFractionDigits: 3 }), rate: String(buyNowItem.gstPercentage) })
+                                : tamount('inclGst', { amount: prices.money(gst), rate: String(buyNowItem.gstPercentage) })}
                             </p>
                           )
                         })()}
@@ -1447,7 +1444,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           <AddonLineList addons={item.addons} />
                           <div className="mt-2">
                             <p className="text-sm text-foreground-secondary">
-                              ₹{price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {prices.money(price)}
                               {isCustomQty ? (
                                 <>
                                   {' '}
@@ -1491,11 +1488,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                                 <>
                                   {' '}
                                   <span className="line-through text-foreground-muted">
-                                    ₹
-                                    {Number(mrp).toLocaleString('en-IN', {
-                                      minimumFractionDigits: 2,
-                                      maximumFractionDigits: 2,
-                                    })}
+                                    {prices.money(Number(mrp))}
                                   </span>{' '}
                                   <span className="text-accent-600 dark:text-accent-400 font-semibold">
                                     {t('percentOff', { percent: discountPct })}
@@ -1505,19 +1498,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             </p>
                             <PriorPriceNote prior={prior} />
                             <p className="text-sm font-semibold text-foreground mt-0.5">
-                              ₹
-                              {itemTotal.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {prices.money(itemTotal)}
                             </p>
                           </div>
                           {gstRate > 0 && (
                             <p className="text-[11px] text-foreground-muted mt-0.5">
-                              {t('inclGst', {
-                                amount: itemGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                                rate: String(gstRate),
-                              })}
+                              {prices.rupees
+                                ? t('inclGst', { amount: two(itemGst), rate: String(gstRate) })
+                                : tamount('inclGst', { amount: prices.money(itemGst), rate: String(gstRate) })}
                             </p>
                           )}
                         </div>
@@ -1588,7 +1576,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       chosen={fast.chosen}
                       onChoose={fast.choose}
                       disabled={isSubmitting}
-                      standardPrice={shippingCharge === 0 ? t('free') : `₹${shippingCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                      standardPrice={shippingCharge === 0 ? t('free') : prices.money(shippingCharge)}
                       standardHint={edd ? formatDate(`${edd}T00:00:00Z`, locale, { weekday: 'short', day: 'numeric', month: 'short' }, 'UTC') : null}
                     />
                   )}
@@ -1663,24 +1651,20 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 <div className="flex justify-between text-foreground-secondary">
                   <span>{isBuyNow ? t('subtotal') : t('subtotalCount', { count: cartCount })}</span>
                   <span>
-                    ₹{cartSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {prices.money(cartSubtotal)}
                   </span>
                 </div>
                 {!isBuyNow && gstEnabled && (
                   <div className="flex justify-between text-foreground-muted text-sm">
                     <span>{t('inclGstLabel')}</span>
-                    <span>₹{tax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span>{prices.money(tax)}</span>
                   </div>
                 )}
                 {appliedCoupon && (
                   <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
                     <span>{t('couponLine', { code: appliedCoupon.code })}</span>
                     <span>
-                      −₹
-                      {appliedCoupon.discountAmount.toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      −{prices.money(appliedCoupon.discountAmount)}
                     </span>
                   </div>
                 )}
@@ -1688,18 +1672,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
                     <span>{t('businessDiscount')}</span>
                     <span>
-                      −₹
-                      {businessDiscountAmount.toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      −{prices.money(businessDiscountAmount)}
                     </span>
                   </div>
                 )}
                 {addonsTotal > 0 && (
                   <div className="flex justify-between text-foreground-secondary">
                     <span>{taddons('summary')}</span>
-                    <span>₹{addonsTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span>{prices.money(addonsTotal)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-foreground-secondary">
@@ -1715,8 +1695,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       <span className="font-medium text-green-600 dark:text-green-400">{t('free')}</span>
                     ) : (
                       <span className="font-medium">
-                        ₹
-                        {deliveryCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {prices.money(deliveryCharge)}
                       </span>
                     )
                   ) : (
@@ -1730,7 +1709,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <>
                     {shippingMeta.source === 'free_threshold' && shippingMeta.freeShippingThreshold && (
                       <div className="text-xs text-green-600 dark:text-green-400 -mt-1">
-                        {t('freeAbove', { amount: shippingMeta.freeShippingThreshold.toLocaleString('en-IN') })}
+                        {prices.rupees
+                          ? t('freeAbove', { amount: prices.number(shippingMeta.freeShippingThreshold) })
+                          : tamount('freeAbove', { amount: prices.plain(shippingMeta.freeShippingThreshold) })}
                       </div>
                     )}
                     {shippingMeta.source === 'admin_disabled' && (
@@ -1744,7 +1725,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <div className="flex justify-between text-xl font-bold text-foreground">
                     <span>{t('total')}</span>
                     <span>
-                      ₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {prices.money(finalTotal)}
                     </span>
                   </div>
                   {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('inclusiveTaxes')}</p>}
@@ -1805,13 +1786,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
               {belowMinimum && (
                 <p className="text-xs text-red-500 mb-3 text-center font-medium">
-                  {t('minOrderNote', {
-                    min: String(minOrderAmount),
-                    more: (minOrderAmount - cartSubtotal).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    }),
-                  })}
+                  {prices.rupees
+                    ? t('minOrderNote', { min: String(minOrderAmount), more: two(minOrderAmount - cartSubtotal) })
+                    : tamount('minOrderNote', { min: prices.money(minOrderAmount), more: prices.money(minOrderAmount - cartSubtotal) })}
                 </p>
               )}
 
@@ -1932,9 +1909,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"
                           />
                         </svg>
-                        {t('pay', {
-                          amount: finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                        })}
+                        {prices.rupees ? t('pay', { amount: two(finalTotal) }) : tpay('pay', { amount: prices.money(finalTotal) })}
                       </>
                     ) : paymentMethod === 'cod' ? (
                       <>

@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { TIME_ZONE, zonedToday, type Formatters } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Fast (same-day / next-day) delivery at checkout and on orders. The quote comes from /api/shipping/same-day;
 // the order routes re-quote it, so a stale choice is refused there (409 sameDayUnavailable).
@@ -24,9 +26,8 @@ export interface FastQuoteItem {
   buyUnit?: string | null
 }
 
-const IST = 'Asia/Kolkata'
-/** YYYY-MM-DD in India (fixed +05:30). */
-const istDay = (at: string | number) => new Date(new Date(at).getTime() + 330 * 60_000).toISOString().slice(0, 10)
+/** YYYY-MM-DD on the store's clock. */
+const storeDay = (zone: string, at: string | number) => zonedToday(zone, new Date(at))
 
 /** Live fast-delivery quote for a pincode and cart; `chosen` falls back to false when the offer goes away. */
 export function useFastDelivery(input: { pin?: string | null; items: FastQuoteItem[]; isCod: boolean; skip?: boolean }) {
@@ -90,13 +91,14 @@ export function useFastDelivery(input: { pin?: string | null; items: FastQuoteIt
 /** "Arrives today by 9 pm" / "Arrives tomorrow by 9 pm" / "Arrives Mon, 21 Dec by 9 pm". */
 export function usePromiseText() {
   const t = useTranslations('checkout')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
+  const zone = useStoreConfig().region?.timeZone || TIME_ZONE
   return (promiseAt: string, now = Date.now()) => {
-    const time = formatDate(promiseAt, locale, { hour: 'numeric', minute: '2-digit' }, IST)
-    const days = Math.round((Date.parse(`${istDay(promiseAt)}T00:00:00Z`) - Date.parse(`${istDay(now)}T00:00:00Z`)) / 86_400_000)
+    const time = fmt.date(promiseAt, { hour: 'numeric', minute: '2-digit' })
+    const days = Math.round((Date.parse(`${storeDay(zone, promiseAt)}T00:00:00Z`) - Date.parse(`${storeDay(zone, now)}T00:00:00Z`)) / 86_400_000)
     if (days === 0) return t('speed.arrivesToday', { time })
     if (days === 1) return t('speed.arrivesTomorrow', { time })
-    return t('speed.arrivesOn', { time, date: formatDate(promiseAt, locale, { weekday: 'short', day: 'numeric', month: 'short' }, IST) })
+    return t('speed.arrivesOn', { time, date: fmt.date(promiseAt, { weekday: 'short', day: 'numeric', month: 'short' }) })
   }
 }
 
@@ -113,7 +115,7 @@ function Countdown({ until }: { until: string }) {
   return <span className="text-xs text-accent-600 dark:text-accent-400">{t('speed.orderWithin', { time: left })}</span>
 }
 
-const money = (n: number) => formatMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
+const money = (fmt: Formatters, n: number) => fmt.money(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
 
 /** Standard vs fast delivery choice for the checkout page. */
 export function DeliverySpeedPicker({
@@ -132,6 +134,7 @@ export function DeliverySpeedPicker({
   disabled?: boolean
 }) {
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   const promise = usePromiseText()
   const option = (fast: boolean, title: string, sub: ReactNode, price: ReactNode, extra?: ReactNode) => {
     const on = chosen === fast
@@ -163,7 +166,7 @@ export function DeliverySpeedPicker({
   return (
     <fieldset className="mt-4 space-y-2" aria-label={t('speed.title')}>
       {option(false, t('speed.standard'), standardHint, standardPrice)}
-      {option(true, t(quote.speed === 'same_day' ? 'speed.sameDay' : 'speed.nextDay'), promise(quote.promiseAt), money(quote.charge), <Countdown until={quote.cutoffAt} />)}
+      {option(true, t(quote.speed === 'same_day' ? 'speed.sameDay' : 'speed.nextDay'), promise(quote.promiseAt), money(fmt, quote.charge), <Countdown until={quote.cutoffAt} />)}
     </fieldset>
   )
 }
@@ -171,9 +174,9 @@ export function DeliverySpeedPicker({
 /** One line on an order: "Next-day delivery: promised by Fri, 19 Dec, 9:00 pm". Nothing for standard orders. */
 export function DeliveryPromise({ speed, promiseAt, className }: { speed?: string | null; promiseAt?: string | null; className?: string }) {
   const t = useTranslations('checkout')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   if ((speed !== 'same_day' && speed !== 'next_day') || !promiseAt) return null
-  const when = formatDate(promiseAt, locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, IST)
+  const when = fmt.date(promiseAt, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
   return (
     <p className={className ?? 'text-sm font-medium text-accent-600 dark:text-accent-400'}>
       {t('speed.promised', { speed: t(speed === 'same_day' ? 'speed.sameDay' : 'speed.nextDay'), when })}
@@ -186,13 +189,14 @@ const extraOf = (v: number | string | null | undefined) => Math.max(0, Number(v 
 /** Product page: what the picked variant / sub-variant adds to delivery. Nothing for an option without extras. */
 export function OptionDeliveryNote({ days, charge, className }: { days?: number | null; charge?: number | string | null; className?: string }) {
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   const d = extraOf(days)
   const c = extraOf(charge)
   if (!d && !c) return null
   return (
     <div className={className ?? 'mt-1 space-y-0.5 text-xs text-foreground-secondary'}>
       {d > 0 && <p>{t('optionDelivery.shipsLater', { days: d })}</p>}
-      {c > 0 && <p>{t('optionDelivery.extraCharge', { amount: money(c) })}</p>}
+      {c > 0 && <p>{t('optionDelivery.extraCharge', { amount: money(fmt, c) })}</p>}
     </div>
   )
 }
@@ -200,17 +204,19 @@ export function OptionDeliveryNote({ days, charge, className }: { days?: number 
 /** A cart or checkout line: "Ships 12 days later · ₹150 extra delivery". */
 export function LineDeliveryNote({ days, charge, className }: { days?: number | null; charge?: number | string | null; className?: string }) {
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   const d = extraOf(days)
   const c = extraOf(charge)
   if (!d && !c) return null
-  const parts = [d > 0 ? t('optionDelivery.lineShipsLater', { days: d }) : null, c > 0 ? t('optionDelivery.lineCharge', { amount: money(c) }) : null]
+  const parts = [d > 0 ? t('optionDelivery.lineShipsLater', { days: d }) : null, c > 0 ? t('optionDelivery.lineCharge', { amount: money(fmt, c) }) : null]
   return <p className={className ?? 'mt-0.5 text-xs text-foreground-secondary'}>{parts.filter(Boolean).join(' · ')}</p>
 }
 
 /** Under the delivery charge when it holds options' extra charges. */
 export function OptionChargeNote({ amount, className }: { amount?: number | null; className?: string }) {
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   const a = extraOf(amount)
   if (!a) return null
-  return <p className={className ?? 'text-xs text-foreground-muted'}>{t('optionDelivery.included', { amount: money(a) })}</p>
+  return <p className={className ?? 'text-xs text-foreground-muted'}>{t('optionDelivery.included', { amount: money(fmt, a) })}</p>
 }

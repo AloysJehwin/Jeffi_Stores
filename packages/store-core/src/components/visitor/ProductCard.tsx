@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { formatDate } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
@@ -20,6 +20,7 @@ import { announcesReduction, type ShownPrior } from '@/lib/catalog/prior-price-s
 import { bp } from '@/lib/shared/business-path'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import { useShopperPrices } from './useShopperPrices'
 
 interface ProductCardProps {
   id: string
@@ -93,6 +94,7 @@ export default function ProductCard({
   const router = useLocaleRouter()
   const t = useTranslations('storefront')
   const locale = useLocale()
+  const prices = useShopperPrices()
   const { user } = useAuth()
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
   const digital = digitalActive(digitalProductsEnabled, isDigital)
@@ -179,7 +181,7 @@ export default function ProductCard({
 
   const eddLabel =
     edd && !digital && inStock
-      ? formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' })
+      ? formatDate(`${edd}T12:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC')
       : null
 
   return (
@@ -350,16 +352,16 @@ export default function ProductCard({
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2 mb-0.5 sm:mb-1">
               <span className="text-base sm:text-xl font-bold text-primary-600 dark:text-primary-400 leading-tight">
                 {hasVariants
-                  ? t('product.bundle.from', { price: formatMoney(Number(shownPrice)) })
-                  : formatMoney(Number(shownPrice))}
+                  ? t('product.bundle.from', { price: prices.money(Number(shownPrice)) })
+                  : prices.money(Number(shownPrice))}
               </span>
               {businessPrice ? (
                 <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                  {formatMoney(Number(displayPrice))}
+                  {prices.money(Number(displayPrice))}
                 </span>
               ) : mrp && mrp > Number(displayPrice) ? (
                 <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                  {formatMoney(mrp)}
+                  {prices.money(mrp)}
                 </span>
               ) : null}
             </div>

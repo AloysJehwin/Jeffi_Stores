@@ -2,9 +2,11 @@
 
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { useEffect, useState, useRef, useCallback } from 'react'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { storedPhone } from '@/lib/shared/phone'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
@@ -66,7 +68,11 @@ export default function AccountClient() {
   const router = useLocaleRouter()
   const t = useTranslations('account')
   const tCommon = useTranslations('common')
-  const locale = useLocale()
+  const f = useStoreFormatters()
+  const region = useStoreConfig().region
+  // A store abroad keeps numbers as saved (E.164) and takes them as typed, with no +91.
+  const abroadCountry = region?.isIndia === false ? region.country : null
+  const formPhone = (phone: string | null | undefined) => (abroadCountry ? phone || '' : (phone || '').replace(/^\+91/, ''))
   const orderStatusLabel = useOrderStatusLabel()
   // This card words a cancel request differently from the orders list.
   const getStatusLabel = (s: string) => (s === 'cancel_requested' ? t('home.orders.cancelRequested') : orderStatusLabel(s))
@@ -108,7 +114,7 @@ export default function AccountClient() {
       setFormData({
         firstName: user.firstName,
         lastName: user.lastName || '',
-        phone: (user.phone || '').replace(/^\+91/, ''),
+        phone: formPhone(user.phone),
         dob: user.dateOfBirth || '',
       })
       try {
@@ -124,16 +130,17 @@ export default function AccountClient() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.phone && formData.phone.length !== 10) {
-      setMessage(t('home.errors.phone'))
+    const typedPhone = abroadCountry ? storedPhone(formData.phone, abroadCountry) : formData.phone
+    if (formData.phone && (abroadCountry ? !typedPhone : formData.phone.length !== 10)) {
+      setMessage(abroadCountry ? t('home.errors.phoneIntl') : t('home.errors.phone'))
       return
     }
     if (formData.dob && !isValidDob(formData.dob)) {
       setMessage(t('home.errors.dob'))
       return
     }
-    const currentPhone = (user?.phone || '').replace(/^\+91/, '')
-    const phoneChanged = formData.phone !== currentPhone
+    const currentPhone = formPhone(user?.phone)
+    const phoneChanged = typedPhone !== currentPhone
     const phoneNeedsVerify = !!formData.phone && (phoneChanged || !user?.phoneVerified)
 
     setIsSaving(true)
@@ -372,7 +379,7 @@ export default function AccountClient() {
               {!dashLoaded
                 ? heroSk
                 : dashboard
-                ? formatMoney(Number(dashboard.stats.total_spent), { fractionDigits: 0 })
+                ? f.money(Number(dashboard.stats.total_spent), { fractionDigits: 0 })
                 : '—'}
             </p>
             <p className="text-xs leading-tight text-white/70 mt-0.5">{t('home.stats.totalSpent')}</p>
@@ -432,7 +439,7 @@ export default function AccountClient() {
                   {!dashLoaded
                     ? deskSk
                     : dashboard
-                    ? formatMoney(Number(dashboard.stats.total_spent), { fractionDigits: 0 })
+                    ? f.money(Number(dashboard.stats.total_spent), { fractionDigits: 0 })
                     : '—'}
                 </p>
                 <p className="text-xs text-foreground-muted mt-0.5">{t('home.stats.totalSpent')}</p>
@@ -591,14 +598,14 @@ export default function AccountClient() {
                     <div className="flex justify-between">
                       <span className="text-xs text-foreground-muted">{t('home.profile.phone')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'}
+                        {user.phone ? (abroadCountry || user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-xs text-foreground-muted">{t('home.profile.dob')}</span>
                       <span className="text-xs font-medium text-foreground">
                         {user.dateOfBirth
-                          ? formatDate(user.dateOfBirth, locale, {
+                          ? f.date(user.dateOfBirth, {
                               day: 'numeric',
                               month: 'short',
                               year: 'numeric',
@@ -610,7 +617,7 @@ export default function AccountClient() {
                     <div className="flex justify-between">
                       <span className="text-xs text-foreground-muted">{t('home.profile.memberSince')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {formatDate(user.createdAt, locale, { month: 'short', year: 'numeric' })}
+                        {f.date(user.createdAt, { month: 'short', year: 'numeric' })}
                       </span>
                     </div>
                   </div>
@@ -642,21 +649,33 @@ export default function AccountClient() {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('home.profile.phone')}</label>
-                    <div className="flex">
-                      <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-xs font-medium">
-                        +91
-                      </span>
+                    {abroadCountry ? (
                       <input
                         type="tel"
-                        inputMode="numeric"
-                        autoComplete="tel-national"
-                        maxLength={10}
+                        inputMode="tel"
+                        autoComplete="tel"
+                        maxLength={24}
                         value={formData.phone}
-                        onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-r-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                        placeholder="00000 00000"
+                        onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/[^\d+\s()-]/g, '') })}
+                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       />
-                    </div>
+                    ) : (
+                      <div className="flex">
+                        <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-xs font-medium">
+                          +91
+                        </span>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          autoComplete="tel-national"
+                          maxLength={10}
+                          value={formData.phone}
+                          onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                          className="ui-input w-full px-3 py-2 border border-border-secondary rounded-r-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                          placeholder="00000 00000"
+                        />
+                      </div>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('home.profile.dob')}</label>
@@ -694,7 +713,7 @@ export default function AccountClient() {
                         setFormData({
                           firstName: user.firstName,
                           lastName: user.lastName || '',
-                          phone: (user.phone || '').replace(/^\+91/, ''),
+                          phone: formPhone(user.phone),
                           dob: user.dateOfBirth || '',
                         })
                       }}
@@ -822,7 +841,7 @@ export default function AccountClient() {
                         )}
                       </p>
                       <p className="text-xs text-foreground-muted">
-                        {formatDate(order.created_at, locale, {
+                        {f.date(order.created_at, {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
@@ -831,7 +850,7 @@ export default function AccountClient() {
                     </div>
                     <div className="flex flex-col items-end gap-1 flex-shrink-0">
                       <span className="text-sm font-semibold text-foreground">
-                        {formatMoney(Number(order.total_amount), {
+                        {f.money(Number(order.total_amount), {
                           fractionDigits: Number.isInteger(Number(order.total_amount)) ? 0 : 2,
                         })}
                       </span>

@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
@@ -72,9 +73,9 @@ const TIER_BADGE: Record<string, string> = {
 
 const CARD = 'ui-card bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
 
-const money = (amount: number) => formatMoney(amount, { fractionDigits: Number.isInteger(amount) ? 0 : 2 })
+const money = (fmt: Formatters, amount: number) => fmt.money(amount, { fractionDigits: Number.isInteger(amount) ? 0 : 2 })
 
-const dayOf = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const dayOf = (fmt: Formatters, iso: string) => fmt.date(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 
 // i18n-keys: account.rewards.tierNames.*
 function tierLabel(tier: { key: string; name: string }, t: ReturnType<typeof useTranslations>): string {
@@ -106,7 +107,7 @@ function historyLabel(entry: HistoryEntry, t: ReturnType<typeof useTranslations>
 
 function TierCard({ data }: { data: RewardsData }) {
   const t = useTranslations('account')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const currentMin = data.program.tiers.find(tier => tier.key === data.tier.key)?.minPoints ?? 0
   const span = data.nextTier ? Math.max(1, data.nextTier.minPoints - currentMin) : 1
   const progress = data.nextTier
@@ -126,9 +127,9 @@ function TierCard({ data }: { data: RewardsData }) {
           )}
         </div>
 
-        <p className="mt-4 text-4xl font-bold tabular-nums">{formatNumber(Math.max(0, data.points))}</p>
+        <p className="mt-4 text-4xl font-bold tabular-nums">{fmt.number(Math.max(0, data.points))}</p>
         <p className="text-sm opacity-80">
-          {t('rewards.available', { value: money(Math.max(0, data.points) * data.program.pointValue) })}
+          {t('rewards.available', { value: money(fmt, Math.max(0, data.points) * data.program.pointValue) })}
         </p>
 
         <div className="mt-5">
@@ -138,7 +139,7 @@ function TierCard({ data }: { data: RewardsData }) {
           </div>
           <p className="mt-2 text-sm opacity-80">
             {data.nextTier
-              ? t('rewards.toNext', { points: formatNumber(data.nextTier.pointsToGo), name: tierLabel(data.nextTier, t) })
+              ? t('rewards.toNext', { points: fmt.number(data.nextTier.pointsToGo), name: tierLabel(data.nextTier, t) })
               : t('rewards.highest')}
           </p>
         </div>
@@ -147,10 +148,10 @@ function TierCard({ data }: { data: RewardsData }) {
           <p className="mt-4 text-sm opacity-80 border-t border-current/20 pt-3">
             {data.pending.nextCreditAt
               ? t('rewards.pendingNext', {
-                  points: formatNumber(data.pending.points),
-                  date: dayOf(data.pending.nextCreditAt, locale),
+                  points: fmt.number(data.pending.points),
+                  date: dayOf(fmt, data.pending.nextCreditAt),
                 })
-              : t('rewards.pending', { points: formatNumber(data.pending.points) })}
+              : t('rewards.pending', { points: fmt.number(data.pending.points) })}
           </p>
         )}
       </div>
@@ -160,6 +161,7 @@ function TierCard({ data }: { data: RewardsData }) {
 
 function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () => void }) {
   const t = useTranslations('account')
+  const fmt = useStoreFormatters()
   const { showToast } = useToast()
   const [input, setInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -196,7 +198,7 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
     <div className={CARD}>
       <h2 className="ui-heading font-semibold text-foreground">{t('rewards.redeem.title')}</h2>
       <p className="mt-1 text-sm text-foreground-secondary">
-        {t('rewards.redeem.intro', { value: money(pointValue), points: formatNumber(minRedeemPoints) })}
+        {t('rewards.redeem.intro', { value: money(fmt, pointValue), points: fmt.number(minRedeemPoints) })}
       </p>
       {canRedeem ? (
         <div className="mt-4 flex flex-col sm:flex-row sm:items-end gap-3">
@@ -222,20 +224,20 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
             {submitting
               ? t('rewards.redeem.creating')
               : valid
-                ? t('rewards.redeem.getValue', { value: money(points * pointValue) })
+                ? t('rewards.redeem.getValue', { value: money(fmt, points * pointValue) })
                 : t('rewards.redeem.get')}
           </button>
           {input !== '' && !valid && (
             <p className="w-full text-xs text-red-600 dark:text-red-400">
               {points > data.points
                 ? t('rewards.redeem.tooMany')
-                : t('rewards.redeem.minimum', { points: formatNumber(minRedeemPoints) })}
+                : t('rewards.redeem.minimum', { points: fmt.number(minRedeemPoints) })}
             </p>
           )}
         </div>
       ) : (
         <p className="mt-4 text-sm text-foreground-muted">
-          {t('rewards.redeem.needMore', { points: formatNumber(minRedeemPoints - Math.max(0, data.points)) })}
+          {t('rewards.redeem.needMore', { points: fmt.number(minRedeemPoints - Math.max(0, data.points)) })}
         </p>
       )}
     </div>
@@ -244,11 +246,12 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
 
 function HowItWorks({ program }: { program: RewardsData['program'] }) {
   const t = useTranslations('account')
+  const fmt = useStoreFormatters()
   return (
     <div className={CARD}>
       <h2 className="ui-heading font-semibold text-foreground">{t('rewards.how.title')}</h2>
       <ul className="mt-3 space-y-1.5 text-sm text-foreground-secondary list-disc pl-5">
-        <li>{t('rewards.how.earn', { amount: money(program.rupeesPerPoint) })}</li>
+        <li>{t('rewards.how.earn', { amount: money(fmt, program.rupeesPerPoint) })}</li>
         <li>
           {program.creditDelayDays > 0
             ? t('rewards.how.delayed', { days: program.creditDelayDays })
@@ -274,7 +277,7 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
                     {tierLabel(tier, t)}
                   </span>
                 </td>
-                <td className="py-2 pr-4">{formatNumber(tier.minPoints)}</td>
+                <td className="py-2 pr-4">{fmt.number(tier.minPoints)}</td>
                 <td className="py-2">{tier.multiplier}x</td>
               </tr>
             ))}
@@ -287,7 +290,7 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
 
 function History({ list }: { list: InfiniteList<HistoryEntry> }) {
   const t = useTranslations('account')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   return (
     <div className={CARD}>
       <h2 className="ui-heading font-semibold text-foreground">{t('rewards.history.title')}</h2>
@@ -302,7 +305,7 @@ function History({ list }: { list: InfiniteList<HistoryEntry> }) {
               <li key={entry.id} className="flex items-center justify-between gap-4 py-3">
                 <div>
                   <p className="text-sm text-foreground">{historyLabel(entry, t)}</p>
-                  <p className="text-xs text-foreground-muted">{dayOf(entry.createdAt, locale)}</p>
+                  <p className="text-xs text-foreground-muted">{dayOf(fmt, entry.createdAt)}</p>
                 </div>
                 <span
                   className={`text-sm font-semibold whitespace-nowrap tabular-nums ${
@@ -310,7 +313,7 @@ function History({ list }: { list: InfiniteList<HistoryEntry> }) {
                   }`}
                 >
                   {entry.delta > 0 ? '+' : ''}
-                  {formatNumber(entry.delta)}
+                  {fmt.number(entry.delta)}
                 </span>
               </li>
             ))}

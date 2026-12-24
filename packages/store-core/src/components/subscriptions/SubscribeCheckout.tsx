@@ -14,6 +14,7 @@ import { SavingsNote, TermNote, formatInr, intervalOfLabel } from './SubscribeOp
 import { SubscribeAddressesSkeleton, SubscribeQuoteSkeleton, SubscribeSkeleton } from '@/components/visitor/skeletons/commerce'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PaymentSections, otherDisplayConfig, upiFlag, type PaymentChoice } from '@/components/payments'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js'
 
@@ -50,6 +51,8 @@ interface Quote {
 
 export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
+  const money = (n: number) => fmt.money(Number(n))
   const localize = useLocalizedHref()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
@@ -274,7 +277,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
   }
 
   const merchant = quote?.merchantLabel || t('upi.theStore')
-  const amount = quote ? formatInr(quote.amount) : t('subscribe.amountAbove')
+  const amount = quote ? money(quote.amount) : t('subscribe.amountAbove')
   const canPay = !!quote && !!selected && consent && (razorpayLoaded || (upiAutopay && payChoice === 'upi')) && !submitting
 
   return (
@@ -341,25 +344,25 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
                 <dd data-testid="subscribe-interval-price">
                   {t('subscribe.billedValue', {
                     interval: intervalName ?? '',
-                    amount: formatInr(quote.intervalPrices?.[quote.interval ?? interval] ?? quote.unitPrice),
+                    amount: money(quote.intervalPrices?.[quote.interval ?? interval] ?? quote.unitPrice),
                   })}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-foreground-secondary">
-                  {formatInr(quote.unitPrice)} × {quote.quantity}
+                  {money(quote.unitPrice)} × {quote.quantity}
                 </dt>
-                <dd>{formatInr(quote.unitPrice * quote.quantity)}</dd>
+                <dd>{money(quote.unitPrice * quote.quantity)}</dd>
               </div>
               {!quote.isDigital && (
                 <div className="flex justify-between gap-3">
                   <dt className="text-foreground-secondary">{t('subscribe.shipping')}</dt>
-                  <dd>{quote.shipping > 0 ? formatInr(quote.shipping) : selected ? t('subscribe.free') : '—'}</dd>
+                  <dd>{quote.shipping > 0 ? money(quote.shipping) : selected ? t('subscribe.free') : '—'}</dd>
                 </div>
               )}
               <div className="flex justify-between gap-3 font-semibold border-t border-border-default pt-2">
                 <dt>{t('subscribe.total')}</dt>
-                <dd>{formatInr(quote.amount)}</dd>
+                <dd>{money(quote.amount)}</dd>
               </div>
               <SavingsNote oneTimePrice={quote.oneTimePrice} unitPrice={quote.unitPrice} />
               <TermNote totalCycles={quote.totalCycles} minCycles={quote.minCycles} digital={quote.isDigital} />
@@ -395,7 +398,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
             disabled={!canPay}
             className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {submitting ? t('subscribe.processing') : quote ? t('subscribe.payAndSubscribe', { amount: formatInr(quote.amount) }) : t('subscribeOption.subscribe')}
+            {submitting ? t('subscribe.processing') : quote ? t('subscribe.payAndSubscribe', { amount: money(quote.amount) }) : t('subscribeOption.subscribe')}
           </button>
         </section>
       </div>

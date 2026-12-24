@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Check, CheckCircle2, Clock, Copy, Landmark, Loader2, Paperclip, X, XCircle } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 
 /** GET /api/orders/[id]/bank-transfer. */
@@ -32,7 +34,6 @@ const frame = 'ui-card mx-auto w-full max-w-lg rounded-xl border border-border-d
 const field = 'ui-input h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
 const label = 'mb-1 block text-sm font-medium text-foreground-secondary'
 
-const todayInIndia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 
 export function useBankTransfer(orderId: string, headers?: Record<string, string>) {
   const t = useTranslations('checkout')
@@ -62,13 +63,16 @@ export function useBankTransfer(orderId: string, headers?: Record<string, string
 export default function BankTransferClient({ orderId, orderHref, headers }: { orderId: string; orderHref: string; headers?: Record<string, string> }) {
   const t = useTranslations('checkout')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  // The transfer date is picked on the store's calendar, which the server checks it against.
+  const zone = useStoreConfig().region?.timeZone || TIME_ZONE
+  const today = () => zonedToday(zone)
   const { view, error, reload, url } = useBankTransfer(orderId, headers)
   const uid = useId()
   const [files, setFiles] = useState<File[]>([])
   const [utr, setUtr] = useState('')
   const [amount, setAmount] = useState<string | null>(null)
-  const [paidOn, setPaidOn] = useState(todayInIndia)
+  const [paidOn, setPaidOn] = useState(today)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
@@ -180,7 +184,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
     if (!files.length) return setFormError(t('bankTransfer.errors.files'))
     if (!/^[A-Za-z0-9]{8,35}$/.test(utr)) return setFormError(t('bankTransfer.errors.utr'))
     if (!(Number(amount ?? order.total) > 0)) return setFormError(t('bankTransfer.errors.amount'))
-    if (!paidOn || paidOn > todayInIndia()) return setFormError(t('bankTransfer.errors.date'))
+    if (!paidOn || paidOn > today()) return setFormError(t('bankTransfer.errors.date'))
     setBusy(true)
     setFormError(null)
     try {
@@ -301,7 +305,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
               <label htmlFor={`${uid}-date`} className={label}>
                 {t('bankTransfer.dateLabel')}
               </label>
-              <input id={`${uid}-date`} type="date" value={paidOn} max={todayInIndia()} onChange={e => setPaidOn(e.target.value)} className={`ui-input ${field}`} />
+              <input id={`${uid}-date`} type="date" value={paidOn} max={today()} onChange={e => setPaidOn(e.target.value)} className={`ui-input ${field}`} />
             </div>
           </div>
 
