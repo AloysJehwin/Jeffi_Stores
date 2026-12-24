@@ -29,7 +29,7 @@ admin-service/src/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard.
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MailLogsPanel.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceActionDialogs.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard.tsx money time
-admin-service/src/app/(admin)/admin/orders/[id]/_components/ProductAdjustments.tsx money time
+admin-service/src/app/(admin)/admin/orders/[id]/_components/ProductAdjustments.tsx money  # India-only: its rupee figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/orders/[id]/_components/UpiConfirmationCard.tsx money time  # India-only: UPI
 admin-service/src/app/(admin)/admin/orders/[id]/view/page.tsx money time
 admin-service/src/app/(admin)/admin/orders/_components/OrderDetailModal.tsx money time
@@ -68,7 +68,6 @@ admin-service/src/app/(admin)/admin/suppliers/[id]/_components/SupplierCatalogue
 admin-service/src/app/api/(admin)/admin/delhivery/overview/route.ts time  # India-only: Delhivery
 admin-service/src/app/api/(admin)/admin/inventory/overview/route.ts time
 admin-service/src/app/api/(admin)/admin/orders/[id]/adjustments/[adjId]/refund/route.ts money
-admin-service/src/app/api/(admin)/admin/orders/[id]/adjustments/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/[id]/delivery-charge/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/[id]/route.ts money
 admin-service/src/app/api/(admin)/admin/orders/overview/route.ts time
