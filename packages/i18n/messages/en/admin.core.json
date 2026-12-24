@@ -5141,7 +5141,13 @@
       "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email."
     },
     "abroad": {
-      "autoAwb": "Delhivery AWBs are for stores in India. Outside India you ship with your own carrier and add the tracking number to each order."
+      "autoAwb": "Delhivery AWBs are for stores in India. Outside India you ship with your own carrier and add the tracking number to each order.",
+      "taxId": "Tax ID",
+      "taxIdHint": "Optional. Your VAT number or other tax registration number. A store in Europe shows it in its legal notice.",
+      "registration": "Registration number",
+      "registrationHint": "Optional. The register and number your business is entered under. Your legal notice shows it.",
+      "phoneNeeded": "A store in the EU must show a phone number in its legal notice. Add one here; shoppers see it only on your legal pages.",
+      "emailNeeded": "Your legal notice needs an email address shoppers can write to. Until you add one, it shows a no-reply address."
     }
   },
   "homepage": {

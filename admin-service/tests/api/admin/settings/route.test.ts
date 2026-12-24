@@ -259,6 +259,13 @@ describe('PATCH /api/admin/settings', () => {
       expect(mockQuery.mock.calls.map(c => c[1])).toEqual([['feature_cod_enabled', 'false'], ['feature_gst_enabled', 'false']])
     })
 
+    it('saves the tax ID and register entry a European legal notice prints', async () => {
+      region.current = GERMANY
+      const res = await PATCH(makeRequest({ updates: [{ key: 'business_vat_id', value: 'DE123456789' }, { key: 'business_reg_number', value: 'HRB 12345' }] }))
+      expect(res.status).toBe(200)
+      expect(mockQuery.mock.calls.map(c => c[1])).toEqual([['business_vat_id', 'DE123456789'], ['business_reg_number', 'HRB 12345']])
+    })
+
     it('saves them in India as before, and reads the region only when one is switched on', async () => {
       expect((await PATCH(makeRequest({ key: 'min_order_amount', value: 100 }))).status).toBe(200)
       expect(getStoreRegion).not.toHaveBeenCalled()

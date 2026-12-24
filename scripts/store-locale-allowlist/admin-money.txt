@@ -57,7 +57,6 @@ admin-service/src/app/(admin)/admin/review-forms/[id]/view/page.tsx time
 admin-service/src/app/(admin)/admin/reviews/ReviewsClient.tsx money time
 admin-service/src/app/(admin)/admin/settings/_components/AccountPanel.tsx money time
 admin-service/src/app/(admin)/admin/settings/_components/TranslationStatusCard.tsx money time
-admin-service/src/app/(admin)/admin/settings/site-controls/page.tsx money
 admin-service/src/app/(admin)/admin/social-posts/loading.tsx time
 admin-service/src/app/(admin)/admin/tasks/_components/dashboard/TeamGadgets.tsx time
 admin-service/src/app/(admin)/admin/tasks/_components/issue/AttachmentsSection.tsx time
