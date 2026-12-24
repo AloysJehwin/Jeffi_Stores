@@ -2,7 +2,8 @@
 // Checks the catalogs and their use. Errors: bad JSON or ICU, a translation whose placeholders differ from English,
 // a key English does not have, a key code asks for that does not exist, and a key a live locale lacks. Warnings: the
 // other missing translations (beta and hidden locales, and the baseline's; the app shows English), unused keys and
-// hard-coded text in files that already translate.
+// hard-coded text in files that already translate. The overlay (messages/en/intl, a store abroad's English) may hold
+// only keys English has, with the same placeholders and tags, and none of the Indian terms (lib/i18n-catalogs.mjs).
 // The baseline (scripts/i18n-check-baseline.json) holds the gaps live locales had before readiness flags, so only new
 // keys must be complete. It only shrinks: --prune-baseline drops what is translated or gone; --init-baseline writes
 // it only when there is none.
@@ -14,8 +15,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseMessage } from './lib/icu.mjs'
 import {
-  BASELINE, MESSAGES, NAMESPACE_RE, SOURCE_LOCALE, catalogPath, flatten, namespacesOf, readBaseline, readCatalog, shrinkBaseline,
-  supportedLocales, writeBaseline,
+  BASELINE, MESSAGES, NAMESPACE_RE, SOURCE_LOCALE, catalogPath, flatten, indianTermsIn, namespacesOf, overlayNamespaces, overlayPath,
+  readBaseline, readCatalog, readOverlay, shrinkBaseline, supportedLocales, writeBaseline,
 } from './lib/i18n-catalogs.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -70,6 +71,39 @@ export function checkCatalogs(root, { strict = false } = {}) {
     for (const key of parsed.keys()) {
       if (keys.has(`${namespace}.${key}`)) errors.push(`${file}: "${namespace}.${key}" is also in ${keys.get(`${namespace}.${key}`)}`)
       keys.set(`${namespace}.${key}`, file)
+    }
+  }
+
+  for (const namespace of overlayNamespaces(root)) {
+    const file = overlayPath(namespace)
+    const source = english.get(namespace)
+    if (!source) {
+      errors.push(`${file}: no English catalog of that name`)
+      continue
+    }
+    let values
+    try {
+      values = flatten(readOverlay(root, namespace), problem => errors.push(`${file}: ${problem}`))
+    } catch (error) {
+      errors.push(`${file}: ${error.message}`)
+      continue
+    }
+    for (const [key, value] of Object.entries(values)) {
+      const expected = source.get(key)
+      if (!expected) {
+        errors.push(`${file}: "${key}" is not in English`)
+        continue
+      }
+      if (!value.trim()) {
+        errors.push(`${file}: "${key}" is empty`)
+        continue
+      }
+      const parsed = parse(file, key, value)
+      if (parsed.errors.length) continue
+      if (!same(parsed.args, expected.args)) errors.push(`${file}: "${key}": placeholders ${list(parsed.args)}, English has ${list(expected.args)}`)
+      if (!same(parsed.tags, expected.tags)) errors.push(`${file}: "${key}": tags ${list(parsed.tags)}, English has ${list(expected.tags)}`)
+      const terms = indianTermsIn(value)
+      if (terms.length) errors.push(`${file}: "${key}" names ${terms.join(', ')}; a store abroad's text names none of India's terms`)
     }
   }
 

@@ -208,10 +208,10 @@ async function actionVars(ctx: Ctx, blocks: any, plan: WaSlotPlan, vars: Vars, r
   return { vars: out, mediaHosted }
 }
 
-// Their words in the recipient's language, over the English ones.
+// Their words in the recipient's language, over the English ones; a store abroad reads the neutral overlay.
 async function languageVars(locale: Locale, region: StoreRegion): Promise<Vars> {
   if (locale === 'en') return {}
-  const t = await getTranslator(locale, 'messaging')
+  const t = await getTranslator(locale, 'messaging', region)
   const date = createFormatters(locale, { currency: region.currency, timeZone: region.timeZone }).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })
   return { date, customer_first_name: t('fallback.name'), customer_name: t('fallback.name') }
 }

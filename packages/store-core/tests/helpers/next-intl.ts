@@ -1,20 +1,31 @@
 // Stands in for next-intl in every test: English from the real catalogs, with no provider or request. Both setup
 // files mock it, so a test of the real thing calls vi.unmock('next-intl') (and 'next-intl/server').
+// India's words by default; storeAbroad() switches to a store abroad's (the overlay in messages/en/intl).
 import fs from 'node:fs'
 import path from 'node:path'
 import { createElement, Fragment, type ReactNode } from 'react'
-import { TIME_ZONE, mergeTrees, nestNamespace, translatorFor, type Messages, type Translate } from '@jeffi/i18n'
+import { TIME_ZONE, mergeTrees, nestNamespace, translatorFor, withOverlay, type Messages, type Translate } from '@jeffi/i18n'
 
-let catalogs: Messages | null = null
+const dir = path.resolve(__dirname, '../../../i18n/messages/en')
+const catalogs: { india?: Messages; abroad?: Messages } = {}
+let abroad = false
 const translators = new Map<string, Translate>()
 
-function english(): Messages {
-  if (catalogs) return catalogs
-  const dir = path.resolve(__dirname, '../../../i18n/messages/en')
-  catalogs = fs.readdirSync(dir)
+function read(folder: string): Messages {
+  return fs.readdirSync(folder)
     .filter(file => file.endsWith('.json'))
-    .reduce<Messages>((tree, file) => mergeTrees(tree, nestNamespace(file.slice(0, -5), JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')))), {})
-  return catalogs
+    .reduce<Messages>((tree, file) => mergeTrees(tree, nestNamespace(file.slice(0, -5), JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8')))), {})
+}
+
+function english(): Messages {
+  const india = (catalogs.india ??= read(dir))
+  return abroad ? (catalogs.abroad ??= withOverlay(india, read(path.join(dir, 'intl')))) : india
+}
+
+/** The words of a store outside India from here on; storeAbroad(false) goes back to India's. */
+export function storeAbroad(on = true): void {
+  abroad = on
+  translators.clear()
 }
 
 function translator(namespace = ''): Translate {

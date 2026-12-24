@@ -1,0 +1,7 @@
+{
+  "accessibility": {
+    "limits": {
+      "payments": "Payment pages run by payment providers (such as the card or bank screens) are outside our control and follow the provider's own accessibility."
+    }
+  }
+}

@@ -6,6 +6,7 @@ import {
   DEFAULT_LOCALE,
   localizeHref,
   resolveRecipientLocale,
+  type CopyRegion,
   type Formatters,
   type Locale,
   type Translate,
@@ -108,11 +109,10 @@ export async function recipientLocale(r: MailRecipient): Promise<MailLocale> {
 
 /** The words and formats for one language. */
 export async function writeMail(namespace: string, { locale, defaultLocale, region }: MailLocale): Promise<Mail> {
-  const [t, shell, formatsIn] = await Promise.all([
-    getTranslator(locale, namespace),
-    getTranslator(locale, 'email.shell'),
-    region !== undefined ? region : getAppRegion().catch(() => INDIA_REGION),
-  ])
+  const formatsIn = region !== undefined ? region : await getAppRegion().catch(() => INDIA_REGION)
+  // A store abroad words its mails neutrally (the overlay); a platform mail (null) and an Indian store read India's.
+  const copy = formatsIn && 'isIndia' in formatsIn ? (formatsIn as CopyRegion) : null
+  const [t, shell] = await Promise.all([getTranslator(locale, namespace, copy), getTranslator(locale, 'email.shell', copy)])
   const href = (path: string) => localizeHref(path, locale, defaultLocale)
   return {
     locale,

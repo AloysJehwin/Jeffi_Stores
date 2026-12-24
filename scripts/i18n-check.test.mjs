@@ -7,7 +7,7 @@ import path from 'node:path'
 import { checkCatalogs, checkUsage, pendingReview, scanSources } from './i18n-check.mjs'
 import { accept, missingKeys, systemPrompt } from './i18n-translate.mjs'
 import { parseMessage } from './lib/icu.mjs'
-import { treeLike } from './lib/i18n-catalogs.mjs'
+import { fromIndia, indianTermsIn, treeLike, withOverlay } from './lib/i18n-catalogs.mjs'
 
 function repo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-'))
@@ -20,6 +20,7 @@ function repo(files) {
 }
 const EN = 'packages/i18n/messages/en/common.json'
 const TA = 'packages/i18n/messages/ta/common.json'
+const OVERLAY = 'packages/i18n/messages/en/intl/common.json'
 
 test('reads arguments, plurals and tags', () => {
   const parsed = parseMessage("{count, plural, one {{count} <b>item</b>} other {{count} items}} for {name}, don't wait")
@@ -82,4 +83,36 @@ test('translation keeps only what parses and matches', () => {
 test('reports machine translations nobody has read', () => {
   const root = repo({ 'packages/i18n/review/ta.json': { 'common.a': 'model' } })
   assert.match(pendingReview(root)[0], /1 machine translation/)
+})
+
+test('takes an overlay that only rewords English keys', () => {
+  const root = repo({ [EN]: { tax: 'Incl. GST', pin: 'Enter a valid {digits}-digit pincode' }, [OVERLAY]: { tax: 'Incl. tax', pin: 'Enter a valid {digits}-digit postcode' } })
+  assert.deepEqual(checkCatalogs(root).errors, [])
+})
+
+test('refuses an overlay key English lacks, other placeholders or tags, an empty text and Indian terms', () => {
+  const root = repo({
+    [EN]: { hi: 'Hi <b>{name}</b>', tax: 'Incl. GST', gstin: 'GSTIN {gstNumber}', blank: 'Blank' },
+    [OVERLAY]: { hi: 'Hello {person}', extra: 'x', tax: 'Incl. GST', gstin: 'Tax ID {gstNumber}', blank: ' ' },
+    'packages/i18n/messages/en/intl/nope.json': { a: 'b' },
+  })
+  const text = checkCatalogs(root).errors.join('\n')
+  assert.match(text, /"extra" is not in English/)
+  assert.match(text, /placeholders person, English has name/)
+  assert.match(text, /tags none, English has b/)
+  assert.match(text, /"tax" names GST/)
+  assert.doesNotMatch(text, /"gstin" names/)
+  assert.match(text, /"blank" is empty/)
+  assert.match(text, /intl\/nope\.json: no English catalog/)
+})
+
+test('names the Indian terms a text holds, not its placeholders or tags', () => {
+  assert.deepEqual(indianTermsIn('Pay ₹{amount} by UPI to +91 98765 43210'), ['UPI', '₹', '+91'])
+  assert.deepEqual(indianTermsIn('Delivery across India, enter your PIN code'), ['India', 'pincode'])
+  assert.deepEqual(indianTermsIn('{gstNumber} <gst>x</gst> cash on delivery, PIN, postcode, tax'), [])
+})
+
+test('translates a language from outside India from the overlay English', () => {
+  assert.deepEqual(withOverlay({ a: { tax: 'Incl. GST', cart: 'Cart' } }, { a: { tax: 'Incl. tax', x: 'y' } }), { a: { tax: 'Incl. tax', cart: 'Cart' } })
+  assert.deepEqual([fromIndia({ intl: 'ta-IN' }), fromIndia({ intl: 'de-DE' }), fromIndia({ intl: null })], [true, false, false])
 })

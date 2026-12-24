@@ -1,4 +1,4 @@
-import { mergeTrees, mergeWithFallback, nestNamespace, type Locale, type Messages } from '@jeffi/i18n'
+import { mergeCatalog, mergeTrees, nestNamespace, type Locale, type Messages } from '@jeffi/i18n'
 
 // Metro needs literal requires; a language's files are read only once it is used. `common` holds the shared words.
 const files: Record<Locale, () => [Messages, Messages]> = {
@@ -13,19 +13,28 @@ const files: Record<Locale, () => [Messages, Messages]> = {
   gu: () => [require('../../../../packages/i18n/messages/gu/common.json'), require('../../../../packages/i18n/messages/gu/mobile.json')],
 }
 
-const cache = new Map<Locale, Messages>()
+// The neutral English a store abroad reads over them (packages/i18n/messages/en/intl), in the bundle with India's.
+const overlay = (): [Messages | null, Messages | null] => [
+  require('../../../../packages/i18n/messages/en/intl/common.json'),
+  require('../../../../packages/i18n/messages/en/intl/mobile.json'),
+]
 
-/** English with the language over it, so a missing key reads in English. */
-export function messagesFor(locale: Locale): Messages {
-  let messages = cache.get(locale)
+const cache = new Map<string, Messages>()
+
+/** English with the language over it, so a missing key reads in English. A store abroad reads the overlay's English,
+ *  also in place of an Indian language's text for those keys (it names GST or UPI too). */
+export function messagesFor(locale: Locale, abroad = false): Messages {
+  const key = abroad ? `${locale}:abroad` : locale
+  let messages = cache.get(key)
   if (!messages) {
     const [enCommon, enMobile] = files.en()
     const [common, mobile] = files[locale]()
+    const [overCommon, overMobile] = abroad ? overlay() : [null, null]
     messages = mergeTrees(
-      nestNamespace('common', mergeWithFallback(enCommon, common).messages),
-      nestNamespace('mobile', mergeWithFallback(enMobile, mobile).messages),
+      nestNamespace('common', mergeCatalog(locale, enCommon, common, overCommon).messages),
+      nestNamespace('mobile', mergeCatalog(locale, enMobile, mobile, overMobile).messages),
     )
-    cache.set(locale, messages)
+    cache.set(key, messages)
   }
   return messages
 }
