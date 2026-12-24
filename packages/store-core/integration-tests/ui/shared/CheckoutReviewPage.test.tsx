@@ -216,8 +216,9 @@ describe('CheckoutReviewPage', () => {
     expect(await screen.findByRole('button', { name: /Place Order — Pay on Delivery/ })).toBeInTheDocument()
     unmount()
     region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    // The business portal has no cash on delivery: it opens on "contact for payment".
     render(<BusinessCheckoutReviewPage />)
-    expect(await screen.findByRole('button', { name: /Place Order — Pay on Delivery/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Place Order — Contact for Payment/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Order and pay' })).toBeNull()
   })
 
