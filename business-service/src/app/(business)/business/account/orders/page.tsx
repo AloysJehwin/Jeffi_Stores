@@ -6,9 +6,8 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import AccountSearch from '@/components/visitor/AccountSearch'
@@ -91,10 +90,9 @@ const KNOWN_STATUSES = [
 
 export default function OrdersPage() {
   const t = useTranslations('business')
-  const money = useStoreFormatters().money
+  const { money, date } = useStoreFormatters()
   const fmt = (n: number | string | null | undefined): string => money(Number(n))
   const unitWord = useUnitWord()
-  const locale = useLocale()
   // i18n-keys: business.order.status.*
   const getStatusLabel = (status: string) =>
     KNOWN_STATUSES.includes(status) ? t(`order.status.${status}`) : status.charAt(0).toUpperCase() + status.slice(1)
@@ -230,7 +228,7 @@ export default function OrdersPage() {
                   firstItem?.products?.product_images?.find(img => img.is_primary) ||
                   firstItem?.products?.product_images?.[0]
                 const extraItems = order.order_items.length - 1
-                const orderDate = formatDate(order.created_at, locale, {
+                const orderDate = date(order.created_at, {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',

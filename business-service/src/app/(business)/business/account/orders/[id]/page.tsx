@@ -6,9 +6,9 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { useRouter } from 'next/navigation'
 import { use, useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { TIME_ZONE, formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, type Formatters } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
@@ -128,14 +128,15 @@ interface OrderDetails {
   items: OrderItem[]
 }
 
-function resolveOrderEdd(order: OrderDetails, locale: string): string | null {
+// `date`: the store's formatter. The delivery date is a calendar day (yyyy-mm-dd), handed over as it is.
+function resolveOrderEdd(order: OrderDetails, date: Formatters['date']): string | null {
   if (!order.estimatedDeliveryDate) return null
-  return formatDate(order.estimatedDeliveryDate + 'T00:00:00Z', locale, { day: 'numeric', month: 'long', year: 'numeric' })
+  return date(order.estimatedDeliveryDate, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 function getEddDisplay(
   order: OrderDetails,
   edd: string,
-  locale: string,
+  date: Formatters['date'],
   timeZone: string,
   t: (key: string, values?: Record<string, string>) => string
 ): { label: string; sub: string; color: string } {
@@ -143,7 +144,7 @@ function getEddDisplay(
   if (order.status === 'delivered') {
     return {
       label: t('order.edd.delivered'),
-      sub: order.deliveredAt ? formatDate(order.deliveredAt, locale, { day: 'numeric', month: 'long', year: 'numeric' }) : edd,
+      sub: order.deliveredAt ? date(order.deliveredAt, { day: 'numeric', month: 'long', year: 'numeric' }) : edd,
       color: 'text-green-600 dark:text-green-400',
     }
   }
@@ -223,7 +224,6 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
   const t = useTranslations('business')
   const tAddons = useTranslations('checkout.addons')
   const unitWord = useUnitWord()
-  const locale = useLocale()
   // i18n-keys: business.order.status.*
   const statusLabel = (status: string) =>
     KNOWN_STATUSES.includes(status) ? t(`order.status.${status}`) : status.charAt(0).toUpperCase() + status.slice(1)
@@ -526,8 +526,8 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 )}
                 <p className="text-sm text-foreground-secondary mt-1">
                   {t('order.detail.placedOn', {
-                    date: formatDate(order.createdAt, locale, { day: 'numeric', month: 'long', year: 'numeric' }),
-                    time: formatDate(order.createdAt, locale, { hour: '2-digit', minute: '2-digit' }),
+                    date: fmt.date(order.createdAt, { day: 'numeric', month: 'long', year: 'numeric' }),
+                    time: fmt.date(order.createdAt, { hour: '2-digit', minute: '2-digit' }),
                   })}
                 </p>
               </div>
@@ -819,9 +819,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           {!['cancelled', 'returned'].includes(order.status) &&
             !order.isAllDigital &&
             (() => {
-              const edd = resolveOrderEdd(order, locale)
+              const edd = resolveOrderEdd(order, fmt.date)
               if (!edd) return null
-              const { label, sub, color } = getEddDisplay(order, edd, locale, timeZone, t)
+              const { label, sub, color } = getEddDisplay(order, edd, fmt.date, timeZone, t)
               return (
                 <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default px-4 sm:px-6 py-4 flex items-center gap-3">
                   <svg

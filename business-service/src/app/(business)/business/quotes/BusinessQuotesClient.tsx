@@ -4,8 +4,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { BusinessAccountNavBar } from '@/components/business/AccountSidebar'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import { bp } from '@/lib/shared/business-path'
@@ -58,7 +57,6 @@ export default function BusinessQuotesClient() {
   const t = useTranslations('business')
   const fmt = useStoreFormatters()
   const tc = useTranslations('common')
-  const locale = useLocale()
   const { user, isLoading } = useAuth()
   const router = useRouter()
   const [rfqs, setRfqs] = useState<RFQ[]>([])
@@ -250,7 +248,7 @@ export default function BusinessQuotesClient() {
                     <p className="text-sm text-foreground-secondary mb-1">
                       {t('quotes.itemCount', { count: Number(rfq.item_count) })}
                       {' · '}
-                      {formatDate(rfq.created_at, locale, {
+                      {fmt.date(rfq.created_at, {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',

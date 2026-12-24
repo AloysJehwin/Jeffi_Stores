@@ -3,9 +3,9 @@
 import { use, useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { formatDate } from '@jeffi/i18n'
+import type { Formatters } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import { applyDiscount } from '@/lib/catalog/pricing'
 import { BusinessAccountNavBar } from '@/components/business/AccountSidebar'
@@ -105,8 +105,9 @@ const KNOWN_STATUSES = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 
 
 const EDITABLE_STATUSES = ['pending', 'reviewed', 'negotiating']
 
-function fmtTime(iso: string, locale: string) {
-  return formatDate(iso, locale, {
+// `date`: the store's formatter.
+function fmtTime(iso: string, date: Formatters['date']) {
+  return date(iso, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -120,8 +121,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
   const t = useTranslations('business')
   const tc = useTranslations('common')
   const unitWord = useUnitWord()
-  const locale = useLocale()
-  const money = useStoreFormatters().money
+  const { money, date: fmtDate } = useStoreFormatters()
   const { symbol } = useStoreCurrency()
   const isIndia = useStoreIsIndia()
   const fmt = (n: number | string | null | undefined): string => money(Number(n))
@@ -434,7 +434,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               </div>
               <p className="text-zinc-400 text-xs mt-1">
                 {t('quote.submittedOn', {
-                  date: formatDate(rfq.created_at, locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+                  date: fmtDate(rfq.created_at, { day: 'numeric', month: 'short', year: 'numeric' }),
                 })}
               </p>
             </div>
@@ -888,7 +888,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               </div>
                             )}
 
-                            <p className="text-[11px] text-foreground-muted px-1">{fmtTime(msg.created_at, locale)}</p>
+                            <p className="text-[11px] text-foreground-muted px-1">{fmtTime(msg.created_at, fmtDate)}</p>
                           </div>
                         </div>
                       )

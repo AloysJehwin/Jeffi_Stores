@@ -4,8 +4,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { bp } from '@/lib/shared/business-path'
 import { BusinessAccountMobileTabBar } from '@/components/business/AccountMobileHeader'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
@@ -68,7 +67,6 @@ const PH = { 'X-Auth-Portal': 'business' }
 export default function AccountPage() {
   const t = useTranslations('business')
   const tc = useTranslations('common')
-  const locale = useLocale()
   // i18n-keys: business.order.status.*
   const getStatusLabel = (s: string) =>
     s === 'cancel_requested'
@@ -564,7 +562,7 @@ export default function AccountPage() {
                     <div className="flex justify-between gap-3">
                       <span className="text-xs text-foreground-muted">{t('account.home.memberSince')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {formatDate(user.createdAt, locale, { month: 'short', year: 'numeric' })}
+                        {fmt.date(user.createdAt, { month: 'short', year: 'numeric' })}
                       </span>
                     </div>
                   </div>
@@ -761,7 +759,7 @@ export default function AccountPage() {
                         )}
                       </p>
                       <p className="text-xs text-foreground-muted">
-                        {formatDate(order.created_at, locale, {
+                        {fmt.date(order.created_at, {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
