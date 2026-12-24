@@ -84,11 +84,13 @@ describe('normalizeTurns', () => {
         { role: 'system', text: 'x' },
         { role: 'user', text: '   ' },
         'nope',
+        { role: 'agent', text: 'One moment.', fixed: true, interrupted: false },
       ])
     ).toEqual([
       { role: 'agent', text: 'Hello', at: '2026-11-25T05:59:00Z' },
       { role: 'caller', text: 'haan' },
       { role: 'agent', text: 'ok' },
+      { role: 'agent', text: 'One moment.', fixed: true },
     ])
     expect(normalizeTurns(null)).toEqual([])
   })
@@ -251,6 +253,8 @@ describe('handleCallEvent', () => {
       expect(unanswered([stop, hi] as never)).toEqual([stop, hi]) // before the greeting, or over it
       expect(unanswered([hi, stop, sorry, no] as never)).toEqual([sorry, no])
       for (const turns of [[], [hi], [hi, stop, sorry]]) expect(unanswered(turns as never)).toEqual([])
+      // A filler or the apology of a call that failed is no answer.
+      expect(unanswered([hi, stop, { ...agent('One moment.'), fixed: true }] as never)).toEqual([hi, stop])
       await ev('voicemail', { durationS: 9 })
       terminalRow = { ...terminalRow, transcript: [hi, stop, sorry] }
       await ev('ended', { durationS: 9 })

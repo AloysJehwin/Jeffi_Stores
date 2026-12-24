@@ -26,6 +26,7 @@ export async function extractFields(fields: OutputField[], instruction: string, 
       user: `${asData(source.slice(-6000), 'transcript')}${summary ? `\nSummary:\n${asData(summary.slice(0, 800), 'summary')}` : ''}`,
       maxTokens: 400,
       schema: outputSchema(fields),
+      noCache: true, // the gateway's cache takes near matches, and one word turns what was said
     })
     if (!r.ok || !r.value || typeof r.value !== 'object' || Array.isArray(r.value)) return {}
     const v = r.value as Record<string, unknown>

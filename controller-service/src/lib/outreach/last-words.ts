@@ -13,7 +13,8 @@ const STOP: OutputField = {
 }
 
 /** The end of the call from the agent's last line on when nobody answered what they said after it; a call it only got to greet them on, whole. */
-export function unanswered(turns: TranscriptTurn[]): TranscriptTurn[] {
+export function unanswered(all: TranscriptTurn[]): TranscriptTurn[] {
+  const turns = all.filter(t => !t.fixed)
   const spoken = turns.filter(t => t.role === 'agent').length
   const end = spoken > 1 ? turns.slice(turns.map(t => t.role).lastIndexOf('agent')) : turns
   return end.some(t => t.role === 'caller') ? end : []
