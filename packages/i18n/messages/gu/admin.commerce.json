@@ -3286,7 +3286,11 @@
       "previewUnavailable": "પ્રિવ્યૂ ઉપલબ્ધ નથી.",
       "sending": "મોકલી રહ્યા છીએ…",
       "sendToMany": "{count, plural, one {{shown} ઓર્ડરને મોકલો} other {{shown} ઓર્ડરને મોકલો}}",
-      "sendEmail": "ઇમેઇલ મોકલો"
+      "sendEmail": "ઇમેઇલ મોકલો",
+      "abroad": {
+        "total": "{currency} માં ઓર્ડરની કુલ રકમ",
+        "paymentUrl": "ઑર્ડર પેજ, જ્યાં ગ્રાહકને પેમેન્ટની રીત દેખાય છે"
+      }
     },
     "refund": {
       "failed": "રિફંડ શરૂ કરી શકાયું નહીં",

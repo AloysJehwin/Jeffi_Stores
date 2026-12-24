@@ -25,12 +25,12 @@ const order = {
   edd: '2026-05-10', address: null, payment_link_url: null, payment_link_status: null, refund: '100',
 }
 
-async function extraIn(region: unknown, locale = 'en', address: object | null = null) {
+async function extraIn(region: unknown, locale = 'en', address: object | null = null, over: object = {}) {
   store.region = region
   store.locale = locale
-  db.queryOne.mockResolvedValueOnce({ ...order, address })
+  db.queryOne.mockResolvedValueOnce({ ...order, address, ...over })
   db.queryMany.mockResolvedValueOnce([])
-  await orderMailVars('o1')
+  await orderMailVars('o1', { usesPaymentLink: true, createPaymentLink: false })
   return vars.resolveTemplateVariables.mock.calls.at(-1)![0].extra!
 }
 
@@ -46,6 +46,15 @@ describe('orderMailVars in the store region', () => {
     expect(await extraIn({ country: 'JP', isIndia: false, ...defaultsForCountry('JP') })).toMatchObject({
       total: '1,234,568', refund_amount: '100', order_date: '2 May 2026', expected_delivery: '10 May 2026',
     })
+  })
+
+  it('sends a customer abroad to the order page to pay, where an Indian store makes a payment link', async () => {
+    const germany = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const unpaid = { payment_status: 'unpaid' }
+    expect((await extraIn(germany, 'en', null, unpaid)).payment_url).toBe('https://acme/orders/o1')
+    expect((await extraIn(germany)).payment_url).toBe('')
+    expect((await extraIn(INDIA_REGION, 'en', null, unpaid)).payment_url).toBe('(a payment link is created when you send)')
+    expect((await extraIn(INDIA_REGION, 'en', null, { ...unpaid, payment_link_status: 'created', payment_link_url: 'https://rzp.io/i/x' })).payment_url).toBe('https://rzp.io/i/x')
   })
 
   it('writes the delivery address with its country abroad; an Indian store reads as before', async () => {

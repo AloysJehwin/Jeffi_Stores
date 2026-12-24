@@ -3286,7 +3286,11 @@
       "previewUnavailable": "প্রিভিউ পাওয়া যাচ্ছে না।",
       "sending": "পাঠানো হচ্ছে…",
       "sendToMany": "{count, plural, one {{shown}টি অর্ডারে পাঠান} other {{shown}টি অর্ডারে পাঠান}}",
-      "sendEmail": "ইমেল পাঠান"
+      "sendEmail": "ইমেল পাঠান",
+      "abroad": {
+        "total": "{currency}-এ অর্ডারের মোট পরিমাণ",
+        "paymentUrl": "অর্ডার পেজ, যেখানে গ্রাহক পেমেন্টের উপায় দেখতে পান"
+      }
     },
     "refund": {
       "failed": "রিফান্ড শুরু করা যায়নি",

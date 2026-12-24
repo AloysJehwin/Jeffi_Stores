@@ -1083,7 +1083,7 @@ export default async function OrderDetailsPage({
                             <span className="min-w-0 text-right text-foreground font-mono text-xs [overflow-wrap:anywhere]">{p.transaction_id}</span>
                           </div>
                         )}
-                        {p.payment_gateway && (
+                        {p.payment_gateway && p.payment_gateway !== 'manual_method' && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.gateway')}</span>
                             <span className="text-foreground capitalize">{p.payment_gateway}</span>

@@ -3286,7 +3286,11 @@
       "previewUnavailable": "ప్రివ్యూ అందుబాటులో లేదు.",
       "sending": "పంపుతోంది…",
       "sendToMany": "{count, plural, one {{shown} ఆర్డర్‌కు పంపండి} other {{shown} ఆర్డర్లకు పంపండి}}",
-      "sendEmail": "ఇమెయిల్ పంపండి"
+      "sendEmail": "ఇమెయిల్ పంపండి",
+      "abroad": {
+        "total": "{currency}లో ఆర్డర్ మొత్తం",
+        "paymentUrl": "ఆర్డర్ పేజీ; ఎలా చెల్లించాలో కస్టమర్‌కు చూపిస్తుంది"
+      }
     },
     "refund": {
       "failed": "రీఫండ్ మొదలుపెట్టలేకపోయాం",

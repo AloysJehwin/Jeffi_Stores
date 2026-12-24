@@ -3286,7 +3286,11 @@
       "previewUnavailable": "प्रीव्यू उपलब्ध नहीं।",
       "sending": "भेजा जा रहा है…",
       "sendToMany": "{count, plural, one {{shown} ऑर्डर को भेजें} other {{shown} ऑर्डर को भेजें}}",
-      "sendEmail": "ईमेल भेजें"
+      "sendEmail": "ईमेल भेजें",
+      "abroad": {
+        "total": "{currency} में ऑर्डर की कुल राशि",
+        "paymentUrl": "ऑर्डर पेज, जहाँ ग्राहक को पेमेंट का तरीका दिखता है"
+      }
     },
     "refund": {
       "failed": "रिफ़ंड शुरू नहीं हो सका",

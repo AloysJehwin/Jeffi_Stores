@@ -3469,7 +3469,11 @@
       "previewUnavailable": "Preview unavailable.",
       "sending": "Sending…",
       "sendToMany": "{count, plural, one {Send to {shown} order} other {Send to {shown} orders}}",
-      "sendEmail": "Send email"
+      "sendEmail": "Send email",
+      "abroad": {
+        "total": "The order total in {currency}",
+        "paymentUrl": "The order page, which shows the customer how to pay"
+      }
     },
     "refund": {
       "failed": "Failed to initiate refund",

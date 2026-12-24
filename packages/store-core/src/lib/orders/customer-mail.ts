@@ -157,8 +157,11 @@ export async function orderMailVars(orderId: string, opts: { itemId?: string | n
   const r = recipient(o)
   const item = opts.itemId ? items.find(i => i.id === opts.itemId) : undefined
   const a = o.address ?? {}
+  const orderPage = await orderUrl(o.id, o.user_id)
   let paymentUrl = o.payment_link_status === 'created' ? o.payment_link_url ?? '' : ''
-  if (opts.usesPaymentLink && opts.createPaymentLink) {
+  // Payment links collect rupees; abroad the order page shows how to pay.
+  if (!isIndia) paymentUrl = o.payment_status === 'paid' ? '' : orderPage
+  else if (opts.usesPaymentLink && opts.createPaymentLink) {
     const { createOrderPaymentLink } = await import('@/lib/payments/payment-link')
     paymentUrl = (await createOrderPaymentLink(orderId, 48, false)).paymentLinkUrl ?? ''
   } else if (opts.usesPaymentLink && !paymentUrl) paymentUrl = '(a payment link is created when you send)'
@@ -168,7 +171,7 @@ export async function orderMailVars(orderId: string, opts: { itemId?: string | n
       order_number: o.order_number ?? '',
       order_date: day(o.created_at),
       total: amount(o.total_amount),
-      order_url: await orderUrl(o.id, o.user_id),
+      order_url: orderPage,
       tracking_url: o.tracking_url ?? '',
       // An own-carrier shipment names its own carrier.
       courier: o.shipping_provider === 'manual' ? (o.courier_name ?? '') : o.delhivery_shipment_id || o.awb_number ? 'Delhivery' : '',

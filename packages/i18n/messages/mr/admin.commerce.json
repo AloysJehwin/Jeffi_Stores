@@ -3286,7 +3286,11 @@
       "previewUnavailable": "प्रिव्ह्यू उपलब्ध नाही.",
       "sending": "पाठवत आहे…",
       "sendToMany": "{count, plural, one {{shown} ऑर्डरला पाठवा} other {{shown} ऑर्डरना पाठवा}}",
-      "sendEmail": "ईमेल पाठवा"
+      "sendEmail": "ईमेल पाठवा",
+      "abroad": {
+        "total": "{currency} मध्ये ऑर्डरची एकूण रक्कम",
+        "paymentUrl": "ऑर्डर पेज, जिथे ग्राहकाला पैसे कसे द्यायचे ते दिसते"
+      }
     },
     "refund": {
       "failed": "परतावा सुरू करता आला नाही",
