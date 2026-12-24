@@ -129,7 +129,7 @@ function makeRequest(body: unknown) {
 }
 
 // The order row RETURNING * gives back, from what the route inserted.
-function placeOrderWith(line: unknown) {
+function placeOrderWith(line: Record<string, unknown>) {
   vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
   vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce(null)
   vi.mocked(db.queryMany).mockResolvedValue([line])
@@ -160,7 +160,8 @@ describe('POST /api/orders/create — selling units with GST off', () => {
     store.region = GERMANY
     placeOrderWith(BOXES)
     await POST(makeRequest({ paymentMethod: 'bank_transfer' }) as any)
-    const cartSql = vi.mocked(db.queryMany).mock.calls.map(c => String(c[0])).find(sql => sql.includes('FROM cart_items ci'))
+    // The first cart query refreshes the saved prices; the one with the options is the cart being ordered.
+    const cartSql = vi.mocked(db.queryMany).mock.calls.map(c => String(c[0])).find(sql => sql.includes('AS sub_variant'))
     expect(cartSql).toContain('AS unit_factor')
     expect(cartSql).toContain('pu.unit = ci.buy_mode')
   })

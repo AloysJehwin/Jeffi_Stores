@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react'
 import { INDIA_REGION } from '@/lib/region/store-region'
 
 // The business cart's rows, total and quote request use the price the order charges: without GST when GST is off.
-const store = vi.hoisted(() => ({ gst: true, cart: {} as any, user: null as any }))
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled: store.gst }, region: INDIA_REGION }) }))
+const store = vi.hoisted(() => ({ gst: true, region: undefined as any, cart: {} as any, user: null as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled: store.gst }, region: store.region }) }))
 vi.mock('@/contexts/CartContext', () => ({ useCart: () => store.cart }))
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: store.user }) }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }))
@@ -32,6 +32,7 @@ const box = {
 describe('business cart prices by GST switch', () => {
   beforeEach(() => {
     store.gst = true
+    store.region = INDIA_REGION
     store.user = null
     store.cart = {
       cartItems: [box], savedItems: [], cartCount: 1, isLoading: false,
