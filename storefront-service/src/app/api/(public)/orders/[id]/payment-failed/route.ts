@@ -5,6 +5,7 @@ import { sendPaymentStatusUpdate, sendPaymentFailedAdminNotification } from '@/l
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
 import { translateError } from '@storefront/lib/payment-messages'
+import { withSign } from '@/components/visitor/prices'
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   return translateError(await handlePost(request, context))
@@ -24,7 +25,7 @@ async function handlePost(request: NextRequest, { params }: { params: Promise<{ 
 
     const order = await queryOne(
       `
-      SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount,
+      SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount, o.currency,
         o.customer_name, o.customer_email, o.customer_phone,
         json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM orders o
@@ -76,7 +77,7 @@ async function handlePost(request: NextRequest, { params }: { params: Promise<{ 
       sourceKind: 'contact_failed_payment',
       sourceRefId: orderId,
       title: `Reach out about failed payment on #${order.order_number}`,
-      description: `Payment failed for ₹${order.total_amount}.${errorDescription ? ` Reason: ${errorDescription}` : ''}`,
+      description: `Payment failed for ${withSign(String(order.total_amount), order.currency)}.${errorDescription ? ` Reason: ${errorDescription}` : ''}`,
       priority: 'medium',
       dueInDays: 1,
     }).catch(() => {})

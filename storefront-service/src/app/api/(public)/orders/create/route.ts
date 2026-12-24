@@ -31,6 +31,8 @@ import { recordManualPayment } from '@/lib/payments/manual-methods/placed'
 import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { plainPrice } from '@/components/visitor/prices'
 
 const CreateOrderSchema = z.object({
   // 'manual' is accepted only from the business (B2B) portal — a server check below
@@ -230,10 +232,12 @@ async function post(request: NextRequest) {
       return sum + lineUnitPrice(item) * parseFloat(item.quantity)
     }, 0)
 
+    // The order is placed, priced and summarised in the store's currency.
+    const region = await getStoreRegion()
     const minOrderSetting = await queryOne(`SELECT value FROM site_settings WHERE key = 'min_order_amount'`, [])
     const minOrderAmount = minOrderSetting ? parseFloat(minOrderSetting.value) || 0 : 0
     if (minOrderAmount > 0 && subtotal < minOrderAmount) {
-      const amount = formatMoney(minOrderAmount, { fractionDigits: Number.isInteger(minOrderAmount) ? 0 : 2 })
+      const amount = formatMoney(minOrderAmount, { currency: region.currency, fractionDigits: Number.isInteger(minOrderAmount) ? 0 : 2 })
       return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
     }
 
@@ -456,8 +460,8 @@ async function post(request: NextRequest) {
       const txTotal = Math.max(0, subtotal - appliedDiscount - businessDiscountAmount + appliedShipping + appliedCodFee)
 
       const orderResult = await client.query(
-        `INSERT INTO orders (order_number, user_id, customer_email, customer_phone, customer_name, status, payment_status, payment_mode, subtotal, discount_amount, business_discount_amount, tax_amount, shipping_amount, total_amount, shipping_address_id, billing_address_id, notes, taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst, shipping_address_snapshot, billing_address_snapshot, estimated_delivery_date, cod_fee_amount)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
+        `INSERT INTO orders (order_number, user_id, customer_email, customer_phone, customer_name, status, payment_status, payment_mode, subtotal, discount_amount, business_discount_amount, tax_amount, shipping_amount, total_amount, shipping_address_id, billing_address_id, notes, taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst, shipping_address_snapshot, billing_address_snapshot, estimated_delivery_date, cod_fee_amount, currency)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27)
          RETURNING *`,
         [
           orderNumber,
@@ -494,6 +498,7 @@ async function post(request: NextRequest) {
               : null,
           _edd,
           round2(appliedCodFee),
+          region.currency,
         ]
       )
 
@@ -647,7 +652,7 @@ async function post(request: NextRequest) {
       kind: 'order_placed',
       referenceId: order.id,
       referenceType: 'orders',
-      summary: `Placed order #${order.order_number} — ₹${Number(order.total_amount).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+      summary: `Placed order #${order.order_number} — ${formatMoney(Number(order.total_amount), { currency: region.currency, fractionDigits: 0 })}`,
       metadata: { orderNumber: order.order_number, total: order.total_amount, itemCount: orderItems.length },
     }).catch(() => {})
 
@@ -662,7 +667,7 @@ async function post(request: NextRequest) {
         userId,
         sourceKind: 'review_high_value_order',
         sourceRefId: order.id,
-        title: `Review high-value order #${order.order_number} (₹${Number(order.total_amount).toLocaleString('en-IN')})`,
+        title: `Review high-value order #${order.order_number} (${plainPrice(Number(order.total_amount), region.currency)})`,
         description: 'Large order — verify stock, address, and payment before fulfilling.',
         priority: 'high',
         dueInDays: 0,

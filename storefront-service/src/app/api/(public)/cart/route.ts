@@ -22,6 +22,11 @@ import { offeredAddonIds, withCartAddons } from '@/lib/catalog/product-addons'
 import { getPriorPrices } from '@/lib/catalog/prior-price'
 import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { zonedToday } from '@jeffi/i18n'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+
+// A DATE column comes back as local midnight, so its local calendar day is the stored one.
+const storedDay = (d: Date | string) => (d instanceof Date ? d.toLocaleDateString('en-CA') : String(d).slice(0, 10))
 
 const AddCartSchema = z
   .object({
@@ -215,12 +220,12 @@ async function post(request: NextRequest) {
     )
     if (!productId || !product) return NextResponse.json({ error: t('errors.cart.productNotFound') }, { status: 404 })
     if (!product.is_active) return NextResponse.json({ error: t('errors.cart.unavailable') }, { status: 410 })
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    if (product.launch_date && new Date(product.launch_date) > today) {
+    // Launch and discontinue dates are calendar days, read against the store's own today.
+    const today = zonedToday((await getStoreRegion()).timeZone)
+    if (product.launch_date && storedDay(product.launch_date) > today) {
       return NextResponse.json({ error: t('errors.cart.notYetAvailable') }, { status: 410 })
     }
-    if (product.discontinue_date && new Date(product.discontinue_date) <= today) {
+    if (product.discontinue_date && storedDay(product.discontinue_date) <= today) {
       return NextResponse.json({ error: t('errors.cart.discontinued') }, { status: 410 })
     }
     // Digital titles skip the cart entirely; Buy Now grants access at payment.

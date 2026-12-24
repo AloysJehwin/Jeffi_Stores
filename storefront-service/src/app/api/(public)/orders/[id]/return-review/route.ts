@@ -14,6 +14,7 @@ import { refundCapacity } from '@/lib/payments/refund'
 import { recordRefund } from '@/lib/payments/refund-records'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { signedAmount } from '@/components/visitor/prices'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const order = await queryOne(
       `
-      SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount,
+      SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount, o.currency,
         o.customer_name, o.customer_email, o.user_id, o.original_order_id, o.gclid, o.gbraid, o.wbraid,
         json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM orders o
@@ -360,7 +361,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                   kind: 'return_status',
                   referenceId: orderId,
                   referenceType: 'orders',
-                  summary: `Refund of ₹${refundAmount.toFixed(0)} processed for #${order.order_number}`,
+                  summary: `Refund of ${signedAmount(refundAmount, order.currency)} processed for #${order.order_number}`,
                   metadata: { return_type: 'refund', status: 'returned', amount: refundAmount },
                 }).catch(() => {})
               }
@@ -560,7 +561,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             `INSERT INTO orders (
               user_id, order_number, status, payment_status, subtotal, tax_amount,
               shipping_amount, discount_amount, total_amount, shipping_address_id,
-              customer_name, customer_email, notes, original_order_id
+              customer_name, customer_email, notes, original_order_id, currency
             )
             SELECT user_id,
               'RPL-' || order_number,
@@ -569,7 +570,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               $2, 0, 0, 0, $2,
               shipping_address_id, customer_name, customer_email,
               'Replacement for order #' || order_number,
-              id
+              id, currency
             FROM orders WHERE id = $1
             RETURNING id, order_number`,
             [orderId, replacementTotal]

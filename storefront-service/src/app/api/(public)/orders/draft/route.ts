@@ -30,6 +30,7 @@ import { cartLimitError } from '@/lib/orders/cart-limit'
 import { refreshCartPrices } from '@/lib/orders/cart-prices'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { sameDayForOrder } from '@/lib/shipping/same-day'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const DraftSchema = z.object({
   addressId: zUuid,
@@ -211,7 +212,8 @@ async function post(req: NextRequest) {
 
   const minOrder = await getMinOrderAmount()
   if (minOrder > 0 && subtotal < minOrder) {
-    const amount = formatMoney(minOrder, { fractionDigits: Number.isInteger(minOrder) ? 0 : 2 })
+    const { currency } = await getStoreRegion()
+    const amount = formatMoney(minOrder, { currency, fractionDigits: Number.isInteger(minOrder) ? 0 : 2 })
     return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
   }
 

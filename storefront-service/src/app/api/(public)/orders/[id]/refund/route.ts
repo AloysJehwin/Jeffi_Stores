@@ -13,6 +13,7 @@ import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { signedAmount } from '@/components/visitor/prices'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const order = await queryOne(
       `
-      SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount,
+      SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount, o.currency,
         o.customer_name, o.customer_email, o.user_id, o.original_order_id, o.gclid, o.gbraid, o.wbraid,
         json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM orders o
@@ -143,7 +144,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       revoke: order.status === 'cancelled',
       notify: true,
       actorId: admin.adminId,
-      summary: `Refund issued for #${order.order_number} (₹${totalRefunded.toFixed(0)}${refundIds.length > 1 ? `, ${refundIds.length} payments` : ''})`,
+      summary: `Refund issued for #${order.order_number} (${signedAmount(totalRefunded, order.currency)}${refundIds.length > 1 ? `, ${refundIds.length} payments` : ''})`,
       metadata: { refundIds },
       reason,
     })
@@ -188,7 +189,7 @@ async function refundExternally(order: any, body: any, adminId: string, reason: 
   const amount = Math.round(Number(body.amount ?? Math.min(ceiling, suggested)) * 100) / 100
   if (!(amount > 0)) return NextResponse.json({ error: 'Enter the amount that was refunded.' }, { status: 400 })
   if (amount > ceiling + 0.01) {
-    return NextResponse.json({ error: `At most ₹${ceiling.toFixed(2)} was paid on this order.` }, { status: 400 })
+    return NextResponse.json({ error: `At most ${signedAmount(ceiling, order.currency, 2)} was paid on this order.` }, { status: 400 })
   }
 
   // Claim first so a double click can't record it twice; a failed write releases the claim.
@@ -221,7 +222,7 @@ async function refundExternally(order: any, body: any, adminId: string, reason: 
     revoke: order.status === 'cancelled' || (order.status !== 'returned' && amount >= Number(order.total_amount) - 0.01),
     notify: body.notify !== false,
     actorId: adminId,
-    summary: `Refund of ₹${amount.toFixed(0)} recorded for #${order.order_number} (${how}${refund.reference ? ` · ${refund.reference}` : ''})`,
+    summary: `Refund of ${signedAmount(amount, order.currency)} recorded for #${order.order_number} (${how}${refund.reference ? ` · ${refund.reference}` : ''})`,
     metadata: { external: refund },
     reason,
   })
