@@ -11,12 +11,13 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Table, count } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table } from '@/components/admin/channels/ui'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import { LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 import { LoadingAttention } from '../../products/_components/loading-parts'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 // i18n-keys: admin.customers.agent.overview.kpi.*
 const KPIS = ['conversations', 'prompts', 'tools', 'actions', 'pending', 'spend']
@@ -30,6 +31,7 @@ interface Data {
 // Agent usage strip: conversations, tool calls, actions, approvals and agent spend.
 export default function AgentOverview() {
   const t = useTranslations('admin.customers')
+  const { count } = useStoreKpiFormats()
   const insights = useMemo(() => agentInsights(t), [t])
   const calls = t('agent.overview.calls')
   const errors = t('agent.overview.errors')

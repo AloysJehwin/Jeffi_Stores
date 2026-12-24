@@ -19,6 +19,7 @@ import { canonicalQuery, toParams, type FilterField, type ParamSource } from '@j
 import IconButton from '@/components/ui/IconButton'
 import Anchored from '@/components/ui/Popover'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { api } from './core'
 import { useActionToast } from './toast'
 import { useListNav } from './list-busy'
@@ -113,6 +114,7 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
   const prompt = usePrompt()
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
   const [open, setOpen] = useState(false)
   const [views, setViews] = useState<View[] | null>(null)
   const [canShare, setCanShare] = useState(false)
@@ -152,7 +154,7 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
 
   const save = async () => {
     setOpen(false)
-    const name = await prompt({ title: t('savedViews.saveTitle'), message: t('savedViews.saveMessage'), placeholder: t('savedViews.namePlaceholder'), confirmLabel: tc('actions.save') })
+    const name = await prompt({ title: t('savedViews.saveTitle'), message: t('savedViews.saveMessage'), placeholder: india ? t('savedViews.namePlaceholder') : t('abroad.savedViewExample'), confirmLabel: tc('actions.save') })
     if (name) await run('new', () => api('/api/admin/saved-views', { method: 'POST', json: { page: entity, name, query: current } }), t('savedViews.saved', { name }))
   }
   const rename = async (v: View) => {

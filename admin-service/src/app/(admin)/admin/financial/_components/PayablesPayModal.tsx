@@ -4,6 +4,7 @@ import { Dispatch, SetStateAction } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Dialog, FormField, TextInput, NumberInput } from '@/components/admin/kit'
 import { paymentMethodOptions, btnPrimary, btnSecondary, useWholeMoney } from './shared'
 
@@ -27,7 +28,9 @@ export function PayablesPayModal({
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const money = useWholeMoney()
-  const hasBank = !!(payModal.supplier_account_number && payModal.supplier_ifsc)
+  const india = useStoreIsIndia()
+  // Abroad the code is a BIC, which an IBAN can do without.
+  const hasBank = !!(payModal.supplier_account_number && (payModal.supplier_ifsc || !india))
   const hasUpi = !!payModal.supplier_upi_id
   return (
     <Dialog
@@ -56,8 +59,13 @@ export function PayablesPayModal({
             )}
             {hasBank && (
               <p className="text-foreground-secondary">
-                {t('financial.payModal.account')} <span className="text-foreground font-mono">{payModal.supplier_account_number}</span> · IFSC:{' '}
-                <span className="text-foreground font-mono">{payModal.supplier_ifsc}</span>
+                {t('financial.payModal.account')} <span className="text-foreground font-mono">{payModal.supplier_account_number}</span>
+                {payModal.supplier_ifsc && (
+                  <>
+                    {' '}· {india ? 'IFSC' : t('suppliers.form.bic')}:{' '}
+                    <span className="text-foreground font-mono">{payModal.supplier_ifsc}</span>
+                  </>
+                )}
               </p>
             )}
             {hasUpi && (

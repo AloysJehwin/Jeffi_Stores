@@ -125,4 +125,15 @@ describe('FinancialClient', () => {
       await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     })
   })
+
+  it("loads the store's own financial year", async () => {
+    const years = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => u.includes('/financial/pl?')).join()
+    const { unmount } = render(<FinancialClient razorpayTab={null} />)
+    await waitFor(() => expect(years()).toMatch(/from=\d{4}-04-01&to=\d{4}-03-31/))
+    unmount()
+    fetchMock.mockClear()
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(<FinancialClient razorpayTab={null} />)
+    await waitFor(() => expect(years()).toMatch(/from=(\d{4})-01-01&to=\1-12-31/))
+  })
 })

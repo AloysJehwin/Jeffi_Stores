@@ -3,7 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Banner, Kpi, Section, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { CashflowTabSkeleton } from './FinanceSkeletons'
@@ -13,6 +13,7 @@ import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 type Totals = {
   cash_in: number
@@ -76,6 +77,7 @@ function isCashflow(v: unknown): v is Cashflow {
 
 function Body({ d }: { d: Cashflow }) {
   const t = useTranslations('admin.commerce')
+  const { money } = useStoreKpiFormats()
   const f = useStoreFormatters()
   const monthLabel = (m: string) => f.date(m + '-01', { month: 'short', year: 'numeric' })
   const c = d.current

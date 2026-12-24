@@ -3,7 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Banner, Kpi, Section, count, pct, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, pct, type Col } from '@/components/admin/channels/ui'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
@@ -15,6 +15,7 @@ import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from
 import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 // Jeffi's charges, in rupees for every store.
 const money = (v: number | null | undefined, digits = 0) => (v == null || !Number.isFinite(v) ? '-' : formatPlatformMoney(v, { fractionDigits: digits }))
@@ -93,6 +94,7 @@ export function MessagingTab() {
 
 function Body({ d }: { d: Payload }) {
   const t = useTranslations('admin.commerce')
+  const { count } = useStoreKpiFormats()
   const channels = channelLabels(t)
   const directions = directionLabels(t)
   const hints = directionHints(t)
@@ -176,9 +178,9 @@ function Body({ d }: { d: Payload }) {
           invert
           highlight
         />
-        <Kpi label="SMS" value={money(c.sms, 2)} delta={delta(c.sms, p.sms)} invert sub={subFor(t, d.by_channel, 'sms')} />
-        <Kpi label="WhatsApp" value={money(c.whatsapp, 2)} delta={delta(c.whatsapp, p.whatsapp)} invert sub={subFor(t, d.by_channel, 'whatsapp')} />
-        <Kpi label={t('financial.kpi.email')} value={money(c.email, 2)} delta={delta(c.email, p.email)} invert sub={subFor(t, d.by_channel, 'email')} />
+        <Kpi label="SMS" value={money(c.sms, 2)} delta={delta(c.sms, p.sms)} invert sub={subFor(t, d.by_channel, 'sms', count)} />
+        <Kpi label="WhatsApp" value={money(c.whatsapp, 2)} delta={delta(c.whatsapp, p.whatsapp)} invert sub={subFor(t, d.by_channel, 'whatsapp', count)} />
+        <Kpi label={t('financial.kpi.email')} value={money(c.email, 2)} delta={delta(c.email, p.email)} invert sub={subFor(t, d.by_channel, 'email', count)} />
         <Kpi label={t('financial.kpi.sends')} value={count(c.sends)} delta={delta(c.sends, p.sends)} />
         <Kpi
           label={t('financial.kpi.failed')}
@@ -248,7 +250,7 @@ function Body({ d }: { d: Payload }) {
   )
 }
 
-function subFor(t: T, by: ByChannel[], k: ChannelKey): string | undefined {
+function subFor(t: T, by: ByChannel[], k: ChannelKey, count: (n: number) => string): string | undefined {
   const r = by.find(x => x.key === k)
   if (!r || !r.sends) return undefined
   const parts = [t('financial.counts.sends', { count: count(r.sends) })]

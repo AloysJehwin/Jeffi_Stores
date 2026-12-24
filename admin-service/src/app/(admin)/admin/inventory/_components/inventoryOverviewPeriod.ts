@@ -27,7 +27,8 @@ export const PRESETS: { id: PresetId; label: string }[] = [
   { id: 'fy', label: 'This FY' },
 ]
 
-export function presetRange(id: PresetId, today: string): Range {
+/** `fyStartMonth`: the store's financial year, April when not known. */
+export function presetRange(id: PresetId, today: string, fyStartMonth = 4): Range {
   const [y, m] = today.split('-').map(Number)
   switch (id) {
     case '7d':
@@ -42,8 +43,8 @@ export function presetRange(id: PresetId, today: string): Range {
       return { from: `${lastPrev.slice(0, 7)}-01`, to: lastPrev }
     }
     case 'fy': {
-      const startYear = m >= 4 ? y : y - 1
-      return { from: `${startYear}-04-01`, to: today }
+      const startYear = m >= fyStartMonth ? y : y - 1
+      return { from: `${startYear}-${String(fyStartMonth).padStart(2, '0')}-01`, to: today }
     }
     default:
       return { from: shift(today, -29), to: today }
@@ -52,10 +53,10 @@ export function presetRange(id: PresetId, today: string): Range {
 
 export const DEFAULT_PRESET: PresetId = '30d'
 
-export function matchPreset(r: Range, today: string): PresetId | null {
+export function matchPreset(r: Range, today: string, fyStartMonth?: number): PresetId | null {
   return (
     PRESETS.find(p => {
-      const x = presetRange(p.id, today)
+      const x = presetRange(p.id, today, fyStartMonth)
       return x.from === r.from && x.to === r.to
     })?.id ?? null
   )

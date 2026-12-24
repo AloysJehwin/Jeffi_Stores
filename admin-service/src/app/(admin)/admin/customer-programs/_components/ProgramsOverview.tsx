@@ -12,7 +12,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, Section, count, money, pct } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
@@ -23,6 +23,7 @@ import { ProgramsOverviewLoading } from './ProgramsLoading'
 import { SplitRow } from '@/components/admin/kit'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface Person {
   id: string
@@ -89,6 +90,7 @@ export default function ProgramsOverview() {
 
 function Body({ data }: { data: Data }) {
   const t = useTranslations('admin.customers')
+  const { money, count } = useStoreKpiFormats()
   // i18n-keys: admin.customers.programs.tiers.*
   const tierLabel = (key: string) => t(`programs.tiers.${TIER_KEYS[tierRank(key)]}`)
   const series: SeriesDef[] = SERIES.map(s => ({

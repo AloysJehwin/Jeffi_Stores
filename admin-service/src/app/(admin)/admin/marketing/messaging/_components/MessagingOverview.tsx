@@ -11,7 +11,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Banner, Kpi, Section, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
@@ -21,6 +21,7 @@ import { ListFilters, useFilterQuery, SplitRow } from '@/components/admin/kit'
 import { MESSAGING_FIELDS, MESSAGING_SEARCH } from '@/lib/filters/fields/messaging'
 import { MessagingOverviewLoading } from './MessagingLoading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface Data {
   bucket: Bucket
@@ -59,6 +60,7 @@ const human = (s: string) => s.replace(/_/g, ' ')
 
 export default function MessagingOverview() {
   const t = useTranslations('admin.marketing')
+  const { money, count, when } = useStoreKpiFormats()
   const [period, setPeriod] = usePeriod()
   // KPIs and charts follow the broadcast list's filters (then only broadcasts count); the
   // PeriodBar owns from / to.

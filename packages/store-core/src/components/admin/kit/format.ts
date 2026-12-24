@@ -6,6 +6,8 @@ const rupees = (currency?: string) => !currency || currency === DEFAULT_CURRENCY
 const tagOf = (currency?: string) => numberTagFor(currency || DEFAULT_CURRENCY, DEFAULT_LOCALE)
 /** `currency`'s sign (₹ by default); one that ends in a letter (CHF) keeps a space before the amount. */
 export const signOf = (currency?: string) => currencySymbol(currency || DEFAULT_CURRENCY).replace(/(\p{L})$/u, '$1 ')
+/** A label written with the rupee sign ("Price (…)"), with `currency`'s own. */
+export const signLabel = (label: string, currency?: string) => label.replace(signOf(), signOf(currency).trim())
 /** `n` after `currency`'s sign (₹ by default), grouped as its amounts are; up to two decimals unless `options` say. */
 export const signed = (n: number, currency?: string, options: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }) =>
   `${signOf(currency)}${n.toLocaleString(tagOf(currency), options)}`

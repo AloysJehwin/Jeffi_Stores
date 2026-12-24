@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
 import { aiCostsInsights } from './ai-costs-insights'
-import { Banner, Kpi, Section, count, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, type Col } from '@/components/admin/channels/ui'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
@@ -15,6 +15,7 @@ import { aiCapabilityText, aiFeatureText } from '@/lib/ai/feature-labels'
 import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admin/kit/charts'
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 // Jeffi's charges, in rupees for every store.
 const money = (v: number | null | undefined, digits = 0) => (v == null || !Number.isFinite(v) ? '-' : formatPlatformMoney(v, { fractionDigits: digits }))
@@ -60,6 +61,7 @@ export function AiCostsTab() {
 
 function Body({ d }: { d: AiCosts }) {
   const t = useTranslations('admin.commerce')
+  const { count } = useStoreKpiFormats()
   const core = useTranslations('admin.core')
   const c = d.current
   const p = d.previous

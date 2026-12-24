@@ -13,8 +13,6 @@ import {
   Section,
   Table,
   btnGhost,
-  count,
-  money,
   type Col,
 } from '@/components/admin/channels/ui'
 import { CardTable } from '@/components/admin/kit/card-table'
@@ -32,6 +30,7 @@ import {
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 // Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
 // each row deep-links into orders/customers and the mark-paid button hits the existing write route.
@@ -95,6 +94,7 @@ export function ReceivablesTab() {
 
 function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
   const t = useTranslations('admin.commerce')
+  const { money, count } = useStoreKpiFormats()
   const india = useStoreIsIndia()
   const agingLabel = agingLabels(t)
   const canWrite = useCanWrite('financial:write')

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rs, rsCompact, numStr, pctStr, hoursStr, daysStr, delta, signOf, signed } from '@/components/admin/kit/format'
+import { rs, rsCompact, numStr, pctStr, hoursStr, daysStr, delta, signLabel, signOf, signed } from '@/components/admin/kit/format'
 
 // Plain formatters (en-IN). Pure functions — no DOM, just the exact strings the dashboard shows.
 
@@ -13,6 +13,12 @@ describe('rs / rsCompact / numStr', () => {
     expect(rsCompact(25000000)).toBe('Rs 2.50 Cr')
     expect(rsCompact(250000)).toBe('Rs 2.50 L')
     expect(rsCompact(5000)).toBe('Rs 5,000')
+  })
+
+  it('puts the store\'s sign into a label written with the rupee sign', () => {
+    expect(signLabel('Minimum order (₹)')).toBe('Minimum order (₹)')
+    expect(signLabel('Minimum order (₹)', 'EUR')).toBe('Minimum order (€)')
+    expect(signLabel('Weight (kg)', 'EUR')).toBe('Weight (kg)')
   })
 
   it('numStr groups a plain number', () => {

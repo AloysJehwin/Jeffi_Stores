@@ -123,7 +123,7 @@ function Body({ d }: { d: Data }) {
       </WidgetArea>
 
       <WidgetArea area="cash_sale.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title={t('cashSale.overview.byHour')}>
+        <Section title={india ? t('cashSale.overview.byHour') : t('cashSale.overview.abroad.byHour')}>
           <div className="flex items-end gap-0.5 h-32" role="img" aria-label={t('cashSale.overview.hourAria')}>
             {d.byHour.map(h => (
               <div
