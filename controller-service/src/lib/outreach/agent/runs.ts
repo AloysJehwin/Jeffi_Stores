@@ -162,6 +162,20 @@ export async function bookedCallAt(jobIds: string[], since: string | null = null
   return r.rows[0]?.due ? new Date(r.rows[0].due) : null
 }
 
+/** One of these jobs' agents is on a call with them now, a ring-back included (as `jobOfCall` finds a call's job). */
+export async function onCallNow(jobIds: string[]): Promise<boolean> {
+  const r = await outreachPool().query(
+    `WITH RECURSIVE line(id) AS (
+       SELECT c.id FROM outreach_calls c WHERE c.ended_at IS NULL AND c.contact_id IN (SELECT contact_id FROM outreach_jobs WHERE id = ANY($1::uuid[]))
+       UNION SELECT (e.data->>'fromCallId')::uuid FROM line l JOIN outreach_events e ON e.call_id = l.id AND e.kind = 'redial'
+     )
+     SELECT 1 FROM line l
+       JOIN outreach_events e ON e.call_id = l.id AND e.kind IN ('job_call', 'agent_call', 'inbound_call_answered') AND e.data->>'jobId' = ANY($1::text[]) LIMIT 1`,
+    [jobIds]
+  )
+  return !!r.rows[0]
+}
+
 /** The call a job's agent had still booked when its outcome closed the job, and the booking with it. Null when there was none. */
 export async function droppedCallAt(jobId: string): Promise<Date | null> {
   const r = await outreachPool().query(

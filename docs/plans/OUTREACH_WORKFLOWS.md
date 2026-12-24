@@ -139,7 +139,7 @@ The founder decided on 2026-12-02 to generalise the schema before it ships
     `workflow:<runId>:<nodeId>`, inputs from config) and waits for `agent.finished` with match `{ jobId }`.
     - `done`, `handed_off` and `failed` come from the job's final status.
     - Past its time limit it cancels the job and takes `failed`, unless the agent has a call booked: then it waits on until
-      a day after that call, once per booking.
+      a day after that call, once per booking. While the agent is on a call with them it waits an hour more.
     - If the job runner can't honour the node's channel, drop the `channel` field from the manifest. The agent's skill
       then decides the channel.
   - **`call.place`:** places one call with the chosen agent through the existing call path, then waits for

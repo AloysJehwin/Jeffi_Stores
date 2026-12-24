@@ -1,7 +1,7 @@
 import { getTool, MANDATORY_TOOLS } from '../../agent/catalog'
 import { invokeTool, type InvokeOutcome } from '../../agent/invoke'
 import { effectiveLimits, UNLIMITED_LIMITS } from '../../agent/limits'
-import { bookedCallAt } from '../../agent/runs'
+import { bookedCallAt, onCallNow } from '../../agent/runs'
 import { outreachPool } from '../../db'
 import { sameBusinessFacts } from '../../lead-facts'
 import { asLanguage } from '../../prompt'
@@ -33,13 +33,15 @@ export const actorOf = (ctx: Pick<NodeContext, 'workflow'>): string => `workflow
 
 /**
  * The time a step gives its agents is up, but one of them has promised a call ("ring me on Monday"): the wait that goes on until
- * a day after it. Once per booking, so a call that never gets through does not hold the run. Null when none is booked.
+ * a day after it. Once per booking, so a call that never gets through does not hold the run. While that call is on, an hour more.
+ * Null when there is neither.
  */
 export async function untilBookedCall(ctx: Pick<NodeContext, 'run' | 'now'>, jobIds: string[]): Promise<ReWait | null> {
   if (!jobIds.length) return null
+  const until = (t: Date): ReWait => ({ kind: 'wait', wait: { event: 'agent.finished', match: { jobId: jobIds }, timeoutAt: t.toISOString() } })
   const due = await bookedCallAt(jobIds, ctx.run.wait?.since ?? null).catch(() => null)
-  if (!due) return null
-  return { kind: 'wait', wait: { event: 'agent.finished', match: { jobId: jobIds }, timeoutAt: at(due > ctx.now ? due : ctx.now, 1440).toISOString() } }
+  if (due) return until(at(due > ctx.now ? due : ctx.now, 1440))
+  return (await onCallNow(jobIds).catch(() => false)) ? until(at(ctx.now, 60)) : null
 }
 
 /**

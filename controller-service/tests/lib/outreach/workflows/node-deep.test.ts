@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   loadJobSkill: vi.fn(),
   createRun: vi.fn(),
   bookedCallAt: vi.fn(),
+  onCallNow: vi.fn(),
   dialJobCall: vi.fn(),
   sendWaMedia: vi.fn(),
   sendWaButtons: vi.fn(),
@@ -38,7 +39,7 @@ vi.mock('@controller/lib/outreach/agent/jobs', () => ({
   createJob: (...a: unknown[]) => h.createJob(...a), cancelJob: (...a: unknown[]) => h.cancelJob(...a), completeJob: (...a: unknown[]) => h.completeJob(...a),
   failJob: (...a: unknown[]) => h.failJob(...a), setJobStatus: (...a: unknown[]) => h.setJobStatus(...a), getJobById: (...a: unknown[]) => h.getJobById(...a),
 }))
-vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: (...a: unknown[]) => h.createRun(...a), bookedCallAt: (...a: unknown[]) => h.bookedCallAt(...a) }))
+vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: (...a: unknown[]) => h.createRun(...a), bookedCallAt: (...a: unknown[]) => h.bookedCallAt(...a), onCallNow: (...a: unknown[]) => h.onCallNow(...a) }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ dialJobCall: (...a: unknown[]) => h.dialJobCall(...a) }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: (...a: unknown[]) => h.getAgent(...a), loadJobSkill: (...a: unknown[]) => h.loadJobSkill(...a) }))
 vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: (t: string) => /not an ai|i am (a )?human/i.test(t) }))
@@ -120,6 +121,7 @@ beforeEach(() => {
     return { status: 200, ok: true, data: {} }
   })
   for (const f of [h.cancelJob, h.completeJob, h.failJob, h.setJobStatus, h.getJobById, h.bookedCallAt]) f.mockResolvedValue(null)
+  h.onCallNow.mockResolvedValue(false)
   h.sendWaMedia.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm1' })
   h.sendWaButtons.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm2', via: 'meta' })
   h.sendMail.mockResolvedValue({ messageId: 'mail1' })
@@ -750,6 +752,10 @@ describe('ai.agent: timeouts and a job that cannot start', () => {
     // Due already, and ringing or held back: a day from now.
     h.bookedCallAt.mockResolvedValueOnce(new Date('2026-12-02T05:00:00.000Z'))
     expect(await aiAgent.resume!(waiting, 'timeout')).toEqual(until('2026-12-03T06:00:00.000Z'))
+    // That call is on right now: an hour more to hear how it goes.
+    h.onCallNow.mockResolvedValueOnce(true)
+    expect(await aiAgent.resume!(waiting, 'timeout')).toEqual(until('2026-12-02T07:00:00.000Z'))
+    expect(h.onCallNow).toHaveBeenCalledWith(['job1'])
     expect(h.cancelJob).not.toHaveBeenCalled()
     h.bookedCallAt.mockRejectedValueOnce(new Error('db down'))
     expect(await aiAgent.resume!(waiting, 'timeout')).toMatchObject({ port: 'failed' })

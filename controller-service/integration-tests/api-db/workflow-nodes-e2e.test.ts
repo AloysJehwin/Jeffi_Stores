@@ -368,17 +368,30 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     const DAY = 86_400_000
     const jobStatus = async (ids: string[]) => (await q(`SELECT status FROM outreach_jobs WHERE id = ANY($1::uuid[]) ORDER BY created_at, id`, [ids])).rows.map(r => r.status)
 
-    /** A run parked on a hand-over whose agent has promised a call five days from now. */
-    async function promised(name: string) {
+    /** A run parked on a hand-over whose agent has opened its conversation. */
+    async function handedOver(name: string) {
       const phone = nextPhone()
       const c = await leadContact(phone)
       const wf = await publish(name, graphOf('agent_handover', { operation: 'agent', skillId: agents.a }))
       const { runId } = await startTest(wf.id, phone)
       const jobId = (await runOf(runId)).context.nodes.n.jobId as string
       const conversation = await agentRuns.createRun({ contactId: c.id, skillVersionId: null, skillRef: 'e2e', jobId })
+      return { c, runId, jobId, conversation }
+    }
+
+    /** The same, and that agent has promised a call five days from now. */
+    async function promised(name: string) {
+      const { c, runId, jobId, conversation } = await handedOver(name)
       const due = new Date(Date.now() + 5 * DAY)
       await agentRuns.scheduleTask({ runId: conversation.id, contactId: c.id, kind: 'call', dueAt: due, reason: 'callback', createdBy: 'voice' })
       return { c, runId, jobId, due }
+    }
+
+    /** The run has gone on longer than its workflow allows. */
+    async function runsOutOfTime(wfId: string, runId: string) {
+      await q(`UPDATE workflows SET settings = COALESCE(settings, '{}'::jsonb) || '{"runTimeoutMinutes": 60}'::jsonb WHERE id = $1`, [wfId])
+      await q(`UPDATE workflow_runs SET started_at = now() - interval '2 hours' WHERE id = $1`, [runId])
+      expect((await engine.failTimedOutRuns(new Date())).failed).toBeGreaterThan(0)
     }
 
     it('its time is up before a booked call: it waits on until a day after that call, and still hears the agent', async () => {
@@ -401,6 +414,48 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       expect((await q(`SELECT status FROM outreach_agent_tasks WHERE contact_id = $1`, [c.id])).rows).toEqual([{ status: 'cancelled' }])
     }, 60_000)
 
+    it('its time is up while the agent is on the phone with them, a ring-back included: it waits an hour more, then gives up', async () => {
+      const { c, runId, jobId } = await handedOver('on the phone')
+      const { getJobById, isStepJob } = await import('@controller/lib/outreach/agent/jobs')
+      const { dialJobCall } = await import('@controller/lib/outreach/agent/runtime')
+      const { handleCallEvent } = await import('@controller/lib/outreach/call-events')
+      const open = async () => (await q(`SELECT id FROM outreach_calls WHERE contact_id = $1 AND ended_at IS NULL`, [c.id])).rows.map(r => r.id as string)
+      const job = (await getJobById(jobId))!
+      await dialJobCall(c, job, new Date())
+      const [first] = await open()
+      await handleCallEvent(first, { type: 'answered' })
+      await dueNow(runId)
+      const run = await runOf(runId)
+      expect(run).toMatchObject({ status: 'waiting', wait: { event: 'agent.finished', match: { jobId: [jobId] }, nodeId: 'n' } })
+      expect(Math.round((run.wake_at.getTime() - Date.now()) / 60_000)).toBe(60)
+
+      await handleCallEvent(first, { type: 'ended', data: { durationS: 20, redialLanguage: 'hi' } })
+      const [second] = await open()
+      expect(second).not.toBe(first)
+      await dueNow(runId)
+      expect((await runOf(runId)).status).toBe('waiting')
+      await handleCallEvent(second, { type: 'ended', data: { durationS: 60 } })
+      // No step of the workflow waits for this call, so its agent may ring again by itself.
+      expect(await isStepJob(job, null)).toBe(false)
+      await dueNow(runId)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:failed' })
+      expect(await jobStatus([jobId])).toEqual(['cancelled'])
+    }, 60_000)
+
+    it('a run past its time limit closes the job of the call it waits for', async () => {
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish('call past its time limit', graphOf('phone_call', { operation: 'place', to: '{{input.phone}}', skillId: agents.a }))
+      const { runId } = await startTest(wf.id, phone)
+      const jobId = (await runOf(runId)).context.nodes.n.jobId as string
+      expect(await jobStatus([jobId])).toEqual(['active'])
+      const { getJobById, isStepJob } = await import('@controller/lib/outreach/agent/jobs')
+      expect(await isStepJob((await getJobById(jobId))!, null)).toBe(true)
+      await runsOutOfTime(wf.id, runId)
+      expect(await runOf(runId)).toMatchObject({ status: 'failed', error: 'run_timeout' })
+      expect(await jobStatus([jobId])).toEqual(['cancelled'])
+    }, 60_000)
+
     it.each(['cancelled', 'past its time limit'])('a run %s stops every agent of a team', async how => {
       const phone = nextPhone()
       await leadContact(phone)
@@ -409,11 +464,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       const ids = (await runOf(runId)).wait.match.jobId as string[]
       expect(await jobStatus(ids)).toEqual(['queued', 'queued'])
       if (how === 'cancelled') await runsMod.cancelRun(runId, actor)
-      else {
-        await q(`UPDATE workflows SET settings = COALESCE(settings, '{}'::jsonb) || '{"runTimeoutMinutes": 60}'::jsonb WHERE id = $1`, [wf.id])
-        await q(`UPDATE workflow_runs SET started_at = now() - interval '2 hours' WHERE id = $1`, [runId])
-        expect((await engine.failTimedOutRuns(new Date())).failed).toBeGreaterThan(0)
-      }
+      else await runsOutOfTime(wf.id, runId)
       expect((await runOf(runId)).status).toBe(how === 'cancelled' ? 'cancelled' : 'failed')
       expect(await jobStatus(ids)).toEqual(['cancelled', 'cancelled'])
     }, 60_000)

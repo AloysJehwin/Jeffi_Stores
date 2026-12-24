@@ -32,6 +32,7 @@ const h = vi.hoisted(() => {
     phoneHolder: guarded(() => null),
     createRun: guarded(() => ({ job_id: 'job1' })),
     bookedCallAt: guarded(() => null),
+    onCallNow: guarded(() => false),
     dialJobCall: guarded(() => ({ callId: 'call1' })),
     startRun: guarded(() => ({ run: { id: 'child' } })),
     upsertWorkflowContact: guarded(() => ({ id: 'c9' })),
@@ -77,7 +78,7 @@ vi.mock('@controller/lib/outreach/agent/store', () => ({ shopperConsent: h.b.sho
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({
   createJob: h.b.createJob, cancelJob: h.b.cancelJob, completeJob: h.b.completeJob, failJob: h.b.failJob, setJobStatus: h.b.setJobStatus, phoneHolder: h.b.phoneHolder,
 }))
-vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: h.b.createRun, bookedCallAt: h.b.bookedCallAt }))
+vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: h.b.createRun, bookedCallAt: h.b.bookedCallAt, onCallNow: h.b.onCallNow }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ dialJobCall: h.b.dialJobCall, settingsProgram: () => 'showcase-offer' }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: h.b.getAgent, loadJobSkill: h.b.loadJobSkill }))
 vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: (t: string) => /not an ai|i am (a )?human/i.test(t), contactGate: h.b.contactGate, sendQuota: async () => null }))

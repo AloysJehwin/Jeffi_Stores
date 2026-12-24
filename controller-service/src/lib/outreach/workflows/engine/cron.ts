@@ -194,7 +194,7 @@ export async function failTimedOutRuns(now: Date = new Date()): Promise<{ failed
     for (const { id } of (r.rows ?? []) as { id: string }[]) {
       const run = await claim(id, now)
       if (!run) continue
-      const jobs = await jobsAwaited(run, run.wait)
+      const jobs = await jobsAwaited(run, run.wait, { calls: true })
       await finish(run, 'failed', { error: 'run_timeout' })
       failed++
       if (jobs.length) {
