@@ -85,8 +85,8 @@ async function linkWent(ctx: ToolContext, site: Awaited<ReturnType<typeof siteOf
   return previewSent(contact.id, new Date(since).toISOString())
 }
 
-/** Contacts whose preview is being made now in this process: a second call meanwhile answers ok without a second build or link. */
-const previewing = new Set<string>()
+/** Contacts whose preview is being made now in this process, by the name it is made for: a second call meanwhile answers ok without a second build or link. */
+const previewing = new Map<string, string>()
 const publishing = new Set<string>()
 
 const startPreviewArgs = z.object({ business_name: s(120) })
@@ -98,21 +98,28 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
   args: startPreviewArgs,
   inputSchema: { type: 'object', properties: { business_name: str('the business name as they confirmed it', 120) }, required: ['business_name'] },
   async run(ctx, a) {
-    const { call, contact, job, language, actor, channel, limits, now } = ctx
+    const { call, contact, job, language, actor, channel, limits, unlimited, now } = ctx
     const L = LINES[language]
-    // Asked twice: the preview is being made right now, or its link already went.
-    const already = (): ToolResult => ({ ok: true, say: L.previewSent, ...nv({ channel }, { sent: false, alreadySent: true, kind: 'preview' }), detail: { alreadySent: true, siteId: contact.showcase_site_id } })
-    if (previewing.has(contact.id)) return already()
+    // Asked twice: the preview is being made right now, or its link already went. Another name than it was made for is their
+    // correction: it goes onto the site behind the same link, and a design begun with the old one is made again.
+    const already = async (madeFor: string | null): Promise<ToolResult> => {
+      if (a.business_name !== madeFor)
+        await build.mergeBrief(contact.id, { businessName: a.business_name }, previewSeed(job ?? null, contact), { unlimited, hold: designOf(readBuild(contact.extra)) === 'sketch', source: toolSource({ channel, actor }) })
+      return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: false, alreadySent: true, kind: 'preview' }), detail: { alreadySent: true, siteId: contact.showcase_site_id } }
+    }
+    const making = previewing.get(contact.id)
+    if (making !== undefined) return already(making)
     const site = await siteOf(contact)
     // No fixed line for a live site: none was sent now.
     if (await siteLive(ctx, site)) return { ok: true, data: { sent: false, linkSent: false, alreadyLive: true }, detail: { alreadySent: true, alreadyLive: true, siteId: contact.showcase_site_id } }
-    if (await linkWent(ctx, site)) return already()
+    if (await linkWent(ctx, site)) return already(contact.business_name)
     // The name is confirmed whatever happens to the link: the contact, the site and the messages all use it.
     await setFacts(outreachPool(), contact, { businessName: a.business_name }, toolSource({ channel, actor }))
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.consentNeeded, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }
     // Two at the same moment both got this far.
-    if (previewing.has(contact.id)) return already()
-    previewing.add(contact.id)
+    const first = previewing.get(contact.id)
+    if (first !== undefined) return already(first)
+    previewing.set(contact.id, a.business_name)
     try {
       // build.startDraft is idempotent, moves the contact to building and mints a fresh preview link each time.
       const input = { businessName: a.business_name, language }

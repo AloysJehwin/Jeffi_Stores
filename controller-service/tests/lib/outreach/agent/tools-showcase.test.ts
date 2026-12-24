@@ -107,6 +107,20 @@ describe('startPreview twice', () => {
     expect(h.send).not.toHaveBeenCalled()
   })
 
+  it('puts a name they correct on the site behind the link that went, and sends no second one', async () => {
+    linksSent(1)
+    const voice = { channel: 'voice', call: { id: 'c1', started_at: '2026-11-27T05:58:00Z', created_at: '2026-11-27T05:58:00Z' } }
+    const again = (business_name: string, extra = {}) => startPreview.run(ctx(voice, { status: 'new', showcase_site_id: 's1', extra }), { business_name })
+    expect((await again('Ravi Stores')).detail).toMatchObject({ alreadySent: true })
+    expect(h.mergeBrief).not.toHaveBeenCalled()
+    expect((await again('Kaveri Stores')).detail).toMatchObject({ alreadySent: true })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Kaveri Stores' }, undefined, { hold: true, source: 'call' })
+    // A design made with the old name is made again.
+    await again('Kaveri Stores', { build: { state: 'done', builds: 1, builtAt: '2026-11-27T05:59:00Z' } })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { businessName: 'Kaveri Stores' }, undefined, { hold: false, source: 'call' })
+    expect(h.send).not.toHaveBeenCalled()
+  })
+
   it('sends it when the status says sent and no message did', async () => {
     h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
     h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
@@ -145,6 +159,10 @@ describe('startPreview twice', () => {
     await new Promise(r => setTimeout(r, 0))
     const second = await startPreview.run(ctx(), { business_name: 'Ravi Stores' })
     expect(second).toMatchObject({ ok: true, data: { alreadySent: true } })
+    expect(h.mergeBrief).not.toHaveBeenCalled()
+    // "No, it is Kaveri Stores", said while it is being made.
+    expect(await startPreview.run(ctx(), { business_name: 'Kaveri Stores' })).toMatchObject({ ok: true, data: { alreadySent: true } })
+    expect(h.mergeBrief).toHaveBeenCalledWith('k1', { businessName: 'Kaveri Stores' }, undefined, { hold: true, source: 'chat' })
     release({ siteId: 's1', previewUrl: 'https://site-x/preview?t=abc' })
     await first
     expect(h.startDraft).toHaveBeenCalledTimes(1)
