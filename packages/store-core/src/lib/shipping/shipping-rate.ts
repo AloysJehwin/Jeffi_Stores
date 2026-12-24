@@ -14,6 +14,10 @@ import { piecesPerUnit } from '@/lib/catalog/unit-factor'
 import { attachPackSpecs } from '@/lib/packing/boxes'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, type StoreRegion } from '@/lib/region/store-region'
+import { zoneCharge, zoneFor, type ShippingRefusal } from '@/lib/shipping/zones'
+import { loadShippingZones } from '@/lib/shipping/zones-load'
 
 export interface RateBreakdown {
   charge: number
@@ -38,6 +42,11 @@ export interface RateBreakdown {
   digitalOnly?: boolean
   /** Extra delivery charge of the lines' variants / sub-variants, already inside charge and totalCharge. */
   optionCharge?: number
+  /** Outside India, when serviceable is false: why the store's zones can't ship the order. */
+  refusal?: ShippingRefusal
+  /** Outside India: the matched zone's delivery time, when it has one. */
+  transitDaysMin?: number | null
+  transitDaysMax?: number | null
 }
 
 export interface RateInput {
@@ -46,6 +55,8 @@ export interface RateInput {
   /** Subtotal of the PHYSICAL lines (digital lines don't count towards the free-shipping threshold). */
   subtotal?: number
   isCod?: boolean
+  /** The address's country code, for a store outside India; its own country when missing. India ignores it. */
+  country?: string | null
 }
 
 // Ship-from pincode is the tenant's default pickup warehouse pin; fall back to the
@@ -56,13 +67,28 @@ async function resolveOriginPin(provider: DeliveryProvider, defaultOriginPin: st
   return match?.pin || defaultOriginPin
 }
 
-// A product/variant's shipping weight. Missing/0/NaN -> defaultProductWeightG; a real but very
-// low weight (<= 50g) -> defaultWeightG, so under-weighed items price against a realistic parcel.
-function resolveShipWeight(raw: unknown, bv: BusinessValues): number {
+// A product/variant's shipping weight. Missing/0/NaN -> defaultProductWeightG; in India a real but very
+// low weight (<= 50g) -> defaultWeightG, so under-weighed items price against a realistic parcel. Abroad
+// (asWeighed) a weight that is set counts as it is: twelve 5 g stickers weigh 60 g.
+function resolveShipWeight(raw: unknown, bv: BusinessValues, asWeighed = false): number {
   const w = parseFloat(String(raw))
   if (!Number.isFinite(w) || w <= 0) return bv.defaultProductWeightG
-  if (w <= 50) return bv.defaultWeightG
+  if (w <= 50 && !asWeighed) return bv.defaultWeightG
   return w
+}
+
+/**
+ * The one place that decides which unit a line's quantity is weighed in. Abroad it is the unit bought, so a box of 10
+ * weighs ten pieces; India weighs the default unit, as it always has, whatever unit a caller sends.
+ */
+function weighedLines(lines: RateInput['cartItems'], region: StoreRegion): RateInput['cartItems'] {
+  return region.isIndia ? (lines || []).map(l => ({ ...l, buyUnit: undefined })) : lines
+}
+
+/** Abroad: the parcel's weight in grams, as the store's zones price it. Throws when no line resolves. */
+export async function zoneParcelGrams(lines: RateInput['cartItems'], bv: BusinessValues): Promise<number> {
+  const items = await loadShipmentItems(lines, bv, { asWeighed: true })
+  return items.reduce((s, i) => s + i.weightGrams * i.quantity, 0)
 }
 
 export async function computeShippingRate(input: RateInput): Promise<RateBreakdown> {
@@ -108,8 +134,53 @@ async function withOptionCharge(rate: RateBreakdown, lines: RateInput['cartItems
   return { ...rate, charge: round2(rate.charge + extra), totalCharge: round2(rate.totalCharge + extra), optionCharge: extra }
 }
 
+// Outside India the store's own zones price the parcel, in its currency: no carrier is asked, and the delivery settings,
+// COD fee and min/max charge (all Indian) don't apply. The zone's price is final, 0 included.
+async function computeZoneShippingRate(input: RateInput, region: StoreRegion): Promise<RateBreakdown> {
+  const weightGrams = await zoneParcelGrams(input.cartItems, await getBusinessValues())
+  const found = zoneFor(await loadShippingZones(), String(input.country || region.country), String(input.destinationPin ?? ''))
+  const priced = found.zone
+    ? zoneCharge(found.zone, { weightGrams, subtotal: typeof input.subtotal === 'number' ? input.subtotal : 0, currency: region.currency })
+    : null
+  if (!found.zone || !priced) {
+    return {
+      charge: 0,
+      codFee: 0,
+      totalCharge: 0,
+      zone: found.zone?.name ?? '',
+      source: 'unserviceable',
+      chargedWeightGrams: weightGrams,
+      cartonCount: 0,
+      serviceable: false,
+      serviceCod: false,
+      servicePrepaid: false,
+      refusal: found.zone ? 'weight' : found.miss,
+    }
+  }
+  const result: RateBreakdown = {
+    charge: priced.charge,
+    codFee: 0,
+    totalCharge: priced.charge,
+    zone: found.zone.name,
+    source: priced.free ? 'free_threshold' : 'zone',
+    chargedWeightGrams: weightGrams,
+    cartonCount: 0,
+    serviceable: true,
+    serviceCod: false,
+    servicePrepaid: true,
+    transitDaysMin: found.zone.transitDaysMin,
+    transitDaysMax: found.zone.transitDaysMax,
+  }
+  if (found.zone.freeThreshold != null && found.zone.freeThreshold > 0) result.freeShippingThreshold = found.zone.freeThreshold
+  return result
+}
+
 async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakdown> {
-  const { destinationPin, cartItems, subtotal, isCod } = input
+  // The carrier lookups below read the region before anything else anyway, so India's queries keep their order.
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  const cartItems = weighedLines(input.cartItems, region)
+  if (!region.isIndia) return computeZoneShippingRate({ ...input, cartItems }, region)
+  const { destinationPin, subtotal, isCod } = input
   const provider = await defaultProvider()
   const hasCreds = (await enabledProviders().catch(() => [])).some(p => p.id === provider.id)
   const bv = await getBusinessValues()
@@ -296,8 +367,11 @@ async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakd
   return result
 }
 
-/** The cart's lines as shipment items (per-piece weight and dimensions, pack specs attached). Throws when none resolve. */
-export async function loadShipmentItems(cartItems: RateInput['cartItems'], bv: BusinessValues): Promise<ShipmentItem[]> {
+/**
+ * The cart's lines as shipment items (per-piece weight and dimensions, pack specs attached). Throws when none resolve.
+ * asWeighed (abroad) keeps a set weight under 50 g as it is.
+ */
+export async function loadShipmentItems(cartItems: RateInput['cartItems'], bv: BusinessValues, opts: { asWeighed?: boolean } = {}): Promise<ShipmentItem[]> {
   const subVariantIds: string[] = (cartItems || []).filter(i => i.subVariantId).map(i => i.subVariantId as string)
   const variantIds: string[] = (cartItems || [])
     .filter(i => i.variantId && !i.subVariantId)
@@ -330,7 +404,7 @@ export async function loadShipmentItems(cartItems: RateInput['cartItems'], bv: B
       if (sv) {
         shipmentItems.push({
           packageType: sv.package_type || null,
-          weightGrams: resolveShipWeight(sv.weight_grams, bv),
+          weightGrams: resolveShipWeight(sv.weight_grams, bv, opts.asWeighed),
           quantity: pieces.get(item) ?? (item.quantity || 1),
           storedDims: {
             length_cm: sv.length_cm ? parseFloat(sv.length_cm) : null,
@@ -361,7 +435,7 @@ export async function loadShipmentItems(cartItems: RateInput['cartItems'], bv: B
       if (v) {
         shipmentItems.push({
           packageType: v.package_type || null,
-          weightGrams: resolveShipWeight(v.weight_grams, bv),
+          weightGrams: resolveShipWeight(v.weight_grams, bv, opts.asWeighed),
           quantity: pieces.get(item) ?? (item.quantity || 1),
           storedDims: {
             length_cm: v.length_cm ? parseFloat(v.length_cm) : null,
@@ -385,7 +459,7 @@ export async function loadShipmentItems(cartItems: RateInput['cartItems'], bv: B
       if (p) {
         shipmentItems.push({
           packageType: p.package_type || null,
-          weightGrams: resolveShipWeight(p.weight_grams, bv),
+          weightGrams: resolveShipWeight(p.weight_grams, bv, opts.asWeighed),
           quantity: pieces.get(item) ?? (item.quantity || 1),
           storedDims: {
             length_cm: p.length_cm ? parseFloat(p.length_cm) : null,

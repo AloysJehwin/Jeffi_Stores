@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import https from 'https'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { zoneServiceability } from '@/lib/shipping/zone-check'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +23,16 @@ function httpsGet(url: string): Promise<string> {
 
 export async function GET(req: NextRequest) {
   const t = await getTranslations('checkout')
-  const pincode = new URL(req.url).searchParams.get('pincode') ?? ''
+  const params = new URL(req.url).searchParams
+  const pincode = params.get('pincode') ?? ''
+
+  // Outside India the store's zones answer for the postcode and country (the store's own by default); India Post knows
+  // nothing there.
+  if (!(await getStoreRegion().catch(() => INDIA_REGION)).isIndia) {
+    const zoned = await zoneServiceability(params.get('postcode') ?? pincode, params.get('country'))
+    if (zoned?.serviceable) return NextResponse.json({ serviceable: true, message: t('zones.deliversHere') })
+    return NextResponse.json({ serviceable: false, message: zoned?.miss === 'area' ? t('zones.areaNotServed') : t('zones.countryNotServed') })
+  }
 
   if (!/^\d{6}$/.test(pincode)) {
     return NextResponse.json({ serviceable: false, message: t('errors.shipping.enterPin') })

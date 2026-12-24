@@ -8,6 +8,8 @@ export interface SupportOrder {
   payment_status: string
   total_amount: string
   tracking_number: string | null
+  /** The carrier's tracking page saved on the order (own-carrier shipments, any country). */
+  tracking_url?: string | null
   created_at: string
 }
 
@@ -60,7 +62,7 @@ export interface BotChip {
 
 export async function fetchUserOrders(userId: string): Promise<SupportOrder[]> {
   return queryMany<SupportOrder>(
-    `SELECT id::text, order_number, status, payment_status, total_amount::text, tracking_number, created_at
+    `SELECT id::text, order_number, status, payment_status, total_amount::text, tracking_number, tracking_url, created_at
        FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 10`,
     [userId]
   )
@@ -76,6 +78,11 @@ function toCard(o: SupportOrder): BotOrderCard {
     tracking_number: o.tracking_number,
     created_at: o.created_at,
   }
+}
+
+// The order's own carrier link; a legacy tracking number without one keeps Delhivery's.
+function trackUrl(o: SupportOrder): string | null {
+  return o.tracking_url || (o.tracking_number ? `https://www.delhivery.com/track/package/${o.tracking_number}` : null)
 }
 
 function extractOrderFromHistory(history: HistoryMessage[], orders: SupportOrder[]): SupportOrder | null {
@@ -165,7 +172,8 @@ export function getBotPayload(
       }
     }
     // If a specific order was picked, always show its detail (don't re-prompt).
-    if (!selectedOrder && !contextOrder.tracking_number && orders.length > 1) {
+    const track = trackUrl(contextOrder)
+    if (!selectedOrder && !track && orders.length > 1) {
       return {
         type: 'order_list',
         text: t('support.bot.whichTrack'),
@@ -177,14 +185,7 @@ export function getBotPayload(
       type: 'order_detail',
       order: toCard(contextOrder),
       actions: [
-        ...(contextOrder.tracking_number
-          ? [
-              {
-                label: t('support.bot.action.trackShipment'),
-                url: `https://www.delhivery.com/track/package/${contextOrder.tracking_number}`,
-              },
-            ]
-          : []),
+        ...(track ? [{ label: t('support.bot.action.trackShipment'), url: track }] : []),
         { label: t('support.bot.action.viewOrder'), url: `/account/orders/${contextOrder.id}` },
       ],
     }
@@ -296,19 +297,13 @@ export function getBotPayload(
   // ── A specific order was named but no cancel/return/track/payment intent ──
   // (e.g. "details for order #ORD-123" from tapping a card in the all-orders list)
   if (selectedOrder) {
+    const track = trackUrl(selectedOrder)
     return {
       type: 'order_detail',
       order: toCard(selectedOrder),
       actions: [
         { label: t('support.bot.action.viewOrder'), url: `/account/orders/${selectedOrder.id}` },
-        ...(selectedOrder.tracking_number
-          ? [
-              {
-                label: t('support.bot.action.trackShipment'),
-                url: `https://www.delhivery.com/track/package/${selectedOrder.tracking_number}`,
-              },
-            ]
-          : []),
+        ...(track ? [{ label: t('support.bot.action.trackShipment'), url: track }] : []),
         ...(CANCELLABLE.includes(selectedOrder.status)
           ? [{ label: t('support.bot.action.cancelOrder'), query: `i want to cancel order #${selectedOrder.order_number}` }]
           : []),
@@ -339,9 +334,7 @@ export function getBotPayload(
       order: toCard(latest),
       actions: [
         { label: t('support.bot.action.viewOrder'), url: `/account/orders/${latest.id}` },
-        ...(latest.tracking_number
-          ? [{ label: t('support.bot.action.trackShipment'), url: `https://www.delhivery.com/track/package/${latest.tracking_number}` }]
-          : []),
+        ...(trackUrl(latest) ? [{ label: t('support.bot.action.trackShipment'), url: trackUrl(latest)! }] : []),
         ...(CANCELLABLE.includes(latest.status)
           ? [{ label: t('support.bot.action.cancelOrder'), url: `/account/orders/${latest.id}` }]
           : []),

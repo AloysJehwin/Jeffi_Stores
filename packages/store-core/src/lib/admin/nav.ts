@@ -15,6 +15,8 @@ export interface AdminNavLink {
   unlessScope?: string
   /** For stores in India only, where no India-only scope already hides it (lib/region/country-policy). */
   indiaOnly?: true
+  /** For stores outside India only: Indian stores ship with their carriers (no region reads India). */
+  abroadOnly?: true
   /** The role would see it, but the store's plan doesn't include it: shown with a lock (AdminLayout sets it). */
   locked?: boolean
   /** A live count shown beside the link (components/admin/NavBadge). */
@@ -119,6 +121,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   // The Block builder (settings/homepage) is a tab of Site builder.
   { href: '/admin/settings/site-builder', label: 'Site builder', scope: 'settings:write', group: 'Online store', matchPaths: ['/admin/settings/homepage'] },
   { href: '/admin/settings/site-controls', label: 'Site controls', scope: 'settings:write', group: 'Online store' },
+  { href: '/admin/settings/shipping', label: 'Shipping zones', scope: 'settings:write', group: 'Online store', abroadOnly: true },
   { href: '/admin/controls', label: 'Controls', scope: 'controls:read', group: 'Team & settings' },
   { href: '/admin/team-hub', label: 'Team hub', scope: 'team_hub:read', group: 'Team & settings' },
   // The Settings hub: Account, Team, Service accounts and Audit log tabs (lib/admin/settings-hub).
@@ -128,6 +131,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
 /** The sidebar's gate: plan + role scopes (a scope above the role is refused by hasScope). No region reads India. */
 export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[], region?: Pick<StoreRegion, 'isIndia'>): boolean {
   if (link.indiaOnly && region?.isIndia === false) return false
+  if (link.abroadOnly && region?.isIndia !== false) return false
   // Shown when any hub tab is reachable; points at the first one.
   if (link.href === '/admin/settings') return visibleSettingsHubTabs(role, scopes).length > 0
   if (link.unlessScope && hasScope(role, scopes, link.unlessScope)) return false
@@ -145,6 +149,7 @@ export function navLinkLocked(
   if (link.href === '/admin/settings') return false
   // Not offered in the store's country: never advertised as an upgrade.
   if (link.indiaOnly && region?.isIndia === false) return false
+  if (link.abroadOnly && region?.isIndia !== false) return false
   // Above the role: never advertised as an upgrade.
   if (!roleMayHold(role, link.scope)) return false
   // A conditional link is only a way in for people who can already use it; never advertised as locked.

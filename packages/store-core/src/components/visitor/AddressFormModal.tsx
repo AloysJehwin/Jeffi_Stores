@@ -7,6 +7,7 @@ import { X } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useAuth } from '@/contexts/AuthContext'
 import CustomSelect from './CustomSelect'
+import PhoneInput from '@/components/shared/PhoneInput'
 import {
   CountrySelect,
   IntlAddressFields,
@@ -88,9 +89,10 @@ export default function AddressFormModal({
   const { showToast } = useToast()
   const { user } = useAuth()
   const storeCountry = useStoreCountry()
-  // A store abroad takes any number as typed and keeps it as stored (E.164), with no +91; W15 brings a country picker.
+  // A store abroad picks the number's country and keeps it as E.164; India keeps its +91 field.
   const intlPhone = storeCountry !== 'IN'
   const ta = useTranslations('account')
+  const tauth = useTranslations('auth')
   const [isSaving, setIsSaving] = useState(false)
   const [pinLookupState, setPinLookupState] = useState<'idle' | 'loading' | 'found' | 'error'>('idle')
   const [localities, setLocalities] = useState<string[]>([])
@@ -383,18 +385,15 @@ export default function AddressFormModal({
                 {t('address.phone')}
               </label>
               {intlPhone ? (
-                <input
+                <PhoneInput
                   id="modal_phone"
-                  type="tel"
-                  autoComplete="tel"
-                  aria-invalid={!!formData.phone && !phoneLooksValid(formData.phone, storeCountry)}
-                  aria-describedby={formData.phone && !phoneLooksValid(formData.phone, storeCountry) ? 'modal_phone_error' : undefined}
-                  inputMode="tel"
-                  maxLength={24}
                   value={formData.phone}
-                  onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/[^\d+\s()-]/g, '') })}
-                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  onChange={phone => setFormData({ ...formData, phone })}
+                  defaultCountry={country}
                   required
+                  countryLabel={tauth('phone.countryCode')}
+                  describedBy={formData.phone && !phoneLooksValid(formData.phone, storeCountry) ? 'modal_phone_error' : undefined}
+                  inputClassName="min-w-0 flex-1 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
               ) : (
               <div className="flex">

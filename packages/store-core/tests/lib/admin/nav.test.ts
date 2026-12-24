@@ -42,6 +42,21 @@ describe('India-only links', () => {
   })
 })
 
+describe('Abroad-only links', () => {
+  const zones = link('/admin/settings/shipping')
+
+  it('shows Shipping zones to a store abroad, and in India neither shows nor locks it', () => {
+    expect(zones.abroadOnly).toBe(true)
+    expect(navLinkVisible(zones, 'super_admin', ['settings:write'], { isIndia: false })).toBe(true)
+    expect(navLinkVisible(zones, 'super_admin', ['settings:write'], { isIndia: true })).toBe(false)
+    expect(navLinkVisible(zones, 'super_admin', ['settings:write'])).toBe(false)
+    expect(navLinkLocked(zones, 'super_admin', [], ['settings:write'], { isIndia: true })).toBe(false)
+    expect(navLinkLocked(zones, 'super_admin', [], ['settings:write'])).toBe(false)
+    expect(getScopeForPath('/admin/settings/shipping')).toBe('settings:write')
+    expect(getScopeForPath('/api/admin/shipping-zones')).toBe('settings:read')
+  })
+})
+
 describe('sidebar groups', () => {
   it('lists the groups in order, with Setup guide pinned', () => {
     const groups = [...new Set(ADMIN_NAV.map(l => l.group).filter(Boolean))]

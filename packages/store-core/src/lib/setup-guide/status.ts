@@ -15,7 +15,7 @@ import {
   type StepStatus,
 } from './registry'
 import { listPlatformProgress, listStoreProgress, mergeStatus, type ManualProgress } from './progress'
-import { HOW_TO, type HowTo } from './how-to'
+import { HOW_TO, HOW_TO_ABROAD, type HowTo } from './how-to'
 import { MESSAGING_LOCK_HINT, type MessagingLocks } from '@/lib/billing/messaging-locks'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
 import type { StoreRegion } from '@/lib/region/store-region'
@@ -66,6 +66,10 @@ export interface StatusContext {
   alerts(c: AlertChannel): Promise<{ severity: string; status: string; title: string }[]>
   serviceAccounts(): Promise<number>
   cliTokens(): Promise<number>
+  /** None reads India. */
+  region?: Pick<StoreRegion, 'isIndia'>
+  /** Active zones that list a country; read only outside India. */
+  activeZones?(): Promise<number>
 }
 
 // Provisioning seeds a starter category (this description), products with no images and hero slides
@@ -222,6 +226,10 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     return (await ctx.codEnabled()) ? done('On') : todo('Off: customers can only pay online')
   },
   async 'shipping-rates'(ctx) {
+    // Outside India the zones page prices delivery: without an active zone checkout refuses every address.
+    if (ctx.region?.isIndia === false) {
+      return (await ctx.activeZones?.()) ? done() : todo('Add a shipping zone: checkout refuses every address until you do')
+    }
     const s = await ctx.settings()
     const set = ['delivery_charges_enabled', 'delivery_free_threshold', 'delivery_rate_per_kg'].some(k => has(s[k]))
     return set ? done() : todo('Using the default shipping charges')
@@ -368,7 +376,7 @@ function memoBy<K extends string, T>(fn: (k: K) => Promise<T>): (k: K) => Promis
   }
 }
 
-export async function buildContext(tenantId: string | null): Promise<StatusContext> {
+export async function buildContext(tenantId: string | null, region?: Pick<StoreRegion, 'isIndia'>): Promise<StatusContext> {
   const [{ queryMany, queryOne }, reg, { PLATFORM_TENANT_ID }] = await Promise.all([
     import('@/lib/shared/db'),
     import('@/lib/tenant-registry'),
@@ -525,6 +533,12 @@ export async function buildContext(tenantId: string | null): Promise<StatusConte
       )
       return num(r.rows[0]?.n)
     }),
+    region,
+    // The zones checkout can use (zoneFor): active, with at least one country.
+    activeZones: memo(async () => {
+      const r = await queryOne<{ n: string }>(`SELECT count(*) AS n FROM shipping_zones WHERE is_active IS NOT FALSE AND cardinality(countries) > 0`)
+      return num(r?.n)
+    }),
   }
 }
 
@@ -674,14 +688,15 @@ export function countStatuses(statuses: StepStatus[]): StatusCounts {
 }
 
 /** Steps this store sees: plan sells the step's scope; tenant-only steps hidden on the flagship; India-only steps
- *  hidden outside India (no region reads India). */
+ *  hidden outside India (no region reads India), where a step with an abroad variant shows that instead. */
 export function visibleSteps(tenantId: string | null, planScopes: Set<string> | null, region?: Pick<StoreRegion, 'isIndia'>): SetupStep[] {
+  const abroad = region?.isIndia === false
   return STEPS.filter(s => {
     if (s.tenantOnly && !tenantId) return false
-    if (region?.isIndia === false && INDIA_ONLY_SETUP_STEPS.includes(s.id)) return false
+    if (abroad && INDIA_ONLY_SETUP_STEPS.includes(s.id)) return false
     const gate = s.planScope ?? s.scope
     return !gate || !planScopes || planScopes.has(gate)
-  })
+  }).map(s => (abroad && s.abroad ? { ...s, ...s.abroad } : s))
 }
 
 const TTL_MS = 30_000
@@ -705,7 +720,7 @@ export async function getSetupGuide(admin: { role: string; scopes: string[] }, t
   const key = tenantId ?? 'platform'
   let hit = cache.get(key)
   if (!hit || Date.now() - hit.at > TTL_MS) {
-    hit = { at: Date.now(), detected: await detectAll(await buildContext(tenantId), steps) }
+    hit = { at: Date.now(), detected: await detectAll(await buildContext(tenantId, region), steps) }
     cache.set(key, hit)
   }
   const detected = hit.detected
@@ -729,7 +744,7 @@ export async function getSetupGuide(admin: { role: string; scopes: string[] }, t
       detail: d.detail ?? null,
       manual: m,
       ownCredentials: resolveOwn(s.ownCredentials, urls),
-      howTo: resolveHowTo(HOW_TO[s.id]),
+      howTo: resolveHowTo((region?.isIndia === false ? HOW_TO_ABROAD[s.id] : undefined) ?? HOW_TO[s.id]),
     }
   })
   return {

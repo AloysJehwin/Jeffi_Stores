@@ -17,6 +17,7 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 import { storedPhone, toE164 } from '@/lib/shared/phone'
+import PhoneInput from '@/components/shared/PhoneInput'
 
 // AUTH_POINTS.business, translated.
 const POINTS = ['rates', 'rfq', 'support', 'history'] as const
@@ -37,6 +38,7 @@ function BusinessSignInPage() {
   const { user, isLoading: authLoading } = useAuth()
   const config = useStoreConfig()
   const tAbroad = useTranslations('business.abroad')
+  const tAuth = useTranslations('auth')
   const isIndia = useStoreIsIndia()
   const country = config.region?.country ?? 'IN'
   // India keeps its 10-digit field; elsewhere any number valid in the store's country or with a country code.
@@ -581,24 +583,26 @@ function BusinessSignInPage() {
                     >
                       {t('mobile.label')}
                     </label>
+                    {isIndia ? (
                     <div className="flex items-center border border-border-secondary rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-accent-500">
-                      {isIndia && (
                         <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-e border-border-secondary">
                           +91
                         </span>
-                      )}
                       <input
                         id="b-login-phone"
                         type="tel"
-                        inputMode={isIndia ? 'numeric' : 'tel'}
-                        maxLength={isIndia ? 10 : undefined}
+                        inputMode="numeric"
+                        maxLength={10}
                         value={loginPhone}
-                        onChange={e => setLoginPhone(isIndia ? e.target.value.replace(/\D/g, '') : e.target.value)}
-                        placeholder={isIndia ? t('mobile.placeholder') : tAbroad('phoneHint')}
+                        onChange={e => setLoginPhone(e.target.value.replace(/\D/g, ''))}
+                        placeholder={t('mobile.placeholder')}
                         autoFocus
                         className="flex-1 px-3 py-3 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none text-sm"
                       />
                     </div>
+                    ) : (
+                      <PhoneInput id="b-login-phone" value={loginPhone} onChange={setLoginPhone} defaultCountry={country} autoFocus showExample countryLabel={tAuth('phone.countryCode')} />
+                    )}
                     {loginPhone.length > 0 && !phoneOk(loginPhone) && (
                       <p className="mt-1 text-xs text-red-500">{badPhoneText()}</p>
                     )}
@@ -738,24 +742,26 @@ function BusinessSignInPage() {
                 <label htmlFor="phone-modal-b" className="block text-sm font-medium text-foreground-secondary mb-2">
                   {t('mobile.label')}
                 </label>
+                {isIndia ? (
                 <div className="flex items-center border border-border-secondary rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-accent-500">
-                  {isIndia && (
                     <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-e border-border-secondary">
                       +91
                     </span>
-                  )}
                   <input
                     id="phone-modal-b"
                     type="tel"
-                    inputMode={isIndia ? 'numeric' : 'tel'}
-                    maxLength={isIndia ? 10 : undefined}
+                    inputMode="numeric"
+                    maxLength={10}
                     value={phone}
-                    onChange={e => setPhone(isIndia ? e.target.value.replace(/\D/g, '') : e.target.value)}
-                    placeholder={isIndia ? t('mobile.placeholder') : tAbroad('phoneHint')}
+                    onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                    placeholder={t('mobile.placeholder')}
                     autoFocus
                     className="flex-1 px-3 py-3 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none text-sm"
                   />
                 </div>
+                ) : (
+                  <PhoneInput id="phone-modal-b" value={phone} onChange={setPhone} defaultCountry={country} autoFocus showExample countryLabel={tAuth('phone.countryCode')} />
+                )}
                 {phone.length > 0 && !phoneOk(phone) && (
                   <p className="mt-1 text-xs text-red-500">{badPhoneText()}</p>
                 )}

@@ -7,13 +7,15 @@ import { createFormatters } from '@jeffi/i18n'
 import { ListPlus, Pencil, Trash2, Truck } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DateTimePicker from '@/components/ui/DateTimePicker'
-import { Dialog, FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit'
+import { Badge, Dialog, FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit'
 import { phoneIcon, phonePair } from '@/components/admin/kit/phone-icon'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import {
-  MANUAL_CARRIERS, MAX_CARRIER_NAME, MAX_LOCATION, MAX_NOTE, MAX_TRACKING_NUMBER, carrierById, carrierByName, isTrackingUrl, trackingLink,
+  MANUAL_CARRIERS, MAX_CARRIER_NAME, MAX_LOCATION, MAX_NOTE, MAX_TRACKING_NUMBER, carrierById, carrierByName, isAutoTrackingLink, isTrackingUrl,
+  trackingLink,
 } from '@/lib/shipping/manual-carriers'
 import { SHIPMENT_STATUSES, SHIPMENT_STATUS_LABELS, type ShipmentStatus } from '@/lib/shipping/shipment-status'
 
@@ -33,6 +35,7 @@ export interface ManualUpdateRow {
   note: string | null
   happenedAt: string
   source: 'merchant' | 'aggregator'
+  needsAttention?: boolean
 }
 
 const OTHER = 'other'
@@ -91,7 +94,7 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
   const [number, setNumber] = useState(shipment?.number ?? '')
   // The link follows the carrier and number until it is typed over.
   const [url, setUrl] = useState(shipment?.url ?? '')
-  const [ownUrl, setOwnUrl] = useState(!!shipment && (shipment.url ?? '') !== (trackingLink(known, shipment.number) ?? ''))
+  const [ownUrl, setOwnUrl] = useState(!!shipment && !isAutoTrackingLink(known, shipment.number, shipment.url))
   const [shippedAt, setShippedAt] = useState(() => localDT(new Date()))
 
   const carrier = carrierById(carrierId)
@@ -206,6 +209,9 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
   const [at, setAt] = useState(initialAt)
   const [location, setLocation] = useState(update?.location ?? '')
   const [note, setNote] = useState(update?.note ?? '')
+  // Abroad an exception (a customs hold, a refused parcel) keeps the status and is marked for staff (D13).
+  const abroad = !useStoreIsIndia()
+  const [attention, setAttention] = useState(!!update?.needsAttention)
   const ready = !!status && !!at
 
   function save(e: React.FormEvent) {
@@ -217,6 +223,7 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
       ...(update && at === initialAt ? {} : { happenedAt: new Date(at).toISOString() }),
       location: location.trim() || null,
       note: note.trim() || null,
+      ...(abroad ? { needsAttention: attention } : {}),
     }
     if (update) send(`/api/admin/orders/${orderId}/tracking-updates/${update.id}`, 'PATCH', body, t('orders.tracking.updateSaved'), onClose)
     else send(`/api/admin/orders/${orderId}/tracking-updates`, 'POST', body, t('orders.tracking.updateAdded'), onClose)
@@ -259,6 +266,15 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
         <FormField label={t('orders.tracking.note')} htmlFor="tracking-update-note" hint={t('orders.tracking.noteHint')}>
           <TextArea id="tracking-update-note" value={note} onChange={e => setNote(e.target.value)} maxLength={MAX_NOTE} rows={3} />
         </FormField>
+        {abroad && (
+          <div>
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input type="checkbox" checked={attention} onChange={e => setAttention(e.target.checked)} className="h-4 w-4 shrink-0 accent-accent-500" />
+              {t('orders.tracking.needsAttention')}
+            </label>
+            <p className="mt-1 ps-6 text-xs text-foreground-muted">{t('orders.tracking.needsAttentionHint')}</p>
+          </div>
+        )}
       </form>
     </Dialog>
   )
@@ -320,7 +336,10 @@ export function ManualTrackingUpdates({ orderId, updates, canWrite }: { orderId:
           {updates.map(u => (
             <li key={u.id} className="flex items-start justify-between gap-2 rounded-lg border border-border-default p-3">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">{statusLabel(u.status)}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium text-foreground">{statusLabel(u.status)}</p>
+                  {u.needsAttention && <Badge tone="red">{t('orders.tracking.needsAttention')}</Badge>}
+                </div>
                 <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">
                   {[f.date(u.happenedAt, { dateStyle: 'medium', timeStyle: 'short' }), u.location, u.source === 'aggregator' ? t('orders.tracking.fromService') : null].filter(Boolean).join(' · ')}
                 </p>

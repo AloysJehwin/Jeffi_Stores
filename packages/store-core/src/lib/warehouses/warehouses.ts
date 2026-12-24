@@ -3,6 +3,9 @@ import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { deriveCode, type WarehouseInput } from './schemas'
 import { deactivateWarehouseAtProviders, setDefaultAtProviders, syncWarehouseToProviders } from './provider-sync'
 import { invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { countryNameFor } from '@/lib/shared/address-formats'
 import { OPEN_ORDER_SQL, type ProviderLocation, type Warehouse, type WarehouseRow } from './types'
 import { binCountSql, codeLockedSql, syncOpenShelf } from './open-shelf'
 
@@ -80,8 +83,15 @@ async function isCodeLocked(id: string): Promise<boolean> {
   return !!(await queryOne<{ locked: boolean }>(`SELECT ${codeLockedSql('w')} AS locked FROM warehouses w WHERE w.id = $1`, [id]))?.locked
 }
 
+/** The country a warehouse gets when none is given: the store's, by its English name, as India's is written. */
+async function storeCountryName(): Promise<string> {
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  return region.isIndia ? 'India' : countryNameFor(region.country)
+}
+
 /** Makes the warehouse and its open shelf together. `exactCode` refuses a taken code instead of suffixing it. */
 export async function createWarehouse(input: WarehouseInput, opts: { exactCode?: boolean } = {}): Promise<WhResult> {
+  const country = input.country || (await storeCountryName())
   const wanted = input.code?.trim().toUpperCase()
   if (opts.exactCode && wanted && (await queryOne(`SELECT 1 FROM warehouses WHERE code = $1`, [wanted])))
     return fail('Warehouse code already exists', 409)
@@ -90,7 +100,7 @@ export async function createWarehouse(input: WarehouseInput, opts: { exactCode?:
   const makeDefault = !!input.is_default || !count?.n
   const vals = COLS.map(k => {
     if (k === 'code') return code
-    if (k === 'country') return input.country || 'India'
+    if (k === 'country') return country
     if (k === 'working_days') return input.working_days?.length ? input.working_days : [1, 2, 3, 4, 5, 6]
     return (input as Record<string, unknown>)[k] || null
   })

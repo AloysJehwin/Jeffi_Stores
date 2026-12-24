@@ -1,0 +1,42 @@
+import { describe, it, expect } from 'vitest'
+import { carrierById, carrierByName, isAutoTrackingLink, trackingLink } from '@/lib/shipping/manual-carriers'
+
+// None of these links has been opened with a real number: they follow delivery research (WooCommerce's provider data).
+describe('trackingLink', () => {
+  const link = (id: string, n: string) => trackingLink(carrierById(id), n)
+
+  it('sends each DHL number to its own service by prefix', () => {
+    expect(link('dhl_express', '1234567890')).toBe('https://www.dhl.com/en/express/tracking.html?AWB=1234567890')
+    expect(link('dhl_express', '4201234567')).toBe('https://www.dhl.com/en/express/tracking.html?AWB=4201234567')
+    expect(link('dhl_express', '3SABCD12345678')).toBe('https://www.dhl.de/en/privatkunden/dhl-sendungsverfolgung.html?piececode=3SABCD12345678')
+    expect(link('dhl_paket', 'GM2951234567890123')).toBe('https://webtrack.dhlglobalmail.com/?trackingnumber=GM2951234567890123')
+    expect(link('dhl_ecommerce', '420100019261290123456789012345')).toBe('https://webtrack.dhlglobalmail.com/?trackingnumber=420100019261290123456789012345')
+    expect(link('dhl_paket', '00340434161094042557')).toBe('https://www.dhl.de/en/privatkunden/dhl-sendungsverfolgung.html?piececode=00340434161094042557')
+  })
+
+  it("leaves other carriers to their own link, and a page link as it is", () => {
+    expect(link('deutsche_post', 'RX123456789DE')).toBe('https://www.deutschepost.de/sendung/simpleQuery.html?piececode=RX123456789DE')
+    expect(link('india_post', 'EE123456789IN')).toBeNull()
+    expect(link('blue_dart', '12345678901')).toBeNull()
+    expect(link('evri', ' H01 234 ')).toBe('https://www.evri.com/track/H01234')
+  })
+
+  it("reads a saved link as automatic when it is the carrier's or holds the number, and a typed one as typed", () => {
+    const express = carrierById('dhl_express')
+    const old = 'https://www.dhl.com/global-en/home/tracking/tracking-express.html?submit=1&tracking-id=1234567890'
+    expect(isAutoTrackingLink(express, '1234567890', old)).toBe(true)
+    expect(isAutoTrackingLink(express, '1234567890', 'https://www.dhl.com/en/express/tracking.html?AWB=1234567890')).toBe(true)
+    expect(isAutoTrackingLink(express, '1234567890', 'https://track.example.com/order/77')).toBe(false)
+    // Cleared by hand: stays empty.
+    expect(isAutoTrackingLink(express, '1234567890', '')).toBe(false)
+    // No link of its own: a typed link with the number in it is still typed.
+    expect(isAutoTrackingLink(carrierById('blue_dart'), '12345678901', 'https://tracker.example.com/12345678901')).toBe(false)
+    expect(isAutoTrackingLink(carrierById('blue_dart'), '12345678901', null)).toBe(true)
+  })
+
+  it('finds a carrier saved under its old name', () => {
+    expect(carrierByName('Deutsche Post DHL')?.id).toBe('dhl_paket')
+    expect(carrierByName('  dhl   express ')?.id).toBe('dhl_express')
+    expect(carrierByName('Some Courier')).toBeNull()
+  })
+})

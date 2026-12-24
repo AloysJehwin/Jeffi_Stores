@@ -23,6 +23,7 @@ import { IntlAddressFields } from '@/components/shared/AccountAddressForm'
 import { addressFormat } from '@/lib/shared/address-formats'
 import { countryLine, localityLine } from '@/lib/site/address-lines'
 import { toE164 } from '@/lib/shared/phone'
+import PhoneInput from '@/components/shared/PhoneInput'
 
 // AUTH_POINTS.business, translated.
 const POINTS = ['rates', 'rfq', 'support', 'history'] as const
@@ -43,6 +44,7 @@ function BusinessSignUpPage() {
   const searchParams = useSearchParams()
   const config = useStoreConfig()
   const tAbroad = useTranslations('business.abroad')
+  const tAuth = useTranslations('auth')
   const tAddress = useTranslations('ui.address')
   const tFormat = useTranslations('account.addressFormat')
   const isIndia = useStoreIsIndia()
@@ -732,22 +734,24 @@ function BusinessSignUpPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.mobile')}</label>
+                  {isIndia ? (
                   <div className="flex">
-                    {isIndia && (
                       <span className="ui-addon inline-flex items-center px-3 py-2.5 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm">
                         +91
                       </span>
-                    )}
                     <input
                       type="tel"
-                      inputMode={isIndia ? 'numeric' : 'tel'}
-                      maxLength={isIndia ? 10 : undefined}
+                      inputMode="numeric"
+                      maxLength={10}
                       value={phone}
-                      onChange={e => setPhone(isIndia ? e.target.value.replace(/\D/g, '') : e.target.value)}
-                      className={`ui-input w-full px-3 py-2.5 border border-border-secondary ${isIndia ? 'rounded-e-lg' : 'rounded-lg'} bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500`}
-                      placeholder={isIndia ? '00000 00000' : tAbroad('phoneHint')}
+                      onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                      className="ui-input w-full px-3 py-2.5 border border-border-secondary rounded-e-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                      placeholder="00000 00000"
                     />
                   </div>
+                  ) : (
+                    <PhoneInput value={phone} onChange={setPhone} defaultCountry={country} showExample countryLabel={tAuth('phone.countryCode')} />
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.dob')}</label>

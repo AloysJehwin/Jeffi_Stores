@@ -1450,6 +1450,22 @@ ALTER TABLE ONLY public.shipping_zones
     ADD CONSTRAINT shipping_zones_pkey PRIMARY KEY (id);
 
 
+--
+-- Name: shipping_zones shipping_zones_transit_days_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.shipping_zones
+    ADD CONSTRAINT shipping_zones_transit_days_check CHECK ((transit_days_min IS NULL OR transit_days_min >= 0) AND (transit_days_max IS NULL OR transit_days_max >= COALESCE(transit_days_min, 0)));
+
+
+--
+-- Name: shipping_zones shipping_zones_weight_bands_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.shipping_zones
+    ADD CONSTRAINT shipping_zones_weight_bands_check CHECK (jsonb_typeof(weight_bands) = 'array');
+
+
 
 --
 -- Name: site_settings site_settings_key_key; Type: CONSTRAINT; Schema: public; Owner: -

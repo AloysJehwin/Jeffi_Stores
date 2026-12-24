@@ -69,6 +69,12 @@ describe('/api/admin/orders/[id]/tracking-updates/[updateId]', () => {
     expect(editTrackingUpdate).toHaveBeenCalledWith('order-1', UPDATE_ID, body)
   })
 
+  it('PATCH sets or clears the attention mark alone', async () => {
+    await PATCH(req('PATCH', { needsAttention: false }), params())
+    expect(editTrackingUpdate).toHaveBeenCalledWith('order-1', UPDATE_ID, { needsAttention: false })
+    expect((await PATCH(req('PATCH', { needsAttention: 1 }), params())).status).toBe(400)
+  })
+
   it('PATCH words a lib refusal in the admin language', async () => {
     vi.mocked(editTrackingUpdate).mockResolvedValue({ ok: false, status: 400, key: 'ownCarrier.locationTooLong', values: { max: 120 } })
     const res = await PATCH(req('PATCH', { note: 'x' }), params())

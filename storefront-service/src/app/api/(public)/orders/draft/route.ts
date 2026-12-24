@@ -31,6 +31,8 @@ import { refreshCartPrices } from '@/lib/orders/cart-prices'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { addressCountryCode } from '@/lib/shared/address-formats'
+import { ShippingRefused } from '@/lib/shipping/zones'
 
 const DraftSchema = z.object({
   addressId: zUuid,
@@ -90,14 +92,14 @@ async function post(req: NextRequest) {
   let buyNowItem: any = null
   let businessDiscountAmount = 0
   // Digital lines never ship: they are left out of the shipping quote and the free-shipping subtotal.
-  let shippingItems: { productId: string; variantId: string | null; subVariantId: string | null; quantity: number }[] =
+  let shippingItems: { productId: string; variantId: string | null; subVariantId: string | null; quantity: number; buyUnit: string | null }[] =
     []
   let physicalSubtotal = 0
   // Services / warranty: own charged lines, outside the goods subtotal (coupons, minimum order, free shipping).
   let addonsAmount = 0
   const { gstEnabled } = await getFeatureFlags()
   // Amounts are in the store's currency: INR keeps its sums, other currencies round at their minor unit (whole yen).
-  const { currency } = await getStoreRegion()
+  const { currency, isIndia, country: storeCountry } = await getStoreRegion()
   const money = (n: number) => roundStoreLine(n, currency)
 
   if (mode === 'cart') {
@@ -117,6 +119,7 @@ async function post(req: NextRequest) {
       variantId: c.variant_id,
       subVariantId: c.sub_variant_id,
       quantity: Number(c.quantity),
+      buyUnit: c.buy_unit,
     }))
 
     const discountMap = await getBusinessDiscountMap(authUser.userId)
@@ -179,6 +182,7 @@ async function post(req: NextRequest) {
           variantId: resolved.item.variantId,
           subVariantId: resolved.item.subVariantId,
           quantity: resolved.item.qty,
+          buyUnit: resolved.item.buyUnit,
         },
       ]
     }
@@ -196,15 +200,25 @@ async function post(req: NextRequest) {
     }
   }
 
-  const quote =
-    address.postal_code && shippingItems.length > 0
-      ? await quoteShipping({
-          destinationPin: String(address.postal_code),
-          items: shippingItems,
-          subtotal: physicalSubtotal,
-          isCod,
-        })
-      : { shipping: 0, codFee: 0 }
+  // Outside India the store's zones decide the address, one without a postcode too, and their price is final: an
+  // address they don't take is refused here, before any payment.
+  let quote = { shipping: 0, codFee: 0 }
+  if (shippingItems.length > 0 && (address.postal_code || !isIndia)) {
+    try {
+      quote = await quoteShipping({
+        destinationPin: String(address.postal_code ?? ''),
+        country: addressCountryCode(address, storeCountry),
+        items: shippingItems,
+        subtotal: physicalSubtotal,
+        isCod,
+      })
+    } catch (err) {
+      if (!(err instanceof ShippingRefused)) throw err
+      const error =
+        err.reason === 'weight' ? t('zones.tooHeavy') : err.reason === 'area' ? t('zones.areaNotServed') : t('zones.countryNotServed')
+      return NextResponse.json({ error, unserviceable: true }, { status: 422 })
+    }
+  }
   // Same-day is checked now and promised as quoted: payment follows within the draft's life.
   const sameDay = await sameDayForOrder(parsed.data.deliverySpeed, String(address.postal_code ?? ''), shippingItems, isCod)
   if (sameDay && !sameDay.available) {

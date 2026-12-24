@@ -58,6 +58,9 @@ import {
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { computeShippingRate } from '@/lib/shipping/shipping-rate'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { defaultsForCountry } from '@/lib/region/store-region'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
+import { getBusinessValues } from '@/lib/catalog/site-controls'
 
 const mockComputeShippingRate = vi.mocked(computeShippingRate)
 const mockQueryMany = vi.mocked(queryMany)
@@ -668,6 +671,54 @@ describe('quoteShipping', () => {
     mockComputeShippingRate.mockResolvedValue(rate({ charge: 49.999 }))
     const result = await quoteShipping({ destinationPin: '492001', items: [], subtotal: 100 })
     expect(result.shipping).toBe(50)
+  })
+
+  describe('outside India', () => {
+    const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    afterEach(() => {
+      region.current = null
+    })
+
+    it('a country the zones refuse fails the quote, where India answers 0', async () => {
+      mockComputeShippingRate.mockResolvedValue(rate({ serviceable: false, source: 'unserviceable', refusal: 'country' }))
+      expect(await quoteShipping({ destinationPin: '492001', items: [], subtotal: 0 })).toEqual({ shipping: 0, codFee: 0 })
+      region.current = GERMANY
+      await expect(quoteShipping({ destinationPin: '94105', country: 'US', items: [], subtotal: 0 })).rejects.toMatchObject({
+        name: 'ShippingRefused',
+        reason: 'country',
+      })
+    })
+
+    it('a parcel too heavy for its zone fails the quote', async () => {
+      region.current = GERMANY
+      mockComputeShippingRate.mockResolvedValue(rate({ serviceable: false, source: 'unserviceable', refusal: 'weight' }))
+      await expect(quoteShipping({ destinationPin: '10115', country: 'DE', items: [], subtotal: 0 })).rejects.toMatchObject({ reason: 'weight' })
+    })
+
+    it('a failed quote fails the order instead of shipping free, where India answers 0', async () => {
+      mockComputeShippingRate.mockRejectedValue(new Error('db down'))
+      expect(await quoteShipping({ destinationPin: '492001', items: [], subtotal: 0 })).toEqual({ shipping: 0, codFee: 0 })
+      region.current = GERMANY
+      await expect(quoteShipping({ destinationPin: '10115', country: 'DE', items: [], subtotal: 0 })).rejects.toThrow('db down')
+    })
+
+    it('passes the address country to the rate and keeps a zone price of 0', async () => {
+      region.current = GERMANY
+      mockComputeShippingRate.mockResolvedValue(rate({ charge: 0, source: 'zone' }))
+      expect(await quoteShipping({ destinationPin: '1010', country: 'AT', items: [], subtotal: 0 })).toEqual({ shipping: 0, codFee: 0 })
+      expect(mockComputeShippingRate).toHaveBeenCalledWith(expect.objectContaining({ destinationPin: '1010', country: 'AT' }))
+      mockComputeShippingRate.mockResolvedValue(rate({ charge: 9.905, source: 'zone' }))
+      expect((await quoteShipping({ destinationPin: '1010', country: 'AT', items: [], subtotal: 0 })).shipping).toBe(9.91)
+    })
+
+    it('passes each line in the unit bought; the rate decides whether it counts', async () => {
+      mockComputeShippingRate.mockResolvedValue(rate({ charge: 19.9, source: 'zone' }))
+      await quoteShipping({ destinationPin: '10115', country: 'DE', items: [{ productId: 'p1', quantity: 1, buyUnit: 'box' }, { productId: 'p2', quantity: 2 }], subtotal: 0 })
+      expect(mockComputeShippingRate.mock.calls.at(-1)![0].cartItems).toEqual([
+        { productId: 'p1', variantId: null, subVariantId: null, quantity: 1, buyUnit: 'box' },
+        { productId: 'p2', variantId: null, subVariantId: null, quantity: 2, buyUnit: null },
+      ])
+    })
   })
 })
 
@@ -1281,5 +1332,36 @@ describe('commitOrder — store currency', () => {
     await commitOrder(makeInput())
     const snapshot = JSON.parse(callOf(client, 'INSERT INTO orders')[1][22])
     expect(snapshot).toMatchObject({ country: 'Japan', country_code: 'JP' })
+  })
+
+  it("stores France's date for a French address in a German store, and an Indian order's date as before", async () => {
+    // One clock for the order and the dates it is checked against.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T09:00:00Z'))
+    try {
+      const zones = [
+        { id: 'de', name: 'Germany', countries: ['DE'], sort_order: 0, base_rate: '4.90', transit_days_min: 1, transit_days_max: 2 },
+        { id: 'fr', name: 'France', countries: ['FR'], sort_order: 1, base_rate: '9.90', transit_days_min: 6, transit_days_max: 8 },
+      ]
+      mockQueryMany.mockImplementation((async (sql: string) => (String(sql).includes('FROM shipping_zones') ? zones : [])) as any)
+      const dateFor = async (pin: string, country?: string) =>
+        resolveCheckoutEdd({ pin, store: await getBusinessValues(), handlingDays: 0, extraDays: 0, country })
+
+      region.current = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+      let client = makeClient(makeAddress({ city: 'Paris', state: '', postal_code: '75001', country: 'France', country_code: 'FR' }))
+      mockWithTransaction.mockImplementation(async (fn: any) => fn(client))
+      await commitOrder(makeInput())
+      const france = await dateFor('75001', 'FR')
+      expect(callOf(client, 'INSERT INTO orders')[1][24]).toBe(france)
+      expect(france).not.toBe(await dateFor('75001', 'DE'))
+
+      region.current = null
+      client = makeClient()
+      mockWithTransaction.mockImplementation(async (fn: any) => fn(client))
+      await commitOrder(makeInput())
+      expect(callOf(client, 'INSERT INTO orders')[1][24]).toBe(await dateFor('492001'))
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

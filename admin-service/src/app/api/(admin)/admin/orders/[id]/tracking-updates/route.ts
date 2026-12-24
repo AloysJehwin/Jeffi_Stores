@@ -14,6 +14,8 @@ const schema = z.object({
   happenedAt: z.string().datetime({ offset: true }).nullish(),
   location: z.string().trim().max(MAX_LOCATION).nullish(),
   note: z.string().trim().max(MAX_NOTE).nullish(),
+  // An exception kept at the current status, for staff to act on (D13).
+  needsAttention: z.boolean().optional(),
 })
 
 // Adds a status update to an own-carrier shipment, applied like a courier's (order status, customer notices).

@@ -12,7 +12,8 @@ const refreshCart = vi.fn()
 vi.mock('@/contexts/CartContext', () => ({ useCart: () => ({ refreshCart }) }))
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Halo' } }) }))
+const cfg = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Halo' }, region: cfg.region }) }))
 const openGoogleOAuthPopup = vi.fn()
 vi.mock('@/lib/client/google-oauth-popup', () => ({ openGoogleOAuthPopup: (...a: any[]) => openGoogleOAuthPopup(...a) }))
 const go = vi.fn()
@@ -48,6 +49,7 @@ vi.mock('@/components/auth/SocialSignInButtons', () => ({
 }))
 
 import SignupClient from '@storefront/app/(auth)/signup/SignupClient'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
 const res = (data: any, ok = true, status = ok ? 200 : 400) => ({ ok, status, json: async () => data })
@@ -73,6 +75,7 @@ describe('SignupClient', () => {
     fetchMock.mockImplementation(async (url: string) => (url === '/api/referrals/lookup' ? res({}) : res({})))
     params = new URLSearchParams()
     channels = { sms: true, whatsapp: true }
+    cfg.region = undefined
     window.history.replaceState(null, '', '/signup')
     sessionStorage.clear()
     vi.stubGlobal('fetch', fetchMock)
@@ -138,6 +141,21 @@ describe('SignupClient', () => {
     expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toEqual({ email: 'asha@x.test', isSignup: true, channel: 'whatsapp', phone: '+919876543210' })
     expect(screen.getByText(/verification code to/)).toHaveTextContent('+91 ••••• 3210')
     expect(screen.getByRole('button', { name: 'Resend in 40s' })).toBeDisabled()
+  })
+
+  it("a store abroad picks the number's country and sends E.164; India keeps its +91 field", async () => {
+    const india = render(<SignupClient />)
+    expect(screen.queryByLabelText('Country code')).not.toBeInTheDocument()
+    india.unmount()
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(<SignupClient />)
+    expect(screen.queryByText('+91')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Country code')).toHaveValue('DE')
+    fillDetails({ phone: '01512 3456789' })
+    fetchMock.mockResolvedValueOnce(res({}))
+    fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))
+    await screen.findByLabelText('Verification Code')
+    expect(JSON.parse(calls('/api/auth/send-otp')[0][1].body)).toEqual({ email: 'asha@x.test', isSignup: true, channel: 'email', phone: '+4915123456789' })
   })
 
   it('clearing the phone puts the channel back to email', () => {

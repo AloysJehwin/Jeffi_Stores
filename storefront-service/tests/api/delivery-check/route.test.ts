@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 vi.mock('https', () => {
@@ -10,12 +10,23 @@ vi.mock('https', () => {
   }
 })
 
+// India unless a test sets a store abroad; plain values, so clearAllMocks leaves them alone.
+const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown>, zones: [] as unknown[] }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
+vi.mock('@/lib/shipping/zones-load', () => ({ loadShippingZones: async () => store.zones }))
+
 import https from 'https'
 import { GET } from '@storefront/app/api/(public)/delivery-check/route'
+import { defaultsForCountry } from '@/lib/region/store-region'
+import { zoneFromRow } from '@/lib/shipping/zones'
 
-function makeReq(pincode?: string) {
+function makeReq(pincode?: string, country?: string) {
   const url = new URL('http://localhost/api/delivery-check')
   if (pincode !== undefined) url.searchParams.set('pincode', pincode)
+  if (country !== undefined) url.searchParams.set('country', country)
   return new NextRequest(url.toString())
 }
 
@@ -111,5 +122,38 @@ describe('GET /api/delivery-check', () => {
     const res = await GET(makeReq('600001'))
     const body = await res.json()
     expect(body.serviceable).toBe(false)
+  })
+})
+
+describe('GET /api/delivery-check — shipping zones abroad', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+  afterEach(() => {
+    store.region = null
+    store.zones = []
+  })
+
+  it('answers from the zones abroad without asking India Post, where India wants a 6-digit pincode', async () => {
+    expect((await (await GET(makeReq('10117'))).json()).message).toMatch(/valid 6-digit/)
+
+    store.region = GERMANY
+    store.zones = [
+      zoneFromRow({ id: 'de', name: 'Germany', countries: ['DE'], base_rate: '4.90' }),
+      zoneFromRow({ id: 'uk', name: 'London', countries: ['GB'], postcodes: ['SW', 'E1'], base_rate: '9.90' }),
+    ]
+    expect(await (await GET(makeReq('10117'))).json()).toEqual({ serviceable: true, message: 'We deliver to this address.' })
+    let body = await (await GET(makeReq('94105', 'US'))).json()
+    expect(body).toEqual({ serviceable: false, message: "We don't deliver to this country. Please use a different delivery address." })
+    body = await (await GET(makeReq('M1 1AE', 'GB'))).json()
+    expect(body).toEqual({ serviceable: false, message: "We don't deliver to this area. Please use a different delivery address." })
+    expect(https.get).not.toHaveBeenCalled()
+  })
+
+  it('refuses every address abroad while the store has no zones', async () => {
+    expect((await (await GET(makeReq('1234'))).json()).message).toMatch(/pincode/)
+
+    store.region = GERMANY
+    const body = await (await GET(makeReq('10117'))).json()
+    expect(body.serviceable).toBe(false)
+    expect(body.message).not.toMatch(/pincode/i)
   })
 })

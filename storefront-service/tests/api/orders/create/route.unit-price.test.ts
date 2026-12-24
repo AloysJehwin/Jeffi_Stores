@@ -120,6 +120,10 @@ const METRES = {
   products: { ...BOXES.products, name: 'Rope', base_price: '333' },
 }
 
+// An order abroad needs an address for its zone.
+const address = (country: string, postalCode: string, city: string) => ({ fullName: 'Anna', phone: '5551234', addressLine1: 'Street 1', city, postalCode, country })
+const BERLIN = address('DE', '10117', 'Berlin')
+
 function makeRequest(body: unknown) {
   return new Request('http://localhost/api/orders/create', {
     method: 'POST',
@@ -159,7 +163,7 @@ describe('POST /api/orders/create — selling units with GST off', () => {
   it('reads the unit factor of buy_mode with the cart', async () => {
     store.region = GERMANY
     placeOrderWith(BOXES)
-    await POST(makeRequest({ paymentMethod: 'bank_transfer' }) as any)
+    await POST(makeRequest({ paymentMethod: 'bank_transfer', shippingAddress: BERLIN }) as any)
     // The first cart query refreshes the saved prices; the one with the options is the cart being ordered.
     const cartSql = vi.mocked(db.queryMany).mock.calls.map(c => String(c[0])).find(sql => sql.includes('AS sub_variant'))
     expect(cartSql).toContain('AS unit_factor')
@@ -169,7 +173,7 @@ describe('POST /api/orders/create — selling units with GST off', () => {
   it('charges €60 in the order, its line and its payment for three boxes of 10 at €2', async () => {
     store.region = GERMANY
     const client = placeOrderWith(BOXES)
-    const res = await POST(makeRequest({ paymentMethod: 'bank_transfer' }) as any)
+    const res = await POST(makeRequest({ paymentMethod: 'bank_transfer', shippingAddress: BERLIN }) as any)
     expect(res.status).toBe(200)
 
     const order = callOf(client, 'INSERT INTO orders')[1]
@@ -187,7 +191,7 @@ describe('POST /api/orders/create — selling units with GST off', () => {
   it('charges whole yen for 2.5 m at ¥333', async () => {
     store.region = JAPAN
     const client = placeOrderWith(METRES)
-    const res = await POST(makeRequest({ paymentMethod: 'cod' }) as any)
+    const res = await POST(makeRequest({ paymentMethod: 'cod', shippingAddress: address('JP', '100-0001', 'Tokyo') }) as any)
     expect(res.status).toBe(200)
 
     const order = callOf(client, 'INSERT INTO orders')[1]

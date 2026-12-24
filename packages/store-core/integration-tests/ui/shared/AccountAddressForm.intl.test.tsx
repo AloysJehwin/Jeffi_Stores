@@ -84,11 +84,14 @@ describe('AccountAddressForm outside India', () => {
     )
   })
 
-  it('takes a phone number as typed, with no +91', () => {
+  it("picks the number's country and keeps it as E.164, with no +91", () => {
     const { setFormData } = setup(data())
     expect(screen.queryByText('+91')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Country code')).toHaveValue('DE')
     fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '+49 (151) 234-5678x' } })
-    expect(setFormData).toHaveBeenLastCalledWith(expect.objectContaining({ phone: '+49 (151) 234-5678' }))
+    expect(setFormData).toHaveBeenLastCalledWith(expect.objectContaining({ phone: '+491512345678' }))
+    fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'GB' } })
+    expect(setFormData).toHaveBeenLastCalledWith(expect.objectContaining({ phone: '+441512345678' }))
   })
 
   it('checks the phone by its digits, not by an Indian length', () => {

@@ -20,6 +20,7 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import SubscribeOption, { type PurchaseMode } from '@/components/subscriptions/SubscribeOption'
 import { round2 } from '@/lib/catalog/gst'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
+import { addressCountry, localityLine } from '@/lib/site/address-lines'
 import { optionDelivery } from '@/lib/shipping/option-delivery'
 import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import UnitLabel from '@/components/shared/UnitLabel'
@@ -196,7 +197,7 @@ export default function ProductActions({
         setAddresses(list)
         const pin = list.find((a: any) => a.is_default)?.postal_code ?? list[0]?.postal_code ?? null
         setSelectedPin(pin)
-        return resolveEdd(true, handlingDays, eddDaysRef.current, 'business')
+        return resolveEdd(true, handlingDays, eddDaysRef.current, 'business', !isIndia)
       })
       .then(v => {
         if (v) setEdd(v)
@@ -206,8 +207,11 @@ export default function ProductActions({
   function pickAddress(pin: string) {
     setSelectedPin(pin)
     setShowAddressPicker(false)
+    // Abroad the zone that dates the address is found by its country.
+    const picked = isIndia ? null : addresses.find((a: any) => a.postal_code === pin)
+    const where = picked ? `pin=${encodeURIComponent(pin)}&country=${addressCountry(picked)}` : `pin=${pin}`
     fetch(
-      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
+      `/api/products/edd?${where}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
     )
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -336,7 +340,7 @@ export default function ProductActions({
       return
     }
     if (selectedPin) pickAddress(selectedPin)
-    else resolveEdd(!!user, handlingDays, eddDaysRef.current, 'business').then(v => v && setEdd(v)).catch(() => {})
+    else resolveEdd(!!user, handlingDays, eddDaysRef.current, 'business', !isIndia).then(v => v && setEdd(v)).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionExtra.extraDays])
 
@@ -864,7 +868,7 @@ export default function ProductActions({
                           >
                             <span className="font-medium block">{a.full_name}</span>
                             <span className="text-foreground-secondary">
-                              {a.city}, {a.state} – {a.postal_code}
+                              {isIndia ? (<>{a.city}, {a.state} – {a.postal_code}</>) : localityLine(a)}
                             </span>
                           </button>
                         ))}
@@ -1106,7 +1110,7 @@ export default function ProductActions({
                           >
                             <span className="font-medium block">{a.full_name}</span>
                             <span className="text-foreground-secondary">
-                              {a.city}, {a.state} – {a.postal_code}
+                              {isIndia ? (<>{a.city}, {a.state} – {a.postal_code}</>) : localityLine(a)}
                             </span>
                           </button>
                         ))}

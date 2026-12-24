@@ -16,6 +16,7 @@ import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { storedPhone, toE164 } from '@/lib/shared/phone'
+import PhoneInput from '@/components/shared/PhoneInput'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 // BusinessAccountNavBar is rendered by layout.tsx for all /business/account/* pages
 
@@ -69,6 +70,7 @@ const PH = { 'X-Auth-Portal': 'business' }
 
 export default function AccountPage() {
   const t = useTranslations('business')
+  const tAuth = useTranslations('auth')
   const tc = useTranslations('common')
   // i18n-keys: business.order.status.*
   const getStatusLabel = (s: string) =>
@@ -595,22 +597,24 @@ export default function AccountPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('account.home.phone')}</label>
+                    {isIndia ? (
                     <div className="flex">
-                      {isIndia && (
                         <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-xs font-medium">
                           +91
                         </span>
-                      )}
                       <input
                         type="tel"
-                        inputMode={isIndia ? 'numeric' : 'tel'}
-                        maxLength={isIndia ? 10 : undefined}
+                        inputMode="numeric"
+                        maxLength={10}
                         value={formData.phone}
-                        onChange={e => setFormData({ ...formData, phone: isIndia ? e.target.value.replace(/\D/g, '') : e.target.value })}
-                        className={`ui-input w-full px-3 py-2 border border-border-secondary ${isIndia ? 'rounded-e-lg' : 'rounded-lg'} bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500`}
-                        placeholder={isIndia ? '00000 00000' : t('abroad.phoneHint')}
+                        onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        placeholder="00000 00000"
                       />
                     </div>
+                    ) : (
+                      <PhoneInput value={formData.phone} onChange={phone => setFormData({ ...formData, phone })} defaultCountry={country} showExample countryLabel={tAuth('phone.countryCode')} />
+                    )}
                   </div>
                   <div className="flex gap-2 pt-1">
                     <button

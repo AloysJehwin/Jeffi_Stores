@@ -191,15 +191,19 @@ export const DeliveryInfo = ({
     },
   ]
 
+  // Abroad with no free-delivery threshold (lib/shipping/delivery-settings) the "free above" tile is left out; an odd
+  // last tile spans the row.
+  const grid = abroad && freeShippingThreshold <= 0 ? items.slice(1, 4) : items.slice(0, 4)
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 items-stretch">
-        {items.slice(0, 4).map((item, i) => (
+        {grid.map((item, i) => (
           <button
             key={i}
             type="button"
             onClick={() => setActivePolicy(item)}
-            className="ui-btn flex flex-col sm:flex-row items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden text-left w-full"
+            className={`ui-btn flex flex-col sm:flex-row items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden text-left w-full${grid.length % 2 && i === grid.length - 1 ? ' col-span-2' : ''}`}
           >
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
               {item.icon}

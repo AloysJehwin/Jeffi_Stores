@@ -21,8 +21,11 @@ import type { Attribution } from '@/lib/shared/attribution'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons, type ResolvedAddon } from '@/lib/catalog/product-addons'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
+import { ShippingRefused } from '@/lib/shipping/zones'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { addressCountryCode } from '@/lib/shared/address-formats'
 
 export { cartLineTotal, cartLineUnitPrice }
 
@@ -417,6 +420,8 @@ interface ShippingQuoteItem {
   variantId?: string | null
   subVariantId?: string | null
   quantity: number
+  /** The unit bought; computeShippingRate weighs it abroad only. */
+  buyUnit?: string | null
 }
 
 export interface ShippingQuote {
@@ -426,33 +431,45 @@ export interface ShippingQuote {
   codFee: number
 }
 
+/**
+ * The server's delivery charge. In India a failed or unserviceable quote answers 0 and the route falls back to the
+ * amount the browser showed. Outside India the store's zone price is final: an address no zone takes throws
+ * ShippingRefused and any other failure is rethrown, so an order there never ships free by accident.
+ */
 export async function quoteShipping(input: {
   destinationPin: string
   items: ShippingQuoteItem[]
   subtotal: number
   isCod?: boolean
+  /** The address's country code; only a store outside India reads it. */
+  country?: string | null
 }): Promise<ShippingQuote> {
   try {
     const { computeShippingRate } = await import('@/lib/shipping/shipping-rate')
     const data = await computeShippingRate({
       destinationPin: input.destinationPin,
+      country: input.country,
       cartItems: input.items.map(i => ({
         productId: i.productId,
         variantId: i.variantId || null,
         subVariantId: i.subVariantId || null,
         quantity: i.quantity,
+        buyUnit: i.buyUnit || null,
       })),
       subtotal: input.subtotal,
       isCod: !!input.isCod,
     })
     const charge = Number(data.charge)
     const codFee = Number(data.codFee)
-    const { currency } = await getStoreRegion()
+    const { currency, isIndia } = await getStoreRegion()
+    if (!isIndia && !data.serviceable) throw new ShippingRefused(data.refusal ?? 'country')
+    if (!isIndia && !(Number.isFinite(charge) && charge >= 0)) throw new Error('Shipping quote failed')
     return {
       shipping: Number.isFinite(charge) && charge >= 0 ? roundStoreMoney(charge, currency) : 0,
       codFee: Number.isFinite(codFee) && codFee >= 0 ? roundStoreMoney(codFee, currency) : 0,
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof ShippingRefused || !(await getStoreRegion().catch(() => INDIA_REGION)).isIndia) throw err
     return { shipping: 0, codFee: 0 }
   }
 }
@@ -552,7 +569,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
   // A paid order starts where Site Controls says: pending, or confirmed (processing follows after the commit).
   const placed = await placedOrderStatus()
   // The store's currency names the order and rounds its money; GST maths keeps round2.
-  const { currency } = await getStoreRegion()
+  const { currency, country: storeCountry } = await getStoreRegion()
   // INR keeps the plain sums; other currencies add amounts already at their minor unit (whole yen).
   const money = (n: number) => roundStoreLine(n, currency)
   const subtotal = money(input.subtotal)
@@ -607,6 +624,8 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
           store: bv,
           handlingDays: maxHandlingDays,
           extraDays: maxExtraDays,
+          // Abroad the zone that takes the address dates it.
+          country: addressCountryCode(address, storeCountry),
         })
 
     const customerName = `${input.user.first_name || ''} ${input.user.last_name || ''}`.trim() || 'Customer'

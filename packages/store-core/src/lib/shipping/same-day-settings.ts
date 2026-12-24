@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TIME_ZONE, startOfZonedDay, zonedParts, zonedToday } from '@jeffi/i18n'
 
 // Fast delivery from one warehouse, stored as JSON in site_settings.same_day_delivery. Delhivery's API books
 // next-day (NDD) at best; same-day is for stores whose Delhivery contract covers it. Pure: safe to import from clients.
@@ -99,23 +100,24 @@ export function sameDayPrice(expressRate: number, s: Pick<SameDaySettings, 'mark
   return Math.ceil(base + (base * s.markupPercent) / 100 + s.markupFlat)
 }
 
-const IST_OFFSET_MIN = 330
+// Fast delivery books Delhivery, so it runs on India's clock (TIME_ZONE) in R1.
 
-/** Wall-clock parts of `at` in India (no DST, fixed +05:30). */
+/** Wall-clock parts of `at` in India. */
 export function istParts(at: Date): { date: string; minutes: number; weekday: number } {
-  const shifted = new Date(at.getTime() + IST_OFFSET_MIN * 60_000)
-  return {
-    date: shifted.toISOString().slice(0, 10),
-    minutes: shifted.getUTCHours() * 60 + shifted.getUTCMinutes(),
-    weekday: shifted.getUTCDay(),
-  }
+  const p = zonedParts(TIME_ZONE, at)
+  return { date: zonedToday(TIME_ZONE, at), minutes: p.hour * 60 + p.minute, weekday: p.weekday }
 }
 
 const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
 
-/** The instant `hhmm` IST falls on the IST calendar day `date` (YYYY-MM-DD). */
+/** The instant `hhmm` India time falls on India's calendar day `date` (YYYY-MM-DD); an impossible date gives an
+ *  invalid instant. */
 export function istInstant(date: string, hhmm: string): Date {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + (toMinutes(hhmm) - IST_OFFSET_MIN) * 60_000)
+  try {
+    return new Date(startOfZonedDay(TIME_ZONE, date).getTime() + toMinutes(hhmm) * 60_000)
+  } catch {
+    return new Date(NaN)
+  }
 }
 
 export type SameDayWindow =

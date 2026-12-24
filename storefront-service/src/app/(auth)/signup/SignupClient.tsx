@@ -25,6 +25,7 @@ import { isValidDob } from '@/lib/shared/format'
 import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import { countryCodeFor } from '@/lib/shared/address-formats'
 import { toE164 } from '@/lib/shared/phone'
+import PhoneInput from '@/components/shared/PhoneInput'
 import { isIndiaStore } from '@/lib/region/country-policy'
 import { INDIA_REGION } from '@/lib/region/store-region'
 
@@ -105,7 +106,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       .catch(() => {})
   }, [])
 
-  // An Indian store keeps its 10-digit field; any other takes a number as typed. Both send E.164.
+  // An Indian store keeps its 10-digit field; any other picks the number's country (PhoneInput). Both send E.164.
   const storeCountry = countryCodeFor(useStoreConfig().region?.country) ?? INDIA_REGION.country
   const abroad = !isIndiaStore({ country: storeCountry })
   // SMS and WhatsApp reach only Indian numbers for now (isReachableBy), so a store abroad sends codes by email.
@@ -604,17 +605,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   {t('phone.mobileLabel')}
                 </label>
                 {abroad ? (
-                  <input
-                    id="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    inputMode="tel"
-                    maxLength={24}
-                    value={phone}
-                    required
-                    onChange={e => setPhone(e.target.value.replace(/[^\d+\s()-]/g, ''))}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  />
+                  <PhoneInput id="phone" value={phone} onChange={setPhone} defaultCountry={storeCountry} required showExample countryLabel={t('phone.countryCode')} />
                 ) : (
                 <div className="flex">
                   <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
@@ -768,17 +759,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   {t('phone.mobileLabel')}
                 </label>
                 {abroad ? (
-                  <input
-                    id="g-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    inputMode="tel"
-                    maxLength={24}
-                    value={phone}
-                    required
-                    onChange={e => setPhone(e.target.value.replace(/[^\d+\s()-]/g, ''))}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  />
+                  <PhoneInput id="g-phone" value={phone} onChange={setPhone} defaultCountry={storeCountry} required showExample countryLabel={t('phone.countryCode')} />
                 ) : (
                 <div className="flex">
                   <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">

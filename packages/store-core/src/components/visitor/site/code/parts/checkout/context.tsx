@@ -17,6 +17,8 @@ import { manualChoice, manualMethodIdOf, type PublicManualMethod } from '@/lib/p
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useFastDelivery } from '@/components/shared/DeliverySpeed'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
+import { crossesCustoms, type ShippingRefusal } from '@/lib/shipping/zones'
+import { addressCountry } from '@/lib/site/address-lines'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { roundStoreCents, roundStoreLine } from '@/lib/orders/store-money'
 
@@ -80,6 +82,10 @@ export interface CheckoutParts {
   fast: ReturnType<typeof useFastDelivery>
   codFee: number
   serviceable: boolean
+  /** Why the address can't be delivered to; abroad it names the zones' reason, never a pincode. */
+  notServiceableText?: string
+  /** Abroad, a delivery across a customs border: duties may be collected on delivery (DAP). */
+  dutyNotice?: boolean
   hasDigital: boolean
   paymentMethod: PaymentChoice
   choosePayment: (v: PaymentChoice) => void
@@ -167,6 +173,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const [shippingCharge, setShippingCharge] = useState<number | null>(null)
   const [codFee, setCodFee] = useState<number>(0)
   const [serviceable, setServiceable] = useState<boolean>(true)
+  const [refusal, setRefusal] = useState<ShippingRefusal | null>(null)
   const [rateDigital, setRateDigital] = useState<{ hasDigital: boolean; digitalOnly: boolean } | null>(null)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -429,7 +436,12 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           .map(i => ({ variantId: i.variant_id, subVariantId: i.sub_variant_id, option: { extraDays: 0, extraCharge: Number(i.option_extra_charge ?? 0) } }))
       )
 
-  const fetchShipping = (postalCode: string) => {
+  // Outside India the store's shipping zones price delivery, found by the address's country.
+  const storeRegion = useStoreConfig().region
+  const abroad = storeRegion?.isIndia === false
+  const rateCountryOf = (a: any): string => (abroad && a ? addressCountry(a) : '')
+
+  const fetchShipping = (postalCode: string, country = '') => {
     if (isBuyNow && !buyNowItem) return
     if (!isBuyNow && allDigital) {
       setShippingCharge(0)
@@ -441,16 +453,16 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       ? roundStoreLine(buyNowItem!.price * buyNowItem!.qty, currency)
       : Math.max(0, getCartTotal() - digitalLinesSubtotal(cartItems as any[], gstEnabled))
     const items = isBuyNow
-      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty }]
+      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty, buyUnit: buyNowItem!.buyUnit }]
       : cartItems
           .filter((i: any) => !isDigitalLine(i))
-          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity) }))
+          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity), buyUnit: i.buy_unit || null }))
     if (items.length === 0) return
     fetch('/api/shipping/rate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ destinationPin: postalCode, cartItems: items, subtotal, isCod: paymentMethod === 'cod' }),
+      body: JSON.stringify({ destinationPin: postalCode, cartItems: items, subtotal, isCod: paymentMethod === 'cod', ...(country ? { country } : {}) }),
     })
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -458,9 +470,18 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         if (d?.charge != null) setShippingCharge(Number(d.charge))
         setCodFee(d?.codFee != null ? Number(d.codFee) : 0)
         setServiceable(d?.serviceable !== false)
+        setRefusal(d?.serviceable === false ? (d.refusal ?? 'country') : null)
       })
       .catch(() => {})
   }
+  const notServiceableText = !abroad
+    ? t('checkoutScreen.notServiceable')
+    : refusal === 'weight'
+      ? t('zones.tooHeavy')
+      : refusal === 'area'
+        ? t('zones.areaNotServed')
+        : t('zones.countryNotServed')
+  const dutyNotice = abroad && !!address && !allDigital && crossesCustoms(storeRegion?.country ?? '', addressCountry(address))
 
   const fetchAddress = async (addressId: string, skipShipping = false) => {
     try {
@@ -474,7 +495,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         const selectedAddr = data.addresses.find((a: any) => a.id === addressId)
         if (selectedAddr) {
           setAddress(selectedAddr)
-          if (!skipShipping) fetchShipping(selectedAddr.postal_code)
+          if (!skipShipping) fetchShipping(selectedAddr.postal_code, rateCountryOf(selectedAddr))
         } else {
           router.push(reviewPath)
         }
@@ -490,16 +511,16 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
 
   // Re-fetch shipping when cart items change after address is already loaded
   useEffect(() => {
-    if (!address?.postal_code) return
-    fetchShipping(address.postal_code)
+    if (!address?.postal_code && !rateCountryOf(address)) return
+    fetchShipping(address.postal_code, rateCountryOf(address))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartItems])
 
   // Re-fetch shipping when the payment method changes — the COD handling fee
   // only applies to COD orders, so switching to/from COD changes the total.
   useEffect(() => {
-    if (!address?.postal_code) return
-    fetchShipping(address.postal_code)
+    if (!address?.postal_code && !rateCountryOf(address)) return
+    fetchShipping(address.postal_code, rateCountryOf(address))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentMethod])
 
@@ -801,7 +822,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     }
 
     if (!serviceable) {
-      setError(t('checkoutScreen.notServiceable'))
+      setError(notServiceableText)
       setIsSubmitting(false)
       return
     }
@@ -1017,6 +1038,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     fast,
     codFee,
     serviceable,
+    notServiceableText,
+    dutyNotice,
     hasDigital,
     paymentMethod,
     choosePayment,

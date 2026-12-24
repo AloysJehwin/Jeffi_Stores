@@ -19,6 +19,7 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { round2 } from '@/lib/catalog/gst'
 import { trackAddToCart, trackViewItem } from '@/lib/client/analytics'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
+import { addressCountry } from '@/lib/site/address-lines'
 import { optionDelivery } from '@/lib/shipping/option-delivery'
 import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import StickyAddToCartBar from './pdp/StickyAddToCartBar'
@@ -206,6 +207,8 @@ export function useProductPurchase({
   const [showAddressPicker, setShowAddressPicker] = useState(false)
   // The Change button the address list hangs from.
   const addressPickerRef = useRef<HTMLButtonElement>(null)
+  // Abroad the zone that dates an address is found by its country.
+  const abroad = region?.isIndia === false
   useEffect(() => {
     if (!user) {
       resolveEdd(false, handlingDays, eddDaysRef.current).then(v => {
@@ -220,7 +223,7 @@ export function useProductPurchase({
         setAddresses(list)
         const pin = list.find((a: any) => a.is_default)?.postal_code ?? list[0]?.postal_code ?? null
         setSelectedPin(pin)
-        return resolveEdd(true, handlingDays, eddDaysRef.current)
+        return resolveEdd(true, handlingDays, eddDaysRef.current, undefined, abroad)
       })
       .then(v => {
         if (v) setEdd(v)
@@ -230,8 +233,10 @@ export function useProductPurchase({
   function pickAddress(pin: string) {
     setSelectedPin(pin)
     setShowAddressPicker(false)
+    const picked = abroad ? addresses.find((a: any) => a.postal_code === pin) : null
+    const where = picked ? `pin=${encodeURIComponent(pin)}&country=${addressCountry(picked)}` : `pin=${pin}`
     fetch(
-      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
+      `/api/products/edd?${where}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
     )
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -359,7 +364,7 @@ export function useProductPurchase({
       return
     }
     if (selectedPin) pickAddress(selectedPin)
-    else resolveEdd(!!user, handlingDays, eddDaysRef.current).then(v => v && setEdd(v)).catch(() => {})
+    else resolveEdd(!!user, handlingDays, eddDaysRef.current, undefined, abroad).then(v => v && setEdd(v)).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionExtra.extraDays])
 

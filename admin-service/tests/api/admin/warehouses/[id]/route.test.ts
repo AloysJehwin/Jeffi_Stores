@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+const h = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => h.region ?? INDIA_REGION }
+})
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/warehouses/warehouses', () => ({ getWarehouse: vi.fn(), updateWarehouse: vi.fn(), setWarehouseActive: vi.fn(), removeWarehouse: vi.fn() }))
 vi.mock('@/lib/warehouses/routing', () => ({ recomputeOpenOrders: vi.fn().mockResolvedValue(0) }))
@@ -7,7 +12,13 @@ vi.mock('@/lib/warehouses/routing', () => ({ recomputeOpenOrders: vi.fn().mockRe
 import { GET, PATCH, DELETE } from '@admin/app/api/(admin)/admin/warehouses/[id]/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getWarehouse, updateWarehouse, setWarehouseActive, removeWarehouse } from '@/lib/warehouses/warehouses'
+import { defaultsForCountry } from '@/lib/region/store-region'
 import { admin, denied, params, req } from '../_helpers'
+
+const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+beforeEach(() => {
+  h.region = null
+})
 
 const gate = vi.mocked(requireAdminScope)
 
@@ -47,6 +58,22 @@ describe('/api/admin/warehouses/[id]', () => {
     expect(res.status).toBe(200)
     expect(updateWarehouse).toHaveBeenCalledWith(expect.any(String), { name: 'n' })
     expect(setWarehouseActive).toHaveBeenCalledWith(expect.any(String), false)
+  })
+  it("PATCH: reads the postcode and phone by the store's country, and keeps is_active", async () => {
+    gate.mockResolvedValue(admin)
+    vi.mocked(updateWarehouse).mockResolvedValue({ ok: true, warehouse: { id: 'w' } } as never)
+    vi.mocked(setWarehouseActive).mockResolvedValue({ ok: true, warehouse: { id: 'w' } } as never)
+    vi.mocked(getWarehouse).mockResolvedValue({ id: 'w' } as never)
+    h.region = GERMANY
+    const res = await PATCH(req('PATCH', { pincode: '10115', phone: '+49301234567', is_active: true }), params())
+    expect(res.status).toBe(200)
+    expect(updateWarehouse).toHaveBeenCalledWith(expect.any(String), { pincode: '10115', phone: '+49301234567' })
+    expect(setWarehouseActive).toHaveBeenCalledWith(expect.any(String), true)
+
+    vi.mocked(updateWarehouse).mockClear()
+    h.region = null
+    expect((await PATCH(req('PATCH', { pincode: '10115' }), params())).status).toBe(400)
+    expect(updateWarehouse).not.toHaveBeenCalled()
   })
   it('PATCH: passes a refusal through', async () => {
     gate.mockResolvedValue(admin)

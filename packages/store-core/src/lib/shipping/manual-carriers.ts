@@ -1,32 +1,42 @@
 // Carriers a merchant can pick when shipping with their own carrier, each with its public tracking link when one is
-// known ({number} is replaced). Client-safe: the admin dialog fills the link from it. Any other name may be typed.
+// known ({number} is replaced; a link without it is the carrier's tracking page, where the number is typed). Links
+// follow WooCommerce's provider data where it has the carrier. Client-safe: the admin dialog fills the link from it.
+// Any other name may be typed.
 
 export interface ManualCarrier {
   id: string
   name: string
   url?: string
+  /** Names it was listed under before, so an order saved with one still finds it. */
+  aliases?: string[]
 }
 
+const DHL_EXPRESS = 'https://www.dhl.com/en/express/tracking.html?AWB={number}'
+const DHL_PAKET = 'https://www.dhl.de/en/privatkunden/dhl-sendungsverfolgung.html?piececode={number}'
+const DHL_ECOMMERCE = 'https://webtrack.dhlglobalmail.com/?trackingnumber={number}'
+
 export const MANUAL_CARRIERS: ManualCarrier[] = [
-  { id: 'dhl_express', name: 'DHL Express', url: 'https://www.dhl.com/global-en/home/tracking/tracking-express.html?submit=1&tracking-id={number}' },
+  { id: 'dhl_express', name: 'DHL Express', url: DHL_EXPRESS },
+  { id: 'dhl_paket', name: 'DHL Paket', url: DHL_PAKET, aliases: ['Deutsche Post DHL'] },
+  { id: 'dhl_ecommerce', name: 'DHL eCommerce', url: DHL_ECOMMERCE },
   { id: 'fedex', name: 'FedEx', url: 'https://www.fedex.com/fedextrack/?trknbr={number}' },
   { id: 'ups', name: 'UPS', url: 'https://www.ups.com/track?tracknum={number}' },
   { id: 'usps', name: 'USPS', url: 'https://tools.usps.com/go/TrackConfirmAction?tLabels={number}' },
   { id: 'royal_mail', name: 'Royal Mail', url: 'https://www.royalmail.com/track-your-item#/tracking-results/{number}' },
   { id: 'canada_post', name: 'Canada Post', url: 'https://www.canadapost-postescanada.ca/track-reperage/en#/search?searchFor={number}' },
-  { id: 'purolator', name: 'Purolator', url: 'https://www.purolator.com/en/shipping/tracker?pin={number}' },
+  { id: 'purolator', name: 'Purolator', url: 'https://www.purolator.com/en/shipping/tracking/{number}' },
   { id: 'australia_post', name: 'Australia Post', url: 'https://auspost.com.au/mypost/track/details/{number}' },
-  { id: 'nz_post', name: 'NZ Post', url: 'https://www.nzpost.co.nz/tools/tracking/item/{number}' },
-  { id: 'aramex', name: 'Aramex', url: 'https://www.aramex.com/us/en/track/results?mode=0&ShipmentNumber={number}' },
-  { id: 'dpd', name: 'DPD', url: 'https://tracking.dpd.de/status/en_US/parcel/{number}' },
-  { id: 'gls', name: 'GLS', url: 'https://gls-group.com/GROUP/en/parcel-tracking?match={number}' },
-  { id: 'postnl', name: 'PostNL', url: 'https://jouw.postnl.nl/track-and-trace/{number}' },
-  { id: 'deutsche_post', name: 'Deutsche Post DHL', url: 'https://www.dhl.de/en/privatkunden/pakete-empfangen/verfolgen.html?piececode={number}' },
+  { id: 'nz_post', name: 'NZ Post', url: 'https://www.nzpost.co.nz/tools/tracking?track={number}' },
+  { id: 'aramex', name: 'Aramex', url: 'https://www.aramex.com/track/shipments' },
+  { id: 'dpd', name: 'DPD', url: 'https://www.dpd.com/tracking/{number}' },
+  { id: 'gls', name: 'GLS', url: 'https://gls-group.eu/EU/en/parcel-tracking/{number}' },
+  { id: 'postnl', name: 'PostNL', url: 'https://www.postnl.nl/track-en-trace/{number}' },
+  { id: 'deutsche_post', name: 'Deutsche Post', url: 'https://www.deutschepost.de/sendung/simpleQuery.html?piececode={number}' },
   { id: 'la_poste', name: 'La Poste / Colissimo', url: 'https://www.laposte.fr/outils/suivre-vos-envois?code={number}' },
   { id: 'tnt', name: 'TNT', url: 'https://www.tnt.com/express/en_gc/site/shipping-tools/tracking.html?searchType=con&cons={number}' },
-  { id: 'evri', name: 'Evri', url: 'https://www.evri.com/track/parcel/{number}' },
-  { id: 'japan_post', name: 'Japan Post', url: 'https://trackings.post.japanpost.jp/services/srv/search/direct?reqCodeNo1={number}&locale=en' },
-  { id: 'sf_express', name: 'SF Express', url: 'https://www.sf-express.com/chn/en/waybill/waybill-detail/{number}' },
+  { id: 'evri', name: 'Evri', url: 'https://www.evri.com/track/{number}' },
+  { id: 'japan_post', name: 'Japan Post', url: 'https://trackings.post.japanpost.jp/services/srv/search/direct?reqCodeNo1={number}&searchKind=S002&locale=en' },
+  { id: 'sf_express', name: 'SF Express', url: 'https://www.sf-express.com/' },
   { id: 'india_post', name: 'India Post' },
   { id: 'blue_dart', name: 'Blue Dart' },
   { id: 'dtdc', name: 'DTDC' },
@@ -45,17 +55,35 @@ export function carrierById(id: string | null | undefined): ManualCarrier | null
 /** The listed carrier with this name (case and spacing ignored), for a name already saved on an order. */
 export function carrierByName(name: string | null | undefined): ManualCarrier | null {
   const key = (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
-  return key ? (MANUAL_CARRIERS.find(c => c.name.toLowerCase() === key) ?? null) : null
+  return key ? (MANUAL_CARRIERS.find(c => [c.name, ...(c.aliases ?? [])].some(n => n.toLowerCase() === key)) ?? null) : null
 }
 
 export function cleanTrackingNumber(v: string): string {
   return v.trim().replace(/\s+/g, ' ')
 }
 
+/** DHL's own service for a number its prefix names (as WooCommerce routes them); null leaves the picked one. A 10-digit
+ *  Express waybill never matches. */
+function dhlServiceUrl(n: string): string | null {
+  if (/^3S[A-Z0-9]{8,12}$/i.test(n)) return DHL_PAKET
+  if (/^(?:GM|LX|RX|CN|SG|MY|HK|AU|TH)/i.test(n) || /^420\d{8,}$/.test(n)) return DHL_ECOMMERCE
+  return null
+}
+
 /** The carrier's tracking page for a number, when its link is known. */
 export function trackingLink(carrier: ManualCarrier | null, number: string): string | null {
   const n = cleanTrackingNumber(number).replace(/\s/g, '')
-  return carrier?.url && n ? carrier.url.replace('{number}', encodeURIComponent(n)) : null
+  const url = carrier?.id.startsWith('dhl_') ? (dhlServiceUrl(n) ?? carrier.url) : carrier?.url
+  return url && n ? url.replace('{number}', encodeURIComponent(n)) : null
+}
+
+/** A saved link is the automatic one when it is the carrier's link for the number, or holds the number (saved before
+ *  the carrier's link changed form, as old DHL ones were); a correction to the number then moves it. */
+export function isAutoTrackingLink(carrier: ManualCarrier | null, number: string, url: string | null | undefined): boolean {
+  const auto = trackingLink(carrier, number) ?? ''
+  const saved = url ?? ''
+  const n = encodeURIComponent(cleanTrackingNumber(number).replace(/\s/g, ''))
+  return saved === auto || (!!auto && !!n && saved.includes(n))
 }
 
 export function isTrackingUrl(v: string): boolean {
