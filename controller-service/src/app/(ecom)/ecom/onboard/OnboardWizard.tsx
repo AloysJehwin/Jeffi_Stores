@@ -670,8 +670,8 @@ export default function OnboardWizard({
     if (!productCats.length) return t('onboard.wizard.issue.sell')
     // Outside India only the restricted-goods question is asked: the licence catalogue is India's.
     const licence = abroad ? intlComplianceProblem(compliance.answers) : complianceProblem(productCats, compliance)
-    return licence ? complianceText(licence, t) : storeDetailsProblem(details, t)
-  }, [abroad, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
+    return licence ? complianceText(licence, t) : storeDetailsProblem(details, t, country)
+  }, [abroad, country, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
 
   // ── Final submit ─────────────────────────────────────────────────────────────
   async function submit() {
@@ -694,7 +694,7 @@ export default function OnboardWizard({
           displayName,
           slug: effectiveSlug,
           productCategories: productCats.join(', '),
-          ...storeDetailsPayload(details),
+          ...storeDetailsPayload(details, country),
           compliance: compliancePayload,
           ...(abroad ? intlKybPayload(kyb, country) : kybPayload(kyb)),
           dailyPayout,

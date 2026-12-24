@@ -3052,7 +3052,8 @@
       "notProfile": "That doesn't look like a {network} profile.",
       "ownDomain": "Your own domain",
       "ownDomainBody": "Optional. Get a domain like yourbrand.in for your store. We buy it from your wallet once your store is approved, renew it yearly, and set it up for you.",
-      "pricePerYear": "{price}/year"
+      "pricePerYear": "{price}/year",
+      "noWhatsapp": "This number can't take WhatsApp messages, so your site shows no WhatsApp link."
     },
     "wizard": {
       "head": {
@@ -3436,6 +3437,12 @@
       "review": {
         "taxId": "Tax ID",
         "manualPayments": "Paid directly to you (bank transfer, PayPal, Wise)"
+      },
+      "postcodeLabel": {
+        "zip": "ZIP code",
+        "postal": "Postal code",
+        "postcode": "Postcode",
+        "eircode": "Eircode"
       }
     }
   },

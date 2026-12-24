@@ -1,6 +1,6 @@
 // The wizard outside India (lib/kyb/intl.ts): the Business step's answers on KybState.intlKyb, the pickup address in
 // the country's format, what keeps them from done and what submit sends. Pure, like kyb.ts.
-import { addressFormat, type AddressFormat } from '@/lib/shared/address-formats'
+import { addressFormat, postcodeLabel, type AddressFormat } from '@/lib/shared/address-formats'
 import { docNumberProblem } from '@controller/lib/kyb/requirements'
 import {
   ADDRESS_ISSUE,
@@ -32,6 +32,15 @@ export const regionLabel = (f: Pick<AddressFormat, 'regionLabel'>, say?: Say) =>
 /** The region's name inside a sentence ("Choose the state.") in the owner's language. */
 // i18n-keys: controller.ecom.onboard.intl.regionWord.*
 export const regionWord = (f: Pick<AddressFormat, 'regionLabel'>, say?: Say) => (say ? say(`onboard.intl.regionWord.${f.regionLabel}`) : f.regionLabel)
+
+const POSTCODE_LABEL = { zip: 'ZIP code', postal: 'Postal code', postcode: 'Postcode', eircode: 'Eircode' }
+
+/** The country's word for the postcode as a field label ("ZIP code", "Eircode"…) in the owner's language. */
+// i18n-keys: controller.ecom.onboard.intl.postcodeLabel.*
+export const postcodeText = (country: string, say?: Say) => {
+  const k = postcodeLabel(country)
+  return say ? say(`onboard.intl.postcodeLabel.${k}`) : POSTCODE_LABEL[k]
+}
 
 // i18n-keys: controller.ecom.onboard.intl.checks.*
 const intlWord = (say: Say | undefined, key: string, english: string, values: Record<string, string> = {}) =>
