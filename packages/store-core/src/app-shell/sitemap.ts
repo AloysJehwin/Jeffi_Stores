@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { queryMany } from '@/lib/shared/db'
 import { getStorePolicies } from '@/lib/legals/store-policies'
+import { NOINDEX_POLICIES } from '@/lib/legals/merchant-agreement'
 import { localizeSitemap } from '@/lib/i18n/alternates'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { allLocalizedSlugs, slugPath, slugPaths } from '@/lib/i18n/content/entities/catalog-slugs'
@@ -68,7 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page('/support', 0.4),
     page('/legal', 0.3),
     page('/accessibility', 0.3),
-    ...policies.map(p => page(`/legal/${p.slug}`, 0.3, null, policyLangs.get(p.slug) ?? [])),
+    ...policies.filter(p => !NOINDEX_POLICIES.has(p.slug)).map(p => page(`/legal/${p.slug}`, 0.3, null, policyLangs.get(p.slug) ?? [])),
     ...customPages.map(p => page(`/p/${p.slug}`, 0.5, p.updated_at, [])),
     ...categories.map(c => slugged('/categories', c, categorySlugs, categoryLangs, 0.8)),
     ...brands
