@@ -26,6 +26,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
   const name = `Apitest Bakery ${suffix}`
   let systemOwnerExisted = true
   let systemOwnerId = ''
+  let ownerId = ''
   let siteId = ''
 
   beforeAll(async () => {
@@ -56,6 +57,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     if (siteId) await cp.query(`DELETE FROM showcase_sites WHERE id = $1`, [siteId]).catch(() => {})
     await cp.query(`DELETE FROM tenants WHERE id = $1`, [tenantId]).catch(() => {})
     if (!systemOwnerExisted && systemOwnerId) await cp.query(`DELETE FROM owners WHERE id = $1`, [systemOwnerId]).catch(() => {})
+    if (ownerId) await cp.query(`DELETE FROM owners WHERE id = $1`, [ownerId]).catch(() => {})
     await endPool()
   })
 
@@ -118,6 +120,19 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     c = await contact()
     expect([c.address, c.place_fetched_at, c.extra.google_maps_url, c.extra.facts]).toEqual([null, null, undefined, {}])
     expect((await site()).business).toMatchObject({ name, city: 'Pune', address: '', mapUrl: '' })
+
+    // Handed to its owner and still a draft: what they changed stays, what is still the listing's goes.
+    ownerId = (await cp.query(`INSERT INTO owners (email) VALUES ($1) RETURNING id`, [`apitest-owner-${suffix}@example.test`])).rows[0].id
+    const holder = (id: string) => cp.query(`UPDATE showcase_sites SET owner_id = $2 WHERE id = $1`, [siteId, id])
+    await holder(ownerId)
+    for (const [onIt, after] of [['Shop 2, FC Road, Pune', 'Shop 2, FC Road, Pune'], ['4 FC Road, Pune', '']]) {
+      await stale('4 FC Road, Pune', { provenance: said })
+      await onSite(onIt)
+      await sweepPlacesCache()
+      expect((await contact()).address, onIt).toBeNull()
+      expect((await site()).business, onIt).toMatchObject({ address: after, mapUrl: '' })
+    }
+    await holder(systemOwnerId)
   }, 30_000)
 
   it('fills the site from the brief at once and starts one generation as soon as it knows what they do', async () => {

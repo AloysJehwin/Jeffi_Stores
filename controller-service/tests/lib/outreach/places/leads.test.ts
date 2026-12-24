@@ -274,7 +274,7 @@ describe('sweepPlacesCache', () => {
     expect(del[1]).toEqual([30])
     const [clear] = sqlOf(d.query, /UPDATE outreach_contacts SET address/)
     expect(clear[0]).toMatch(/- 'google_maps_url',\s+place_fetched_at = NULL/)
-    for (const copy of ['{facts,address}', '{brief,address}', '{facts,mapsUrl}']) expect(clear[0]).toContain(copy)
+    for (const copy of ['{facts,address}', '{brief,address}', '{leftOut,address}', '{facts,mapsUrl}']) expect(clear[0]).toContain(copy)
     expect(clear[0]).not.toMatch(/phone|attempts|status =/)
     expect(sqlOf(d.query, /UPDATE showcase_sites/)).toHaveLength(0)
     expect(sqlOf(d.query, /UPDATE outreach_lists l SET row_count/)[0][1]).toEqual([['l1']])
@@ -282,13 +282,20 @@ describe('sweepPlacesCache', () => {
     expect(h.event).toHaveBeenCalledWith(null, 'places_cache_swept', expect.objectContaining({ data: { removed: 3, cleared: 1, days: 30 } }), d)
   })
 
-  it('takes the listing\'s map and address off a draft made from it, never an address they gave or off a live site', async () => {
-    const d = db([], [{ id: 'c7', site_id: 'site-7', listed: false }, { id: 'c8', site_id: null, listed: true }, { id: 'c9', site_id: 'site-9', listed: true }], [])
+  it('takes the listing\'s map and address off a draft made from it, never an address they gave or off a live site; off one its owner holds only what still reads as the listing had it', async () => {
+    const had = { addresses: ['4 FC Road, Pune', null, null], maps: ['https://maps.google.com/?cid=1', null] }
+    const d = db([], [{ id: 'c7', site_id: 'site-7', listed: false, ...had }, { id: 'c8', site_id: null, listed: true, ...had }, { id: 'c9', site_id: 'site-9', listed: true, ...had }], [])
     await sweepPlacesCache(d)
     const [draft] = sqlOf(d.query, /UPDATE showcase_sites/)
-    expect(draft[0]).toMatch(/WHEN id = ANY\(\$2::uuid\[\]\) THEN '\{"address": "", "mapUrl": ""\}' ELSE '\{"mapUrl": ""\}' END/)
-    expect(draft[0]).toMatch(/status = 'draft'/)
-    expect(draft[1]).toEqual([['site-7', 'site-9'], ['site-9']])
+    const ours = 's.owner_id IN (SELECT id FROM owners WHERE lower(email) = $2)'
+    expect(draft[0]).toContain(`((d.listed AND ${ours}) OR d.addresses ? (s.business->>'address'))`)
+    expect(draft[0]).toContain(`(${ours} OR d.maps ? (s.business->>'mapUrl'))`)
+    expect(draft[0]).toMatch(/s\.status = 'draft'/)
+    expect(JSON.parse(draft[1][0])).toEqual([
+      { id: 'site-7', listed: false, addresses: [], maps: ['https://maps.google.com/?cid=1'] },
+      { id: 'site-9', listed: true, addresses: ['4 FC Road, Pune'], maps: ['https://maps.google.com/?cid=1'] },
+    ])
+    expect(draft[1][1]).toMatch(/^outreach-system@/)
   })
 
   it('records nothing when nothing was stale', async () => {

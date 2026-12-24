@@ -1,5 +1,7 @@
 import 'server-only'
+import { outreachSystemEmail } from '@/lib/auth/system-owners'
 import { loadUsdInr } from '@/lib/billing/fx'
+import { cleanBusiness } from '@/lib/showcase/clean'
 import { outreachPool, type Queryable } from '../db'
 import { recordEvent } from '../events'
 import type { ImportSummary, Rejection } from '../import'
@@ -219,13 +221,22 @@ export async function addFromSearch(o: {
   return { list: (await getList(list.id)) ?? list, summary: { total: rows.length, inserted, updated: 0, rejected: rejections.length, rejections } }
 }
 
+/** A contact whose listing details just went: its site, and what the listing had said. */
+interface Cleared {
+  site_id: string | null
+  /** No person gave the address. */
+  listed: boolean
+  addresses: (string | null)[]
+  maps: (string | null)[]
+}
+
 const stale = (t: string) => `${t}.place_id IS NOT NULL AND ${t}.place_fetched_at < now() - make_interval(days => $1)`
 
 /**
  * Google's cache limit: Places details older than PLACES_CACHE_DAYS go. A lead never dialled is removed (a new search
  * brings it back fresh); one with any history keeps its number, attempts and status (the compliance record), and loses
  * the address (unless a person gave it) and the Maps link, with the copies in its facts and on a site still in draft.
- * Preview rows go after PLACES_PREVIEW_HOURS.
+ * On a draft its owner holds, only what still reads as the listing had it goes. Preview rows go after PLACES_PREVIEW_HOURS.
  */
 export async function sweepPlacesCache(db: Queryable = outreachPool()): Promise<{ removed: number; cleared: number; previews: number }> {
   const removed = await db.query(
@@ -241,19 +252,35 @@ export async function sweepPlacesCache(db: Queryable = outreachPool()): Promise<
   )
   const listed = `COALESCE(extra->'provenance'->'address'->>'source', 'input') = 'input'`
   const cleared = await db.query(
-    `UPDATE outreach_contacts SET address = ${unlessSaid('outreach_contacts', 'address', 'address', 'NULL')},
-            extra = ((CASE WHEN ${listed} THEN extra #- '{facts,address}' #- '{brief,address}' ELSE extra END) #- '{facts,mapsUrl}') - 'google_maps_url',
+    `WITH had AS (
+       SELECT id AS had_id, ${listed} AS listed,
+              jsonb_build_array(address, extra->'facts'->>'address', extra->'brief'->>'address') AS addresses,
+              jsonb_build_array(extra->>'google_maps_url', extra->'facts'->>'mapsUrl') AS maps
+         FROM outreach_contacts WHERE ${stale('outreach_contacts')} FOR UPDATE)
+     UPDATE outreach_contacts SET address = ${unlessSaid('outreach_contacts', 'address', 'address', 'NULL')},
+            extra = ((CASE WHEN had.listed THEN extra #- '{facts,address}' #- '{brief,address}' #- '{leftOut,address}' ELSE extra END) #- '{facts,mapsUrl}') - 'google_maps_url',
             place_fetched_at = NULL, updated_at = now()
-      WHERE ${stale('outreach_contacts')} RETURNING id, showcase_site_id AS site_id, ${listed} AS listed`,
+       FROM had WHERE id = had_id RETURNING id, showcase_site_id AS site_id, had.listed, had.addresses, had.maps`,
     [PLACES_CACHE_DAYS]
   )
-  // The map link is always the listing's; an address they gave themselves stays.
-  const drafts = (cleared.rows as { site_id?: string | null; listed?: boolean }[]).filter(r => r.site_id)
+  const drafts = (cleared.rows as Cleared[]).filter(r => r.site_id)
   if (drafts.length) {
+    // As a site stores them, so they compare.
+    const shown = drafts.map(r => ({
+      id: r.site_id,
+      addresses: r.listed ? r.addresses.map(address => cleanBusiness({ address }).address).filter(Boolean) : [],
+      maps: r.maps.map(mapUrl => cleanBusiness({ mapUrl }).mapUrl).filter(Boolean),
+      listed: r.listed,
+    }))
+    const ours = `s.owner_id IN (SELECT id FROM owners WHERE lower(email) = $2)`
+    const address = `((d.listed AND ${ours}) OR d.addresses ? (s.business->>'address'))`
+    const map = `(${ours} OR d.maps ? (s.business->>'mapUrl'))`
     await db.query(
-      `UPDATE showcase_sites SET business = business || (CASE WHEN id = ANY($2::uuid[]) THEN '{"address": "", "mapUrl": ""}' ELSE '{"mapUrl": ""}' END)::jsonb, updated_at = now()
-        WHERE id = ANY($1::uuid[]) AND status = 'draft'`,
-      [drafts.map(r => r.site_id), drafts.filter(r => r.listed).map(r => r.site_id)]
+      `UPDATE showcase_sites s SET updated_at = now(),
+              business = s.business || (CASE WHEN ${address} THEN '{"address": ""}' ELSE '{}' END)::jsonb || (CASE WHEN ${map} THEN '{"mapUrl": ""}' ELSE '{}' END)::jsonb
+         FROM jsonb_to_recordset($1::jsonb) AS d(id uuid, listed boolean, addresses jsonb, maps jsonb)
+        WHERE s.id = d.id AND s.status = 'draft' AND (${address} OR ${map})`,
+      [JSON.stringify(shown), outreachSystemEmail().toLowerCase()]
     )
   }
   const lists = [...new Set((removed.rows as { list_id: string | null }[]).map(r => r.list_id).filter((x): x is string => !!x))]
