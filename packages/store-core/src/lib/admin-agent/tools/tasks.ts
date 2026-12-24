@@ -58,7 +58,7 @@ export const TASK_TOOLS: ToolDef[] = [
         const priority = oneOf(input.priority, PRIORITIES, 'priority')
         if (priority) where.push(`t.priority = ${arg(priority)}`)
         if (str(input.label)) where.push(`${arg(str(input.label))} = ANY(t.labels)`)
-        const today = `(now() AT TIME ZONE 'Asia/Kolkata')::date`
+        const today = `(now() AT TIME ZONE (SELECT public.store_tz()))::date`
         const due = str(input.due)
         if (due === 'overdue') where.push(`t.due_date < ${today} AND s.category <> 'done'`)
         else if (due === 'today') where.push(`t.due_date = ${today}`)

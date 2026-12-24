@@ -22,6 +22,8 @@ import {
 import type { ToolDef } from '../tools'
 import type { AgentActor } from '../permissions'
 import { err } from '../tool-envelope'
+import { storeRegion } from '../region'
+import { formatMoney, INDIA_REGION, zonedToday } from '@jeffi/i18n'
 
 // Order, payment and refund tools. Each proposal is checked against the rules of the endpoint its
 // action executes through (PATCH /api/orders/[id], the refund and cancel routes), and that endpoint
@@ -34,8 +36,12 @@ const PAYMENT_MODES = ['cash', 'card', 'upi', 'bank_transfer', 'cheque', 'razorp
 const SHIPPING_STATES = ['processing', 'shipped', 'out_for_delivery', 'delivered']
 const MONEY_IN = ['paid', 'cod_collected']
 
-const money = (n: number | string | null | undefined) =>
-  `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+// An order's amount in its own currency; India's text as before.
+const abroad = (currency: string | null | undefined) => !!currency && currency !== INDIA_REGION.currency
+const money = (n: number | string | null | undefined, currency?: string | null) =>
+  abroad(currency)
+    ? formatMoney(Number(n) || 0, { currency: currency!, locale: 'en' })
+    : `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const label = (s: string | null | undefined) => (s ? s.replace(/_/g, ' ') : '—')
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim())
 const flag = (v: unknown) => v === true || v === 'true'
@@ -48,6 +54,7 @@ interface OrderRow {
   status: string
   payment_status: string
   total_amount: string
+  currency: string | null
   source: string | null
   invoice_number: string | null
   awb_number: string | null
@@ -66,7 +73,7 @@ async function findOrder(input: Record<string, unknown>): Promise<OrderRow | nul
   const invoice = str(input.invoiceNumber) || loose
   if (!rawId && !number && !invoice) throw new Error('Provide orderId or orderNumber')
   return queryOne<OrderRow>(
-    `SELECT o.id::text, o.order_number, o.status, o.payment_status, o.total_amount::text, o.source,
+    `SELECT o.id::text, o.order_number, o.status, o.payment_status, o.total_amount::text, o.currency, o.source,
             o.invoice_number, o.awb_number, o.original_order_id::text, o.payment_link_id, o.razorpay_qr_id,
             COALESCE(NULLIF(TRIM(COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')), ''), o.customer_name) AS customer_name,
             COALESCE(u.email, o.customer_email) AS customer_email,
@@ -79,7 +86,7 @@ async function findOrder(input: Record<string, unknown>): Promise<OrderRow | nul
 }
 
 function subject(o: OrderRow) {
-  const meta = [o.customer_name, money(o.total_amount), o.invoice_number ? `Invoice ${o.invoice_number}` : null]
+  const meta = [o.customer_name, money(o.total_amount, o.currency), o.invoice_number ? `Invoice ${o.invoice_number}` : null]
     .filter(Boolean)
     .join(' · ')
   return { label: `Order ${o.order_number}`, href: `/admin/orders/${o.id}/view`, meta: meta || null }
@@ -247,7 +254,7 @@ async function planStatusChange(
     if (o.awb_number) plan.effects.push(`Cancels the Delhivery shipment (AWB ${o.awb_number})`)
     if (MONEY_IN.includes(payment || o.payment_status)) {
       plan.warnings.push(
-        `${money(o.total_amount)} was collected and stays ${label(payment || o.payment_status)} — cancelling doesn't refund it. Refund it afterwards with propose_refund_order.`
+        `${money(o.total_amount, o.currency)} was collected and stays ${label(payment || o.payment_status)} — cancelling doesn't refund it. Refund it afterwards with propose_refund_order.`
       )
     }
   }
@@ -451,7 +458,8 @@ const propose_mark_invoice_paid: ToolDef = {
       orderLockedError(o.status) || manualPaymentStatusError(o.payment_status, 'paid', false, [...PAYMENT_STATUSES, 'partial'])
     if (ruleError) return err(`Invoice ${o.invoice_number} can't be marked paid: ${ruleError}`)
 
-    const on = paidAt || new Date().toISOString().slice(0, 10)
+    // Today on the store's clock abroad; an Indian store's day as before.
+    const on = paidAt || (abroad(o.currency) ? zonedToday((await storeRegion()).timeZone) : new Date().toISOString().slice(0, 10))
     return proposal(
       'mark_invoice_paid',
       {
@@ -462,13 +470,13 @@ const propose_mark_invoice_paid: ToolDef = {
         amount: Number(o.total_amount),
         customerName: o.customer_name || '',
       },
-      `Mark invoice ${o.invoice_number} (${money(o.total_amount)}) as paid via ${label(mode)}?`,
+      `Mark invoice ${o.invoice_number} (${money(o.total_amount, o.currency)}) as paid via ${label(mode)}?`,
       changeSummary(
         'Mark invoice paid',
         o,
         [
           { field: 'Payment status', from: label(o.payment_status), to: 'paid', tone: 'success' },
-          { field: 'Payment', to: `${money(o.total_amount)} by ${label(mode)} on ${on}` },
+          { field: 'Payment', to: `${money(o.total_amount, o.currency)} by ${label(mode)} on ${on}` },
         ],
         ['Removes the invoice from receivables', 'Records the payment mode and date in the audit log'],
         ['No receipt or payment record is created and the customer is not emailed.']
@@ -505,7 +513,7 @@ const propose_cancel_order: ToolDef = {
       ...(o.payment_link_id || o.razorpay_qr_id ? ['Voids the open payment link / QR so it can no longer be paid'] : []),
     ]
     const warnings = MONEY_IN.includes(o.payment_status)
-      ? [`${money(o.total_amount)} was collected and stays ${label(o.payment_status)} — cancelling doesn't refund it. Refund it afterwards with propose_refund_order.`]
+      ? [`${money(o.total_amount, o.currency)} was collected and stays ${label(o.payment_status)} — cancelling doesn't refund it. Refund it afterwards with propose_refund_order.`]
       : []
     const payAfter = MONEY_IN.includes(o.payment_status) || o.payment_status === 'refunded' ? o.payment_status : 'cancelled'
     return proposal(
@@ -705,22 +713,22 @@ const propose_refund_order: ToolDef = {
     if (adjustmentId) {
       const due = opts.changeRefunds.find(r => r.adjustmentId === adjustmentId)
       if (!due) return err('That change refund is not pending on this order. Check get_order_refund_options.')
-      if (asked !== null && Math.abs(asked - due.amount) > 0.01) return err(`This change refund is fixed at ${money(due.amount)}.`)
+      if (asked !== null && Math.abs(asked - due.amount) > 0.01) return err(`This change refund is fixed at ${money(due.amount, o.currency)}.`)
       if (isRazorpay && opts.razorpayCapacity + 0.01 < due.amount) {
-        return err(`The captured Razorpay payments can only refund ${money(opts.razorpayCapacity)}. Record it with an external method instead.`)
+        return err(`The captured Razorpay payments can only refund ${money(opts.razorpayCapacity, o.currency)}. Record it with an external method instead.`)
       }
       if (external && opts.external.ceiling + 0.01 < due.amount) {
-        return err(`Only ${money(opts.external.ceiling)} is left to refund on this order's payments.`)
+        return err(`Only ${money(opts.external.ceiling, o.currency)} is left to refund on this order's payments.`)
       }
       return proposal(
         'refund_order',
         { orderId: o.id, orderNumber: o.order_number, method, amount: due.amount, reason, notes: notes || null, reference, notify: false, adjustmentId, legacy: due.legacy },
-        `Refund ${money(due.amount)} for the approved changes on order ${o.order_number} via ${how}?`,
+        `Refund ${money(due.amount, o.currency)} for the approved changes on order ${o.order_number} via ${how}?`,
         changeSummary(
           'Refund for order changes',
           o,
-          [{ field: 'Change refund', from: 'pending', to: `${money(due.amount)} via ${how}`, tone: 'warn' }],
-          [isRazorpay ? `Refunds ${money(due.amount)} to the customer's Razorpay payment(s)` : `Records ${money(due.amount)} refunded by ${how} — moves no money`],
+          [{ field: 'Change refund', from: 'pending', to: `${money(due.amount, o.currency)} via ${how}`, tone: 'warn' }],
+          [isRazorpay ? `Refunds ${money(due.amount, o.currency)} to the customer's Razorpay payment(s)` : `Records ${money(due.amount, o.currency)} refunded by ${how} — moves no money`],
           []
         )
       )
@@ -730,7 +738,7 @@ const propose_refund_order: ToolDef = {
       if (!opts.razorpay.available) return err(`Razorpay refund not possible: ${opts.razorpay.reason}`)
       if (asked !== null && Math.abs(asked - opts.razorpay.amount) > 0.01) {
         return err(
-          `The order refund through Razorpay is always the full refundable ${money(opts.razorpay.amount)}. For a different amount, refund it from the Razorpay dashboard and record it with method razorpay_dashboard.`
+          `The order refund through Razorpay is always the full refundable ${money(opts.razorpay.amount, o.currency)}. For a different amount, refund it from the Razorpay dashboard and record it with method razorpay_dashboard.`
         )
       }
     } else if (!opts.external.available) {
@@ -738,34 +746,34 @@ const propose_refund_order: ToolDef = {
     }
     const amount = isRazorpay ? opts.razorpay.amount : asked ?? opts.external.defaultAmount
     if (!(amount > 0)) return err('Nothing to refund on this order.')
-    if (!isRazorpay && amount > opts.external.ceiling + 0.01) return err(`At most ${money(opts.external.ceiling)} was paid on this order.`)
+    if (!isRazorpay && amount > opts.external.ceiling + 0.01) return err(`At most ${money(opts.external.ceiling, o.currency)} was paid on this order.`)
 
     const total = Number(o.total_amount)
     const effects = [
       isRazorpay
-        ? `Refunds ${money(amount)} to the customer's original payment via Razorpay${opts.razorpay.payments.length > 1 ? ` (${opts.razorpay.payments.length} payments)` : ''}`
-        : `Records ${money(amount)} refunded by ${how} — the app moves no money`,
+        ? `Refunds ${money(amount, o.currency)} to the customer's original payment via Razorpay${opts.razorpay.payments.length > 1 ? ` (${opts.razorpay.payments.length} payments)` : ''}`
+        : `Records ${money(amount, o.currency)} refunded by ${how} — the app moves no money`,
       ...(isRazorpay || RAZORPAY_ONLY_METHODS.includes(method as ExternalRefundMethod) ? ['Reverses the Razorpay Route transfer for the refunded share, where one was made'] : []),
       ...(o.status === 'cancelled' || (!isRazorpay && o.status !== 'returned' && amount >= total - 0.01) ? ['Revokes access to any digital items'] : []),
       ...(notify && o.customer_email ? [`Emails ${o.customer_email} that the refund was made`] : []),
       'Logs the refund and your reason in the audit log',
     ]
     const warnings = [
-      ...(o.status === 'returned' && opts.refundable < total - 0.01 ? [`Return charge deducted: refundable is ${money(opts.refundable)} of ${money(total)}.`] : []),
+      ...(o.status === 'returned' && opts.refundable < total - 0.01 ? [`Return charge deducted: refundable is ${money(opts.refundable, o.currency)} of ${money(total, o.currency)}.`] : []),
       ...(!isRazorpay && amount < opts.external.ceiling - 0.01
-        ? [`Partial: ${money(amount)} of ${money(opts.external.ceiling)} paid. The order is still marked refunded, so the remaining ${money(opts.external.ceiling - amount)} can't be refunded through the app later.`]
+        ? [`Partial: ${money(amount, o.currency)} of ${money(opts.external.ceiling, o.currency)} paid. The order is still marked refunded, so the remaining ${money(opts.external.ceiling - amount, o.currency)} can't be refunded through the app later.`]
         : []),
     ]
     return proposal(
       'refund_order',
       { orderId: o.id, orderNumber: o.order_number, method, amount, reason, notes: notes || null, reference, notify, adjustmentId: null, legacy: false },
-      `Refund ${money(amount)} on order ${o.order_number} via ${how}?`,
+      `Refund ${money(amount, o.currency)} on order ${o.order_number} via ${how}?`,
       changeSummary(
         'Refund order',
         o,
         [
           { field: 'Payment status', from: label(o.payment_status), to: 'refunded', tone: 'danger' },
-          { field: 'Refund', to: `${money(amount)} via ${how}`, tone: 'warn' },
+          { field: 'Refund', to: `${money(amount, o.currency)} via ${how}`, tone: 'warn' },
         ],
         effects,
         warnings

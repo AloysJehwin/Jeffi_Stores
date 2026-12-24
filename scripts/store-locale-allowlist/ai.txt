@@ -6,13 +6,11 @@ packages/store-core/src/lib/admin-agent/format.ts money
 packages/store-core/src/lib/admin-agent/tools/catalog.ts money
 packages/store-core/src/lib/admin-agent/tools/controls-extra-ops.ts money
 packages/store-core/src/lib/admin-agent/tools/controls.ts money time
-packages/store-core/src/lib/admin-agent/tools/google-ads.ts time
 packages/store-core/src/lib/admin-agent/tools/marketing.ts money
 packages/store-core/src/lib/admin-agent/tools/operations.ts money
 packages/store-core/src/lib/admin-agent/tools/orders.ts money
 packages/store-core/src/lib/admin-agent/tools/sales.ts money
 packages/store-core/src/lib/admin-agent/tools/task-proposals.ts time
-packages/store-core/src/lib/admin-agent/tools/tasks.ts time
 packages/store-core/src/lib/ai/paid-generation.ts money
 packages/store-core/src/lib/replies/scenarios/order-adjustment.ts money
 packages/store-core/src/lib/replies/scenarios/payment.ts money
