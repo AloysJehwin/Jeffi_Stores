@@ -1641,8 +1641,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-foreground-secondary mb-1">{t('orderDetail.returnForm.reason')}</label>
+                    <label htmlFor="return-reason" className="block text-sm font-medium text-foreground-secondary mb-1">
+                      {t('orderDetail.returnForm.reason')}
+                    </label>
                     <CustomSelect
+                      id="return-reason"
                       value={returnReason}
                       placeholder={t('orderDetail.returnForm.reasonPlaceholder')}
                       options={[
@@ -1656,11 +1659,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-foreground-secondary mb-1">
+                    <label htmlFor="return-description" className="block text-sm font-medium text-foreground-secondary mb-1">
                       {t('orderDetail.returnForm.description')}{' '}
                       <span className="text-foreground-muted">{t('orderDetail.returnForm.optional')}</span>
                     </label>
                     <textarea
+                      id="return-description"
                       value={returnDescription}
                       onChange={e => setReturnDescription(e.target.value)}
                       rows={3}
