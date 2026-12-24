@@ -1,7 +1,48 @@
 // Formatting shared by the agent's ui blocks and the A2UI builders.
+import { formatMoney, INDIA_REGION, numberTagFor, type StoreRegion } from '@jeffi/i18n'
 
 const INR_FORMATTER = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const QTY_FORMATTER = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 })
+
+export type DrawRegion = Pick<StoreRegion, 'isIndia' | 'currency' | 'timeZone'>
+
+// The store a server turn draws blocks for. Unset is India: the browser only redraws chats kept before
+// surfaces, all from Indian stores.
+let drawing: { currency: string; timeZone: string; qty: Intl.NumberFormat } | null = null
+
+/** Runs `draw` (synchronous) with amounts, quantities and dates in the region's currency and zone. */
+export function drawnIn<T>(region: DrawRegion | null | undefined, draw: () => T): T {
+  const before = drawing
+  drawing =
+    region && !region.isIndia
+      ? { currency: region.currency, timeZone: region.timeZone, qty: new Intl.NumberFormat(numberTagFor(region.currency, 'en'), { maximumFractionDigits: 3 }) }
+      : null
+  try {
+    return draw()
+  } finally {
+    drawing = before
+  }
+}
+
+/** Whether the blocks being drawn are for a store outside India. */
+export const drawnAbroad = (): boolean => drawing !== null
+
+/** The zone and English the dates being drawn read in. */
+export const drawnDates = (): { timeZone: string; tag: string } =>
+  drawing ? { timeZone: drawing.timeZone, tag: 'en-GB' } : { timeZone: INDIA_REGION.timeZone, tag: numberTagFor(INDIA_REGION.currency, 'en') }
+
+const pad2 = (n: number) => String(Math.trunc(Math.abs(n))).padStart(2, '0')
+
+/** The instant on the drawn store's wall clock with its offset ('2026-11-02T16:00:00+05:30'), for formatDate to read as local. */
+export function drawnClock(d: Date): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: drawnDates().timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(d)
+  const p = Object.fromEntries(parts.map(x => [x.type, Number(x.value)]))
+  const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second)
+  const offset = Math.round((wall - Math.floor(d.getTime() / 1000) * 1000) / 60000)
+  return `${new Date(wall).toISOString().slice(0, 19)}${offset < 0 ? '-' : '+'}${pad2(offset / 60)}:${pad2(offset % 60)}`
+}
 
 export function parseNumber(input: unknown): number | null {
   if (input == null) return null
@@ -14,19 +55,20 @@ export function parseNumber(input: unknown): number | null {
   return isFinite(n) ? n : null
 }
 
-export function fmtINR(input: unknown, fallback = '—'): string {
+/** An amount in the currency being drawn: rupees unless drawnIn names another. */
+export function fmtMoney(input: unknown, fallback = '—'): string {
   const n = parseNumber(input)
   if (n == null) return fallback
-  return `₹${INR_FORMATTER.format(n)}`
+  return drawing ? formatMoney(n, { currency: drawing.currency, locale: 'en' }) : `₹${INR_FORMATTER.format(n)}`
 }
 
 /** 5, 2.5, 1,200 — no trailing zeros. */
 export function fmtQty(input: unknown, fallback = '—'): string {
   const n = parseNumber(input)
-  return n == null ? fallback : QTY_FORMATTER.format(n)
+  return n == null ? fallback : (drawing?.qty ?? QTY_FORMATTER).format(n)
 }
 
-export const fmtPct = (n: number) => `${QTY_FORMATTER.format(n)}%`
+export const fmtPct = (n: number) => `${(drawing?.qty ?? QTY_FORMATTER).format(n)}%`
 
 export const humanizeKind = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : '')
 

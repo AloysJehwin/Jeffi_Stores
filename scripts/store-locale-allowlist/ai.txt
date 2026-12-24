@@ -2,9 +2,6 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-packages/store-core/src/lib/admin-agent/a2ui/confirmation.ts money
-packages/store-core/src/lib/admin-agent/a2ui/from-blocks.ts money time
-packages/store-core/src/lib/admin-agent/a2ui/render-ui.ts money
 packages/store-core/src/lib/admin-agent/format.ts money
 packages/store-core/src/lib/admin-agent/tools/catalog.ts money
 packages/store-core/src/lib/admin-agent/tools/controls-extra-ops.ts money

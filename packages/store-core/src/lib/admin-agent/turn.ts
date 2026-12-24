@@ -24,9 +24,10 @@ import type { AgentKit, HistoryRow } from '@/lib/admin-agent/kit'
 import type { PromptLocale } from '@/lib/catalog/brand'
 import type { DisplayBlock } from '@/lib/admin-agent/a2ui/from-blocks'
 import { isA2uiBlock, type A2uiBlock } from '@/lib/admin-agent/a2ui/protocol'
-import { RENDER_UI_TOOL, renderContext, renderUi } from '@/lib/admin-agent/a2ui/render-ui'
+import { renderContext, renderUi, renderUiTool } from '@/lib/admin-agent/a2ui/render-ui'
 import { checkedBlocks, previewBlocks } from '@/lib/admin-agent/a2ui/server'
 import { actionUpdateForModel } from '@/lib/admin-agent/action-update'
+import { toolFor } from '@/lib/admin-agent/region'
 
 // One assistant turn: the model, its tools and the proposals it makes, for the admin panel's chat and
 // for WhatsApp. The caller has stored the admin's message.
@@ -150,16 +151,26 @@ function selectToolNames(userMessage: string, extra: string[], kit: AgentKit): S
 const allowedTool = (name: string, actor: AgentActor) => (toolAllowed(name, actor) ? getTool(name) : undefined)
 
 // Only the tools the admin's role and scopes allow are offered at all.
-function buildToolsDef(kit: AgentKit, actor: AgentActor, userMessage?: string, extra: string[] = []): AiToolDef[] {
+function buildToolsDef(kit: AgentKit, actor: AgentActor, loc: PromptLocale, userMessage?: string, extra: string[] = []): AiToolDef[] {
   const allow = userMessage ? selectToolNames(userMessage, extra, kit) : null
-  return kit.tools.filter(t => kit.toolAllowed(t.name, actor) && (!allow || allow.has(t.name))).map(t => ({
-    type: 'function' as const,
-    function: {
-      name: t.name,
-      description: t.description,
-      parameters: t.inputSchema as unknown as Record<string, unknown>,
-    },
-  }))
+  return kit.tools.flatMap(k => {
+    const t = toolFor(k, loc)
+    if (!t || !kit.toolAllowed(t.name, actor) || (allow && !allow.has(t.name))) return []
+    return [{
+      type: 'function' as const,
+      function: {
+        name: t.name,
+        description: t.description,
+        parameters: t.inputSchema as unknown as Record<string, unknown>,
+      },
+    }]
+  })
+}
+
+// The store's country, currency and zone for its tools, amounts and dates; the controller's own kit stays India's.
+async function turnLocale(kit: AgentKit): Promise<PromptLocale> {
+  const { countryLocale, storeLocaleForPrompt } = await import('@/lib/catalog/brand')
+  return kit.storeFlows ? storeLocaleForPrompt() : countryLocale()
 }
 
 async function buildSystemPromptWithDynamic(userMessage?: string): Promise<string> {
@@ -238,7 +249,7 @@ Output format — use ui_blocks for any data display:
   {"type":"order_list","orders":[{"id":"<uuid>","order_number":"ORD-001","status":"shipped","total":5000}]},
   {"type":"customer_list","customers":[{"id":"<uuid>","email":"x@y.com","name":"Name"}]},
   {"type":"callout","tone":"warn","message":"Note"},
-  {"type":"card","title":"INV-0042","subtitle":"Acme Traders","icon":"invoice","entity":{"kind":"invoice","id":"<uuid>"},"badges":[{"label":"Unpaid","tone":"warn"}],"stats":[{"label":"Total","value":24975,"format":"inr"}],"fields":[{"label":"Due","value":"2026-11-05","format":"date"}]}
+  {"type":"card","title":"INV-0042","subtitle":"Acme Traders","icon":"invoice","entity":{"kind":"invoice","id":"<uuid>"},"badges":[{"label":"Unpaid","tone":"warn"}],"stats":[{"label":"Total","value":24975,"format":"${loc.isIndia ? 'inr' : 'money'}"}],"fields":[{"label":"Due","value":"2026-11-05","format":"date"}]}
 ]</ui_blocks>
 - IDs must be real UUIDs from tool output — they become deep links.
 - Numbers must be raw (no ${loc.sign}, no commas). price:1234 not "${loc.sign}1,234".
@@ -515,8 +526,8 @@ interface Proposal {
   blocks?: A2uiBlock[]
 }
 
-function proposal(id: string, change: { kind: string; payload: any; confirmation: string }, out: unknown): Proposal {
-  const blocks = previewBlocks(out)
+function proposal(id: string, change: { kind: string; payload: any; confirmation: string }, out: unknown, loc: PromptLocale): Proposal {
+  const blocks = previewBlocks(out, loc)
   const { kind, payload, confirmation } = change
   return { id, kind, payload, confirmation, ...(blocks.length ? { blocks } : {}) }
 }
@@ -527,6 +538,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
   const update = actionUpdateForModel(ctx.userMessage)
   const userMessage = update ?? ctx.userMessage
   const kit = ctx.kit ?? STORE_KIT
+  const loc = await turnLocale(kit)
   const wa = ctx.channel === 'whatsapp'
   const actor: AgentActor = { adminId: admin.adminId, role: admin.role, scopes: admin.scopes }
   const send: Emit = emit ?? (() => {})
@@ -631,7 +643,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
            RETURNING id`,
           [admin.adminId, conversationId, proposeOut.kind, JSON.stringify(proposeOut.payload)]
         )
-        if (inserted) proposedActions.push(proposal(inserted.id, proposeOut, proposeOut))
+        if (inserted) proposedActions.push(proposal(inserted.id, proposeOut, proposeOut, loc))
       }
 
       const skippedNote =
@@ -723,7 +735,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
                    VALUES ($1, $2, $3, $4::jsonb, 'proposed') RETURNING id`,
                   [admin.adminId, conversationId, proposeOut.kind, JSON.stringify(proposeOut.payload)]
                 )
-                if (inserted) proposedActions.push(proposal(inserted.id, proposeOut, proposeOut))
+                if (inserted) proposedActions.push(proposal(inserted.id, proposeOut, proposeOut, loc))
                 finalText = 'All items matched. Review the quotation proposal below.'
               }
             }
@@ -812,9 +824,9 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
   const forChannel = (defs: AiToolDef[]) => (wa ? defs.filter(d => !WHATSAPP_HIDDEN_TOOLS.has(d.function.name)) : defs)
   let toolsDef = claude
     ? wa
-      ? forChannel(buildToolsDef(kit, actor))
-      : [...buildToolsDef(kit, actor), RENDER_UI_TOOL]
-    : forChannel(buildToolsDef(kit, actor, userMessage, onPage))
+      ? forChannel(buildToolsDef(kit, actor, loc))
+      : [...buildToolsDef(kit, actor, loc), renderUiTool(loc)]
+    : forChannel(buildToolsDef(kit, actor, loc, userMessage, onPage))
   let maxIterations = claude ? CLAUDE_MAX_ITERATIONS : MAX_ITERATIONS
   const toolCallRecords: ToolCallRecord[] = []
   const proposedActions: Proposal[] = []
@@ -845,7 +857,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
     send('proposed_action', a)
   }
   const earlierCalls = history.flatMap(h => (Array.isArray(h.tool_calls) ? (h.tool_calls as ToolCallRecord[]) : []))
-  const uiContext = () => renderContext(toolCallRecords, earlierCalls, userMessage)
+  const uiContext = () => renderContext(toolCallRecords, earlierCalls, userMessage, loc)
   const toolMessage = (id: string, content: string) => messages.push({ role: 'tool', tool_call_id: id, content })
   const outChars = () => (claude ? CLAUDE_TOOL_OUTPUT_CHARS : TOOL_OUTPUT_CHARS)
 
@@ -887,7 +899,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
       // The gateway failed over to Ollama: fall back to the gated tool set and short loop.
       if (claude && r.provider !== 'anthropic') {
         claude = false
-        toolsDef = forChannel(buildToolsDef(kit, actor, userMessage, onPage))
+        toolsDef = forChannel(buildToolsDef(kit, actor, loc, userMessage, onPage))
         maxIterations = Math.min(maxIterations, iter + MAX_ITERATIONS)
       }
 
@@ -935,9 +947,14 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
           continue
         }
 
-        const tool = kit.getTool(tc.name)
+        const known = kit.getTool(tc.name)
+        const tool = known && toolFor(known, loc)
         if (!tool || !kit.toolAllowed(tc.name, actor) || (wa && WHATSAPP_HIDDEN_TOOLS.has(tc.name))) {
-          const err = tool ? `${tc.name} is not available to your role (${storeRoleLabel(actor.role)})` : `Unknown tool: ${tc.name}`
+          const err = !known
+            ? `Unknown tool: ${tc.name}`
+            : !tool
+              ? `${tc.name} is only for stores in India`
+              : `${tc.name} is not available to your role (${storeRoleLabel(actor.role)})`
           record({ tool: tc.name, input: parsed, output: err, isError: true })
           toolMessage(tc.id, err)
           continue
@@ -966,7 +983,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
                RETURNING id`,
               [admin.adminId, conversationId, o.kind, JSON.stringify(o.payload)]
             )
-            if (inserted) addAction(proposal(inserted.id, o, o))
+            if (inserted) addAction(proposal(inserted.id, o, o, loc))
             record({ tool: tc.name, input: parsed, output: out })
             toolMessage(tc.id, clip({ ...o, action_id: inserted?.id }, outChars()))
           } else if (
@@ -985,7 +1002,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
                RETURNING id`,
               [admin.adminId, conversationId, a.kind, JSON.stringify(a.payload)]
             )
-            if (inserted) addAction(proposal(inserted.id, a, o))
+            if (inserted) addAction(proposal(inserted.id, a, o, loc))
             record({ tool: tc.name, input: parsed, output: out })
             toolMessage(tc.id, clip({ ...o, action_id: inserted?.id }, outChars()))
           } else if (out && typeof out === 'object' && (out as any).needs_choice === true) {
@@ -999,7 +1016,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
             record({ tool: tc.name, input: parsed, output: out })
             // Show any blocks the tool embedded (a callout, or the resolver from match_quotation_items)
             const embedded = (out as any)?.uiBlocks ?? (out as any)?.ui_blocks
-            if (Array.isArray(embedded)) addUi(checkedBlocks(embedded, 'server').blocks)
+            if (Array.isArray(embedded)) addUi(checkedBlocks(embedded, 'server', undefined, loc).blocks)
             toolMessage(tc.id, clip(out, outChars()))
 
             // Deterministic quotation advance: if match_quotation_items resolved all lines, auto-call propose_create_quotation
@@ -1043,7 +1060,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
                        RETURNING id`,
                       [admin.adminId, conversationId, o.kind, JSON.stringify(o.payload)]
                     )
-                    if (inserted) addAction(proposal(inserted.id, o, o))
+                    if (inserted) addAction(proposal(inserted.id, o, o, loc))
                   }
                 } catch {
                   /* proposal failed; the resolver block still shows */

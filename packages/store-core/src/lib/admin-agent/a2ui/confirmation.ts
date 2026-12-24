@@ -1,7 +1,8 @@
 // One surface per proposed change, whatever its kind: the preview, the confirmation sentence,
 // Approve / Reject, then the outcome. Built in the browser so it follows the change's status.
 
-import { fmtINR, humanizeKind, parseNumber } from '@/lib/admin-agent/format'
+import { formatMoney, INDIA_REGION } from '@jeffi/i18n'
+import { fmtMoney, humanizeKind, parseNumber } from '@/lib/admin-agent/format'
 import type { ActionStatus, ProposedAction } from '@/hooks/useAdminAgentChat'
 import { button, card, col, divider, event, flatten, icon, openUrl, row, surface, text, unflatten, type Node } from './build'
 import { blockToNode, bold, esc, type Data } from './from-blocks'
@@ -43,7 +44,9 @@ export function describeResult(kind: string, result: unknown): Outcome | null {
   const r = result as Record<string, unknown>
   const str = (k: string) => (typeof r[k] === 'string' && r[k] ? (r[k] as string) : null)
   const total = parseNumber(r.total ?? r.totalAmount ?? r.total_amount)
-  const money = total != null ? fmtINR(total) : null
+  // A store abroad names its currency in the result.
+  const currency = typeof r.currency === 'string' && /^[A-Z]{3}$/.test(r.currency) && r.currency !== INDIA_REGION.currency ? r.currency : null
+  const money = total == null ? null : currency ? formatMoney(total, { currency, locale: 'en' }) : fmtMoney(total)
   const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ') || undefined
 
   if (str('quotationId'))
