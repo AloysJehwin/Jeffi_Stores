@@ -142,6 +142,18 @@ describe('buildVoiceSession with a job context', () => {
     expect((await session({ facts: FACTS, agent: named }))!.greeting).toMatch(/^This call may be recorded .* Hello, a quick call: is this Record World\?$/)
   })
 
+  it('tells the agent how a yes to WhatsApp is kept: with a send of the workflow, or recorded when nothing is sent', async () => {
+    const step = { kind: 'node', name: 'send_menu', description: 'Sends the menu.', consent: true, inputSchema: { type: 'object', properties: {} } }
+    const agent = { tools: ['recordConsent'], custom: [step], meta: {} }
+    const [sends, asks] = ['call the send tool with whatsapp_consent true', 'call recordConsent with whatsapp true and their words as the quote']
+    const withStep = (await session({ facts: FACTS, agent }))!.systemPrompt
+    expect(withStep).toContain(sends)
+    expect(withStep).not.toContain(asks)
+    const without = (await session({ facts: FACTS, agent: { ...agent, custom: [] } }))!.systemPrompt
+    expect(without).toContain(asks)
+    expect(without).not.toContain(sends)
+  })
+
   it('keeps the language the call was dialled in (the context language is applied at dial)', async () => {
     const s = (await session({ facts: {}, language: 'ta' }))!
     expect(s.language).toBe('en')

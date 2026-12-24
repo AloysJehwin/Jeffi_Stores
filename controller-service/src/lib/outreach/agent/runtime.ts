@@ -16,7 +16,7 @@ import { appendCallLog, dialFailureLine, dialingLine, linkCallToStep, type CallL
 import { sendOutreachText, windowOpen } from '../whatsapp'
 import { callCounts, inCallingWindow, nextWindowTime, place } from '../worker'
 import { allowedTools, llmSchemas } from './catalog'
-import { nodeTakesConsent, withConsent, withConsentArgs } from './consent'
+import { nodeTakesConsent, takesConsent, withConsent, withConsentArgs } from './consent'
 import { agentCallQuota, deniesBeingAi, istDayStart, turnBudget } from './guards'
 import { invokeTool } from './invoke'
 import { cancelJob, completeJob, failJob, jobOfRun, liveJobOf, phoneBusy, setJobStatus, SHOWCASE_PROGRAM, toJob } from './jobs'
@@ -202,6 +202,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       known,
       ...(shopper ? {} : { onFile: slots.onFile, missing: slots.missing }),
       tools: tools.map(t => t.name),
+      consentTools: tools.filter(takesConsent).map(t => t.name),
       scriptVersion: skill.ref,
       ...taskContext(skill, job),
       facts: shopper ? slots.facts : withoutPlace(slots.facts),

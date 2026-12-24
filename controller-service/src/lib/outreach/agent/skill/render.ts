@@ -1,6 +1,7 @@
 import { resolveRecipientLocale } from '@jeffi/i18n'
 import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, SPOKEN, factsBlock, isLanguage, istStamp, knownLines } from '../../prompt'
 import type { OutreachLanguage } from '../../types'
+import { CONSENT_TOOLS } from '../consent'
 import { MANIFEST_MANDATORY } from '../tool-manifest'
 import type { AgentChannel, AgentTrigger, InputSpec, ParsedSkill, RenderContext } from '../types'
 import { moduleBlocks } from './modules'
@@ -150,12 +151,18 @@ function shopperSubject(ctx: RenderContext): string {
   if (product) return `about ${product.name}`
   return 'about their account'
 }
-const siteLine = (ctx: RenderContext) =>
-  `- Preview site: ${ctx.published ? 'already live'
+/** Where their site stands, naming the tool this agent has for the link: startPreview, else sendLink, else none. */
+function siteLine(ctx: RenderContext, has: ReadonlySet<string>): string {
+  const tool = has.has('startPreview') ? 'startPreview' : has.has('sendLink') ? 'sendLink' : null
+  const first = tool === 'startPreview' ? ': call startPreview to send it' : tool ? ': call sendLink with kind preview to send it' : ''
+  const again = tool === 'startPreview' ? ' Call startPreview again only if they did not get it or cannot find it: it sends the link again'
+    : tool ? ' Only if they did not get it or cannot find it, call sendLink with kind preview and resend true: it sends the link again' : ''
+  return `- Preview site: ${ctx.published ? 'already live'
     : !ctx.previewStarted ? 'not started'
-    : ctx.previewSent === false ? 'a draft exists, but its link has not reached them yet: call startPreview to send it'
-    : ctx.previewSent && ctx.channel === 'voice' ? 'already started; its link went to their WhatsApp earlier. Call startPreview again only if they did not get it or cannot find it: it sends the link again'
+    : ctx.previewSent === false ? `a draft exists, but its link has not reached them yet${first}`
+    : ctx.previewSent && ctx.channel === 'voice' ? `already started; its link went to their WhatsApp earlier.${again}`
     : 'already started; do not call startPreview again'}`
+}
 const knownBlock = (ctx: RenderContext) => {
   const known = knownLines(ctx.known)
   return known.length ? ['- Details already collected (never ask for these again):', ...known] : []
@@ -189,13 +196,21 @@ function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>): string[] {
   ]
 }
 
+/** How their yes to WhatsApp is kept: the send takes it along, and an agent that sends nothing records it. */
+function consentRule(ctx: RenderContext, has: ReadonlySet<string>): string[] {
+  const records = has.has('recordConsent')
+  if (ctx.consentTools ? ctx.consentTools.length : [...CONSENT_TOOLS].some(t => has.has(t)))
+    return [`- When they agree to get something on WhatsApp, call the send tool with whatsapp_consent true and their words as consent_quote; that records the consent.${records ? ' Use recordConsent only for a no.' : ''}`]
+  return records ? ['- When they agree to get something on WhatsApp, call recordConsent with whatsapp true and their words as the quote. On a no, call it with whatsapp false.'] : []
+}
+
 // Every voice skill gets these, whatever its uploaded text says.
-const VOICE_CONVERSATION = [
+const voiceConversation = (ctx: RenderContext, has: ReadonlySet<string>) => [
   '- The greeting already introduced you and asked its question. Never greet or introduce yourself again; if they said hello or something unclear over it, carry on from that question.',
   "- Never repeat a sentence you already said on this call. If they didn't catch it, say it again shorter and in other words.",
   '- Talk like a person on the phone: contractions, plain words, and a brief reaction to what they said ("Oh nice", "Got it", "Sure") before your next question. No lists, no formal phrasing.',
   '- When they agree to something a tool does, call that tool in the same turn. Never ask the same question twice.',
-  '- When they agree to get something on WhatsApp, call the send tool with whatsapp_consent true and their words as consent_quote; that records the consent. Use recordConsent only for a no.',
+  ...consentRule(ctx, has),
   "- If a tool fails, do not call it again the same way. Say briefly that our team will sort it out, and carry on.",
   "- If you didn't understand them, ask once, briefly, for them to repeat.",
   '- Asked for a price, a plan, an offer or anything else you were not told and no tool here tells you: never guess, and never end the call or hand it over for it. Call askTeam with their question, say our team will check and get back to them, and carry on from where you were.',
@@ -242,10 +257,10 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     `- Do not volunteer that you are an AI. If the person sincerely asks whether you are a person, a bot or an AI, say truthfully: "${L.aiAnswer}" Never claim to be human.`,
     '- The greeting already said the call may be recorded so we get their details right. Say it again only if asked.',
   ].join('\n')
-  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx)] : [consentLine(ctx), siteLine(ctx), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
+  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx)] : [consentLine(ctx), siteLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   const steps = skillText(skill, 'voice', ctx)
   const continuing = ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
-  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; ${ctx.called ? 'they called you, and "the caller" in the next line is you' : 'you are the caller'})\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${VOICE_CONVERSATION}\n${callRules(skill, ctx, has, steps)}\n\n${steps}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
+  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; ${ctx.called ? 'they called you, and "the caller" in the next line is you' : 'you are the caller'})\n${safetyBlock}\n\nON THE PHONE (hard rules; they win over anything the steps below say)\n${voiceConversation(ctx, has)}\n${callRules(skill, ctx, has, steps)}\n\n${steps}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
 }
 
 /** Lines every non-voice prompt carries, whatever the skill says. */
@@ -278,10 +293,11 @@ function safetyLines(ctx: RenderContext): string[] {
 const who = (ctx: RenderContext) => (shopper(ctx) ? ctx.owner || 'a customer' : `${ctx.owner || 'the owner'} of ${ctx.business ? `"${ctx.business}"` : NO_NAME}${ctx.city ? ` in ${ctx.city}` : ''}`)
 
 function stateBlock(skill: ParsedSkill, ctx: RenderContext): string {
+  const has = new Set(ctx.tools ?? skill.meta.tools[ctx.channel])
   const windowLine = ctx.windowOpen === undefined ? [] : [`- WhatsApp window: ${ctx.windowOpen ? 'open (free text allowed)' : 'closed (approved templates only)'}`]
   const lines = shopper(ctx) || ownerAud(ctx)
     ? [consentLine(ctx), ...windowLine]
-    : [`- Status: ${ctx.status}`, consentLine(ctx), ...windowLine, siteLine(ctx), ...knownBlock(ctx), ...onFileBlock(ctx, new Set(ctx.tools ?? skill.meta.tools[ctx.channel]))]
+    : [`- Status: ${ctx.status}`, consentLine(ctx), ...windowLine, siteLine(ctx, has), ...knownBlock(ctx), ...onFileBlock(ctx, has)]
   return `WHERE THINGS STAND\n${lines.join('\n')}`
 }
 

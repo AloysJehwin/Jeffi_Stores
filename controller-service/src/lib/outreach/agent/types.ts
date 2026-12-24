@@ -451,6 +451,8 @@ export interface RenderContext {
   missing?: readonly string[]
   /** The tools this call has; not given: the skill's own list. */
   tools?: readonly string[]
+  /** Which of them take their yes to WhatsApp along (agent/consent.ts); not given: told by name. */
+  consentTools?: readonly string[]
   /** Script version line (voice) / audit ref. */
   scriptVersion: string
   trigger?: AgentTrigger

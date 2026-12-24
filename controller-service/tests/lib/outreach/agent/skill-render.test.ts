@@ -146,6 +146,22 @@ describe('the rules every call gets, whatever its skill says', () => {
     expect(renderSystemPrompt(s, ctx({ tools: ['addDetails', 'scheduleCallback', 'markOutcome'] }))).not.toContain('does not have')
     expect(renderSystemPrompt(s, ctx())).not.toContain('does not have')
   })
+
+  it('a yes to WhatsApp goes with the send, and an agent that sends nothing records it itself', () => {
+    const s = skill('recordConsent, startPreview')
+    const withSend = 'call the send tool with whatsapp_consent true and their words as consent_quote; that records the consent.'
+    expect(renderSystemPrompt(s, ctx())).toContain(`${withSend} Use recordConsent only for a no.`)
+    // The first of two short calls: it asks, and the workflow sends the link after it.
+    const asks = renderSystemPrompt(s, ctx({ tools: ['recordConsent', 'setOutcome'] }))
+    expect(asks).toContain('call recordConsent with whatsapp true and their words as the quote. On a no, call it with whatsapp false.')
+    expect(asks).not.toContain('only for a no')
+    expect(asks).not.toContain('whatsapp_consent')
+    // A send step of a workflow counts under any name.
+    const own = renderSystemPrompt(s, ctx({ tools: ['send_menu'], consentTools: ['send_menu'] }))
+    expect(own).toContain(withSend)
+    expect(own).not.toContain('only for a no')
+    expect(renderSystemPrompt(s, ctx({ tools: ['setOutcome'] }))).not.toContain('When they agree to get something on WhatsApp')
+  })
 })
 
 describe('who called whom, and a business we have no name for', () => {
@@ -205,9 +221,22 @@ describe('what is already on file', () => {
   })
 
   it('a link that went earlier may be sent again on a call, and one that never went must be', () => {
-    expect(renderSystemPrompt(s, ctx({ previewStarted: true, previewSent: true }))).toContain('its link went to their WhatsApp earlier. Call startPreview again only if they did not get it')
-    expect(renderSystemPrompt(s, ctx({ previewStarted: true, previewSent: false }))).toContain('its link has not reached them yet: call startPreview to send it')
-    expect(renderSystemPrompt(s, ctx({ channel: 'whatsapp', previewStarted: true, previewSent: true }))).toContain('already started; do not call startPreview again')
+    const site = { previewStarted: true, tools: ['startPreview', 'sendLink'] }
+    expect(renderSystemPrompt(s, ctx({ ...site, previewSent: true }))).toContain('its link went to their WhatsApp earlier. Call startPreview again only if they did not get it')
+    expect(renderSystemPrompt(s, ctx({ ...site, previewSent: false }))).toContain('its link has not reached them yet: call startPreview to send it')
+    expect(renderSystemPrompt(s, ctx({ ...site, channel: 'whatsapp', previewSent: true }))).toContain('already started; do not call startPreview again')
+  })
+
+  it('names the tool the agent has for the link, and none when it has none', () => {
+    const second = { previewStarted: true, tools: ['sendLink', 'publishSite'] }
+    expect(renderSystemPrompt(s, ctx({ ...second, previewSent: true }))).toContain('call sendLink with kind preview and resend true')
+    expect(renderSystemPrompt(s, ctx({ ...second, previewSent: false }))).toContain('its link has not reached them yet: call sendLink with kind preview to send it')
+    for (const previewSent of [true, false]) {
+      expect(renderSystemPrompt(s, ctx({ ...second, previewSent }))).not.toContain('startPreview')
+      expect(renderSystemPrompt(s, ctx({ previewStarted: true, previewSent, tools: ['setOutcome'] }))).not.toMatch(/startPreview|sendLink/)
+    }
+    // The default agent's chat after the call has neither.
+    expect(renderSystemPrompt(DEFAULT, ctx({ channel: 'whatsapp', previewStarted: true, previewSent: false }))).toMatch(/its link has not reached them yet(\n|$)/)
   })
 })
 
