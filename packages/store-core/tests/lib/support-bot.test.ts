@@ -175,6 +175,18 @@ describe('getBotPayload — tracking', () => {
     }
   })
 
+  it("uses the order's own carrier link over Delhivery's", () => {
+    const link = 'https://www.dhl.com/en/express/tracking.html?AWB=1234567890'
+    const p = bot('track my shipment', [makeOrder({ tracking_number: '1234567890', tracking_url: link })])
+    expect(p.type).toBe('order_detail')
+    if (p.type === 'order_detail') {
+      expect(p.actions.find(a => a.label === 'Track Shipment')?.url).toBe(link)
+      expect(p.actions.some(a => a.url?.includes('delhivery'))).toBe(false)
+    }
+    const latest = bot('latest order', [makeOrder({ tracking_number: null, tracking_url: link })])
+    if (latest.type === 'order_detail') expect(latest.actions.some(a => a.url === link)).toBe(true)
+  })
+
   it('shipping → prompts order selection when multiple orders and no tracking number', () => {
     // No specific order named, no context order, multiple orders, no tracking
     const p = bot('track shipping', TWO_ORDERS)
