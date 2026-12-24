@@ -543,7 +543,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   // Abroad the refusal names the reason, never a pincode.
   const notServiceableText = rateCountry ? shippingError || tzone('countryNotServed') : t('notServiceable')
   // DAP: a delivery across a customs border may owe import duties on arrival, not in this total.
-  const dutyNotice = !!rateCountry && !allDigital && crossesCustoms(storeRegion?.country ?? '', rateCountry)
+  const dutyNotice = !!rateCountry && serviceable && !allDigital && crossesCustoms(storeRegion?.country ?? '', rateCountry)
 
   const fastItems: FastQuoteItem[] =
     isBuyNow && buyNowItem
@@ -1606,7 +1606,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     </p>
                   ) : isLoadingEdd ? (
                     <div className="h-5 w-48 bg-border-default rounded animate-pulse" />
-                  ) : edd ? (
+                  ) : edd && serviceable ? (
                     <>
                       <p className="text-sm text-foreground-secondary">{t('expectedDelivery')}</p>
                       <p className="text-lg font-semibold text-foreground">

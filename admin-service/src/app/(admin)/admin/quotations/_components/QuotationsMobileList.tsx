@@ -2,8 +2,11 @@
 
 import { useState } from 'react'
 import { ExternalLink, Download, Mail, Trash2, FileText } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { moneyText } from '@/lib/orders/store-money'
 import { useAp } from '@/contexts/AdminHostContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -46,8 +49,9 @@ export default function QuotationsMobileList({
   const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const locale = useLocale()
-  const f = createFormatters(locale)
+  const f = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency
+  const cur = (v: number | string) => moneyText(Number(v), currency, fmt2(v))
   const fmtDate = (d: string) => (d ? f.date(d) : '')
   const statusLabel = (status: string) => (status === 'final' ? t('quotations.status.final') : t('quotations.status.draft'))
   const [selected, setSelected] = useState<Quotation | null>(null)
@@ -118,7 +122,7 @@ export default function QuotationsMobileList({
           <MobileListCard ariaLabel={t('quotations.mobile.open', { number: q.quote_number })} href={ap(`/admin/quotations/${q.id}/view`)} name={q.quote_number} onTap={() => setSelected(q)}>
             <div className="flex items-start justify-between gap-2">
               <div className="font-mono font-semibold text-sm text-foreground truncate">{q.quote_number}</div>
-              <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">₹{fmt2(Number(q.total_amount))}</span>
+              <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">{cur(q.total_amount)}</span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-2">
               <span className="text-sm text-foreground font-medium truncate" title={q.consignee_name || undefined}>{q.consignee_name || '—'}</span>
@@ -170,7 +174,7 @@ export default function QuotationsMobileList({
             </div>
             <div>
               <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('quotations.cols.total')}</p>
-              <p className="text-xl font-bold text-primary-500">₹{fmt2(Number(selected.total_amount))}</p>
+              <p className="text-xl font-bold text-primary-500">{cur(selected.total_amount)}</p>
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
               <Field label={t('quotations.cols.consignee')} value={selected.consignee_name || '—'} />

@@ -65,6 +65,7 @@ export async function listReturnRequests(type: 'refund' | 'replacement', searchP
        rr.received_at, rr.image_urls, rr.valuation_status, rr.valuation_condition,
        rr.valuation_notes, rr.valuated_at, rr.created_at,${replacement ? ' rr.replacement_order_id,' : ''}
        o.order_number, o.customer_name, o.customer_email, o.total_amount,
+       COALESCE(o.currency, public.store_currency()) AS currency,
        u.first_name, u.last_name, u.email AS user_email,${replacement ? '\n       repl.order_number AS replacement_order_number,' : ''}
        ${ITEMS_JSON} AS items,
        pg.total_count

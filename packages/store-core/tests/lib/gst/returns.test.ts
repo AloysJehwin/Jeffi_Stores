@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), queryOne: vi.fn(), query: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({
+  getCurrentTenant: () => undefined,
   resolveTenant: vi.fn(async () => null),
   runWithTenantContext: vi.fn((_t: unknown, fn: () => unknown) => fn()),
 }))

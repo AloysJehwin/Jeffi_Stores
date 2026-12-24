@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, type Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Badge, Field } from '@/components/admin/kit'
 import UnitsManager from '@/components/admin/UnitsManager'
 import { CollapsibleCard, FieldGrid, Row } from './CollapsibleCard'
@@ -91,7 +92,7 @@ function ribbonText(t: ReturnType<typeof useTranslations<'admin.commerce'>>, p: 
 
 function PricingFinance({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   return (
     <CollapsibleCard title={t('products.view.sections.pricingFinance')}>
       <FieldGrid>
@@ -171,6 +172,7 @@ function PhysicalCompliance({ p }: { p: any }) {
 
 function Lifecycle({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  // launch_date and discontinue_date are DATE columns: India's zone keeps their day in any store.
   const f = createFormatters(useLocale())
   return (
     <CollapsibleCard title={t('products.view.sections.lifecycle')}>

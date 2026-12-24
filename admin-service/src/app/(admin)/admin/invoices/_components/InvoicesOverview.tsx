@@ -4,6 +4,10 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
 import { invoicesInsights } from './invoices-insights'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useSearchParams } from 'next/navigation'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
@@ -34,6 +38,9 @@ const AGING_TONE = ['bg-green-500', 'bg-amber-500', 'bg-orange-500', 'bg-red-500
 
 export default function InvoicesOverview() {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency || DEFAULT_CURRENCY
   const [period, setPeriod] = usePeriod()
   const sp = useSearchParams()
   // KPIs and charts follow the list's filters; the PeriodBar owns from / to (the invoice date).
@@ -45,7 +52,7 @@ export default function InvoicesOverview() {
 
   return (
     <div className="space-y-5">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={invoicesInsights(t)} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={invoicesInsights(t, currency, india ? undefined : n => f.money(n, { fractionDigits: 0 }))} />} />
       <ListFilters
         entity="invoices"
         fields={INVOICE_FIELDS}
@@ -68,48 +75,56 @@ export default function InvoicesOverview() {
 
 function Body({ d }: { d: InvoiceOverview }) {
   const t = useTranslations('admin.commerce')
-  // i18n-keys: admin.commerce.invoices.overview.series.*
-  const series = SERIES.map(s => ({ ...s, label: t(`invoices.overview.series.${s.label}`) }))
+  const india = useStoreIsIndia()
+  const cur = useStoreConfig().region?.currency
   const c = d.kpis.current
   const p = d.kpis.previous
+  // Abroad, tax shows only when the period has some; e-invoices are India's.
+  const taxed = india || c.gst > 0 || p.gst > 0
+  // i18n-keys: admin.commerce.invoices.overview.series.*
+  const series = SERIES.filter(s => taxed || s.key !== 'gst').map(s => ({ ...s, label: s.key === 'gst' && !india ? t('invoices.abroad.tax') : t(`invoices.overview.series.${s.label}`) }))
   const collected = c.paidValue + c.unpaidValue ? c.paidValue / (c.paidValue + c.unpaidValue) : null
   return (
     <>
       <WidgetArea area="invoices.overview.kpis">
-        <Kpi label={t('invoices.overview.kpi.invoicedValue')} value={money(c.value)} delta={delta(c.value, p.value)} highlight />
+        <Kpi label={t('invoices.overview.kpi.invoicedValue')} value={money(c.value, 0, cur)} delta={delta(c.value, p.value)} highlight />
         <Kpi
           label={t('invoices.noun')}
-          value={count(c.invoices)}
+          value={count(c.invoices, cur)}
           delta={delta(c.invoices, p.invoices)}
-          sub={t('invoices.overview.sub.customers', { count: c.customers, shown: count(c.customers) })}
+          sub={t('invoices.overview.sub.customers', { count: c.customers, shown: count(c.customers, cur) })}
         />
-        <Kpi
-          label={t('invoices.overview.kpi.gstCollected')}
-          value={money(c.gst)}
-          delta={delta(c.gst, p.gst)}
-          sub={t('invoices.overview.sub.onTaxable', { amount: money(c.taxable) })}
-        />
-        <Kpi label={t('invoices.overview.kpi.averageInvoice')} value={money(c.avgInvoice)} delta={delta(c.avgInvoice, p.avgInvoice)} />
-        <Kpi label={t('invoices.overview.kpi.paid')} value={money(c.paidValue)} sub={t('invoices.overview.sub.paid', { count: c.paid, shown: count(c.paid), pct: pct(collected) })} />
+        {taxed && (
+          <Kpi
+            label={india ? t('invoices.overview.kpi.gstCollected') : t('invoices.abroad.taxCollected')}
+            value={money(c.gst, 0, cur)}
+            delta={delta(c.gst, p.gst)}
+            sub={t('invoices.overview.sub.onTaxable', { amount: money(c.taxable, 0, cur) })}
+          />
+        )}
+        <Kpi label={t('invoices.overview.kpi.averageInvoice')} value={money(c.avgInvoice, 0, cur)} delta={delta(c.avgInvoice, p.avgInvoice)} />
+        <Kpi label={t('invoices.overview.kpi.paid')} value={money(c.paidValue, 0, cur)} sub={t('invoices.overview.sub.paid', { count: c.paid, shown: count(c.paid, cur), pct: pct(collected) })} />
         <Kpi
           label={t('invoices.overview.kpi.unpaid')}
-          value={money(c.unpaidValue)}
+          value={money(c.unpaidValue, 0, cur)}
           delta={delta(c.unpaidValue, p.unpaidValue)}
           invert
-          sub={t('invoices.overview.sub.invoices', { count: c.unpaid, shown: count(c.unpaid) })}
+          sub={t('invoices.overview.sub.invoices', { count: c.unpaid, shown: count(c.unpaid, cur) })}
         />
         <Kpi
           label={t('invoices.overview.kpi.outstanding')}
-          value={money(d.outstanding.total)}
-          sub={t('invoices.overview.sub.outstanding', { count: d.outstanding.count, shown: count(d.outstanding.count), amount: money(d.outstanding.overdue) })}
+          value={money(d.outstanding.total, 0, cur)}
+          sub={t('invoices.overview.sub.outstanding', { count: d.outstanding.count, shown: count(d.outstanding.count, cur), amount: money(d.outstanding.overdue, 0, cur) })}
         />
-        <Kpi
-          label={t('invoices.overview.kpi.eInvoiceCoverage')}
-          value={pct(c.eInvoiceCoverage)}
-          sub={c.b2b ? t('invoices.overview.sub.coverage', { count: c.b2b, withIrn: count(c.b2bIrn), total: count(c.b2b) }) : t('invoices.overview.sub.noB2b')}
-        />
-        <Kpi label={t('invoices.overview.kpi.refunded')} value={money(c.refundedValue)} invert delta={delta(c.refundedValue, p.refundedValue)} />
-        <Kpi label={t('invoices.overview.kpi.voided')} value={count(c.voided)} invert delta={delta(c.voided, p.voided)} />
+        {india && (
+          <Kpi
+            label={t('invoices.overview.kpi.eInvoiceCoverage')}
+            value={pct(c.eInvoiceCoverage)}
+            sub={c.b2b ? t('invoices.overview.sub.coverage', { count: c.b2b, withIrn: count(c.b2bIrn, cur), total: count(c.b2b, cur) }) : t('invoices.overview.sub.noB2b')}
+          />
+        )}
+        <Kpi label={t('invoices.overview.kpi.refunded')} value={money(c.refundedValue, 0, cur)} invert delta={delta(c.refundedValue, p.refundedValue)} />
+        <Kpi label={t('invoices.overview.kpi.voided')} value={count(c.voided, cur)} invert delta={delta(c.voided, p.voided)} />
       </WidgetArea>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -123,7 +138,7 @@ function Body({ d }: { d: InvoiceOverview }) {
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-foreground">{b.label}</span>
                     <span className="text-foreground-muted tabular-nums">
-                      {money(b.amount)} ({count(b.count)})
+                      {money(b.amount, 0, cur)} ({count(b.count, cur)})
                     </span>
                   </div>
                   <div className="h-1.5 bg-surface-secondary rounded-full overflow-hidden">
@@ -162,7 +177,7 @@ function Body({ d }: { d: InvoiceOverview }) {
               { label: t('invoices.overview.kpi.refunded'), value: c.refundedValue, color: 'rgb(239 68 68)' },
             ]}
             centerLabel={t('invoices.overview.series.value')}
-            centerValue={money(c.value)}
+            centerValue={money(c.value, 0, cur)}
           />
         </Section>
         <Section title={t('invoices.overview.byChannel')}>
@@ -171,26 +186,28 @@ function Body({ d }: { d: InvoiceOverview }) {
               // i18n-keys: admin.commerce.invoices.source.*
               name: SOURCE_KEY[s.source] ? t(`invoices.source.${SOURCE_KEY[s.source]}`) : s.source,
               value: s.amount,
-              sub: `${money(s.amount)} (${count(s.count)})`,
+              sub: `${money(s.amount, 0, cur)} (${count(s.count, cur)})`,
             }))}
           />
         </Section>
-        <Section title={t('invoices.overview.byGstRate')}>
-          <Table
-            rows={d.byRate}
-            rowKey={r => String(r.rate)}
-            empty={t('invoices.overview.noLines')}
-            cols={[
-              {
-                key: 'rate',
-                label: t('invoices.overview.rate'),
-                render: r => (r.rate == null ? <Badge tone="amber">{t('invoices.overview.notSet')}</Badge> : `${r.rate}%`),
-              },
-              { key: 'taxable', label: t('invoices.modal.taxable'), num: true, render: r => money(r.taxable) },
-              { key: 'gst', label: 'GST', num: true, render: r => money(r.gst) },
-            ]}
-          />
-        </Section>
+        {taxed && (
+          <Section title={india ? t('invoices.overview.byGstRate') : t('invoices.abroad.byTaxRate')}>
+            <Table
+              rows={d.byRate}
+              rowKey={r => String(r.rate)}
+              empty={t('invoices.overview.noLines')}
+              cols={[
+                {
+                  key: 'rate',
+                  label: t('invoices.overview.rate'),
+                  render: r => (r.rate == null ? <Badge tone="amber">{t('invoices.overview.notSet')}</Badge> : `${r.rate}%`),
+                },
+                { key: 'taxable', label: t('invoices.modal.taxable'), num: true, render: r => money(r.taxable, 0, cur) },
+                { key: 'gst', label: india ? 'GST' : t('invoices.abroad.tax'), num: true, render: r => money(r.gst, 0, cur) },
+              ]}
+            />
+          </Section>
+        )}
       </WidgetArea>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -216,7 +233,7 @@ function Body({ d }: { d: InvoiceOverview }) {
                 num: true,
                 render: r => <Badge tone={r.days > 60 ? 'red' : r.days > 30 ? 'amber' : 'muted'}>{t('invoices.overview.daysShort', { days: r.days })}</Badge>,
               },
-              { key: 'amount', label: t('invoices.cols.amount'), num: true, render: r => money(r.amount) },
+              { key: 'amount', label: t('invoices.cols.amount'), num: true, render: r => money(r.amount, 0, cur) },
             ]}
           />
         </Section>
@@ -227,14 +244,14 @@ function Body({ d }: { d: InvoiceOverview }) {
             empty={t('invoices.overview.noInvoices')}
             cols={[
               { key: 'name', label: t('invoices.cols.customer'), wrap: true, render: r => r.name },
-              { key: 'count', label: t('invoices.noun'), num: true, hideUnder: 'sm', render: r => count(r.count) },
-              { key: 'amount', label: t('invoices.overview.value'), num: true, render: r => money(r.amount) },
+              { key: 'count', label: t('invoices.noun'), num: true, hideUnder: 'sm', render: r => count(r.count, cur) },
+              { key: 'amount', label: t('invoices.overview.value'), num: true, render: r => money(r.amount, 0, cur) },
               {
                 key: 'unpaid',
                 label: t('invoices.overview.kpi.unpaid'),
                 num: true,
                 render: r =>
-                  r.unpaid ? <span className="text-amber-600 dark:text-amber-400">{money(r.unpaid)}</span> : '-',
+                  r.unpaid ? <span className="text-amber-600 dark:text-amber-400">{money(r.unpaid, 0, cur)}</span> : '-',
               },
             ]}
           />

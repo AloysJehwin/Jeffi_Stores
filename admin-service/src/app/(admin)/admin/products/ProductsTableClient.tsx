@@ -5,6 +5,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import Link from 'next/link'
 import { Star } from 'lucide-react'
@@ -111,14 +113,18 @@ function StockCell({ product }: { product: any }) {
 
 function PriceCell({ product }: { product: any }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  // India keeps its Rs. figures; abroad a price keeps its cents in the store's currency.
+  const shown = (n: unknown) => (india ? `Rs. ${rs(n)}` : f.money(Number(n || 0)))
   const price = product.has_variants ? product.variant_min_price : product.base_price
   const mrp = product.has_variants ? product.variant_min_mrp : product.mrp
   return (
     <div className="flex items-baseline justify-end gap-1.5 text-sm font-semibold text-foreground tabular-nums">
       <span>
-        {product.has_variants ? t('products.table.fromPrice', { price: rs(price) }) : `Rs. ${rs(price)}`}
+        {product.has_variants ? (india ? t('products.table.fromPrice', { price: rs(price) }) : t('products.abroad.fromPrice', { price: shown(price) })) : shown(price)}
       </span>
-      {mrp && Number(mrp) > Number(price || 0) && <span className="text-xs text-foreground-muted line-through font-normal">Rs. {rs(mrp)}</span>}
+      {mrp && Number(mrp) > Number(price || 0) && <span className="text-xs text-foreground-muted line-through font-normal">{shown(mrp)}</span>}
     </div>
   )
 }

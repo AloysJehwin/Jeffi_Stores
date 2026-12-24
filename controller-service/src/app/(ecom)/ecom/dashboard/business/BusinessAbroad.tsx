@@ -52,9 +52,9 @@ export default function BusinessAbroad({ initial, today }: { initial: KybView; t
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const { kyb, apply, stalled } = useLiveKyb(initial)
-  const country = kyb.country
+  const country = kyb.country ?? ''
   const [person, setPerson] = useState(() => personFrom(initial.profile))
-  const [address, setAddress] = useState(() => addressFrom(initial.country, initial.profile))
+  const [address, setAddress] = useState(() => addressFrom(country, initial.profile))
   const [taxId, setTaxId] = useState(str(initial.profile.pan))
   const [errs, setErrs] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState<Section | null>(null)

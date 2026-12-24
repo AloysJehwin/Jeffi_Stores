@@ -22,8 +22,6 @@ import {
   Table,
   api,
   change,
-  count,
-  money,
   type Col,
   type Tone,
 } from '@/components/admin/channels/ui'
@@ -46,6 +44,7 @@ import {
   type Range,
 } from './inventoryOverviewPeriod'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats, type StoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 const CATEGORY_PALETTE = [
   'rgb(59 130 246)',
@@ -331,7 +330,7 @@ function AttentionList({ items }: { items: AttentionItem[] }) {
   )
 }
 
-function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): AttentionItem[] {
+function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>, money: StoreKpiFormats['money']): AttentionItem[] {
   const out: AttentionItem[] = []
   if (d.sellingOut.length)
     out.push({
@@ -449,6 +448,7 @@ function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): Att
 }
 
 export default function InventoryOverviewTab() {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
@@ -506,7 +506,7 @@ export default function InventoryOverviewTab() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false })
   }
 
-  const attention = useMemo(() => (data ? buildAttention(data, t) : []), [data, t])
+  const attention = useMemo(() => (data ? buildAttention(data, t, money) : []), [data, t, money])
   const segments = useMemo(() => (data ? buildCategorySegments(data.byCategory, t('inventory.overview.other')) : []), [data, t])
   const topSkus: RankedItem[] = useMemo(
     () =>

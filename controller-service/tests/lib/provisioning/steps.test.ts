@@ -29,6 +29,9 @@ const reg = {
   writeTenantEc2: vi.fn().mockResolvedValue(undefined),
   clearTenantInfra: vi.fn().mockResolvedValue(undefined),
   clearTenantCache: vi.fn(),
+  // The store's region row; none reads as India.
+  region: undefined as Record<string, unknown> | undefined,
+  controlPlanePool: () => ({ query: async () => ({ rows: reg.region ? [reg.region] : [] }) }),
 }
 vi.mock('@/lib/tenant-registry', () => reg)
 
@@ -357,7 +360,15 @@ describe('provisioning state machine', () => {
         job({ step: 'seed_data', created_resources: { endpoint: 'ep', seedProfile: 'hardware' } }),
         provider
       )
-      expect(seedMod.seedTenantData).toHaveBeenCalledWith('ep', 'jeffi_stores', 'hardware')
+      expect(seedMod.seedTenantData).toHaveBeenCalledWith('ep', 'jeffi_stores', 'hardware', 'INR')
+    })
+
+    it('seed_data prices a German store\'s starter products in euros', async () => {
+      reg.region = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }
+      const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
+      await advanceProvisioningJob(job({ step: 'seed_data', created_resources: { endpoint: 'ep', seedProfile: 'hardware' } }), provider)
+      reg.region = undefined
+      expect(seedMod.seedTenantData).toHaveBeenCalledWith('ep', 'jeffi_stores', 'hardware', 'EUR')
     })
 
     it('seed_data is SKIPPED when the store was restored (never overwrite restored data)', async () => {

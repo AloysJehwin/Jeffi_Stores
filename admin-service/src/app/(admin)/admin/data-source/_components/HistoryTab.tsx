@@ -8,6 +8,8 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import JobDetail from './JobDetail'
 import { JobBadge, duration, sheetUrl, sourceLabel, type ImportJob } from './shared'
 
@@ -20,6 +22,8 @@ const PAGE = 20
 export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
+  const f = useStoreFormatters()
+  const tz = useStoreConfig().region?.timeZone
   const [status, setStatus] = useState<StatusFilter>('all')
   const [source, setSource] = useState<SourceFilter>('all')
   const [open, setOpen] = useState<string | null>(null)
@@ -53,7 +57,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
 
   return (
     <Section
-      title={t('dataSource.history.title', { count: total.toLocaleString('en-IN') })}
+      title={t('dataSource.history.title', { count: f.number(total) })}
       action={<ExportButton exportKey="data-source.jobs" filters={{ status: status === 'all' ? statusOptions.filter(o => o.id !== 'all').map(o => o.id) : [status], source: source === 'all' ? sourceOptions.filter(o => o.id !== 'all').map(o => o.id) : [source] }} />}
     >
       <div className="flex flex-wrap gap-2 mb-3">
@@ -120,7 +124,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
                           {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                         </button>
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap text-foreground-muted">{when(j.created_at)}</td>
+                      <td className="px-2 py-2 whitespace-nowrap text-foreground-muted">{when(j.created_at, tz)}</td>
                       <td className="px-2 py-2">
                         <span className="inline-flex items-center gap-1">
                           {sourceLabel(j.source, t)}
@@ -173,6 +177,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
 
 function JobCard({ j, expanded, onToggle }: { j: ImportJob; expanded: boolean; onToggle: () => void }) {
   const t = useTranslations('admin.core')
+  const tz = useStoreConfig().region?.timeZone
   const d = duration(j.created_at, j.finished_at, t)
   const Chevron = expanded ? ChevronDown : ChevronRight
   return (
@@ -181,7 +186,7 @@ function JobCard({ j, expanded, onToggle }: { j: ImportJob; expanded: boolean; o
         <span className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
             <Chevron className="h-4 w-4 shrink-0 text-foreground-muted" />
-            {when(j.created_at)}
+            {when(j.created_at, tz)}
           </span>
           <JobBadge status={j.status} errors={j.error_count} />
         </span>

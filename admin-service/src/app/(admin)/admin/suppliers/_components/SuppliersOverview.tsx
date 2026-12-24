@@ -12,9 +12,10 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Table, Badge, money, count, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, Badge, pct } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { ap } from '@/lib/shared/admin-path'
 import SuppliersOverviewSkeleton from './SuppliersOverviewSkeleton'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
@@ -48,6 +49,7 @@ interface Data {
 
 export default function SuppliersOverview() {
   const t = useTranslations('admin.commerce')
+  const { formatKpi, money, count } = useStoreKpiFormats()
   const insights = useMemo(() => suppliersInsights(t), [t])
   const series: SeriesDef[] = [
     { key: 'raised', label: t('suppliers.overview.series.raised'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'money', on: true },

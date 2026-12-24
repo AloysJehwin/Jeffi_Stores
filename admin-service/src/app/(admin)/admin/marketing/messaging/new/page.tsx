@@ -125,7 +125,7 @@ export default function NewMessagePage() {
   const storeRegion = useStoreConfig().region
   const india = useStoreIsIndia()
   // VIP and loyal are cut at 50,000 and 25,000 of the store's own money (filters/entities/customers.ts); abroad the label says so in its currency.
-  const shortMoney = (n: number) => formatNumber(n, { style: 'currency', currency: storeRegion?.currency || DEFAULT_CURRENCY, notation: 'compact', maximumFractionDigits: 1 })
+  const shortMoney = (n: number) => formatNumber(n, { style: 'currency', currency: storeRegion?.currency || DEFAULT_CURRENCY, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })
   const segmentLabel = (v: string) =>
     india || (v !== 'vip' && v !== 'loyal')
       ? t(`messaging.new.segmentOption.${v}`)

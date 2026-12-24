@@ -16,11 +16,13 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Badge, money, count, btnGhost } from '@/components/admin/channels/ui'
+import { Kpi, Section, Badge, btnGhost } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import type { OpenPo, ReorderGroup } from '@/lib/overviews/purchase-orders'
 import { ap } from '@/lib/shared/admin-path'
 import PurchaseOrdersOverviewSkeleton from './PurchaseOrdersOverviewSkeleton'
@@ -57,6 +59,8 @@ function draftHref(g: ReorderGroup) {
 
 export default function PurchaseOrdersOverview() {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
+  const { formatKpi, money, count } = useStoreKpiFormats()
   const insights = useMemo(() => purchaseOrdersInsights(t), [t])
   const series: SeriesDef[] = [
     { key: 'raised', label: t('purchaseOrders.overview.series.raised'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'money', on: true },
@@ -223,7 +227,9 @@ export default function PurchaseOrdersOverview() {
                         {g.supplier_name || t('purchaseOrders.overview.noSupplier')}
                         <span className="ml-2 text-xs font-normal text-foreground-muted">
                           {g.value > 0
-                            ? t('purchaseOrders.overview.itemsApprox', { count: g.lines.length, shown: count(g.lines.length), value: money(g.value) })
+                            ? india
+                              ? t('purchaseOrders.overview.itemsApprox', { count: g.lines.length, shown: count(g.lines.length), value: money(g.value) })
+                              : t('purchaseOrders.abroad.itemsApprox', { count: g.lines.length, shown: count(g.lines.length), value: money(g.value) })
                             : t('purchaseOrders.overview.items', { count: g.lines.length, shown: count(g.lines.length) })}
                         </span>
                       </p>

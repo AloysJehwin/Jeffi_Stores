@@ -7241,6 +7241,9 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} ડ્રાફ્ટ PO {days} દિવસથી વધુ સમયથી મોકલાયા નથી} other {{count} ડ્રાફ્ટ PO {days} દિવસથી વધુ સમયથી મોકલાયા નથી}}"
+      },
+      "abroad": {
+        "payables": "{amount} ના સપ્લાયર બિલ નિયત તારીખ વટાવી ગયા છે"
       }
     },
     "agent": {
@@ -7685,6 +7688,9 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} ડ્રાફ્ટ PO {days} દિવસથી વધુ સમયથી મોકલાયા નથી} other {{count} ડ્રાફ્ટ PO {days} દિવસથી વધુ સમયથી મોકલાયા નથી}}"
+      },
+      "abroad": {
+        "payables": "સપ્લાયરના {amount} ના બિલ બાકી છે"
       }
     },
     "quotations": {

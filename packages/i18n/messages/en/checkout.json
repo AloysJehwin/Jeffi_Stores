@@ -68,7 +68,7 @@
     "couponApplied": "{code} applied",
     "couponCode": "Coupon code",
     "apply": "Apply",
-    "subtotalItems": "Subtotal ({count} items)",
+    "subtotalItems": "{count, plural, one {Subtotal ({count} item)} other {Subtotal ({count} items)}}",
     "inclGst": "Incl. GST",
     "couponLine": "Coupon ({code})",
     "total": "Total",

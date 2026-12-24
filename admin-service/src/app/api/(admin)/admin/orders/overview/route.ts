@@ -85,7 +85,7 @@ export async function GET(request: NextRequest) {
                   FILTER (WHERE o.delivered_at >= o.shipped_at) AS transit_days,
                 AVG(EXTRACT(EPOCH FROM o.delivered_at - o.created_at) / 86400) AS order_to_door_days,
                 COUNT(*) FILTER (WHERE o.estimated_delivery_date IS NOT NULL) AS with_promise,
-                COUNT(*) FILTER (WHERE (o.delivered_at AT TIME ZONE 'Asia/Kolkata')::date <= o.estimated_delivery_date) AS on_time
+                COUNT(*) FILTER (WHERE (o.delivered_at AT TIME ZONE (SELECT public.store_tz()))::date <= o.estimated_delivery_date) AS on_time
          FROM orders o, b
          WHERE ${inBoth('o.delivered_at')} AND o.status = 'delivered' AND o.shipped_at IS NOT NULL${s4.sql}
          GROUP BY 1`,
@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
                 COUNT(*) FILTER (WHERE o.status = 'cancel_requested') AS cancel_requests,
                 COUNT(*) FILTER (WHERE o.status = 'return_requested') AS return_requests,
                 COUNT(*) FILTER (WHERE o.status IN ('shipped', 'out_for_delivery')
-                                   AND o.estimated_delivery_date < (NOW() AT TIME ZONE 'Asia/Kolkata')::date) AS overdue_delivery,
+                                   AND o.estimated_delivery_date < (NOW() AT TIME ZONE (SELECT public.store_tz()))::date) AS overdue_delivery,
                 COUNT(*) FILTER (WHERE o.payment_status = 'unpaid' AND o.payment_mode NOT IN ('cod', 'credit')
                                    AND o.status NOT IN ('cancelled', 'draft') AND o.created_at < NOW() - interval '1 day') AS unpaid_prepaid
          FROM orders o${s2.sql ? ` WHERE TRUE${s2.sql}` : ''}`,

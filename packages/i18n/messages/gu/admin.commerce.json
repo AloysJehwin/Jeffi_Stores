@@ -1258,6 +1258,13 @@
         "carts": "{count, plural, one {{count} વખત કાર્ટમાં ઉમેર્યું} other {{count} વખત કાર્ટમાં ઉમેર્યું}}",
         "orders": "{count, plural, one {{count} ઑર્ડર} other {{count} ઑર્ડર}}"
       }
+    },
+    "abroad": {
+      "fromPrice": "{price} થી",
+      "perView": "{amount}/વ્યૂ",
+      "costedLines": "પડતરવાળી લાઇનો",
+      "price": "ભાવ",
+      "listPrice": "યાદી કિંમત"
     }
   },
   "categories": {
@@ -1594,6 +1601,10 @@
       "add": "પ્રશ્ન ઉમેરો",
       "saving": "સાચવી રહ્યાં છીએ…",
       "save": "પ્રશ્નો સાચવો"
+    },
+    "abroad": {
+      "tax": "નવા પ્રોડક્ટ જે ટેક્સ ક્લાસથી શરૂ થાય છે.",
+      "fulfilment": "નવા પ્રોડક્ટ માટે હેન્ડલિંગ અને શિપિંગ ડિફોલ્ટ."
     }
   },
   "brandForm": {
@@ -2122,6 +2133,13 @@
       "business": "બિઝનેસ (GSTIN)",
       "consumers": "ઉપભોક્તા",
       "weekly": "ઇન્વૉઇસ મૂલ્ય · સાપ્તાહિક"
+    },
+    "abroad": {
+      "insightsNoun": "ઇન્વૉઇસ રકમ ({currency})",
+      "business": "બિઝનેસ (ટેક્સ આઈડી)",
+      "taxCollected": "વસૂલ થયેલ ટેક્સ",
+      "tax": "ટેક્સ",
+      "byTaxRate": "ટેક્સ દર પ્રમાણે"
     }
   },
   "quotations": {
@@ -2798,6 +2816,10 @@
       "noMatch": "આ ફિલ્ટર સાથે કોઈ પ્રોડક્ટ મળતી નથી",
       "noneInStock": "સ્ટોકમાં કોઈ પ્રોડક્ટ નથી",
       "priceExGst": "ભાવ (GST વગર)",
+      "stockValue": "સ્ટોક મૂલ્ય"
+    },
+    "abroad": {
+      "cost": "પડતર",
       "stockValue": "સ્ટોક મૂલ્ય"
     }
   },
@@ -3878,7 +3900,8 @@
       "changeLog": "ફેરફાર લૉગ",
       "statusHistory": "સ્થિતિ ઇતિહાસ",
       "abroad": {
-        "quantityLine": "જથ્થો: {qty} × {price}"
+        "quantityLine": "જથ્થો: {qty} × {price}",
+        "taxIncluded": "ટેક્સ (સામેલ)"
       }
     },
     "bankProof": {
@@ -4657,7 +4680,8 @@
     },
     "abroad": {
       "lineTotal": "લાઇન કુલ",
-      "perUnit": "{unit} દીઠ"
+      "perUnit": "{unit} દીઠ",
+      "itemsApprox": "{count, plural, one {{shown} આઇટમ} other {{shown} આઇટમ}} · આશરે {value}"
     }
   },
   "coupons": {
@@ -6156,7 +6180,11 @@
     "staleSub": "કેટેગરી, 180 દિવસ",
     "recentRuns": "તાજેતરના રન",
     "noRuns": "હજી કોઈ બલ્ક ભાવ ફેરફાર નથી",
-    "appliedState": "લાગુ"
+    "appliedState": "લાગુ",
+    "abroad": {
+      "description": "યાદી કિંમત ટકાવારીમાં એકસાથે વધારો. વેચાણ અને હોલસેલ ભાવ દરેક પ્રોડક્ટના ડિસ્કાઉન્ટ % પરથી ફરી ગણાય છે.",
+      "onList": "યાદી કિંમત પર +{percentage}%"
+    }
   },
   "delhivery": {
     "ordersBack": "ઑર્ડર",
@@ -6474,7 +6502,10 @@
       "publish": "પ્રકાશિત કરો",
       "editMyDraft": "મારો ડ્રાફ્ટ એડિટ કરો"
     },
-    "noun": "ઑફર"
+    "noun": "ઑફર",
+    "abroad": {
+      "description": "શીર્ષક, તારીખો, ઇમેજ તથા જોડેલા પ્રોડક્ટ્સ સાથે તમારી પોતાની પ્રોડક્ટ ઑફર્સ."
+    }
   },
   "offersPicker": {
     "loadFailed": "ઑફરના પ્રોડક્ટ્સ લોડ થઈ શક્યા નહીં",
@@ -7342,6 +7373,10 @@
       "serialInStock": "સ્ટોકમાંના સીરિયલ યુનિટ",
       "serialSold": "વેચાયેલા સીરિયલ યુનિટ",
       "serialReturned": "પાછા આવેલા સીરિયલ યુનિટ"
+    },
+    "abroad": {
+      "pricing": "ભાવ",
+      "listPrice": "યાદી કિંમત"
     }
   },
   "packingSlips": {

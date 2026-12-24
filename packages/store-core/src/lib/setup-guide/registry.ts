@@ -77,8 +77,8 @@ export interface SetupStep {
   ownCredentials?: OwnCredentials
   /** Names its title and why in the catalog (admin.core setup.steps) when they are not the id's. */
   textId?: string
-  /** What a store outside India sees instead (visibleSteps); its walkthrough is HOW_TO_ABROAD. */
-  abroad?: Pick<SetupStep, 'title' | 'why' | 'href' | 'optional' | 'textId' | 'scope'>
+  /** What a store outside India sees instead (visibleSteps); what it leaves out stays. Its walkthrough is HOW_TO_ABROAD. */
+  abroad?: Pick<SetupStep, 'title' | 'why' | 'textId'> & Partial<Pick<SetupStep, 'href' | 'optional' | 'scope'>>
 }
 
 const STORE_PRIVACY: RegisterItem = { label: 'Privacy policy URL', value: { kind: 'store', path: '/legal/privacy-policy' } }

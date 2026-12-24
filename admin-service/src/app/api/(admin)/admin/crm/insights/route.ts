@@ -15,7 +15,7 @@ const BAND_EDGES = [1000, 5000, 25000, 100000]
 
 function bandLabel(i: number, region: Pick<StoreRegion, 'currency' | 'timeZone'>): string {
   const f = regionFormatters('en', region)
-  const short = (n: number) => f.number(n, { style: 'currency', currency: region.currency, notation: 'compact', maximumFractionDigits: 1 })
+  const short = (n: number) => f.number(n, { style: 'currency', currency: region.currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })
   if (i === 0) return `Under ${short(BAND_EDGES[0])}`
   if (i >= BAND_EDGES.length) return `${short(BAND_EDGES[BAND_EDGES.length - 1])} and above`
   return `${short(BAND_EDGES[i - 1])} to ${short(BAND_EDGES[i])}`

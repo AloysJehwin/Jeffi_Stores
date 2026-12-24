@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { PageInsights } from '@/components/admin/insights'
 import { useCashSaleInsights } from './cash-sale-insights'
-import { Kpi, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, pct } from '@/components/admin/channels/ui'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
@@ -14,10 +14,12 @@ import { CASH_SALE_ALIASES, CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/fil
 import CashSaleOverviewSkeleton from './CashSaleOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 const MODE_COLORS = ['rgb(16 185 129)', 'rgb(59 130 246)', 'rgb(168 85 247)', 'rgb(234 179 8)', 'rgb(236 72 153)']
 
 export default function CashSaleOverview() {
+  const india = useStoreIsIndia()
   const t = useTranslations('admin.commerce')
   const insights = useCashSaleInsights()
   const [period, setPeriod] = usePeriod()
@@ -41,12 +43,13 @@ export default function CashSaleOverview() {
         exportable
       />
       {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
-      {!data ? loading && <CashSaleOverviewSkeleton /> : <Body d={data} />}
+      {!data ? loading && <CashSaleOverviewSkeleton india={india} /> : <Body d={data} />}
     </div>
   )
 }
 
 function Body({ d }: { d: Data }) {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   const india = useStoreIsIndia()
   const series: SeriesDef[] = [

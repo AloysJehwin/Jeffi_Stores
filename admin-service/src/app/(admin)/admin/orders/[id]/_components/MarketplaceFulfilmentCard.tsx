@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { AlertTriangle, Check, ClipboardList, ExternalLink, FileText, Package, PackageCheck, PackageX, Send, Tag, Truck, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
@@ -34,7 +34,7 @@ const pillBtn = 'control-md border border-border-default bg-surface-elevated tex
 
 export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteChannel }: { orderId: string; canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const when = (v: string | null | undefined) => (v ? f.date(v, { dateStyle: 'medium', timeStyle: 'short' }) : '-')
   const docLabels: Record<DocumentKind, string> = {
     label: t('orders.market.doc.label'),

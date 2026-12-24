@@ -1,5 +1,7 @@
 import type { PoolClient } from 'pg'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { catalogFor, SEED_PROFILES } from './seed-catalog'
+import { samplePrice } from './sample-prices'
 import { DEFAULT_SECTIONS, HOMEPAGE_SURFACES } from '@/lib/catalog/homepage-sections'
 import type { SampleCatalog } from '@/lib/site/data/types'
 import { cleanStockCredit, isStockImageUrl, STOCK_CREDITS_SETTING, type StockCredit } from '@/lib/ai/stock-credits'
@@ -11,7 +13,7 @@ import { dbTarget, tenantAdminPool, type DbAuth } from './tenant-admin-pool'
  * `load_schema` installs the schema with zero rows. This runs afterwards, only when the
  * job carries a `seedProfile` (the tenant's chosen onboarding category), and writes a
  * small placeholder catalogue so a brand-new store is not empty on first login. Every row
- * is ordinary editable data.
+ * is ordinary editable data. Prices are written in rupees and stored in the store's `currency` (samplePrice).
  *
  * Idempotent: re-running inserts nothing new, so a retried step is safe.
  */
@@ -36,7 +38,7 @@ function skuFrom(name: string, i: number): string {
   return `${base || 'ITEM'}-${String(i + 1).padStart(3, '0')}`
 }
 
-export async function seedTenantData(endpoint: string, dbName: string, profile: string, db?: DbAuth): Promise<void> {
+export async function seedTenantData(endpoint: string, dbName: string, profile: string, currency: string, db?: DbAuth): Promise<void> {
   if (!KNOWN_PROFILES.has(profile)) {
     throw new Error(`seed_data: unknown seedProfile '${profile}' (known: ${SEED_PROFILES.join(', ')})`)
   }
@@ -59,10 +61,12 @@ export async function seedTenantData(endpoint: string, dbName: string, profile: 
     const categoryId = catRes.rows[0]?.id ?? null
 
     for (const [i, item] of cat.items.entries()) {
+      const price = samplePrice(item.price, currency)
+      if (price == null) continue
       await client.query(
         `INSERT INTO products (category_id, sku, name, slug, description, short_description,
                                base_price, currency, is_featured, is_active)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,'INR',$8,true)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true)
          ON CONFLICT DO NOTHING`,
         [
           categoryId,
@@ -71,7 +75,8 @@ export async function seedTenantData(endpoint: string, dbName: string, profile: 
           slugify(item.name),
           item.blurb,
           item.blurb.slice(0, 200),
-          item.price,
+          price,
+          currency,
           i < 3,
         ]
       )
@@ -137,6 +142,7 @@ export async function seedStudioCatalog(
   dbName: string,
   catalog: SampleCatalog,
   profile: string,
+  currency: string,
   db?: DbAuth
 ): Promise<{ categories: number; brands: number; products: number; images: number }> {
   const counts = { categories: 0, brands: 0, products: 0, images: 0 }
@@ -198,15 +204,16 @@ export async function seedStudioCatalog(
     for (const [i, p] of (catalog.products ?? []).entries()) {
       const name = cut(p.name, 255)
       const slug = slugify(p.slug || p.name || '').slice(0, 255)
-      const price = Number(p.price)
-      if (!name || !slug || !(price > 0)) continue
-      const mrp = Number(p.mrp) > price ? Number(p.mrp) : null
+      const price = Number(p.price) > 0 ? samplePrice(Number(p.price), currency) : null
+      if (!name || !slug || !price) continue
+      // India's MRP only: elsewhere a made-up higher price would read as a discount that never was.
+      const mrp = currency === DEFAULT_CURRENCY && Number(p.mrp) > price ? Number(p.mrp) : null
       const a = attrsOf(p.attributes)
       const description = cut(p.description, 4000)
       const r = await client.query<{ id: string }>(
         `INSERT INTO products (category_id, brand_id, sku, name, slug, description, short_description, base_price, mrp, currency,
                                is_featured, is_active, material, finish, size, stock_status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'INR',$10,true,$11,$12,$13,$14)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,true,$12,$13,$14,$15)
          ON CONFLICT DO NOTHING
          RETURNING id`,
         [
@@ -219,6 +226,7 @@ export async function seedStudioCatalog(
           description?.slice(0, 500) ?? null,
           price,
           mrp,
+          currency,
           p.featured ?? i < 4,
           cut(a.get('material'), 100),
           cut(a.get('finish'), 100),

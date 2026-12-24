@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { moneyText } from '@/lib/orders/store-money'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
@@ -26,6 +28,7 @@ interface ExternalRefundFormProps {
 export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amountEditable, notifyOption, submitLabel, onCancel }: ExternalRefundFormProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const currency = useStoreConfig().region?.currency
   const referenceHints: Partial<Record<ExternalRefundMethod, string>> = {
     razorpay_dispute: t('orders.externalRefund.hintDispute'),
     razorpay_dashboard: t('orders.externalRefund.hintDashboard'),
@@ -62,7 +65,7 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || t('orders.externalRefund.failed'))
-      showToast(t('orders.externalRefund.recorded', { amount: `₹${(amountEditable ? n : amount).toLocaleString('en-IN')}` }), 'success')
+      showToast(t('orders.externalRefund.recorded', { amount: moneyText(amountEditable ? n : amount, currency, {}) }), 'success')
       router.refresh()
       onCancel()
     } catch (e: any) {

@@ -1441,6 +1441,13 @@
         "carts": "{count, plural, one {{count} cart adds} other {{count} cart adds}}",
         "orders": "{count, plural, one {{count} orders} other {{count} orders}}"
       }
+    },
+    "abroad": {
+      "fromPrice": "From {price}",
+      "perView": "{amount}/view",
+      "costedLines": "costed lines",
+      "price": "Price",
+      "listPrice": "List price"
     }
   },
   "categories": {
@@ -1777,6 +1784,10 @@
       "add": "Add question",
       "saving": "Saving…",
       "save": "Save FAQs"
+    },
+    "abroad": {
+      "tax": "The tax class new products start with.",
+      "fulfilment": "Handling and shipping defaults for new products."
     }
   },
   "brandForm": {
@@ -2305,6 +2316,13 @@
       "business": "Business (GSTIN)",
       "consumers": "Consumers",
       "weekly": "Invoiced value · weekly"
+    },
+    "abroad": {
+      "insightsNoun": "invoiced ({currency})",
+      "business": "Business (tax ID)",
+      "taxCollected": "Tax collected",
+      "tax": "Tax",
+      "byTaxRate": "By tax rate"
     }
   },
   "quotations": {
@@ -2982,6 +3000,10 @@
       "noneInStock": "No products in stock",
       "priceExGst": "Price ex-GST",
       "stockValue": "Stock Value"
+    },
+    "abroad": {
+      "cost": "Cost",
+      "stockValue": "Stock value"
     }
   },
   "batchPicker": {
@@ -4064,7 +4086,8 @@
       "changeLog": "Change log",
       "statusHistory": "Status history",
       "abroad": {
-        "quantityLine": "Quantity: {qty} × {price}"
+        "quantityLine": "Quantity: {qty} × {price}",
+        "taxIncluded": "Tax (incl.)"
       }
     },
     "bankProof": {
@@ -4843,7 +4866,8 @@
     },
     "abroad": {
       "lineTotal": "Line total",
-      "perUnit": "Per {unit}"
+      "perUnit": "Per {unit}",
+      "itemsApprox": "{count, plural, one {{shown} item} other {{shown} items}} · approx {value}"
     }
   },
   "coupons": {
@@ -6342,7 +6366,11 @@
     "staleSub": "categories, 180 days",
     "recentRuns": "Recent runs",
     "noRuns": "No bulk price changes yet",
-    "appliedState": "Applied"
+    "appliedState": "Applied",
+    "abroad": {
+      "description": "Bulk-increase list prices by percentage. Selling and wholesale prices are recalculated from each product's discount %.",
+      "onList": "+{percentage}% on the list price"
+    }
   },
   "delhivery": {
     "ordersBack": "Orders",
@@ -6660,7 +6688,10 @@
       "publish": "Publish",
       "editMyDraft": "Edit my draft"
     },
-    "noun": "offer"
+    "noun": "offer",
+    "abroad": {
+      "description": "Your own product offers with their titles, dates, images, and assigned products."
+    }
   },
   "offersPicker": {
     "loadFailed": "Could not load offer products",
@@ -7528,6 +7559,10 @@
       "serialInStock": "Serial units in stock",
       "serialSold": "Serial units sold",
       "serialReturned": "Serial units returned"
+    },
+    "abroad": {
+      "pricing": "Pricing",
+      "listPrice": "List price"
     }
   },
   "packingSlips": {

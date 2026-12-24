@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { ap } from '@/lib/shared/admin-path'
 import { Badge, Kpi, Section, Table, count, money, pct, type Tone } from '@/components/admin/channels/ui'
 import { delta, ratio } from '@/lib/overview/period'
@@ -34,7 +35,8 @@ const TONE: Record<Status, Tone> = { live: 'green', scheduled: 'blue', ended: 'm
 
 export default function OffersOverview() {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const cur = useStoreConfig().region?.currency
   const day = (v: string | null) => (v ? f.date(v, { day: 'numeric', month: 'short' }) : t('offers.overview.noEnd'))
   return (
     <OverviewTab<OffersOverviewData>
@@ -42,18 +44,18 @@ export default function OffersOverview() {
       skeleton={<OffersOverviewLoading />}
       kpis={d => (
         <>
-          <Kpi label={t('offers.overview.kpi.live')} value={count(d.counts.live)} sub={t('offers.overview.scheduled', { count: d.counts.scheduled, shown: count(d.counts.scheduled) })} />
-          <Kpi label={t('offers.overview.kpi.endingSoon')} value={count(d.counts.expiring)} />
-          <Kpi label={t('offers.overview.kpi.onOffer')} value={count(d.counts.productsOnOffer)} />
+          <Kpi label={t('offers.overview.kpi.live')} value={count(d.counts.live, cur)} sub={t('offers.overview.scheduled', { count: d.counts.scheduled, shown: count(d.counts.scheduled, cur) })} />
+          <Kpi label={t('offers.overview.kpi.endingSoon')} value={count(d.counts.expiring, cur)} />
+          <Kpi label={t('offers.overview.kpi.onOffer')} value={count(d.counts.productsOnOffer, cur)} />
           <Kpi
             label={t('offers.overview.kpi.sales')}
-            value={money(d.current.offerSales)}
+            value={money(d.current.offerSales, 0, cur)}
             delta={delta(d.current.offerSales, d.previousStats.offerSales)}
             highlight
           />
           <Kpi
             label={t('offers.overview.kpi.orders')}
-            value={count(d.current.offerOrders)}
+            value={count(d.current.offerOrders, cur)}
             delta={delta(d.current.offerOrders, d.previousStats.offerOrders)}
           />
           <Kpi label={t('offers.overview.kpi.share')} value={pct(ratio(d.current.offerSales, d.current.sales))} />
@@ -79,8 +81,8 @@ export default function OffersOverview() {
               // i18n-keys: admin.commerce.offers.overview.status.*
               { key: 'status', label: t('offers.overview.cols.status'), render: r => <Badge tone={TONE[r.status]}>{t(`offers.overview.status.${r.status}`)}</Badge> },
               { key: 'ends', label: t('offers.overview.cols.ends'), render: r => day(r.endsAt) },
-              { key: 'products', label: t('offers.overview.cols.products'), num: true, hideUnder: 'lg', render: r => count(r.products) },
-              { key: 'sales', label: t('offers.overview.cols.sales'), num: true, render: r => money(r.sales), sort: r => r.sales },
+              { key: 'products', label: t('offers.overview.cols.products'), num: true, hideUnder: 'lg', render: r => count(r.products, cur) },
+              { key: 'sales', label: t('offers.overview.cols.sales'), num: true, render: r => money(r.sales, 0, cur), sort: r => r.sales },
               { key: 'chg', label: t('offers.overview.cols.vsPrev'), num: true, render: r => pct(delta(r.sales, r.prevSales), 0) },
             ]}
           />

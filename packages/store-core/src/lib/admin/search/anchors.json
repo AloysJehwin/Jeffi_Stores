@@ -238,7 +238,6 @@
     {"page":"/admin/invoices","id":"document-addons-sac","kind":"field","key":"admin.commerce.documentAddons.sac","tabs":["addons"],"hint":"admin.commerce.documentAddons.sacHint"},
     {"page":"/admin/invoices","id":"document-addons-unit","kind":"field","key":"admin.commerce.documentAddons.unit","tabs":["addons"]},
     {"page":"/admin/invoices","id":"overview-by-channel","kind":"section","key":"admin.commerce.invoices.overview.byChannel","tabs":["overview"]},
-    {"page":"/admin/invoices","id":"overview-by-gst-rate","kind":"section","key":"admin.commerce.invoices.overview.byGstRate","tabs":["overview"]},
     {"page":"/admin/invoices","id":"overview-oldest-unpaid","kind":"section","key":"admin.commerce.invoices.overview.oldestUnpaid","tabs":["overview"]},
     {"page":"/admin/invoices","id":"overview-over-time","kind":"section","key":"admin.commerce.invoices.overview.overTime","tabs":["overview"]},
     {"page":"/admin/invoices","id":"overview-paid-vs-unpaid","kind":"section","key":"admin.commerce.invoices.overview.paidVsUnpaid","tabs":["overview"]},
