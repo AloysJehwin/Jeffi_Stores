@@ -14,7 +14,7 @@ export function dashMoney(india: boolean, f: Formatters, currency: string): Dash
   const whole = (n: number) => f.money(Math.round(n), { fractionDigits: 0 })
   return {
     rs: whole,
-    rsCompact: n => (Math.abs(n) >= 1e5 ? f.number(n, { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }) : whole(n)),
+    rsCompact: n => (Math.abs(n) >= 1e5 ? f.number(n, { style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }) : whole(n)),
     numStr: n => f.number(n),
   }
 }

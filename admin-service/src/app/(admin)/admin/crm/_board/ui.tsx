@@ -59,7 +59,7 @@ export function useBoardFormats(): { inr: Fmt; inrShort: Fmt; num: Fmt } {
     const whole = (v: number) => f.money(v, { fractionDigits: 0 })
     return {
       inr: v => (ok(v) ? whole(v) : '-'),
-      inrShort: v => (!ok(v) ? '-' : Math.abs(v) < 1000 ? whole(v) : f.number(v, { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 })),
+      inrShort: v => (!ok(v) ? '-' : Math.abs(v) < 1000 ? whole(v) : f.number(v, { style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })),
       num: v => (ok(v) ? f.number(Math.round(v)) : '-'),
     }
   }, [india, f, currency])

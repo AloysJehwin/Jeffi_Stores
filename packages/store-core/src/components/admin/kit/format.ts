@@ -15,7 +15,7 @@ export const rs = (n: number, currency?: string) => {
   return rupees(currency) ? `Rs ${amount}` : `${signOf(currency)}${amount}`
 }
 export const rsCompact = (n: number, currency?: string) => {
-  if (!rupees(currency)) return new Intl.NumberFormat(tagOf(currency), { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }).format(n)
+  if (!rupees(currency)) return new Intl.NumberFormat(tagOf(currency), { style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(n)
   const a = Math.abs(n)
   if (a >= 1e7) return `Rs ${(n / 1e7).toFixed(2)} Cr`
   if (a >= 1e5) return `Rs ${(n / 1e5).toFixed(2)} L`
