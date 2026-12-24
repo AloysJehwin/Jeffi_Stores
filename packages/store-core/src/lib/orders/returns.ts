@@ -6,6 +6,8 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { checkReturnEligibility } from '@/lib/catalog/return-policy'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { addonTotalsByItem } from '@/lib/catalog/product-addons'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { isEuropeanStore } from '@/lib/legals/europe'
 
 // A customer's return/replacement request on a delivered order (storefront route and the support
 // assistant). Same checks either way: delivered, items belong to the order, policy window, one open
@@ -16,6 +18,11 @@ export const RETURN_REASONS = ['defective', 'wrong_item', 'not_as_described', 'd
 export type ReturnResult = { ok: true; returnRequest: any } | { ok: false; status: number; error: string }
 
 const fail = (status: number, error: string): ReturnResult => ({ ok: false, status, error })
+
+/** The monthly cap is India's rule: a store in Europe can't limit the 14-day right of withdrawal. Read only once reached. */
+export async function monthlyLimitApplies(): Promise<boolean> {
+  return !isEuropeanStore((await getStoreRegion()).country)
+}
 
 export async function createReturnRequest(
   userId: string,
@@ -94,7 +101,7 @@ export async function createReturnRequest(
        AND DATE_TRUNC('month', rr.created_at) = DATE_TRUNC('month', NOW())`,
     [userId]
   )
-  if (parseInt(monthlyCount?.cnt || '0', 10) >= parseInt(process.env.MONTHLY_RETURN_LIMIT || '1', 10)) {
+  if (parseInt(monthlyCount?.cnt || '0', 10) >= parseInt(process.env.MONTHLY_RETURN_LIMIT || '1', 10) && (await monthlyLimitApplies())) {
     return fail(400, 'You have already used your return or replacement for this month. Only 1 is allowed per month.')
   }
 
