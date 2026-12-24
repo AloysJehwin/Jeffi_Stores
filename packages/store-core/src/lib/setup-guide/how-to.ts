@@ -29,7 +29,10 @@ export const HOW_TO_ABROAD: Record<string, HowTo> = {
       'Add a zone for each other area you deliver to. The first zone in the list that takes an address prices it; Every other country takes the rest.',
       'Select Save zones, then check the delivery price at checkout with an address in each zone.',
     ],
-    notes: ['Checkout refuses an address that no active zone takes.'],
+    notes: [
+      'Checkout refuses an address that no active zone takes.',
+      'The delivery estimate adds the handling days to a zone’s Days in transit. A zone without them takes Other destinations from Settings → Site Controls → Orders & delivery → Delivery estimate.',
+    ],
   },
 }
 
