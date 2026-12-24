@@ -20,6 +20,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummary'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
@@ -1209,8 +1210,15 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           <p className="text-foreground-secondary text-sm">{ta('landmarkLine', { landmark: address.landmark })}</p>
                         )}
                         <p className="text-foreground-secondary text-sm">
-                          {address.city}, {address.state} {address.postal_code}
+                          {addressCountry(address) === 'IN' ? (
+                            <>
+                              {address.city}, {address.state} {address.postal_code}
+                            </>
+                          ) : (
+                            localityLine(address)
+                          )}
                         </p>
+                        {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary text-sm">{countryLine(address)}</p>}
                         {address.phone && <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: address.phone })}</p>}
                       </div>
                     </label>

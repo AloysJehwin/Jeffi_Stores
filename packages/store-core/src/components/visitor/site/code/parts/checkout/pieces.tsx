@@ -477,6 +477,7 @@ export function SummaryLines({ c }: P) {
   const { isBuyNow, cartCount, subtotal, gstEnabled, tax, couponCode, discountAmount, shippingCharge, paymentMethod, codFee, finalTotal, addonsTotal } = c
   const t = useTranslations('checkout')
   const fmt = useStoreFormatters()
+  const abroad = useStoreConfig().region?.isIndia === false
   return (
     <div className="space-y-3 mb-6">
       <div className="flex justify-between text-foreground-secondary">
@@ -531,7 +532,7 @@ export function SummaryLines({ c }: P) {
             {fmt.money(finalTotal)}
           </span>
         </div>
-        <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>
+        {!abroad && <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>}
       </div>
     </div>
   )
