@@ -23,6 +23,17 @@ describe('formatters', () => {
     expect(formatDate('not a date')).toBe('')
   })
 
+  it('prints a calendar day as that day in every zone', () => {
+    for (const timeZone of ['America/New_York', 'Europe/Berlin', 'Asia/Kolkata', 'Pacific/Auckland']) {
+      const f = createFormatters('en', { timeZone })
+      expect(f.date('2026-12-28'), timeZone).toBe('28 Dec 2026')
+      expect(f.date('2026-12-28', { weekday: 'long' }), timeZone).toBe('Monday')
+    }
+    // A moment follows the zone, midnight UTC included; so does a day printed with a time.
+    expect(createFormatters('en', { timeZone: 'America/New_York' }).date('2026-12-28T00:00:00.000Z')).toBe('27 Dec 2026')
+    expect(createFormatters('en').time('2026-12-28')).toContain('5:30')
+  })
+
   it('writes relative time in the largest sensible unit', () => {
     expect(formatRelativeTime('2026-03-03T20:45:00Z', 'en', AT)).toBe('yesterday')
     expect(formatRelativeTime('2026-03-04T23:45:00Z', 'en', AT)).toBe('in 3 hours')

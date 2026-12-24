@@ -54,7 +54,11 @@ export function formatPercent(ratio: number, maximumFractionDigits = 2): string 
   return formatNumber(ratio, { style: 'percent', maximumFractionDigits })
 }
 
-/** Empty string for a value that is not a date. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+const showsTime = (o: Intl.DateTimeFormatOptions) =>
+  !!(o.hour || o.minute || o.second || o.fractionalSecondDigits || o.dayPeriod || o.timeStyle || o.timeZoneName)
+
+/** Empty string for a value that is not a date. A calendar day ('2026-12-28') is no moment: it reads the same in every zone. */
 export function formatDate(
   value: DateInput,
   locale: string = DEFAULT_LOCALE,
@@ -62,7 +66,9 @@ export function formatDate(
   timeZone: string = TIME_ZONE,
 ): string {
   const date = toDate(value)
-  return date ? new Intl.DateTimeFormat(intlTag(locale), { timeZone, ...options }).format(date) : ''
+  if (!date) return ''
+  const zone = typeof value === 'string' && DAY.test(value) && !showsTime(options) ? 'UTC' : timeZone
+  return new Intl.DateTimeFormat(intlTag(locale), { timeZone: zone, ...options }).format(date)
 }
 
 export function formatRelativeTime(value: DateInput, locale: string = DEFAULT_LOCALE, now: DateInput = Date.now()): string {
