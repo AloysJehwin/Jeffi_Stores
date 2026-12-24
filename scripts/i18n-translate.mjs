@@ -2,7 +2,8 @@
 // Fills missing translations through the platform AI gateway (AI_GATEWAY_URL + AI_GATEWAY_TOKEN) on one pinned model,
 // stopping at a reply from any other. Each key it writes is listed in packages/i18n/review/<locale>.json until a person
 // has read it. Each distinct English string goes once per locale, under a short id; Indian languages get the India
-// prompt, the rest a region-neutral one, and packages/i18n/glossary/<code>.json fixes how terms read.
+// prompt, the rest a region-neutral one, and packages/i18n/glossary/<code>.json fixes how terms read. A language from
+// outside India is translated from a store abroad's English: the catalogs with the overlay (messages/en/intl) over them.
 // Usage: node scripts/i18n-translate.mjs --model <id> [--provider <slug>] [--locales ta,hi] [--namespaces common,admin.*]
 //          [--new-only] [--parallel 6] [--dry-run [--price-in 2] [--price-out 10]]
 // Locales: live and beta when omitted, a hidden one only by name. --new-only skips the baseline's keys; --parallel
@@ -15,8 +16,8 @@ import { checkCatalogs } from './i18n-check.mjs'
 import { gatewayChat } from './lib/ai-gateway.mjs'
 import { parseMessage } from './lib/icu.mjs'
 import {
-  BASELINE, SOURCE_LOCALE, flatten, namespacesOf, readBaseline, readCatalog, shrinkBaseline, supportedLocales, treeLike,
-  writeBaseline, writeCatalog,
+  BASELINE, SOURCE_LOCALE, flatten, fromIndia, namespacesOf, readBaseline, readCatalog, readOverlay, shrinkBaseline, supportedLocales,
+  treeLike, withOverlay, writeBaseline, writeCatalog,
 } from './lib/i18n-catalogs.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -261,6 +262,7 @@ async function main() {
   for (const code of named ?? []) if (!all.some(l => l.code === code)) throw new Error(`"${code}" is not a locale in packages/i18n/src/config.ts`)
   const locales = all.filter(l => (named ? named.includes(l.code) : l.status !== 'hidden'))
   const english = new Map(pickNamespaces(option('--namespaces') ?? option('--namespace')).map(n => [n, readCatalog(ROOT, SOURCE_LOCALE, n)]))
+  const neutral = new Map([...english].map(([n, tree]) => [n, withOverlay(tree, readOverlay(ROOT, n))]))
   const skip = process.argv.includes('--new-only') ? readBaseline(ROOT) : null
 
   if (dryRun) console.log(`${model}: rough estimate at ${price.in} / ${price.out} USD per million tokens in / out; a run is charged what its replies cost`)
@@ -268,7 +270,7 @@ async function main() {
   const planned = new Map()
   let total = 0
   for (const locale of locales) {
-    const strings = missingStrings(locale.code, english, skip)
+    const strings = missingStrings(locale.code, fromIndia(locale) ? english : neutral, skip)
     if (!strings.length) continue
     const glossary = readGlossary(ROOT, locale.code)
     const region = locale.intl ? (new Intl.Locale(locale.intl).region ?? null) : null

@@ -91,3 +91,57 @@ export function treeLike(english, values, prefix = '') {
   }
   return out
 }
+
+/** A store abroad's English (packages/i18n/src/messages.ts withOverlay): only the keys that read differently outside
+ *  India, one file per namespace. */
+export const OVERLAY = `${MESSAGES}/${SOURCE_LOCALE}/intl`
+
+export function overlayPath(namespace) {
+  return `${OVERLAY}/${namespace}.json`
+}
+
+export function overlayNamespaces(root) {
+  const dir = path.join(root, OVERLAY)
+  if (!fs.existsSync(dir)) return []
+  return fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort()
+}
+
+export function readOverlay(root, namespace) {
+  const file = path.join(root, overlayPath(namespace))
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null
+}
+
+/** `english` with the overlay's texts over it, only for keys English has. */
+export function withOverlay(english, overlay) {
+  if (!overlay || !english) return english
+  const out = { ...english }
+  for (const [key, value] of Object.entries(overlay)) {
+    const current = english[key]
+    if (current && typeof current === 'object' && value && typeof value === 'object') out[key] = withOverlay(current, value)
+    else if (typeof current === 'string' && typeof value === 'string' && value) out[key] = value
+  }
+  return out
+}
+
+/** A language translated from India's English: its Intl tag (config.ts) is in India. */
+export const fromIndia = locale => Boolean(locale.intl) && new Intl.Locale(locale.intl).region === 'IN'
+
+// What only India has: its taxes and codes, payment and courier brands, numbers and money. Abbreviations match in
+// capitals only; "cash on delivery" and a bare "PIN" are fine abroad.
+const TERMS = [
+  ...['GST', 'GSTIN', 'GSTR', 'CGST', 'SGST', 'IGST', 'HSN', 'SAC', 'MRP', 'UPI', 'COD', 'IFSC', 'NEFT', 'IMPS', 'RTGS', 'PAN', 'TDS', 'TCS', 'IST', 'IRN', 'INR', 'UTR']
+    .map(term => [term, new RegExp(`\\b${term}\\b`)]),
+  ...['Razorpay', 'Delhivery', 'Shiprocket', 'Flipkart', 'Meesho', 'Myntra', 'AJIO', 'PhonePe', 'Paytm', 'GPay', 'BHIM', 'Aadhaar', 'Udyam', 'e-way', 'lakh', 'crore', 'India', 'Indian']
+    .map(term => [term, new RegExp(`\\b${term}s?\\b`, 'i')]),
+  ['pincode', /\bpin ?codes?\b/i],
+  ['₹', /₹/],
+  ['Rs.', /\bRs\./],
+  ['+91', /\+91\b/],
+]
+export const INDIAN_TERMS = TERMS.map(([term]) => term)
+
+/** The Indian terms a message names, leaving out placeholder and tag names. */
+export function indianTermsIn(text) {
+  const words = text.replace(/\{\s*[\w-]+\s*(?=[,}])/g, '{').replace(/<\/?[\w-]+\s*\/?>/g, ' ')
+  return TERMS.filter(([, re]) => re.test(words)).map(([term]) => term)
+}
