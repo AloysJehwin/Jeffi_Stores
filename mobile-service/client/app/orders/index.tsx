@@ -12,11 +12,13 @@ import { InfiniteFooter, orderStatusLabel } from '../../src/components/account/u
 import { Badge, Card, confirm, Divider, EmptyState, Screen, Skeleton, statusTone, Text, TextButton, useBottomInset } from '../../src/ui'
 import { useTokens } from '../../src/theme'
 import { dateFormat, money } from '../../src/lib/format'
+import { currentRegion } from '../../src/stores/regionStore'
 
 // Mirror of controller-service app/(storefront)/account/orders/page.tsx (the sm:hidden mobile card).
 
 // One formatter each rather than a toLocale* per row (each builds a new Intl formatter).
-const eddDate = dateFormat({ timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })
+// A delivery date is a calendar day: its UTC midnight, read in UTC, is that day in every store.
+const eddDate = dateFormat({ timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
 const placedDate = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
 const Gap = () => <View style={{ height: 12 }} />
 
@@ -29,10 +31,10 @@ function getEddDisplay(order: ListOrder, edd: string): { label: string; color: s
   const tr = getTranslations('mobile.orders')
   if (order.status === 'delivered') return { label: edd ? tr('eta.deliveredOn', { date: edd }) : tr('eta.delivered'), color: 'text-green-600 dark:text-green-400' }
   if (order.status === 'out_for_delivery') return { label: tr('eta.arrivingToday'), color: 'text-accent-600 dark:text-accent-400' }
-  const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-  todayIST.setHours(0, 0, 0, 0)
+  const storeToday = new Date(new Date().toLocaleString('en-US', { timeZone: currentRegion().timeZone }))
+  storeToday.setHours(0, 0, 0, 0)
   const eddDate = new Date(String(order.estimated_delivery_date).slice(0, 10) + 'T00:00:00')
-  const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
+  const diffDays = Math.round((eddDate.getTime() - storeToday.getTime()) / 86400000)
   if (diffDays === 0) return { label: tr('eta.arrivingToday'), color: 'text-accent-600 dark:text-accent-400' }
   if (diffDays === 1) return { label: tr('eta.arrivingTomorrow'), color: 'text-accent-600 dark:text-accent-400' }
   if (diffDays < 0) return { label: tr('eta.delayed', { date: edd }), color: 'text-orange-600 dark:text-orange-400' }

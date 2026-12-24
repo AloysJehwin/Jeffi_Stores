@@ -13,6 +13,7 @@ import { addPdpToCart, getAffinity } from '../../api/pdp'
 import { money } from '../../lib/format'
 import { useAuthStore } from '../../stores/authStore'
 import { showToast } from '../../stores/toastStore'
+import { useStoreRegion } from '../../stores/regionStore'
 import { useTokens } from '../../theme'
 import type { CardProduct } from '../../types/home'
 
@@ -59,10 +60,11 @@ export default function FrequentlyBoughtTogether({
   const { data: others = [] } = useQuery({ queryKey: ['pdp-affinity', 'bought', current.id], queryFn: () => getAffinity('bought', current.id, 3) })
   const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set())
   const [adding, setAdding] = useState(false)
+  const { timeZone } = useStoreRegion()
 
   if (others.length === 0) return null
 
-  const currentAddable = canAddDirectly(current) && purchasableNow(launchDate, discontinueDate)
+  const currentAddable = canAddDirectly(current) && purchasableNow(launchDate, discontinueDate, timeZone)
   const isAddable = (p: CardProduct) => (p.id === current.id ? currentAddable : canAddDirectly(p))
   const items = [current, ...others]
   const picked = items.filter(p => isAddable(p) && !unchecked.has(p.id))

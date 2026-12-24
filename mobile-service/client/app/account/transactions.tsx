@@ -21,7 +21,7 @@ function statusLabel(s: string) {
 const txnTone = (s: string) => (['completed', 'pending', 'failed', 'refunded'].includes(s) ? statusTone(s) : 'neutral')
 // One formatter each rather than a toLocale* per row (each builds a new Intl formatter).
 const day = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
-const time = dateFormat({ hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+const time = dateFormat({ hour: '2-digit', minute: '2-digit' })
 const Gap = () => <View style={{ height: 12 }} />
 
 // The filter holds the key; the words are picked when drawn. Razorpay's QR and link gateways read as Razorpay.

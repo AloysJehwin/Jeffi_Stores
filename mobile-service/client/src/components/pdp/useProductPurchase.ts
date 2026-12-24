@@ -3,6 +3,7 @@ import { parsePriorPrice, priorKey, shownPrior } from '../../lib/prior-price'
 import { useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
+import { calendarDay, zonedToday } from '@jeffi/i18n'
 import { getTranslations } from '../../i18n'
 import { getCart } from '../../api/cart'
 import { addPdpToCart, startBuyNow, type CartLine, type PdpProduct, type PdpVariant } from '../../api/pdp'
@@ -12,6 +13,7 @@ import { showToast } from '../../stores/toastStore'
 import { num, pickUnitPrice, round2, stickyBarAction } from './pdp'
 import { trackAddToCart, trackViewItem } from '../../lib/analytics'
 import { money } from '../../lib/format'
+import { useStoreRegion } from '../../stores/regionStore'
 import { unitInForce, unitsInForce } from '../../../../../packages/api-contracts/src/selling-units'
 
 // State and pricing of the web's ProductActions, lifted into a hook so the sticky bar can live outside the scroll view.
@@ -107,6 +109,7 @@ export function useProductPurchase(
   const qc = useQueryClient()
   const tr = useTranslations('mobile.product')
   const user = useAuthStore(s => s.user)
+  const { timeZone } = useStoreRegion()
 
   const hasVariantsFlag = product.has_variants && (product.product_variants?.length ?? 0) > 0
   const variants: PdpVariant[] = hasVariantsFlag ? product.product_variants : []
@@ -120,10 +123,10 @@ export function useProductPurchase(
   const storeVariantType = product.variant_type || null
   const variantType = storeVariantType || tr('variant.fallback')
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const isPreLaunch = !!product.launch_date && new Date(product.launch_date) > today
-  const isDiscontinued = !!product.discontinue_date && new Date(product.discontinue_date) <= today
+  // Launch and discontinue dates are days in the store's zone, as the cart reads them.
+  const today = zonedToday(timeZone)
+  const isPreLaunch = !!product.launch_date && calendarDay(product.launch_date) > today
+  const isDiscontinued = !!product.discontinue_date && calendarDay(product.discontinue_date) <= today
   const isActive = true
 
   const { data: cart } = useQuery({ queryKey: ['cart'], queryFn: getCart, enabled: !!user })
