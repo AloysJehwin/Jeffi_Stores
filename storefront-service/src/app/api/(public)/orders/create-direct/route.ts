@@ -338,6 +338,7 @@ async function post(request: NextRequest) {
       store: await getBusinessValues(),
       handlingDays: Number(product.handling_days ?? 0),
       extraDays: lineExtraDays(product.extra_delivery_days, _option),
+      country: destinationCountry,
     })
 
     const attribution = attributionFromRequest(request)

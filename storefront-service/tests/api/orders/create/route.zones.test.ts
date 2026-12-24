@@ -77,6 +77,7 @@ import * as db from '@/lib/shared/db'
 import * as jwt from '@/lib/auth/jwt'
 import { quoteShipping } from '@/lib/orders/order-commit'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 import { ShippingRefused, zoneFromRow } from '@/lib/shipping/zones'
 
@@ -120,6 +121,7 @@ const address = (over: Record<string, unknown>) => ({ fullName: 'Anna', phone: '
 const IN_ADDRESS = address({ postalCode: '110001', country: 'India', state: 'Delhi' })
 const DE_ADDRESS = address({ postalCode: '10117', country: 'DE', city: 'Berlin' })
 const US_ADDRESS = address({ postalCode: '94105', country: 'US', city: 'San Francisco', state: 'CA' })
+const FR_ADDRESS = address({ postalCode: '75001', country: 'FR', city: 'Paris' })
 const HK_ADDRESS = address({ postalCode: '', country: 'HK', city: 'Hong Kong' })
 
 function makeRequest(shippingAddress: unknown) {
@@ -166,6 +168,7 @@ describe('POST /api/orders/create — shipping zones abroad', () => {
     h.zones.mockResolvedValue(ZONES)
     vi.mocked(checkPincodeServiceability).mockResolvedValue({ serviceable: true, pickup: true, cod: true, prepaid: true })
     vi.mocked(quoteShipping).mockResolvedValue({ shipping: 0, codFee: 0 })
+    vi.mocked(resolveCheckoutEdd).mockResolvedValue('2026-09-30')
   })
   afterEach(() => {
     store.region = null
@@ -255,5 +258,21 @@ describe('POST /api/orders/create — shipping zones abroad', () => {
     res = await POST(makeRequest(DE_ADDRESS) as any)
     expect(res.status).toBe(500)
     expect(orderParams(client)).toBeUndefined()
+  })
+
+  it("stores France's date for a French address in a German store, and India's date as before", async () => {
+    vi.mocked(resolveCheckoutEdd).mockImplementation(async o => (o.country === 'FR' ? '2026-10-06' : '2026-09-30'))
+    asIndia()
+    let client = placeOrder()
+    expect((await POST(makeRequest(IN_ADDRESS) as any)).status).toBe(200)
+    expect(resolveCheckoutEdd).toHaveBeenLastCalledWith(expect.objectContaining({ pin: '110001', country: 'IN' }))
+    expect(orderParams(client)[24]).toBe('2026-09-30')
+
+    asGermany()
+    h.zones.mockResolvedValue([...ZONES, zoneFromRow({ id: 'fr', name: 'France', countries: ['FR'], sort_order: 2, base_rate: '9.90' })])
+    client = placeOrder()
+    expect((await POST(makeRequest(FR_ADDRESS) as any)).status).toBe(200)
+    expect(resolveCheckoutEdd).toHaveBeenLastCalledWith(expect.objectContaining({ pin: '75001', country: 'FR' }))
+    expect(orderParams(client)[24]).toBe('2026-10-06')
   })
 })

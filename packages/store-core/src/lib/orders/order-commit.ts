@@ -25,6 +25,7 @@ import { INDIA_REGION } from '@/lib/region/store-region'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { ShippingRefused } from '@/lib/shipping/zones'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { addressCountryCode } from '@/lib/shared/address-formats'
 
 export { cartLineTotal, cartLineUnitPrice }
 
@@ -565,7 +566,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
   // A paid order starts where Site Controls says: pending, or confirmed (processing follows after the commit).
   const placed = await placedOrderStatus()
   // The store's currency names the order and rounds its money; GST maths keeps round2.
-  const { currency } = await getStoreRegion()
+  const { currency, country: storeCountry } = await getStoreRegion()
   // INR keeps the plain sums; other currencies add amounts already at their minor unit (whole yen).
   const money = (n: number) => roundStoreLine(n, currency)
   const subtotal = money(input.subtotal)
@@ -620,6 +621,8 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
           store: bv,
           handlingDays: maxHandlingDays,
           extraDays: maxExtraDays,
+          // Abroad the zone that takes the address dates it.
+          country: addressCountryCode(address, storeCountry),
         })
 
     const customerName = `${input.user.first_name || ''} ${input.user.last_name || ''}`.trim() || 'Customer'

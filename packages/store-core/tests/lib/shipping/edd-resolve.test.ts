@@ -132,6 +132,13 @@ describe('resolveCheckoutEddBreakdown outside India', () => {
     expect((await resolveCheckoutEddBreakdown({ pin: '75001', from: late, settings: EDD_DEFAULTS })).transitDays).toBe(3)
   })
 
+  it('leaves an Indian store\'s date as it was, whatever country is passed', async () => {
+    store.region = null
+    const india = { pin: '600001', originPin: '492001', from: late, settings: EDD_DEFAULTS }
+    expect(await resolveCheckoutEddBreakdown({ ...india, country: 'IN' })).toEqual(await resolveCheckoutEddBreakdown(india))
+    expect(await resolveCheckoutEddBreakdown({ ...india, country: 'FR' })).toEqual(await resolveCheckoutEddBreakdown(india))
+  })
+
   it('skips the store\'s Sundays', async () => {
     store.zones = [zone({ name: 'Germany', countries: ['DE'], transitDaysMin: 1, transitDaysMax: 1 })]
     // 23:30 UTC on Friday 9 October is Saturday in Berlin: one day lands on Sunday, so Monday.

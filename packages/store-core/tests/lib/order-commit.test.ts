@@ -59,6 +59,8 @@ import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { computeShippingRate } from '@/lib/shipping/shipping-rate'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { defaultsForCountry } from '@/lib/region/store-region'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
+import { getBusinessValues } from '@/lib/catalog/site-controls'
 
 const mockComputeShippingRate = vi.mocked(computeShippingRate)
 const mockQueryMany = vi.mocked(queryMany)
@@ -1321,5 +1323,36 @@ describe('commitOrder — store currency', () => {
     await commitOrder(makeInput())
     const snapshot = JSON.parse(callOf(client, 'INSERT INTO orders')[1][22])
     expect(snapshot).toMatchObject({ country: 'Japan', country_code: 'JP' })
+  })
+
+  it("stores France's date for a French address in a German store, and an Indian order's date as before", async () => {
+    // One clock for the order and the dates it is checked against.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T09:00:00Z'))
+    try {
+      const zones = [
+        { id: 'de', name: 'Germany', countries: ['DE'], sort_order: 0, base_rate: '4.90', transit_days_min: 1, transit_days_max: 2 },
+        { id: 'fr', name: 'France', countries: ['FR'], sort_order: 1, base_rate: '9.90', transit_days_min: 6, transit_days_max: 8 },
+      ]
+      mockQueryMany.mockImplementation((async (sql: string) => (String(sql).includes('FROM shipping_zones') ? zones : [])) as any)
+      const dateFor = async (pin: string, country?: string) =>
+        resolveCheckoutEdd({ pin, store: await getBusinessValues(), handlingDays: 0, extraDays: 0, country })
+
+      region.current = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+      let client = makeClient(makeAddress({ city: 'Paris', state: '', postal_code: '75001', country: 'France', country_code: 'FR' }))
+      mockWithTransaction.mockImplementation(async (fn: any) => fn(client))
+      await commitOrder(makeInput())
+      const france = await dateFor('75001', 'FR')
+      expect(callOf(client, 'INSERT INTO orders')[1][24]).toBe(france)
+      expect(france).not.toBe(await dateFor('75001', 'DE'))
+
+      region.current = null
+      client = makeClient()
+      mockWithTransaction.mockImplementation(async (fn: any) => fn(client))
+      await commitOrder(makeInput())
+      expect(callOf(client, 'INSERT INTO orders')[1][24]).toBe(await dateFor('492001'))
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

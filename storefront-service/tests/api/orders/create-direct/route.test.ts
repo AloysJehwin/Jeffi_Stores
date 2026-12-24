@@ -94,6 +94,7 @@ import * as db from '@/lib/shared/db'
 import * as orderCommit from '@/lib/orders/order-commit'
 import * as checkoutIntent from '@/lib/orders/checkout-intent'
 import { checkoutServiceability } from '@/lib/shipping/serviceability'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { defaultsForCountry } from '@/lib/region/store-region'
 import { ShippingRefused } from '@/lib/shipping/zones'
 
@@ -922,6 +923,7 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
     vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn(client))
     vi.mocked(checkoutServiceability).mockResolvedValue({ serviceable: true, pickup: false, cod: true, prepaid: true })
     vi.mocked(orderCommit.quoteShipping).mockResolvedValue({ shipping: 0, codFee: 0 })
+    vi.mocked(resolveCheckoutEdd).mockResolvedValue(null as never)
   })
   afterEach(() => {
     store.region = null
@@ -939,6 +941,7 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
   }
   // shipping_amount of the latest order insert (one client serves both stores in a test).
   const shipping = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO orders')).at(-1)?.[1]?.[12]
+  const storedDate = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO orders')).at(-1)?.[1]?.[24]
 
   it('keeps a zone price of 0 abroad, where India falls back to the amount shown', async () => {
     expect((await buy({ postalCode: '400001', state: 'MH' })).status).toBe(200)
@@ -976,5 +979,17 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
     expect(checkoutServiceability).toHaveBeenCalledWith('', expect.objectContaining({ country: 'HK' }))
     expect(res.status).toBe(422)
     expect((await res.json()).error).toMatch(/too heavy/)
+  })
+
+  it("stores France's date for a French address in a German store, and India's date as before", async () => {
+    vi.mocked(resolveCheckoutEdd).mockImplementation(async o => (o.country === 'FR' ? '2026-10-06' : '2026-09-30'))
+    expect((await buy({ postalCode: '400001', state: 'MH' })).status).toBe(200)
+    expect(resolveCheckoutEdd).toHaveBeenLastCalledWith(expect.objectContaining({ pin: '400001', country: 'IN' }))
+    expect(storedDate()).toBe('2026-09-30')
+
+    store.region = GERMANY
+    expect((await buy({ postalCode: '75001', country: 'FR', city: 'Paris' })).status).toBe(200)
+    expect(resolveCheckoutEdd).toHaveBeenLastCalledWith(expect.objectContaining({ pin: '75001', country: 'FR' }))
+    expect(storedDate()).toBe('2026-10-06')
   })
 })
