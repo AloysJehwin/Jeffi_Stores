@@ -391,7 +391,7 @@ describe('mergeBrief', () => {
   it('keeps what a caller without a name says, and starts the site and its design once they give one', async () => {
     h.db.contacts.set(CONTACT, contact(UNNAMED))
     h.createShowcaseDraft.mockClear()
-    expect(await mergeBrief(CONTACT, { whatTheyDo: 'Tailoring for men and women', city: 'Madurai' }, undefined, { source: 'call' })).toMatchObject({ building: false, owned: false })
+    expect(await mergeBrief(CONTACT, { whatTheyDo: 'Tailoring for men and women', city: 'Madurai' }, undefined, { source: 'call' })).toMatchObject({ building: false, owned: false, needsName: true })
     expect(row()).toMatchObject({ showcase_site_id: null, city: 'Madurai', extra: { brief: { whatTheyDo: 'Tailoring for men and women' } } })
     expect(h.createShowcaseDraft).not.toHaveBeenCalled()
     expect(h.startRun).not.toHaveBeenCalled()

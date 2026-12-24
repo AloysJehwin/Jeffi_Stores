@@ -137,6 +137,8 @@ export function cleanNumber(raw: string): string | null {
 /** Words for the number being called, said instead of digits. */
 const CALLED_WORDS = /\b(this|same|that|current|called|calling|dialled|dialed|whatsapp)\b[^.]*\b(number|mobile|phone|one|call)\b|\bthe one (you|i|we)\b/i
 
+const NO_NAME_YET = 'Saved, but the website is not started: it needs the name of their business. Ask for it.'
+
 const OWNED = 'The site is theirs now (they claimed it), so it does not change from this call.'
 const DASHBOARD = 'It does not go live by itself: they review it on their Showcase dashboard and publish it or discard it there. Do not say the site has changed.'
 
@@ -247,14 +249,14 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     const again = dropped.length ? { say: L.numberAgain } : {}
     if (!Object.keys(given).length) return dropped.length ? { ok: false, error: 'number_not_saved', ...again, detail: { empty: true, dropped } } : { ok: true, detail: { empty: true, dropped } }
     const r = await build.mergeBrief(contact.id, given, previewSeed(job ?? null, contact), { unlimited, source: toolSource({ channel, actor }) })
-    const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned, r.revision) }
+    const design = r.needsName ? { designNote: NO_NAME_YET } : r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned, r.revision) }
     // Voice replies carry no data unless the design is not the AI one: the agent must not promise what is not coming.
-    const voiceData = design && (design.design === 'sketch' || r.owned) ? { data: { ...design } } : {}
+    const voiceData = design && (r.needsName || r.design === 'sketch' || r.owned) ? { data: { ...design } } : {}
     return {
       ok: true,
       ...again,
       ...(channel === 'voice' ? voiceData : { data: { building: r.building, missing: r.missing, ...design } }),
-      detail: { building: r.building, missing: r.missing, ...(r.design ? { design: r.design } : {}), ...(r.owned ? { revision: r.revision ?? null } : {}), ...(dropped.length ? { dropped } : {}) },
+      detail: { building: r.building, missing: r.missing, ...(r.design ? { design: r.design } : {}), ...(r.owned ? { revision: r.revision ?? null } : {}), ...(r.needsName ? { needsName: true } : {}), ...(dropped.length ? { dropped } : {}) },
     }
   },
 }

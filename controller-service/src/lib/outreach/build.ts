@@ -244,7 +244,7 @@ async function ownedSite(c: OutreachContact): Promise<boolean> {
  * a call or chat is built as a new version beside the site for them to publish from their dashboard (build/revision.ts,
  * `revision`), never onto it.
  */
-export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean; source?: FactSource }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean; owned: boolean; revision?: RevisionAsk | null }> {
+export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: BuildSeed, opts?: { unlimited?: boolean; hold?: boolean; sketch?: boolean; source?: FactSource }): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean; owned: boolean; needsName?: boolean; revision?: RevisionAsk | null }> {
   const contact = await contactOrThrow(contactId)
   const language = (personSaid(contact, 'language') && contact.language) || seedText(seed?.language) || contact.language || 'en'
   const owned = await ownedSite(contact)
@@ -293,7 +293,7 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
         return null
       })
     : null
-  return { building: isRunning(r.plan.next), missing: missingOf({ ...heldBrief(r.contact), ...(person ? {} : r.brief) }), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(owned ? { revision } : {}) }
+  return { building: isRunning(r.plan.next), missing: missingOf({ ...heldBrief(r.contact), ...(person ? {} : r.brief) }), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(hasSite || owned ? {} : { needsName: true }), ...(owned ? { revision } : {}) }
 }
 
 /** Details they want off the site: the brief remembers it, and the page stops showing them. */

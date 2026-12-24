@@ -221,6 +221,13 @@ describe('addDetails data', () => {
     expect(r.data).toMatchObject({ design: 'sketch', designNote: expect.stringContaining('unavailable') })
   })
 
+  it('asks for the business name when the site waits for it, and speaks of no preview', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: ['hours'], design: 'sketch', aiDown: false, owned: false, needsName: true })
+    const note = expect.stringMatching(/not started: it needs the name of their business/)
+    expect((await addDetails.run(ctx({ channel: 'voice' }), { what_they_do: 'Tailoring' })).data).toEqual({ designNote: note })
+    expect((await addDetails.run(ctx(), { what_they_do: 'Tailoring' })).data).toEqual({ building: false, missing: ['hours'], designNote: note })
+  })
+
   it('takes the number being called for "this number" and use_called_number', async () => {
     h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
     const called = { phone: '+919840012345' }
