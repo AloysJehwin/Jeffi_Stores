@@ -18,6 +18,7 @@ import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
 import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
 import { loadOrderAddons, type OrderAddonRow } from '@/lib/catalog/product-addons'
 import { moneyText } from '@/lib/orders/store-money'
+import { storeGstin } from '@/lib/catalog/brand'
 
 /** The manual method (PayPal, Wise…) an order pays with, by name; null for every other order. */
 async function manualMethodName(order: any): Promise<string | null> {
@@ -47,6 +48,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const from = await customerMailFromAsync()
   const brand = await currentBrandNameAsync()
   const address = await storeAddressLine()
+  const gstin = order.taxable_amount > 0 ? await storeGstin() : ''
   const m = await mailFor('email', { kind: 'customer', userId: order?.user_id, email })
   const { t, f } = m
   const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
@@ -82,13 +84,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
         <p><strong>${t('core.orderNumber')}</strong> ${order.order_number}</p>
         <p><strong>${t('core.orderDate')}</strong> ${f.date(order.created_at)}</p>
         <p><strong>${t('core.status')}</strong> <span style="color: #16a34a; font-weight: bold;">${t(`orderConfirmation.${allDigital ? 'badgeGranted' : 'badgeConfirmed'}`)}</span></p>
-        ${
-          order.taxable_amount > 0
-            ? `
-        <p><strong>GSTIN:</strong> 22AQFPJ2897M1ZG</p>
-        `
-            : ''
-        }
+        ${gstin ? `<p><strong>GSTIN:</strong> ${gstin}</p>` : ''}
       </div>
 
       <h3>${t('core.orderItems')}</h3>

@@ -33,6 +33,7 @@ import {
   storeContactLine,
   storeMailTheme,
   storeAddressLine,
+  storeGstin,
   storeOrigin,
   storeDescriptorForPrompt,
   adminMailFrom,
@@ -266,6 +267,15 @@ describe('db-backed helpers', () => {
     expect(await storeAddressLine()).toBe('')
     vi.mocked(queryMany).mockRejectedValue(new Error('x'))
     expect(await storeAddressLine()).toBe('')
+  })
+  it("storeGstin returns the store's own number, empty without one and on error", async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ value: ' 27AAPFU0939F1ZV ' }] as any)
+    expect(await storeGstin()).toBe('27AAPFU0939F1ZV')
+    expect(vi.mocked(queryMany).mock.calls.at(-1)![0]).toContain("'business_gstin'")
+    vi.mocked(queryMany).mockResolvedValue([] as any)
+    expect(await storeGstin()).toBe('')
+    vi.mocked(queryMany).mockRejectedValue(new Error('x'))
+    expect(await storeGstin()).toBe('')
   })
   it('storeOrigin maps city/state rows, empties on error', async () => {
     vi.mocked(queryMany).mockResolvedValue([

@@ -174,7 +174,7 @@ describe('email.ts', () => {
       expect(result).toEqual({ success: true, messageId: 'msg-ok' })
     })
 
-    it('shows GSTIN when taxable_amount > 0', async () => {
+    it("shows the store's own GSTIN when taxable_amount > 0, and none when the store has none", async () => {
       const order = {
         ...mockOrder,
         taxable_amount: 1000,
@@ -184,9 +184,12 @@ describe('email.ts', () => {
         sgst_amount: 90,
         created_at: new Date().toISOString(),
       }
+      mockQueryMany.mockImplementation(async (sql: string) => (sql.includes("'business_gstin'") ? [{ value: '27AAPFU0939F1ZV' }] : []))
       await sendOrderConfirmationEmail('cust@example.com', order, mockOrderItems)
-      const { html } = mockSendAuditedMail.mock.calls[0][0]
-      expect(html).toContain('GSTIN')
+      expect(mockSendAuditedMail.mock.calls[0][0].html).toContain('<strong>GSTIN:</strong> 27AAPFU0939F1ZV')
+      mockQueryMany.mockReset().mockResolvedValue([])
+      await sendOrderConfirmationEmail('cust@example.com', order, mockOrderItems)
+      expect(mockSendAuditedMail.mock.calls[1][0].html).not.toContain('GSTIN')
     })
 
     it('shows IGST line when is_igst is true', async () => {

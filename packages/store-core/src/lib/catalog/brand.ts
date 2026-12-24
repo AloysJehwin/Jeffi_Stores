@@ -239,6 +239,17 @@ export async function storeAddressLine(): Promise<string> {
   }
 }
 
+/** The store's own GSTIN (site_settings business_gstin); empty when none is saved, never another store's. */
+export async function storeGstin(): Promise<string> {
+  try {
+    const { queryMany } = await import('@/lib/shared/db')
+    const rows = await queryMany<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'business_gstin'`)
+    return rows[0]?.value?.trim() || ''
+  } catch {
+    return ''
+  }
+}
+
 /**
  * The current store's own city/state (site_settings business_city/business_state), for
  * consignee/return-address DEFAULTS that previously fell back to the flagship's Raipur/Chhattisgarh.
