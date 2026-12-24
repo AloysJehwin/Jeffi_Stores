@@ -6,8 +6,9 @@ const m = vi.hoisted(() => ({ queryMany: vi.fn(), tenant: vi.fn(), headers: vi.f
 vi.mock('@/lib/shared/db', () => ({ queryMany: m.queryMany, queryOne: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ getCurrentTenant: m.tenant }))
 vi.mock('next/headers', () => ({ headers: m.headers }))
-vi.mock('@jeffi/i18n', async importOriginal => {
-  const actual = await importOriginal<typeof import('@jeffi/i18n')>()
+// Stubbed in its own module, where the parser in @jeffi/i18n reads it.
+vi.mock('../../../../i18n/src/countries', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../../../i18n/src/countries')>()
   return { ...actual, countryInfo: vi.fn(actual.countryInfo) }
 })
 

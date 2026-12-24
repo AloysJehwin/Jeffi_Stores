@@ -3,18 +3,12 @@ import { NextRequest, NextResponse } from '../../next'
 import { requireAdminScope } from '../../auth'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
+import { roundStoreLine } from '../../lib/doc-region'
 import { sendRfqConvertedToQuotationEmail } from '../../lib/mail-business'
 import { lockNewDraft } from '../../lib/draft-locks'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
-
-function buildQuoteNumber(now: Date, seq: number): string {
-  const month = now.getMonth()
-  const year = now.getFullYear()
-  const fyStart = month >= 3 ? year : year - 1
-  const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-  const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-  return `QT/${fy}/${mon}/${seq}`
-}
+import { chargesGst, getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
 function parseAddress(
   raw: string | null,
@@ -117,23 +111,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
   }
 
-  // Build quote number
+  const { storeOrigin } = await import('../../lib/brand')
+  const addr = parseAddress(rfq.business_address, (await storeOrigin()).state)
+  const region = await getStoreRegion()
+  // Under any regime but Indian GST a catalogue or typed price is the price: every line's rate reads 0.
+  const taxed = chargesGst(region)
+
+  // The number's month and the quote's date are the store's, not the server's.
   const now = new Date()
-  const month = now.getMonth()
-  const year = now.getFullYear()
-  const fyStart = month >= 3 ? year : year - 1
-  const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-  const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-  const prefix = `QT/${fy}/${mon}/`
+  const prefix = quoteNumberPrefix(now, region)
   const maxRow = await queryOne<{ max_seq: string | null }>(
     `SELECT MAX(CAST(split_part(quote_number, '/', 4) AS INTEGER)) AS max_seq FROM quotations WHERE quote_number LIKE $1`,
     [prefix + '%']
   )
   const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
-  const quoteNumber = buildQuoteNumber(now, seq)
-
-  const { storeOrigin } = await import('../../lib/brand')
-  const addr = parseAddress(rfq.business_address, (await storeOrigin()).state)
+  const quoteNumber = `${prefix}${seq}`
   const consigneeName = rfq.company_name || `${rfq.first_name} ${rfq.last_name}`.trim()
 
   let subtotal = 0
@@ -141,7 +133,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   let sgst = 0
 
   const lineItems = items.map((item: any) => {
-    const gstRate = Number(item.product_gst ?? 18)
+    const gstRate = taxed ? Number(item.product_gst ?? 18) : 0
 
     let baseRateExGst: number
     let discountPct: number
@@ -200,7 +192,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     const qty = Number(item.quantity)
-    const amount = lineItemExGst(qty, baseRateExGst, discountPct)
+    // Whole yen in a JPY store, as the quote's own lines and the invoice it converts to.
+    const amount = roundStoreLine(lineItemExGst(qty, baseRateExGst, discountPct), region.currency)
     const itemCgst = (amount * (gstRate / 2)) / 100
     const itemSgst = (amount * (gstRate / 2)) / 100
 
@@ -241,12 +234,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       consignee_pincode, consignee_gstin, consignee_email, consignee_phone,
       buyer_same,
       buyer_name, buyer_addr1, buyer_addr2, buyer_city, buyer_state, buyer_pincode, buyer_gstin, buyer_email, buyer_phone,
-      notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by
-    ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,true,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,$12,$13,$14,$15,$16,$17)
+      notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by, currency
+    ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,true,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,$12,$13,$14,$15,$16,$17,
+      (SELECT public.store_currency()))
     RETURNING *`,
     [
       quoteNumber,
-      now.toISOString().slice(0, 10),
+      zonedToday(region.timeZone, now),
       consigneeName,
       addr.addr1,
       addr.addr2,

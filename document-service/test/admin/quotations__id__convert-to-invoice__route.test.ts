@@ -47,6 +47,8 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: async () => ({ ...flags }),
   getBusinessValues: async () => ({ businessStateCode: '33' }),
   getStoreIdentity: async () => ({ name: 'Acme Store' }),
+  // Undefined unless a test sets it: the region read falls back to India.
+  getSiteControls: vi.fn(),
 }))
 
 vi.mock('@/lib/orders/inventory-deduct', async () => ({
@@ -91,6 +93,8 @@ import { isInterState, generateInvoiceNumber, getNextInvoiceSequence, getFinanci
 import { lineItemExGst } from '@/lib/catalog/pricing'
 import { logStockMovement } from '@/lib/orders/inventory'
 import { findDigitalProductIds } from '@/lib/catalog/digital-guard'
+import { getSiteControls } from '@/lib/catalog/site-controls'
+import { defaultsForCountry } from '@jeffi/i18n'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -269,6 +273,30 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     expect(json.success).toBe(true)
     expect(json.orderId).toBeDefined()
     expect(json.orderNumber).toBeDefined()
+  })
+
+  it("a German store's invoice carries no tax, the quotation's currency and the address's country; India's keeps GST", async () => {
+    const { lineItemExGst: real } = await vi.importActual<any>('@/lib/catalog/pricing')
+    vi.mocked(lineItemExGst).mockImplementation(real)
+    const convert = async () => {
+      const client = makeTransactionClient(100)
+      vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+      const res = await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })
+      expect(res.status).toBe(200)
+      const find = (s: string) => client.query.mock.calls.find((c: any[]) => String(c[0]).includes(s))!
+      const order = find('INSERT INTO orders')
+      expect(order[0]).toContain('SELECT q.currency FROM quotations q WHERE q.id = $21')
+      expect(order[1][20]).toBe(QUOT_ID)
+      expect(find('INSERT INTO invoices')[0]).toContain('SELECT o.currency FROM orders o WHERE o.id = $1')
+      // country, code; subtotal, tax, total
+      return [...find('INSERT INTO addresses')[1].slice(-2), order[1][11], order[1][12], order[1][17]]
+    }
+
+    // 2 × 100 at 18%, the GST switch on in both stores.
+    expect(await convert()).toEqual(['India', 'IN', 200, 36, 236])
+    vi.mocked(queryOne).mockResolvedValueOnce(FINAL_QUOTATION as any).mockResolvedValueOnce(null as any)
+    vi.mocked(getSiteControls).mockResolvedValue({ region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as any)
+    expect(await convert()).toEqual(['Germany', 'DE', 200, 0, 200])
   })
 
   it('returns invoiceUrl when invoice_number is generated', async () => {

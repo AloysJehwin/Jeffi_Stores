@@ -9,13 +9,16 @@ import { createJob, getJob, listJobs, listItems, cancelJob, retryJob, jobToApi, 
 import { ZipArchive } from 'archiver'
 import { verifyServiceToken, bearer, type ServiceClaims } from '@jeffi/service-auth'
 import { documentPriceInr } from '@jeffi/pricing'
-import { getFinancialYear, generateInvoiceNumber } from '@jeffi/gst'
+import { generateInvoiceNumber } from '@jeffi/gst'
+import { isSupportedStoreCurrency, type StoreRegion } from '@jeffi/i18n'
 import * as wallet from '@jeffi/wallet'
 import { computeTotals } from './totals.js'
+import { withRegionDefaults } from './regime.js'
 import { readFile } from 'node:fs/promises'
 import { renderDocument, resolveDesign, DESIGNS, DEFAULT_DESIGN, designList, fontList } from './designs/index.js'
 import { sampleRequest } from './designs/sample.js'
 import { docText } from './lib/doc-text.js'
+import { documentFinancialYear, tenantRegion } from './lib/store-region.js'
 import { getSettings, saveSettings, saveLogo, loadLogo, resolveBranding } from './designs/settings.js'
 import { putPdf, getPdf, pdfUrl } from './storage.js'
 import { appFromHost, mainPool, resolveServiceScope, scopeSql, inScope, endCachedPools } from '@jeffi/tenancy'
@@ -125,8 +128,8 @@ async function toApi(d: DocRow) {
   }
 }
 
-async function nextNumber(c: pg.PoolClient, tenantId: string, type: string): Promise<string> {
-  const fy = getFinancialYear()
+async function nextNumber(c: pg.PoolClient, tenantId: string, type: string, region: StoreRegion): Promise<string> {
+  const fy = documentFinancialYear(new Date(), region)
   const r = await c.query(
     `INSERT INTO document_sequences (tenant_id, type, financial_year, next_seq) VALUES ($1,$2,$3,2)
      ON CONFLICT (tenant_id, type, financial_year) DO UPDATE SET next_seq = document_sequences.next_seq + 1
@@ -137,11 +140,17 @@ async function nextNumber(c: pg.PoolClient, tenantId: string, type: string): Pro
 }
 
 const badTemplate = () => Object.assign(new Error(`Designs: ${DESIGNS.map(d => d.key).join(', ')}`), { status: 400, code: 'unknown_template' })
+const currencyIssue = (code: string) => `Currency ${code} is not supported`
+const badCurrency = (code: string) => Object.assign(new Error(currencyIssue(code)), { status: 400, code: 'unsupported_currency' })
 
-/** Render, store and record one document (debits the wallet; refunds if anything fails). */
-async function createDocument(ctx: { tenantId: string; apiKeyId?: string | null }, type: DocumentType, body: RenderDocumentRequest): Promise<DocRow> {
-  if (body.template && !resolveDesign(body.template)) throw badTemplate()
+/** Render, store and record one document (debits the wallet; refunds if anything fails). The tenant's country, regime
+ * and zone stand in for what the request leaves out. */
+async function createDocument(ctx: { tenantId: string; apiKeyId?: string | null }, type: DocumentType, asked: RenderDocumentRequest): Promise<DocRow> {
+  if (asked.template && !resolveDesign(asked.template)) throw badTemplate()
+  if (asked.currency !== undefined && !isSupportedStoreCurrency(asked.currency)) throw badCurrency(asked.currency)
   const { tenantId, apiKeyId } = ctx
+  const region = await tenantRegion(tenantId)
+  const body = withRegionDefaults(asked, region)
   const { design, branding } = await resolveBranding(db, tenantId, body.template, body.branding)
   const designKey = design && resolveDesign(design) ? design : DEFAULT_DESIGN
   const totals = computeTotals(body)
@@ -155,9 +164,9 @@ async function createDocument(ctx: { tenantId: string; apiKeyId?: string | null 
   const c = await db.connect()
   try {
     await c.query('BEGIN')
-    const number = body.number ?? (await nextNumber(c, tenantId, type))
+    const number = body.number ?? (await nextNumber(c, tenantId, type, region))
     const key = `${tenantId}/${type}/${id}.pdf`
-    const pdf = await renderDocument(designKey, type, body, totals, number, `${PUBLIC_BASE}/d/${token}`, branding)
+    const pdf = await renderDocument(designKey, type, body, totals, number, `${PUBLIC_BASE}/d/${token}`, branding, region.timeZone)
     await putPdf(key, pdf)
     await c.query(
       `INSERT INTO documents (id, tenant_id, api_key_id, type, number, template, payload, totals, s3_key, view_token, price_inr, reference)
@@ -196,6 +205,7 @@ function bulkInputs(b: BulkDocumentsRequest) {
     if (!type.success) errors.push({ index, message: 'type is required (job or item): invoice, quotation, receipt, packing_slip, label or purchase_order' })
     else if (!body.success) errors.push({ index, message: body.error.issues.map(i => `${i.path.join('.') || 'item'}: ${i.message}`).join('; ') })
     else if (body.data.template && !resolveDesign(body.data.template)) errors.push({ index, message: `unknown template '${body.data.template}'` })
+    else if (body.data.currency !== undefined && !isSupportedStoreCurrency(body.data.currency)) errors.push({ index, message: `currency: ${currencyIssue(body.data.currency)}` })
     return { type: type.data, body: body.data }
   })
   return { inputs, errors }
@@ -295,7 +305,8 @@ app.get<{ Params: { key: string; type: string }; Querystring: { accent?: string;
     accent: req.query.accent || undefined, font: req.query.font ? DocumentFont.parse(req.query.font) : undefined,
   })
   const sample = { ...sampleRequest(type), locale: req.query.locale }
-  const pdf = await renderDocument(req.params.key, type, sample, computeTotals(sample), 'PREVIEW/0001', `${PUBLIC_BASE}/d/preview`, branding)
+  const { timeZone } = await tenantRegion(req.claims.tenantId)
+  const pdf = await renderDocument(req.params.key, type, sample, computeTotals(sample), 'PREVIEW/0001', `${PUBLIC_BASE}/d/preview`, branding, timeZone)
   return reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${req.params.key}-${type}.pdf"`).send(pdf)
 })
 

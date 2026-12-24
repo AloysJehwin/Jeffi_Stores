@@ -2,6 +2,7 @@
 import { withTransaction } from '@jeffi/tenancy'
 import { NextResponse, type NextRequest } from '../../next'
 import { createDraftInvoice, assignInvoiceNumber, generateOrderInvoice } from '../../lib/invoice'
+import { getStoreRegion } from '../../lib/store-region'
 
 const idOf = async (ctx: { params: Promise<{ id: string }> }) => (await ctx.params).id
 
@@ -20,7 +21,9 @@ export async function number(req: NextRequest, ctx: { params: Promise<{ id: stri
   const refused = refusal(req)
   if (refused) return refused
   const id = await idOf(ctx)
-  const r = await withTransaction(client => assignInvoiceNumber(client, id))
+  // Read before the transaction: a read inside it takes a second pooled connection.
+  const region = await getStoreRegion()
+  const r = await withTransaction(client => assignInvoiceNumber(client, id, region))
   return NextResponse.json({ ok: true, invoice_number: r })
 }
 

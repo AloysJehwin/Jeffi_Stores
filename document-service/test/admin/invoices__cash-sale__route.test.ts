@@ -49,6 +49,8 @@ vi.mock('@/lib/catalog/shelf', () => ({
 // directly. Mirror that env-driven state so per-test ENABLE_GST still applies.
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn(async () => ({ gstEnabled: process.env.ENABLE_GST === 'true' })),
+  // Reset to undefined: the region read falls back to India.
+  getSiteControls: vi.fn(),
 }))
 
 vi.mock('@/lib/shared/validate', () => {
@@ -75,7 +77,8 @@ import { withTransaction } from '@/lib/shared/db'
 import { calculateGST, getFinancialYear, generateInvoiceNumber, getNextInvoiceSequence } from '@/lib/catalog/gst'
 import { lineItemFromMrpIncl, lineItemExGst } from '@/lib/catalog/pricing'
 import { logStockMovement } from '@/lib/orders/inventory'
-import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { getFeatureFlags, getSiteControls } from '@/lib/catalog/site-controls'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@jeffi/i18n'
 import { parseBody } from '@/lib/shared/validate'
 import { findDigitalProductIds } from '@/lib/catalog/digital-guard'
 
@@ -263,6 +266,33 @@ describe('POST /api/admin/invoices/cash-sale', () => {
 
     expect(res.status).toBe(200)
     expect(json.invoiceNumber).not.toBeNull()
+  })
+
+  // --- Store abroad ---
+
+  it("a German store's sale carries no tax and keeps the typed price; India with GST off still takes GST out", async () => {
+    const { maskIndiaOnlyFlags } = await vi.importActual<typeof import('@/lib/catalog/site-controls')>('@/lib/catalog/site-controls')
+    const DE: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    vi.mocked(lineItemExGst).mockImplementation((qty: number, unit: number) => qty * unit)
+    const sell = async (region: StoreRegion, gstSwitch: boolean) => {
+      // The India-only mask is what turns GST off abroad, whatever the switch says.
+      vi.mocked(getFeatureFlags).mockResolvedValue(maskIndiaOnlyFlags({ gstEnabled: gstSwitch } as any, region))
+      vi.mocked(getSiteControls).mockResolvedValue({ region } as any)
+      const client = makeDefaultClient()
+      vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+      const res = await POST(
+        postReq({ ...VALID_BODY, items: [{ product_id: null, product_name: 'Installation', unit: 'JOB', unit_price: 118, quantity: 1, gst_rate: 18 }] })
+      )
+      expect(res.status).toBe(200)
+      const sale = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO cash_sales'))!
+      expect(sale[0]).toContain('public.store_currency()')
+      // subtotal, tax, total, taxable, CGST, SGST, IGST
+      return sale[1].slice(5, 12)
+    }
+
+    expect(await sell(DE, true)).toEqual([118, 0, 118, 0, 0, 0, 0])
+    expect(calculateGST).not.toHaveBeenCalled()
+    expect(await sell(INDIA_REGION, false)).toEqual([100, 0, 100, 0, 0, 0, 0])
   })
 
   // --- Stock deduction paths ---

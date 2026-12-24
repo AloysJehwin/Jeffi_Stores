@@ -1,7 +1,10 @@
 import 'server-only'
 import { queryMany } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
+import { addressLine, chargesGst, priceText, type DocumentRegion } from '@/lib/documents/doc-region'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import path from 'path'
 import fs from 'fs'
@@ -32,6 +35,8 @@ export interface BrochureStore {
   email: string
   gstin: string
   web: string
+  /** The store's country, currency, zone and tax regime; India's when unset. */
+  region?: DocumentRegion
 }
 
 export interface BrochureOptions {
@@ -46,7 +51,7 @@ export async function loadBrochureStore(): Promise<BrochureStore> {
   const rows = await queryMany("SELECT key, value FROM site_settings WHERE key LIKE 'business_%'", [])
   const s: Record<string, string> = {}
   for (const row of rows || []) s[row.key] = row.value || ''
-  const identity = await getStoreIdentity()
+  const [identity, region] = await Promise.all([getStoreIdentity(), getStoreRegion()])
 
   return {
     name: s.business_trade_name || s.business_legal_name || identity.name,
@@ -56,6 +61,7 @@ export async function loadBrochureStore(): Promise<BrochureStore> {
     email: s.business_email || '',
     gstin: s.business_gstin || '',
     web: s.business_web || identity.web,
+    region,
   }
 }
 
@@ -106,10 +112,6 @@ const TILE_W = Math.floor((CW - TILE_GAP * (MATRIX_COLS - 1)) / MATRIX_COLS)
 // Rows must fit under the header down to the footer.
 const MATRIX_TOP = HEADER_H + 14
 const TILE_H = Math.floor((PAGE_H - FOOTER_H - 8 - MATRIX_TOP - TILE_GAP * (MATRIX_ROWS - 1)) / MATRIX_ROWS)
-
-function rs(n: number) {
-  return 'Rs.' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
 
 /** Display discount % off MRP (0 when no positive discount). Mirrors mrpDiscountPct. */
 function discountPct(mrp: number | null, price: number | null): number {
@@ -339,6 +341,9 @@ export function splitFamilies(products: BrochureProductInput[]): {
  */
 export async function generateBrochurePDF(products: BrochureProductInput[], opts: BrochureOptions): Promise<Buffer> {
   const { store, showPrices } = opts
+  // Prices in the store's currency; GSTIN only under Indian GST.
+  const region = store.region ?? INDIA_REGION
+  const money = priceText(region.currency, 'Rs.')
   const title = (opts.title && opts.title.trim()) || 'Product Brochure'
   const promo = (opts.promo && opts.promo.trim()) || ''
 
@@ -406,7 +411,7 @@ export async function generateBrochurePDF(products: BrochureProductInput[], opts
       const row = Math.floor(k / MATRIX_COLS)
       const x = ML + col * (TILE_W + TILE_GAP)
       const cellY = top + row * (TILE_H + TILE_GAP)
-      drawTile(doc, p, x, cellY, imgById.get(p.id) ?? null, qrById.get(p.id) ?? null, showPrices, hasQR)
+      drawTile(doc, p, x, cellY, imgById.get(p.id) ?? null, qrById.get(p.id) ?? null, showPrices, hasQR, money)
     })
   }
 
@@ -420,7 +425,7 @@ export async function generateBrochurePDF(products: BrochureProductInput[], opts
         y = newPage('More Products')
         y = drawColumnHeader(doc, y, showPrices, hasQR)
       }
-      drawListRow(doc, p, y, idx, imgById.get(p.id) ?? null, qrById.get(p.id) ?? null, showPrices, hasQR)
+      drawListRow(doc, p, y, idx, imgById.get(p.id) ?? null, qrById.get(p.id) ?? null, showPrices, hasQR, money)
       y += ROW_H
     })
   }
@@ -432,7 +437,7 @@ export async function generateBrochurePDF(products: BrochureProductInput[], opts
     doc.switchToPage(i)
     hRule(doc, ML, PAGE_H - FOOTER_H, ML + CW, GREEN_MAIN, 1)
     doc.font('Helvetica').fontSize(7.5).fillColor(TEXT_MUTED)
-    const foot = [store.name, store.gstin && `GSTIN: ${store.gstin}`].filter(Boolean).join('  |  ')
+    const foot = [store.name, chargesGst(region) && store.gstin && `GSTIN: ${store.gstin}`].filter(Boolean).join('  |  ')
     doc.text(clip1(doc, foot, CW - 90), ML, PAGE_H - FOOTER_H + 8, { width: CW - 90, lineBreak: false })
     doc.text(`Page ${i + 1} of ${range.count}`, ML + CW - 90, PAGE_H - FOOTER_H + 8, {
       width: 90,
@@ -523,10 +528,11 @@ function drawCover(
   }
 
   // Contact block near bottom
+  const region = store.region ?? INDIA_REGION
   const contact = [
-    [store.address, store.city].filter(Boolean).join(', '),
+    addressLine([store.address, store.city].filter(Boolean).join(', '), region.country),
     [store.phone && `Ph: ${store.phone}`, store.email].filter(Boolean).join('   |   '),
-    [store.web, store.gstin && `GSTIN: ${store.gstin}`].filter(Boolean).join('   |   '),
+    [store.web, chargesGst(region) && store.gstin && `GSTIN: ${store.gstin}`].filter(Boolean).join('   |   '),
   ].filter(Boolean)
   doc.font('Helvetica').fontSize(10).fillColor('#ffffff')
   let cyc = PAGE_H - 150
@@ -628,7 +634,8 @@ function drawListRow(
   buf: Buffer | null,
   qr: Buffer | null,
   showPrices: boolean,
-  hasQR: boolean
+  hasQR: boolean,
+  money: (n: number) => string
 ) {
   if (idx % 2 === 1) box(doc, ML, y, CW, ROW_H, '#fafcf5')
 
@@ -678,11 +685,11 @@ function drawListRow(
     let py = y + Math.round((ROW_H - stackH) / 2)
     if (showMrpStrike) {
       doc.font('Helvetica').fontSize(7.5).fillColor(TEXT_MUTED)
-      doc.text(rs(mrp!), priceColX, py, { width: PRICE_W, align: 'right', lineBreak: false })
+      doc.text(money(mrp!), priceColX, py, { width: PRICE_W, align: 'right', lineBreak: false })
       py += 11
     }
     doc.font('Helvetica-Bold').fontSize(10).fillColor(GREEN_DARK)
-    doc.text(price != null ? rs(price) : mrp != null ? rs(mrp) : '—', priceColX, py, {
+    doc.text(price != null ? money(price) : mrp != null ? money(mrp) : '—', priceColX, py, {
       width: PRICE_W,
       align: 'right',
       lineBreak: false,
@@ -715,7 +722,8 @@ function drawTile(
   buf: Buffer | null,
   qr: Buffer | null,
   showPrices: boolean,
-  hasQR: boolean
+  hasQR: boolean,
+  money: (n: number) => string
 ) {
   // Card
   doc.roundedRect(x, y, TILE_W, TILE_H, 6).lineWidth(0.6).strokeColor(RULE_COLOR).stroke()
@@ -777,7 +785,7 @@ function drawTile(
     let py = stripY + (showMrpStrike ? 4 : 12)
     if (showMrpStrike) {
       doc.font('Helvetica').fontSize(7).fillColor(TEXT_MUTED)
-      doc.text(rs(mrp!), x + pad, py, { width: priceMaxW, lineBreak: false })
+      doc.text(money(mrp!), x + pad, py, { width: priceMaxW, lineBreak: false })
       if (off > 0) {
         doc.font('Helvetica-Bold').fontSize(7).fillColor('#c0392b')
         doc.text(`${off}% OFF`, x + pad, py, { width: priceMaxW, align: 'right', lineBreak: false })
@@ -785,7 +793,7 @@ function drawTile(
       py += 11
     }
     doc.font('Helvetica-Bold').fontSize(11).fillColor(GREEN_DARK)
-    doc.text(price != null ? rs(price) : mrp != null ? rs(mrp) : '—', x + pad, py, {
+    doc.text(price != null ? money(price) : mrp != null ? money(mrp) : '—', x + pad, py, {
       width: priceMaxW,
       lineBreak: false,
     })

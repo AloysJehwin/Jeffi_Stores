@@ -25,6 +25,8 @@ vi.mock('@/lib/catalog/gst', () => ({
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: async () => ({ gstEnabled: true, inventoryValidationEnabled: true }),
   getBusinessValues: async () => ({ businessStateCode: '22' }),
+  // Undefined unless a test sets it: the region read falls back to India.
+  getSiteControls: vi.fn(),
 }))
 
 import { GET, POST } from '@/app/api/(admin)/admin/invoices/drafts/route'
@@ -32,6 +34,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, withTransaction } from '@/lib/shared/db'
 import { isInterState } from '@/lib/catalog/gst'
+import { getSiteControls } from '@/lib/catalog/site-controls'
+import { defaultsForCountry } from '@jeffi/i18n'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -227,6 +231,29 @@ describe('POST /api/admin/invoices/drafts', () => {
     )
     expect(orderInsertCall).toBeDefined()
     expect(orderInsertCall![1]).toContain('unpaid')
+  })
+
+  it("names the address's country and stamps the store's currency, in India and in a German store", async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const draft = async () => {
+      const mockClient = {
+        query: vi
+          .fn()
+          .mockResolvedValueOnce({ rows: [{ id: 'addr-1' }] })
+          .mockResolvedValueOnce({ rows: [{ id: 'ord-4', order_number: 'DFT-4' }] }),
+      }
+      mockWithTx.mockImplementation(async (fn: any) => fn(mockClient))
+      expect((await POST(makePostReq({ customerName: 'Anna', items: [] }))).status).toBe(200)
+      const [addrSql, addrParams] = mockClient.query.mock.calls[0]
+      const [orderSql] = mockClient.query.mock.calls[1]
+      expect(addrSql).toContain('country, country_code')
+      expect(orderSql).toContain('public.store_currency()')
+      return addrParams.slice(-2)
+    }
+    expect(await draft()).toEqual(['India', 'IN'])
+    vi.mocked(getSiteControls).mockResolvedValueOnce({ region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as any)
+    expect(await draft()).toEqual(['Germany', 'DE'])
   })
 
   it('returns 500 on POST withTransaction error', async () => {

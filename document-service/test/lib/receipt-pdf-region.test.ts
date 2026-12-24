@@ -1,0 +1,118 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// Records what the receipt prints; lib__receipt-pdf.test.ts renders real PDFs.
+vi.mock('pdfkit', () => ({
+  default: vi.fn().mockImplementation(function () {
+    let dataCb: ((c: Buffer) => void) | null = null
+    let endCb: (() => void) | null = null
+    const doc: Record<string, any> = {
+      on: vi.fn((event: string, cb: any) => {
+        if (event === 'data') dataCb = cb
+        if (event === 'end') endCb = cb
+        return doc
+      }),
+      end: vi.fn(() => {
+        dataCb?.(Buffer.from('%PDF-receipt'))
+        endCb?.()
+      }),
+      font: vi.fn(() => doc),
+      fontSize: vi.fn(() => doc),
+      text: vi.fn(() => doc),
+      moveTo: vi.fn(() => doc),
+      lineTo: vi.fn(() => doc),
+      lineWidth: vi.fn(() => doc),
+      dash: vi.fn(() => doc),
+      undash: vi.fn(() => doc),
+      stroke: vi.fn(() => doc),
+      heightOfString: vi.fn(() => 8),
+      flushPages: vi.fn(),
+      y: 20,
+      page: { height: 1000 },
+    }
+    return doc
+  }),
+}))
+
+import PDFDocument from 'pdfkit'
+import { defaultsForCountry } from '@jeffi/i18n'
+import { generateReceiptPDF } from '../../src/lib/receipt-pdf.js'
+import type { ReceiptBusinessSettings, ReceiptItem, ReceiptOrder } from '../../src/lib/receipt-pdf.js'
+
+const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+// 20:00 UTC on 31 Dec: still 31 Dec in Berlin, already 1 Jan in India.
+const AT = '2026-12-31T20:00:00Z'
+
+const business: ReceiptBusinessSettings = {
+  legalName: 'Jeffi Stores Pvt Ltd',
+  tradeName: 'Jeffi Stores',
+  address: 'Station Road, Raipur',
+  phone: '+91 96853 54099',
+  gstin: '22AAAAA0000A1Z5',
+}
+const order: ReceiptOrder = {
+  invoice_number: 'CS/26-27/001',
+  invoice_date: AT,
+  payment_mode: 'Cash',
+  customer_name: 'Alice Kumar',
+  taxable_amount: 847.46,
+  cgst_amount: 76.27,
+  sgst_amount: 76.27,
+  igst_amount: 0,
+  is_igst: false,
+  total_amount: 1000,
+}
+const item: ReceiptItem = {
+  product_name: 'Widget A',
+  quantity: 2,
+  unit_price: 600,
+  discount_amount: 200,
+  total_price: 1000,
+  taxable_amount: 847.46,
+  cgst_amount: 76.27,
+  sgst_amount: 76.27,
+  igst_amount: 0,
+  gst_rate: 18,
+}
+
+const printed = () =>
+  vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
+  it('prints euros abroad with no GSTIN, tax rows or amount in words, on the store day', async () => {
+    const untaxed = { taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0 }
+    await generateReceiptPDF(
+      { ...order, ...untaxed, currency: 'EUR' },
+      [{ ...item, ...untaxed, gst_rate: 0 }],
+      { ...business, address: 'Hauptstraße 5, 10115 Berlin', region: DE }
+    )
+    const abroad = printed()
+    vi.mocked(PDFDocument).mockClear()
+    await generateReceiptPDF(order, [item], business)
+    const india = printed()
+
+    expect(abroad.some(l => l.includes('GSTIN'))).toBe(false)
+    expect(india).toContain('GSTIN: 22AAAAA0000A1Z5')
+    for (const label of ['Taxable Amount', 'CGST', 'SGST']) {
+      expect(abroad).not.toContain(label)
+      expect(india).toContain(label)
+    }
+
+    expect(abroad).toContain('EUR 1,000.00')
+    expect(india).toContain('Rs. 1,000.00')
+    // MRP is India's printed price: abroad a discounted line shows its price before the discount.
+    expect(abroad).toContain('Price EUR 1,200.00  Disc -EUR 200.00')
+    expect(abroad.some(l => l.startsWith('MRP'))).toBe(false)
+    expect(india).toContain('MRP ₹1,200.00  Disc -₹200.00')
+
+    expect(abroad.some(l => l.startsWith('Amount in words'))).toBe(false)
+    expect(india).toContain('Amount in words: One Thousand Rupees Only')
+
+    expect(abroad).toContain('31 Dec 2026')
+    expect(india).toContain('01 Jan 2027')
+
+    expect(abroad).toContain('Hauptstraße 5, 10115 Berlin, Germany')
+    expect(india).toContain('Station Road, Raipur')
+  })
+})

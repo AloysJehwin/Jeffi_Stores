@@ -97,7 +97,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const existing = await queryOne<any>(
-      `SELECT id, status, subtotal, cgst_amount, sgst_amount, total_amount, converted_order_id
+      `SELECT id, status, subtotal, cgst_amount, sgst_amount, total_amount, converted_order_id, currency
          FROM quotations WHERE id = $1`,
       [id]
     )
@@ -132,15 +132,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     let rows: ReturnType<typeof quotationLineRow>[] | null = null
     if (Array.isArray(items)) {
       const { gstEnabled } = await getFeatureFlags()
-      rows = items.map(item => quotationLineRow(item, gstEnabled))
-      totals = quotationTotals(rows)
+      rows = items.map(item => quotationLineRow(item, gstEnabled, existing.currency))
+      totals = quotationTotals(rows, existing.currency)
     } else if (Number(existing.total_amount) === 0) {
       // Stored totals are zero (e.g. legacy RFQ-converted quotation) — recompute from existing items
       const existingItems = await queryMany<any>(
         `SELECT amount, gst_rate FROM quotation_items WHERE quotation_id = $1`,
         [id]
       )
-      if (existingItems?.length) totals = quotationTotals(existingItems)
+      if (existingItems?.length) totals = quotationTotals(existingItems, existing.currency)
     }
 
     const setClauses: string[] = ['updated_at = NOW()']

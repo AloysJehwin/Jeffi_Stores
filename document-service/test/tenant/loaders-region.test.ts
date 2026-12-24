@@ -1,0 +1,78 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+vi.mock('@jeffi/tenancy', () => ({ queryMany: vi.fn(), queryOne: vi.fn() }))
+vi.mock('../../src/lib/invoice-pdf.js', () => ({ generateInvoicePDF: vi.fn() }))
+vi.mock('../../src/lib/receipt-pdf.js', () => ({ generateReceiptPDF: vi.fn() }))
+vi.mock('../../src/lib/quotation-pdf.js', () => ({ generateQuotationPDF: vi.fn() }))
+vi.mock('../../src/lib/po-pdf.js', () => ({ generatePurchaseOrderPDF: vi.fn() }))
+vi.mock('../../src/lib/store-region.js', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: vi.fn() }))
+
+import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
+import { queryMany, queryOne } from '@jeffi/tenancy'
+import { invoicePdf, loadInvoice, purchaseOrderPdf, quotationPdf } from '../../src/tenant/loaders.js'
+import { generateInvoicePDF } from '../../src/lib/invoice-pdf.js'
+import { generateReceiptPDF } from '../../src/lib/receipt-pdf.js'
+import { generateQuotationPDF } from '../../src/lib/quotation-pdf.js'
+import { generatePurchaseOrderPDF } from '../../src/lib/po-pdf.js'
+import { getStoreRegion } from '../../src/lib/store-region.js'
+
+const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+const PDF = Buffer.from('%PDF')
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.mocked(queryMany).mockResolvedValue([])
+  vi.mocked(generateInvoicePDF).mockResolvedValue(PDF as any)
+  vi.mocked(generateReceiptPDF).mockResolvedValue(PDF as any)
+  vi.mocked(generateQuotationPDF).mockResolvedValue(PDF as any)
+  vi.mocked(generatePurchaseOrderPDF).mockResolvedValue(PDF as any)
+})
+
+// Each document is asked for twice, from a German store and then an Indian one.
+const twice = async (load: () => Promise<unknown>) => {
+  for (const region of [DE, INDIA_REGION]) {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(region)
+    await load()
+  }
+}
+
+describe('public documents carry the store region and the row currency', () => {
+  it('reads the buyer country with the order', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(null as any)
+    await loadInvoice('tok')
+    expect(vi.mocked(queryOne).mock.calls[0][0]).toContain('a.country_code')
+  })
+
+  it('invoice: the region on the seller, the order currency, the buyer country', async () => {
+    const order = {
+      source: 'online', order_number: 'O-1', invoice_number: 'INV/2026/1', created_at: '2026-12-31', status: 'confirmed',
+      currency: 'EUR', country_code: 'DE', tax_amount: '0', cgst_amount: '0', sgst_amount: '0', igst_amount: '0',
+    }
+    await twice(() => invoicePdf({ order, items: [], settings: {} } as any))
+    const [abroad, india] = vi.mocked(generateInvoicePDF).mock.calls
+    expect(abroad[2].region).toEqual(DE)
+    expect(india[2].region).toEqual(INDIA_REGION)
+    expect(abroad[0].currency).toBe('EUR')
+    expect(abroad[3].country_code).toBe('DE')
+  })
+
+  it('cash sale receipt: the region on the seller and the sale currency', async () => {
+    const order = { source: 'cash_sale', invoice_number: 'CS/1', invoice_date: '2026-12-31T20:00:00Z', total_amount: '10', currency: 'EUR' }
+    await twice(() => invoicePdf({ order, items: [], settings: {} } as any))
+    const [abroad, india] = vi.mocked(generateReceiptPDF).mock.calls
+    expect(abroad[2].region).toEqual(DE)
+    expect(india[2].region).toEqual(INDIA_REGION)
+    expect(abroad[0].currency).toBe('EUR')
+  })
+
+  it('quotation and purchase order: the region on the seller', async () => {
+    await twice(() => quotationPdf({ qt: { quote_number: 'QT/1', currency: 'EUR' }, items: [], settings: {} } as any))
+    await twice(() => purchaseOrderPdf({ po: { po_number: 'PO/1', currency: 'EUR' }, items: [], settings: {} } as any))
+    const quotes = vi.mocked(generateQuotationPDF).mock.calls
+    const orders = vi.mocked(generatePurchaseOrderPDF).mock.calls
+    expect(quotes.map(c => c[2].region)).toEqual([DE, INDIA_REGION])
+    expect(orders.map(c => c[2].region)).toEqual([DE, INDIA_REGION])
+    expect(quotes[0][0].currency).toBe('EUR')
+    expect(orders[0][0].currency).toBe('EUR')
+  })
+})

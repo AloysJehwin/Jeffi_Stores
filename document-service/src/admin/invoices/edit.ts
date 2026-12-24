@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
-import { isInterState, round2 } from '../../lib/gst'
+import { isInterState } from '../../lib/gst'
+import { dayAtNoon, roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement } from '../../lib/inventory'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
 import { invoiceReply } from '../../lib/reply-context'
@@ -21,6 +22,8 @@ import {
   type Shortfall,
 } from '../../lib/invoice-line-items'
 import { announceLock, assertHolder, draftLockResponse, epochFrom, lockNewDraft } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -31,7 +34,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!hasScope(admin.role, admin.scopes, 'invoices:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const order = await queryOne<any>(`SELECT id, source, invoice_number, status FROM orders WHERE id = $1`, [id])
+    const order = await queryOne<any>(`SELECT id, source, invoice_number, status, currency FROM orders WHERE id = $1`, [id])
     if (!order) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
     if (order.source !== 'offline')
       return NextResponse.json({ error: 'Only offline invoices can be edited' }, { status: 400 })
@@ -59,7 +62,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // GST off ⇒ lines carry no tax and are charged at the ex-GST equivalent.
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
-    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst })
+    const region = await getStoreRegion()
+    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: order.currency })
     const processedItems = priced.lines
     const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
     // A draft never deducted stock — the finalize route does that in full.
@@ -67,7 +71,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // A UPI QR draft is paid only once its QR is (the finalise records it).
     const isPaid = paymentMode !== 'credit' && !(paymentMode === 'upi_qr' && order.status === 'draft')
-    const effectiveDate = invoiceDate || new Date().toISOString().slice(0, 10)
+    const invoiceDay = invoiceDate || zonedToday(region.timeZone)
+    // invoice_date is a timestamp: abroad the day is saved at noon in the store's zone, India writes the day as before.
+    const effectiveDate = region.isIndia ? invoiceDay : dayAtNoon(invoiceDay, region.timeZone)
 
     const result = await withTransaction(async client => {
       // Pieces already sold per grain (base qty, same resolution as deduction).
@@ -125,10 +131,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           orderIsIgst,
           subtotal,
           taxAmount,
-          round2(totalTaxable),
-          round2(totalCgst),
-          round2(totalSgst),
-          round2(totalIgst),
+          roundStoreMoney(totalTaxable, order.currency),
+          roundStoreMoney(totalCgst, order.currency),
+          roundStoreMoney(totalSgst, order.currency),
+          roundStoreMoney(totalIgst, order.currency),
           totalAmount,
           isPaid ? 'paid' : 'unpaid',
           effectiveDate,

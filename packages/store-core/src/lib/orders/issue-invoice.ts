@@ -1,6 +1,8 @@
 import type { PoolClient } from 'pg'
 import { getFinancialYear, generateInvoiceNumber, getNextInvoiceSequence } from '@/lib/catalog/gst'
 import { orderCurrencySql } from '@/lib/orders/store-money'
+import { storeFinancialYear, type StoreRegion } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export interface IssuedInvoice {
   invoiceNumber: string
@@ -10,11 +12,18 @@ export interface IssuedInvoice {
 }
 
 /** Numbers an order's invoice ({prefix}/{FY}/{seq}, prefix from site settings) and records it, inside
- * the caller's transaction. Used by admin-created orders. */
-export async function issueOrderInvoice(client: PoolClient, orderId: string, at: Date = new Date()): Promise<IssuedInvoice> {
+ * the caller's transaction. Used by admin-created orders. The year is document-service's: India's April
+ * series, else the store's own financial year (the region is read when the caller has none). */
+export async function issueOrderInvoice(
+  client: PoolClient,
+  orderId: string,
+  at: Date = new Date(),
+  region?: StoreRegion
+): Promise<IssuedInvoice> {
   const settingsResult = await client.query("SELECT value FROM site_settings WHERE key = 'invoice_prefix'")
   const prefix = settingsResult.rows[0]?.value || 'JS'
-  const financialYear = getFinancialYear(at)
+  const storeRegion = region ?? (await getStoreRegion())
+  const financialYear = storeRegion.isIndia ? getFinancialYear(at) : storeFinancialYear(at, storeRegion)
   const sequence = await getNextInvoiceSequence(client, financialYear)
   const invoiceNumber = generateInvoiceNumber(prefix, financialYear, sequence)
   const invoiceDate = at.toISOString()

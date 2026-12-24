@@ -8,6 +8,7 @@ vi.mock('@jeffi/bulk', async () => (await import('./harness')).bulk)
 vi.mock('@jeffi/wallet', async () => (await import('./harness')).wallet)
 vi.mock('../../src/storage.js', async () => (await import('./harness')).storage)
 vi.mock('../../src/designs/settings.js', async () => (await import('./harness')).settings)
+vi.mock('../../src/lib/store-region.js', async orig => (await import('./harness')).regionMock(orig as any))
 vi.mock('../../src/tenant/public.js', () => ({ publicRoutes: async () => {} }))
 vi.mock('../../src/admin/index.js', () => ({ adminRoutes: async () => {} }))
 
@@ -37,6 +38,13 @@ describe('POST /documents/bulk', () => {
     expect(res.statusCode).toBe(400)
     expect(res.json().error).toBe('validation_error')
     expect(res.json().details.map((d: any) => d.index)).toEqual([0, 1])
+    expect(bulk.createJob).not.toHaveBeenCalled()
+  })
+
+  it('400s up front on an item whose currency stores cannot use', async () => {
+    const res = await post({ type: 'invoice', items: [sampleRequest('invoice'), { ...sampleRequest('invoice'), currency: 'XYZ' }] })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().details).toEqual([{ index: 1, message: 'currency: Currency XYZ is not supported' }])
     expect(bulk.createJob).not.toHaveBeenCalled()
   })
 

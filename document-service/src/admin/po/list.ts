@@ -3,10 +3,13 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
 import { round2 } from '../../lib/gst'
+import { roundStoreLine, roundStoreMoney, roundsAsRupees } from '../../lib/doc-region'
 import { PO_OPEN_SQL, PURCHASE_ORDERS_ENTITY, buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
 import { z } from 'zod'
 import { parseBody, zUuid, zCurrency } from '../../lib/validate'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom, lockBadges, lockNewDraft } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
 
 const poItemSchema = z
@@ -164,6 +167,7 @@ async function syncSupplierPriceFromPO(
   }
 
   const cost = Math.round(unitCost * 100) / 100 // product_suppliers.unit_cost is numeric(12,2)
+  // Priced in the store's currency, as the PO row is (public.store_currency()).
 
   const cur = await client.query<{ id: string; unit_cost: string }>(
     `SELECT id, unit_cost FROM product_suppliers
@@ -183,7 +187,7 @@ async function syncSupplierPriceFromPO(
     await client.query(
       `INSERT INTO product_suppliers
          (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku)
-       VALUES ($1, $2, $3, $4, $5, 'INR', false, false, $6, $7, $8, $9)`,
+       VALUES ($1, $2, $3, $4, $5, (SELECT public.store_currency()), false, false, $6, $7, $8, $9)`,
       [productId, variantId, subVariantId, supplierId, cost, note, pUnit, pFactor, supplierSku]
     )
   } else if (Number(existing.unit_cost) !== cost) {
@@ -199,7 +203,7 @@ async function syncSupplierPriceFromPO(
       `INSERT INTO product_suppliers
          (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, is_preferred, notes,
           purchase_unit, purchase_unit_factor, moq, lead_time_days, supplier_sku)
-       SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, 'INR', false, $3,
+       SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, (SELECT public.store_currency()), false, $3,
               CASE WHEN notes IS NULL OR notes LIKE 'Auto-synced from PO %' THEN $4 ELSE notes END,
               $5, $6, moq, lead_time_days, COALESCE($7, supplier_sku)
        FROM product_suppliers WHERE id = $1`,
@@ -237,7 +241,10 @@ export async function POST(request: NextRequest) {
 
     if (!supplier_id) return NextResponse.json({ error: 'supplier_id is required' }, { status: 400 })
 
-    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    // The PO number's day and a missing order date are the store's day; its amounts are in the store's currency.
+    const { timeZone, currency } = await getStoreRegion()
+    const today = zonedToday(timeZone)
+    const datePart = today.replace(/-/g, '')
     const countRow = await queryOne<{ cnt: number }>(
       `SELECT COUNT(*)::int AS cnt FROM purchase_orders WHERE po_number LIKE $1`,
       [`PO-${datePart}-%`]
@@ -262,29 +269,30 @@ export async function POST(request: NextRequest) {
         unitCost = item.unit_cost!
       }
 
-      const lineExGst = unitCost * baseQty
-      const lineTax = lineExGst * (gstRate / 100)
+      // Outside INR each line's net and tax sit at the currency's minor unit, so the lines add up to the PO's totals.
+      const lineExGst = roundStoreLine(unitCost * baseQty, currency)
+      const lineTax = roundStoreLine(lineExGst * (gstRate / 100), currency)
       subtotal += lineExGst
       taxAmount += lineTax
 
-      return { ...item, resolvedUnitCost: unitCost, baseQty, factor }
+      return { ...item, resolvedUnitCost: unitCost, baseQty, factor, lineTotal: lineExGst + lineTax }
     })
     const totalAmount = subtotal + taxAmount
 
     const po = await withTransaction(async client => {
       const poRow = await client.query<{ id: string }>(
-        `INSERT INTO purchase_orders (po_number, supplier_id, status, order_date, expected_date, notes, subtotal, tax_amount, total_amount)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+        `INSERT INTO purchase_orders (po_number, supplier_id, status, order_date, expected_date, notes, subtotal, tax_amount, total_amount, currency)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,(SELECT public.store_currency())) RETURNING id`,
         [
           poNumber,
           supplier_id,
           status,
-          order_date || new Date().toISOString().slice(0, 10),
+          order_date || today,
           expected_date || null,
           notes || null,
-          round2(subtotal),
-          round2(taxAmount),
-          round2(totalAmount),
+          roundStoreMoney(subtotal, currency),
+          roundStoreMoney(taxAmount, currency),
+          roundStoreMoney(totalAmount, currency),
         ]
       )
       const poId = poRow.rows[0]?.id
@@ -292,7 +300,10 @@ export async function POST(request: NextRequest) {
       for (const item of resolvedItems) {
         const { resolvedUnitCost, baseQty, factor } = item
         const tax = item.tax_rate ?? 0
-        const total = round2(baseQty * resolvedUnitCost * (1 + tax / 100))
+        // INR keeps the rounded product it always stored; elsewhere the line is its rounded net plus tax.
+        const total = roundsAsRupees(currency)
+          ? round2(baseQty * resolvedUnitCost * (1 + tax / 100))
+          : roundStoreMoney(item.lineTotal, currency)
 
         // Validate variant_id against product_variants (guards against stale/mismatched
         // ids from the line picker, which would otherwise violate the FK). If it doesn't

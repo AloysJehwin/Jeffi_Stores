@@ -2,8 +2,6 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-document-service/src/admin/po/list.ts money
-document-service/src/designs/families/corporate.tsx money
 document-service/src/designs/model.ts money
 document-service/src/designs/sample.ts money
 document-service/src/lib/format.ts money
@@ -21,6 +19,5 @@ packages/api-contracts/src/index.ts money
 packages/store-core/src/lib/documents/brochure-pdf.ts money
 packages/store-core/src/lib/documents/label-layout.ts money
 packages/store-core/src/lib/documents/packing-slip-pdf.ts money
-packages/store-core/src/lib/documents/policy-pdf.ts money
 packages/store-core/src/lib/documents/receipt-pdf.ts money
 packages/store-core/src/lib/documents/shipping-label-pdf.ts money time

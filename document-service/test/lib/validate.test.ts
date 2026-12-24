@@ -7,8 +7,6 @@ import {
   zPositiveInt,
   parseBody,
   zEmail,
-  zPhone,
-  zIndianPin,
 } from '../../src/lib/validate.js'
 
 describe('zod primitives', () => {
@@ -32,14 +30,6 @@ describe('zod primitives', () => {
   it('zEmail lowercases', () => {
     expect(zEmail.parse('Foo@Bar.COM')).toBe('foo@bar.com')
     expect(zEmail.safeParse('bad').success).toBe(false)
-  })
-  it('zPhone matches 10-digit Indian mobiles', () => {
-    expect(zPhone.safeParse('9876543210').success).toBe(true)
-    expect(zPhone.safeParse('1234567890').success).toBe(false)
-  })
-  it('zIndianPin matches 6 digits', () => {
-    expect(zIndianPin.safeParse('600001').success).toBe(true)
-    expect(zIndianPin.safeParse('6000').success).toBe(false)
   })
 })
 

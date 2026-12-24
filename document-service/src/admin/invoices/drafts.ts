@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, withTransaction } from '@jeffi/tenancy'
-import { isInterState, round2 } from '../../lib/gst'
+import { isInterState } from '../../lib/gst'
+import { roundStoreMoney } from '../../lib/doc-region'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
 import { draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
 import { lockBadges, lockNewDraft } from '../../lib/draft-locks'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
+import { addressCountry, getStoreRegion } from '../../lib/store-region'
 
 
 export async function GET(request: NextRequest) {
@@ -128,14 +130,15 @@ export async function POST(request: NextRequest) {
     const sellerStateCode = (await getBusinessValues()).businessStateCode
     const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
     const { gstEnabled } = await getFeatureFlags()
-    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst })
+    const region = await getStoreRegion()
+    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: region.currency })
     const processedItems = priced.lines
     const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
 
     const result = await withTransaction(async client => {
       const addrResult = await client.query(
-        `INSERT INTO addresses (full_name, address_line1, address_line2, city, state, postal_code, phone, address_type)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'shipping')
+        `INSERT INTO addresses (full_name, address_line1, address_line2, city, state, postal_code, phone, address_type, country, country_code)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'shipping', $8, $9)
          RETURNING id`,
         [
           customerName,
@@ -145,6 +148,7 @@ export async function POST(request: NextRequest) {
           state || '',
           postalCode || '',
           customerPhone || '',
+          ...addressCountry(region),
         ]
       )
       const addressId = addrResult.rows[0].id
@@ -159,13 +163,13 @@ export async function POST(request: NextRequest) {
           subtotal, tax_amount, total_amount, discount_amount, shipping_amount,
           taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
           buyer_gstin, payment_status, status, source,
-          shipping_address_id, billing_address_id, notes
+          shipping_address_id, billing_address_id, notes, currency
         ) VALUES (
           $1, $2, $3, $4,
           $5, $6, $7, 0, 0,
           $8, $9, $10, $11, $12,
           $13, $14, 'draft', 'offline',
-          $15, $15, $16
+          $15, $15, $16, (SELECT public.store_currency())
         ) RETURNING id, order_number`,
         [
           orderNumber,
@@ -175,10 +179,10 @@ export async function POST(request: NextRequest) {
           subtotal,
           taxAmount,
           totalAmount,
-          round2(totalTaxable),
-          round2(totalCgst),
-          round2(totalSgst),
-          round2(totalIgst),
+          roundStoreMoney(totalTaxable, region.currency),
+          roundStoreMoney(totalCgst, region.currency),
+          roundStoreMoney(totalSgst, region.currency),
+          roundStoreMoney(totalIgst, region.currency),
           orderIsIgst,
           buyerGstin || null,
           paymentMode === 'credit' ? 'unpaid' : 'paid',

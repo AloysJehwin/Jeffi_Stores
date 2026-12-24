@@ -7,6 +7,7 @@ import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { deductOrderStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { getFeatureFlags } from '../../lib/site-controls'
+import { getStoreRegion } from '../../lib/store-region'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
 import { invoiceReply } from '../../lib/reply-context'
 import { generateOrderInvoice, assignInvoiceNumber } from '../../lib/invoice'
@@ -64,6 +65,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Basic-plan tenants have no inventory module — the flag is locked off for them.
     // When off, skip stock deduction entirely (nothing to deduct), same as order-create.
     const { inventoryValidationEnabled } = await getFeatureFlags()
+    // Read before the transaction: a read inside it takes a second pooled connection.
+    const region = await getStoreRegion()
 
     const result = await withTransaction(async client => {
       await client.query(`SELECT id FROM orders WHERE id = $1 FOR UPDATE`, [id])
@@ -99,7 +102,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // Assign the invoice number (GST-gated, idempotent) via the shared helper,
       // then move the order to its target status. Same effect as the previous
       // inline block; reused by the processing-transition path.
-      const invoiceNumber = await assignInvoiceNumber(client, id)
+      const invoiceNumber = await assignInvoiceNumber(client, id, region)
       await client.query(
         `UPDATE orders SET status = $1, invoice_date = COALESCE(invoice_date, NOW()), updated_at = NOW() WHERE id = $2`,
         [targetStatus, id]

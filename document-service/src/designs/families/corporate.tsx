@@ -25,7 +25,7 @@ export const corporate: Design = {
             <Text style={{ fontSize: 7, letterSpacing: track(t, 1.2), color: t.muted, textTransform: 'uppercase', marginBottom: 6 }}>{m.text.t('design.details')}</Text>
             <Meta m={m} t={t} />
             <View style={{ marginTop: 6, backgroundColor: t.accent, borderRadius: 4, paddingVertical: 5, paddingHorizontal: 8 }}>
-              <Text style={{ color: onColor(t.accent), fontSize: 8, fontWeight: 700 }}>{m.showPrices ? `${m.text.t('design.total')}  ₹${m.totals.total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : m.text.t('design.itemCount', { count: m.lines.length })}</Text>
+              <Text style={{ color: onColor(t.accent), fontSize: 8, fontWeight: 700 }}>{m.showPrices ? `${m.text.t('design.total')}  ${m.money(m.totals.total)}` : m.text.t('design.itemCount', { count: m.lines.length })}</Text>
             </View>
           </View>
           <Body m={m} t={t} table="band" totals="band" />

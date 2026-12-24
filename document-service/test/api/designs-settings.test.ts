@@ -7,6 +7,7 @@ vi.mock('@jeffi/bulk', async () => (await import('./harness')).bulk)
 vi.mock('@jeffi/wallet', async () => (await import('./harness')).wallet)
 vi.mock('../../src/storage.js', async () => (await import('./harness')).storage)
 vi.mock('../../src/designs/settings.js', async () => (await import('./harness')).settings)
+vi.mock('../../src/lib/store-region.js', async orig => (await import('./harness')).regionMock(orig as any))
 vi.mock('../../src/tenant/public.js', () => ({ publicRoutes: async () => {} }))
 vi.mock('../../src/admin/index.js', () => ({ adminRoutes: async () => {} }))
 

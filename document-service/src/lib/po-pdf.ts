@@ -1,4 +1,6 @@
+import { DATE_FORMAT, INDIA_REGION, formatDate } from '@jeffi/i18n'
 import { fmtQty } from './number-display'
+import { addressLine, amountFormat, chargesGst, columnDay, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
@@ -18,6 +20,8 @@ export interface POBusinessSettings {
   phone: string
   email: string
   gstin: string
+  /** The store's country, currency, zone and tax regime; India's when unset. */
+  region?: DocumentRegion
 }
 
 export async function generatePurchaseOrderPDF(
@@ -32,6 +36,8 @@ export async function generatePurchaseOrderPDF(
     supplier_address?: string | null
     supplier_gstin?: string | null
     supplier_email?: string | null
+    /** ISO 4217 code of every amount; the store's currency when unset. */
+    currency?: string | null
   } & LocaleFields,
   items: POItem[],
   business: POBusinessSettings
@@ -41,8 +47,17 @@ export async function generatePurchaseOrderPDF(
   // Without its script's font the document's own words stay English: readable, where they would print blank.
   const text = await docText(drawableLocale(wanted, fonts))
   const { t, local } = text
-  const date = (value: string) =>
-    text.date(value, () => new Date(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))
+  const region = business.region ?? INDIA_REGION
+  // Order and expected dates are DATE columns: their own day, the same in every zone.
+  const date = (value: string) => {
+    const day = columnDay(value)
+    return text.date(day, () => formatDate(day, 'en', DATE_FORMAT, region.timeZone))
+  }
+  const gst = chargesGst(region)
+  const currency = po.currency || region.currency
+  const fmt = amountFormat(currency)
+  // The rupee keeps its sign; other currencies go by their code.
+  const money = (n: number) => (currency === INDIA_REGION.currency ? `₹${fmt(n)}` : `${currency} ${fmt(n)}`)
   // Stacked lines sit a little further apart for the taller Indian scripts.
   const step = local ? 14 : 12
 
@@ -66,8 +81,8 @@ export async function generatePurchaseOrderPDF(
     doc
       .fontSize(9)
       .font('Helvetica')
-      .text(business.address, 50, 46)
-      .text(`GSTIN: ${business.gstin}  |  ${t('po.phone')}: ${business.phone}`, 50, 58)
+      .text(addressLine(business.address, region.country), 50, 46)
+      .text(gst ? `GSTIN: ${business.gstin}  |  ${t('po.phone')}: ${business.phone}` : `${t('po.phone')}: ${business.phone}`, 50, 58)
 
     doc.fillColor(blue).fontSize(22).font('Helvetica-Bold').text(t('po.title'), 50, 100)
 
@@ -86,7 +101,7 @@ export async function generatePurchaseOrderPDF(
     doc.font('Helvetica').text(po.supplier_name, 315, 138 + step)
     if (po.contact_name) doc.text(t('po.attention', { name: po.contact_name }), 315, 138 + step * 2)
     if (po.supplier_address) doc.text(po.supplier_address, 315, 138 + step * 3, { width: 220, ellipsis: true })
-    if (po.supplier_gstin) doc.text(`GSTIN: ${po.supplier_gstin}`, 315, 138 + step * 4)
+    if (gst && po.supplier_gstin) doc.text(`GSTIN: ${po.supplier_gstin}`, 315, 138 + step * 4)
 
     const tableTop = 230
     doc.rect(50, tableTop, 495, 20).fill(blue)
@@ -122,7 +137,7 @@ export async function generatePurchaseOrderPDF(
         .text(label, 60, y + 6, { width: 290 })
         .text(fmtQty(item.quantity), 360, y + 6, { width: 50, align: 'right' })
         .text(
-          `₹${item.unit_cost.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          money(item.unit_cost),
           420,
           y + 6,
           {
@@ -131,7 +146,7 @@ export async function generatePurchaseOrderPDF(
           }
         )
         .text(
-          `₹${lineTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          money(lineTotal),
           500,
           y + 6,
           {
@@ -156,7 +171,7 @@ export async function generatePurchaseOrderPDF(
       .font('Helvetica-Bold')
       .text(t('po.total'), 410, y + 7)
       .text(
-        `₹${Number(po.total_amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        money(Number(po.total_amount)),
         430,
         y + 7,
         {

@@ -1,7 +1,11 @@
 import QRCode from 'qrcode'
 import type { RenderDocumentRequest, DocumentType } from '@jeffi/api-contracts'
+import { DATE_FORMAT, INDIA_REGION, formatDate, formatMoney } from '@jeffi/i18n'
 import type { Totals } from '../totals.js'
 import { ENGLISH_TEXT, type DocText } from '../lib/doc-text.js'
+import { countryName, localityLine } from '../lib/address-lines.js'
+import { documentDay } from '../lib/doc-region.js'
+import { documentGst } from '../regime.js'
 
 // One normalised view of a document; every design renders from this, so per-type rules live here once.
 
@@ -45,8 +49,14 @@ export interface DocModel {
   labels: { from: string; to: string; ship: string }
   lines: LineView[]
   showPrices: boolean
+  /** The GST breakdown (rate, taxable value, CGST/SGST/IGST): Indian GST documents that carry prices. */
   showTax: boolean
+  /** Indian GST: GSTIN and HSN print too. */
+  gst: boolean
+  /** An amount in the document's currency. */
+  money: (n: number) => string
   totals: Totals
+  /** Empty outside INR. */
   amountWords: string
   notes?: string
   terms?: string
@@ -57,15 +67,20 @@ export interface DocModel {
   logo?: Buffer | null
 }
 
-// 'Tax Invoice' is wording the law names, so it stays beside the translation.
+// 'Tax Invoice' is wording the law names, so it stays beside the translation; outside GST it is a plain invoice.
 // i18n-keys: documents.type.*
-const title = (type: DocumentType, text: DocText) => (type === 'invoice' ? text.both('type.invoice') : text.t(`type.${type}`))
+const title = (type: DocumentType, text: DocText, gst: boolean) =>
+  type === 'invoice' ? (gst ? text.both('type.invoice') : text.t('view.type.invoice')) : text.t(`type.${type}`)
 
-export const fmtDate = (s?: string) =>
-  (s ? new Date(s) : new Date()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+/** '24 Dec 2026' for a calendar day, which reads the same in every zone. */
+export const fmtDate = (day: string, timeZone: string) => formatDate(day, 'en', DATE_FORMAT, timeZone)
 
 export const money = (n: number) =>
   '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** Amounts in a currency; INR keeps `money`'s form. */
+export const moneyIn = (currency: string, locale?: string) =>
+  currency === INDIA_REGION.currency ? money : (n: number) => formatMoney(n, { currency, locale })
 
 const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
   'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']
@@ -88,32 +103,48 @@ export function amountInWords(amount: number): string {
   return `Rupees ${words}${paise ? ` and ${two(paise)} Paise` : ''} Only`
 }
 
-function party(p?: RenderDocumentRequest['seller']): PartyView | undefined {
+// A party with no country is where the seller is. Outside India the town line follows the country; the country prints
+// there, and for an Indian party of a seller abroad.
+function party(p: RenderDocumentRequest['seller'] | undefined, gst: boolean, home: string): PartyView | undefined {
   if (!p) return undefined
+  const country = p.country ?? home
+  const india = country === INDIA_REGION.country
   return {
     name: p.name,
-    gstin: p.gstin,
-    lines: [p.address, [p.city, p.state, p.pincode].filter(Boolean).join(', '), p.phone, p.email].filter(Boolean) as string[],
+    gstin: gst ? p.gstin : undefined,
+    lines: [
+      p.address,
+      india ? [p.city, p.state, p.pincode].filter(Boolean).join(', ') : localityLine(country, p.city, p.state, p.pincode),
+      india && country === home ? undefined : countryName(country),
+      p.phone, p.email,
+    ].filter(Boolean) as string[],
   }
 }
 
 export async function buildModel(
   type: DocumentType, req: RenderDocumentRequest, totals: Totals, number: string, viewUrl: string, branding: Branding = {},
-  text: DocText = ENGLISH_TEXT,
+  text: DocText = ENGLISH_TEXT, timeZone: string = INDIA_REGION.timeZone,
 ): Promise<DocModel> {
   const po = type === 'purchase_order'
   const { t } = text
-  const day = (s?: string) => text.date(s || new Date(), () => fmtDate(s))
+  const gst = documentGst(req)
+  const home = req.seller.country ?? INDIA_REGION.country
+  // The server fills in the store's currency (withRegionDefaults); a request without one reads India's, as the seller does.
+  const currency = req.currency ?? INDIA_REGION.currency
+  const day = (s?: string) => {
+    const d = documentDay(s, timeZone)
+    return text.date(d, () => fmtDate(d, timeZone))
+  }
   return {
     text,
     type,
-    title: title(type, text),
+    title: title(type, text, gst),
     number,
     date: day(req.date),
     due: req.due_date ? { label: type === 'quotation' ? t('design.validUntil') : po ? t('design.deliverBy') : t('design.due'), date: day(req.due_date) } : undefined,
-    seller: party(req.seller)!,
-    buyer: party(req.buyer)!,
-    shipTo: party(req.ship_to),
+    seller: party(req.seller, gst, home)!,
+    buyer: party(req.buyer, gst, home)!,
+    shipTo: party(req.ship_to, gst, home),
     labels: {
       from: po ? t('design.buyer') : t('design.from'),
       to: po ? t('design.supplier') : type === 'label' ? t('design.deliverTo') : t('design.billTo'),
@@ -124,9 +155,11 @@ export async function buildModel(
       rate: l.unit_price, gstRate: l.gst_rate, discount: l.discount, discountPct: l.discount_pct, taxable: l.taxable, total: l.total,
     })),
     showPrices: type !== 'packing_slip' && type !== 'label',
-    showTax: type === 'invoice' || type === 'quotation' || type === 'receipt' || type === 'purchase_order',
+    showTax: gst && (type === 'invoice' || type === 'quotation' || type === 'receipt' || type === 'purchase_order'),
+    gst,
+    money: moneyIn(currency, text.locale),
     totals,
-    amountWords: amountInWords(totals.total),
+    amountWords: currency === INDIA_REGION.currency ? amountInWords(totals.total) : '',
     notes: req.notes,
     terms: req.terms,
     reference: req.reference,

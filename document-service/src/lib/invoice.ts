@@ -1,6 +1,6 @@
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
+import type { StoreRegion } from '@jeffi/i18n'
 import {
-  getFinancialYear,
   generateInvoiceNumber,
   getNextInvoiceSequence,
   isInterState,
@@ -19,6 +19,10 @@ import { getFeatureFlags } from './site-controls'
 import { localeColumns } from './doc-text'
 import { inDocumentLanguage } from './item-names'
 import { loadAddonRows, withAddonLines } from './invoice-addons'
+import { documentFinancialYear, getStoreRegion, lineGstRate } from './store-region'
+
+// A row that belongs to an order is in the order's currency; the store's when the order has none.
+const ORDER_CURRENCY_SQL = 'COALESCE((SELECT o.currency FROM orders o WHERE o.id = $1), (SELECT public.store_currency()))'
 
 /**
  * Creates a placeholder invoice row (status='draft', no invoice number) when an
@@ -28,7 +32,7 @@ import { loadAddonRows, withAddonLines } from './invoice-addons'
 export async function createDraftInvoice(orderId: string): Promise<void> {
   const existing = await queryOne('SELECT id FROM invoices WHERE order_id = $1', [orderId])
   if (existing) return
-  await queryOne(`INSERT INTO invoices (order_id, status) VALUES ($1, 'draft') RETURNING id`, [orderId])
+  await queryOne(`INSERT INTO invoices (order_id, status, currency) VALUES ($1, 'draft', ${ORDER_CURRENCY_SQL}) RETURNING id`, [orderId])
 }
 
 /**
@@ -45,8 +49,10 @@ export async function createDraftInvoice(orderId: string): Promise<void> {
  */
 export async function assignInvoiceNumber(
   client: { query: (sql: string, params?: any[]) => Promise<any> },
-  orderId: string
+  orderId: string,
+  region?: StoreRegion
 ): Promise<string | null> {
+  const storeRegion = region ?? (await getStoreRegion())
   const ord = await client.query(`SELECT invoice_number, source FROM orders WHERE id = $1 FOR UPDATE`, [orderId])
   const row = ord.rows[0]
   if (!row) return null
@@ -56,7 +62,7 @@ export async function assignInvoiceNumber(
 
   const settingsResult = await client.query(`SELECT value FROM site_settings WHERE key = 'invoice_prefix'`)
   const prefix = settingsResult.rows[0]?.value || 'JS'
-  const fy = getFinancialYear(new Date())
+  const fy = documentFinancialYear(new Date(), storeRegion)
   const seq = await getNextInvoiceSequence(client, fy)
   const invoiceNumber = generateInvoiceNumber(prefix, fy, seq)
   const invoiceDate = new Date().toISOString()
@@ -76,13 +82,14 @@ export async function assignInvoiceNumber(
     )
     if ((upd.rowCount ?? 0) === 0) {
       await client.query(
-        `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number, status) VALUES ($1, $2, $3, $4, 'finalized')`,
+        `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number, status, currency)
+         VALUES ($1, $2, $3, $4, 'finalized', ${ORDER_CURRENCY_SQL})`,
         [orderId, invoiceNumber, fy, seq]
       )
     }
   } else {
     await client.query(
-      `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number) VALUES ($1, $2, $3, $4)`,
+      `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number, currency) VALUES ($1, $2, $3, $4, ${ORDER_CURRENCY_SQL})`,
       [orderId, invoiceNumber, fy, seq]
     )
   }
@@ -92,6 +99,7 @@ export async function assignInvoiceNumber(
 
 export async function generateOrderInvoice(orderId: string): Promise<Buffer | null> {
   const gstEnabled = (await getFeatureFlags()).gstEnabled
+  const region = await getStoreRegion()
 
   const existingInvoice = await queryOne(`SELECT id FROM invoices WHERE order_id = $1 AND status = 'finalized'`, [
     orderId,
@@ -100,7 +108,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
 
   const order = await queryOne(
     `
-    SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+    SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
       ${localeColumns('users.id = o.user_id')}
     FROM orders o
     LEFT JOIN addresses a ON o.shipping_address_id = a.id
@@ -124,7 +132,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
 
   const invoiceData = await withTransaction(async client => {
     const now = new Date()
-    const fy = getFinancialYear(now)
+    const fy = documentFinancialYear(now, region)
     const settingsResult = await client.query("SELECT value FROM site_settings WHERE key = 'invoice_prefix'")
     const prefix = settingsResult.rows[0]?.value || 'JS'
     const seq = await getNextInvoiceSequence(client, fy)
@@ -149,7 +157,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
         totalIgst = 0
 
       for (const item of orderItems || []) {
-        const gstRate = parseFloat(item.gst_rate || item.gst_percentage || '18')
+        const gstRate = lineGstRate(item.gst_rate, lineGstRate(item.gst_percentage))
         const itemTotal = parseFloat(item.total_price)
         const gst = calculateGST(itemTotal, gstRate, orderIsIgst)
 
@@ -202,8 +210,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     )
 
     await client.query(
-      `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number, status)
-       VALUES ($1, $2, $3, $4, 'finalized')
+      `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number, status, currency)
+       VALUES ($1, $2, $3, $4, 'finalized', ${ORDER_CURRENCY_SQL})
        ON CONFLICT (order_id) DO UPDATE
          SET invoice_number = EXCLUDED.invoice_number,
              financial_year = EXCLUDED.financial_year,
@@ -250,6 +258,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     sealUrl: settings.business_seal_url || '',
     city: settings.business_city || '',
     whatsapp: settings.business_whatsapp || '',
+    region,
   }
 
   const updatedItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at', [orderId])
@@ -290,6 +299,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     eway_bill_no: order.eway_bill_no || null,
     payment_transaction_id: paymentRecord?.transaction_id || null,
     estimated_delivery_date: order.estimated_delivery_date || null,
+    currency: order.currency || null,
     recipient_locale: order.recipient_locale,
     store_locale: order.store_locale,
   }
@@ -324,12 +334,13 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     state: order.state || '',
     postal_code: order.postal_code || '',
     phone: order.address_phone || order.customer_phone || '',
+    country_code: order.country_code || null,
   }
 
   let billingAddress: InvoiceBuyerAddress | undefined
   if (order.billing_address_id && order.billing_address_id !== order.shipping_address_id) {
     const billAddr = await queryOne(
-      'SELECT full_name, address_line1, address_line2, city, state, postal_code, phone FROM addresses WHERE id = $1',
+      'SELECT full_name, address_line1, address_line2, city, state, postal_code, country_code, phone FROM addresses WHERE id = $1',
       [order.billing_address_id]
     )
     if (billAddr) {
@@ -341,6 +352,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
         state: billAddr.state || '',
         postal_code: billAddr.postal_code || '',
         phone: billAddr.phone || '',
+        country_code: billAddr.country_code || null,
       }
     }
   }
@@ -365,7 +377,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     invoiceIsTaxFree
   )
 
-  const fy = getFinancialYear(new Date(invoiceData.invoiceDate))
+  const fy = documentFinancialYear(new Date(invoiceData.invoiceDate), region)
   const s3Url = await uploadInvoicePDF(pdfBuffer, invoiceData.invoiceNumber, fy)
 
   await queryOne('UPDATE invoices SET pdf_url = $1 WHERE order_id = $2 RETURNING id', [s3Url, orderId])

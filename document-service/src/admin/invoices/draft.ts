@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
-import { isInterState, round2 } from '../../lib/gst'
+import { isInterState } from '../../lib/gst'
+import { roundStoreMoney } from '../../lib/doc-region'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
 import { draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
 import { canDiscard, closeLock, draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
 
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -54,7 +56,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!hasScope(admin.role, admin.scopes, 'invoices:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const order = await queryOne<any>(`SELECT id, status FROM orders WHERE id = $1`, [id])
+    const order = await queryOne<any>(`SELECT id, status, currency FROM orders WHERE id = $1`, [id])
     if (!order) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
     if (order.status !== 'draft')
       return NextResponse.json({ error: 'Only drafts can be updated this way' }, { status: 400 })
@@ -79,8 +81,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const sellerStateCode = (await getBusinessValues()).businessStateCode
     const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
     const { gstEnabled } = await getFeatureFlags()
-    // Same pricing as create: keeps the selling unit / factor / discount on save.
-    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst })
+    const { taxRegime } = await getStoreRegion()
+    // Same pricing as create: keeps the selling unit / factor / discount on save, in the draft's own currency.
+    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime, currency: order.currency })
     const processedItems = priced.lines
     const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
 
@@ -102,10 +105,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           orderIsIgst,
           subtotal,
           taxAmount,
-          round2(totalTaxable),
-          round2(totalCgst),
-          round2(totalSgst),
-          round2(totalIgst),
+          roundStoreMoney(totalTaxable, order.currency),
+          roundStoreMoney(totalCgst, order.currency),
+          roundStoreMoney(totalSgst, order.currency),
+          roundStoreMoney(totalIgst, order.currency),
           totalAmount,
           paymentMode === 'credit' ? 'unpaid' : 'paid',
           notes || null,

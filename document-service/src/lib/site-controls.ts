@@ -1,5 +1,6 @@
 import { queryMany } from '@jeffi/tenancy'
 import { currentTenant as getCurrentTenant, controlPlanePool } from '@jeffi/tenancy'
+import { INDIA_REGION, REGION_KEYS, parseStoreRegion, type StoreRegion } from '@jeffi/i18n'
 
 // Centralized reader for all admin-controlled store settings, backed by the
 // site_settings key/value table. Mirrors the cache pattern in delivery-settings.ts:
@@ -120,6 +121,8 @@ export interface SiteControls {
   // Whether the current tenant ships on its own Delhivery account. Platform store / no tenant in
   // scope is treated as true. Drives the COD gate and the admin COD-toggle lock.
   ownDelhivery: boolean
+  // Country, currency, zone, tax regime and financial year, read with the rest: India when unset.
+  region: StoreRegion
 }
 
 // Defaults equal the pre-existing hardcoded / env-var values.
@@ -228,6 +231,7 @@ const DEFAULTS: SiteControls = {
     customShortcuts: '[]',
   },
   ownDelhivery: true,
+  region: INDIA_REGION,
 }
 
 const KEYS = [
@@ -294,6 +298,7 @@ const KEYS = [
   'shortcut_custom',
   'meta_tagline',
   'meta_description',
+  ...Object.values(REGION_KEYS),
 ]
 
 /**
@@ -308,6 +313,18 @@ const KEYS = [
  */
 const cache = new Map<string, { value: SiteControls; expiresAt: number }>()
 const TTL_MS = 30 * 1000
+// The store's region at the last read that worked, for the failure path.
+const lastRegion = new Map<string, StoreRegion>()
+
+// Outside India these read false whatever site_settings says, as store-core's lib/region/country-policy masks them.
+const INDIA_ONLY_FLAGS = ['razorpayEnabled', 'codEnabled', 'gstEnabled', 'smsEnabled', 'whatsappEnabled', 'subscriptionsEnabled'] as const
+
+export function maskIndiaOnlyFlags(flags: FeatureFlags, region: Pick<StoreRegion, 'isIndia'>): FeatureFlags {
+  if (region.isIndia) return flags
+  const masked = { ...flags }
+  for (const k of INDIA_ONLY_FLAGS) masked[k] = false
+  return masked
+}
 
 /**
  * Cache key: the tenant whose database this read will actually hit.
@@ -373,6 +390,8 @@ export async function getSiteControls(): Promise<SiteControls> {
       [KEYS]
     )
     const m = new Map(rows.map(r => [r.key, r.value]))
+    const region = parseStoreRegion(Object.fromEntries(m))
+    lastRegion.set(key, region)
 
     const str = (k: string, def: string) => {
       const v = m.get(k)
@@ -484,6 +503,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         customShortcuts: str('shortcut_custom', d.shortcuts.customShortcuts),
       },
       ownDelhivery: d.ownDelhivery,
+      region,
     }
 
     // COD is offered only to tenants shipping on their own Delhivery account (own_delhivery). A
@@ -528,11 +548,15 @@ export async function getSiteControls(): Promise<SiteControls> {
       }
     }
 
+    // Last, so nothing above can turn an India-only switch back on.
+    result.flags = maskIndiaOnlyFlags(result.flags, region)
+
     cache.set(key, { value: result, expiresAt: Date.now() + TTL_MS })
     return result
   } catch {
-    // Even the failure path must not hand a tenant the platform's identity.
-    return { ...DEFAULTS, identity: await identityDefaults() }
+    // Even the failure path must not hand a tenant the platform's identity, nor a store abroad India's switches.
+    const region = lastRegion.get(key) ?? INDIA_REGION
+    return { ...DEFAULTS, identity: await identityDefaults(), flags: maskIndiaOnlyFlags(DEFAULTS.flags, region), region }
   }
 }
 

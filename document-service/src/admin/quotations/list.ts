@@ -13,15 +13,8 @@ import {
 } from '../../lib/invoice-line-items'
 import { getFeatureFlags } from '../../lib/site-controls'
 import { lockBadges, lockNewDraft } from '../../lib/draft-locks'
-
-function buildQuoteNumber(now: Date, seq: number): string {
-  const month = now.getMonth()
-  const year = now.getFullYear()
-  const fyStart = month >= 3 ? year : year - 1
-  const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-  const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-  return `QT/${fy}/${mon}/${seq}`
-}
+import { getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
 // A new quotation is always a draft, so its lines may be half-filled; finalising checks them.
 const createQuotationSchema = z.object({
@@ -96,17 +89,13 @@ export async function POST(request: NextRequest) {
     const fields = { ...body, items: undefined }
 
     const { gstEnabled } = await getFeatureFlags()
+    // The number's month, the quote's date and its currency are the store's, not the server's.
+    const region = await getStoreRegion()
     // Server computes amounts (rate is per base piece; count units scale by factor).
-    const rows = items.map(item => quotationLineRow(item, gstEnabled))
-    const totals = quotationTotals(rows)
-
+    const rows = items.map(item => quotationLineRow(item, gstEnabled, region.currency))
+    const totals = quotationTotals(rows, region.currency)
     const now = new Date()
-    const month = now.getMonth()
-    const year = now.getFullYear()
-    const fyStart = month >= 3 ? year : year - 1
-    const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-    const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-    const prefix = `QT/${fy}/${mon}/`
+    const prefix = quoteNumberPrefix(now, region)
 
     const maxRow = await queryOne<{ max_seq: string | null }>(
       `SELECT MAX(CAST(split_part(quote_number, '/', 4) AS INTEGER)) AS max_seq
@@ -114,7 +103,7 @@ export async function POST(request: NextRequest) {
       [prefix + '%']
     )
     const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
-    const quoteNumber = buildQuoteNumber(now, seq)
+    const quoteNumber = `${prefix}${seq}`
     const { storeOrigin } = await import('../../lib/brand')
     const storeState = (await storeOrigin()).state
 
@@ -127,12 +116,13 @@ export async function POST(request: NextRequest) {
         consignee_phone, consignee_pincode, consignee_email,
         buyer_same, buyer_name, buyer_addr1, buyer_addr2, buyer_city, buyer_state, buyer_gstin,
         buyer_phone, buyer_pincode, buyer_email,
-        notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by
-      ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)
+        notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by, currency
+      ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,
+        (SELECT public.store_currency()))
       RETURNING *`,
           [
             quoteNumber,
-            fields.quote_date || now.toISOString().slice(0, 10),
+            fields.quote_date || zonedToday(region.timeZone, now),
             fields.consignee_name || '',
             fields.consignee_addr1 || '',
             fields.consignee_addr2 || null,

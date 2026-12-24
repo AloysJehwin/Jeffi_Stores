@@ -44,6 +44,8 @@ vi.mock('pdfkit', () => {
   return { default: vi.fn().mockImplementation(function () { return makeMockDoc() }) }
 })
 
+import PDFDocument from 'pdfkit'
+import { defaultsForCountry } from '@jeffi/i18n'
 import { generateQuotationPDF } from '../src/lib/quotation-pdf'
 import type { QuotationBusiness, QuotationItem, QuotationData } from '../src/lib/quotation-pdf'
 
@@ -276,6 +278,69 @@ describe('quotation-pdf', () => {
       }
       const result = await generateQuotationPDF(data, mockItems, mockBusiness)
       expect(result).toBeInstanceOf(Buffer)
+    })
+  })
+
+  describe('a store abroad, next to the same quotation in India', () => {
+    const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const printed = () =>
+      vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+    const has = (lines: string[], re: RegExp) => lines.some(l => re.test(l))
+
+    it('prints euros abroad with no GSTIN, state code, e-way bill, HSN, CGST/SGST or words, and the same quote day', async () => {
+      const euro: QuotationData = {
+        ...mockData, quote_date: '2026-12-31', currency: 'EUR', consignee_city: 'Munich', consignee_state: 'Bavaria',
+        subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000,
+      }
+      await generateQuotationPDF(euro, [{ ...mockItems[0], gst_rate: 0 }], { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE })
+      const abroad = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF({ ...mockData, quote_date: '2026-12-31' }, mockItems, mockBusiness)
+      const india = printed()
+
+      for (const re of [/GSTIN/, /State Name/, /e-Way Bill/, /HSN\/SAC/, /^(CGST|SGST)$/, /^INR .* Only$/, /in words/]) {
+        expect(has(abroad, re)).toBe(false)
+      }
+      expect(india).toContain('GSTIN/UIN: 22AAAAA0000A1Z5')
+      expect(india).toContain('State Name : Chhattisgarh, Code : 22')
+      expect(india).toContain('e-Way Bill No.')
+      expect(india).toContain('HSN/SAC')
+      expect(india).toContain('CGST')
+      expect(has(india, /^INR .* Only$/)).toBe(true)
+
+      expect(abroad).toContain('EUR 1,000.00')
+      expect(india).toContain('₹ 1,180.00')
+
+      // quote_date is a DATE column: the same day on both, whatever the zone.
+      expect(abroad).toContain('31-Dec-2026')
+      expect(india).toContain('31-Dec-2026')
+
+      expect(abroad).toContain('Hauptstraße 5, 10115 Berlin, Germany')
+      expect(abroad).toContain('Munich, Bavaria')
+      expect(india).toContain('Raipur')
+    })
+
+    it('leaves the bank block out abroad without an account and names a BIC, never a lone &; the Indian one reads as before', async () => {
+      const euro: QuotationData = { ...mockData, currency: 'EUR', subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000 }
+      const untaxed = [{ ...mockItems[0], gst_rate: 0 }]
+      const berlin = { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE }
+      await generateQuotationPDF(euro, untaxed, { ...berlin, bankName: '', bankAccount: '', bankIfsc: '', bankBranch: '' })
+      const none = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF(euro, untaxed, { ...berlin, bankName: 'Deutsche Bank', bankAccount: 'DE89370400440532013000', bankIfsc: 'DEUTDEFF', bankBranch: '' })
+      const bic = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateQuotationPDF(mockData, mockItems, mockBusiness)
+      const india = printed()
+
+      for (const label of ["Company's Bank Details", 'A/c No.  :', 'Branch & BIC  :', 'Branch & IFS Code  :']) expect(none).not.toContain(label)
+      expect(none.some(l => l.trim() === '&')).toBe(false)
+      expect(bic).toContain('Branch & BIC  :')
+      expect(bic).toContain('DEUTDEFF')
+      expect(bic).not.toContain('Branch & IFS Code  :')
+      expect(india).toContain("Company's Bank Details")
+      expect(india).toContain('Branch & IFS Code  :')
+      expect(india).toContain('Raipur Main & HDFC0001234')
     })
   })
 })

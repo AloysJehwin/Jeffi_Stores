@@ -66,8 +66,9 @@ export async function recordQrPayment(client: { query: (sql: string, params?: an
     [orderId, qr.razorpayQrId]
   )
   await client.query(
-    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)
-     VALUES ($1, 'upi', 'razorpay_qr', $2, $3, 'completed', $4)`,
+    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, currency)
+     VALUES ($1, 'upi', 'razorpay_qr', $2, $3, 'completed', $4,
+       COALESCE((SELECT o.currency FROM orders o WHERE o.id = $1), (SELECT public.store_currency())))`,
     [
       orderId,
       qr.razorpayPaymentId,

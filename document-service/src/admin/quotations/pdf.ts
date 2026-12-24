@@ -5,6 +5,7 @@ import { queryMany, queryOne } from '@jeffi/tenancy'
 import { generateQuotationPDF, QuotationBusiness } from '../../lib/quotation-pdf'
 import { localeColumns, QUOTATION_RECIPIENT } from '../../lib/doc-text'
 import { inDocumentLanguage } from '../../lib/item-names'
+import { getStoreRegion } from '../../lib/store-region'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -54,7 +55,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       amount: Number(item.amount),
     }))
 
-    const buffer = await generateQuotationPDF(qt, pdfItems, business)
+    // After every read above: the store's region decides currency, dates and GST blocks.
+    const buffer = await generateQuotationPDF(qt, pdfItems, { ...business, region: await getStoreRegion() })
     const filename = `quotation-${qt.quote_number.replace(/\//g, '-')}.pdf`
 
     return new NextResponse(new Uint8Array(buffer), {

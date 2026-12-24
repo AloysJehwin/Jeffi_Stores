@@ -4,12 +4,14 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, getClient } from '@jeffi/tenancy'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
-import { round2 } from '../../lib/gst'
+import { roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement, updateWeightedAvgCost, recomputeStockStatusForProduct } from '../../lib/inventory'
 import { adjustStock, syncPerishableStock, getOrCreateOpenShelf } from '../../lib/shelf'
 import { sendPOReceiveNotificationEmail } from '../../lib/mail'
 import { z } from 'zod'
 import { parseBody, zUuid } from '../../lib/validate'
+import { getStoreRegion } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
 
 const postSchema = z.object({
@@ -87,7 +89,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Cannot receive against a cancelled PO' }, { status: 400 })
     }
 
-    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    // The GRN number's day and a missing received date are the store's day.
+    const today = zonedToday((await getStoreRegion()).timeZone)
+    const datePart = today.replace(/-/g, '')
     const countRow = await queryOne<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM grns WHERE grn_number LIKE $1`, [
       `GRN-${datePart}-%`,
     ])
@@ -109,7 +113,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const grnRow = await client.query<{ id: string }>(
         `INSERT INTO grns (grn_number, po_id, supplier_id, received_date, notes)
          VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-        [grnNumber, id, po.supplier_id, received_date || new Date().toISOString().slice(0, 10), notes || null]
+        [grnNumber, id, po.supplier_id, received_date || today, notes || null]
       )
       const grnId = grnRow.rows[0].id
       const batchTrackedProductIds = new Set<string>()
@@ -379,13 +383,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
              WHERE gi.grn_id = $1`,
             [grnId]
           )
+          // The bill is in the PO's own currency, its amounts at that currency's minor unit.
           const receivedTax = taxResult.rows.reduce(
             (s, r) => s + (parseFloat(r.quantity_received) * parseFloat(r.unit_cost) * parseFloat(r.tax_rate)) / 100,
             0
           )
           const expSeq = await expClient.query<{ count: string }>('SELECT COUNT(*)::int AS count FROM expenses')
           const expenseNumber = `EXP-${String(parseInt(expSeq.rows[0]?.count || '0') + 1).padStart(4, '0')}`
-          const receiveDate = received_date || new Date().toISOString().slice(0, 10)
+          const receiveDate = received_date || today
           await expClient.query(
             `INSERT INTO expenses (expense_number, supplier_name, description, amount, tax_amount, total_amount, expense_date, status, po_id, grn_id, due_date)
              VALUES ($1,$2,$3,$4,$5,$6,$7,'unpaid',$8,$9,$10)`,
@@ -393,9 +398,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               expenseNumber,
               po.supplier_name,
               `GRN ${grnNumber} — PO ${po.po_number}`,
-              round2(receivedAmount),
-              round2(receivedTax),
-              round2(receivedAmount + receivedTax),
+              roundStoreMoney(receivedAmount, po.currency),
+              roundStoreMoney(receivedTax, po.currency),
+              roundStoreMoney(receivedAmount + receivedTax, po.currency),
               receiveDate,
               id,
               grnId,

@@ -5,6 +5,7 @@ import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptOrder, ty
 import { generateQuotationPDF, type QuotationBusiness } from '../lib/quotation-pdf'
 import { generatePurchaseOrderPDF, type POItem, type POBusinessSettings } from '../lib/po-pdf'
 import { localeColumns, QUOTATION_RECIPIENT } from '../lib/doc-text'
+import { getStoreRegion } from '../lib/store-region'
 import { inDocumentLanguage } from '../lib/item-names'
 import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
 import { lineUnitJoinSql } from '../lib/selling-unit'
@@ -31,7 +32,7 @@ const num = (v: any) => parseFloat(v || '0')
 // No page or PDF for AJIO's own invoice number.
 export async function loadInvoice(token: string) {
   const order = await queryOne<any>(
-    `SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+    `SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
        ${localeColumns('users.id = o.user_id')}
      FROM orders o LEFT JOIN addresses a ON o.shipping_address_id = a.id
      WHERE o.view_token = $1 AND o.invoice_number IS NOT NULL
@@ -53,13 +54,13 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
       invoice_number: order.invoice_number, invoice_date: order.invoice_date || order.created_at, payment_mode: order.payment_mode || 'Cash',
       customer_name: order.customer_name, notes: order.notes || '', taxable_amount: num(order.taxable_amount), cgst_amount: num(order.cgst_amount),
       sgst_amount: num(order.sgst_amount), igst_amount: num(order.igst_amount), is_igst: order.is_igst || false, total_amount: num(order.total_amount),
-      recipient_locale: order.recipient_locale, store_locale: order.store_locale,
+      currency: order.currency || null, recipient_locale: order.recipient_locale, store_locale: order.store_locale,
     }
     const ri: ReceiptItem[] = items.map((i: any) => ({
       product_name: i.product_name, quantity: i.quantity, unit_price: num(i.unit_price), total_price: num(i.total_price), taxable_amount: num(i.taxable_amount),
       cgst_amount: num(i.cgst_amount), sgst_amount: num(i.sgst_amount), igst_amount: num(i.igst_amount), gst_rate: num(i.gst_rate),
     }))
-    return { buffer: await generateReceiptPDF(ro, ri, business), filename }
+    return { buffer: await generateReceiptPDF(ro, ri, { ...business, region: await getStoreRegion() }), filename }
   }
   const io: InvoiceOrder = {
     order_number: order.order_number, invoice_number: order.invoice_number, invoice_date: order.invoice_date || order.created_at, customer_name: order.customer_name,
@@ -70,7 +71,7 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
     tracking_number: order.tracking_number || '', shipped_at: order.shipped_at || '', shipping_method: order.shipping_method || '',
     destination: [order.city, order.state].filter(Boolean).join(', '), irn: order.irn || null, irn_ack_no: order.irn_ack_no || null, irn_ack_dt: order.irn_ack_dt || null,
     signed_qr_code: order.signed_qr || null, payment_link_url: order.payment_link_url || null, eway_bill_no: order.eway_bill_no || null,
-    recipient_locale: order.recipient_locale, store_locale: order.store_locale,
+    currency: order.currency || null, recipient_locale: order.recipient_locale, store_locale: order.store_locale,
   }
   const ii: InvoiceOrderItem[] = withAddonLines(items.map((i: any) => ({
     id: String(i.id), product_name: i.product_name, hsn_code: i.hsn_code || null, gst_rate: num(i.gst_rate), quantity: i.quantity, unit_price: num(i.unit_price), total_price: num(i.total_price),
@@ -80,16 +81,18 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
   })), await loadAddonRows(order.id))
   const addr = (a: any): InvoiceBuyerAddress => ({
     full_name: a.full_name || '', address_line1: a.address_line1 || '', address_line2: a.address_line2 || null, city: a.city || '', state: a.state || '', postal_code: a.postal_code || '', phone: a.phone || '',
+    country_code: a.country_code || null,
   })
   const buyer = addr({ ...order, full_name: order.full_name || order.customer_name, phone: order.address_phone || order.customer_phone })
   let billing: InvoiceBuyerAddress | undefined
   if (order.billing_address_id && order.billing_address_id !== order.shipping_address_id) {
-    const b = await queryOne<any>(`SELECT full_name, address_line1, address_line2, city, state, postal_code, phone FROM addresses WHERE id = $1`, [order.billing_address_id])
+    const b = await queryOne<any>(`SELECT full_name, address_line1, address_line2, city, state, postal_code, country_code, phone FROM addresses WHERE id = $1`, [order.billing_address_id])
     if (b) billing = addr(b)
   }
   const cancelled = order.status === 'cancelled' || order.status === 'returned'
   const taxFree = num(order.tax_amount) === 0 && num(order.cgst_amount) + num(order.sgst_amount) + num(order.igst_amount) === 0
-  return { buffer: await generateInvoicePDF(io, ii, invoiceBusiness(s), buyer, billing, cancelled, order.status === 'returned' ? 'RETURNED' : 'CANCELLED', taxFree), filename }
+  const business = { ...invoiceBusiness(s), region: await getStoreRegion() }
+  return { buffer: await generateInvoicePDF(io, ii, business, buyer, billing, cancelled, order.status === 'returned' ? 'RETURNED' : 'CANCELLED', taxFree), filename }
 }
 
 // ── quotation ──
@@ -105,7 +108,7 @@ export async function quotationPdf({ qt, items, settings }: NonNullable<Awaited<
   const pdfItems = (await inDocumentLanguage(items, qt, 'description', 'replace')).map((i: any) => ({
     description: i.description, hsn_code: i.hsn_code, gst_rate: Number(i.gst_rate), quantity: Number(i.quantity), unit: i.unit, rate: Number(i.rate), discount_pct: Number(i.discount_pct), amount: Number(i.amount),
   }))
-  return { buffer: await generateQuotationPDF(qt, pdfItems, business), filename: `quotation-${qt.quote_number.replace(/\//g, '-')}.pdf` }
+  return { buffer: await generateQuotationPDF(qt, pdfItems, { ...business, region: await getStoreRegion() }), filename: `quotation-${qt.quote_number.replace(/\//g, '-')}.pdf` }
 }
 
 // ── purchase order ──
@@ -147,5 +150,5 @@ export async function loadPurchaseOrder(token: string) {
 export async function purchaseOrderPdf({ po, items, settings: s }: NonNullable<Awaited<ReturnType<typeof loadPurchaseOrder>>>) {
   const business: POBusinessSettings = { legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '', email: s.business_email || '', gstin: s.business_gstin || '' }
   const poItems: POItem[] = items.map((i: any) => ({ product_name: i.product_name, variant_name: i.variant_name || null, quantity: Number(i.quantity), unit_cost: Number(i.unit_cost), supplier_sku: i.supplier_sku || null }))
-  return { buffer: await generatePurchaseOrderPDF(po, poItems, business), filename: `po-${po.po_number.replace(/\//g, '-')}.pdf` }
+  return { buffer: await generatePurchaseOrderPDF(po, poItems, { ...business, region: await getStoreRegion() }), filename: `po-${po.po_number.replace(/\//g, '-')}.pdf` }
 }

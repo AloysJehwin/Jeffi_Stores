@@ -36,8 +36,10 @@ export function resolveDesign(key?: string | null): { design: Design; thermal: b
 export const isHexColor = (s: unknown): s is string => typeof s === 'string' && /^#[0-9a-fA-F]{6}$/.test(s)
 export const isFontKey = (s: unknown): s is FontKey => typeof s === 'string' && (FONT_KEYS as string[]).includes(s)
 
+/** `timeZone`: the store's, for the document's dates (India's when omitted). */
 export async function renderDocument(
-  designKey: string | null | undefined, type: DocumentType, req: RenderDocumentRequest, totals: Totals, number: string, viewUrl: string, branding: Branding = {}
+  designKey: string | null | undefined, type: DocumentType, req: RenderDocumentRequest, totals: Totals, number: string, viewUrl: string, branding: Branding = {},
+  timeZone?: string,
 ): Promise<Buffer> {
   registerFonts()
   const r = resolveDesign(designKey)
@@ -53,7 +55,7 @@ export async function renderDocument(
     isHexColor(branding.accent) ? branding.accent : design.accent, isFontKey(branding.font) ? branding.font : design.font,
     { ...design.palette, local: text.local }, scripts,
   )
-  const m = await buildModel(type, req, totals, number, viewUrl, branding, text)
+  const m = await buildModel(type, req, totals, number, viewUrl, branding, text, timeZone)
   return renderToBuffer(design.render(m, t, { thermal }))
 }
 

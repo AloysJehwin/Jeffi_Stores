@@ -60,6 +60,7 @@ vi.mock('qrcode', () => ({
 vi.mock('../src/lib/powered-by', () => ({ invoicePoweredBy: vi.fn().mockResolvedValue(null) }))
 
 import PDFDocument from 'pdfkit'
+import { defaultsForCountry } from '@jeffi/i18n'
 import { invoicePoweredBy } from '../src/lib/powered-by'
 import { generateInvoicePDF } from '../src/lib/invoice-pdf'
 import type { InvoiceOrder, InvoiceOrderItem, InvoiceBusinessSettings, InvoiceBuyerAddress } from '../src/lib/invoice-pdf'
@@ -505,6 +506,137 @@ describe('invoice-pdf', () => {
       const result = await generateInvoicePDF(mockOrder, mockItems, mockBusiness, mockBuyer)
       expect(result).toBeInstanceOf(Buffer)
       expect(textCalls().some((c: any[]) => c[0] === label)).toBe(false)
+    })
+  })
+
+  describe('a store abroad, next to the same invoice in India', () => {
+    const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    // 20:00 UTC on 31 Dec: still 31 Dec in Berlin, already 1 Jan in India.
+    const AT = '2026-12-31T20:00:00Z'
+    const printed = () =>
+      vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+    const has = (lines: string[], re: RegExp) => lines.some(l => re.test(l))
+
+    it('prints a plain euro Invoice abroad, with no GST, HSN, place of supply or amount in words, on the store day', async () => {
+      const euroOrder: InvoiceOrder = {
+        ...mockOrder, invoice_date: AT, order_date: AT, currency: 'EUR',
+        tax_amount: 0, taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000,
+      }
+      const euroItems = [{ ...mockItems[0], gst_rate: 0, taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0 }]
+      const berlin: InvoiceBuyerAddress = { ...mockBuyer, city: 'Berlin', state: '', postal_code: '10115', country_code: 'DE' }
+      await generateInvoicePDF(euroOrder, euroItems, { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE }, berlin)
+      const abroad = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF({ ...mockOrder, invoice_date: AT, order_date: AT }, mockItems, mockBusiness, mockBuyer)
+      const india = printed()
+
+      expect(abroad).toContain('Invoice')
+      expect(abroad).not.toContain('Tax Invoice')
+      expect(india).toContain('Tax Invoice')
+
+      for (const re of [/GSTIN/, /HSN\/SAC/, /^(CGST|SGST|IGST)$/, /Place of Supply/, /^INR .* Only$/, /in words/]) {
+        expect(has(abroad, re)).toBe(false)
+      }
+      expect(india).toContain('GSTIN/UIN: 22AAAAA0000A1Z5')
+      expect(india).toContain('HSN/SAC')
+      expect(india).toContain('CGST')
+      expect(has(india, /Place of Supply/)).toBe(true)
+      expect(has(india, /^INR .* Only$/)).toBe(true)
+
+      // The total's mark: the rupee's on an Indian invoice, the currency's code elsewhere.
+      expect(abroad).toContain('EUR')
+      expect(abroad).toContain('1,000.00')
+      expect(abroad).not.toContain('Rs.')
+      expect(india).toContain('Rs.')
+      expect(india).toContain('1,180.00')
+
+      expect(abroad).toContain('31-Dec-26')
+      expect(abroad).not.toContain('1-Jan-27')
+      expect(india).toContain('1-Jan-27')
+
+      expect(abroad).toContain('Hauptstraße 5,\n10115 Berlin,\nGermany')
+      expect(has(abroad, /\n10115 Berlin\nGermany$/)).toBe(true)
+      expect(has(india, /\nChhattisgarh - 492001, India$/)).toBe(true)
+    })
+
+    it('keeps GST on an Indian invoice to a buyer abroad, whose address ends with their country', async () => {
+      const dubai: InvoiceBuyerAddress = { ...mockBuyer, city: 'Dubai', state: '', postal_code: '', country_code: 'AE' }
+      await generateInvoicePDF(mockOrder, mockItems, mockBusiness, dubai)
+      const lines = printed()
+      expect(lines).toContain('Tax Invoice')
+      expect(lines).toContain('GSTIN/UIN: 22AAAAA0000A1Z5')
+      expect(has(lines, /\nDubai\nUnited Arab Emirates$/)).toBe(true)
+      expect(has(lines, /, India$/)).toBe(false)
+    })
+  })
+
+  describe('a business discount, with and without GST', () => {
+    const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const printed = () =>
+      vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+
+    it('is taken off once on a paper without GST, abroad and on an Indian bill of supply: no false round-off, the same total', async () => {
+      // Goods 100 less a business discount of 10: the paper totals 90.
+      const order: InvoiceOrder = {
+        ...mockOrder, subtotal: 100, tax_amount: 0, taxable_amount: 0, cgst_amount: 0, sgst_amount: 0, igst_amount: 0,
+        total_amount: 90, business_discount_amount: 10,
+      }
+      const items: InvoiceOrderItem[] = [
+        { ...mockItems[0], quantity: 1, unit_price: 100, total_price: 100, gst_rate: 0, taxable_amount: 0, cgst_amount: 0, sgst_amount: 0 },
+      ]
+      await generateInvoicePDF({ ...order, currency: 'EUR' }, items, { ...mockBusiness, region: DE }, mockBuyer)
+      const abroad = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF(order, items, mockBusiness, mockBuyer, undefined, false, undefined, true)
+      const billOfSupply = printed()
+
+      for (const lines of [abroad, billOfSupply]) {
+        expect(lines).not.toContain('BUSINESS DISCOUNT')
+        expect(lines).not.toContain('-10.00')
+        expect(lines).not.toContain('ROUND OFF')
+        expect(lines).not.toContain('10.00')
+        expect(lines).toContain('90.00')
+      }
+      expect(abroad).toContain('EUR')
+      expect(billOfSupply).toContain('Rs.')
+    })
+
+    it('keeps its row on a paper with GST, whose taxable value comes before it', async () => {
+      // 1,000 with GST (847.46 + 76.27 + 76.27) less a business discount of 118: 882.
+      await generateInvoicePDF({ ...mockOrder, business_discount_amount: 118, total_amount: 882 }, mockItems, mockBusiness, mockBuyer)
+      const lines = printed()
+      expect(lines).toContain('BUSINESS DISCOUNT')
+      expect(lines).toContain('-118.00')
+      expect(lines).not.toContain('ROUND OFF')
+      expect(lines).toContain('882.00')
+    })
+  })
+
+  describe('the bank block', () => {
+    const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const printed = () =>
+      vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+
+    it('abroad is left out without an account and names a BIC, never a lone &; the Indian one reads as before', async () => {
+      const berlin = { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE }
+      const euro: InvoiceOrder = { ...mockOrder, currency: 'EUR' }
+      await generateInvoicePDF(euro, mockItems, { ...berlin, bankName: '', bankAccount: '', bankIfsc: '', bankBranch: '' }, mockBuyer)
+      const none = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF(euro, mockItems, { ...berlin, bankName: 'Deutsche Bank', bankAccount: 'DE89370400440532013000', bankIfsc: 'DEUTDEFF', bankBranch: '' }, mockBuyer)
+      const bic = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF(mockOrder, mockItems, mockBusiness, mockBuyer)
+      const india = printed()
+
+      for (const label of ["Company's Bank Details", 'A/c No.  :', 'Branch & BIC  :', 'Branch & IFS Code  :']) expect(none).not.toContain(label)
+      expect(none.some(l => l.trim() === '&')).toBe(false)
+      expect(bic).toContain('Branch & BIC  :')
+      expect(bic).toContain('DEUTDEFF')
+      expect(bic).not.toContain('Branch & IFS Code  :')
+      expect(india).toContain("Company's Bank Details")
+      expect(india).toContain('Branch & IFS Code  :')
+      expect(india).toContain('Raipur Main & HDFC0001234')
     })
   })
 })

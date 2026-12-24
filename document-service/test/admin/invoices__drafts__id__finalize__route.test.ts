@@ -29,6 +29,10 @@ vi.mock('@/lib/documents/invoice', () => ({
   generateOrderInvoice: vi.fn(),
   assignInvoiceNumber: vi.fn().mockResolvedValue('JS/2024-25/0001'),
 }))
+vi.mock('../../src/lib/store-region', async importOriginal => {
+  const { INDIA_REGION } = await import('@jeffi/i18n')
+  return { ...(await importOriginal<typeof import('../../src/lib/store-region')>()), getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 // ── Imports (after mocks) ─────────────────────────────────────────────────────
 
@@ -37,7 +41,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { sendInvoiceFinalizedEmail, sendOrderStatusUpdate } from '@/lib/email'
-import { generateOrderInvoice } from '@/lib/documents/invoice'
+import { assignInvoiceNumber, generateOrderInvoice } from '@/lib/documents/invoice'
+import { getStoreRegion } from '../../src/lib/store-region'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -588,6 +593,20 @@ describe('POST /api/admin/invoices/drafts/[id]/finalize', () => {
     const res = await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })
     expect(res.status).toBe(200)
     expect((await res.json()).invoiceNumber).toBe('JS/2024-25/0001')
+  })
+
+  it('reads the store region before the transaction and numbers the invoice with it', async () => {
+    const de = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(de as any)
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValueOnce({ ...draftOrder, customer_email: null })
+    setupTx(makeTxClient({ itemsRows: [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '1', product_name: 'Item A' }] }))
+    const res = await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })
+    expect(res.status).toBe(200)
+    expect(assignInvoiceNumber).toHaveBeenCalledWith(expect.anything(), 'order-123', de)
+    // A read inside the transaction would hold a second pooled connection.
+    expect(vi.mocked(getStoreRegion).mock.invocationCallOrder[0]).toBeLessThan(mockWithTransaction.mock.invocationCallOrder[0])
   })
 })
 

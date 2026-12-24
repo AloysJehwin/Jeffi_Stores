@@ -11,7 +11,7 @@ import {
 } from '../../lib/invoice-pdf'
 import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem } from '../../lib/receipt-pdf'
 import { uploadInvoicePDF, presignStoredUrl } from '@jeffi/tenancy'
-import { getFinancialYear } from '../../lib/gst'
+import { documentFinancialYear, getStoreRegion } from '../../lib/store-region'
 import { generateOrderInvoice } from '../../lib/invoice'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { localeColumns } from '../../lib/doc-text'
@@ -45,6 +45,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         COALESCE((o.shipping_address_snapshot->>'city'), a.city) AS city,
         COALESCE((o.shipping_address_snapshot->>'state'), a.state) AS state,
         COALESCE((o.shipping_address_snapshot->>'postal_code'), a.postal_code) AS postal_code,
+        COALESCE((o.shipping_address_snapshot->>'country_code'), a.country_code) AS country_code,
         COALESCE((o.shipping_address_snapshot->>'phone'), a.phone) AS address_phone,
         ${localeColumns('users.id = o.user_id')}
        FROM orders o
@@ -128,6 +129,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       shipped_at: order.shipped_at || '',
       shipping_method: order.shipping_method || '',
       destination: [order.city, order.state].filter(Boolean).join(', '),
+      currency: order.currency || null,
       recipient_locale: order.recipient_locale,
       store_locale: order.store_locale,
     }
@@ -161,6 +163,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       state: order.state || '',
       postal_code: order.postal_code || '',
       phone: order.address_phone || order.customer_phone || '',
+      country_code: order.country_code || null,
     }
 
     let billingAddress: InvoiceBuyerAddress | undefined
@@ -173,6 +176,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           COALESCE((o.billing_address_snapshot->>'city'), a.city) AS city,
           COALESCE((o.billing_address_snapshot->>'state'), a.state) AS state,
           COALESCE((o.billing_address_snapshot->>'postal_code'), a.postal_code) AS postal_code,
+          COALESCE((o.billing_address_snapshot->>'country_code'), a.country_code) AS country_code,
           COALESCE((o.billing_address_snapshot->>'phone'), a.phone) AS phone
          FROM orders o
          LEFT JOIN addresses a ON a.id = $1
@@ -188,6 +192,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           state: billAddr.state || '',
           postal_code: billAddr.postal_code || '',
           phone: billAddr.phone || '',
+          country_code: billAddr.country_code || null,
         }
       }
     }
@@ -198,6 +203,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const downloadName = isVoided ? `${safeFileName}${voidSuffix}.pdf` : `${safeFileName}.pdf`
 
     let pdfBuffer: Buffer
+    // After every read above: the store's region for the document and its number's year.
+    const region = await getStoreRegion()
 
     if (order.source === 'cash_sale') {
       const receiptBusiness: ReceiptBusinessSettings = {
@@ -206,6 +213,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         address: settings.business_address || '',
         phone: settings.business_phone || '',
         gstin: settings.business_gstin || '',
+        region,
       }
 
       const receiptOrder: ReceiptOrder = {
@@ -220,6 +228,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         igst_amount: parseFloat(order.igst_amount || '0'),
         is_igst: order.is_igst || false,
         total_amount: parseFloat(order.total_amount),
+        currency: order.currency || null,
         recipient_locale: order.recipient_locale,
         store_locale: order.store_locale,
       }
@@ -249,7 +258,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       pdfBuffer = await generateInvoicePDF(
         invoiceOrder,
         invoiceItems,
-        business,
+        { ...business, region },
         buyerAddress,
         billingAddress,
         isCancelled,
@@ -259,7 +268,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     if (!isCancelled && order.source !== 'cash_sale') {
-      const fy = getFinancialYear(new Date(order.invoice_date || order.created_at))
+      const fy = documentFinancialYear(new Date(order.invoice_date || order.created_at), region)
       const s3Url = await uploadInvoicePDF(pdfBuffer, order.invoice_number, fy)
 
       await query('UPDATE invoices SET pdf_url = $1 WHERE order_id = $2', [s3Url, orderId])

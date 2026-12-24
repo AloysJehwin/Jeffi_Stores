@@ -69,6 +69,7 @@
     "bankName": "Bank Name",
     "accountNo": "A/c No.",
     "branchIfsc": "Branch & IFS Code",
+    "branchBic": "Branch & BIC",
     "customerSeal": "Customer's Seal and Signature",
     "forName": "for {name}",
     "signatory": "Authorised Signatory",
@@ -90,6 +91,7 @@
     "rate": "Rate",
     "amount": "Amt",
     "mrpDiscount": "MRP {mrp}  Disc {discount}",
+    "priceDiscount": "Price {price}  Disc {discount}",
     "taxableAmount": "Taxable Amount",
     "total": "TOTAL",
     "amountInWords": "Amount in words: {words}",
@@ -190,6 +192,7 @@
       "label": "Scan or open to view this shipping label online",
       "purchase_order": "Scan or open to view this purchase order online"
     },
+    "scanInvoice": "Scan or open to view this invoice online",
     "order": "Order",
     "items": "Items",
     "numberShort": "No.",
