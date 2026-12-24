@@ -61,6 +61,8 @@ describe('Catalog tab', () => {
     expect(screen.getByText('SKU1')).toBeTruthy()
     fireEvent.click(screen.getByText('Push all active products'))
     await waitFor(() => expect(apiMock).toHaveBeenCalledWith('/api/admin/social/catalog', expect.objectContaining({ method: 'POST', json: { action: 'sync' } })))
+    // Off while the push is on its way.
+    await waitFor(() => expect(screen.getByLabelText('Remove SKU1')).toBeEnabled())
     fireEvent.click(screen.getByLabelText('Remove SKU1'))
     await waitFor(() => expect(apiMock).toHaveBeenCalledWith('/api/admin/social/catalog', expect.objectContaining({ json: { action: 'delete', retailerId: 'SKU1' } })))
   })
