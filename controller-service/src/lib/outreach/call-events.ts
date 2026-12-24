@@ -5,6 +5,7 @@ import { getProgramState } from './program-state'
 import { getProgram } from './programs/_registry'
 import { isTestNumber } from './reach'
 import { asLanguage, isLanguage } from './prompt'
+import { hungUpOnStop } from './last-words'
 import { readVoiceSettings } from './session'
 import { applyOptOut } from './tools'
 import { normalizeTurns, type TranscriptTurn } from './turns'
@@ -27,6 +28,7 @@ export type CallEventType = (typeof EVENT_TYPES)[number]
 const TERMINAL: Record<string, CallStatus> = { no_answer: 'no_answer', busy: 'busy', voicemail: 'voicemail', ended: 'completed', error: 'failed' }
 const ENGAGED = new Set(['interested', 'building', 'preview_sent', 'published', 'claimed'])
 const MAX_REDIALS_PER_HOUR = 2
+const LAST_WORDS_MS = 4000 // voice-service gives an event 5 s
 
 export { normalizeTurns, type TranscriptTurn }
 
@@ -274,14 +276,37 @@ async function tryRedial(contact: OutreachContact, call: OutreachCall, language:
   }
 }
 
+/** Opts out someone who hung up on "don't call me again". Waits LAST_WORDS_MS for the answer; one that comes later still counts. */
+async function optOutOnLastWords(call: OutreachCall, contact: OutreachContact, now: Date): Promise<boolean> {
+  const read = async () => {
+    if (!(await hungUpOnStop(normalizeTurns(call.transcript)))) return false
+    await applyOptOut(contact, call.id, now)
+    await appendCallLog(call.id, [{ stage: 'activity', key: `stop:${call.id}`, message: 'Hung up asking not to be called again: opted out' }])
+    return true
+  }
+  const stopped = read().catch(e => {
+    console.warn(`[outreach] the last words of call ${call.id} were not read:`, (e as Error)?.message)
+    return false
+  })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<false>(res => (timer = setTimeout(() => res(false), LAST_WORDS_MS)))
+  return Promise.race([stopped, late]).finally(() => clearTimeout(timer))
+}
+
 /** The contact after a terminal event. Only the contact's latest call may move it. */
 async function settleContact(call: OutreachCall, type: CallEventType, redial: string | null, now: Date): Promise<boolean> {
   const r = await outreachPool().query(`SELECT * FROM outreach_contacts WHERE id = $1`, [call.contact_id])
   const contact = r.rows[0] as OutreachContact | undefined
   if (!contact) return false
-  if (call.outcome === 'opted_out' && contact.status !== 'opted_out' && contact.status !== 'suppressed') {
-    await applyOptOut(contact, call.id, now)
-    return false
+  if (contact.status !== 'opted_out' && contact.status !== 'suppressed') {
+    if (call.outcome === 'opted_out') {
+      await applyOptOut(contact, call.id, now)
+      return false
+    }
+    if ((type === 'ended' || type === 'error') && (await optOutOnLastWords(call, contact, now))) {
+      call.outcome = 'opted_out'
+      return false
+    }
   }
   if (contact.last_call_id && contact.last_call_id !== call.id) return false
   if (redial && (await tryRedial(contact, call, redial, now))) return true

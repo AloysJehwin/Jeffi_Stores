@@ -187,7 +187,7 @@ contact due (worker) ──▶ ensureRun(contact): open run, or resolve the skil
 |---|---|
 | Persona: a human name, never denies being an AI, never claims to be human; the recording notice before recording | WHO YOU ARE block in every prompt (not part of the skill); validation rejects skills that say otherwise; WhatsApp replies that deny being an AI are replaced with the `aiAnswer` line and logged; the greeting stays in code |
 | Consent before any WhatsApp | whatsapp.ts refusal (unchanged); `startPreview`, `publishSite`, `sendLink`, templates |
-| Opt-out | STOP keywords before the agent (inbound.ts); `optOut` mandatory on every channel; the contact gate refuses every side effect after it; suppression list |
+| Opt-out | STOP keywords before the agent (inbound.ts); `optOut` mandatory on every channel; one said right before they hang up is read from the transcript (last-words.ts); the contact gate refuses every side effect after it; suppression list |
 | Calling hours 09:30–20:30 IST, DND, suppression, at most 3 unanswered attempts | worker (unchanged); `placeCall`, `scheduleCallback`, `dialAgentCall` clamp to the window and refuse DND / suppressed |
 | Rate limits | `guards.ts` `HARD_LIMITS` (every send tool, the legacy call tools included): templates 6/day and 12/week per contact, texts 20/day, gateway turns 30/day, agent calls 3 in total and 2 per day, 3 pending tasks, tasks 15 min to 30 days ahead; skill limits can only lower them |
 | Spend | gateway turns stop at ₹20 per contact per day and ₹500 for the program per day (`maxSpendPaise*`); over the cap the run is handed off |

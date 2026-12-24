@@ -10,9 +10,11 @@ const h = vi.hoisted(() => ({
   presign: vi.fn(),
   onCallEnded: vi.fn(),
   followRingBack: vi.fn(),
+  emitWorkflowEvent: vi.fn(),
+  extractFields: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
-  emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
+  emitWorkflowEvent: h.emitWorkflowEvent,
   followRingBack: h.followRingBack,
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
   findWaitingContactByPhone: vi.fn(async () => null),
@@ -27,6 +29,7 @@ vi.mock('@controller/lib/outreach/worker', async orig => ({
   redialContact: h.redialContact,
 }))
 vi.mock('@controller/lib/outreach/tools', () => ({ applyOptOut: h.applyOptOut }))
+vi.mock('@controller/lib/outreach/workflows/nodes/structured', () => ({ extractFields: h.extractFields }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ onCallEnded: h.onCallEnded }))
 vi.mock('@controller/lib/outreach/session', () => ({ readVoiceSettings: h.readVoiceSettings, loadCallContext: vi.fn() }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.getProgramState, WINDOW_MIN: '09:30', WINDOW_MAX: '20:30' }))
@@ -34,6 +37,7 @@ vi.mock('@/lib/shared/s3', () => ({ presignPlatformObjectGet: h.presign }))
 vi.mock('@controller/lib/team-whatsapp/timeline', () => import('./team-timeline-stub'))
 
 import { handleCallEvent, normalizeTurns, recordingUrl, getCallDetail } from '@controller/lib/outreach/call-events'
+import { unanswered } from '@controller/lib/outreach/last-words'
 
 const CALL = '11111111-1111-4111-8111-111111111111'
 const NOW = new Date('2026-11-25T06:00:00Z')
@@ -66,6 +70,8 @@ beforeEach(() => {
   h.readVoiceSettings.mockResolvedValue({ provider: 'exotel', settings: { exotel: { callerId: '+911400000000' }, twilioTest: { from: '' } } })
   h.redialContact.mockResolvedValue({ callId: 'c2', providerCallId: 'p2' })
   h.followRingBack.mockResolvedValue(undefined)
+  h.emitWorkflowEvent.mockResolvedValue({ resumed: 0 })
+  h.extractFields.mockResolvedValue({})
 })
 
 describe('normalizeTurns', () => {
@@ -194,6 +200,62 @@ describe('handleCallEvent', () => {
     await ev('ended', { durationS: 20 })
     expect(h.applyOptOut).toHaveBeenCalledWith(contact, CALL, NOW)
     expect(h.retryOrFail).not.toHaveBeenCalled()
+  })
+
+  describe('someone who hangs up on "don\'t call me again"', () => {
+    const agent = (text: string) => ({ role: 'agent', text })
+    const caller = (text: string) => ({ role: 'caller', text })
+
+    beforeEach(() => {
+      terminalRow = { ...terminalRow, transcript: [agent('Is this Kumar Stores?'), caller("Don't call me again.")] }
+    })
+
+    it.each(['ended', 'error'])('is opted out though the agent had no time to (%s)', async type => {
+      h.extractFields.mockResolvedValue({ stop: true })
+      await ev(type, { durationS: 9, redialLanguage: 'ta' })
+      expect(h.extractFields.mock.calls[0][2]).toBe("Agent: Is this Kumar Stores?\nCaller: Don't call me again.")
+      expect(h.applyOptOut).toHaveBeenCalledExactlyOnceWith(contact, CALL, NOW)
+      expect(h.retryOrFail).not.toHaveBeenCalled()
+      expect(h.redialContact).not.toHaveBeenCalled()
+      await vi.waitFor(() => expect(h.emitWorkflowEvent).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ outcome: 'opted_out' }) })))
+    })
+
+    it.each([['they said something else', {}], ['they did not ask for that', { stop: false }]])('is the only one: %s', async (_, said) => {
+      h.extractFields.mockResolvedValue(said)
+      await ev('ended', { durationS: 9 })
+      expect(h.applyOptOut).not.toHaveBeenCalled()
+      expect(h.retryOrFail).toHaveBeenCalled()
+    })
+
+    it('is opted out by a late answer too, and nothing waits longer for it', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        let answer = (_said: object) => {}
+        h.extractFields.mockReturnValue(new Promise(res => (answer = res)))
+        const done = ev('ended', { durationS: 9 })
+        await vi.waitFor(() => expect(h.extractFields).toHaveBeenCalled())
+        await vi.advanceTimersByTimeAsync(4000)
+        expect((await done).body).toEqual({ ok: true })
+        expect(h.retryOrFail).toHaveBeenCalled()
+        expect(h.applyOptOut).not.toHaveBeenCalled()
+        answer({ stop: true })
+        await vi.waitFor(() => expect(h.applyOptOut).toHaveBeenCalledWith(contact, CALL, NOW))
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it("is looked for only in words the agent never answered, and not in an answering machine's", async () => {
+      const [hi, stop, sorry, no] = [agent('Is this Kumar Stores?'), caller("Don't call me again."), agent('Sorry about that.'), caller('No more calls.')]
+      expect(unanswered([hi, stop] as never)).toEqual([hi, stop])
+      expect(unanswered([stop, hi] as never)).toEqual([stop, hi]) // before the greeting, or over it
+      expect(unanswered([hi, stop, sorry, no] as never)).toEqual([sorry, no])
+      for (const turns of [[], [hi], [hi, stop, sorry]]) expect(unanswered(turns as never)).toEqual([])
+      await ev('voicemail', { durationS: 9 })
+      terminalRow = { ...terminalRow, transcript: [hi, stop, sorry] }
+      await ev('ended', { durationS: 9 })
+      expect(h.extractFields).not.toHaveBeenCalled()
+    })
   })
 
   it('ended with redialLanguage rings back in that language', async () => {
