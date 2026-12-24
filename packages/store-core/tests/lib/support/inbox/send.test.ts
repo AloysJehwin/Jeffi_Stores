@@ -29,8 +29,11 @@ vi.mock('@/lib/support/inbox/files', () => ({ attachmentOf: vi.fn(), storeChatFi
 vi.mock('@/lib/support/inbox/context', () => ({ inboxCapabilities: m.inboxCapabilities }))
 vi.mock('@/lib/support/inbox/documents', () => ({ loadDocument: m.loadDocument }))
 vi.mock('@/lib/support/inbox/catalog', () => ({ loadMatch: m.loadMatch }))
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { sendToChat, inWindow, recordScopes } from '@/lib/support/inbox/send'
+import { defaultsForCountry, INDIA_REGION } from '@jeffi/i18n'
 
 const future = () => new Date(Date.now() + 3600_000).toISOString()
 const past = () => new Date(Date.now() - 3600_000).toISOString()
@@ -42,6 +45,7 @@ beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset())
   m.loadMatch.mockResolvedValue(product)
   m.postMessage.mockResolvedValue({ id: 'm1' })
+  region.getStoreRegion.mockResolvedValue(INDIA_REGION)
 })
 
 describe('the 24-hour window rule', () => {
@@ -86,5 +90,13 @@ describe('recordScopes', () => {
     expect(recordScopes({ kind: 'document', doc: 'invoice', id: 'x' })).toEqual(['invoices:read'])
     expect(recordScopes({ kind: 'payment_link', orderId: 'o' })).toEqual(['orders:read'])
     expect(recordScopes({ kind: 'upi_qr', orderId: 'o' })).toEqual(['orders:read', 'financial:read'])
+  })
+})
+
+describe('amounts abroad', () => {
+  it("prices a product in the store's own currency", async () => {
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    await sendToChat(ctx(session({ channel: 'web', wa_window_expires_at: null })), { kind: 'product', productId: 'p1' })
+    expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ text: 'Drill bit — €120.00\nhttps://shop.example/products/drill' }))
   })
 })

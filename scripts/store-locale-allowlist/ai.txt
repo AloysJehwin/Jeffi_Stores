@@ -11,19 +11,18 @@ packages/store-core/src/lib/admin-agent/tools/operations.ts money  # India's ₹
 packages/store-core/src/lib/admin-agent/tools/orders.ts money  # India's ₹ text; abroad the order's own currency
 packages/store-core/src/lib/admin-agent/tools/sales.ts money  # India's ₹ quotation text; abroad the quote's currency
 packages/store-core/src/lib/admin-agent/tools/task-proposals.ts time  # India's IST reminder rule; abroad the store's zone
-packages/store-core/src/lib/ai/paid-generation.ts money
-packages/store-core/src/lib/replies/scenarios/order-adjustment.ts money
-packages/store-core/src/lib/replies/scenarios/payment.ts money
-packages/store-core/src/lib/replies/scenarios/quotation.ts money
-packages/store-core/src/lib/replies/scenarios/rfq-offer.ts money
-packages/store-core/src/lib/support/agent/tools.ts money time
-packages/store-core/src/lib/support/inbox-settings.ts time
-packages/store-core/src/lib/support/inbox/common.ts money
-packages/store-core/src/lib/support/sessions.ts time
-packages/store-core/src/lib/support/wa-ai/analyze.ts money
-packages/store-core/src/lib/support/whatsapp.ts money
+packages/store-core/src/lib/ai/paid-generation.ts money  # Jeffi's own AI wallet charges, always in rupees
+packages/store-core/src/lib/replies/scenarios/order-adjustment.ts money  # India's ₹ text; abroad the order's currency
+packages/store-core/src/lib/replies/scenarios/payment.ts money  # India's ₹ text; abroad the order's currency
+packages/store-core/src/lib/replies/scenarios/quotation.ts money  # India's ₹ text; abroad the quotation's currency
+packages/store-core/src/lib/replies/scenarios/rfq-offer.ts money  # India's ₹ text; abroad the store's currency
+packages/store-core/src/lib/support/agent/tools.ts money time  # India's ₹ and IST text; abroad the order's currency and the store's zone
+packages/store-core/src/lib/support/inbox-settings.ts time  # WhatsApp business hours in IST; WhatsApp is off outside India
+packages/store-core/src/lib/support/inbox/common.ts money  # India's ₹ text; abroad the inbox sends the record's currency
+packages/store-core/src/lib/support/wa-ai/analyze.ts money  # the value parser drops a typed ₹
+packages/store-core/src/lib/support/whatsapp.ts money  # WhatsApp-only text; WhatsApp is off outside India
 packages/store-core/src/lib/templates/blocks.ts money
 packages/store-core/src/lib/templates/email-preview.ts money
 packages/store-core/src/lib/templates/variables.ts money
-packages/store-core/src/lib/whatsapp/customer-money.ts money time
-packages/store-core/src/lib/whatsapp/documents.ts money time
+packages/store-core/src/lib/whatsapp/customer-money.ts money time  # WhatsApp-only texts and IST days; WhatsApp is off outside India
+packages/store-core/src/lib/whatsapp/documents.ts money time  # WhatsApp-only document dates; WhatsApp is off outside India

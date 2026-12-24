@@ -5,6 +5,7 @@ import { orderUrlById } from '@/lib/shared/customer-links'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { confirmAdjustment, rejectAdjustment } from '@/lib/orders/adjustment-decision'
 import type { Scenario } from '../types'
+import { amountText } from '../money'
 
 interface Snap {
   adjId: string
@@ -13,6 +14,8 @@ interface Snap {
   settlement: 'refund' | 'collect' | 'cod_adjust' | 'none'
   netDiff: number
   newTotal: number
+  netText: string
+  newTotalText: string
   lines: Array<{ action: string; from: string; to: string | null }>
 }
 
@@ -31,11 +34,12 @@ export const orderAdjustment: Scenario<Snap> = {
   async snapshot(ctx) {
     if (!ctx.ref_id) return null
     const a = await queryOne<any>(
-      `SELECT a.id, a.order_id, a.status, a.settlement_type, a.net_diff, a.new_total, o.order_number
+      `SELECT a.id, a.order_id, a.status, a.settlement_type, a.net_diff, a.new_total, o.order_number, o.currency
          FROM order_adjustments a JOIN orders o ON o.id = a.order_id WHERE a.id = $1 AND a.order_id = $2`,
       [ctx.ref_id, ctx.entity_id]
     )
     if (!a || !['pending_customer', 'awaiting_payment'].includes(a.status)) return null
+    const money = await amountText(rupees, a.currency)
     const qty = (v: unknown) => (v == null || v === '' ? '' : String(Number(v)))
     const lines = await queryMany<any>(`SELECT action, old_snapshot, new_line, new_quantity FROM order_adjustment_lines WHERE adjustment_id = $1 ORDER BY created_at`, [a.id])
     return {
@@ -45,6 +49,8 @@ export const orderAdjustment: Scenario<Snap> = {
       settlement: a.settlement_type,
       netDiff: Number(a.net_diff),
       newTotal: Number(a.new_total),
+      netText: money(Math.abs(Number(a.net_diff))),
+      newTotalText: money(Math.abs(Number(a.new_total))),
       lines: lines.map(l => ({
         action: l.action,
         from: `${l.old_snapshot?.name ?? 'item'} × ${qty(l.old_snapshot?.quantity)}`.trim(),
@@ -56,11 +62,11 @@ export const orderAdjustment: Scenario<Snap> = {
   describe: s =>
     `We asked the customer to approve changes to order ${s.orderNumber}: ${changesText(s)}. ` +
     (s.settlement === 'refund'
-      ? `They would get ${rupees(s.netDiff)} back.`
+      ? `They would get ${s.netText} back.`
       : s.settlement === 'collect'
-        ? `They would pay ${rupees(s.netDiff)} more.`
+        ? `They would pay ${s.netText} more.`
         : s.settlement === 'cod_adjust'
-          ? `The cash-on-delivery total becomes ${rupees(s.newTotal)}.`
+          ? `The cash-on-delivery total becomes ${s.newTotalText}.`
           : `What they pay does not change.`),
 
   yes: 'approve',
@@ -82,10 +88,10 @@ export const orderAdjustment: Scenario<Snap> = {
       const r = await confirmAdjustment(s.adjId, s.orderId, ctx.userId)
       if (!r.ok) return { ok: false, text: r.error }
       if (r.settlement === 'collect')
-        return { ok: true, close: true, text: `Thanks! To finish the change to order ${s.orderNumber}, please pay the extra ${rupees(s.netDiff)} here: ${await orderUrlById(s.orderId)}` }
+        return { ok: true, close: true, text: `Thanks! To finish the change to order ${s.orderNumber}, please pay the extra ${s.netText} here: ${await orderUrlById(s.orderId)}` }
       if (r.settlement === 'refund_pending')
-        return { ok: true, close: true, text: `Done, order ${s.orderNumber} is updated. Your refund of ${rupees(s.netDiff)} will be issued to your original payment method shortly.` }
-      if (r.settlement === 'cod_adjust') return { ok: true, close: true, text: `Done, order ${s.orderNumber} is updated. You'll pay ${rupees(s.newTotal)} on delivery.` }
+        return { ok: true, close: true, text: `Done, order ${s.orderNumber} is updated. Your refund of ${s.netText} will be issued to your original payment method shortly.` }
+      if (r.settlement === 'cod_adjust') return { ok: true, close: true, text: `Done, order ${s.orderNumber} is updated. You'll pay ${s.newTotalText} on delivery.` }
       return { ok: true, close: true, text: `Done, order ${s.orderNumber} is updated.` }
     }
     if (intent === 'decline') {
