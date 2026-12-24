@@ -4,10 +4,7 @@
 
 packages/store-core/src/components/subscriptions/SubscribeCheckout.tsx money  # India-only: the UPI AutoPay cycle cap is in rupees
 packages/store-core/src/components/subscriptions/SubscribeOption.tsx money  # India-only: the UPI AutoPay cycle cap is in rupees
-storefront-service/src/app/(portal)/staff/notes/_components/StaffVoiceMemo.tsx money
-storefront-service/src/app/(storefront)/account/orders/OrdersClient.tsx time
-storefront-service/src/app/(storefront)/account/orders/[id]/OrderDetailClient.tsx time
-storefront-service/src/app/(storefront)/products/[slug]/page.tsx money
+storefront-service/src/app/(portal)/staff/notes/_components/StaffVoiceMemo.tsx money  # India-only: Indian speech-language hints for the transcriber, not a money format
 storefront-service/src/app/api/(public)/ai-recap/route.ts money
 storefront-service/src/app/api/(public)/customer-agent/chat/route.ts money
 storefront-service/src/app/api/(public)/forms/[slug]/submit/route.ts money

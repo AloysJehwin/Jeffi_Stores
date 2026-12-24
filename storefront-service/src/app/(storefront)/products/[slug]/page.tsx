@@ -15,6 +15,7 @@ import {
   PRIOR_PRICE_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import ProductDetailClient from '@/components/visitor/ProductDetailClient'
 import ProductPageParts from '@/components/visitor/site/code/parts/product/ProductPageParts'
@@ -160,7 +161,7 @@ async function getProductRowBySlug(slug: string, gst?: boolean) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const [product, identity] = await Promise.all([getProductBySlug(slug), getStoreIdentity()])
+  const [product, identity, region] = await Promise.all([getProductBySlug(slug), getStoreIdentity(), getStoreRegion()])
   const t = await getTranslations('storefront.product.meta')
   if (!product) return { title: t('notFound') }
 
@@ -187,12 +188,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     other: {
       'product:price:amount': String(Number(displayPrice)),
-      'product:price:currency': 'INR',
+      'product:price:currency': region.currency,
     },
   }
 }
 
-function buildProductJsonLd(product: any, baseUrl: string) {
+function buildProductJsonLd(product: any, baseUrl: string, currency: string) {
   const fromMedia = resolveImageUrls(product.media ?? [])
   const images = fromMedia.length ? fromMedia : (product.product_images || []).map((img: any) => img.image_url)
   const subjectOf = mediaStructuredData(resolveMedia(product.media ?? []), product.name, product.description)
@@ -210,7 +211,7 @@ function buildProductJsonLd(product: any, baseUrl: string) {
           ...(v.mpn && { mpn: v.mpn }),
           ...(v.gtin && { gtin: v.gtin }),
           price: price != null ? Number(price) : undefined,
-          priceCurrency: 'INR',
+          priceCurrency: currency,
           availability:
             v.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           itemCondition,
@@ -223,7 +224,7 @@ function buildProductJsonLd(product: any, baseUrl: string) {
           '@type': 'Offer',
           sku: product.sku,
           price: Number(product.base_price),
-          priceCurrency: 'INR',
+          priceCurrency: currency,
           availability:
             product.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           itemCondition,
@@ -418,16 +419,17 @@ export default async function ProductDetailPage({
   const { gstEnabled } = await getFeatureFlags()
   const locale = await contentLocaleForRequest()
 
-  const [relatedProducts, deliverySettings, reviewSummary] = await Promise.all([
+  const [relatedProducts, deliverySettings, reviewSummary, region] = await Promise.all([
     getRelatedProducts(product.id, product.category_id, product.name).then(rows => localizeProductCards(rows, locale)),
     // Use the authoritative delivery setting (same one checkout uses), not the
     // stale separate 'free_shipping_threshold' key.
     (await import('@/lib/shipping/delivery-settings')).getDeliverySettings(),
     getApprovedReviewSummary(product.id),
+    getStoreRegion(),
   ])
   const freeShippingThreshold = deliverySettings.freeThreshold
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistoress.com'
-  const jsonLd = buildProductJsonLd(product, baseUrl)
+  const jsonLd = buildProductJsonLd(product, baseUrl, region.currency)
   const faqLd = faqJsonLd(product.faqs ?? [])
   const cat = product.categories?.id ? product.categories : null
   // Breadcrumb links use each category's slug in the visitor's language; the row keeps the store's (a filter value).

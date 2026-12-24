@@ -1,7 +1,7 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { NOTE_TAGS } from '@/lib/shared/customer-notes-shared'
 import AdminSelect from '@/components/admin/AdminSelect'
 import NoteAttachments from '@/components/admin/NoteAttachments'
@@ -33,7 +33,7 @@ export default function StaffNotesFormDesktop({
   staff: { email: string; name: string | null }
 }) {
   const t = useTranslations('portal.staffNotes')
-  const locale = useLocale()
+  const f = useStoreFormatters()
   return (
     <div>
       {d.scanning && <StaffQrScanner onResult={d.onScanResult} onClose={() => d.setScanning(false)} />}
@@ -136,7 +136,7 @@ export default function StaffNotesFormDesktop({
                       <NoteAttachments attachments={n.attachments} size="sm" />
                       <p className="text-[11px] text-foreground-muted mt-2">
                         {n.adminUsername ? `${n.adminUsername} · ` : ''}
-                        {formatDate(n.createdAt, locale, NOTE_TIME)}
+                        {f.date(n.createdAt, NOTE_TIME)}
                       </p>
                     </li>
                   ))}

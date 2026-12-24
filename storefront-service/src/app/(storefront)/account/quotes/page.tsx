@@ -1,9 +1,9 @@
 'use client'
 
 import { useAuth } from '@/contexts/AuthContext'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
-import { formatDate } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
@@ -31,7 +31,7 @@ export default function MyQuotesPage() {
   const { user, isLoading } = useAuth()
   const router = useLocaleRouter()
   const t = useTranslations('account')
-  const locale = useLocale()
+  const f = useStoreFormatters()
   // i18n-keys: account.quotes.status.*
   const statusLabel = (s: string) => {
     const key = `quotes.status.${s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`
@@ -119,7 +119,7 @@ export default function MyQuotesPage() {
                         {rfq.notes && <p className="text-sm text-foreground-muted mt-1 line-clamp-1">{rfq.notes}</p>}
                         <p className="text-xs text-foreground-muted mt-1">
                           {t('quotes.submitted', {
-                            date: formatDate(rfq.created_at, locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+                            date: f.date(rfq.created_at, { day: 'numeric', month: 'short', year: 'numeric' }),
                           })}
                         </p>
                       </div>

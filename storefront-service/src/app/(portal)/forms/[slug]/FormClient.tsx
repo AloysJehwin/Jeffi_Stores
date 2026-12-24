@@ -2,8 +2,8 @@
 
 import { useState, useRef } from 'react'
 import Image from 'next/image'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Star, X, Paperclip, Lock, PartyPopper, Camera } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
@@ -124,7 +124,7 @@ function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label
 export default function FormClient({ form }: { form: ReviewForm }) {
   const t = useTranslations('portal.forms')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const config = useStoreConfig()
   const [email, setEmail] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -224,7 +224,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                 {success.validUntil && (
                   <p className="text-xs opacity-70 mt-1">
                     {t('success.validUntil', {
-                      date: formatDate(success.validUntil, locale, { day: 'numeric', month: 'long', year: 'numeric' }),
+                      date: fmt.date(success.validUntil, { day: 'numeric', month: 'long', year: 'numeric' }),
                     })}
                   </p>
                 )}
