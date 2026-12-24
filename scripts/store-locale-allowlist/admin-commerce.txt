@@ -17,9 +17,6 @@ admin-service/src/app/(admin)/admin/data-source/_components/OverviewTab.tsx mone
 admin-service/src/app/(admin)/admin/delhivery/DelhiveryPageClient.tsx money time  # India-only: Delhivery
 admin-service/src/app/(admin)/admin/delhivery/_components/EligibleOrdersMobileList.tsx money time
 admin-service/src/app/(admin)/admin/delhivery/_components/PickupHistoryMobileList.tsx money time
-admin-service/src/app/(admin)/admin/inflation/InflationClient.tsx money time
-admin-service/src/app/(admin)/admin/inflation/_components/InflationHistoryMobileList.tsx money time
-admin-service/src/app/(admin)/admin/inflation/_components/InflationOverview.tsx money time
 admin-service/src/app/(admin)/admin/inventory/InventoryClient.tsx money time
 admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewCharts.tsx money time
 admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewTab.tsx money time
@@ -40,7 +37,6 @@ admin-service/src/app/(admin)/admin/orders/[id]/_components/ManualTracking.tsx m
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceActionDialogs.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/ProductAdjustments.tsx money time
-admin-service/src/app/(admin)/admin/orders/[id]/_components/ReturnReview.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/UpiConfirmationCard.tsx money time  # India-only: UPI
 admin-service/src/app/(admin)/admin/orders/[id]/view/page.tsx money time
 admin-service/src/app/(admin)/admin/orders/_components/OrderDetailModal.tsx money time

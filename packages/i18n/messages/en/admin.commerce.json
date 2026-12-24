@@ -6246,6 +6246,8 @@
       "mrpInclGst": "MRP (incl. GST)",
       "sellingExGst": "Selling Price (Ex. GST)",
       "sellingInclGst": "Selling Price (incl. GST)",
+      "listPrice": "List price",
+      "sellingPrice": "Selling price",
       "category": "Category",
       "products": "Products",
       "appliedBy": "Applied by",
