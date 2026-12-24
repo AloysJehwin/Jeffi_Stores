@@ -27,6 +27,7 @@ import { fmtQty, invoiceUrl } from '../../../src/components/orders/shared'
 import { useStoreConfig } from '../../../src/hooks/useStoreConfig'
 import { absUrl } from '../../../src/lib/links'
 import { dateFormat, money, moneySign } from '../../../src/lib/format'
+import { useStoreIsIndia } from '../../../src/stores/regionStore'
 import { useTokens } from '../../../src/theme'
 import {
   Badge,
@@ -175,6 +176,7 @@ const Dash = () => <Text className="text-sm text-foreground-muted">—</Text>
 function ItemRow({ item, index, discountMap, offered, target }: { item: Item; index: number; discountMap: Record<string, number>; offered: number | undefined; target: number | null }) {
   const router = useRouter()
   const t = useTokens()
+  const isIndia = useStoreIsIndia()
   const tr = useTranslations('mobile.quotes')
   const { catalogUnit, discountPct, businessUnitPrice, shown, catalogMrp } = pricing(item, discountMap)
   const quoted = quotedPrice(item)
@@ -216,7 +218,7 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
             <View className="mt-1 flex-row flex-wrap gap-1">
               {!!businessUnitPrice && catalogUnit != null && <Text className="text-[10px] text-foreground-muted line-through">{money(catalogUnit)}</Text>}
               {!businessUnitPrice && catalogMrp != null && catalogMrp > Number(catalogUnit ?? 0) && (
-                <Text className="text-[10px] text-foreground-muted line-through">MRP {money(catalogMrp)}</Text>
+                <Text className="text-[10px] text-foreground-muted line-through">{isIndia ? 'MRP ' : ''}{money(catalogMrp)}</Text>
               )}
               {discountPct > 0 && <Text className="text-[10px] font-bold text-green-600 dark:text-green-400">{tr('percentOff', { percent: discountPct })}</Text>}
             </View>
