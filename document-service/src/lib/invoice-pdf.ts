@@ -126,6 +126,8 @@ export interface InvoiceBuyerAddress {
   phone: string
   /** ISO 3166 code; the store's country when unset. */
   country_code?: string | null
+  /** The company a business buyer orders for, printed above the name (outside India). */
+  company?: string | null
 }
 
 function getStateCode(stateName: string): string {
@@ -213,7 +215,7 @@ function renderAddressBlock(
     country === INDIA_REGION.country
       ? [addr.city, `${addr.state} - ${addr.postal_code}, India`]
       : [localityLine(country, addr.city, addr.state, addr.postal_code), countryName(country)]
-  const fullAddr = [addr.full_name, addr.address_line1, addr.address_line2, ...town]
+  const fullAddr = [addr.company, addr.full_name, addr.address_line1, addr.address_line2, ...town]
     .filter(Boolean)
     .join('\n')
   doc.text(fullAddr, LM + 3, y, { width: pw * 0.55 - 6 })
@@ -221,6 +223,11 @@ function renderAddressBlock(
 
   if (!gst) {
     doc.font('Helvetica').fontSize(7)
+    // The column holds a buyer's GSTIN in India and their tax ID elsewhere.
+    if (buyerGstin && home !== INDIA_REGION.country) {
+      doc.text(field(text, text.t('tally.taxId'), '            ', buyerGstin), LM + 3, y, { width: pw * 0.55 - 6 })
+      y += text.local ? 11 : 9
+    }
     if (addr.phone) {
       doc.text(field(text, text.t('tally.phone'), '            ', addr.phone), LM + 3, y, { width: pw * 0.55 - 6 })
       y += text.local ? 11 : 9

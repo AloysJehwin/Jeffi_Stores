@@ -20,6 +20,7 @@ import { localeColumns } from './doc-text'
 import { inDocumentLanguage } from './item-names'
 import { loadAddonRows, withAddonLines } from './invoice-addons'
 import { invoiceDispatch } from './invoice-dispatch'
+import { businessBuyer } from './business-buyer'
 import { documentFinancialYear, getStoreRegion, lineGstRate } from './store-region'
 
 // A row that belongs to an order is in the order's currency; the store's when the order has none.
@@ -365,12 +366,13 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     invoiceData.igstAmount === 0 &&
     parseFloat(order.tax_amount || '0') === 0
 
+  const { company, taxId } = await businessBuyer(order, region)
   const pdfBuffer = await generateInvoicePDF(
-    invoiceOrder,
+    { ...invoiceOrder, buyer_gstin: taxId },
     invoiceItems,
     business,
-    buyerAddress,
-    billingAddress,
+    { ...buyerAddress, company },
+    billingAddress && { ...billingAddress, company },
     false,
     undefined,
     invoiceIsTaxFree

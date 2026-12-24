@@ -9,6 +9,7 @@ import { getStoreRegion } from '../lib/store-region'
 import { inDocumentLanguage } from '../lib/item-names'
 import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
 import { invoiceDispatch, manualMethodName } from '../lib/invoice-dispatch'
+import { businessBuyer } from '../lib/business-buyer'
 import { lineUnitJoinSql } from '../lib/selling-unit'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
@@ -43,7 +44,9 @@ export async function loadInvoice(token: string) {
   if (!order) return null
   const items = await queryMany<any>(`SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at`, [order.id])
   const settings = await businessSettings()
-  return { order: { ...order, payment_method_name: await manualMethodName(order) }, items, settings }
+  const payment_method_name = await manualMethodName(order)
+  const { company, taxId } = await businessBuyer(order, await getStoreRegion())
+  return { order: { ...order, payment_method_name, buyer_company: company, buyer_tax_id: taxId }, items, settings }
 }
 
 export async function invoicePdf({ order, items: sold, settings: s }: NonNullable<Awaited<ReturnType<typeof loadInvoice>>>): Promise<{ buffer: Buffer; filename: string }> {
@@ -94,7 +97,8 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
   const taxFree = num(order.tax_amount) === 0 && num(order.cgst_amount) + num(order.sgst_amount) + num(order.igst_amount) === 0
   const region = await getStoreRegion()
   const business = { ...invoiceBusiness(s), region }
-  return { buffer: await generateInvoicePDF({ ...io, ...(await invoiceDispatch(order, region)) }, ii, business, buyer, billing, cancelled, order.status === 'returned' ? 'RETURNED' : 'CANCELLED', taxFree), filename }
+  const { company, taxId } = await businessBuyer(order, region)
+  return { buffer: await generateInvoicePDF({ ...io, buyer_gstin: taxId, ...(await invoiceDispatch(order, region)) }, ii, business, { ...buyer, company }, billing && { ...billing, company }, cancelled, order.status === 'returned' ? 'RETURNED' : 'CANCELLED', taxFree), filename }
 }
 
 // ── quotation ──

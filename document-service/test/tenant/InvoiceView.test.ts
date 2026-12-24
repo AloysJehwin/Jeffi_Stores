@@ -203,6 +203,13 @@ describe('InvoiceView outside India', () => {
     expect(render(typed, oneItem)).not.toContain('00340434161094000001')
   })
 
+  it('is made out to a business buyer: the company first, then who ordered, and the tax ID', () => {
+    const page = renderIn(DE, { ...order, buyer_company: 'Beispiel Handels GmbH', buyer_tax_id: 'DE123456789' }, items)
+    expect(page).toMatch(/font-semibold text-gray-800">Beispiel Handels GmbH<\/p><p class="text-gray-500 mt-0.5">Anna Schmidt</)
+    expect(page).toContain('Tax ID: DE123456789')
+    expect(render({ ...order, buyer_tax_id: '29ZZZZZ1234Z1Z5' }, oneItem)).not.toContain('Tax ID')
+  })
+
   it('a German store: euros, no Indian word, the town line and country, BIC', () => {
     const html = renderIn(DE, order, items)
     for (const word of INDIAN) expect(html).not.toContain(word)
