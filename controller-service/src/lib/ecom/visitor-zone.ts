@@ -64,3 +64,12 @@ export const isConsentZone = (zone: string | null | undefined): boolean => conse
 export function isAbroadZone(zone: string | null | undefined): boolean {
   return !!zone && !isIndiaZone(zone) && (PLACE.test(zone) || CONSENT_ZONES.has(zone))
 }
+
+/** The browser's time zone, '' where it can't say. Client code reads it inside an effect: the server has none. */
+export function browserZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+  } catch {
+    return ''
+  }
+}
