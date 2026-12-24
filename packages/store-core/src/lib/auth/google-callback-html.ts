@@ -5,7 +5,8 @@
 //    window.close() on it fails, which used to leave this page stuck).
 //  - state "p.<nonce>|<return URL>" (popup, custom domains): post the token to the opener and close; if the
 //    opener is gone or the window won't close, fall back to the same-tab redirect.
-// Only our own hosts (or a same-site path) are honoured, so this can't be used as an open redirect.
+// Only our own hosts (or a same-site path) are honoured, so this can't be used as an open redirect. The address is
+// parsed the way the browser will read it, never matched as text.
 
 export const CALLBACK_SCRIPT = `
 (function () {
@@ -14,9 +15,8 @@ export const CALLBACK_SCRIPT = `
   var back = null, pipe = state.indexOf('|');
   try {
     if (pipe !== -1) {
-      var c = decodeURIComponent(state.slice(pipe + 1));
-      if (c.charAt(0) === '/' && c.charAt(1) !== '/' && c.charAt(1) !== '\\\\') back = c;
-      else { var u = new URL(c); if ((u.protocol === 'https:' || u.protocol === 'http:') && own(u.hostname)) back = u.origin + u.pathname + u.search; }
+      var u = new URL(decodeURIComponent(state.slice(pipe + 1)), location.origin);
+      if ((u.protocol === 'https:' || u.protocol === 'http:') && (u.origin === location.origin || own(u.hostname))) back = u.origin + u.pathname + u.search;
     }
   } catch (e) {}
   var leaving = false;

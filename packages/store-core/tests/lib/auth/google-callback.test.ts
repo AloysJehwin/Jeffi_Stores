@@ -6,7 +6,7 @@ function run(hash: string, opener: any = null) {
   const replace = vi.fn(), close = vi.fn(), el = { textContent: '' }, timers: (() => void)[] = []
   const window: any = { opener, close }
   runInNewContext(CALLBACK_SCRIPT, {
-    window, location: { hash: `#${hash}`, replace }, document: { getElementById: () => el },
+    window, location: { origin: 'https://jeffistores.in', hash: `#${hash}`, replace }, document: { getElementById: () => el },
     setTimeout: (f: () => void) => timers.push(f), URL, URLSearchParams, decodeURIComponent,
   })
   return { replace, close, el, flush: () => timers.forEach(f => f()) }
@@ -32,8 +32,11 @@ describe('Google callback page', () => {
     expect(r.replace).not.toHaveBeenCalled(); expect(r.el.textContent).toMatch(/incomplete/)
     expect(run(st('n4|//evil.example')).replace).not.toHaveBeenCalled()
   })
+  it.each(['/\t/evil.example', '/\n/evil.example', '/\\evil.example'])('nor to a path a browser reads as one: %j', to => {
+    expect(run(st(`n4|${encodeURIComponent(to)}`)).replace).not.toHaveBeenCalled()
+  })
   it('keeps a same-site path', () => {
-    expect(run(st('n5|/login')).replace).toHaveBeenCalledWith(expect.stringMatching(/^\/login#/))
+    expect(run(st('n5|/login')).replace).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/jeffistores\.in\/login#/))
   })
 })
 

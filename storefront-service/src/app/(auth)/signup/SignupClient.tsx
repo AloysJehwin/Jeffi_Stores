@@ -14,6 +14,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Suspense } from 'react'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
+import { sameSitePath } from '@/lib/shared/same-site-path'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
 import OAuthEmailField from '@/components/auth/OAuthEmailField'
 import { SOCIAL_LABEL, isSocialProvider } from '@/lib/auth/social/types'
@@ -92,7 +93,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const fromLogin = searchParams.get('from') === 'login'
   const prefillEmail = searchParams.get('email') || ''
   const isGoogleMode = searchParams.get('google') === '1'
-  const rawRedirectTo = searchParams.get('redirect') || '/'
+  const rawRedirectTo = sameSitePath(searchParams.get('redirect')) ?? '/'
 
   // Off until Site Controls says otherwise, so a switched-off channel never flashes up.
   const { sms: smsEnabled, whatsapp: whatsappEnabled } = useMessagingChannels()

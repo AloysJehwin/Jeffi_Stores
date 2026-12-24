@@ -13,6 +13,7 @@ import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
+import { sameSitePath } from '@/lib/shared/same-site-path'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
@@ -39,7 +40,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
   const router = useLocaleRouter()
   const localize = useLocalizedHref()
   const searchParams = useSearchParams()
-  const rawRedirect = searchParams.get('redirect') || '/'
+  const rawRedirect = sameSitePath(searchParams.get('redirect')) ?? '/'
   // A return URL may already carry a language prefix.
   const redirect = ['/login', '/signup'].some(p => splitLocalePrefix(rawRedirect).pathname.startsWith(p)) ? '/' : rawRedirect
   const { user, isLoading: authLoading, login, googleLoginWithAccessToken, logout } = useAuth()

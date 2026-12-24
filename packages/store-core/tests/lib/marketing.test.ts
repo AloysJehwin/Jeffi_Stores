@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
@@ -77,12 +77,29 @@ describe('buildTrackingPixelUrl', () => {
 })
 
 describe('buildClickTrackingUrl', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   it('returns a URL with encoded destination', () => {
     const dest = 'https://example.com/products?q=test&page=1'
     const url = buildClickTrackingUrl('sent-456', dest)
     expect(url).toContain('id=sent-456')
     expect(url).toContain(encodeURIComponent(dest))
     expect(url).toContain('/api/email-events/click')
+  })
+
+  it("signs the sent id, the destination and the store's host", () => {
+    const sig = (id: string, dest: string, base: string) => new URL(buildClickTrackingUrl(id, dest, base)).searchParams.get('s')
+    const one = sig('s1', 'https://a.example', 'https://store.example')
+    expect(one).toMatch(/^[\w-]{16}$/)
+    expect(sig('s1', 'https://a.example', 'https://store.example')).toBe(one)
+    expect(sig('s2', 'https://a.example', 'https://store.example')).not.toBe(one)
+    expect(sig('s1', 'https://b.example', 'https://store.example')).not.toBe(one)
+    expect(sig('s1', 'https://a.example', 'https://other.example')).not.toBe(one)
+  })
+
+  it('gives the destination itself when there is no key to sign with', () => {
+    vi.stubEnv('CRON_SECRET', '')
+    expect(buildClickTrackingUrl('s1', 'https://a.example/x', 'https://store.example')).toBe('https://a.example/x')
   })
 })
 

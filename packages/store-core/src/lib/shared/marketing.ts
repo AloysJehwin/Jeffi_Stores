@@ -1,6 +1,7 @@
 import type { Translate } from '@jeffi/i18n'
 import { query, queryOne } from '@/lib/shared/db'
 import { currentBrandName } from '@/lib/catalog/brand'
+import { signClick } from '@/lib/shared/click-links'
 import { FREQUENCY_CAP_HOURS, cooldownMinutes, days, hours, readDurationParam } from '@/lib/campaigns/duration'
 
 export type CampaignKind =
@@ -309,8 +310,12 @@ export function buildTrackingPixelUrl(sentId: string, baseUrl: string = APP_URL)
   return `${baseUrl}/api/email-events/open?id=${sentId}`
 }
 
+/** The signed click link for a destination, or the destination itself when links can't be signed. */
 export function buildClickTrackingUrl(sentId: string, destinationUrl: string, baseUrl: string = APP_URL): string {
-  return `${baseUrl}/api/email-events/click?id=${sentId}&url=${encodeURIComponent(destinationUrl)}`
+  const sig = signClick(baseUrl, sentId, destinationUrl)
+  if (!sig) return destinationUrl
+  // The destination goes last: a chat app can drop a trailing "-" of the signature from a link in plain text.
+  return `${baseUrl}/api/email-events/click?id=${sentId}&s=${sig}&url=${encodeURIComponent(destinationUrl)}`
 }
 
 export function rewriteLinksForTracking(html: string, sentId: string, baseUrl: string = APP_URL): string {
