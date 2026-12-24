@@ -1150,7 +1150,7 @@
     },
     "summary": {
       "title": "Order Summary",
-      "subtotalCount": "{count, plural, one {Subtotal ({count} items)} other {Subtotal ({count} items)}}",
+      "subtotalCount": "{count, plural, one {Subtotal ({count} item)} other {Subtotal ({count} items)}}",
       "inclGst": "Incl. GST",
       "total": "Total",
       "youSave": "You save {amount} with this coupon",

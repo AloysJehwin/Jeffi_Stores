@@ -262,7 +262,7 @@
       "applied": "{code} applied",
       "couponPlaceholder": "Coupon code",
       "apply": "Apply",
-      "subtotal": "Subtotal ({count} items)",
+      "subtotal": "{count, plural, one {Subtotal ({count} item)} other {Subtotal ({count} items)}}",
       "inclGst": "Incl. GST",
       "coupon": "Coupon ({code})",
       "total": "Total",
@@ -343,7 +343,7 @@
     "summary": {
       "title": "Order Summary",
       "subtotal": "Subtotal",
-      "subtotalItems": "Subtotal ({count} items)",
+      "subtotalItems": "{count, plural, one {Subtotal ({count} item)} other {Subtotal ({count} items)}}",
       "inclGst": "Incl. GST",
       "coupon": "Coupon ({code})",
       "businessDiscount": "Business Discount",
