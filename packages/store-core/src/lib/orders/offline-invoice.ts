@@ -13,6 +13,8 @@ import { zNonEmpty } from '@/lib/shared/validate'
 import { lockNewDraft, type DraftActor } from '@/lib/admin/draft-locks'
 import { moneyText, orderCurrencySql } from '@/lib/orders/store-money'
 import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { countryNameFor } from '@/lib/shared/address-formats'
 
 /** POST /api/admin/orders/create: an offline invoice typed in the admin. */
 export const createOrderSchema = z.object({
@@ -97,6 +99,8 @@ export async function createOfflineInvoice(
   const sellerStateCode = (await getBusinessValues()).businessStateCode
   const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
   const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
+  // The columns default to India; a counter sale is in the store's own country.
+  const { country } = await getStoreRegion()
 
   const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst })
   const processedItems = priced.lines
@@ -112,10 +116,11 @@ export async function createOfflineInvoice(
   try {
     result = await withTransaction(async client => {
       const addrResult = await client.query(
-        `INSERT INTO addresses (full_name, address_line1, address_line2, city, state, postal_code, phone, address_type)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'shipping')
+        `INSERT INTO addresses (full_name, address_line1, address_line2, city, state, postal_code, phone, address_type, country, country_code)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'shipping', $8, $9)
          RETURNING id`,
-        [customerName, addressLine1 || '', addressLine2 || null, city || '', state || '', postalCode || '', customerPhone || '']
+        [customerName, addressLine1 || '', addressLine2 || null, city || '', state || '', postalCode || '', customerPhone || '',
+          countryNameFor(country), country]
       )
       const addressId = addrResult.rows[0].id
 

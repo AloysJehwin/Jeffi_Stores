@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { addZonedDays, isValidTimeZone, startOfZonedDay, zonedHour, zonedParts, zonedToday } from '../src'
+import { addZonedDays, calendarDay, isValidTimeZone, startOfZonedDay, zonedHour, zonedParts, zonedToday } from '../src'
 
 const HOUR = 3_600_000
 const at = (iso: string) => new Date(iso)
@@ -25,6 +25,13 @@ describe('time zones', () => {
     expect(zonedToday('Pacific/Auckland', at('2026-12-31T10:59:59Z'))).toBe('2026-12-31')
     expect(zonedToday('Pacific/Auckland', at('2026-12-31T11:00:00Z'))).toBe('2027-01-01')
     expect(zonedToday('UTC', at('2026-03-04T23:59:59Z'))).toBe('2026-03-04')
+  })
+
+  it('reads the day of a DATE column whatever zone the server made it midnight in', () => {
+    expect(calendarDay('2026-12-25')).toBe('2026-12-25')
+    expect(calendarDay(at('2026-12-25T00:00:00Z'))).toBe('2026-12-25') // a server in UTC
+    expect(calendarDay(at('2026-12-24T18:30:00Z'))).toBe('2026-12-25') // in India
+    expect(calendarDay('2026-12-25T05:00:00.000Z')).toBe('2026-12-25') // in New York, sent as JSON
   })
 
   it('gives the parts of a moment, with Sunday as weekday 0', () => {

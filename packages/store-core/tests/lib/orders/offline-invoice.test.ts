@@ -25,6 +25,7 @@ vi.mock('@/lib/shared/validate', async () => {
   return { zNonEmpty: z.string().min(1) }
 })
 vi.mock('@/lib/admin/draft-locks', () => ({ lockNewDraft: vi.fn(async () => {}) }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => ({ country: 'IN' })) }))
 
 import { assignmentsOf, createOfflineInvoice, OfflineInvoiceError } from '@/lib/orders/offline-invoice'
 import { withTransaction } from '@/lib/shared/db'
@@ -33,6 +34,7 @@ import { priceInvoiceLines } from '@/lib/documents/invoice-line-items'
 import { checkLineStock, deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { sendInvoiceFinalizedEmail } from '@/lib/email'
 import { lockNewDraft } from '@/lib/admin/draft-locks'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const data = { customerName: 'Ravi', customerEmail: 'r@x.in', items: [{ product_id: 'p1' }], paymentMode: 'upi_qr' } as any
 const none = { batchAssignments: [], serialAssignments: [] }
@@ -96,6 +98,15 @@ describe('createOfflineInvoice', () => {
   it('paid by QR: a total that differs from the payment is refused before any write', async () => {
     await expect(createOfflineInvoice(data, none, { qrPayment: { ...QR, amountPaise: 100 } })).rejects.toMatchObject({ status: 409 })
     expect(withTransaction).not.toHaveBeenCalled()
+  })
+
+  it("saves the customer's address in the store's country", async () => {
+    const saved = () => client.query.mock.calls.filter(c => String(c[0]).includes('INSERT INTO addresses')).at(-1)![1].slice(-2)
+    await createOfflineInvoice(data, none, { dryRun: true })
+    expect(saved()).toEqual(['India', 'IN'])
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE' } as any)
+    await createOfflineInvoice(data, none, { dryRun: true })
+    expect(saved()).toEqual(['Germany', 'DE'])
   })
 
   it('refuses digital products', async () => {

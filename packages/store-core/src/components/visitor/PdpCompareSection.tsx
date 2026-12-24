@@ -103,7 +103,7 @@ interface PdpCompareSectionFullProps {
 export default function PdpCompareSection({ currentProduct, relatedProducts, fullComparison = true }: PdpCompareSectionFullProps) {
   const t = useTranslations('storefront')
   const prices = useShopperPrices()
-  // GST is Indian; abroad every rate is 0, so that row is left out.
+  // GST rates and HSN codes are Indian, so stores abroad leave those rows out.
   const india = useStoreConfig().region?.isIndia !== false
   // Start with current product + up to 2 related products
   const initialSlots: FullProduct[] = [currentProduct, ...relatedProducts.slice(0, 2)]
@@ -112,7 +112,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
   const compareUrl = `/compare?ids=${slots.map(p => p.id).join(',')}`
 
   // Build spec rows — only show rows where at least one product has data
-  const specRows = extraSpecRows(t).filter(row => (india || row.id !== 'gst') && slots.some(p => row.key(p) != null))
+  const specRows = extraSpecRows(t).filter(row => (india || !['gst', 'hsnCode'].includes(row.id)) && slots.some(p => row.key(p) != null))
 
   function swap(slotIdx: number, replacement: FullProduct) {
     setSlots(prev => prev.map((p, i) => (i === slotIdx ? replacement : p)))

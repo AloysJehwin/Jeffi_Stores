@@ -1,3 +1,4 @@
+import { formatNumber } from '@jeffi/i18n'
 import type { CardProps } from '@/lib/catalog/product-card-props'
 
 export type SectionType =
@@ -1173,11 +1174,11 @@ export const VALUE_STAT_METRICS: { metric: ValueStatMetric; label: string }[] = 
 
 const DEFAULT_VALUE_STATS: ValueStatMetric[] = ['orders_shipped', 'products', 'cities']
 
-/** Rounds down to a figure that stays true with a "+": 1,234 reads as 1,200+. */
-export function friendlyCount(n: number): string {
+/** Rounds down to a figure that stays true with a "+": 1,234 reads as 1,200+. `format`: the store's number style. */
+export function friendlyCount(n: number, format: (n: number) => string = formatNumber): string {
   const step = n >= 1000 ? 100 : n >= 100 ? 10 : 1
   const floored = Math.floor(n / step) * step
-  return `${floored.toLocaleString('en-IN')}${step > 1 ? '+' : ''}`
+  return `${format(floored)}${step > 1 ? '+' : ''}`
 }
 
 /** The stats a Store stats section shows, in catalogue order, each with its label. */

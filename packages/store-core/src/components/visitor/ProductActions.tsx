@@ -4,7 +4,7 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import { announcesReduction, priorKey, shownPrior, type PriorPrice } from '@/lib/catalog/prior-price-shared'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, calendarDay, formatDate, zonedToday } from '@jeffi/i18n'
 import { useLocalizedHref, useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useFlyToCart } from '@/contexts/FlyToCartContext'
@@ -184,11 +184,12 @@ export function useProductPurchase({
   addonsPlaced = false,
   priorPrices,
 }: ProductActionsProps) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const isPreLaunch = !!launchDate && new Date(launchDate) > today
-  const isDiscontinued = !!discontinueDate && new Date(discontinueDate) <= today
-  const gstEnabled = useStoreConfig().flags.gstEnabled
+  const { region, flags } = useStoreConfig()
+  // Calendar days against the store's own today, as the cart API reads them.
+  const today = zonedToday(region?.timeZone ?? TIME_ZONE)
+  const isPreLaunch = !!launchDate && calendarDay(launchDate) > today
+  const isDiscontinued = !!discontinueDate && calendarDay(discontinueDate) <= today
+  const gstEnabled = flags.gstEnabled
   const prices = useShopperPrices()
   const { addToCart, cartItems } = useCart()
   const fly = useFlyToCart()
@@ -1079,7 +1080,7 @@ export function PurchaseNotices({ s }: { s: ProductPurchase }) {
     <>
       {s.isPreLaunch && s.launchDate && (
         <div className="text-sm text-amber-600 dark:text-amber-400 font-medium py-2 px-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
-          {t('comingSoon', { date: fmt.date(s.launchDate, { day: 'numeric', month: 'short', year: 'numeric' }) })}
+          {t('comingSoon', { date: fmt.date(calendarDay(s.launchDate), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) })}
         </div>
       )}
       {s.isDiscontinued && (

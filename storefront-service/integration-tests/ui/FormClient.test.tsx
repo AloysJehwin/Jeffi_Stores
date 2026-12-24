@@ -3,7 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('next/image', () => ({ default: ({ src, alt }: any) => <img src={src} alt={alt} /> }))
 let identity: any = { name: 'Halo', web: 'https://halo.test' }
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity }) }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity, region }) }))
 
 import FormClient from '@storefront/app/(portal)/forms/[slug]/FormClient'
 
@@ -20,6 +21,7 @@ describe('FormClient', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     identity = { name: 'Halo', web: 'https://halo.test' }
+    region = undefined
     vi.stubGlobal('fetch', fetchMock)
   })
 
@@ -88,6 +90,16 @@ describe('FormClient', () => {
     expect(screen.getByText('On any order')).toBeInTheDocument()
     expect(screen.getByText(/Valid until/)).toHaveTextContent('31 December 2026')
     expect(screen.getByRole('link', { name: 'Shop Now at Halo' })).toHaveAttribute('href', 'https://halo.test')
+  })
+
+  it("a flat discount abroad is shown in the store's currency", async () => {
+    region = { currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ couponCode: 'FLAT50', discountType: 'fixed', discountValue: 50 }) })
+    render(<FormClient form={form({ template_type: 'testimonial' }) as any} />)
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'a@x.test' } })
+    fireEvent.change(screen.getByPlaceholderText('Write your testimonial here…'), { target: { value: 'Great' } })
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }))
+    expect(await screen.findByText('€50 off on your next order')).toBeInTheDocument()
   })
 
   it('a flat discount is shown in rupees and a submission without a coupon shows a thank-you note', async () => {

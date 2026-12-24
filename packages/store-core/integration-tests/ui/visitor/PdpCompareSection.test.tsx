@@ -1,12 +1,20 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
+// No region known reads as India.
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, region: store.region }) }))
 
 import PdpCompareSection from '@/components/visitor/PdpCompareSection'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const prod = (id: string, over: Record<string, any> = {}) => ({
   id, name: `Product ${id}`, slug: `p-${id}`, price: 1000, mrp: null, image: null, brandName: 'Halo', categoryId: 'c1', ...over,
+})
+
+beforeEach(() => {
+  store.region = undefined
 })
 
 describe('PdpCompareSection', () => {
@@ -62,6 +70,18 @@ describe('PdpCompareSection', () => {
     expect(within(cell('Volume')).getByText('250 ml')).toBeInTheDocument()
     expect(screen.queryByText('Finish')).not.toBeInTheDocument()
     expect(screen.queryByText('HSN Code')).not.toBeInTheDocument()
+  })
+
+  it('leaves the GST and HSN rows out for a store abroad', () => {
+    const product = prod('a', { material: 'Steel', hsn_code: '7318', gst_percentage: '18.00' }) as any
+    const { unmount } = render(<PdpCompareSection currentProduct={product} relatedProducts={[]} />)
+    expect(screen.getByText('HSN Code')).toBeInTheDocument()
+    unmount()
+    store.region = defaultsForCountry('DE')
+    render(<PdpCompareSection currentProduct={product} relatedProducts={[]} />)
+    expect(screen.getByText('Material')).toBeInTheDocument()
+    expect(screen.queryByText('HSN Code')).not.toBeInTheDocument()
+    expect(screen.queryByText('GST')).not.toBeInTheDocument()
   })
 
   it('swap menu: opens, excludes products already in other slots, and replaces the chosen slot', () => {

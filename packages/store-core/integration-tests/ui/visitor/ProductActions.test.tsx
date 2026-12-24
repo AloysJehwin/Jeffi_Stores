@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const push = vi.fn()
@@ -13,7 +13,8 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 let user: any = null
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user }) }))
 let gstEnabled = true
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled } }) }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled }, region }) }))
 const trackAddToCart = vi.fn()
 const trackViewItem = vi.fn()
 vi.mock('@/lib/client/analytics', () => ({ trackAddToCart: (...a: any[]) => trackAddToCart(...a), trackViewItem: (...a: any[]) => trackViewItem(...a) }))
@@ -46,12 +47,17 @@ function Harness(props: any) {
 }
 const mount = (over: Record<string, any> = {}) => render(<Harness {...base(over)} />)
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('ProductActions', () => {
   beforeEach(() => {
     for (const m of [push, addToCart, flyToCart, showToast, trackAddToCart, trackViewItem, fetchMock]) m.mockReset()
     cartItems = []
     user = null
     gstEnabled = true
+    region = undefined
     addToCart.mockResolvedValue(undefined)
     vi.stubGlobal('fetch', fetchMock)
     window.history.replaceState(null, '', '/products/halo')
@@ -180,6 +186,16 @@ describe('ProductActions', () => {
     mount({ digital: true, alreadyOwned: true, vaultUrl: 'https://vault.test/x' })
     expect(screen.getByRole('link', { name: 'Open in vault' })).toHaveAttribute('href', 'https://vault.test/x')
     expect(screen.queryByRole('button', { name: 'Buy Now' })).not.toBeInTheDocument()
+  })
+
+  it("a product opens on its launch day in the store's own zone", () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T20:00:00Z') }) // 25 December in India
+    const india = mount({ launchDate: '2026-12-25' })
+    expect(screen.queryByText(/Coming Soon/)).not.toBeInTheDocument()
+    india.unmount()
+    region = { currency: 'USD', timeZone: 'America/New_York', isIndia: false }
+    mount({ launchDate: '2026-12-25' })
+    expect(screen.getByText(/Coming Soon/)).toHaveTextContent(/25/)
   })
 
   it('a pre-launch product shows "Coming Soon" and cannot be bought; a discontinued one says so', () => {

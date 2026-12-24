@@ -73,7 +73,8 @@ export default function FrequentlyBoughtTogether({
   const [adding, setAdding] = useState(false)
   const { addToCart } = useCart()
   const { showToast } = useToast()
-  const gstEnabled = useStoreConfig().flags.gstEnabled
+  const { region, flags } = useStoreConfig()
+  const gstEnabled = flags.gstEnabled
   const t = useTranslations('storefront.product')
   const prices = useShopperPrices()
 
@@ -89,7 +90,7 @@ export default function FrequentlyBoughtTogether({
 
   if (others.length === 0) return null
 
-  const currentAddable = canAddDirectly(current) && purchasableNow(launchDate, discontinueDate)
+  const currentAddable = canAddDirectly(current) && purchasableNow(launchDate, discontinueDate, new Date(), region?.timeZone)
   const isAddable = (p: PdpCard) => (p.id === current.id ? currentAddable : canAddDirectly(p))
   const items = [current, ...others]
   const picked = items.filter(p => isAddable(p) && !unchecked.has(p.id))

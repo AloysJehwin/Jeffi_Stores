@@ -67,6 +67,15 @@ export function zonedToday(tz: string, now: Date = new Date()): string {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
+/**
+ * The calendar day of a DATE column. node-postgres makes it midnight on the server (UTC, or IST on a laptop), so twelve
+ * hours on it is that same day in UTC, for any reader.
+ */
+export function calendarDay(value: Date | string): string {
+  if (typeof value === 'string' && YMD.test(value)) return value
+  return new Date(new Date(value).getTime() + DAY_MS / 2).toISOString().slice(0, 10)
+}
+
 /** 0-23. */
 export function zonedHour(tz: string, now: Date = new Date()): number {
   return wallClock(tz, now.getTime()).hour

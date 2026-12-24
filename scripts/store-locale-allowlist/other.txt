@@ -52,7 +52,6 @@ packages/store-core/src/lib/campaigns/headlines.ts money
 packages/store-core/src/lib/campaigns/kind-variables.ts money
 packages/store-core/src/lib/campaigns/scenario-builder.ts money time
 packages/store-core/src/lib/campaigns/scenarios/price-drop.ts money
-packages/store-core/src/lib/catalog/homepage-sections.ts money
 packages/store-core/src/lib/catalog/product-attribute-filters-shared.ts money
 packages/store-core/src/lib/catalog/product-draft.ts money
 packages/store-core/src/lib/catalog/recommendations.ts money

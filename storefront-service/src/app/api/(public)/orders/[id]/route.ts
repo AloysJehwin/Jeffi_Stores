@@ -44,9 +44,7 @@ import { withApiErrors } from '@storefront/lib/api-messages'
 import { cartItemKey, fitToCart } from '@/lib/orders/cart-limit'
 import { cartFitNotice } from '@storefront/lib/cart-fit-notice'
 import { withSign } from '@/components/visitor/prices'
-
-// A DATE column comes back as local midnight, so the local calendar day is the stored one, in any store's zone.
-const storedDay = (d: Date) => d.toLocaleDateString('en-CA')
+import { calendarDay } from '@jeffi/i18n'
 
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
@@ -266,18 +264,10 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       notes: order.notes,
       trackingUrl: order.tracking_url || null,
       awbNumber: order.awb_number || null,
-      estimatedDeliveryDate: order.estimated_delivery_date
-        ? order.estimated_delivery_date instanceof Date
-          ? storedDay(order.estimated_delivery_date)
-          : String(order.estimated_delivery_date).slice(0, 10)
-        : null,
+      estimatedDeliveryDate: order.estimated_delivery_date ? calendarDay(order.estimated_delivery_date) : null,
       deliverySpeed: order.delivery_speed || 'standard',
       deliveryPromiseAt: order.delivery_promise_at ? new Date(order.delivery_promise_at).toISOString() : null,
-      courierEdd: order.courier_edd
-        ? order.courier_edd instanceof Date
-          ? storedDay(order.courier_edd)
-          : String(order.courier_edd).slice(0, 10)
-        : null,
+      courierEdd: order.courier_edd ? calendarDay(order.courier_edd) : null,
       originalOrderId: order.original_order_id || null,
       originalOrderNumber: order.original_order_number || null,
       orderType: order.order_type || 'cart',

@@ -26,6 +26,7 @@ import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { addressCountryCode, countryNameFor } from '@/lib/shared/address-formats'
 
 const DirectItemSchema = z.object({
   productId: zUuid,
@@ -346,8 +347,8 @@ async function post(request: NextRequest) {
           shippingAddressSnapshot = existingAddress.rows[0]
         } else {
           const addressResult = await client.query(
-            `INSERT INTO addresses (user_id, address_type, full_name, phone, address_line1, address_line2, landmark, city, state, postal_code, country, is_default)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+            `INSERT INTO addresses (user_id, address_type, full_name, phone, address_line1, address_line2, landmark, city, state, postal_code, country, is_default, country_code)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
             [
               userId,
               'both',
@@ -359,8 +360,9 @@ async function post(request: NextRequest) {
               shippingAddress.city,
               shippingAddress.state,
               shippingAddress.postalCode,
-              shippingAddress.country || 'India',
+              shippingAddress.country || countryNameFor(region.country),
               false,
+              addressCountryCode(shippingAddress, region.country),
             ]
           )
           if (addressResult.rows[0]) {
@@ -374,7 +376,7 @@ async function post(request: NextRequest) {
       let addrSnapshot: object | null = null
       if (shippingAddressId) {
         const addrRow = await client.query(
-          'SELECT full_name, phone, address_line1, address_line2, landmark, city, state, postal_code, country FROM addresses WHERE id = $1',
+          'SELECT full_name, phone, address_line1, address_line2, landmark, city, state, postal_code, country, country_code FROM addresses WHERE id = $1',
           [shippingAddressId]
         )
         addrSnapshot = addrRow.rows[0] || null

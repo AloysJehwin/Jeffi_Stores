@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { friendlyCount, VALUE_STAT_METRICS, type ValueStatMetric } from '@/lib/catalog/homepage-sections'
 
 // A built-in label arrives filled in; only that exact text is translated.
@@ -29,6 +29,7 @@ interface ValueStatsProps {
 
 export default function ValueStats({ stats, eyebrow, title }: ValueStatsProps) {
   const t = useTranslations('storefront.home.stats')
+  const fmt = useStoreFormatters()
   const labelFor = (s: ValueStatItem) =>
     // i18n-keys: storefront.home.stats.*
     VALUE_STAT_METRICS.some(m => m.metric === s.metric && m.label === s.label) ? t(STAT_KEYS[s.metric]) : s.label
@@ -86,7 +87,7 @@ export default function ValueStats({ stats, eyebrow, title }: ValueStatsProps) {
                 {labelFor(s)}
               </dt>
               <dd className="text-3xl md:text-5xl font-black text-primary-600 dark:text-primary-400 tabular-nums">
-                {progress >= 1 ? friendlyCount(s.value) : formatNumber(Math.round(s.value * progress))}
+                {progress >= 1 ? friendlyCount(s.value, fmt.number) : fmt.number(Math.round(s.value * progress))}
               </dd>
             </div>
           ))}

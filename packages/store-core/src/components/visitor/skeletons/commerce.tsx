@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { IndiaOnly } from '@/components/visitor/ByRegion'
 
 // Cart, checkout and order-review loading screens, shared by the storefront and the business portal.
 
@@ -25,7 +26,9 @@ function TotalBlock() {
         <span>{t('total')}</span>
         <Sk className="h-6 w-24" />
       </div>
-      <p className="text-xs text-foreground-muted mt-1">{t('taxNote')}</p>
+      <IndiaOnly>
+        <p className="text-xs text-foreground-muted mt-1">{t('taxNote')}</p>
+      </IndiaOnly>
     </div>
   )
 }

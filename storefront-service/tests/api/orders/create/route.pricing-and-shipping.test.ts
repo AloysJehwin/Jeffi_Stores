@@ -391,6 +391,32 @@ describe('POST /api/orders/create — additional branch coverage', () => {
     expect(insertAddrCalled).toBe(true)
   })
 
+  it.each([
+    [{ country: 'Germany' }, 'Germany', 'DE'],
+    [{ country: 'India' }, 'India', 'IN'],
+    [{}, 'India', 'IN'],
+  ])('saves a new address with its country: %o', async (country, name, code) => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce(null)
+    vi.mocked(db.queryMany).mockResolvedValue([baseCartItem()])
+    let saved: any[] = []
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
+      const client = { query: vi.fn() }
+      client.query.mockImplementation(async (sql: string, params: any[]) => {
+        if (sql.includes('INSERT INTO addresses')) {
+          saved = params
+          return { rows: [{ id: 'a1' }], rowCount: 1 }
+        }
+        return { rows: sql.includes('INSERT INTO orders') ? [CREATED_ORDER] : [], rowCount: 1 }
+      })
+      return fn(client)
+    })
+    const shippingAddress = { addressLine1: 'X', city: 'Y', state: 'Z', postalCode: '10115', ...country }
+    const res = await POST(makeRequest({ paymentMethod: 'cod', shippingAddress }) as any)
+    expect(res.status).toBe(200)
+    expect([saved[10], saved[12]]).toEqual([name, code])
+  })
+
   it('returns 500 when request body is not JSON', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER)

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Star, X, Paperclip, Lock, PartyPopper, Camera } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { withSign } from '@/components/visitor/prices'
 
 interface CustomField {
   id: string
@@ -205,7 +206,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
       success.discountType === 'percentage'
         ? t('success.percentOff', { value: String(success.discountValue) })
         : success.discountValue
-          ? t('success.amountOff', { value: String(success.discountValue) })
+          ? t('success.amountOff', { value: withSign(String(success.discountValue), config.region?.currency) })
           : null
 
     return (

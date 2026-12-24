@@ -122,5 +122,7 @@ describe('store stats', () => {
     expect(friendlyCount(47)).toBe('47')
     expect(friendlyCount(213)).toBe('210+')
     expect(friendlyCount(1234)).toBe('1,200+')
+    expect(friendlyCount(1234567)).toBe('12,34,500+')
+    expect(friendlyCount(1234567, n => n.toLocaleString('en-US'))).toBe('1,234,500+')
   })
 })

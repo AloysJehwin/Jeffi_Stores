@@ -347,8 +347,8 @@ function CompareView({ products, ids, gstEnabled, currency, india, cards }: Comp
               </tr>
             </thead>
             <tbody>
-              {/* GST is Indian; abroad every rate is 0, so that row is left out. */}
-              {specRows(t).filter(row => india || row.id !== 'gst').map(({ id, label, key }, rowIdx) => {
+              {/* GST rates and HSN codes are Indian, so stores abroad leave those rows out. */}
+              {specRows(t).filter(row => india || !['gst', 'hsnCode'].includes(row.id)).map(({ id, label, key }, rowIdx) => {
                 const values = products.map((p: any) => key(p))
                 if (values.every(v => v == null)) return null
                 const base = values[0]

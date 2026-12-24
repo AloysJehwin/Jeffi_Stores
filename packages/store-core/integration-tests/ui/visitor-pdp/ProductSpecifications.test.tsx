@@ -1,9 +1,19 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+
+// No region known reads as India.
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, region: store.region }) }))
+
 import ProductSpecifications from '@/components/visitor/pdp/ProductSpecifications'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 // Drives the real buildSpecGroups: feeds a product row, asserts the customer-facing groups/rows render.
 // Handling flags render as an aria-labelled list; the SKU is never shown.
+
+beforeEach(() => {
+  store.region = undefined
+})
 
 describe('ProductSpecifications (render + branches)', () => {
   it('renders nothing when there are no specs or handling flags', () => {
@@ -28,6 +38,17 @@ describe('ProductSpecifications (render + branches)', () => {
     expect(screen.getByText('Fragile')).toBeInTheDocument()
     expect(screen.getByText('Flammable')).toBeInTheDocument()
     expect(screen.queryByText('Hazardous')).not.toBeInTheDocument()
+  })
+
+  it('shows GST and HSN codes for Indian stores only', () => {
+    const product = { color: 'Black', hsn_code: '7318', gst_percentage: '18.00' }
+    const { container, unmount } = render(<ProductSpecifications product={product} />)
+    expect(container.textContent).toMatch(/HSN.*7318/i)
+    unmount()
+    store.region = defaultsForCountry('DE')
+    const abroad = render(<ProductSpecifications product={product} />)
+    expect(abroad.container.textContent).toContain('Black')
+    expect(abroad.container.textContent).not.toMatch(/HSN|GST/i)
   })
 
   it('never shows the SKU', () => {
