@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const h = vi.hoisted(() => ({ client: { query: vi.fn() }, region: null as null | Record<string, unknown> }))
+const h = vi.hoisted(() => ({ client: { query: vi.fn() }, region: null as null | Record<string, unknown>, stored: [] as string[] }))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(h.client)) }))
@@ -23,6 +23,8 @@ const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 const URL_ = 'http://localhost/api/admin/shipping-zones'
 const get = () => GET(new NextRequest(URL_))
 const put = (body: unknown) => PUT(new NextRequest(URL_, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))
+const ID = '7b0c5d1e-1d2a-4c55-9a7a-0d5e6f7a8b9c'
+const OTHER = '0f6a2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b'
 const EU = {
   name: 'EU',
   countries: ['fr', 'AT'],
@@ -38,7 +40,11 @@ const EU = {
 describe('/api/admin/shipping-zones', () => {
   beforeEach(() => {
     h.region = GERMANY
-    h.client.query.mockReset().mockResolvedValue({ rows: [], rowCount: 0 })
+    h.stored = []
+    // The SELECT reads the ids in the table; every other statement answers nothing.
+    h.client.query
+      .mockReset()
+      .mockImplementation(async (sql: string) => (/^SELECT id/.test(sql) ? { rows: h.stored.map(id => ({ id })), rowCount: h.stored.length } : { rows: [], rowCount: 0 }))
     vi.mocked(authenticateAdmin).mockResolvedValue(admin as never)
     vi.mocked(hasScope).mockReturnValue(true)
     vi.mocked(loadShippingZones).mockResolvedValue([])
@@ -77,15 +83,21 @@ describe('/api/admin/shipping-zones', () => {
     expect(withTransaction).not.toHaveBeenCalled()
   })
 
-  it('replaces the list in its order: deletes the zones left out, upserts each at its position', async () => {
-    const id = '7b0c5d1e-1d2a-4c55-9a7a-0d5e6f7a8b9c'
+  it('saves the list in its order: deletes only the loaded zones it leaves out, upserts each at its position', async () => {
+    const id = ID
+    h.stored = [id, OTHER]
     vi.mocked(loadShippingZones).mockResolvedValue([{ id }] as never)
-    const res = await put({ zones: [{ ...EU, id }, { ...EU, name: 'World', countries: ['*'], weightBands: [], baseRate: 29.9, transitDaysMin: null, transitDaysMax: null }] })
+    const res = await put({
+      zones: [{ ...EU, id }, { ...EU, name: 'World', countries: ['*'], weightBands: [], baseRate: 29.9, transitDaysMin: null, transitDaysMax: null }],
+      loadedIds: [id, OTHER],
+    })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ zones: [{ id }] })
-    const [del, first, second] = h.client.query.mock.calls
-    expect(del[0]).toMatch(/DELETE FROM shipping_zones WHERE NOT \(id = ANY/)
-    expect(del[1]).toEqual([[id]])
+    const [lock, read, del, first, second] = h.client.query.mock.calls
+    expect(lock[0]).toMatch(/LOCK TABLE shipping_zones/)
+    expect(read[0]).toMatch(/^SELECT id/)
+    expect(del[0]).toMatch(/DELETE FROM shipping_zones WHERE id = ANY/)
+    expect(del[1]).toEqual([[OTHER]])
     expect(first[0]).toMatch(/ON CONFLICT \(id\) DO UPDATE/)
     expect(first[1]).toEqual([id, 'EU', ['FR', 'AT'], [], 0, 0, JSON.stringify([{ upToKg: 0.5, price: 9.9 }, { upToKg: 2, price: 14.9 }]), null, 2, 5, true])
     expect(second[1]).toEqual([null, 'World', ['*'], [], 1, 29.9, '[]', null, null, null, true])
@@ -109,9 +121,26 @@ describe('/api/admin/shipping-zones', () => {
     expect(upserts.map(c => c[1][5])).toEqual([0, 0])
   })
 
-  it('deletes every zone when the list is empty', async () => {
-    await put({ zones: [] })
-    expect(h.client.query.mock.calls).toEqual([[expect.stringMatching(/DELETE FROM shipping_zones/), [[]]]])
+  it('deletes every loaded zone when the list is empty', async () => {
+    h.stored = [ID, OTHER]
+    expect((await put({ zones: [], loadedIds: [ID, OTHER] })).status).toBe(200)
+    expect(h.client.query.mock.calls.slice(2)).toEqual([[expect.stringMatching(/DELETE FROM shipping_zones/), [[ID, OTHER]]]])
+  })
+
+  it('answers 409 and changes nothing when someone else saved in between', async () => {
+    const written = () => h.client.query.mock.calls.filter(c => !/^(LOCK|SELECT)/.test(String(c[0])))
+    // A zone added since the page loaded is never deleted.
+    h.stored = [ID, OTHER]
+    const added = await put({ zones: [{ ...EU, id: ID }], loadedIds: [ID] })
+    expect(added.status).toBe(409)
+    expect(await added.json()).toEqual({ error: 'Someone else changed the zones. Reload the page and try again.' })
+    // Nor is a zone deleted since brought back.
+    h.stored = [OTHER]
+    expect((await put({ zones: [{ ...EU, id: ID }, { ...EU, id: OTHER }], loadedIds: [ID, OTHER] })).status).toBe(409)
+    // A page from before this release sends no ids.
+    expect((await put({ zones: [{ ...EU, id: OTHER }] })).status).toBe(409)
+    expect(written()).toEqual([])
+    expect(loadShippingZones).not.toHaveBeenCalled()
   })
 
   it('answers 500 with its own text when the save fails', async () => {

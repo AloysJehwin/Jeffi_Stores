@@ -8122,7 +8122,8 @@
       "daysOrder": "The longest transit can't be shorter than the shortest.",
       "bandsRepeat": "Two bands have the same weight.",
       "tooMany": "A store can have up to 100 zones.",
-      "saveFailed": "The zones couldn't be saved. Try again."
+      "saveFailed": "The zones couldn't be saved. Try again.",
+      "changed": "Someone else changed the zones. Reload the page and try again."
     }
   },
   "warehouseAbroad": {

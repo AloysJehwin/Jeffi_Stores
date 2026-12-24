@@ -10,7 +10,8 @@ import { zonesInputSchema } from '@/lib/shipping/zones'
 export const dynamic = 'force-dynamic'
 
 // Settings > Shipping zones (lib/shipping/zones), for stores outside India: an Indian store ships by its carriers
-// and gets a 404. PUT replaces the whole list in the order sent; a zone left out is deleted.
+// and gets a 404. PUT saves the whole list in the order sent and deletes the loaded zones it leaves out. A zone the
+// page never loaded, or one deleted since, means someone else saved in between: 409, nothing changes.
 
 async function guard(request: NextRequest, allowed: (role: string, scopes: string[]) => boolean): Promise<NextResponse | null> {
   const admin = await authenticateAdmin(request)
@@ -36,6 +37,8 @@ const UPSERT = `INSERT INTO shipping_zones
     free_shipping_threshold = EXCLUDED.free_shipping_threshold, transit_days_min = EXCLUDED.transit_days_min,
     transit_days_max = EXCLUDED.transit_days_max, is_active = EXCLUDED.is_active`
 
+class ZonesChanged extends Error {}
+
 export async function PUT(request: NextRequest) {
   const denied = await guard(request, (role, scopes) => hasScope(role, scopes, 'settings:write'))
   if (denied) return denied
@@ -48,11 +51,17 @@ export async function PUT(request: NextRequest) {
     const error = t.has(`shippingZones.errors.${code}`) ? t(`shippingZones.errors.${code}`) : t('shippingZones.errors.invalid')
     return NextResponse.json({ error, zone }, { status: 400 })
   }
-  const zones = parsed.data.zones
+  const { zones, loadedIds } = parsed.data
   try {
     await withTransaction(async client => {
-      const kept = zones.flatMap(z => (z.id ? [z.id] : []))
-      await client.query(`DELETE FROM shipping_zones WHERE NOT (id = ANY($1::uuid[]))`, [kept])
+      // One save at a time; checkouts still read the zones meanwhile.
+      await client.query(`LOCK TABLE shipping_zones IN EXCLUSIVE MODE`)
+      const stored = new Set((await client.query<{ id: string }>(`SELECT id::text AS id FROM shipping_zones`)).rows.map(r => r.id))
+      const loaded = new Set(loadedIds)
+      if ([...stored].some(id => !loaded.has(id)) || zones.some(z => z.id && !stored.has(z.id))) throw new ZonesChanged()
+      const kept = new Set(zones.flatMap(z => (z.id ? [z.id] : [])))
+      const gone = loadedIds.filter(id => !kept.has(id))
+      if (gone.length) await client.query(`DELETE FROM shipping_zones WHERE id = ANY($1::uuid[])`, [gone])
       for (const [i, z] of zones.entries()) {
         const bands = [...z.weightBands].sort((a, b) => a.upToKg - b.upToKg)
         await client.query(UPSERT, [
@@ -62,6 +71,7 @@ export async function PUT(request: NextRequest) {
       }
     })
   } catch (err) {
+    if (err instanceof ZonesChanged) return NextResponse.json({ error: t('shippingZones.errors.changed') }, { status: 409 })
     console.error('[shipping-zones] save failed:', err)
     return NextResponse.json({ error: t('shippingZones.errors.saveFailed') }, { status: 500 })
   }

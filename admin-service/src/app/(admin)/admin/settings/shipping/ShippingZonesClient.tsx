@@ -86,6 +86,8 @@ export default function ShippingZonesClient({ initialZones, storeCountry, curren
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const [drafts, setDrafts] = useState<Draft[]>(() => initialZones.map(toDraft))
+  // What the page last loaded: the route deletes only these, and refuses a save when the table holds others.
+  const [loadedIds, setLoadedIds] = useState<string[]>(() => initialZones.map(z => z.id))
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState<{ message: string; zone: number | null } | null>(null)
   const added = useRef(0)
@@ -125,12 +127,14 @@ export default function ShippingZonesClient({ initialZones, storeCountry, curren
       method: 'PUT',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ zones: drafts.map(toInput) }),
+      body: JSON.stringify({ zones: drafts.map(toInput), loadedIds }),
     }).catch(() => null)
     const d = res ? await res.json().catch(() => null) : null
     setSaving(false)
     if (res?.ok && Array.isArray(d?.zones)) {
-      setDrafts((d.zones as ShippingZone[]).map(toDraft))
+      const saved = d.zones as ShippingZone[]
+      setDrafts(saved.map(toDraft))
+      setLoadedIds(saved.map(z => z.id))
       showToast(t('saved'), 'success')
       return
     }

@@ -79,6 +79,12 @@ export function zoneFromRow(row: Record<string, unknown>): ShippingZone {
 
 const compact = (s: string) => String(s ?? '').toUpperCase().replace(/[\s-]/g, '')
 const RANGE = '...'
+// Some keyboards turn '...' into one ellipsis character.
+const normalized = (pattern: string) => String(pattern ?? '').trim().replace(/\u2026/g, RANGE)
+// A postcode or a beginning: letters, digits, spaces and hyphens, and one * at the end at most.
+const PREFIX = /^[A-Za-z0-9 -]*[A-Za-z0-9][A-Za-z0-9 -]*\*?$/
+// '10115-10117' is a range typed with a dash and matches nothing; '12345-6789', '100-0001' and '00-001' are postcodes.
+const DASHED_RANGE = /^(\d{4,}) *- *(\d+)$/
 
 function rangeEnds(pattern: string): [string, string] | null {
   const ends = pattern.split(RANGE)
@@ -89,16 +95,19 @@ function rangeEnds(pattern: string): [string, string] | null {
 }
 
 /** A range is two numbers of the same length; anything else is a prefix. */
-export function isPostcodePattern(pattern: string): boolean {
-  if (!pattern.includes(RANGE)) return compact(pattern).length > 0
-  return rangeEnds(pattern) !== null
+export function isPostcodePattern(input: string): boolean {
+  const pattern = normalized(input)
+  if (pattern.includes(RANGE)) return rangeEnds(pattern) !== null
+  const dashed = DASHED_RANGE.exec(pattern)
+  return PREFIX.test(pattern) && !(dashed && dashed[1].length === dashed[2].length)
 }
 
 /**
  * 'SW1A' and 'BT*' take postcodes that start with them; '10000...14999' takes the numbers between, read from the start at
  * the range's length, so a ZIP+4 counts by its first five digits. Case, spaces and hyphens don't count.
  */
-export function postcodeInPattern(postcode: string, pattern: string): boolean {
+export function postcodeInPattern(postcode: string, input: string): boolean {
+  const pattern = normalized(input)
   const code = compact(postcode)
   if (!code) return false
   if (pattern.includes(RANGE)) {
@@ -177,7 +186,7 @@ export const zoneInputSchema = z
       .min(1, 'countriesRequired')
       .max(300)
       .transform(list => [...new Set(list)]),
-    postcodes: z.array(z.string().trim().max(40).refine(isPostcodePattern, 'invalidPostcode')).max(500).default([]),
+    postcodes: z.array(z.string().trim().max(40).refine(isPostcodePattern, 'invalidPostcode').transform(normalized)).max(500).default([]),
     // Read only when there are no bands.
     baseRate: zPrice.nullish(),
     weightBands: z
@@ -198,6 +207,10 @@ export const zoneInputSchema = z
     if (new Set(kgs).size !== kgs.length) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['weightBands'], message: 'bandsRepeat' })
   })
 
-export const zonesInputSchema = z.object({ zones: z.array(zoneInputSchema).max(100, 'tooMany') })
+export const zonesInputSchema = z.object({
+  zones: z.array(zoneInputSchema).max(100, 'tooMany'),
+  // The ids the page loaded: a save deletes only those of them it dropped.
+  loadedIds: z.array(z.string().uuid()).max(100).default([]),
+})
 
 export type ZoneInput = z.infer<typeof zoneInputSchema>

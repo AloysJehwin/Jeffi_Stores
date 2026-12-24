@@ -138,6 +138,17 @@ describe('ShippingZonesClient', () => {
     expect(await save(4)).toMatchObject({ baseRate: null, weightBands: [{ upToKg: 2, price: null }] })
   })
 
+  it('sends the ids it loaded, and after a save the saved ones', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ zones: [zone({ id: 'z9' })] }) })
+    render(<ShippingZonesClient initialZones={[zone({}), zone({ id: 'z2', name: 'EU', countries: ['FR'] })]} storeCountry="DE" currency="EUR" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save zones' }))
+    await waitFor(() => expect(h.showToast).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).loadedIds).toEqual(['z1', 'z2'])
+    fireEvent.click(screen.getByRole('button', { name: 'Save zones' }))
+    await waitFor(() => expect(h.showToast).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).loadedIds).toEqual(['z9'])
+  })
+
   it('offers nothing to change without settings:write', () => {
     h.write = false
     render(<ShippingZonesClient initialZones={[zone({})]} storeCountry="DE" currency="EUR" />)

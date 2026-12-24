@@ -187,6 +187,21 @@ describe('zoneInputSchema', () => {
   })
 })
 
+describe('isPostcodePattern', () => {
+  it('refuses entries no postcode could match and keeps real ones', () => {
+    for (const p of ['10115-10117', '10115 - 10117', '1234-5678', '10000–14999', '10000..14999', '10000...1499*', 'BT**', '*', '-', 'SW1A/1AA'])
+      expect(isPostcodePattern(p), p).toBe(false)
+    for (const p of ['100-0001', '1000-001', '00-001', '12345-6789', '123-456', 'SW1A 1AA', 'BT*', '75', '10000...14999', '10000…14999'])
+      expect(isPostcodePattern(p), p).toBe(true)
+  })
+
+  it('saves an ellipsis as a range and matches by it', () => {
+    const r = zoneInputSchema.safeParse({ name: 'Berlin', countries: ['DE'], baseRate: 4.9, postcodes: [' 10000…14999 '] })
+    expect(r.success && r.data.postcodes).toEqual(['10000...14999'])
+    expect(postcodeInPattern('10115', '10000…14999')).toBe(true)
+  })
+})
+
 describe('crossesCustoms', () => {
   it('is false at home and inside the EU, true across a customs border', () => {
     expect(crossesCustoms('DE', 'DE')).toBe(false)
