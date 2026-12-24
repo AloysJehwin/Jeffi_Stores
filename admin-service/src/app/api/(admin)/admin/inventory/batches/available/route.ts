@@ -209,7 +209,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ items: qResult, serialized_items: qSerializedResult })
     }
 
-    // Get order items where the product is perishable
+    // The tracked lines still to pick. An order that already took its stock (a replacement) has none.
     const items = await queryMany<any>(
       `
       SELECT
@@ -229,6 +229,8 @@ export async function GET(request: NextRequest) {
       FROM order_items oi
       JOIN products p ON p.id = oi.product_id
       WHERE oi.order_id = $1 AND (p.perishable = true OR p.serialized = true)
+        AND NOT EXISTS (SELECT 1 FROM inventory_transactions it
+          WHERE it.reference_type = 'order' AND it.reference_id = oi.order_id AND it.transaction_type = 'sale')
     `,
       [orderId]
     )
