@@ -4840,6 +4840,10 @@
       "openCatalogue": "Open catalogue",
       "loadFailed": "Could not load this supplier's products.",
       "addedToast": "{count, plural, one {{count} product added} other {{count} products added}}"
+    },
+    "abroad": {
+      "lineTotal": "Line total",
+      "perUnit": "Per {unit}"
     }
   },
   "coupons": {

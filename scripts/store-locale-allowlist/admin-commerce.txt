@@ -52,10 +52,9 @@ admin-service/src/app/(admin)/admin/products/_components/ProductMobileCardBody.t
 admin-service/src/app/(admin)/admin/products/_components/ProductMobileDetailBody.tsx money
 admin-service/src/app/(admin)/admin/products/_components/ProductsOverview.tsx money time
 admin-service/src/app/(admin)/admin/products/page.tsx money time
-admin-service/src/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersMobileList.tsx money time
-admin-service/src/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersTab.tsx money time
-admin-service/src/app/(admin)/admin/purchase-orders/new/_components/SupplierProductsPanel.tsx money time
-admin-service/src/app/(admin)/admin/purchase-orders/new/page.tsx money time
+admin-service/src/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersMobileList.tsx money time  # DATE columns read in India's zone keep their day in any store
+admin-service/src/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersTab.tsx money time  # DATE columns read in India's zone keep their day in any store
+admin-service/src/app/(admin)/admin/purchase-orders/new/page.tsx money  # India-only: its rupee and GST figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/quotations/_components/QuotationsMobileList.tsx money time
 admin-service/src/app/(admin)/admin/replacements/AdminReplacementsClient.tsx money  # India-only: its whole-rupee figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/returns/AdminReturnsClient.tsx money  # India-only: its whole-rupee figures, abroad the store formatter
