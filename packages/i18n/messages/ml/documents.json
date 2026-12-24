@@ -290,6 +290,7 @@
     "inclGst": "GST ഉൾപ്പെടെ",
     "incl": "(ഉൾപ്പെടെ)",
     "subtotalExclGst": "ഉപമൊത്തം (GST കൂടാതെ)",
+    "taxAt": "നികുതി @ {rate}%",
     "receiptHistory": "ചരക്ക് സ്വീകരണ ചരിത്രം",
     "itemNumber": "ഇനം #{number}",
     "footerPurchaseOrder": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ പർച്ചേസ് ഓർഡറാണ്. സംശയങ്ങൾക്ക് {contact}-ൽ ബന്ധപ്പെടുക.",

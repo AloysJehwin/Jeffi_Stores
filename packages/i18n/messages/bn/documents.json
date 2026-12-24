@@ -290,6 +290,7 @@
     "inclGst": "GST সহ",
     "incl": "(অন্তর্ভুক্ত)",
     "subtotalExclGst": "উপমোট (GST ছাড়া)",
+    "taxAt": "কর @ {rate}%",
     "receiptHistory": "পণ্য প্রাপ্তির ইতিহাস",
     "itemNumber": "পণ্য #{number}",
     "footerPurchaseOrder": "এটি কম্পিউটারে তৈরি ক্রয় আদেশ। কোনো প্রশ্ন থাকলে {contact}-এ যোগাযোগ করুন।",

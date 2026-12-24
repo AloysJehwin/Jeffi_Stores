@@ -290,6 +290,7 @@
     "inclGst": "GST सह",
     "incl": "(समाविष्ट)",
     "subtotalExclGst": "उपएकूण (GST वगळून)",
+    "taxAt": "कर @ {rate}%",
     "receiptHistory": "माल प्राप्ती इतिहास",
     "itemNumber": "वस्तू #{number}",
     "footerPurchaseOrder": "हा संगणकाने तयार केलेला खरेदी आदेश आहे. शंकांसाठी {contact} वर संपर्क साधा.",

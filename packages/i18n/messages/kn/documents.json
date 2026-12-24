@@ -290,6 +290,7 @@
     "inclGst": "GST ಸೇರಿ",
     "incl": "(ಸೇರಿ)",
     "subtotalExclGst": "ಉಪಮೊತ್ತ (GST ಹೊರತುಪಡಿಸಿ)",
+    "taxAt": "ತೆರಿಗೆ @ {rate}%",
     "receiptHistory": "ಸರಕು ಸ್ವೀಕೃತಿ ಇತಿಹಾಸ",
     "itemNumber": "ವಸ್ತು #{number}",
     "footerPurchaseOrder": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಖರೀದಿ ಆದೇಶ. ಪ್ರಶ್ನೆಗಳಿಗೆ {contact} ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",

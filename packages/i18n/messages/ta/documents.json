@@ -290,6 +290,7 @@
     "inclGst": "GST உட்பட",
     "incl": "(உட்பட)",
     "subtotalExclGst": "கூட்டுத்தொகை (GST நீங்கலாக)",
+    "taxAt": "வரி @ {rate}%",
     "receiptHistory": "சரக்கு பெறுதல் வரலாறு",
     "itemNumber": "பொருள் #{number}",
     "footerPurchaseOrder": "இது கணினியில் உருவாக்கப்பட்ட கொள்முதல் ஆணை. கேள்விகளுக்கு {contact}-ஐத் தொடர்பு கொள்ளவும்.",
