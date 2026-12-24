@@ -52,6 +52,19 @@ describe('completeSocialSignup in an Indian store', () => {
   })
 })
 
+describe('the birth date', () => {
+  it('may be left empty in a store in Europe only, and a wrong one is refused there too', async () => {
+    const refused = { ok: false, status: 400, error: 'Enter a valid date of birth' }
+    expect(await signUp({ phone: '9876543210', dateOfBirth: '' })).toEqual(refused)
+
+    invalidateStoreRegionCache()
+    storeIn('DE')
+    expect(await signUp({ phone: '+4915112345678', dateOfBirth: '' })).toMatchObject({ ok: true })
+    expect(inserted('users')).toContain(null)
+    expect(await signUp({ phone: '+4915112345678', dateOfBirth: '2999-01-01' })).toEqual(refused)
+  })
+})
+
 describe('completeSocialSignup in a store abroad', () => {
   beforeEach(() => {
     storeIn('DE')

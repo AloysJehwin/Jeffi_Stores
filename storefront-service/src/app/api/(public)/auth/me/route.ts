@@ -3,6 +3,8 @@ import { queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { formatDob } from '@/lib/shared/format'
+import { birthDateOptional } from '@/lib/auth/signup-dob'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
         phone: user.phone,
         phoneVerified: user.phone_verified,
         dateOfBirth,
-        requiresDob: dateOfBirth === null,
+        requiresDob: dateOfBirth === null && !birthDateOptional((await getStoreRegion()).country),
         createdAt: user.created_at,
         avatarUrl: user.avatar_url || null,
         isBusiness: user.user_type === 'business',

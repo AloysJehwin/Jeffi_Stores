@@ -9,7 +9,8 @@ import { uploadAvatarImage } from '@/lib/shared/s3'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { verifyGoogleCredential } from '@/lib/auth/google-verify'
-import { normalizeDob, formatDob } from '@/lib/shared/format'
+import { formatDob } from '@/lib/shared/format'
+import { signupBirthDate } from '@/lib/auth/signup-dob'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { withApiErrors } from '@storefront/lib/api-messages'
@@ -44,8 +45,8 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t(region.isIndia ? 'errors.invalidMobile' : 'phone.invalidPhoneIntl') }, { status: 400 })
     }
 
-    const normalizedDob = normalizeDob(dateOfBirth)
-    if (!normalizedDob) {
+    const normalizedDob = signupBirthDate(dateOfBirth, region.country)
+    if (normalizedDob === undefined) {
       return NextResponse.json({ error: t('errors.invalidDob') }, { status: 400 })
     }
 

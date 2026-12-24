@@ -17,6 +17,7 @@ import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { isValidDob } from '@/lib/shared/format'
+import { birthDateOptional } from '@/lib/auth/signup-dob'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 import { IntlAddressFields } from '@/components/shared/AccountAddressForm'
@@ -81,6 +82,7 @@ function BusinessSignUpPage() {
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [dob, setDob] = useState('')
+  const dobOptional = birthDateOptional(country)
   const [companyName, setCompanyName] = useState('')
   const [gstNumber, setGstNumber] = useState('')
   const [industry, setIndustry] = useState('')
@@ -388,7 +390,7 @@ function BusinessSignUpPage() {
       setError(isIndia ? ts('errors.mobile') : tAbroad('invalidPhone'))
       return
     }
-    if (!isValidDob(dob)) {
+    if (dob ? !isValidDob(dob) : !dobOptional) {
       setError(t('errors.dob'))
       return
     }
@@ -754,7 +756,7 @@ function BusinessSignUpPage() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.dob')}</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{dobOptional ? tAuth('phone.dobOptional') : t('details.dob')}</label>
                   <DatePicker
                     value={dob}
                     onChange={setDob}
@@ -775,7 +777,7 @@ function BusinessSignUpPage() {
                     value={companyName}
                     onChange={e => setCompanyName(e.target.value)}
                     className={inputCls}
-                    placeholder={t('details.companyPlaceholder')}
+                    placeholder={isIndia ? t('details.companyPlaceholder') : tAbroad('signup.companyPlaceholder')}
                   />
                 </div>
 

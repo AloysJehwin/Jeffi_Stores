@@ -42619,5 +42619,6 @@
   "email.manualPay.staff.sent": "claude (session translation)",
   "email.manualPay.staff.reference": "claude (session translation)",
   "email.manualPay.staff.paidOn": "claude (session translation)",
-  "email.manualPay.staff.open": "claude (session translation)"
+  "email.manualPay.staff.open": "claude (session translation)",
+  "auth.phone.dobOptional": "claude (session translation)"
 }

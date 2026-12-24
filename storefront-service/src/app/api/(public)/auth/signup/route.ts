@@ -8,7 +8,7 @@ import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { logActivity } from '@/lib/shared/activity'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
-import { normalizeDob } from '@/lib/shared/format'
+import { signupBirthDate } from '@/lib/auth/signup-dob'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { withApiErrors } from '@storefront/lib/api-messages'
@@ -34,8 +34,9 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.mobileRequired') }, { status: 400 })
     }
 
-    const normalizedDob = normalizeDob(dateOfBirth)
-    if (!normalizedDob) {
+    const region = await getStoreRegion()
+    const normalizedDob = signupBirthDate(dateOfBirth, region.country)
+    if (normalizedDob === undefined) {
       return NextResponse.json({ error: t('errors.invalidDob') }, { status: 400 })
     }
 
@@ -47,7 +48,6 @@ async function post(request: NextRequest) {
     let normalizedPhone = null
     if (phone) {
       // An Indian store keeps 10 digits; a store abroad saves E.164.
-      const region = await getStoreRegion()
       normalizedPhone = storedPhone(phone, region.country)
       if (!normalizedPhone) {
         return NextResponse.json({ error: t(region.isIndia ? 'errors.invalidMobile' : 'phone.invalidPhoneIntl') }, { status: 400 })

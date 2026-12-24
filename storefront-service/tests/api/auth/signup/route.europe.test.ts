@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
-// A shopper signing up in a store in Europe starts opted out of marketing mail (§ 7 UWG); in India as today.
+// A shopper signing up in a store in Europe starts opted out of marketing mail (§ 7 UWG) and may leave the birth date
+// empty; in India as today.
 
 const m = vi.hoisted(() => {
   process.env.JWT_SECRET = 'test-secret-that-is-long-enough-for-hs256'
@@ -26,15 +27,16 @@ vi.mock('next/headers', () => ({ cookies: vi.fn(async () => m.cookies) }))
 import { POST } from '@storefront/app/api/(public)/auth/signup/route'
 import * as db from '@/lib/shared/db'
 
-const signUp = (phone: string) =>
+const signUp = (phone: string, dateOfBirth: string | undefined = '1990-05-15') =>
   POST(
     new NextRequest('http://localhost/api/auth/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'new@example.com', firstName: 'Jane', lastName: 'Doe', phone, dateOfBirth: '1990-05-15' }),
+      body: JSON.stringify({ email: 'new@example.com', firstName: 'Jane', lastName: 'Doe', phone, dateOfBirth }),
     }) as any
   )
-const insertSql = () => String(vi.mocked(db.queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO users'))?.[0])
+const insert = () => vi.mocked(db.queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO users'))
+const insertSql = () => String(insert()?.[0])
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -58,5 +60,24 @@ describe('POST /api/auth/signup marketing default', () => {
     expect(insertSql()).not.toContain('marketing_opt_out')
     expect(insertSql()).toMatch(/date_of_birth\)/)
     expect(insertSql()).toMatch(/\$8\)/)
+  })
+})
+
+describe('POST /api/auth/signup birth date', () => {
+  const store = (country: string) => ({ country, isIndia: country === 'IN', ...defaultsForCountry(country) })
+
+  it('may be left empty in a store in Europe, but a wrong one is refused', async () => {
+    m.region = store('DE')
+    expect((await signUp('+49 151 12345678', '')).status).toBe(200)
+    expect((insert()?.[1] as unknown[])[7]).toBeNull()
+    expect((await signUp('+49 151 12345678', '2999-01-01')).status).toBe(400)
+  })
+
+  it('is required everywhere else', async () => {
+    for (const [country, phone] of [['IN', '9876543210'], ['US', '+1 201 555 0123']]) {
+      m.region = store(country)
+      expect((await signUp(phone, '')).status).toBe(400)
+    }
+    expect(insert()).toBeUndefined()
   })
 })

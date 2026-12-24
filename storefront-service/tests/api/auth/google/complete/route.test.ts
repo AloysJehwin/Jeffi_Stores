@@ -10,7 +10,8 @@ const mockIssueUserToken = vi.hoisted(() => vi.fn())
 const mockFetch = vi.hoisted(() => vi.fn())
 
 vi.mock('next/headers', () => ({ cookies: vi.fn().mockResolvedValue(mockCookieStore) }))
-vi.mock('@/lib/shared/db', () => ({ query: mockQuery, queryOne: mockQueryOne, queryMany: vi.fn() }))
+const mockQueryMany = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/shared/db', () => ({ query: mockQuery, queryOne: mockQueryOne, queryMany: mockQueryMany }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/shared/s3', () => ({ uploadAvatarImage: mockUploadAvatarImage }))
 vi.mock('@/lib/auth/cookie-domain', () => ({ cookieDomainOption: vi.fn().mockReturnValue({}) }))
@@ -31,6 +32,7 @@ vi.mock('@/lib/auth/google-verify', () => ({
 
 import { POST } from '@storefront/app/api/(public)/auth/google/complete/route'
 import * as gverify from '@/lib/auth/google-verify'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 const VALID_DOB = '1990-05-15'
 
@@ -99,6 +101,16 @@ describe('POST /api/auth/google/complete', () => {
     expect(res.status).toBe(400)
     expect((await res.json()).error).toMatch(/date of birth/i)
     expect(mockQueryOne).not.toHaveBeenCalled()
+  })
+
+  it('takes a shopper without a birth date in a store in Europe', async () => {
+    invalidateStoreRegionCache()
+    mockQueryMany.mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }])
+    mockQueryOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ ...NEW_USER, date_of_birth: null })
+    const res = await POST(makePost({ accessToken: 't', ...PROFILE, dateOfBirth: '' }))
+    invalidateStoreRegionCache()
+    expect(res.status).toBe(200)
+    expect(insertCall()?.[1].at(-1)).toBeNull()
   })
 
   it('409 when an account already exists for the Google identity', async () => {

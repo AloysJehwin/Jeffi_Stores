@@ -22,6 +22,7 @@ vi.mock('@/lib/auth/jwt', () => ({
 
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
+  queryMany: vi.fn().mockResolvedValue([]),
   query: vi.fn().mockResolvedValue({ rows: [] }),
 }))
 
@@ -45,6 +46,7 @@ import { GET } from '@storefront/app/api/(public)/auth/me/route'
 import { POST as logoutPOST } from '@storefront/app/api/(public)/auth/logout/route'
 import * as jwtLib from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 function meRequest(cookieValue?: string) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -134,6 +136,19 @@ describe('GET /api/auth/me', () => {
     const res = await GET(meRequest('valid-token') as any)
     const body = await res.json()
     expect(body.user.requiresPolicyAcceptance).toBe(true)
+  })
+
+  it('asks for a missing birth date, except in a store in Europe', async () => {
+    vi.mocked(jwtLib.authenticateAnyUser).mockResolvedValue(USER_PAYLOAD)
+    vi.mocked(db.queryOne).mockResolvedValue(USER_ROW)
+    const asked = async () => (await (await GET(meRequest('valid-token') as any)).json()).user.requiresDob
+    invalidateStoreRegionCache()
+    expect(await asked()).toBe(true)
+
+    invalidateStoreRegionCache()
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }])
+    expect(await asked()).toBe(false)
+    invalidateStoreRegionCache()
   })
 
   it('queries DB with correct userId from token', async () => {

@@ -23,6 +23,7 @@ vi.mock('@/lib/auth/otp', () => ({
 
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
+  queryMany: vi.fn().mockResolvedValue([]),
   query: vi.fn().mockResolvedValue({ rows: [] }),
 }))
 
@@ -46,6 +47,7 @@ import { POST as loginPOST } from '@storefront/app/api/(public)/business/login/r
 import { POST as signupPOST } from '@storefront/app/api/(public)/business/signup/route'
 import * as otpLib from '@/lib/auth/otp'
 import * as db from '@/lib/shared/db'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -285,6 +287,18 @@ describe('POST /api/business/signup', () => {
       const res = await signupPOST(signupRequest({ ...VALID_SIGNUP_BODY, dateOfBirth: nextYear }) as any)
       expect(res.status).toBe(400)
       expect((await res.json()).error).toMatch(/date of birth/i)
+    })
+
+    it('may be left empty in a store in Europe', async () => {
+      invalidateStoreRegionCache()
+      vi.mocked(db.queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }])
+      vi.mocked(otpLib.isOTPVerified).mockResolvedValue(true)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(null).mockResolvedValueOnce(NEW_BIZ_USER)
+
+      const res = await signupPOST(signupRequest({ ...VALID_SIGNUP_BODY, phone: '+4915112345678', gstNumber: '', dateOfBirth: '' }) as any)
+      invalidateStoreRegionCache()
+      expect(res.status).toBe(200)
+      expect(vi.mocked(db.queryOne).mock.calls[1][1]?.at(-1)).toBeNull()
     })
 
     it('stores the date of birth on the new business user', async () => {

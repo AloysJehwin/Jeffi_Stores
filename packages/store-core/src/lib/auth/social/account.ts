@@ -8,7 +8,8 @@ import { logActivity } from '@/lib/shared/activity'
 import { uploadAvatarImage } from '@/lib/shared/s3'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { POLICY_VERSION } from '@/lib/legals/policies'
-import { formatDob, normalizeDob } from '@/lib/shared/format'
+import { formatDob } from '@/lib/shared/format'
+import { signupBirthDate } from '@/lib/auth/signup-dob'
 import { deleteOTP, isOTPVerified } from '@/lib/auth/otp'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
@@ -186,8 +187,8 @@ export async function completeSocialSignup(
   const cleanedPhone = storedPhone(String(input.phone || ''), region.country)
   if (!cleanedPhone) return fail(400, region.isIndia ? 'Enter a valid 10-digit mobile number' : 'Enter a valid mobile number')
 
-  const normalizedDob = normalizeDob(input.dateOfBirth)
-  if (!normalizedDob) return fail(400, 'Enter a valid date of birth')
+  const normalizedDob = signupBirthDate(input.dateOfBirth, region.country)
+  if (normalizedDob === undefined) return fail(400, 'Enter a valid date of birth')
 
   // An address the provider did not vouch for is typed in and proven by email OTP; it never links.
   const vouched = linkEmail(profile)
