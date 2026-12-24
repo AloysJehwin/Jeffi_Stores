@@ -50,7 +50,8 @@ export interface OpDef {
   example?: string
   placeholder?: string
   options?: string[]
-  unit?: '%' | '₹' | 'days' | 'months'
+  /** 'currency' shows the store's currency sign. */
+  unit?: '%' | 'currency' | 'days' | 'months'
   danger?: boolean
   /** A blank value (or the "none" choice) clears the field. */
   clearable?: boolean
@@ -62,7 +63,7 @@ const YES_NO = ['true', 'false']
 export const OPERATIONS: OpDef[] = [
   { key: 'inflate_price', group: 'pricing', inputType: 'number', example: '10', unit: '%' },
   { key: 'set_discount', group: 'pricing', inputType: 'number', placeholder: '0–100', unit: '%' },
-  { key: 'set_mrp_ex_gst', group: 'pricing', inputType: 'number', example: '250.00', unit: '₹' },
+  { key: 'set_mrp_ex_gst', group: 'pricing', inputType: 'number', example: '250.00', unit: 'currency' },
   { key: 'set_stock_sync', group: 'inventory', inputType: 'panel' },
   { key: 'set_stock_status', group: 'inventory', inputType: 'panel' },
   { key: 'set_low_stock_threshold', group: 'inventory', inputType: 'number', example: '5', clearable: true, hint: true },
@@ -99,3 +100,12 @@ export const OPERATIONS: OpDef[] = [
   { key: 'set_selling_unit', group: 'attributes', inputType: 'custom' },
   { key: 'set_images', group: 'media', inputType: 'images', danger: true },
 ]
+
+// Outside India every product has a 0% rate and an ex-GST price equal to the entered one (a database rule), so a GST
+// rate would add tax to every price, and HSN codes and ex-GST MRPs mean nothing there. The route refuses them too.
+export const INDIA_ONLY_OPS: readonly OpKey[] = ['set_mrp_ex_gst', 'set_hsn_code', 'set_gst_percentage']
+
+/** The operations a store can use: all of them in India. */
+export function operationsFor(india: boolean): OpDef[] {
+  return india ? OPERATIONS : OPERATIONS.filter(op => !INDIA_ONLY_OPS.includes(op.key))
+}

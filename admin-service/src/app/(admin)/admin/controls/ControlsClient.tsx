@@ -2,14 +2,17 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import GalleryPicker from '@/components/admin/GalleryPicker'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import {
   ALL_DIMENSIONS,
@@ -22,7 +25,7 @@ import ProductsAdvancedFilters from '../products/_components/ProductsAdvancedFil
 import { EmptyState, Pager, PageBody, PageHeader, Sk, fetchJson, fieldInputCls, useActionToast, usePagedList } from '@/components/admin/kit'
 import { HistoryRowsSkeleton, ProductRowsSkeleton } from './_components/ControlsLoadingParts'
 import BulkOpFields, { PANEL_OPS, bulkReady, bulkValue, type BulkFields } from './_components/BulkOpFields'
-import { OPERATIONS, type OpDef, type OpKey } from './_components/operations'
+import { OPERATIONS, operationsFor, type OpDef, type OpKey } from './_components/operations'
 import LogValue from './_components/LogValue'
 import { ADMIN_PRODUCT_FILTER_FIELDS, type AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { ALLOWED_GST_RATES } from '@/lib/catalog/product-validation'
@@ -88,10 +91,10 @@ interface Product {
 
 const APPLIED_AT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
 
-function fmt(v: string | null) {
+function fmt(v: string | null, money: (n: number) => string) {
   if (!v) return '—'
   const n = parseFloat(v)
-  return isNaN(n) ? '—' : `₹${n.toFixed(2)}`
+  return isNaN(n) ? '—' : money(n)
 }
 
 const inputCls = fieldInputCls
@@ -108,8 +111,12 @@ export default function ControlsClient({
   const confirm = useConfirm()
   const canWrite = useCanWrite('controls:write')
   const t = useTranslations('admin.core')
-  const locale = useLocale()
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const formatters = useStoreFormatters()
+  const sign = currencySymbol(useStoreConfig().region?.currency || DEFAULT_CURRENCY)
+  // India keeps its sign and two decimals without grouping; elsewhere the store's own money format.
+  const price = (v: string | null) => fmt(v, n => (india ? `${sign}${n.toFixed(2)}` : formatters.money(n)))
 
   // ── filters ───────────────────────────────────────────────────────────────
   const router = useRouter()
@@ -331,7 +338,12 @@ export default function ControlsClient({
 
   const opDef = OPERATIONS.find(o => o.key === opKey) ?? null
   // i18n-keys: admin.core.controls.opUnits.*
-  const opUnit = opDef?.unit === 'days' || opDef?.unit === 'months' ? t(`controls.opUnits.${opDef.unit}`) : opDef?.unit
+  const opUnit =
+    opDef?.unit === 'days' || opDef?.unit === 'months'
+      ? t(`controls.opUnits.${opDef.unit}`)
+      : opDef?.unit === 'currency'
+        ? sign
+        : opDef?.unit
 
   // ── category / brand select options ──────────────────────────────────────
   const topCats = categories.filter(c => !c.parent_category_id)
@@ -595,12 +607,12 @@ export default function ControlsClient({
   // ── operation groups ──────────────────────────────────────────────────────
   const opGroups = useMemo(() => {
     const g: Record<string, OpDef[]> = {}
-    for (const op of OPERATIONS) {
+    for (const op of operationsFor(india)) {
       g[op.group] = g[op.group] || []
       g[op.group].push(op)
     }
     return g
-  }, [])
+  }, [india])
 
   // i18n-keys: admin.core.controls.groups.*
   const opOptions: SelectOption[] = Object.entries(opGroups).flatMap(([group, ops]) =>
@@ -720,11 +732,11 @@ export default function ControlsClient({
                     </p>
                     <p className="text-xs text-foreground">
                       {p.mrp_ex_gst
-                        ? t('controls.select.priceOff', { price: fmt(p.mrp_ex_gst), discount: p.discount_pct })
+                        ? t('controls.select.priceOff', { price: price(p.mrp_ex_gst), discount: p.discount_pct })
                         : p.variant_mrp_min
                           ? p.variant_mrp_min === p.variant_mrp_max
-                            ? t('controls.select.priceVariant', { price: fmt(p.variant_mrp_min) })
-                            : t('controls.select.priceVariants', { min: fmt(p.variant_mrp_min), max: fmt(p.variant_mrp_max) })
+                            ? t('controls.select.priceVariant', { price: price(p.variant_mrp_min) })
+                            : t('controls.select.priceVariants', { min: price(p.variant_mrp_min), max: price(p.variant_mrp_max) })
                           : '—'}
                     </p>
                   </div>
@@ -1042,7 +1054,7 @@ export default function ControlsClient({
                     {suCustomPreview && (
                       <p className="text-[11px] text-accent-600 font-medium">
                         1 {suUnit || t('controls.unit.fallback')} ={' '}
-                        {suCustomPreview.factor.toLocaleString('en-IN', { maximumFractionDigits: 4 })}{' '}
+                        {formatters.number(suCustomPreview.factor, { maximumFractionDigits: 4 })}{' '}
                         {suCustomPreview.label}
                       </p>
                     )}
@@ -1422,7 +1434,7 @@ export default function ControlsClient({
                               {childSummary ? ` (+ ${childSummary})` : ''}
                               {log.applied_by ? ` · ${log.applied_by}` : ''}
                               {' · '}
-                              {formatDate(log.applied_at, locale, APPLIED_AT)}
+                              {formatters.date(log.applied_at, APPLIED_AT)}
                               {log.rolled_back_at ? ` · ${t('controls.history.rolledBack')}` : ''}
                             </p>
                           </div>

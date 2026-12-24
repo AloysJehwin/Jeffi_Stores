@@ -15,8 +15,6 @@ admin-service/src/app/(admin)/admin/campaigns/_components/campaign-presentation.
 admin-service/src/app/(admin)/admin/campaigns/new/NewCampaignClient.tsx money
 admin-service/src/app/(admin)/admin/campaigns/scenarios/ScenariosListClient.tsx time
 admin-service/src/app/(admin)/admin/campaigns/scenarios/new/NewScenarioClient.tsx money
-admin-service/src/app/(admin)/admin/controls/ControlsClient.tsx money time
-admin-service/src/app/(admin)/admin/controls/_components/operations.ts money
 admin-service/src/app/(admin)/admin/crm/CrmMailerPanel.tsx money
 admin-service/src/app/(admin)/admin/crm/_board/Audience.tsx time
 admin-service/src/app/(admin)/admin/crm/_board/ui.tsx money
