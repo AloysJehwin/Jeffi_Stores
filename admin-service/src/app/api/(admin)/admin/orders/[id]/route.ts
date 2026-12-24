@@ -203,8 +203,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (order?.email) {
         const m = await mailFor('email', { kind: 'customer', email: order.email, preferred: order.preferred_locale ?? null })
         const dayMonth: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
-        // Noon UTC keeps the day in any store's zone; English reads en-IN as before.
-        const readableDate = m.f.date(`${d.estimated_delivery_date}T12:00:00Z`, dayMonth)
+        const readableDate = m.f.date(d.estimated_delivery_date, dayMonth) // a calendar day: the same in every zone
         // The store's own sender and order page (business portal for a business customer).
         const from = await customerMailFromAsync()
         const orderLink = await m.url(await orderUrlById(id))
