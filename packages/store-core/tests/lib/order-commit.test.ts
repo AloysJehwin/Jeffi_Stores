@@ -33,6 +33,13 @@ vi.mock('@/lib/shipping/shipping-rate', () => ({
 
 vi.mock('@/lib/google-ads/conversions/queue', () => ({ queueAdsConversion: vi.fn() }))
 
+// A plain function, so resetAllMocks leaves it alone; a test sets `current` for another store.
+const region = vi.hoisted(() => ({
+  india: { country: 'IN', currency: 'INR', timeZone: 'Asia/Kolkata', taxRegime: 'in_gst', fyStartMonth: 4, isIndia: true },
+  current: null as null | Record<string, unknown>,
+}))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => region.current ?? region.india }))
+
 import {
   loadActiveCart,
   cartLineUnitPrice,
@@ -1193,5 +1200,86 @@ describe('commitOrder — buyNow mode', () => {
     )
     const params = orderItemCall![1] as any[]
     expect(params[7]).toBe(3)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// commitOrder — store currency
+// ---------------------------------------------------------------------------
+
+describe('commitOrder — store currency', () => {
+  const JAPAN = { country: 'JP', currency: 'JPY', timeZone: 'Asia/Tokyo', taxRegime: 'none', fyStartMonth: 4, isIndia: false }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mockQueryMany.mockResolvedValue([])
+  })
+  afterEach(() => {
+    region.current = null
+  })
+
+  function makeInput(overrides: Record<string, any> = {}) {
+    return {
+      mode: 'cart' as const,
+      userId: 'user-1',
+      user: { email: 't@x.com', phone: null, first_name: 'T', last_name: null },
+      addressId: 'addr-1',
+      notes: null,
+      couponId: null,
+      shippingAmount: 0,
+      codFeeAmount: 0,
+      paymentRecord: { gatewayOrderId: 'g1', paymentId: 'p1', signature: 's1', amountPaise: 106000 },
+      cartItems: [makeCartLine()],
+      subtotal: 1234,
+      taxAmount: 0,
+      appliedDiscount: 123.4,
+      businessDiscountAmount: 50.6,
+      ...overrides,
+    }
+  }
+
+  function makeClient(address = makeAddress()) {
+    return {
+      query: vi
+        .fn()
+        .mockResolvedValueOnce({ rows: [address] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ id: 'ord-1', order_number: 'ORD-1', total_amount: '1060', status: 'confirmed' }] })
+        .mockResolvedValue({ rows: [], rowCount: 0 }),
+    }
+  }
+
+  const callOf = (client: any, frag: string) => client.query.mock.calls.find((c: any[]) => String(c[0]).includes(frag))
+
+  it('an Indian order and its payment carry INR', async () => {
+    const client = makeClient()
+    mockWithTransaction.mockImplementation(async (fn: any) => fn(client))
+    await commitOrder(makeInput({ appliedDiscount: 20, businessDiscountAmount: 0 }))
+    const order = callOf(client, 'INSERT INTO orders')
+    expect(order[0]).toContain('granted_at, currency')
+    expect(order[1][8]).toBe(20)
+    expect(order[1][27]).toBe('INR')
+    expect(callOf(client, 'INSERT INTO payments')[1].at(-1)).toBe('INR')
+  })
+
+  it('a JPY order has whole-yen discounts and is stamped JPY', async () => {
+    region.current = JAPAN
+    const client = makeClient()
+    mockWithTransaction.mockImplementation(async (fn: any) => fn(client))
+    await commitOrder(makeInput())
+    const order = callOf(client, 'INSERT INTO orders')
+    expect(order[1][8]).toBe(123)
+    expect(order[1][9]).toBe(51)
+    expect(order[1][12]).toBe(1060)
+    expect(order[1][27]).toBe('JPY')
+    expect(callOf(client, 'INSERT INTO payments')[1].at(-1)).toBe('JPY')
+  })
+
+  it("snapshots the address's country code", async () => {
+    const client = makeClient(makeAddress({ country: 'Japan', country_code: 'JP' }))
+    mockWithTransaction.mockImplementation(async (fn: any) => fn(client))
+    await commitOrder(makeInput())
+    const snapshot = JSON.parse(callOf(client, 'INSERT INTO orders')[1][22])
+    expect(snapshot).toMatchObject({ country: 'Japan', country_code: 'JP' })
   })
 })

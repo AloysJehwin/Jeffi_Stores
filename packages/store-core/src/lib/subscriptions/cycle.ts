@@ -16,6 +16,7 @@ import {
   sendSubscriptionCancelledEmail,
 } from '@/lib/email/subscription'
 import type { SubscriptionRow } from './types'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export const ACCESS_GRACE_MS = 3 * 24 * 60 * 60 * 1000
 
@@ -195,7 +196,7 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
     const customerName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
     const snapshot = JSON.stringify(address)
 
-    const orderRes = await client.query<{ id: string; order_number: string; total_amount: string; status: string }>(
+    const orderRes = await client.query<{ id: string; order_number: string; total_amount: string; status: string; currency: string }>(
       `INSERT INTO orders (
         order_number, user_id, customer_email, customer_phone, customer_name,
         status, payment_status, subtotal, discount_amount, business_discount_amount,
@@ -204,12 +205,12 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
         taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
         order_type, shipping_address_snapshot, billing_address_snapshot,
         estimated_delivery_date, cod_fee_amount, subscription_id, subscription_cycle,
-        confirmed_at, delivered_at, granted_at
+        confirmed_at, delivered_at, granted_at, currency
       )
       VALUES ($1, $2, $3, $4, $5, $6, 'paid', $7, 0, 0, $8, $9, $10, $11, $11, $12, $13, $14, $15, $16, $17,
         'direct', $18, $18, $19, 0, $20, $21,
-        CASE WHEN $22::boolean THEN NOW() END, CASE WHEN $22::boolean THEN NOW() END, CASE WHEN $22::boolean THEN NOW() END)
-      RETURNING id, order_number, total_amount, status`,
+        CASE WHEN $22::boolean THEN NOW() END, CASE WHEN $22::boolean THEN NOW() END, CASE WHEN $22::boolean THEN NOW() END, $23)
+      RETURNING id, order_number, total_amount, status, currency`,
       [
         orderNumber,
         sub.user_id,
@@ -233,6 +234,8 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
         sub.id,
         cycle,
         isGranted,
+        // A Razorpay subscription bills in rupees, whatever the store's setting is now.
+        INDIA_REGION.currency,
       ]
     )
     const order = orderRes.rows[0]

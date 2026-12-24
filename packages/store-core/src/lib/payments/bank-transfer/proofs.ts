@@ -2,6 +2,7 @@ import 'server-only'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import type { OcrFields, ProofChecks } from './match'
 import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { orderCurrencySql } from '@/lib/orders/store-money'
 
 /** A refusal the customer or the reviewer is told about; `code` picks the message. */
 export class BankProofError extends Error {
@@ -69,8 +70,8 @@ export async function insertProof(p: {
   method?: PublicManualMethod | null
 }): Promise<BankProof | null> {
   return queryOne<BankProof>(
-    `INSERT INTO bank_transfer_proofs (id, order_id, utr, amount, paid_on, files, checks, method)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO bank_transfer_proofs (id, order_id, utr, amount, paid_on, files, checks, method, currency)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, ${orderCurrencySql('$2')})
      ON CONFLICT (order_id) WHERE status = 'pending' DO NOTHING
      RETURNING ${COLS}`,
     [p.id, p.orderId, p.utr, p.amount.toFixed(2), p.paidOn, JSON.stringify(p.files), JSON.stringify(p.checks), p.method ? JSON.stringify(p.method) : null]

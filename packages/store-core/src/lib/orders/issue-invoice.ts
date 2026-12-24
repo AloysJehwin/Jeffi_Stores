@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg'
 import { getFinancialYear, generateInvoiceNumber, getNextInvoiceSequence } from '@/lib/catalog/gst'
+import { orderCurrencySql } from '@/lib/orders/store-money'
 
 export interface IssuedInvoice {
   invoiceNumber: string
@@ -18,7 +19,7 @@ export async function issueOrderInvoice(client: PoolClient, orderId: string, at:
   const invoiceNumber = generateInvoiceNumber(prefix, financialYear, sequence)
   const invoiceDate = at.toISOString()
   await client.query(`UPDATE orders SET invoice_number = $1, invoice_date = $2 WHERE id = $3`, [invoiceNumber, invoiceDate, orderId])
-  await client.query(`INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number) VALUES ($1, $2, $3, $4)`, [
+  await client.query(`INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number, currency) VALUES ($1, $2, $3, $4, ${orderCurrencySql('$1')})`, [
     orderId,
     invoiceNumber,
     financialYear,

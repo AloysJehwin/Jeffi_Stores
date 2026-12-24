@@ -6,6 +6,8 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { attributeConversion } from '@/lib/shared/marketing'
 import { hashCartItems, verifyDraftToken } from '@/lib/orders/order-draft'
 import { loadActiveCart, cartItemsForHash, cartSubtotal, cartTaxAmount, validateCouponForUser, commitOrder, type CommitHooks } from '@/lib/orders/order-commit'
+import { moneyText, orderCurrencySql } from '@/lib/orders/store-money'
+import { RAZORPAY_CURRENCY } from '@/lib/payments/razorpay-currency'
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -129,6 +131,9 @@ const notifyChatPaid = (orderId: string) => void import('@/lib/whatsapp/paid').t
 
 /** Clears the paid-for cart, as checkout does. */
 const CLEAR_CART = 'DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE'
+const ORDER_CURRENCY = orderCurrencySql('$1')
+// Razorpay amounts are paise, so staff text reads them as rupees.
+const rupees = (paise: number) => moneyText(paise / 100, RAZORPAY_CURRENCY, (paise / 100).toFixed(2))
 
 export type CaptureOutcome = 'paid' | 'already_paid' | 'committed' | 'adjustment' | 'variant_change' | 'needs_action' | 'unmatched'
 
@@ -202,8 +207,8 @@ export async function markOrderPaid(opts: {
     )
     if (opts.insertIfMissing && !pu.rowCount) {
       await client.query(
-        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, vpa)
-         VALUES ($1, $2, $3, $4, $5, 'completed', $6, $7) ON CONFLICT (transaction_id) DO NOTHING`,
+        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, vpa, currency)
+         VALUES ($1, $2, $3, $4, $5, 'completed', $6, $7, ${ORDER_CURRENCY}) ON CONFLICT (transaction_id) DO NOTHING`,
         [orderId, opts.gw?.method ?? gateway, gateway, paymentId, record.total_amount, JSON.stringify(opts.gatewayResponse), opts.gw?.vpa ?? null]
       )
     }
@@ -279,7 +284,7 @@ export async function applyCapturedPayment(payment: any, store: Store): Promise<
   const transfer = payment.method === 'bank_transfer'
   const short = transfer && amountPaise + 1 < Math.round(parseFloat(record.total_amount) * 100)
   if (transfer && (short || record.order_status === 'cancelled')) {
-    const why = short ? `₹${(amountPaise / 100).toFixed(2)} of ₹${record.total_amount} arrived` : 'the order was already cancelled'
+    const why = short ? `${rupees(amountPaise)} of ${moneyText(record.total_amount, RAZORPAY_CURRENCY)} arrived` : 'the order was already cancelled'
     if (record.user_id) createAutoTask({
       userId: record.user_id,
       sourceKind: 'contact_failed_payment',
@@ -332,8 +337,8 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
     )
     flipped = (upd.rowCount ?? 0) > 0
     await client.query(
-      `INSERT INTO payments (order_id, payment_gateway, transaction_id, amount, status, gateway_response)
-       VALUES ($1, 'razorpay_link', $2, $3, 'completed', $4)
+      `INSERT INTO payments (order_id, payment_gateway, transaction_id, amount, status, gateway_response, currency)
+       VALUES ($1, 'razorpay_link', $2, $3, 'completed', $4, ${ORDER_CURRENCY})
        ON CONFLICT DO NOTHING`,
       [order.id, paymentId || linkId, parseFloat(order.total_amount), JSON.stringify({ ...link, razorpay_payment_id: paymentId })]
     )
@@ -392,8 +397,8 @@ export async function applyQrPayment(qr: any, payment: any, store: Store): Promi
   // The QR entity has no payment list; the event's payment entity names the payment.
   const paymentId = payment?.id || qr.payments?.[0]?.razorpay_payment_id || null
   await query(
-    `INSERT INTO payments (order_id, payment_gateway, transaction_id, amount, status, gateway_response)
-     VALUES ($1, 'razorpay_qr', $2, $3, 'completed', $4)
+    `INSERT INTO payments (order_id, payment_gateway, transaction_id, amount, status, gateway_response, currency)
+     VALUES ($1, 'razorpay_qr', $2, $3, 'completed', $4, ${ORDER_CURRENCY})
      ON CONFLICT DO NOTHING`,
     [order.id, paymentId || qrId, parseFloat(order.total_amount), JSON.stringify({ ...qr, razorpay_payment_id: paymentId })]
   )
@@ -451,11 +456,11 @@ export async function commitDraftFromCapture(
 
   // A bank transfer can arrive long after the checkout's 30 minutes.
   const draft = payment.method === 'bank_transfer' ? await verifyDraftToken(intent.draft_token, { ignoreExpiry: true }) : await verifyDraftToken(intent.draft_token)
-  if (!draft) return manual('Payment captured but draft expired', `${label} captured ₹${(intent.amount_paise / 100).toFixed(2)} but the checkout session expired.`)
+  if (!draft) return manual('Payment captured but draft expired', `${label} captured ${rupees(intent.amount_paise)} but the checkout session expired.`)
 
   const capturedPaise = payment.amount
   if (Math.abs(capturedPaise - intent.amount_paise) > 1) {
-    return manual('Payment amount mismatch', `Expected ₹${(intent.amount_paise / 100).toFixed(2)}, captured ₹${(capturedPaise / 100).toFixed(2)}.`)
+    return manual('Payment amount mismatch', `Expected ${rupees(intent.amount_paise)}, captured ${rupees(capturedPaise)}.`)
   }
 
   const user = await queryOne<any>(`SELECT * FROM users WHERE id = $1`, [intent.user_id])
