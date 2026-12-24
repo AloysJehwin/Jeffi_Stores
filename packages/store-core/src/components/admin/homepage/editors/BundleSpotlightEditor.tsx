@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { configIds } from '@/lib/catalog/homepage-sections'
 import {
   CtaFields,
@@ -16,6 +17,7 @@ import ProductPickerField from './ProductPickerField'
 
 export default function BundleSpotlightEditor(props: EditorProps) {
   const t = useTranslations('admin.core')
+  const india = useStoreIsIndia()
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const picked = configIds(section, 'productIds')
@@ -27,7 +29,7 @@ export default function BundleSpotlightEditor(props: EditorProps) {
       <LimitField
         props={props}
         label={t('homepage.editors.shared.howManyProducts')}
-        hint={t('homepage.editors.bundleSpotlight.savingHint')}
+        hint={india ? t('homepage.editors.bundleSpotlight.savingHint') : t('homepage.abroad.savingHint')}
       />
       <LayoutField props={props} />
       <div />

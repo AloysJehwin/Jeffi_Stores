@@ -3,6 +3,7 @@
 import { renderConditionals, renderTemplate as renderVars, sampleVariableMap, stripDoubleBraceTokens } from '@/lib/templates/variables-shared'
 import { renderLayoutPreview } from '@/lib/templates/email-layouts'
 import { bridgeVars } from '@/lib/templates/var-bridge'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 
 export const SAMPLE_ITEMS_HTML = `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;margin:16px 0;">
   <tr>
@@ -37,6 +38,13 @@ export const CAMPAIGN_SAMPLE_VARS: Record<string, string | number> = {
   oldPrice: '999',
   newPrice: '799',
   ctaUrl: '#',
+}
+
+/** The samples with another currency's sign; rupees, or none, leave them as they are. */
+export function campaignSampleVars(currency?: string): Record<string, string | number> {
+  if (!currency || currency === DEFAULT_CURRENCY) return CAMPAIGN_SAMPLE_VARS
+  const [from, to] = [currencySymbol(DEFAULT_CURRENCY), currencySymbol(currency)]
+  return Object.fromEntries(Object.entries(CAMPAIGN_SAMPLE_VARS).map(([k, v]) => [k, typeof v === 'string' ? v.replaceAll(from, to) : v]))
 }
 
 // Same pipeline as the send: scenario vars, then registered variables (samples), then unset vars collapse.

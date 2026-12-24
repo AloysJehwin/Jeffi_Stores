@@ -254,7 +254,7 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
   async wallet(ctx) {
     const w = await ctx.wallet()
     if (!w) return todo('Top up your wallet')
-    if (w.balance <= Math.max(0, w.minBalance)) return attention(`Balance ${inr(w.balance)}. Top up to keep shipping and messaging running.`)
+    if (w.balance <= Math.max(0, w.minBalance)) return attention(`Balance ${inr(w.balance)}. Top up to keep ${ctx.region?.isIndia === false ? 'AI' : 'shipping'} and messaging running.`)
     return done(`Balance ${inr(w.balance)}`)
   },
 

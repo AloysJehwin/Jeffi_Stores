@@ -487,7 +487,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                 )
               })}
             </ul>
-            <p className="mt-2 text-[11px] text-foreground-muted">{t('shared.export.tablesNote')}</p>
+            <p className="mt-2 text-[11px] text-foreground-muted">{isIndia ? t('shared.export.tablesNote') : t('shared.export.abroad.tablesNote')}</p>
           </Section>
 
           <Section title={t('shared.export.branding')} hint={t('shared.export.brandingHint', { on: brandOn, total: brandKeys.length })} open={!!openSec.branding} onToggle={() => toggle('branding')}>

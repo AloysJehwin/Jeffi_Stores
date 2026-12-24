@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useActionToast } from '@/components/admin/kit'
 import { Kpi, Section, Table, api, btnGhost, count, money, when } from '@/components/admin/channels/ui'
 import { label } from './shared'
@@ -45,6 +46,7 @@ interface TopRow {
 
 export default function Insights({ onSynced }: { onSynced: () => void }) {
   const t = useTranslations('admin.marketing')
+  const { currency, timeZone } = useStoreConfig().region ?? {}
   // ecom sells no store orders, so no revenue columns.
   const sales = useSocialSurface().kind === 'store'
   const canWrite = useCanWrite('social')
@@ -117,12 +119,12 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
       ) : (
         <>
           <WidgetArea area="social.insights.kpis">
-            <Kpi label={t('socialPosts.insights.posts')} value={count(d.totals.posts)} />
-            <Kpi label={t('socialPosts.insights.impressions')} value={count(d.totals.impressions)} />
-            <Kpi label={t('socialPosts.insights.reach')} value={count(d.totals.reach)} />
-            <Kpi label={t('socialPosts.insights.engagement')} value={count(d.totals.engagement)} sub={t('socialPosts.insights.engagementSub')} />
-            <Kpi label={t('socialPosts.insights.clicks')} value={count(d.totals.clicks)} />
-            {sales && <Kpi label={t('socialPosts.insights.revenue')} value={money(d.totals.revenue)} sub={t('socialPosts.insights.ordersSub', { count: count(d.totals.orders) })} highlight />}
+            <Kpi label={t('socialPosts.insights.posts')} value={count(d.totals.posts, currency)} />
+            <Kpi label={t('socialPosts.insights.impressions')} value={count(d.totals.impressions, currency)} />
+            <Kpi label={t('socialPosts.insights.reach')} value={count(d.totals.reach, currency)} />
+            <Kpi label={t('socialPosts.insights.engagement')} value={count(d.totals.engagement, currency)} sub={t('socialPosts.insights.engagementSub')} />
+            <Kpi label={t('socialPosts.insights.clicks')} value={count(d.totals.clicks, currency)} />
+            {sales && <Kpi label={t('socialPosts.insights.revenue')} value={money(d.totals.revenue, 0, currency)} sub={t('socialPosts.insights.ordersSub', { count: count(d.totals.orders, currency) })} highlight />}
           </WidgetArea>
           {sales && (
             <p className="text-xs text-foreground-muted">
@@ -136,23 +138,23 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
               empty={t('socialPosts.insights.noContent')}
               cols={[
                 { key: 'n', label: t('socialPosts.insights.network'), render: r => r.network, sort: r => r.network },
-                { key: 'posts', label: t('socialPosts.insights.posts'), num: true, render: r => count(r.posts), sort: r => r.posts },
+                { key: 'posts', label: t('socialPosts.insights.posts'), num: true, render: r => count(r.posts, currency), sort: r => r.posts },
                 {
                   key: 'imp',
                   label: t('socialPosts.insights.impressions'),
                   num: true,
-                  render: r => count(r.impressions),
+                  render: r => count(r.impressions, currency),
                   sort: r => r.impressions,
                 },
-                { key: 'reach', label: t('socialPosts.insights.reach'), num: true, render: r => count(r.reach), sort: r => r.reach },
+                { key: 'reach', label: t('socialPosts.insights.reach'), num: true, render: r => count(r.reach, currency), sort: r => r.reach },
                 {
                   key: 'eng',
                   label: t('socialPosts.insights.engagement'),
                   num: true,
-                  render: r => count(r.engagement),
+                  render: r => count(r.engagement, currency),
                   sort: r => r.engagement,
                 },
-                { key: 'clicks', label: t('socialPosts.insights.clicks'), num: true, render: r => count(r.clicks), sort: r => r.clicks },
+                { key: 'clicks', label: t('socialPosts.insights.clicks'), num: true, render: r => count(r.clicks, currency), sort: r => r.clicks },
               ]}
             />
           </Section>
@@ -170,7 +172,7 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
                     <div className="max-w-md">
                       <p className="truncate" title={r.title || r.caption || undefined}>{r.title || r.caption || '-'}</p>
                       <p className="text-xs text-foreground-muted">
-                        {label(r.platform)} - {when(r.scheduled_at)}
+                        {label(r.platform)} - {when(r.scheduled_at, timeZone)}
                         {r.permalink && (
                           <a
                             href={r.permalink}
@@ -189,21 +191,21 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
                   key: 'imp',
                   label: t('socialPosts.insights.impressions'),
                   num: true,
-                  render: r => count(r.impressions),
+                  render: r => count(r.impressions, currency),
                   sort: r => r.impressions ?? 0,
                 },
                 {
                   key: 'eng',
                   label: t('socialPosts.insights.engagement'),
                   num: true,
-                  render: r => count(r.engagement),
+                  render: r => count(r.engagement, currency),
                   sort: r => r.engagement,
                 },
-                { key: 'clicks', label: t('socialPosts.insights.clicks'), num: true, render: r => count(r.clicks), sort: r => r.clicks ?? 0 },
+                { key: 'clicks', label: t('socialPosts.insights.clicks'), num: true, render: r => count(r.clicks, currency), sort: r => r.clicks ?? 0 },
                 ...(sales
                   ? [
-                      { key: 'orders', label: t('socialPosts.insights.orders'), num: true, render: (r: TopRow) => count(r.orders), sort: (r: TopRow) => r.orders },
-                      { key: 'rev', label: t('socialPosts.insights.revenue'), num: true, render: (r: TopRow) => money(r.revenue), sort: (r: TopRow) => r.revenue },
+                      { key: 'orders', label: t('socialPosts.insights.orders'), num: true, render: (r: TopRow) => count(r.orders, currency), sort: (r: TopRow) => r.orders },
+                      { key: 'rev', label: t('socialPosts.insights.revenue'), num: true, render: (r: TopRow) => money(r.revenue, 0, currency), sort: (r: TopRow) => r.revenue },
                     ]
                   : []),
               ]}

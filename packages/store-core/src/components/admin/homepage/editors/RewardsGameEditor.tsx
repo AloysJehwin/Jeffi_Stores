@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signLabel } from '@/components/admin/kit/format'
 import { rewardsGameConfig, rewardsGamePlayable, type RewardPrize } from '@/lib/catalog/homepage-sections'
 import {
   Grid,
@@ -53,6 +55,8 @@ function odds(prizes: RewardPrize[]): { label: string; count: number }[] {
 
 export default function RewardsGameEditor(props: EditorProps) {
   const t = useTranslations('admin.core')
+  const region = useStoreConfig().region
+  const india = region?.isIndia !== false
   const hintFor = useCopyHint()
   const { section, canWrite, onChange, onSave } = props
   const b = useSectionBinding(props)
@@ -89,7 +93,7 @@ export default function RewardsGameEditor(props: EditorProps) {
         // i18n-keys: admin.core.homepage.editors.rewardsGame.limits.*
         options={LIMITS.map(value => ({ value, label: t(`homepage.editors.rewardsGame.limits.${value}`) }))}
         disabled={!canWrite}
-        hint={t('homepage.editors.rewardsGame.playLimitHint')}
+        hint={india ? t('homepage.editors.rewardsGame.playLimitHint') : t('homepage.abroad.playLimitHint')}
         onChange={v => b.saveConfig({ playLimit: v })}
       />
       <Text
@@ -103,7 +107,7 @@ export default function RewardsGameEditor(props: EditorProps) {
 
       <TileListEditor
         label={t('homepage.editors.rewardsGame.prizes')}
-        hint={t('homepage.editors.rewardsGame.prizesHint')}
+        hint={india ? t('homepage.editors.rewardsGame.prizesHint') : t('homepage.abroad.prizesHint')}
         tiles={tiles}
         fields={[
           {
@@ -117,7 +121,7 @@ export default function RewardsGameEditor(props: EditorProps) {
             label: t('homepage.editors.rewardsGame.prizeType'),
             kind: 'select',
             // i18n-keys: admin.core.homepage.editors.rewardsGame.kinds.*
-            options: KINDS.map(value => ({ value, label: t(`homepage.editors.rewardsGame.kinds.${value}`) })),
+            options: KINDS.map(value => ({ value, label: !india && value === 'fixed' ? t('homepage.abroad.amountOff') : t(`homepage.editors.rewardsGame.kinds.${value}`) })),
           },
           {
             key: 'value',
@@ -126,12 +130,12 @@ export default function RewardsGameEditor(props: EditorProps) {
           },
           {
             key: 'minPurchase',
-            label: t('homepage.editors.rewardsGame.minOrder'),
+            label: signLabel(t('homepage.editors.rewardsGame.minOrder'), region?.currency),
             placeholder: t('homepage.editors.rewardsGame.minOrderPlaceholder'),
           },
           {
             key: 'maxDiscount',
-            label: t('homepage.editors.rewardsGame.maxDiscount'),
+            label: signLabel(t('homepage.editors.rewardsGame.maxDiscount'), region?.currency),
             placeholder: t('homepage.editors.rewardsGame.maxDiscountPlaceholder'),
           },
           { key: 'validDays', label: t('homepage.editors.rewardsGame.validDays'), placeholder: '30' },
@@ -161,7 +165,7 @@ export default function RewardsGameEditor(props: EditorProps) {
         <Note>{t('homepage.editors.rewardsGame.needTwo')}</Note>
       )}
       {unused > 0 && (
-        <Note>{t('homepage.editors.rewardsGame.unused', { count: unused })}</Note>
+        <Note>{t(india ? 'homepage.editors.rewardsGame.unused' : 'homepage.abroad.unused', { count: unused })}</Note>
       )}
       <Note>{t('homepage.editors.rewardsGame.couponNote')}</Note>
       <Note>{t('homepage.editors.rewardsGame.planNote')}</Note>

@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  CAMPAIGN_SAMPLE_VARS as SAMPLE_VARS,
+  campaignSampleVars,
   renderPreviewTemplate as renderTemplate,
 } from '@/lib/templates/email-preview'
 import { useCallback, useEffect, useState } from 'react'
@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import Link from 'next/link'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
@@ -93,6 +94,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   // Coupon amounts and the sample push read in the store's currency abroad; India's as before.
   const india = useStoreIsIndia()
   const sf = useStoreFormatters()
+  const SAMPLE_VARS = campaignSampleVars(useStoreConfig().region?.currency)
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()

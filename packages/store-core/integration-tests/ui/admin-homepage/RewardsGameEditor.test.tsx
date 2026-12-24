@@ -1,7 +1,17 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import RewardsGameEditor from '@/components/admin/homepage/editors/RewardsGameEditor'
 import { renderEditor, input, commit, choose, combo } from './editor-kit'
+
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
 
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 
@@ -97,5 +107,12 @@ describe('RewardsGameEditor', () => {
     renderEditor(RewardsGameEditor, 'rewards_game', { config: playable }, { canWrite: false })
     expect(combo('Game type')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Add tile' })).toBeDisabled()
+  })
+
+  it('abroad asks for amounts in the store\'s currency', () => {
+    region = GERMANY
+    const { container } = renderEditor(RewardsGameEditor, 'rewards_game', { config: { gameKey: KEY, prizes: [prize({ kind: 'fixed', value: 5 })] } })
+    expect(input('Minimum order (€)')).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/₹|IST\b/)
   })
 })

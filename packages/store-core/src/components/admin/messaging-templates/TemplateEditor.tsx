@@ -28,7 +28,8 @@ import type {
   TemplateScenarioFill,
   TenantContext as ScenarioTenantContext,
 } from '@/lib/ai/template-scenario.schema'
-import { emailPreviewDoc, emailBodyDoc, previewSubject } from '@/lib/templates/email-preview'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { campaignSampleVars, emailPreviewDoc, emailBodyDoc, previewSubject } from '@/lib/templates/email-preview'
 import { campaignVariables, isCampaignKind, missingRequired } from '@/lib/campaigns/kind-variables'
 import { BRAND_VAR, rejectionHints, withBrandToken } from '@jeffi/api-contracts'
 import { PAGES, pagesOf, placementTags, scenarioOf, type PageKey } from '@/lib/messaging/placements'
@@ -209,6 +210,7 @@ export default function TemplateEditor({
   banner,
 }: Props) {
   const t = useTranslations('admin.customers')
+  const samples = campaignSampleVars(useStoreConfig().region?.currency)
   const waStatus = (st?: string | null) => {
     const s = st === 'received' ? 'pending' : st || 'unsubmitted'
     // i18n-keys: admin.customers.templates.editor.waStatus.*
@@ -1487,13 +1489,13 @@ export default function TemplateEditor({
               {(() => {
                 const server = preview?.body && preview.renderedFor === value.body ? preview : null
                 // Same renderer + sample data as the campaign editor's preview, so both pages match.
-                const subject = server ? server.subject : previewSubject(value.subject ?? '')
+                const subject = server ? server.subject : previewSubject(value.subject ?? '', samples)
                 const empty = `<p style="color:#999">${t('templates.editor.startWriting')}</p>`
                 const html = server
                   ? server.body!
                   : value.layout === 'none'
-                    ? emailBodyDoc(value.body || empty)
-                    : emailPreviewDoc(value.body || empty)
+                    ? emailBodyDoc(value.body || empty, samples)
+                    : emailPreviewDoc(value.body || empty, undefined, samples)
                 return (
                   <>
                     {subject && <div className="font-semibold mb-2">{subject}</div>}

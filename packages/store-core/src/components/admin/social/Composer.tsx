@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Hash, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
 import VideoUrlInput from '@/components/admin/media/VideoUrlInput'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -62,6 +64,8 @@ export default function Composer({
   initialAt?: string
 }) {
   const currency = useStoreConfig().region?.currency
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
@@ -372,7 +376,7 @@ export default function Composer({
                   <div className="min-w-[8rem] flex-1">
                     <p className="text-sm font-medium truncate" title={product.name}>{product.name}</p>
                     <p className="text-xs text-foreground-muted truncate">
-                      {product.base_price != null ? t('socialPosts.composer.price', { price: String(product.base_price) }) : ''}
+                      {product.base_price == null ? '' : india ? t('socialPosts.composer.price', { price: String(product.base_price) }) : f.money(Number(product.base_price))}
                       {product.stock_status ? ` - ${product.stock_status}` : ''}
                     </p>
                   </div>

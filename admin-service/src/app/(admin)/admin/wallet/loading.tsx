@@ -8,7 +8,7 @@ export default async function Loading() {
   const india = (await getStoreRegion().catch(() => INDIA_REGION)).isIndia
   return (
     <PageLoading
-      title={t('wallet.title')}
+      title={india ? t('wallet.title') : t('wallet.abroad.title')}
       description={india ? t('wallet.description') : t('wallet.abroad.description')}
     >
       <LoadingTabs tabs={[t('shared.overviewTabs.overview'), t('wallet.ledger')]} />

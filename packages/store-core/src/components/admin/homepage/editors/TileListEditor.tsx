@@ -8,6 +8,7 @@ import type { SelectOption } from '@/components/admin/AdminSelect'
 import type { MediaSize } from '@/components/admin/media/MediaField'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import IconByName from '@/components/visitor/home/IconByName'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ICON_OPTIONS } from './icon-options'
 import { LABEL_CLASS, Image, Select, Text, TextArea } from './fields'
 
@@ -57,6 +58,9 @@ const NOT_COPY_KEY = /(url|href|link|id|slug|code|email|phone|seconds|days|weigh
 const BTN_CLASS =
   'px-2 py-1 max-md:min-h-11 text-xs font-medium rounded-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed'
 
+/** Icons whose name in brackets is Indian. */
+const ABROAD_ICONS = new Set(['Receipt', 'Banknote', 'MapPin'])
+
 export default function TileListEditor({
   label,
   hint,
@@ -73,6 +77,7 @@ export default function TileListEditor({
 }: TileListEditorProps) {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
+  const abroad = !useStoreIsIndia()
   const itemName = itemLabel ?? t('homepage.tiles.tile')
   const [confirmingRestore, setConfirmingRestore] = useState(false)
   const confirm = useConfirm()
@@ -190,8 +195,8 @@ export default function TileListEditor({
                 <Select
                   label={t('homepage.tiles.icon')}
                   value={tile.icon ?? ''}
-                  // i18n-keys: admin.core.homepage.icons.*
-                  options={ICON_OPTIONS.map(o => ({ value: o.value, label: t(`homepage.icons.${o.value}`) }))}
+                  // i18n-keys: admin.core.homepage.icons.*, admin.core.homepage.abroad.icons.*
+                  options={ICON_OPTIONS.map(o => ({ value: o.value, label: t(`homepage.${abroad && ABROAD_ICONS.has(o.value) ? 'abroad.' : ''}icons.${o.value}`) }))}
                   disabled={disabled}
                   placeholder={t('homepage.tiles.chooseIcon')}
                   onChange={v => replace(i, { icon: v })}

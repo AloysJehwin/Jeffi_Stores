@@ -9,6 +9,7 @@ import { STEPS, PLATFORM_ITEMS } from '@/lib/setup-guide/registry'
 import { HOW_TO } from '@/lib/setup-guide/how-to'
 import { HOW_TO_ABROAD } from '@/lib/setup-guide/how-to-abroad'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const T = '11111111-1111-1111-1111-111111111111'
 
@@ -271,5 +272,11 @@ describe('setup guide: stores abroad', () => {
     expect(words('wallet')).not.toMatch(/\b(card|add money)\b/i)
     expect(Object.keys(HOW_TO_ABROAD).filter(id => !STEPS.some(s => s.id === id))).toEqual([])
     expect(STEPS.filter(s => s.abroad && !HOW_TO_ABROAD[s.id]).map(s => s.id)).toEqual([])
+  })
+
+  it('says what a low wallet stops: no courier labels abroad', async () => {
+    const low = { wallet: async () => ({ balance: 0, minBalance: 100 }) }
+    expect((await run('wallet', seededStore(low as never))).detail).toContain('keep shipping and messaging running')
+    expect((await run('wallet', seededStore({ ...low, region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as never))).detail).toContain('keep AI and messaging running')
   })
 })

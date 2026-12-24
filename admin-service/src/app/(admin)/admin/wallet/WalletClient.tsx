@@ -229,7 +229,7 @@ export default function WalletClient({
   return (
     <PageBody>
       <PageHeader
-        title={t('wallet.title')}
+        title={india ? t('wallet.title') : t('wallet.abroad.title')}
         description={india ? t('wallet.description') : t('wallet.abroad.description')}
       />
 
@@ -250,10 +250,10 @@ export default function WalletClient({
             highlight
           />
           <Kpi label={filters ? t('wallet.creditsFiltered') : t('wallet.credits')} value={inr(ledger.credit)} sub={t('wallet.creditsSub')} />
-          <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={t('wallet.debitsSub')} />
+          <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={india ? t('wallet.debitsSub') : t('wallet.abroad.debitsSub')} />
         </WidgetArea>
 
-        {low && <Banner ok={false}>{t('wallet.lowBanner')}</Banner>}
+        {low && <Banner ok={false}>{india ? t('wallet.lowBanner') : t('wallet.abroad.lowBanner')}</Banner>}
 
         {tab === 'list' ? (
           <Card title={t('wallet.ledger')} flush>
