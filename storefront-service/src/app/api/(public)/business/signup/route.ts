@@ -12,6 +12,7 @@ import { normalizeDob } from '@/lib/shared/format'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { optOutFragments } from '@/lib/auth/marketing-opt-out'
 
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is not set')
 
@@ -51,10 +52,11 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: 'A business account with this email already exists', code: 'ACCOUNT_EXISTS' }, { status: 400 })
     }
 
+    const optOut = optOutFragments(region.country)
     const newUser = await queryOne<any>(
       `INSERT INTO users (email, first_name, last_name, phone, is_active, user_type, last_login,
-                         policies_accepted_version, policies_accepted_at, date_of_birth)
-       VALUES ($1, $2, $3, $4, true, 'business', NOW(), $5, NOW(), $6)
+                         policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column})
+       VALUES ($1, $2, $3, $4, true, 'business', NOW(), $5, NOW(), $6${optOut.value})
        RETURNING *`,
       [email.toLowerCase(), firstName, lastName || null, cleaned, POLICY_VERSION, normalizedDob]
     )

@@ -1,4 +1,6 @@
 import { queryOne, query } from '@/lib/shared/db'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { optOutFragments } from '@/lib/auth/marketing-opt-out'
 
 export async function createAdminUser(userData: {
   email: string
@@ -24,9 +26,10 @@ export async function createAdminUser(userData: {
         user.id,
       ])
     } else {
+      const optOut = optOutFragments((await getStoreRegion()).country)
       user = await queryOne(
-        `INSERT INTO users (email, first_name, last_name, phone)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO users (email, first_name, last_name, phone${optOut.column})
+         VALUES ($1, $2, $3, $4${optOut.value})
          RETURNING *`,
         [userData.email, userData.first_name, userData.last_name, userData.phone || null]
       )

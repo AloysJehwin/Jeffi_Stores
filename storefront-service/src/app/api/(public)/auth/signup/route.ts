@@ -14,6 +14,7 @@ import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { optOutFragments } from '@/lib/auth/marketing-opt-out'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
@@ -62,10 +63,11 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.emailRegistered') }, { status: 400 })
     }
 
+    const optOut = optOutFragments((await getStoreRegion()).country)
     const newUser = await queryOne(
       `INSERT INTO users (email, first_name, last_name, phone, is_active, last_login,
-                         policies_accepted_version, policies_accepted_at, notification_channel, date_of_birth)
-       VALUES ($1, $2, $3, $4, $5, NOW(), $6, NOW(), $7, $8)
+                         policies_accepted_version, policies_accepted_at, notification_channel, date_of_birth${optOut.column})
+       VALUES ($1, $2, $3, $4, $5, NOW(), $6, NOW(), $7, $8${optOut.value})
        RETURNING *`,
       [
         email.toLowerCase(),
