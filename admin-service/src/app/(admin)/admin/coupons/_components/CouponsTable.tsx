@@ -1,12 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import HoverCard from '@/components/ui/HoverCard'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import { ap } from '@/lib/shared/admin-path'
 import {
   DataTable,
@@ -59,9 +62,16 @@ export default function CouponsTable({
   const router = useRouter()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  const money = (n: number | string) => moneyText(n, currency, String(n))
   const off = (c: CouponRow) =>
-    c.discount_type === 'percentage' ? t('coupons.table.percentOff', { value: c.discount_value }) : t('coupons.table.rupeesOff', { value: c.discount_value })
+    c.discount_type === 'percentage'
+      ? t('coupons.table.percentOff', { value: c.discount_value })
+      : india
+        ? t('coupons.table.rupeesOff', { value: c.discount_value })
+        : t('coupons.table.amountOff', { value: money(c.discount_value) })
   const typeLabel = (type: string) =>
     type === 'percentage' ? t('coupons.types.percentage') : type === 'fixed' ? t('coupons.types.fixed') : type
   const shortDate = (d: string) => f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric' })
@@ -123,7 +133,7 @@ export default function CouponsTable({
                 {c.min_purchase_amount && (
                   <div className="flex justify-between gap-4">
                     <span>{t('coupons.table.minPurchase')}</span>
-                    <span className="text-foreground">₹{c.min_purchase_amount}</span>
+                    <span className="text-foreground">{money(c.min_purchase_amount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between gap-4">
@@ -162,7 +172,7 @@ export default function CouponsTable({
       num: true,
       render: c => (
         <span className="font-medium">
-          {c.discount_type === 'percentage' ? `${c.discount_value}%` : `₹${c.discount_value}`}
+          {c.discount_type === 'percentage' ? `${c.discount_value}%` : money(c.discount_value)}
         </span>
       ),
     },
@@ -173,7 +183,7 @@ export default function CouponsTable({
       num: true,
       hideBelow: 'lg',
       render: c => (
-        <span className="text-foreground-secondary">{c.min_purchase_amount ? `₹${c.min_purchase_amount}` : '—'}</span>
+        <span className="text-foreground-secondary">{c.min_purchase_amount ? money(c.min_purchase_amount) : '—'}</span>
       ),
     },
     {
@@ -277,7 +287,7 @@ export default function CouponsTable({
             <Fields>
               <Field label={t('coupons.columns.discount')} value={off(open)} />
               <Field label={t('coupons.columns.type')} value={<span className="capitalize">{typeLabel(open.discount_type)}</span>} />
-              {open.min_purchase_amount && <Field label={t('coupons.columns.minPurchase')} value={`₹${open.min_purchase_amount}`} />}
+              {open.min_purchase_amount && <Field label={t('coupons.columns.minPurchase')} value={money(open.min_purchase_amount)} />}
               <Field label={t('coupons.columns.usage')} value={t('coupons.table.usesCount', { uses: uses(open) })} />
               {open.valid_until && (
                 <Field

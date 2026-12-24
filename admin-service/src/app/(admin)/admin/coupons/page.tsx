@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { useTranslations } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { canonicalQuery, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
@@ -119,7 +119,7 @@ async function CouponsStats({ q }: { q: FilterQuery }) {
 
   const { total: totalCoupons, active: activeCoupons, expired: expiredCoupons, campaign: campaignCoupons } = summary
   const t = await getTranslations('admin.commerce')
-  const f = createFormatters(await getLocale())
+  const f = await getStoreFormatters()
 
   return (
     <div className="animate-fade-in space-y-4">

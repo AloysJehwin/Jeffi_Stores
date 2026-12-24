@@ -12,6 +12,8 @@ import { getAdminSession } from '@/lib/auth/admin-auth'
 import { findOpenSession, resnapshotSession } from '@/lib/admin/editor-sessions'
 import { closeAfter, guardDraftAction } from '@/lib/admin/draft-locks'
 import { requireActionScope } from '@/lib/auth/action-scope'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storeClockTime } from '../../_lib/store-clock'
 
 // Keep the admin's open editor session's snapshot in step with the draft just saved.
 // After a Save-as-Draft, Cancel should revert to the just-saved draft (A2), not the
@@ -48,8 +50,9 @@ export async function updateCoupon(id: string, draftId: string | null, formData:
   const usage_limit_per_user = formData.get('usage_limit_per_user')
     ? parseInt(formData.get('usage_limit_per_user') as string, 10)
     : null
-  const valid_from = formData.get('valid_from') || null
-  const valid_until = formData.get('valid_until') || null
+  const region = await getStoreRegion()
+  const valid_from = storeClockTime(formData.get('valid_from') || null, region)
+  const valid_until = storeClockTime(formData.get('valid_until') || null, region)
   const is_active = formData.get('is_active') === 'true'
   const intent = formData.get('intent') as string | null
   const host = await getHost()

@@ -1,8 +1,7 @@
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
 import {
   Badge,
   Card,
@@ -21,6 +20,9 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getAdminSession } from '@/lib/auth/admin-auth'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { moneyText } from '@/lib/orders/store-money'
 import { draftsForView } from '@/lib/admin/draft-branches'
 import { couponDrafts } from '@/lib/catalog/coupon-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
@@ -157,7 +159,8 @@ export default async function CouponViewPage({
 
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const f = createFormatters(await getLocale())
+  const [f, region] = await Promise.all([getStoreFormatters(), getStoreRegion()])
+  const money = (n: number | string, inr = String(n)) => moneyText(n, region.currency, inr)
   const day = (d: string) => f.date(d, { day: 'numeric', month: 'short', year: 'numeric' })
   const dateTime = (d: string) =>
     f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })
@@ -207,12 +210,12 @@ export default async function CouponViewPage({
           <Kpi label={t('coupons.view.timesUsed')} value={`${coupon.times_used}${coupon.usage_limit ? `/${coupon.usage_limit}` : ''}`} />
           <Kpi
             label={t('coupons.view.totalDiscount')}
-            value={`₹${f.number(totalDiscount, { maximumFractionDigits: 2 })}`}
+            value={money(totalDiscount, f.number(totalDiscount, { maximumFractionDigits: 2 }))}
           />
           <Kpi label={t('coupons.view.eligibleUsersKpi')} value={eligibleCount > 0 ? String(eligibleCount) : t('coupons.view.all')} />
           <Kpi
             label={t('coupons.columns.discount')}
-            value={coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : `₹${coupon.discount_value}`}
+            value={coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : money(coupon.discount_value)}
             highlight
           />
         </WidgetArea>
@@ -227,11 +230,13 @@ export default async function CouponViewPage({
               value={
                 coupon.discount_type === 'percentage'
                   ? t('coupons.table.percentOff', { value: coupon.discount_value })
-                  : t('coupons.table.rupeesOff', { value: coupon.discount_value })
+                  : region.isIndia
+                    ? t('coupons.table.rupeesOff', { value: coupon.discount_value })
+                    : t('coupons.table.amountOff', { value: money(coupon.discount_value) })
               }
             />
-            <Field label={t('coupons.columns.minPurchase')} value={coupon.min_purchase_amount ? `₹${coupon.min_purchase_amount}` : null} />
-            <Field label={t('coupons.view.maxDiscount')} value={coupon.max_discount_amount ? `₹${coupon.max_discount_amount}` : null} />
+            <Field label={t('coupons.columns.minPurchase')} value={coupon.min_purchase_amount ? money(coupon.min_purchase_amount) : null} />
+            <Field label={t('coupons.view.maxDiscount')} value={coupon.max_discount_amount ? money(coupon.max_discount_amount) : null} />
             <Field label={t('coupons.view.usageLimit')} value={coupon.usage_limit ? t('coupons.view.totalLimit', { count: coupon.usage_limit }) : t('coupons.form.unlimited')} />
             <Field
               label={t('coupons.form.perUserLimit')}
@@ -278,7 +283,7 @@ export default async function CouponViewPage({
                           <p className="text-xs text-foreground-muted truncate" title={r.user_email || undefined}>{r.user_email || '—'}</p>
                         </div>
                         <p className="font-semibold tabular-nums text-green-600 dark:text-green-400 whitespace-nowrap">
-                          ₹{f.number(Number(r.discount_amount))}
+                          {money(r.discount_amount, f.number(Number(r.discount_amount)))}
                         </p>
                       </div>
                       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-foreground-muted">
@@ -328,7 +333,7 @@ export default async function CouponViewPage({
                             )}
                           </td>
                           <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-green-600 dark:text-green-400">
-                            ₹{f.number(Number(r.discount_amount))}
+                            {money(r.discount_amount, f.number(Number(r.discount_amount)))}
                           </td>
                           <td className="px-5 py-2.5 text-xs text-foreground-muted">{day(r.created_at)}</td>
                         </tr>

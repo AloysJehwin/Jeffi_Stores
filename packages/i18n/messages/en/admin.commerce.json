@@ -4878,6 +4878,7 @@
     "form": {
       "percentageOption": "Percentage (%)",
       "fixedOption": "Fixed Amount (₹)",
+      "fixedOptionCurrency": "Fixed Amount ({currency})",
       "codeAndDiscount": "Code & Discount",
       "code": "Coupon Code",
       "codePlaceholder": "e.g. REVIEW10",
@@ -4885,9 +4886,11 @@
       "discountValue": "Discount Value",
       "valuePlaceholder": "e.g. 10",
       "maxDiscount": "Max Discount (₹)",
+      "maxDiscountCurrency": "Max Discount ({currency})",
       "optionalCap": "Optional cap",
       "limits": "Limits",
       "minPurchase": "Min Purchase (₹)",
+      "minPurchaseCurrency": "Min Purchase ({currency})",
       "optional": "Optional",
       "totalUsageLimit": "Total Usage Limit",
       "unlimited": "Unlimited",
@@ -4950,6 +4953,7 @@
     "table": {
       "percentOff": "{value}% off",
       "rupeesOff": "₹{value} off",
+      "amountOff": "{value} off",
       "deleteTitle": "Delete Coupon",
       "deleteMessage": "Delete coupon \"{code}\"? This action cannot be undone.",
       "deleteFailed": "Failed to delete coupon",

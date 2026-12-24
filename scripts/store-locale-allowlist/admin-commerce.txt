@@ -7,11 +7,6 @@ admin-service/src/app/(admin)/admin/brands/page.tsx money time
 admin-service/src/app/(admin)/admin/catalog-enrichment/CatalogEnrichmentClient.tsx money time
 admin-service/src/app/(admin)/admin/categories/[id]/view/page.tsx money time
 admin-service/src/app/(admin)/admin/categories/page.tsx money time
-admin-service/src/app/(admin)/admin/coupons/CouponForm.tsx money
-admin-service/src/app/(admin)/admin/coupons/[id]/view/page.tsx money time
-admin-service/src/app/(admin)/admin/coupons/_components/CouponsMobileList.tsx money time
-admin-service/src/app/(admin)/admin/coupons/_components/CouponsTable.tsx money time
-admin-service/src/app/(admin)/admin/coupons/page.tsx money time
 admin-service/src/app/(admin)/admin/data-source/_components/HistoryTab.tsx money
 admin-service/src/app/(admin)/admin/data-source/_components/OverviewTab.tsx money
 admin-service/src/app/(admin)/admin/delhivery/DelhiveryPageClient.tsx money time  # India-only: Delhivery

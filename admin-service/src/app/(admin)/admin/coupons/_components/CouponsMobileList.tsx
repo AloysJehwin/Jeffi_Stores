@@ -1,12 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { Eye, Trash2 } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -37,9 +40,16 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
   const router = useRouter()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  const money = (n: number | string) => moneyText(n, currency, String(n))
   const discountLabel = (c: CouponRow) =>
-    c.discount_type === 'percentage' ? t('coupons.mobile.percentOff', { value: c.discount_value }) : t('coupons.mobile.rupeesOff', { value: c.discount_value })
+    c.discount_type === 'percentage'
+      ? t('coupons.mobile.percentOff', { value: c.discount_value })
+      : india
+        ? t('coupons.mobile.rupeesOff', { value: c.discount_value })
+        : t('coupons.table.amountOff', { value: money(c.discount_value) })
   const shortDate = (d: string) => f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric' })
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -150,7 +160,9 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
               <div>
                 <p className="text-xs text-foreground-muted">{t('coupons.mobile.minPurchase')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {selected.min_purchase_amount ? t('coupons.mobile.rupees', { amount: selected.min_purchase_amount }) : '—'}
+                  {selected.min_purchase_amount
+                    ? india ? t('coupons.mobile.rupees', { amount: selected.min_purchase_amount }) : money(selected.min_purchase_amount)
+                    : '—'}
                 </p>
               </div>
               <div>
