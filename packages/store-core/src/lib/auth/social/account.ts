@@ -13,9 +13,7 @@ import { deleteOTP, isOTPVerified } from '@/lib/auth/otp'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { storedPhone } from '@/lib/shared/phone'
-import { isIndiaStore } from '@/lib/region/country-policy'
-import { INDIA_REGION } from '@/lib/region/store-region'
-import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { SOCIAL_LABEL, type SocialPortal, type SocialProfile, type SocialProvider } from './types'
 
 // Account side of customer social sign-in. Mirrors /api/auth/google and /api/business/google:
@@ -180,12 +178,12 @@ export async function completeSocialSignup(
   const gstNumber = text(input.gstNumber)
   const businessAddress = text(input.businessAddress)
   const industry = text(input.industry)
-  if (business && (!companyName || !gstNumber || !businessAddress || !industry)) return fail(400, 'All business fields are required')
+  const region = await getStoreRegion()
+  if (business && (!companyName || (region.isIndia && !gstNumber) || !businessAddress || !industry)) return fail(400, 'All business fields are required')
 
   // Saved as storedPhone() keeps it: an Indian store's 10 digits, E.164 elsewhere.
-  const country = getCurrentTenant()?.country || INDIA_REGION.country
-  const cleanedPhone = storedPhone(String(input.phone || ''), country)
-  if (!cleanedPhone) return fail(400, isIndiaStore({ country }) ? 'Enter a valid 10-digit mobile number' : 'Enter a valid mobile number')
+  const cleanedPhone = storedPhone(String(input.phone || ''), region.country)
+  if (!cleanedPhone) return fail(400, region.isIndia ? 'Enter a valid 10-digit mobile number' : 'Enter a valid mobile number')
 
   const normalizedDob = normalizeDob(input.dateOfBirth)
   if (!normalizedDob) return fail(400, 'Enter a valid date of birth')
