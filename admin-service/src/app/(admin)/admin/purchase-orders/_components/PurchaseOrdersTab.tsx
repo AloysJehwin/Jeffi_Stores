@@ -235,7 +235,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const [saving, setSaving] = useState(false)
   const [receiveItems, setReceiveItems] = useState<any[]>([])
   // Phones hide three receive columns; the full-width rows must span only what shows.
-  const receiveCols = useIsMobile() ? 4 : 7
+  const receiveTax = india || receiveItems.some(it => parseFloat(it.tax_rate || '0') > 0)
+  const receiveCols = useIsMobile() ? 4 : receiveTax ? 7 : 6
   const [receiveNotes, setReceiveNotes] = useState('')
   const [receiveSaving, setReceiveSaving] = useState(false)
   const [receiveWarehouseId, setReceiveWarehouseId] = useState('')
@@ -876,9 +877,11 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                   <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     {signLabel(t('purchaseOrders.receive.unitCost'), currency)}
                   </th>
-                  <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    {t('purchaseOrders.detail.taxPct')}
-                  </th>
+                  {receiveTax && (
+                    <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                      {t('purchaseOrders.detail.taxPct')}
+                    </th>
+                  )}
                   <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     {signLabel(t('purchaseOrders.receive.lineTotal'), currency)}
                   </th>
@@ -973,9 +976,11 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             }
                           />
                         </td>
-                        <td data-label={t('purchaseOrders.detail.taxPct')} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary align-middle">
-                          {parseFloat(it.tax_rate || '0') > 0 ? `${it.tax_rate}%` : '—'}
-                        </td>
+                        {receiveTax && (
+                          <td data-label={t('purchaseOrders.detail.taxPct')} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary align-middle">
+                            {parseFloat(it.tax_rate || '0') > 0 ? `${it.tax_rate}%` : '—'}
+                          </td>
+                        )}
                         <td data-label={signLabel(t('purchaseOrders.receive.lineTotal'), currency)} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground align-middle">
                           {(() => {
                             const qty = parseFloat(it.receive_qty) || 0
