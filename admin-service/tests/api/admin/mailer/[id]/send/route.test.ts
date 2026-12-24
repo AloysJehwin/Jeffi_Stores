@@ -20,6 +20,12 @@ vi.mock('@/lib/shared/email-campaigns', () => ({
   sendCampaign: vi.fn(),
 }))
 
+const region = vi.hoisted(() => ({ current: null as null | Record<string, unknown> }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => region.current ?? INDIA_REGION) }
+})
+
 // Draft-lock bookkeeping is out of scope here: with no actor the writes run unlocked.
 vi.mock('@/lib/admin/draft-locks', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/admin/draft-locks')>()),
@@ -33,6 +39,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
 import { sendCampaign } from '@/lib/shared/email-campaigns'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -152,5 +159,33 @@ describe('POST /api/admin/mailer/[id]/send', () => {
     // Background dispatch fires after the response; allow the microtask to run.
     await new Promise(r => setTimeout(r, 0))
     expect(mockSendCampaign).toHaveBeenCalledWith('campaign-1')
+  })
+})
+
+describe('POST /api/admin/mailer/[id]/send: the typed time is the store\'s clock', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    region.current = null
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ status: 'draft', scheduled_at: null })
+    mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
+  })
+
+  it('saves it with India\'s offset in an Indian store, as before', async () => {
+    const res = await POST(makeRequest('campaign-1', { dispatchNow: false, scheduled_at: '2099-12-28T10:00' }), {
+      params: Promise.resolve({ id: 'campaign-1' }),
+    })
+    expect((await res.json()).scheduled_at).toBe('2099-12-28T10:00:00+05:30')
+    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("status = 'scheduled'"), ['2099-12-28T10:00:00+05:30', 'campaign-1'])
+  })
+
+  it('saves it with Berlin\'s offset in a German store', async () => {
+    region.current = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const res = await POST(makeRequest('campaign-1', { dispatchNow: false, scheduled_at: '2099-12-28T10:00' }), {
+      params: Promise.resolve({ id: 'campaign-1' }),
+    })
+    expect((await res.json()).scheduled_at).toBe('2099-12-28T10:00:00+01:00')
+    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("status = 'scheduled'"), ['2099-12-28T10:00:00+01:00', 'campaign-1'])
   })
 })

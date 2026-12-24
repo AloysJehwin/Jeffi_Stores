@@ -4,6 +4,9 @@ import { randomUUID } from 'crypto'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { actorOf, draftLockResponse, epochFrom, withDraftCreate, withDraftWrite } from '@/lib/admin/draft-locks'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { hasOffset, scheduledAtIn } from '../schedule-time'
 
 // POST /api/admin/mailer/draft — upsert a draft (partial data allowed)
 // Body: { draft_id?, template_key, title?, subject?, template_data?,
@@ -31,6 +34,13 @@ export async function POST(request: NextRequest) {
 
   const stepClamped =
     typeof wizard_step === 'number' ? Math.min(3, Math.max(1, Math.trunc(wizard_step))) : null
+
+  // Abroad a typed schedule time is the store's wall clock (../schedule-time.ts); an Indian draft keeps it as sent.
+  let schedAt = scheduled_at
+  if (typeof scheduled_at === 'string' && scheduled_at && !hasOffset(scheduled_at)) {
+    const region = await getStoreRegion().catch(() => INDIA_REGION)
+    if (!region.isIndia) schedAt = scheduledAtIn(scheduled_at, region)
+  }
 
   const actor = actorOf(admin)
   try {
@@ -60,7 +70,7 @@ export async function POST(request: NextRequest) {
               template_data ? JSON.stringify(template_data) : null,
               audience_type || null,
               audience_filter ? JSON.stringify(audience_filter) : null,
-              scheduled_at || null,
+              schedAt || null,
               stepClamped,
               draft_id,
               channels ? JSON.stringify(channels) : null,
@@ -86,7 +96,7 @@ export async function POST(request: NextRequest) {
           JSON.stringify(template_data || {}),
           audience_type || 'all',
           JSON.stringify(audience_filter || {}),
-          scheduled_at || null,
+          schedAt || null,
           stepClamped ?? 1,
           admin.adminId,
           JSON.stringify(channels || {}),

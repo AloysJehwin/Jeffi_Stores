@@ -5,6 +5,9 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
 import { actorOf, draftLockResponse, epochFrom, lockNewDraft, withDraftPublish } from '@/lib/admin/draft-locks'
 import { adminApi } from '@/lib/i18n/api-text'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { hasOffset, scheduledAtIn } from '../../schedule-time'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -24,12 +27,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const body = await request.json().catch(() => ({}))
   const dispatchNow = body.dispatchNow === true
-  // DateTimePicker returns naive local time (IST) — append offset so Postgres stores correct UTC
+  // DateTimePicker returns the store's wall clock: add its zone's offset so Postgres stores the right moment
   const rawScheduled = body.scheduled_at as string | undefined
   const scheduledAt = rawScheduled
-    ? rawScheduled.includes('+') || rawScheduled.endsWith('Z')
+    ? hasOffset(rawScheduled)
       ? rawScheduled
-      : `${rawScheduled}:00+05:30`
+      : scheduledAtIn(rawScheduled, await getStoreRegion().catch(() => INDIA_REGION))
     : undefined
 
   // Only the draft's lock holder sends it; leaving 'draft' (scheduled or sending) closes the lock as sent.

@@ -48,7 +48,6 @@ admin-service/src/app/(admin)/admin/gst/page.tsx money time  # India-only: GST
 admin-service/src/app/(admin)/admin/marketing/messaging/[id]/view/page.tsx time
 admin-service/src/app/(admin)/admin/marketing/messaging/_components/MailerMobileList.tsx time
 admin-service/src/app/(admin)/admin/marketing/messaging/_components/MessagingTable.tsx time
-admin-service/src/app/(admin)/admin/marketing/messaging/new/page.tsx time
 admin-service/src/app/(admin)/admin/merchant/_components/GoogleMerchantPanel.tsx time
 admin-service/src/app/(admin)/admin/merchant/_components/SettingsTabs.tsx money
 admin-service/src/app/(admin)/admin/review-forms/[id]/submissions/page.tsx time
@@ -72,7 +71,5 @@ admin-service/src/app/api/(admin)/admin/google-ads/manage/campaign-options/route
 admin-service/src/app/api/(admin)/admin/google-ads/manage/campaigns/route.ts money
 admin-service/src/app/api/(admin)/admin/gst/gstr1/route.ts money  # India-only: GST
 admin-service/src/app/api/(admin)/admin/gst/itc/route.ts money  # India-only: GST
-admin-service/src/app/api/(admin)/admin/mailer/[id]/route.ts time
-admin-service/src/app/api/(admin)/admin/mailer/[id]/send/route.ts time
 admin-service/src/app/api/(admin)/admin/mailer/products/route.ts money
 admin-service/src/app/api/(admin)/admin/reviews/overview/route.ts time

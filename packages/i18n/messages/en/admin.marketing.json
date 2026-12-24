@@ -2340,6 +2340,9 @@
         "send": "Failed to send message"
       },
       "retry": "Retry"
+    },
+    "abroad": {
+      "europeOptIn": "In Europe customers start opted out of marketing, so only those who opted in are counted and messaged."
     }
   },
   "messagingTemplates": {
