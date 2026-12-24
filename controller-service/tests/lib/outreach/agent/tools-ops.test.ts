@@ -94,7 +94,7 @@ describe('askTeam', () => {
     const r = await askTeam.run(voice({ business_name: 'Ravi Stores' }), { question: 'What does it cost after the trial?' })
     expect(r).toEqual({ ok: true, data: { recorded: true, next: expect.stringContaining('do not end the call') } })
     expect(events()).toEqual([{ kind: 'team_question', callId: 'c1', data: { question: 'What does it cost after the trial?', channel: 'voice', runId: 'r1' } }])
-    expect(h.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'outreach_question', title: 'Question on a call: Ravi Stores', message: expect.stringContaining('What does it cost after the trial?'), link: '/outreach/calls/c1' }))
+    expect(h.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'outreach_question', title: 'Question on a call: Ravi Stores', message: expect.stringContaining('What does it cost after the trial?'), link: '/workflows/contacts/k1' }))
     expect(h.handOff).not.toHaveBeenCalled()
   })
 

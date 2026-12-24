@@ -21,8 +21,8 @@ import type { Tone } from '@/components/admin/kit/tones'
 import { API, BASE, inr, LANGUAGE_LABEL, maskPhone } from './shared'
 import { useOutreachText, type OutreachText } from './outreach-text'
 
-type Detail = { contact: OutreachContact; calls: OutreachCall[]; messages: OutreachMessage[]; events: OutreachEvent[]; agent?: { run: AgentRunRow | null; tasks: AgentTaskRow[] } }
-type Action = 'requeue' | 'restore' | 'call_now' | 'not_interested' | 'suppress' | 'handoff' | 'resume' | 'delete'
+type Detail = { contact: OutreachContact; calls: OutreachCall[]; messages: OutreachMessage[]; events: OutreachEvent[]; questions?: OutreachEvent[]; agent?: { run: AgentRunRow | null; tasks: AgentTaskRow[] } }
+type Action = 'requeue' | 'restore' | 'call_now' | 'not_interested' | 'suppress' | 'handoff' | 'resume' | 'answered' | 'delete'
 // Statuses the dialler would call; Call now rings one of these right away.
 const CALLABLE: readonly string[] = ['queued', 'no_answer', 'callback']
 // Suppressed and opted-out contacts come back only through Restore (it also lifts the number's suppression).
@@ -92,7 +92,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
       setReason('')
       if (!data.agent) load()
     }
-    toast.success(action === 'handoff' ? tx('outreach.contact.handedOff') : action === 'resume' ? tx('outreach.contact.resumed') : action === 'restore' ? tx('outreach.contact.restoredQueued') : action === 'call_now' ? tx('outreach.contact.callingNow') : tx('outreach.contact.updated'))
+    toast.success(action === 'handoff' ? tx('outreach.contact.handedOff') : action === 'resume' ? tx('outreach.contact.resumed') : action === 'restore' ? tx('outreach.contact.restoredQueued') : action === 'call_now' ? tx('outreach.contact.callingNow') : action === 'answered' ? tx('outreach.contact.markedAnswered') : tx('outreach.contact.updated'))
   }
 
   async function erase() {
@@ -182,6 +182,26 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
           />
         </div>
       </div>
+
+      {!!d.questions?.length && (
+        <Card
+          title={tx('outreach.contact.openQuestions')}
+          action={canWrite && (
+            <button type="button" className={btnPrimary} disabled={!!busy} onClick={() => act('answered')}>
+              {tx('outreach.contact.markAnswered')}
+            </button>
+          )}
+        >
+          <ul className="space-y-2">
+            {d.questions.map(q => (
+              <li key={q.id}>
+                <p className="break-words text-sm text-foreground">{typeof q.data?.question === 'string' ? q.data.question : '-'}</p>
+                <p className="text-xs text-foreground-muted">{text.when(q.created_at)}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Card title={tx('outreach.contact.card')}>

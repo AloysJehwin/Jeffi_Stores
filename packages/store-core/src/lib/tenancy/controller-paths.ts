@@ -16,17 +16,19 @@ export function controllerPathFor(pathname: string, search = ''): string | null 
   const q = (s: URLSearchParams) => (s.size ? `?${s}` : '')
   if (p === '/settings/ai-pricing' || p.startsWith('/settings/ai-pricing/') || p === '/ecom/ai-pricing') return '/pricing?tab=ai'
   if (p === '/settings/compute-pricing' || p === '/ecom/server-pricing') return '/pricing'
+  // Outreach became Workflows, its Program tab Executions. The controller's alerts in the admin bell name these pages without /ecom.
+  const outreach = p.match(/^(?:\/ecom)?\/outreach(?:\/workflows(?=\/|$))?(\/.*)?$/)
+  if (outreach) {
+    if (sp.get('tab') === 'program') sp.set('tab', 'executions')
+    return `/workflows${outreach[1] ?? ''}${q(sp)}`
+  }
+  if (/^\/workflows(?:\/|$)/.test(p)) return `${p}${q(sp)}`
   if (p !== '/ecom' && !p.startsWith('/ecom/')) return null
   const rest = p.slice('/ecom'.length)
   if (!rest || rest === '/') return '/'
   const m = rest.match(/^\/(customers|instances|billing|store-status)(?:\/([^/]+))?(?:\/view)?$/)
   if (m) return `${SECTION[m[1]]}${m[2] ? `/${m[2]}` : ''}${q(sp)}`
   if (rest === '/domains' || rest === '/google-ads') return `${rest}${q(sp)}`
-  if (rest === '/outreach' || rest.startsWith('/outreach/')) {
-    // Outreach became Workflows; its Program tab became Executions.
-    if (sp.get('tab') === 'program') sp.set('tab', 'executions')
-    return `/workflows${rest.slice('/outreach'.length)}${q(sp)}`
-  }
   if (rest === '/configuration') {
     const tab = sp.get('tab')
     if (tab === 'overrides') return '/providers?tab=overrides'

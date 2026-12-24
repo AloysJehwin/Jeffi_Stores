@@ -46,7 +46,7 @@ reads `addDetails` events) and the E2E harnesses keep working.
 | `markOutcome` | all | write | today's handler | not_interested / wrong_number / other. Ends a call on voice. |
 | `logOutcome` | all | write | `outreach_events` `agent_note` | a structured note (outcome, note, tags); ends nothing. |
 | `handOff` | all | write | contact `handoff_at/handoff_reason`, run → `handed_off`, pending tasks cancelled | **mandatory**. The agent stops: no automatic WhatsApp replies or follow-ups until an admin resumes. On a call it says so and hangs up, and only for `why` = `asked_for_person`, `upset` or `other`; `question` is taken as `askTeam`. |
-| `askTeam` | voice | write | `outreach_events` `team_question`, the staff bell (an owner's: the owner inbox) | **mandatory**. A price or anything else the agent was not told. The call goes on. |
+| `askTeam` | voice | write | `outreach_events` `team_question`, the staff bell (an owner's: the owner inbox) | **mandatory**. A price or anything else the agent was not told. The call goes on. The question waits on the controller's Home and on the lead's page until someone there marks it as answered. |
 | `getSiteStatus` | all | read | build state, brief | draft / building / ready / published / claimed, what is missing. |
 | `startPreview` | voice, whatsapp, follow_up | send | `build.startDraft` + `preview_ready` template | today's composite; needs consent; follow_up so a WhatsApp-only kickoff can start the draft. |
 | `addDetails` | voice, whatsapp | write | `build.mergeBrief` | the generation input; starts generation when the brief is ready. |

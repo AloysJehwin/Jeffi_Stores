@@ -97,6 +97,14 @@ describe('needs attention', () => {
     expect(HOME_ATTENTION_KINDS.billing_halted.title(1)).toBe('1 workspace whose subscription payment failed (halted)')
   })
 
+  it('counts the people waiting for an answer from a call, and opens the one or the list of them', () => {
+    const k = HOME_ATTENTION_KINDS.open_question
+    expect(k.title(1)).toBe('1 person asked something on a call and waits for our answer')
+    expect(k.title(3)).toBe('3 people asked something on a call and wait for our answer')
+    expect(k.href({ id: 'k1' })).toBe('/workflows/contacts/k1')
+    expect(k.href(null)).toBe('/workflows?tab=contacts&open_question=true')
+  })
+
   it('takes every kind on the overview, still filters the platform pages, and skips unknown kinds', () => {
     const rows = [
       { kind: 'wallet_low', id: 'a', name: 'A' },

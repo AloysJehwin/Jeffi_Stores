@@ -2,6 +2,7 @@ import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@j
 import { assertOutreachAccess } from '../outreach-access'
 import { OUTREACH_CONTACT_LANGUAGES, OUTREACH_CONTACT_STATUS_LABEL, OUTREACH_CONTACTS_FIELDS, OUTREACH_CONTACTS_KEY } from '../fields/outreach-contacts'
 import { OUTREACH_FLAG_FIELDS, OUTREACH_FLAG_SQL } from './outreach-contacts-flags'
+import { HAS_OPEN_QUESTION_SQL, MASKED_PHONE_SQL } from './outreach-contacts-sql'
 
 // controller.<root> › Outreach › Contacts: outreach_contacts with its list's name. Platform-only tables in the
 // flagship DB (db 'control'). The root is a subquery so the list join sits inside the `c` alias.
@@ -26,9 +27,6 @@ const LABEL = (col: string, m: Record<string, string>) =>
     .join(' ')} ELSE ${col} END`
 const YES_NO = (cond: string) => `CASE WHEN ${cond} THEN 'Yes' ELSE 'No' END`
 
-/** Last four digits only, like maskPhone in the outreach UI. */
-export const MASKED_PHONE_SQL = (col = 'c.phone') => `CASE WHEN ${col} IS NULL THEN NULL ELSE '••••' || right(regexp_replace(${col}, '\\D', '', 'g'), 4) END`
-
 const SQL: Record<Key, FieldSql> = {
   status: { kind: 'enum', expr: 'c.status' },
   language: { kind: 'enum', expr: 'c.language' },
@@ -41,6 +39,7 @@ const SQL: Record<Key, FieldSql> = {
   consent: { kind: 'bool', expr: 'c.consent_whatsapp_at IS NOT NULL' },
   has_site: { kind: 'bool', expr: 'c.showcase_site_id IS NOT NULL' },
   handed_off: { kind: 'bool', expr: 'c.handoff_at IS NOT NULL' },
+  open_question: { kind: 'bool', expr: HAS_OPEN_QUESTION_SQL },
   dnd: { kind: 'enum', expr: 'c.dnd_status' },
   attempts: { kind: 'range', expr: 'c.attempts' },
   ...OUTREACH_FLAG_SQL,

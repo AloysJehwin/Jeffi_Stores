@@ -216,6 +216,19 @@ describe('Contact detail and call panel', () => {
     expect(container.querySelector('audio')?.getAttribute('src')).toBe('https://rec.example/a.mp3')
   })
 
+  it('keeps what they asked on a call at the top until someone marks it as answered', async () => {
+    const asked = { id: 3, contact_id: 'c1', call_id: 'k1', kind: 'team_question', data: { question: 'What does it cost after the trial?' }, actor: 'voice', created_at: '2026-11-24T10:03:00Z' }
+    routes = {
+      'GET /api/admin/ecom/outreach/contacts/c1': () => ({ contact: contact(), calls: [], messages: [], events: [], questions: [asked] }),
+      'PATCH /api/admin/ecom/outreach/contacts/c1': () => ({ contact: contact(), calls: [], messages: [], events: [], questions: [] }),
+    }
+    render(<ContactDetailClient contactId="c1" />)
+    expect(await screen.findByText('What does it cost after the trial?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as answered' }))
+    await waitFor(() => expect(screen.queryByText('What does it cost after the trial?')).toBeNull())
+    expect(JSON.parse(String(calls.find(c => c.init?.method === 'PATCH')!.init!.body))).toEqual({ action: 'answered' })
+  })
+
   it('requeues through PATCH', async () => {
     routes = {
       'GET /api/admin/ecom/outreach/contacts/c1': () => ({ contact: contact({ status: 'no_answer' }), calls: [], messages: [], events: [] }),

@@ -33,7 +33,7 @@ async function tellTeam({ contact, call }: Pick<ToolContext, 'contact' | 'call'>
       category: 'support',
       title: question ? `Question on a call: ${who}` : `Handed to the team: ${who}`,
       message: question ? `${text} They are waiting for our answer.` : text,
-      link: call ? `/outreach/calls/${call.id}` : `/workflows/contacts/${contact.id}`,
+      link: call && !question ? `/outreach/calls/${call.id}` : `/workflows/contacts/${contact.id}`,
       entityType: question ? 'outreach_question' : 'outreach_contact',
       entityId: id,
       severity: 'warning',

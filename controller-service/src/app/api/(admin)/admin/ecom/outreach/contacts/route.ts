@@ -20,7 +20,7 @@ const Query = z.object({
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // GET ?program&page&pageSize + the outreach.contacts filter params (status=a|b, language, list=<name>, city,
-// category, source, created_from/_to, next_attempt_from/_to, consent, has_site, handed_off, dnd, attempts_min/_max, q)
+// category, source, created_from/_to, next_attempt_from/_to, consent, has_site, handed_off, open_question, dnd, attempts_min/_max, q)
 // → contacts, newest activity first. Old links: status=a,b still works and list=<uuid> becomes that list's name.
 // Flags filter as flag_<name> (the ready-made ones) and flag_other.
 export async function GET(req: NextRequest) {

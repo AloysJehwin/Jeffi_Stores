@@ -30,6 +30,7 @@ const ATTENTION_KEY: Record<string, string> = {
   cert_expiring: 'certExpiring',
   billing_halted: 'billingHalted',
   dlt_unverified: 'dltUnverified',
+  open_question: 'openQuestion',
 }
 
 // lib/overviews words these in English and sends the parts (count, percent, names, more): re-worded by kind from the

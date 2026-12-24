@@ -1163,6 +1163,7 @@
       "certExpiring": "{count, plural, one {{count} store certificate expiring within 14 days} other {{count} store certificates expiring within 14 days}}",
       "billingHalted": "{count, plural, one {{count} workspace whose subscription payment failed (halted)} other {{count} workspaces whose subscription payment failed (halted)}}",
       "dltUnverified": "{count, plural, one {{count} SMS sender waiting for DLT verification} other {{count} SMS senders waiting for DLT verification}}",
+      "openQuestion": "{count, plural, one {{count} person asked something on a call and waits for our answer} other {{count} people asked something on a call and wait for our answer}}",
       "andMore": "{names} and {count} more"
     },
     "insights": {
@@ -5712,6 +5713,9 @@
       "loadFailed": "Could not load the contact",
       "updateFailed": "Could not update the contact",
       "handedOff": "Handed off to the team",
+      "openQuestions": "Waiting for our answer",
+      "markAnswered": "Mark as answered",
+      "markedAnswered": "Marked as answered",
       "resumed": "Agent resumed",
       "restoredQueued": "Restored and queued",
       "callingNow": "Calling now",
