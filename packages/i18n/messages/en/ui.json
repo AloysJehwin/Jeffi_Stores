@@ -808,7 +808,10 @@
     "placeOrder": "Place Order",
     "goBack": "Go Back",
     "backToCart": "Back to Cart",
-    "secureCheckout": "Secure Checkout"
+    "secureCheckout": "Secure Checkout",
+    "abroad": {
+      "dateUnavailable": "Delivery date unavailable for this address"
+    }
   },
   "showcaseParts": {
     "photos": "Photos:",

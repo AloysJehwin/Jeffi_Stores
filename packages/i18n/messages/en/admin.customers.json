@@ -645,7 +645,10 @@
       "done": "Customer data erased",
       "network": "Network error",
       "checking": "Checking…",
-      "button": "Erase customer data"
+      "button": "Erase customer data",
+      "abroad": {
+        "message": "Deletes this customer's profile, addresses, cart, wishlist, reviews, points, referrals, notes and logs, and signs them out. {n} order(s) stay for your tax records without email or phone. Type {word} to confirm."
+      }
     },
     "engagement": {
       "close": "Close",
@@ -5790,7 +5793,10 @@
       "lineCustomerTotal": "Customer price total: <b>{amount}</b>",
       "lineRequestedTotal": "Requested total: <b>{amount}</b>",
       "saves": "Saves {amount}",
-      "total": "Total: <b>{amount}</b>"
+      "total": "Total: <b>{amount}</b>",
+      "listPrice": "List price",
+      "totalList": "Total list price",
+      "offList": "{pct}% off the list price"
     }
   },
   "notes": {

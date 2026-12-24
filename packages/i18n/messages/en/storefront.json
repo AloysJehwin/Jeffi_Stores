@@ -1044,7 +1044,10 @@
       "teamAlt": "{storeName} team",
       "years": "Years in Business",
       "customers": "Happy Customers",
-      "story": "{storeName} brings you a curated range of quality products, delivered across India."
+      "story": "{storeName} brings you a curated range of quality products, delivered across India.",
+      "abroad": {
+        "story": "{storeName} brings you a curated range of quality products, delivered to your door."
+      }
     },
     "businessCta": {
       "eyebrow": "For Business",

@@ -1316,6 +1316,8 @@
     "discountHint": "তালিকা মূল্য ও ছাড় % দিন: সব ভ্যারিয়েন্টের দাম নিজে থেকে ভরে যাবে।",
     "costPrice": "কেনা দাম ({currency})",
     "subscriptionPricesHint": "প্রতি সাইকেলে একবারের দামই নিতে খালি রাখুন। প্রতি সাইকেলে সর্বোচ্চ {max}।",
-    "fromPrice": "{price} থেকে"
+    "fromPrice": "{price} থেকে",
+    "busiestHour": "সবচেয়ে ব্যস্ত ঘণ্টা {from}:00 থেকে {to}:00, {max} {unit}",
+    "savedViewExample": "যেমন পরিশোধিত, শিপ করার"
   }
 }

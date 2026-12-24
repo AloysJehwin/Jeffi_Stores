@@ -1316,6 +1316,8 @@
     "discountHint": "सूची मूल्य और छूट % डालें: सभी वेरिएंट की कीमत अपने-आप भर जाएगी।",
     "costPrice": "लागत कीमत ({currency})",
     "subscriptionPricesHint": "हर साइकल में एक बार वाली कीमत लेने के लिए खाली छोड़ें। प्रति साइकल अधिकतम {max}।",
-    "fromPrice": "{price} से शुरू"
+    "fromPrice": "{price} से शुरू",
+    "busiestHour": "सबसे व्यस्त घंटा {from}:00 से {to}:00, {max} {unit} के साथ",
+    "savedViewExample": "जैसे भुगतान हो चुके, शिप करने वाले"
   }
 }

@@ -808,7 +808,10 @@
     "placeOrder": "ஆர்டர் செய்",
     "goBack": "பின்செல்",
     "backToCart": "கார்ட்டுக்குத் திரும்பு",
-    "secureCheckout": "பாதுகாப்பான செக்அவுட்"
+    "secureCheckout": "பாதுகாப்பான செக்அவுட்",
+    "abroad": {
+      "dateUnavailable": "இந்த முகவரிக்கு டெலிவரி தேதி கிடைக்கவில்லை"
+    }
   },
   "showcaseParts": {
     "photos": "படங்கள்:",

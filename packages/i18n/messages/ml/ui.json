@@ -808,7 +808,10 @@
     "placeOrder": "ഓർഡർ നൽകുക",
     "goBack": "പിന്നോട്ട് പോകുക",
     "backToCart": "കാർട്ടിലേക്ക് മടങ്ങുക",
-    "secureCheckout": "സുരക്ഷിത ചെക്ക്ഔട്ട്"
+    "secureCheckout": "സുരക്ഷിത ചെക്ക്ഔട്ട്",
+    "abroad": {
+      "dateUnavailable": "ഈ വിലാസത്തിന് ഡെലിവറി തീയതി ലഭ്യമല്ല"
+    }
   },
   "showcaseParts": {
     "photos": "ഫോട്ടോകൾ:",

@@ -1316,6 +1316,8 @@
     "discountHint": "યાદી કિંમત અને ડિસ્કાઉન્ટ % નાખો: બધા વેરિઅન્ટની કિંમત આપમેળે ભરાશે.",
     "costPrice": "ખરીદ ભાવ ({currency})",
     "subscriptionPricesHint": "દર સાયકલે એક વખતનો ભાવ લેવા ખાલી રાખો. દર સાયકલે મહત્તમ {max}.",
-    "fromPrice": "{price} થી શરૂ"
+    "fromPrice": "{price} થી શરૂ",
+    "busiestHour": "સૌથી વ્યસ્ત કલાક {from}:00 થી {to}:00, {max} {unit} સાથે",
+    "savedViewExample": "જેમ કે ચૂકવાયેલા, શિપ કરવાના"
   }
 }

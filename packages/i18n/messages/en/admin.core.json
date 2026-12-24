@@ -6162,7 +6162,19 @@
       "siteBuilder": "Site builder",
       "blockBuilder": "Block builder"
     },
-    "draftNoun": "homepage"
+    "draftNoun": "homepage",
+    "abroad": {
+      "savingHint": "Each card shows its saving against the list price.",
+      "playLimitHint": "Days roll over at midnight in the store's time zone, weeks on Monday.",
+      "amountOff": "Amount off",
+      "prizesHint": "Up to 12. Percent prizes need a value from 1 to 90, amount prizes a value above 0; a no-win segment needs only a label.",
+      "unused": "{count, plural, one {One prize is} other {{count} prizes are}} not used yet — each needs a label; percent prizes a value from 1 to 90, amount prizes a value above 0.",
+      "icons": {
+        "Receipt": "Receipt (invoice)",
+        "Banknote": "Banknote (cash)",
+        "MapPin": "Map pin (location)"
+      }
+    }
   },
   "images": {
     "chooseFromGallery": "Choose from Gallery",

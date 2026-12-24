@@ -808,7 +808,10 @@
     "placeOrder": "ಆರ್ಡರ್ ಮಾಡಿ",
     "goBack": "ಹಿಂದೆ ಹೋಗಿ",
     "backToCart": "ಕಾರ್ಟ್‌ಗೆ ಹಿಂತಿರುಗಿ",
-    "secureCheckout": "ಸುರಕ್ಷಿತ ಚೆಕ್‌ಔಟ್"
+    "secureCheckout": "ಸುರಕ್ಷಿತ ಚೆಕ್‌ಔಟ್",
+    "abroad": {
+      "dateUnavailable": "ಈ ವಿಳಾಸಕ್ಕೆ ಡೆಲಿವರಿ ದಿನಾಂಕ ಲಭ್ಯವಿಲ್ಲ"
+    }
   },
   "showcaseParts": {
     "photos": "ಫೋಟೋಗಳು:",
