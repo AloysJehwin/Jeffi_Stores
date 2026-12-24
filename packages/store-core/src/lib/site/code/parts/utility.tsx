@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { z } from 'zod'
 import type { PageKey } from '@jeffi/site-blocks'
 import { defineCodeComponent, type RenderCtx } from '../registry'
+import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { studioPreview } from '../../portal'
 import { FRAMED, takePageCore } from '@/components/visitor/site/code/parts/utility/slot'
 import NotFoundView from '@/components/visitor/site/code/parts/utility/NotFoundView'
@@ -68,7 +69,7 @@ core(
   'SignUpForm',
   'signup',
   "the store's create-account card (name, email and mobile with a one-time code, Google), its checks and the way back to where the shopper was. A card about 28rem wide with no heading of its own: your section writes the page heading (e.g. \"Create your account\") above or beside it, once. Place it in a column, e.g. beside your brand panel.",
-  async ctx => <SignUpPreview store={await storeName(ctx)} />
+  async ctx => <SignUpPreview store={await storeName(ctx)} country={(await getAppRegion()).country} />
 )
 
 core(

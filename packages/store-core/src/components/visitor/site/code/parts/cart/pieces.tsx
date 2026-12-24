@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CouponNudge from '@/components/visitor/cart/CouponNudge'
@@ -19,7 +19,11 @@ import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
 
 export const SUMMARY_CTA_ID = 'cart-summary-cta'
-const money = (n: number) => formatMoney(Number(n))
+// The store's currency; cart amounts can arrive as numeric strings.
+function useMoney(): (n: number) => string {
+  const fmt = useStoreFormatters()
+  return n => fmt.money(Number(n))
+}
 
 const cartIcon =
   'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'
@@ -156,6 +160,7 @@ function VariantChips({ item, className = 'flex flex-wrap gap-1 mt-1' }: { item:
 }
 
 function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
+  const money = useMoney()
   const { isCustomQty, unitLabel, showUnitLabel, unitFactor, showMrp, mrp, discountPct, price } = info
   const t = useTranslations('checkout')
   return (
@@ -196,6 +201,7 @@ function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
 
 /** The quantity control for a line: fixed for digital, free entry for measured units, a stepper otherwise. */
 function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: CartParts }) {
+  const money = useMoney()
   const { isCustomQty, unitLabel, isUpdating, qtyMin, qtyMax, qtyStep } = info
   const t = useTranslations('checkout')
   if (isDigitalLine(item as any)) return <span className="text-sm text-foreground-secondary">{t('parts.digitalQty')}</span>
@@ -319,6 +325,7 @@ function QtyHint({ info }: { info: LineInfo }) {
 
 /** One cart line as a row: picture, name and chips, price, quantity, save/remove and the line total. */
 export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
+  const money = useMoney()
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   const info = lineInfo(item, c.updatingItems)
@@ -406,6 +413,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
 
 /** One cart line as a card (the AI's "cards" layout): the same controls, stacked. */
 export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
+  const money = useMoney()
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   const info = lineInfo(item, c.updatingItems)
@@ -468,6 +476,7 @@ export function CartLineList({ c }: { c: CartParts }) {
 
 /** The saved-for-later list under the lines. */
 export function SavedForLater({ c }: { c: CartParts }) {
+  const money = useMoney()
   const { savedItems, updatingItems } = c
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
@@ -610,6 +619,7 @@ export function CouponInput({ c }: { c: CartParts }) {
 
 /** Subtotal, GST, the coupon and the total. */
 export function SummaryTotals({ c }: { c: CartParts }) {
+  const money = useMoney()
   const { cartCount, total, gstEnabled, tax, discount, appliedCoupon, finalTotal, addonsTotal } = c
   const t = useTranslations('checkout')
   return (
@@ -704,6 +714,7 @@ export function ContinueShopping() {
 
 /** Phones: the bottom bar with the total and checkout, while the summary's own button is off screen. */
 export function CartMobileBar({ c }: { c: CartParts }) {
+  const money = useMoney()
   const { cartItems, hasInactiveItems, cartCount, finalTotal, user, proceedingToCheckout } = c
   const t = useTranslations('checkout')
   if (cartItems.length === 0) return null

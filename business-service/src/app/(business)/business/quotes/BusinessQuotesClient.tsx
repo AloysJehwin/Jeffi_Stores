@@ -14,6 +14,7 @@ import { documentHostForHost, type DocumentApp } from '@/lib/tenancy/forms-host'
 import { QuotesListSkeleton, QuoteCardsSkeleton } from './QuotesSkeletons'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { Plus } from 'lucide-react'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -55,6 +56,7 @@ const RFQ_STATUSES = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 'c
 
 export default function BusinessQuotesClient() {
   const t = useTranslations('business')
+  const fmt = useStoreFormatters()
   const tc = useTranslations('common')
   const locale = useLocale()
   const { user, isLoading } = useAuth()
@@ -229,7 +231,7 @@ export default function BusinessQuotesClient() {
                         <div className="text-right flex-shrink-0">
                           <p className="text-xs text-foreground-muted leading-none mb-0.5">{t('quotes.invoiceTotal')}</p>
                           <p className="text-base font-bold text-foreground">
-                            ₹{Number(rfq.invoice_total).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                            {fmt.money(Number(rfq.invoice_total), { fractionDigits: 0 })}
                           </p>
                         </div>
                       ) : displayTotal !== null && displayTotal > 0 ? (
@@ -238,7 +240,7 @@ export default function BusinessQuotesClient() {
                             {rfq.quotation_total ? t('quotes.quotedValue') : t('quotes.requestedValue')}
                           </p>
                           <p className="text-base font-bold text-foreground">
-                            ₹{displayTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                            {fmt.money(displayTotal, { fractionDigits: 0 })}
                           </p>
                         </div>
                       ) : null}

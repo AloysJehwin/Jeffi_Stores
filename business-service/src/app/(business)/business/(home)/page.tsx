@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { bp } from '@/lib/shared/business-path'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { homeSections } from '@/lib/catalog/homepage-model'
 import { isCrawler } from '@/lib/catalog/web-surface'
 import { rowAudience } from '@/lib/catalog/homepage-sections'
@@ -22,9 +23,11 @@ export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
   const identity = await getStoreIdentity()
   const t = await getTranslations('business.home')
+  const tAbroad = await getTranslations('business.abroad')
+  const { isIndia } = await getAppRegion()
   return {
     title: t('metaTitle', { name: identity.name }),
-    description: t('metaDescription'),
+    description: isIndia ? t('metaDescription') : tAbroad('home.metaDescription'),
   }
 }
 
@@ -41,7 +44,7 @@ export default async function BusinessHomePage({ searchParams }: { searchParams:
   const { sections, load } = await homeSections({ surface, page: 'home', audience: 'business', draft })
   if (!sections.some(s => rowAudience(s) === 'business')) {
     if (authState === 'approved') redirect(bp('/business/products', host))
-    return <BusinessLanding host={host} authState={authState} />
+    return <BusinessLanding host={host} authState={authState} isIndia={(await getAppRegion()).isIndia} />
   }
 
   const approved = authState === 'approved'

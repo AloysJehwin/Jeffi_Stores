@@ -16,7 +16,8 @@ import {
   SummaryLines,
 } from './pieces'
 import { demoTotal, type DemoLine } from '../cart/demo'
-import { DemoTotals, money } from '../cart/demo-ui'
+import { DemoTotals } from '../cart/demo-ui'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { DeliverySpeedPicker, OptionChargeNote } from '@/components/shared/DeliverySpeed'
 
 // The checkout parts an AI checkout page places. They read the page's one checkout state (CheckoutProvider); only
@@ -92,6 +93,7 @@ export function AddressFormPart({ className, demo = false }: { className?: strin
 export function DeliveryOptionsPart({ notes = true, className, demo = false }: { notes?: boolean; className?: string; demo?: boolean }) {
   const { c, outside } = useReady()
   const t = useTranslations('checkout')
+  const money = useStoreFormatters().money
   if (!c && !(outside && demo)) return null
   const charge = c ? c.shippingCharge : 0
   return (
@@ -140,6 +142,7 @@ export function DeliveryOptionsPart({ notes = true, className, demo = false }: {
 /** The lines being paid for and the totals (subtotal, GST, coupon, delivery, COD fee, total). */
 export function OrderSummaryPart({ items = true, className, demo = [] }: { items?: boolean; className?: string; demo?: DemoLine[] }) {
   const { c, outside } = useReady()
+  const money = useStoreFormatters().money
   if (c)
     return (
       <div className={className}>
@@ -183,6 +186,7 @@ export function OrderSummaryPart({ items = true, className, demo = [] }: { items
 /** At checkout the coupon comes from the cart: show it when one applies, else point back to the cart. */
 export function CheckoutCoupon({ c, className }: { c: CheckoutParts; className?: string }) {
   const t = useTranslations('checkout')
+  const money = useStoreFormatters().money
   if (c.phase !== 'ready') return null
   if (c.couponCode && c.discountAmount > 0)
     return (
@@ -215,6 +219,7 @@ export function CheckoutCoupon({ c, className }: { c: CheckoutParts; className?:
  */
 export function PaymentStepPart({ demo = [] }: { demo?: DemoLine[] }) {
   const { c, outside } = useReady()
+  const money = useStoreFormatters().money
   if (c?.builtInPayment) return null
   if (c)
     return (

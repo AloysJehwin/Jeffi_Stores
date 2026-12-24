@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale, useTimeZone, useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { formatDate } from '@jeffi/i18n'
 import { siteCard } from '@/lib/site/card'
 import { money } from '@/lib/site/data/format'
+import { siteFormat } from '@/lib/site/data/site-format'
 import type { ProductView, SiteData, StoreView } from '@/lib/site/data/types'
 import { ProductItem } from '../../common/SiteCard'
 import { ImagePlaceholder } from '../../common/tiles'
@@ -28,7 +29,7 @@ const STATUS: { key: string; tone: string }[] = [
   { key: 'delivered', tone: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' },
 ]
 
-const day = (ago: number, locale: string) => formatDate(Date.now() - ago * 86_400_000, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const day = (ago: number, locale: string, timeZone?: string) => formatDate(Date.now() - ago * 86_400_000, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)
 const products = (data: SiteData, n: number) => data.products({ sort: 'featured', limit: n }).catch(() => [] as ProductView[])
 const orderNo = (i: number) => `ORD${(48213 + i * 37).toString()}`
 
@@ -119,7 +120,8 @@ export function SignInPreview({ store }: { store: string }) {
   )
 }
 
-export function SignUpPreview({ store }: { store: string }) {
+/** `country`: the store's; India's sign-up shows the +91 prefix, elsewhere the number is typed whole. */
+export function SignUpPreview({ store, country = 'IN' }: { store: string; country?: string }) {
   const t = useTranslations('storefront.preview')
   const ta = useTranslations('storefront.skeleton.auth')
   const tc = useTranslations('common')
@@ -136,10 +138,14 @@ export function SignUpPreview({ store }: { store: string }) {
         <Field name={t('emailAddress')} hint="your@email.com" />
         <div>
           <span className={label}>{t('mobileNumber')}</span>
-          <div className="flex">
-            <span className="ui-addon inline-flex items-center rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary px-4 py-3 text-sm font-medium text-foreground-secondary">+91</span>
-            <div className={`${field} rounded-l-none`}>{t('mobilePlaceholder')}</div>
-          </div>
+          {country === 'IN' ? (
+            <div className="flex">
+              <span className="ui-addon inline-flex items-center rounded-s-lg border border-e-0 border-border-secondary bg-surface-secondary px-4 py-3 text-sm font-medium text-foreground-secondary">+91</span>
+              <div className={`${field} rounded-s-none`}>{t('mobilePlaceholder')}</div>
+            </div>
+          ) : (
+            <div className={field}>{t('mobilePlaceholder')}</div>
+          )}
         </div>
         <span className={`${btn} w-full`}>{tc('actions.continue')}</span>
       </div>
@@ -170,10 +176,10 @@ export async function AccountPreview({ data }: { data: SiteData }) {
   const t = await getTranslations('storefront.preview')
   const ts = await getTranslations('storefront.skeleton')
   const tc = await getTranslations('common')
-  const locale = await getLocale()
+  const [locale, f] = await Promise.all([getLocale(), siteFormat()])
   const list = await products(data, 3)
-  const orders = list.map((p, i) => ({ p, no: orderNo(i), date: day(3 + i * 9, locale), status: STATUS[i], total: money(p.price.value * (i === 0 ? 2 : 1)).formatted }))
-  const spent = money(list.reduce((s, p, i) => s + p.price.value * (i === 0 ? 2 : 1), 0)).formatted
+  const orders = list.map((p, i) => ({ p, no: orderNo(i), date: day(3 + i * 9, locale, f.timeZone), status: STATUS[i], total: money(p.price.value * (i === 0 ? 2 : 1), f.money).formatted }))
+  const spent = money(list.reduce((s, p, i) => s + p.price.value * (i === 0 ? 2 : 1), 0), f.money).formatted
   const stats = [
     { label: ts('account.totalOrders'), value: String(orders.length) },
     { label: ts('account.totalSpent'), value: spent },
@@ -273,9 +279,9 @@ export async function OrderPreview({ data }: { data: SiteData }) {
   const t = await getTranslations('storefront.preview')
   const ts = await getTranslations('storefront.skeleton.total')
   const tq = await getTranslations('storefront.product.sticky')
-  const locale = await getLocale()
+  const [locale, f] = await Promise.all([getLocale(), siteFormat()])
   const lines = (await products(data, 2)).map((p, i) => ({ p, qty: i === 0 ? 2 : 1 }))
-  const total = money(lines.reduce((s, l) => s + l.p.price.value * l.qty, 0)).formatted
+  const total = money(lines.reduce((s, l) => s + l.p.price.value * l.qty, 0), f.money).formatted
   const done = 3
   return (
     <div className="bg-surface">
@@ -284,7 +290,7 @@ export async function OrderPreview({ data }: { data: SiteData }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="ui-heading text-xl font-bold text-foreground sm:text-2xl">{t('orderHeading', { number: orderNo(0) })}</h1>
-              <p className="mt-1 text-sm text-foreground-secondary">{t('placedOn', { date: day(4, locale) })}</p>
+              <p className="mt-1 text-sm text-foreground-secondary">{t('placedOn', { date: day(4, locale, f.timeZone) })}</p>
             </div>
             <span className={`ui-badge inline-flex rounded-full px-3 py-1 text-xs font-semibold ${STATUS[0].tone}`}>{t('status.shipped')}</span>
           </div>
@@ -297,7 +303,7 @@ export async function OrderPreview({ data }: { data: SiteData }) {
             ))}
           </ol>
           <p className="mt-4 text-sm text-foreground-secondary">
-            {t.rich('arrivingBy', { date: day(-2, locale), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
+            {t.rich('arrivingBy', { date: day(-2, locale, f.timeZone), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
           </p>
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
@@ -311,7 +317,7 @@ export async function OrderPreview({ data }: { data: SiteData }) {
                     <p className="text-sm font-semibold text-foreground">{l.p.name}</p>
                     <p className="mt-0.5 text-xs text-foreground-muted">{tq('qty', { quantity: l.qty })}</p>
                   </div>
-                  <p className="text-sm font-semibold text-foreground">{money(l.p.price.value * l.qty).formatted}</p>
+                  <p className="text-sm font-semibold text-foreground">{money(l.p.price.value * l.qty, f.money).formatted}</p>
                 </div>
               ))}
             </div>
@@ -452,6 +458,7 @@ export function LegalPreview() {
   const t = useTranslations('storefront.preview')
   const tp = useTranslations('storefront.skeleton.support.policies')
   const locale = useLocale()
+  const timeZone = useTimeZone()
   return (
     <div className="bg-surface">
       <div className="border-b border-border-default bg-surface-elevated">
@@ -471,7 +478,7 @@ export function LegalPreview() {
                 <div className="min-w-0 flex-1">
                   <h2 className="ui-heading text-sm font-bold text-foreground">{title}</h2>
                   <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-foreground-secondary">{t(`policyText.${key}`)}</p>
-                  <p className="mt-2 text-xs text-foreground-muted">{t('updated', { date: day(20, locale) })}</p>
+                  <p className="mt-2 text-xs text-foreground-muted">{t('updated', { date: day(20, locale, timeZone) })}</p>
                 </div>
               </div>
             ))}
@@ -494,6 +501,7 @@ const RETURN_STEPS = ['open', 'choose', 'follow']
 export function ReturnsPreview() {
   const t = useTranslations('storefront.preview')
   const locale = useLocale()
+  const timeZone = useTimeZone()
   return (
     <div className="container mx-auto px-4 py-6 md:py-10">
       <div className="mx-auto max-w-4xl space-y-4">
@@ -516,7 +524,7 @@ export function ReturnsPreview() {
           </div>
         ))}
         <p className="text-xs text-foreground-muted">
-          {t('lastUpdated', { date: day(20, locale) })} · <span className="font-semibold text-accent-600 dark:text-accent-400">{t('downloadPdf')}</span>
+          {t('lastUpdated', { date: day(20, locale, timeZone) })} · <span className="font-semibold text-accent-600 dark:text-accent-400">{t('downloadPdf')}</span>
         </p>
       </div>
     </div>

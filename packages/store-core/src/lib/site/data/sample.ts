@@ -1,5 +1,5 @@
 import { offerHref } from '@/lib/catalog/product-offers-shared'
-import { money, priorView, stars } from './format'
+import { money, priorView, stars, type MoneyFormat } from './format'
 import type { ProductDetailView, ProductQuery, ProductView, SampleCatalog, SiteData } from './types'
 import { mapsUrl } from '@/lib/site/hours'
 
@@ -18,7 +18,8 @@ const sampleFaqs = (name: string) => [
   { question: `Can I return ${name}?`, answer: "Returns and exchanges follow the store's return policy." },
 ]
 
-export function sampleSiteData(catalog: SampleCatalog): SiteData {
+/** `format`: prices in the previewed store's currency; India's when left out. */
+export function sampleSiteData(catalog: SampleCatalog, format?: MoneyFormat): SiteData {
   const cats = catalog.categories ?? []
   const brands = catalog.brands ?? []
   const reviews = catalog.reviews ?? []
@@ -63,10 +64,10 @@ export function sampleSiteData(catalog: SampleCatalog): SiteData {
       url: `/products/${p.slug}`,
       image: images[0] ?? null,
       hoverImage: images[1] ?? null,
-      price: money(p.price),
-      mrp: mrp ? money(mrp) : null,
+      price: money(p.price, format),
+      mrp: mrp ? money(mrp, format) : null,
       discountPct: pct,
-      prior: mrp ? priorView({ price: mrp, since: null }) : null,
+      prior: mrp ? priorView({ price: mrp, since: null }, undefined, format) : null,
       badge: p.badge ?? (pct >= 5 ? `${pct}% off` : p.featured ? 'Featured' : null),
       brand: p.brand ? (brandBySlug.get(p.brand)?.name ?? null) : null,
       category: catBySlug.get(p.category)?.name ?? null,

@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { CARD_PAGE, CARD_PRODUCT } from '@/lib/site/code/ast'
 import { inertCss } from '@/lib/site/code/allow'
-import { money, priorView } from '@/lib/site/data/format'
+import { money, priorView, type MoneyFormat } from '@/lib/site/data/format'
+import { siteFormat } from '@/lib/site/data/site-format'
 import type { ProductView, SiteCardSection, SiteData } from '@/lib/site/data/types'
 import { ProductTile } from './tiles'
 
@@ -73,17 +74,17 @@ export function ProductItem({
 }
 
 /** Stands in for a product while a store has none, so the card can be seen. */
-const STAND_IN: ProductView = {
+const standIn = (m?: MoneyFormat): ProductView => ({
   id: 'sample-card',
   slug: 'sample-card',
   name: 'Your product name',
   url: '#',
   image: null,
   hoverImage: null,
-  price: money(1299),
-  mrp: money(1599),
+  price: money(1299, m),
+  mrp: money(1599, m),
   discountPct: 19,
-  prior: priorView({ price: 1599, since: null }),
+  prior: priorView({ price: 1599, since: null }, undefined, m),
   badge: '19% off',
   brand: 'Brand',
   category: 'Category',
@@ -95,12 +96,12 @@ const STAND_IN: ProductView = {
   categorySlug: null,
   categoryId: null,
   isDigital: false,
-}
+})
 
 /** The card page itself (the studio's or Site Builder's view of it): the card drawn for a few of the catalogue's products. */
 export async function CardSamples({ card, data }: { card: SiteCardSection; data: SiteData }) {
   const list = await data.products({ sort: 'featured', limit: 4 }).catch(() => [] as ProductView[])
-  const shown = list.length ? list : [STAND_IN]
+  const shown = list.length ? list : [standIn((await siteFormat()).money)]
   // The stand-in has nothing behind it: its buttons draw inert.
   const src = list.length ? data : { ...data, sample: true }
   return (

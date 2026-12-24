@@ -19,7 +19,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { useStoreCurrency } from '@/components/business/store-money'
 import { DocumentList } from '@/components/media/MediaItemView'
 import { resolveMedia, type ProductMediaItem } from '@/lib/catalog/product-media-shared'
 
@@ -172,13 +172,14 @@ const DeliveryInfo = ({
   deliveryChargesEnabled = true,
 }: PolicyProps) => {
   const t = useTranslations('business.product')
+  const { loose } = useStoreCurrency()
   // The business host has no /legal pages; they live on the store's storefront.
   const legal = `${useStoreConfig().storefrontOrigin ?? ''}/legal`
   // Same rule as checkout: no charges at all → free on every order; a threshold of 0 → no free-delivery offer.
   const freeSub = !deliveryChargesEnabled
     ? t('delivery.freeAllSub')
     : freeShippingThreshold > 0
-      ? t('delivery.freeSub', { amount: formatNumber(freeShippingThreshold) })
+      ? t('delivery.freeSub', { amount: loose(freeShippingThreshold) })
       : null
   const items = [
     ...(freeSub

@@ -4,9 +4,12 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { bp } from '@/lib/shared/business-path'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 
 export default function BusinessPendingPage() {
   const t = useTranslations('business.pending')
+  const tAbroad = useTranslations('business.abroad')
+  const isIndia = useStoreIsIndia()
   const config = useStoreConfig()
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center px-4 py-12">
@@ -35,7 +38,7 @@ export default function BusinessPendingPage() {
         <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-5 mb-8 text-left">
           <h2 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('next')}</h2>
           <ol className="space-y-3">
-            {[t('steps.review'), t('steps.email'), t('steps.signIn')].map((item, i) => (
+            {[isIndia ? t('steps.review') : tAbroad('pending.review'), t('steps.email'), t('steps.signIn')].map((item, i) => (
               <li key={i} className="flex items-start gap-3 text-sm text-foreground-secondary">
                 <span className="w-5 h-5 rounded-full bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                   {i + 1}

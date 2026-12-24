@@ -6,6 +6,7 @@ vi.mock('@/components/visitor/site/code/common/SiteCard', () => ({
   ProductItem: ({ product }: any) => <div data-testid="product-item">{product.name}</div>,
 }))
 vi.mock('@/components/visitor/site/code/common/tiles', () => ({ ImagePlaceholder: () => <i data-testid="placeholder" /> }))
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION }))
 
 import {
   SignInPreview,

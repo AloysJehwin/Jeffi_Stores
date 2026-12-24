@@ -15,6 +15,8 @@ import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
+import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { storedPhone, toE164 } from '@/lib/shared/phone'
 
 // AUTH_POINTS.business, translated.
 const POINTS = ['rates', 'rfq', 'support', 'history'] as const
@@ -34,6 +36,12 @@ function BusinessSignInPage() {
   const searchParams = useSearchParams()
   const { user, isLoading: authLoading } = useAuth()
   const config = useStoreConfig()
+  const tAbroad = useTranslations('business.abroad')
+  const isIndia = useStoreIsIndia()
+  const country = config.region?.country ?? 'IN'
+  // India keeps its 10-digit field; elsewhere any number valid in the store's country or with a country code.
+  const phoneOk = (raw: string) => (isIndia ? raw.length === 10 : toE164(raw, country) !== null)
+  const badPhoneText = () => (isIndia ? t('errors.mobile') : tAbroad('invalidPhone'))
   // Policy pages live on the store's storefront, not the business host.
   const legal = `${config.storefrontOrigin ?? ''}/legal`
   const { leaving, go } = useLeaveTo()
@@ -162,8 +170,8 @@ function BusinessSignInPage() {
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (selectedChannel !== 'email' && loginPhone.length !== 10) {
-      setError(t('errors.mobile'))
+    if (selectedChannel !== 'email' && !phoneOk(loginPhone)) {
+      setError(badPhoneText())
       return
     }
     via.current = 'form'
@@ -176,7 +184,7 @@ function BusinessSignInPage() {
         credentials: 'include',
         body: JSON.stringify({
           email,
-          phone: `+91${loginPhone}`,
+          phone: isIndia ? `+91${loginPhone}` : toE164(loginPhone, country),
           channel: selectedChannel,
           isSignup: false,
           userType: 'business',
@@ -280,7 +288,7 @@ function BusinessSignInPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email, phone: `+91${loginPhone}`, channel, isSignup: false, userType: 'business' }),
+        body: JSON.stringify({ email, phone: isIndia ? `+91${loginPhone}` : toE164(loginPhone, country), channel, isSignup: false, userType: 'business' }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -359,8 +367,8 @@ function BusinessSignInPage() {
   const handleSavePhone = async (e: React.FormEvent) => {
     e.preventDefault()
     setPhoneError('')
-    if (!phone || phone.length !== 10) {
-      setPhoneError(t('errors.mobile'))
+    if (!phone || !phoneOk(phone)) {
+      setPhoneError(badPhoneText())
       return
     }
     if (phoneRequiresPolicy && !phonePolicyAccepted) {
@@ -373,7 +381,7 @@ function BusinessSignInPage() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-Auth-Portal': 'business' },
         credentials: 'include',
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone: isIndia ? phone : storedPhone(phone, country) }),
       })
       if (!res.ok) {
         const d = await res.json()
@@ -460,7 +468,7 @@ function BusinessSignInPage() {
         logoUrl={config.identity.logoUrl}
         headline={t('shell.headline')}
         sub={t('shell.sub')}
-        points={POINTS.map(point => t(`points.${point}`))}
+        points={POINTS.map(point => (!isIndia && point === 'history' ? tAbroad('signin.history') : t(`points.${point}`)))}
         footnote={t('shell.footnote')}
         theme={AUTH_THEMES.business}
         corner={
@@ -574,23 +582,25 @@ function BusinessSignInPage() {
                       {t('mobile.label')}
                     </label>
                     <div className="flex items-center border border-border-secondary rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-accent-500">
-                      <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-r border-border-secondary">
-                        +91
-                      </span>
+                      {isIndia && (
+                        <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-e border-border-secondary">
+                          +91
+                        </span>
+                      )}
                       <input
                         id="b-login-phone"
                         type="tel"
-                        inputMode="numeric"
-                        maxLength={10}
+                        inputMode={isIndia ? 'numeric' : 'tel'}
+                        maxLength={isIndia ? 10 : undefined}
                         value={loginPhone}
-                        onChange={e => setLoginPhone(e.target.value.replace(/\D/g, ''))}
-                        placeholder={t('mobile.placeholder')}
+                        onChange={e => setLoginPhone(isIndia ? e.target.value.replace(/\D/g, '') : e.target.value)}
+                        placeholder={isIndia ? t('mobile.placeholder') : tAbroad('phoneHint')}
                         autoFocus
                         className="flex-1 px-3 py-3 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none text-sm"
                       />
                     </div>
-                    {loginPhone.length > 0 && loginPhone.length !== 10 && (
-                      <p className="mt-1 text-xs text-red-500">{t('errors.mobile')}</p>
+                    {loginPhone.length > 0 && !phoneOk(loginPhone) && (
+                      <p className="mt-1 text-xs text-red-500">{badPhoneText()}</p>
                     )}
                   </div>
                 )}
@@ -618,9 +628,13 @@ function BusinessSignInPage() {
                   <p className="text-sm text-blue-800 dark:text-blue-300">
                     {channel === 'email' && t.rich('otp.sentEmail', { email, b: chunks => <strong>{chunks}</strong> })}
                     {channel === 'sms' &&
-                      t.rich('otp.sentSms', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })}
+                      (isIndia
+                        ? t.rich('otp.sentSms', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })
+                        : tAbroad.rich('signin.sentSms', { last4: loginPhone.replace(/\D/g, '').slice(-4), b: chunks => <strong>{chunks}</strong> }))}
                     {channel === 'whatsapp' &&
-                      t.rich('otp.sentWhatsapp', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })}
+                      (isIndia
+                        ? t.rich('otp.sentWhatsapp', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })
+                        : tAbroad.rich('signin.sentWhatsapp', { last4: loginPhone.replace(/\D/g, '').slice(-4), b: chunks => <strong>{chunks}</strong> }))}
                   </p>
                 </div>
                 <div>
@@ -725,23 +739,25 @@ function BusinessSignInPage() {
                   {t('mobile.label')}
                 </label>
                 <div className="flex items-center border border-border-secondary rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-accent-500">
-                  <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-r border-border-secondary">
-                    +91
-                  </span>
+                  {isIndia && (
+                    <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-e border-border-secondary">
+                      +91
+                    </span>
+                  )}
                   <input
                     id="phone-modal-b"
                     type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
+                    inputMode={isIndia ? 'numeric' : 'tel'}
+                    maxLength={isIndia ? 10 : undefined}
                     value={phone}
-                    onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                    placeholder={t('mobile.placeholder')}
+                    onChange={e => setPhone(isIndia ? e.target.value.replace(/\D/g, '') : e.target.value)}
+                    placeholder={isIndia ? t('mobile.placeholder') : tAbroad('phoneHint')}
                     autoFocus
                     className="flex-1 px-3 py-3 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none text-sm"
                   />
                 </div>
-                {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-500">{t('errors.mobile')}</p>
+                {phone.length > 0 && !phoneOk(phone) && (
+                  <p className="mt-1 text-xs text-red-500">{badPhoneText()}</p>
                 )}
               </div>
               {phoneRequiresPolicy && (
@@ -757,7 +773,7 @@ function BusinessSignInPage() {
               )}
               <button
                 type="submit"
-                disabled={phoneSaving || phone.length !== 10 || (phoneRequiresPolicy && !phonePolicyAccepted)}
+                disabled={phoneSaving || !phoneOk(phone) || (phoneRequiresPolicy && !phonePolicyAccepted)}
                 className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center text-sm"
               >
                 {phoneSaving ? (
