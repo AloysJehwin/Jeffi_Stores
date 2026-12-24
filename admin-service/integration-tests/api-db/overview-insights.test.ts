@@ -1,9 +1,9 @@
 // @vitest-environment node
 //
 // DB-backed API test (jeffi_test tier): every Overview's insights series route runs its SQL against the real
-// schema, for each filter, and returns a Monday-aligned grid with one value per series.
+// schema, for each filter, and returns a Monday-aligned grid with one value per series. Also the dashboard's buyer mix.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
 const PAGES: { page: string; scope: string; filters: string[]; series: number }[] = [
@@ -69,4 +69,33 @@ describe.skipIf(!API_DB_ENABLED)('overview insights API (real DB)', () => {
       })
     }
   }
+
+  it('counts a business account as a business buyer in a store abroad, where its order carries no tax ID', async () => {
+    const { getDashboardAnalytics } = await import('@/lib/queries')
+    const sfx = uniqueSuffix()
+    const country = await db.queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'store_country'`)
+    const setCountry = async (value: string | null) => {
+      await db.query(`DELETE FROM site_settings WHERE key = 'store_country'`)
+      if (value) await db.query(`INSERT INTO site_settings (key, value) VALUES ('store_country', $1)`, [value])
+    }
+    const mix = async (value: string) => {
+      await setCountry(value)
+      return (await getDashboardAnalytics('today')).buyerSplit
+    }
+    let userId = ''
+    try {
+      const [indiaBefore, germanyBefore] = [await mix('IN'), await mix('DE')]
+      userId = (await db.queryOne<{ id: string }>(`INSERT INTO users (email, user_type) VALUES ($1, 'business') RETURNING id`, [`buyer-${sfx}@jeffi.test`]))!.id
+      await db.query(
+        `INSERT INTO orders (order_number, user_id, status, payment_status, subtotal, total_amount) VALUES ($1, $2, 'confirmed', 'paid', 100, 100)`,
+        [`MIX-${sfx}`, userId]
+      )
+      expect(await mix('IN')).toEqual({ ...indiaBefore, consumer: indiaBefore.consumer + 1, consumerRevenue: indiaBefore.consumerRevenue + 100 })
+      expect(await mix('DE')).toEqual({ ...germanyBefore, business: germanyBefore.business + 1, businessRevenue: germanyBefore.businessRevenue + 100 })
+    } finally {
+      await db.query(`DELETE FROM orders WHERE order_number = $1`, [`MIX-${sfx}`])
+      if (userId) await db.query(`DELETE FROM users WHERE id = $1`, [userId])
+      await setCountry(country?.value ?? null)
+    }
+  }, 30_000)
 })

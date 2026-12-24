@@ -439,14 +439,17 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         COUNT(*) FILTER (WHERE f.first_order < ${startExpr}) AS returning_cust
       FROM in_range ir JOIN firsts f ON f.user_id = ir.user_id
     `),
-      // Business vs consumer (by orders in range; B2B = GSTIN present or business discount)
+      // Business vs consumer (by orders in range; B2B = GSTIN present or business discount; outside India, where an online
+      // order carries no tax ID, a business account's order too)
       queryOne<Record<string, string>>(`
-      SELECT
-        COUNT(*) FILTER (WHERE buyer_gstin IS NOT NULL AND buyer_gstin <> '' OR business_discount_amount > 0) AS business,
-        COUNT(*) FILTER (WHERE (buyer_gstin IS NULL OR buyer_gstin = '') AND business_discount_amount = 0) AS consumer,
-        COALESCE(SUM(total_amount) FILTER (WHERE (buyer_gstin IS NOT NULL AND buyer_gstin <> '') OR business_discount_amount > 0), 0) AS business_rev,
-        COALESCE(SUM(total_amount) FILTER (WHERE (buyer_gstin IS NULL OR buyer_gstin = '') AND business_discount_amount = 0), 0) AS consumer_rev
-      FROM orders WHERE created_at >= ${startExpr} AND payment_status = 'paid'
+      SELECT COUNT(*) FILTER (WHERE b2b) AS business,
+             COUNT(*) FILTER (WHERE NOT b2b) AS consumer,
+             COALESCE(SUM(total_amount) FILTER (WHERE b2b), 0) AS business_rev,
+             COALESCE(SUM(total_amount) FILTER (WHERE NOT b2b), 0) AS consumer_rev
+        FROM (SELECT o.total_amount,
+                     COALESCE(o.buyer_gstin, '') <> '' OR o.business_discount_amount > 0
+                       OR ((SELECT public.store_country()) <> 'IN' AND EXISTS (SELECT 1 FROM users u WHERE u.id = o.user_id AND u.user_type = 'business')) AS b2b
+                FROM orders o WHERE o.created_at >= ${startExpr} AND o.payment_status = 'paid') x
     `),
       // Inventory health (active products) + real stock value from variants/sub-variants
       queryOne<Record<string, string>>(`
