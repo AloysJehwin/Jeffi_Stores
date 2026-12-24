@@ -30,6 +30,8 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   { pattern: /^\/api\/orders\/create/, config: { windowSecs: 60, max: 10 } },
   { pattern: /^\/api\/upload/, config: { windowSecs: 60, max: 20 } },
   { pattern: /^\/api\/forms\//, config: { windowSecs: 60, max: 10 } },
+  // A store in Europe's withdrawal declaration: each one is recorded and confirmed by email.
+  { pattern: /^\/api\/withdrawal$/, config: { windowSecs: 3600, max: 10 } },
   // A Showcase claim link redeems a bearer token: login-grade.
   { pattern: /^\/api\/ecom\/claim(\/|$)/, config: { windowSecs: 60, max: 10 } },
   // Photo search shares the platform's library quota; a made picture is paid work.

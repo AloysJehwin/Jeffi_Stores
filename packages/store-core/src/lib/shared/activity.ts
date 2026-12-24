@@ -10,6 +10,7 @@ export type ActivityKind =
   | 'payment_status'
   | 'return_requested'
   | 'return_status'
+  | 'withdrawal_received'
   | 'tag_added'
   | 'tag_removed'
   | 'note_added'

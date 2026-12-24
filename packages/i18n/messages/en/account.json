@@ -932,5 +932,32 @@
     "tooMany": "You have downloaded your data several times in the last hour. Please try again later.",
     "policy": "How we use your data is set out in our <link>Privacy Policy</link>.",
     "delete": "To delete your account and your data, see <link>Account deletion</link>."
+  },
+  "withdrawal": {
+    "footerLink": "Withdraw from contract here",
+    "legalNoticeLink": "Legal notice",
+    "title": "Withdraw from your contract",
+    "intro": "Use this form to withdraw from a purchase. You don't need to give a reason. We will email you a confirmation of receipt straight away.",
+    "name": "Your name",
+    "order": "Order number",
+    "orderHint": "From your order confirmation, or anything else that tells us which purchase you mean.",
+    "items": "Items",
+    "itemsHint": "Optional. Leave this empty to withdraw from the whole order.",
+    "email": "Email for the confirmation",
+    "submit": "Confirm withdrawal",
+    "failed": "We could not send your withdrawal. Please try again, or email us.",
+    "tooMany": "Too many attempts from this connection. Please try again later, or email us.",
+    "invalid": "Please fill in your name, the order and a valid email address.",
+    "doneTitle": "We received your withdrawal",
+    "doneReceived": "Received on {received}.",
+    "doneEmail": "A confirmation of receipt is on its way to {email}.",
+    "wholeOrder": "The whole order",
+    "mail": {
+      "subject": "We received your withdrawal",
+      "title": "We received your withdrawal",
+      "intro": "This confirms that we received your declaration of withdrawal on {received}. This is what you sent us:",
+      "received": "Received",
+      "next": "We will contact you about returning any items and about your refund."
+    }
   }
 }

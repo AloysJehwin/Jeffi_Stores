@@ -1,0 +1,141 @@
+import { createHash } from 'node:crypto'
+import { queryOne } from '@/lib/shared/db'
+import redis from '@/lib/shared/redis'
+import { createAdminNotification } from '@/lib/shared/admin-notify'
+import { createAutoTask } from '@/lib/shared/auto-tasks'
+import { logActivity } from '@/lib/shared/activity'
+import { regionFormatters } from '@/lib/i18n/store-formatters'
+import type { StoreRegion } from '@/lib/region/store-region'
+import { sendWithdrawalConfirmation } from '@/lib/email/withdrawal'
+
+// A declaration from a store in Europe's withdrawal page (§ 356a BGB). Every one is kept and confirmed, also when it
+// matches no order or comes after the 14 days, and the visitor is never told whether an order matched. Staff get a
+// bell notification and a task; nothing is refunded automatically.
+
+export interface WithdrawalInput {
+  name: string
+  /** Whatever identifies the contract: usually the order number. */
+  order: string
+  /** Empty: the whole order. */
+  items?: string | null
+  email: string
+  locale: string
+  /** The signed-in shopper, if any. */
+  userId?: string | null
+}
+
+export interface WithdrawalReceipt {
+  id: string
+  receivedAt: string
+  /** Date and time received in the store's time zone, as the page and the email show it. */
+  received: string
+}
+
+type Match = { id: string; order_number: string; user_id: string | null }
+
+const RECEIVED: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }
+
+// The form takes any address: at most this many confirmations a day to one, so it can't be used to flood someone.
+const MAIL_WINDOW_S = 24 * 3600
+const MAIL_MAX = 5
+
+/** "#1042 " → "1042": the order number as shoppers copy it. */
+export function orderNumberOf(text: string): string {
+  return text.trim().replace(/^#\s*/, '')
+}
+
+// Linked only when the number and the email both fit the order.
+async function matchOrder(reference: string, email: string): Promise<Match | null> {
+  const number = orderNumberOf(reference)
+  if (!number) return null
+  return queryOne<Match>(
+    `SELECT o.id::text AS id, o.order_number, o.user_id::text AS user_id
+       FROM orders o LEFT JOIN users u ON u.id = o.user_id
+      WHERE lower(o.order_number) = lower($1)
+        AND (lower(o.customer_email) = lower($2) OR lower(u.email) = lower($2))
+      LIMIT 1`,
+    [number, email]
+  ).catch(() => null)
+}
+
+async function mayMail(email: string): Promise<boolean> {
+  try {
+    const key = `withdrawal-mail:${createHash('sha256').update(email.toLowerCase()).digest('hex').slice(0, 32)}`
+    let n = Number(await redis.incr(key))
+    const ttl = Number(await redis.ttl(key))
+    // -2: the window ran out between the two calls.
+    if (ttl === -2) n = 1
+    if (n === 1 || ttl < 0) await redis.set(key, String(n), 'EX', MAIL_WINDOW_S)
+    return n <= MAIL_MAX
+  } catch {
+    return true
+  }
+}
+
+async function alertStaff(id: string, d: WithdrawalInput, items: string | null, order: Match | null, userId: string | null, received: string) {
+  const what = items ? `Items: ${items}` : 'The whole order'
+  const ref = order ? `order #${order.order_number}` : `"${d.order}" (no order matched)`
+  const description = [
+    `From: ${d.name} <${d.email}>`,
+    `Order: ${d.order}${order ? '' : ' (no order matched the number and email)'}`,
+    what,
+    `Received: ${received}`,
+    'Check the order and the 14 days before refunding: nothing is refunded automatically.',
+  ].join('\n')
+  await Promise.all([
+    createAdminNotification({
+      type: 'withdrawal_received',
+      category: 'returns',
+      title: `Withdrawal — ${ref}`,
+      message: `${d.name} <${d.email}> — ${what}`,
+      link: order ? `/admin/orders/${order.id}` : undefined,
+      entityType: 'withdrawal',
+      entityId: id,
+      severity: 'warning',
+      scope: 'returns:read',
+    }).catch(() => {}),
+    createAutoTask({
+      userId,
+      sourceKind: 'review_withdrawal',
+      sourceRefId: id,
+      orderId: order?.id ?? null,
+      title: `Withdrawal from ${ref}`,
+      description,
+      priority: 'high',
+      dueInDays: 1,
+    }).catch(() => null),
+    // The order's activity: only an order with an account has one.
+    order?.user_id
+      ? logActivity({
+          userId: order.user_id,
+          kind: 'withdrawal_received',
+          referenceId: order.id,
+          referenceType: 'orders',
+          summary: `Withdrawal received for order #${order.order_number}: ${what}`,
+          metadata: { withdrawalId: id, orderNumber: order.order_number },
+        }).catch(() => {})
+      : null,
+  ])
+}
+
+export async function recordWithdrawal(d: WithdrawalInput, region: Pick<StoreRegion, 'currency' | 'timeZone'>): Promise<WithdrawalReceipt> {
+  const items = d.items?.trim() || null
+  const order = await matchOrder(d.order, d.email)
+  const userId = d.userId || order?.user_id || null
+  const row = await queryOne<{ id: string; received_at: string | Date }>(
+    `INSERT INTO withdrawal_requests (order_id, user_id, full_name, order_reference, items, email, locale)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING id::text AS id, received_at`,
+    [order?.id ?? null, userId, d.name, d.order, items, d.email, d.locale]
+  )
+  if (!row) throw new Error('withdrawal not recorded')
+  const at = new Date(row.received_at)
+  const received = regionFormatters(d.locale, region).date(at, RECEIVED)
+  if (await mayMail(d.email)) {
+    await sendWithdrawalConfirmation({ id: row.id, to: d.email, locale: d.locale, name: d.name, order: d.order, items, received, userId }).catch(err =>
+      console.error('[withdrawal] confirmation', err)
+    )
+  }
+  await alertStaff(row.id, d, items, order, userId, received)
+  return { id: row.id, receivedAt: at.toISOString(), received }
+}
