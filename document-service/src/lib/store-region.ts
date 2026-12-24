@@ -61,8 +61,7 @@ export function lineGstRate(rate: number | string | null | undefined, fallback =
   return Number.isFinite(n) ? n : fallback
 }
 
-/** Only Indian GST adds tax to a typed price or takes it out of one: under any other regime the price is the price. */
-export const chargesGst = (region: Pick<StoreRegion, 'taxRegime'>): boolean => region.taxRegime === 'in_gst'
+export { chargesGst } from './doc-region'
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 

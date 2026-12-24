@@ -1,9 +1,10 @@
 import QRCode from 'qrcode'
 import type { RenderDocumentRequest, DocumentType } from '@jeffi/api-contracts'
-import { DATE_FORMAT, INDIA_REGION, formatDate, formatMoney, zonedToday } from '@jeffi/i18n'
+import { DATE_FORMAT, INDIA_REGION, formatDate, formatMoney } from '@jeffi/i18n'
 import type { Totals } from '../totals.js'
 import { ENGLISH_TEXT, type DocText } from '../lib/doc-text.js'
 import { countryName, localityLine } from '../lib/address-lines.js'
+import { documentDay } from '../lib/doc-region.js'
 import { documentGst } from '../regime.js'
 
 // One normalised view of a document; every design renders from this, so per-type rules live here once.
@@ -70,15 +71,6 @@ export interface DocModel {
 // i18n-keys: documents.type.*
 const title = (type: DocumentType, text: DocText, gst: boolean) =>
   type === 'invoice' ? (gst ? text.both('type.invoice') : text.t('view.type.invoice')) : text.t(`type.${type}`)
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/
-
-/** The calendar day a document shows: a plain day as given, a moment (or today) on the store's clock. */
-export function documentDay(s: string | undefined, timeZone: string): string {
-  if (s && DAY.test(s)) return s
-  const at = s ? new Date(s) : new Date()
-  return Number.isNaN(at.getTime()) ? s! : zonedToday(timeZone, at)
-}
 
 /** '24 Dec 2026' for a calendar day, which reads the same in every zone. */
 export const fmtDate = (day: string, timeZone: string) => formatDate(day, 'en', DATE_FORMAT, timeZone)

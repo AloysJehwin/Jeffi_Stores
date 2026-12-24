@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import type { DocumentType, RenderDocumentRequest } from '@jeffi/api-contracts'
-import { buildModel, documentDay, moneyIn } from '../src/designs/model'
+import { buildModel, moneyIn } from '../src/designs/model'
 import { columns } from '../src/designs/kit'
 import { computeTotals } from '../src/totals'
 import { sampleRequest } from '../src/designs/sample'
@@ -59,23 +59,6 @@ describe('document model abroad and in India', () => {
   it('a buyer with no country is where the seller is', async () => {
     const req = { ...eur(), buyer: { name: 'Jonas', address: 'Marienplatz 1', city: 'München', pincode: '80331' } }
     expect((await model('invoice', req, 'Europe/Berlin')).buyer.lines).toEqual(['Marienplatz 1', '80331 München', 'Germany'])
-  })
-})
-
-describe('documentDay', () => {
-  it('keeps a calendar day, reads a moment or today on the store clock', () => {
-    expect(documentDay('2026-10-14', 'America/Los_Angeles')).toBe('2026-10-14')
-    expect(documentDay(AT, 'Europe/Berlin')).toBe('2026-12-31')
-    expect(documentDay(AT, 'Asia/Kolkata')).toBe('2027-01-01')
-    expect(documentDay('not a date', 'Asia/Kolkata')).toBe('not a date')
-    vi.useFakeTimers({ toFake: ['Date'] })
-    try {
-      vi.setSystemTime(new Date(AT))
-      expect(documentDay(undefined, 'Europe/Berlin')).toBe('2026-12-31')
-      expect(documentDay(undefined, 'Asia/Kolkata')).toBe('2027-01-01')
-    } finally {
-      vi.useRealTimers()
-    }
   })
 })
 
