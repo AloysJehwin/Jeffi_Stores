@@ -27,6 +27,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
   let parked: typeof import('@controller/lib/outreach/agent/skill/shopper-library')
   let toolsMod: typeof import('@controller/lib/outreach/tools')
   let events: typeof import('@controller/lib/outreach/call-events')
+  let agentRuns: typeof import('@controller/lib/outreach/agent/runs')
   let skillsRoute: typeof import('@controller/app/api/(admin)/admin/ecom/outreach/skills/route')
   let skillRoute: typeof import('@controller/app/api/(admin)/admin/ecom/outreach/skills/[id]/route')
   let jobsRoute: typeof import('@controller/app/api/(admin)/admin/ecom/outreach/agents/[id]/jobs/route')
@@ -84,6 +85,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     parked = await import('@controller/lib/outreach/agent/skill/shopper-library')
     toolsMod = await import('@controller/lib/outreach/tools')
     events = await import('@controller/lib/outreach/call-events')
+    agentRuns = await import('@controller/lib/outreach/agent/runs')
     skillsRoute = await import('@controller/app/api/(admin)/admin/ecom/outreach/skills/route')
     skillRoute = await import('@controller/app/api/(admin)/admin/ecom/outreach/skills/[id]/route')
     jobsRoute = await import('@controller/app/api/(admin)/admin/ecom/outreach/agents/[id]/jobs/route')
@@ -331,7 +333,9 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     await events.handleCallEvent(call2, { type: 'ended', data: { durationS: 40 } }, noonTomorrow)
     expect((await job(job2)).status).toBe('waiting')
     expect((await cp.query(`SELECT due_at FROM outreach_agent_tasks WHERE contact_id = $1 AND status = 'pending'`, [contactId])).rows).toEqual([{ due_at: later(3) }])
+    expect(await agentRuns.bookedCallAt([job1, job2])).toEqual(later(3))
     await runtime.runDueAgentTasks(later(3), 100)
+    expect(await agentRuns.bookedCallAt([job2])).toBeNull()
     const back = (await callOf(contactId)).id
     expect(back).not.toBe(call2)
     call2 = back

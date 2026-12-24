@@ -12,7 +12,7 @@ import { maskCallText, runWorkflowSet } from '../call-log'
 import { callOutcomes, voiceEngineOf } from '../node-manifest/voice'
 import { renderTemplateAsync } from '../template'
 import { appendTurns, keepOf, loadMemory, memorySubject, memoryText } from './memory'
-import { at, actorOf, agentInputs, callContext, errText, minutesOf } from './shared'
+import { at, actorOf, agentInputs, callContext, errText, minutesOf, untilBookedCall } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
 export const jobSource = (ctx: NodeContext) => (ctx.run.source === 'test' ? ('test' as const) : ('api' as const))
@@ -61,6 +61,8 @@ export const aiAgent: NodeExecutor = {
   async resume(ctx, event) {
     if (event === 'timeout') {
       const id = jobIdOf(ctx)
+      const booked = await untilBookedCall(ctx, id ? [id] : [])
+      if (booked) return booked
       if (id) await cancelJob(id, actorOf(ctx), 'workflow_timeout').catch(() => {})
       return { port: 'failed', output: { error: 'timeout' } }
     }

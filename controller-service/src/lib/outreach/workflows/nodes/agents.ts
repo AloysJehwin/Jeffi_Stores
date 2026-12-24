@@ -6,7 +6,7 @@ import { agentRefs, resolveAgent, type PickedAgent } from './agent-pick'
 import { ask, asData, clip, DATA_RULE, gatewayChat, metered, parseJsonObject } from './ai-util'
 import { buildInputs, childContract } from './callable'
 import { appendTurns, keepOf, loadMemory, memorySubject, memoryText, type Memory } from './memory'
-import { actorOf, agentInputs, at, callContext, errText, minutesOf } from './shared'
+import { actorOf, agentInputs, at, callContext, errText, minutesOf, untilBookedCall } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
 /**
@@ -110,6 +110,8 @@ export const agentTeam: NodeExecutor = {
   async resume(ctx, event) {
     const results = priorResults(ctx).map(r => ({ ...r }))
     if (event === 'timeout') {
+      const booked = await untilBookedCall(ctx, results.filter(running).map(r => r.jobId as string))
+      if (booked) return booked
       for (const r of results.filter(running)) {
         if (r.jobId) await cancelJob(r.jobId, actorOf(ctx), 'workflow_timeout').catch(() => {})
         r.status = 'timeout'

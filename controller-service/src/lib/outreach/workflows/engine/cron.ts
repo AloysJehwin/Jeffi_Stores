@@ -4,7 +4,7 @@ import { isKeepWaiting, isReWait } from '../nodes/types'
 import { logRunEvent } from '../run-log'
 import { subjectInput } from '../inputs'
 import { upsertRecipient } from '../recipient'
-import { startRun, toRun } from '../runs'
+import { jobsAwaited, startRun, toRun } from '../runs'
 import { toWorkflow } from '../store'
 import { EVENT_INPUTS, EVENT_POLL } from '../trigger-inputs'
 import type { WorkflowGraph, WorkflowNode, WorkflowRowFull } from '../types'
@@ -178,7 +178,7 @@ export async function runDueWorkflows(now: Date = new Date()): Promise<DueWorkfl
 
 /**
  * Fails open runs older than their workflow's run time limit (settings.runTimeoutMinutes) with run_timeout, and stops the
- * agent job one waits on. The workflow worker calls it each call. Never throws.
+ * agent jobs one waits on. The workflow worker calls it each call. Never throws.
  */
 export async function failTimedOutRuns(now: Date = new Date()): Promise<{ failed: number }> {
   let failed = 0
@@ -194,12 +194,12 @@ export async function failTimedOutRuns(now: Date = new Date()): Promise<{ failed
     for (const { id } of (r.rows ?? []) as { id: string }[]) {
       const run = await claim(id, now)
       if (!run) continue
-      const jobId = (run.wait as { match?: { jobId?: unknown } } | null)?.match?.jobId
+      const jobs = await jobsAwaited(run, run.wait)
       await finish(run, 'failed', { error: 'run_timeout' })
       failed++
-      if (typeof jobId === 'string') {
+      if (jobs.length) {
         const { cancelJob } = await import('../../agent/jobs')
-        await cancelJob(jobId, 'workflow', 'run_timeout').catch(() => {})
+        for (const jobId of jobs) await cancelJob(jobId, 'workflow', 'run_timeout').catch(() => {})
       }
     }
   } catch (e) {

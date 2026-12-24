@@ -151,3 +151,13 @@ export async function pendingTaskCount(contactId: string): Promise<number> {
   const r = await outreachPool().query(`SELECT count(*)::int AS n FROM outreach_agent_tasks WHERE contact_id = $1 AND status = 'pending'`, [contactId])
   return Number(r.rows[0]?.n ?? 0)
 }
+
+/** When the agents of these jobs ring next: the latest call they have booked (since `since`, if given). Null when none is. */
+export async function bookedCallAt(jobIds: string[], since: string | null = null): Promise<Date | null> {
+  const r = await outreachPool().query(
+    `SELECT max(t.due_at) AS due FROM outreach_agent_tasks t JOIN outreach_agent_runs r ON r.id = t.run_id
+      WHERE r.job_id = ANY($1::uuid[]) AND t.kind = 'call' AND t.status IN ('pending', 'running') AND ($2::timestamptz IS NULL OR t.created_at >= $2)`,
+    [jobIds, since]
+  )
+  return r.rows[0]?.due ? new Date(r.rows[0].due) : null
+}

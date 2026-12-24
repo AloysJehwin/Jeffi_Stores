@@ -360,6 +360,23 @@ describe('cancelRun', () => {
     await cancelRun('x', { id: null, label: 'admin' })
     expect(h.cancelJob).toHaveBeenCalledWith('j2', 'admin', 'workflow_cancelled')
   })
+
+  it('ends every job a team still works on', async () => {
+    h.query.mockResolvedValueOnce({ rows: [insertRow({ id: 'x', status: 'cancelled', prior_wait: { event: 'agent.finished', match: { jobId: ['j3', 'j4'] }, nodeId: 'team' } })] })
+    await cancelRun('x', { id: null, label: 'admin' })
+    expect(h.cancelJob.mock.calls).toEqual([['j3', 'admin', 'workflow_cancelled'], ['j4', 'admin', 'workflow_cancelled']])
+  })
+
+  it('ends the jobs its parallel branches waited on: an agent’s, and the one of a call', async () => {
+    const context = { _branched: true, nodes: { call2: { callId: 'k2', jobId: 'j5' } } }
+    const waits = [{ event: 'call.ended', match: { callId: 'k2' }, nodeId: 'call2' }, { event: 'agent.finished', match: { jobId: 'j6' }, nodeId: 'agent' }, null]
+    h.query
+      .mockResolvedValueOnce({ rows: [insertRow({ id: 'x', status: 'cancelled', context, prior_wait: null })] })
+      .mockResolvedValueOnce({ rows: waits.map((wait, i) => ({ id: `b${i}`, run_id: 'x', status: 'waiting', wait })) })
+    await cancelRun('x', { id: null, label: 'admin' })
+    expect(h.query.mock.calls[1]).toEqual([expect.stringContaining('FROM workflow_run_branches'), ['x']])
+    expect(h.cancelJob.mock.calls.map(c => c[0])).toEqual(['j5', 'j6'])
+  })
 })
 
 describe('continueRun', () => {

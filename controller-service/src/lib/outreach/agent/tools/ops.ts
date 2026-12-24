@@ -185,6 +185,8 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
     // "No, make it six": one call, at the time they said last.
     await runs.cancelTasks(contact.id, 'rebooked', 'call')
     await runs.scheduleTask({ runId: run.id, contactId: contact.id, kind: 'call', dueAt: at, reason: 'callback', createdBy: actor })
+    // As a step's call does: its page and the KPIs read the promise there.
+    if (call && job?.source_ref?.startsWith('workflow:')) await setCall(call.id, { outcome: 'callback', callback_at: at })
     return { ok: true, say: L.callback(spokenTime(at)), end: true, data: { callbackAt: at.toISOString() }, detail: { callbackAt: at.toISOString() } }
   },
 }

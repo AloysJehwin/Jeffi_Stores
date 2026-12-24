@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   getJobById: vi.fn(),
   loadJobSkill: vi.fn(),
   createRun: vi.fn(),
+  bookedCallAt: vi.fn(),
   dialJobCall: vi.fn(),
   sendWaMedia: vi.fn(),
   sendWaButtons: vi.fn(),
@@ -37,7 +38,7 @@ vi.mock('@controller/lib/outreach/agent/jobs', () => ({
   createJob: (...a: unknown[]) => h.createJob(...a), cancelJob: (...a: unknown[]) => h.cancelJob(...a), completeJob: (...a: unknown[]) => h.completeJob(...a),
   failJob: (...a: unknown[]) => h.failJob(...a), setJobStatus: (...a: unknown[]) => h.setJobStatus(...a), getJobById: (...a: unknown[]) => h.getJobById(...a),
 }))
-vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: (...a: unknown[]) => h.createRun(...a) }))
+vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: (...a: unknown[]) => h.createRun(...a), bookedCallAt: (...a: unknown[]) => h.bookedCallAt(...a) }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ dialJobCall: (...a: unknown[]) => h.dialJobCall(...a) }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: (...a: unknown[]) => h.getAgent(...a), loadJobSkill: (...a: unknown[]) => h.loadJobSkill(...a) }))
 vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: (t: string) => /not an ai|i am (a )?human/i.test(t) }))
@@ -118,7 +119,7 @@ beforeEach(() => {
     h.order.push('send')
     return { status: 200, ok: true, data: {} }
   })
-  for (const f of [h.cancelJob, h.completeJob, h.failJob, h.setJobStatus, h.getJobById]) f.mockResolvedValue(null)
+  for (const f of [h.cancelJob, h.completeJob, h.failJob, h.setJobStatus, h.getJobById, h.bookedCallAt]) f.mockResolvedValue(null)
   h.sendWaMedia.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm1' })
   h.sendWaButtons.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm2', via: 'meta' })
   h.sendMail.mockResolvedValue({ messageId: 'mail1' })
@@ -737,6 +738,22 @@ describe('ai.agent: timeouts and a job that cannot start', () => {
     expect(await aiAgent.resume!(waiting, finished('handed_off'))).toMatchObject({ port: 'handed_off' })
     expect(await aiAgent.resume!(waiting, finished('failed'))).toMatchObject({ port: 'failed' })
     expect(await aiAgent.resume!(waiting, finished('cancelled'))).toMatchObject({ port: 'failed' })
+  })
+
+  it('on timeout with a call booked since it began to wait, it waits on until a day after that call', async () => {
+    const waiting = ctx({ skillId: AGENT_ID }, { nodes: { n: { jobId: 'job1' } } })
+    waiting.run.wait = { since: '2026-11-30T06:00:00.000Z' }
+    const until = (timeoutAt: string) => ({ kind: 'wait', wait: { event: 'agent.finished', match: { jobId: ['job1'] }, timeoutAt } })
+    h.bookedCallAt.mockResolvedValueOnce(new Date('2026-12-07T11:30:00.000Z'))
+    expect(await aiAgent.resume!(waiting, 'timeout')).toEqual(until('2026-12-08T11:30:00.000Z'))
+    expect(h.bookedCallAt).toHaveBeenCalledWith(['job1'], '2026-11-30T06:00:00.000Z')
+    // Due already, and ringing or held back: a day from now.
+    h.bookedCallAt.mockResolvedValueOnce(new Date('2026-12-02T05:00:00.000Z'))
+    expect(await aiAgent.resume!(waiting, 'timeout')).toEqual(until('2026-12-03T06:00:00.000Z'))
+    expect(h.cancelJob).not.toHaveBeenCalled()
+    h.bookedCallAt.mockRejectedValueOnce(new Error('db down'))
+    expect(await aiAgent.resume!(waiting, 'timeout')).toMatchObject({ port: 'failed' })
+    expect(h.cancelJob).toHaveBeenCalledTimes(1)
   })
 })
 

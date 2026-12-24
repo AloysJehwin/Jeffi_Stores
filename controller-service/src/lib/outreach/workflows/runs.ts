@@ -7,6 +7,7 @@ import { forgetSaid } from '../lead-facts'
 import { normalizePhone } from '../phone'
 import { isSuppressed } from '../suppress'
 import type { OutreachContact } from '../types'
+import { loadLiveBranches } from './engine/branches'
 import type { RecipientDisplay } from './recipient'
 import { getVersion, getWorkflowRow, WorkflowError } from './store'
 import { triggerNode } from './graph'
@@ -14,6 +15,7 @@ import { isStoreEventTrigger } from './node-manifest'
 import { isTestRecipient } from './test-numbers'
 import {
   type RunAnnotation,
+  type WaitSpec,
   type WorkflowActor,
   type WorkflowGraph,
   type WorkflowRunRow,
@@ -487,7 +489,19 @@ async function priorContext(orig: WorkflowRunRow, nodeId: string): Promise<Rerun
   return { vars: { ...(orig.context?.vars ?? {}) }, nodes }
 }
 
-/** Stops an open run (and the agent job it waits on). Null when it was not open. */
+/**
+ * The agent jobs an open run waits on, in its parallel branches too: a hand-over's wait names them (a team's is a list). With
+ * `calls`, also the job of a call it waits for, which stands in the step's output.
+ */
+export async function jobsAwaited(run: Pick<WorkflowRunRow, 'id' | 'context'>, wait: WaitSpec | null, o: { calls?: boolean } = {}): Promise<string[]> {
+  const branched = !!(run.context as unknown as { _branched?: boolean } | null)?._branched
+  const waits: (WaitSpec | null)[] = [wait, ...(branched ? (await loadLiveBranches(run.id).catch(() => [])).map(b => b.wait) : [])]
+  const nodes = (run.context?.nodes ?? {}) as Record<string, { jobId?: unknown } | undefined>
+  const ids: unknown[] = waits.flatMap(w => w?.match?.jobId ?? (o.calls && w?.nodeId ? nodes[w.nodeId]?.jobId : null))
+  return [...new Set(ids.filter((id): id is string => typeof id === 'string'))]
+}
+
+/** Stops an open run (and the agent jobs it waits on). Null when it was not open. */
 export async function cancelRun(runId: string, actor: WorkflowActor, reason?: string): Promise<WorkflowRunRow | null> {
   const r = await outreachPool().query(
     `UPDATE workflow_runs SET status = 'cancelled', outcome = COALESCE($2, 'cancelled'), wait = NULL, wake_at = NULL, lease_until = NULL, finished_at = now(), updated_at = now()
@@ -496,14 +510,11 @@ export async function cancelRun(runId: string, actor: WorkflowActor, reason?: st
   )
   if (!r.rows[0]) return null
   const run = toRun(r.rows[0])
-  const prior = r.rows[0].prior_wait as { nodeId?: string; match?: { jobId?: unknown } } | null
-  // An agent node waits on its job; a call node waits on its call, with the job in its output. Either way the job ends,
-  // or its open AI conversation keeps the phone busy for the next run.
-  const waited = prior?.nodeId ? (run.context?.nodes?.[prior.nodeId] as { jobId?: unknown } | undefined) : undefined
-  const jobId = prior?.match?.jobId ?? waited?.jobId
-  if (typeof jobId === 'string') {
+  // Every job it waits on ends, or an open AI conversation keeps the phone busy for the next run.
+  const jobs = await jobsAwaited(run, r.rows[0].prior_wait ?? null, { calls: true })
+  if (jobs.length) {
     const { cancelJob } = await import('../agent/jobs')
-    await cancelJob(jobId, actor.label, 'workflow_cancelled').catch(() => {})
+    for (const id of jobs) await cancelJob(id, actor.label, 'workflow_cancelled').catch(() => {})
   }
   if (run.subject_id) await recordEvent(run.subject_id, 'workflow_run_cancelled', { actor: actor.label, data: { runId, workflowId: run.workflow_id } }).catch(() => {})
   const { logRunEvent } = await import('./run-log')

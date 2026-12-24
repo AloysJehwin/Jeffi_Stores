@@ -241,6 +241,9 @@ describe('scheduleCallback in a workflow job and on a refused move', () => {
     expect(h.scheduleTask).toHaveBeenCalledTimes(2)
     expect(h.scheduleTask).toHaveBeenLastCalledWith(expect.objectContaining({ runId: 'r1', kind: 'call', dueAt: new Date('2026-11-27T11:30:00Z'), reason: 'callback' }))
     expect(h.transition).not.toHaveBeenCalled()
+    // The promise shows on the call, as it does on a step's.
+    const mark = ['c1', 'callback', new Date('2026-11-27T11:30:00Z')]
+    expect(h.query.mock.calls.filter(c => String(c[0]).startsWith('UPDATE outreach_calls')).map(c => c[1])).toEqual([mark, mark])
   })
 
   it('goes to the team when no agent will ring them again: the job is closed, or a person took over', async () => {
@@ -269,6 +272,7 @@ describe('scheduleCallback in a workflow job and on a refused move', () => {
   it('another job keeps the task path even with a job attached', async () => {
     await scheduleCallback.run({ ...voice(), job: { id: 'j2', source_ref: null } }, { when })
     expect(h.scheduleTask).toHaveBeenCalled()
+    expect(h.query.mock.calls.some(c => String(c[0]).startsWith('UPDATE outreach_calls'))).toBe(false)
   })
 
   it('never answers ok after the state machine refuses the move', async () => {

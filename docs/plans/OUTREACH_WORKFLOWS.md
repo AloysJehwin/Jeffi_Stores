@@ -101,7 +101,8 @@ The founder decided on 2026-12-02 to generalise the schema before it ships
   - `upsertWorkflowContact(audience, { phone, name?, businessName?, extra? })` creates or reuses the contact through
     the existing outreach contact helpers.
   - `listRuns(workflowId, { status?, limit?, before? })`, `getRun(runId) -> { run, steps, contact }` (phone masked),
-    and `cancelRun(runId, actor)`.
+    and `cancelRun(runId, actor)`, which also ends the agent jobs the run waits on: all of a team's, and those in its
+    parallel branches.
 - **`engine.ts`:**
   - `advanceRun(runId, resume?: { port, output })`.
     1. Claim the lease.
@@ -137,6 +138,8 @@ The founder decided on 2026-12-02 to generalise the schema before it ships
   - **`ai.agent`:** creates an outreach job for the agent through `createJob` (source `api`, `source_ref`
     `workflow:<runId>:<nodeId>`, inputs from config) and waits for `agent.finished` with match `{ jobId }`.
     - `done`, `handed_off` and `failed` come from the job's final status.
+    - Past its time limit it cancels the job and takes `failed`, unless the agent has a call booked: then it waits on until
+      a day after that call, once per booking.
     - If the job runner can't honour the node's channel, drop the `channel` field from the manifest. The agent's skill
       then decides the channel.
   - **`call.place`:** places one call with the chosen agent through the existing call path, then waits for

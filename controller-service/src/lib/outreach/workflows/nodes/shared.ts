@@ -1,6 +1,7 @@
 import { getTool, MANDATORY_TOOLS } from '../../agent/catalog'
 import { invokeTool, type InvokeOutcome } from '../../agent/invoke'
 import { effectiveLimits, UNLIMITED_LIMITS } from '../../agent/limits'
+import { bookedCallAt } from '../../agent/runs'
 import { outreachPool } from '../../db'
 import { sameBusinessFacts } from '../../lead-facts'
 import { asLanguage } from '../../prompt'
@@ -12,7 +13,7 @@ import { currentRunLog } from '../run-log'
 import type { AgentChannel, InputSpec, JobContext, JobRow, ToolContext } from '../../agent/types'
 import { EVENT_INPUTS, REF_KEYS } from '../trigger-inputs'
 import type { NodeResult } from '../types'
-import type { NodeContext } from './types'
+import type { NodeContext, ReWait } from './types'
 
 export type { JobContext }
 
@@ -29,6 +30,17 @@ export const at = (now: Date, minutes: number): Date => new Date(now.getTime() +
 export const errText = (e: unknown): string => ((e as Error)?.message || 'error').slice(0, 300)
 
 export const actorOf = (ctx: Pick<NodeContext, 'workflow'>): string => `workflow:${ctx.workflow.id}`
+
+/**
+ * The time a step gives its agents is up, but one of them has promised a call ("ring me on Monday"): the wait that goes on until
+ * a day after it. Once per booking, so a call that never gets through does not hold the run. Null when none is booked.
+ */
+export async function untilBookedCall(ctx: Pick<NodeContext, 'run' | 'now'>, jobIds: string[]): Promise<ReWait | null> {
+  if (!jobIds.length) return null
+  const due = await bookedCallAt(jobIds, ctx.run.wait?.since ?? null).catch(() => null)
+  if (!due) return null
+  return { kind: 'wait', wait: { event: 'agent.finished', match: { jobId: jobIds }, timeoutAt: at(due > ctx.now ? due : ctx.now, 1440).toISOString() } }
+}
 
 /**
  * A store tool reads the order, checkout, product and customer from the job's references. A workflow has no job, so a

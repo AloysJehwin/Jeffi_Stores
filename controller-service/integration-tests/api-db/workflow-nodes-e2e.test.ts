@@ -70,6 +70,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
   let runsMod: typeof import('@controller/lib/outreach/workflows/runs')
   let engine: typeof import('@controller/lib/outreach/workflows/engine')
   let recipient: typeof import('@controller/lib/outreach/workflows/recipient')
+  let agentRuns: typeof import('@controller/lib/outreach/agent/runs')
 
   const suffix = crypto.randomBytes(3).toString('hex')
   const base = 9_800_000_000 + (parseInt(suffix, 16) % 1_000_000) * 100
@@ -169,6 +170,7 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     runsMod = await import('@controller/lib/outreach/workflows/runs')
     engine = await import('@controller/lib/outreach/workflows/engine')
     recipient = await import('@controller/lib/outreach/workflows/recipient')
+    agentRuns = await import('@controller/lib/outreach/agent/runs')
     const skills = await import('@controller/lib/outreach/agent/skill/store')
     const builtin = await import('@controller/lib/outreach/agent/skill/builtin')
 
@@ -357,6 +359,84 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       const steps = await stepsOf(runId)
       expect(steps.filter(s => s.node_id === 'n' && s.status === 'ok')).toHaveLength(1)
       expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:reply' })
+    }, 60_000)
+  })
+
+  describe('a run that waits for agents', () => {
+    const DAY = 86_400_000
+    const jobStatus = async (ids: string[]) => (await q(`SELECT status FROM outreach_jobs WHERE id = ANY($1::uuid[]) ORDER BY created_at, id`, [ids])).rows.map(r => r.status)
+
+    /** A run parked on a hand-over whose agent has promised a call five days from now. */
+    async function promised(name: string) {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish(name, graphOf('agent_handover', { operation: 'agent', skillId: agents.a }))
+      const { runId } = await startTest(wf.id, phone)
+      const jobId = (await runOf(runId)).context.nodes.n.jobId as string
+      const conversation = await agentRuns.createRun({ contactId: c.id, skillVersionId: null, skillRef: 'e2e', jobId })
+      const due = new Date(Date.now() + 5 * DAY)
+      await agentRuns.scheduleTask({ runId: conversation.id, contactId: c.id, kind: 'call', dueAt: due, reason: 'callback', createdBy: 'voice' })
+      return { c, runId, jobId, due }
+    }
+
+    it('its time is up before a booked call: it waits on until a day after that call, and still hears the agent', async () => {
+      const { c, runId, jobId, due } = await promised('booked call')
+      await dueNow(runId)
+      const until = new Date(due.getTime() + DAY)
+      expect(await runOf(runId)).toMatchObject({ status: 'waiting', wake_at: until, wait: { event: 'agent.finished', match: { jobId: [jobId] }, nodeId: 'n', timeoutAt: until.toISOString() } })
+      expect(await jobStatus([jobId])).toEqual(['queued'])
+      expect((await engine.emitWorkflowEvent({ ...ev('agent.finished', { jobId, status: 'completed', outcome: 'sold' }), subjectId: c.id })).resumed).toBe(1)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:done' })
+    }, 60_000)
+
+    it('a booked call that never gets through holds the run once: then the step gives up, and the call goes with the job', async () => {
+      const { c, runId, jobId } = await promised('stuck call')
+      await dueNow(runId)
+      expect((await runOf(runId)).status).toBe('waiting')
+      await dueNow(runId)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:failed' })
+      expect(await jobStatus([jobId])).toEqual(['cancelled'])
+      expect((await q(`SELECT status FROM outreach_agent_tasks WHERE contact_id = $1`, [c.id])).rows).toEqual([{ status: 'cancelled' }])
+    }, 60_000)
+
+    it.each(['cancelled', 'past its time limit'])('a run %s stops every agent of a team', async how => {
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish(`team ${how}`, graphOf('agent_handover', { operation: 'team', agents: [agents.a, agents.b] }))
+      const { runId } = await startTest(wf.id, phone)
+      const ids = (await runOf(runId)).wait.match.jobId as string[]
+      expect(await jobStatus(ids)).toEqual(['queued', 'queued'])
+      if (how === 'cancelled') await runsMod.cancelRun(runId, actor)
+      else {
+        await q(`UPDATE workflows SET settings = COALESCE(settings, '{}'::jsonb) || '{"runTimeoutMinutes": 60}'::jsonb WHERE id = $1`, [wf.id])
+        await q(`UPDATE workflow_runs SET started_at = now() - interval '2 hours' WHERE id = $1`, [runId])
+        expect((await engine.failTimedOutRuns(new Date())).failed).toBeGreaterThan(0)
+      }
+      expect((await runOf(runId)).status).toBe(how === 'cancelled' ? 'cancelled' : 'failed')
+      expect(await jobStatus(ids)).toEqual(['cancelled', 'cancelled'])
+    }, 60_000)
+
+    it('a run cancelled while one of its parallel branches waits for an agent stops that agent', async () => {
+      const node = (id: string, type: string, config: Record<string, unknown> = {}) => ({ id, type, config, position })
+      const edge = (from: string, fromPort: string, to: string) => ({ id: `${from}.${fromPort}`, from, fromPort, to })
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish('branch cancel', {
+        nodes: [
+          node('t', 'trigger.manual', { subject: 'phone', inputs: INPUTS }),
+          node('p', 'flow.parallel', { branches: ['a', 'b'] }),
+          node('n', 'agent_handover', { operation: 'agent', skillId: agents.a }),
+          node('w', 'whatsapp', { operation: 'wait_reply', timeoutMinutes: 60 }),
+          node('m', 'flow.merge', { mode: 'all' }),
+          endNode('e', 'joined'),
+        ],
+        edges: [edge('t', 'out', 'p'), edge('p', 'a', 'n'), edge('p', 'b', 'w'), edge('n', 'done', 'm'), edge('w', 'out', 'm'), edge('m', 'out', 'e')],
+      })
+      const { runId } = await startTest(wf.id, phone)
+      const jobId = (await runOf(runId)).context.nodes.n.jobId as string
+      expect(await jobStatus([jobId])).toEqual(['queued'])
+      await runsMod.cancelRun(runId, actor)
+      expect(await jobStatus([jobId])).toEqual(['cancelled'])
     }, 60_000)
   })
 
