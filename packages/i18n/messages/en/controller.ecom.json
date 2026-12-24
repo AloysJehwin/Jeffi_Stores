@@ -1150,6 +1150,20 @@
         "numberLabel": "Registration number",
         "enterNumber": "Enter the registration number.",
         "hint": "The registered deed or the registration certificate."
+      },
+      "photo_id": {
+        "label": "Photo ID (passport, national ID card or driving licence)",
+        "hint": "A clear photo or scan of the side with your photo and name. It must not have expired."
+      },
+      "address_proof": {
+        "label": "Proof of address",
+        "hint": "A utility bill, bank statement or tax letter from the last three months, with the business’s or your name and the address you entered."
+      },
+      "business_reg": {
+        "label": "Business registration certificate or register extract",
+        "numberLabel": "Registration number",
+        "enterNumber": "Enter the registration number.",
+        "hint": "The certificate or company register extract that shows the registration number."
       }
     },
     "docCard": {
