@@ -15,6 +15,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { addressInOneLine } from '@/lib/site/address-lines'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
@@ -2411,10 +2412,15 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
   const t = useTranslations('admin.commerce')
   const f = useStoreFormatters()
   const india = useStoreIsIndia()
-  const currency = useStoreConfig().region?.currency
+  const region = useStoreConfig().region
+  const currency = region?.currency
   const cur = (v: number | string) => moneyText(Number(v), currency, fmt2(v))
   if (!maybe) return <Dialog open={false} onClose={onClose} title="" />
   const q = maybe
+  const place = (line1: string | null, line2: string | null, city: string | null, state: string | null, pincode?: string | null) =>
+    india || !region ? [line1, line2, city, state, pincode].filter(Boolean).join(', ') : addressInOneLine({ line1, line2, city, state, postal_code: pincode }, region.country)
+  const shipTo = place(q.consignee_addr1, q.consignee_addr2, q.consignee_city, q.consignee_state, q.consignee_pincode)
+  const billTo = place(q.buyer_addr1, q.buyer_addr2, q.buyer_city, q.buyer_state, india ? null : q.buyer_pincode)
   return (
     <Dialog
       open
@@ -2452,15 +2458,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
               <p className="text-sm font-semibold text-foreground">{q.consignee_name}</p>
               {q.consignee_phone && <p className="text-xs text-foreground-secondary mt-0.5">{q.consignee_phone}</p>}
               {q.consignee_email && <p className="text-xs text-foreground-secondary mt-0.5 break-words">{q.consignee_email}</p>}
-              {[q.consignee_addr1, q.consignee_addr2, q.consignee_city, q.consignee_state, q.consignee_pincode].filter(
-                Boolean
-              ).length > 0 && (
-                <p className="text-xs text-foreground-secondary mt-0.5">
-                  {[q.consignee_addr1, q.consignee_addr2, q.consignee_city, q.consignee_state, q.consignee_pincode]
-                    .filter(Boolean)
-                    .join(', ')}
-                </p>
-              )}
+              {shipTo && <p className="text-xs text-foreground-secondary mt-0.5">{shipTo}</p>}
               {q.consignee_gstin && (
                 <p className="text-xs text-foreground-secondary font-mono mt-0.5">{q.consignee_gstin}</p>
               )}
@@ -2469,11 +2467,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
               <div>
                 <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('quotations.form.buyer')}</p>
                 <p className="text-sm font-semibold text-foreground">{q.buyer_name}</p>
-                {[q.buyer_addr1, q.buyer_addr2, q.buyer_city, q.buyer_state].filter(Boolean).length > 0 && (
-                  <p className="text-xs text-foreground-secondary mt-0.5">
-                    {[q.buyer_addr1, q.buyer_addr2, q.buyer_city, q.buyer_state].filter(Boolean).join(', ')}
-                  </p>
-                )}
+                {billTo && <p className="text-xs text-foreground-secondary mt-0.5">{billTo}</p>}
                 {q.buyer_gstin && <p className="text-xs text-foreground-secondary font-mono mt-0.5">{q.buyer_gstin}</p>}
               </div>
             )}

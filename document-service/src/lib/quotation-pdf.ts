@@ -1,5 +1,6 @@
 import path from 'path'
 import { INDIA_REGION, numberTagFor } from '@jeffi/i18n'
+import { localityLine } from './address-lines'
 import { numberToWords } from './format'
 import { amountFormat, chargesGst, columnDay, roundStoreMoney, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { tenantLogoBuffer } from './store-logo'
@@ -47,6 +48,7 @@ export interface QuotationData extends LocaleFields {
   consignee_addr2: string | null
   consignee_city: string
   consignee_state: string
+  consignee_pincode?: string | null
   consignee_gstin: string | null
   buyer_same: boolean
   buyer_name: string
@@ -54,6 +56,7 @@ export interface QuotationData extends LocaleFields {
   buyer_addr2: string | null
   buyer_city: string
   buyer_state: string
+  buyer_pincode?: string | null
   buyer_gstin: string | null
   notes: string | null
   // Stored monetary totals from the quotations row — preferred over recomputation so the
@@ -248,7 +251,7 @@ export async function generateQuotationPDF(
     rect(doc, metaX + c3w, topY, c3bw, metaRowH)
     rect(doc, metaX + c3w + c3bw, topY, c3cw, metaRowH)
     doc.font(F).fontSize(6.5)
-    doc.text(t('tally.invoiceNo'), metaX + 2, topY + 2, { width: c3w - 4 })
+    doc.text(t(india ? 'tally.invoiceNo' : 'tally.quoteNo'), metaX + 2, topY + 2, { width: c3w - 4 })
     if (gst) doc.text(both('tally.ewayBill'), metaX + c3w + 2, topY + 2, { width: c3bw - 4 })
     doc.text(t('tally.dated'), metaX + c3w + c3bw + 2, topY + 2, { width: c3cw - 4 })
 
@@ -278,6 +281,7 @@ export async function generateQuotationPDF(
       a2: string | null,
       city: string,
       state: string,
+      pincode: string | null | undefined,
       gstin: string | null,
       startY: number
     ): number {
@@ -310,8 +314,8 @@ export async function generateQuotationPDF(
           .text(a2, LM + 3, ay, { width: tw })
         ay += doc.font(F).fontSize(7.5).heightOfString(a2, { width: tw }) + 1
       }
-      // Outside GST the state shares the town's line and no GSTIN or state code prints.
-      const town = gst ? city : [city, state].filter(Boolean).join(', ')
+      // Outside GST the town's line holds region and postcode in the country's order, and no state code prints.
+      const town = gst ? city : india ? [city, state].filter(Boolean).join(', ') : localityLine(region.country, city, state, pincode)
       if (town) {
         doc
           .font(F)
@@ -319,7 +323,14 @@ export async function generateQuotationPDF(
           .text(town, LM + 3, ay, { width: tw })
         ay += doc.font(F).fontSize(7.5).heightOfString(town, { width: tw }) + 1
       }
-      if (!gst) return ay - startY + 4
+      if (!gst) {
+        if (gstin && !india) {
+          const taxId = `${t('tally.taxId')} : ${gstin}`
+          doc.font(F).fontSize(7.5).text(taxId, LM + 3, ay, { width: tw })
+          ay += doc.font(F).fontSize(7.5).heightOfString(taxId, { width: tw }) + 1
+        }
+        return ay - startY + 4
+      }
       if (gstin) {
         doc
           .font(F)
@@ -351,6 +362,7 @@ export async function generateQuotationPDF(
       a2: data.consignee_addr2,
       city: data.consignee_city,
       state: data.consignee_state,
+      pincode: data.consignee_pincode,
       gstin: data.consignee_gstin,
     }
     const ba = data.buyer_same
@@ -361,11 +373,12 @@ export async function generateQuotationPDF(
           a2: data.buyer_addr2,
           city: data.buyer_city,
           state: data.buyer_state,
+          pincode: data.buyer_pincode,
           gstin: data.buyer_gstin,
         }
 
-    const consigneeH = addrBlockLeft(t('tally.consignee'), ca.name, ca.a1, ca.a2, ca.city, ca.state, ca.gstin, y)
-    const buyerH = addrBlockLeft(t('tally.buyer'), ba.name, ba.a1, ba.a2, ba.city, ba.state, ba.gstin, y + consigneeH)
+    const consigneeH = addrBlockLeft(t('tally.consignee'), ca.name, ca.a1, ca.a2, ca.city, ca.state, ca.pincode, ca.gstin, y)
+    const buyerH = addrBlockLeft(t('tally.buyer'), ba.name, ba.a1, ba.a2, ba.city, ba.state, ba.pincode, ba.gstin, y + consigneeH)
     const addrTotalH = consigneeH + buyerH
 
     hline(doc, LM, metaX, y + consigneeH)
@@ -794,7 +807,7 @@ export async function generateQuotationPDF(
     doc
       .font(F)
       .fontSize(6.5)
-      .text(t('tally.declarationText'), LM + 3, y, { width: (showBank ? declW : pw) - 6 })
+      .text(t(india ? 'tally.declarationText' : 'tally.quoteDeclarationText'), LM + 3, y, { width: (showBank ? declW : pw) - 6 })
 
     let by = botY + 3
     if (showBank) doc.font(F).fontSize(7).text(t('tally.bankDetails'), bankX + 3, by, { width: bankW - 6 })
@@ -836,7 +849,7 @@ export async function generateQuotationPDF(
       doc.font(F).fontSize(7).text(both('tally.jurisdiction', { place: jurisdiction }), LM, y, { width: pw, align: 'center' })
       y += local ? 12 : 9
     }
-    doc.font(F).fontSize(6.5).text(t('tally.computerInvoice'), LM, y, { width: pw, align: 'center' })
+    doc.font(F).fontSize(6.5).text(t(india ? 'tally.computerInvoice' : 'tally.computerQuote'), LM, y, { width: pw, align: 'center' })
 
     doc.end()
   })

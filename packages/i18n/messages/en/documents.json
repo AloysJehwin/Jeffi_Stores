@@ -23,6 +23,7 @@
     "email": "E-Mail",
     "whatsapp": "Chat on WhatsApp",
     "invoiceNo": "Invoice No.",
+    "quoteNo": "Quotation No.",
     "dated": "Dated",
     "deliveryNote": "Delivery Note",
     "paymentTerms": "Mode/Terms of Payment",
@@ -65,6 +66,7 @@
     "taxInWords": "Tax Amount (in words) :",
     "declaration": "Declaration",
     "declarationText": "We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.",
+    "quoteDeclarationText": "We declare that this quotation shows the actual price of the goods described and that all particulars are true and correct.",
     "bankDetails": "Company's Bank Details",
     "accountHolder": "A/c Holder's Name",
     "bankName": "Bank Name",
@@ -76,6 +78,7 @@
     "signatory": "Authorised Signatory",
     "jurisdiction": "SUBJECT TO {place} JURISDICTION",
     "computerInvoice": "This is a Computer Generated Invoice",
+    "computerQuote": "This is a computer generated quotation",
     "scanVerify": "Scan & Verify (NIC)",
     "payNow": "Pay Now"
   },

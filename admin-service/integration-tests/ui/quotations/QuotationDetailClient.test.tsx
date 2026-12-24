@@ -78,8 +78,10 @@ describe('QuotationDetailClient', () => {
     expect(screen.getAllByText('HSN').length).toBeGreaterThan(0)
     unmount()
     region = GERMANY
+    fetchMock.mockResolvedValue(json(true, { quotation: { ...quotation, consignee_addr1: 'Musterweg 3', consignee_city: 'Hamburg', consignee_state: null, consignee_pincode: '20095' }, items }))
     render(asAdmin(<QuotationDetailClient id="q1" />))
     expect((await screen.findAllByText('Drill')).length).toBeGreaterThan(0)
+    expect(screen.getByText('Musterweg 3, 20095 Hamburg')).toBeInTheDocument()
     expect(screen.queryByText('HSN')).not.toBeInTheDocument()
     expect(screen.queryByText('GST%')).not.toBeInTheDocument()
     expect(screen.queryByText('GST 18%')).not.toBeInTheDocument()

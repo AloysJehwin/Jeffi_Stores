@@ -3,8 +3,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToastOptional: () => ({ showToast }), useToast: () => ({ showToast }) }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import RecordReplies from '@/components/admin/replies/RecordReplies'
+
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 const payload = {
   sessionIds: ['s1', 's2'],
@@ -22,6 +29,7 @@ const ok = (data: unknown) => ({ ok: true, json: async () => data })
 describe('RecordReplies', () => {
   let fetchMock: ReturnType<typeof vi.fn<(...a: any[]) => any>>
   beforeEach(() => {
+    region = undefined
     fetchMock = vi.fn<(...a: any[]) => any>().mockResolvedValue(ok(payload))
     vi.stubGlobal('fetch', fetchMock)
   })
@@ -70,6 +78,15 @@ describe('RecordReplies', () => {
     fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Already decided' }) })
     fireEvent.click(reject)
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Already decided', 'error'))
+  })
+
+  it('names only email in a store abroad', async () => {
+    const { unmount } = render(<RecordReplies entityType="order" entityId="o1" canWrite />)
+    expect(await screen.findByText(/by WhatsApp or email/)).toBeInTheDocument()
+    unmount()
+    region = GERMANY
+    render(<RecordReplies entityType="order" entityId="o1" canWrite />)
+    expect(await screen.findByText(/^Answers to what we asked, by email\./)).toBeInTheDocument()
   })
 
   it('hides the decision controls without write access', async () => {

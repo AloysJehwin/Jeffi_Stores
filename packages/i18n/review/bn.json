@@ -42957,5 +42957,9 @@
   "mobile.manualPay.card.review": "claude (session translation)",
   "mobile.manualPay.card.rejected": "claude (session translation)",
   "mobile.manualPay.fields.account.cash_app": "claude (session translation)",
-  "mobile.manualPay.fields.swift": "claude (session translation)"
+  "mobile.manualPay.fields.swift": "claude (session translation)",
+  "documents.tally.quoteNo": "claude (session translation)",
+  "documents.tally.quoteDeclarationText": "claude (session translation)",
+  "documents.tally.computerQuote": "claude (session translation)",
+  "admin.customers.replies.hintEmail": "claude (session translation)"
 }

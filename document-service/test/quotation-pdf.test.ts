@@ -289,7 +289,7 @@ describe('quotation-pdf', () => {
 
     it('prints euros abroad with no GSTIN, state code, e-way bill, HSN, CGST/SGST or words, and the same quote day', async () => {
       const euro: QuotationData = {
-        ...mockData, quote_date: '2026-12-31', currency: 'EUR', consignee_city: 'Munich', consignee_state: 'Bavaria',
+        ...mockData, quote_date: '2026-12-31', currency: 'EUR', consignee_city: 'Munich', consignee_state: 'Bavaria', consignee_pincode: '80331', consignee_gstin: 'DE123456789',
         subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000,
       }
       await generateQuotationPDF(euro, [{ ...mockItems[0], gst_rate: 0 }], { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE })
@@ -316,7 +316,11 @@ describe('quotation-pdf', () => {
       expect(india).toContain('31-Dec-2026')
 
       expect(abroad).toContain('Hauptstraße 5, 10115 Berlin, Germany')
-      expect(abroad).toContain('Munich, Bavaria')
+      expect(abroad).toContain('80331 Munich, Bavaria')
+      expect(abroad).toContain('Tax ID : DE123456789')
+      expect(has(abroad, /invoice/i)).toBe(false)
+      expect(abroad).toContain('Quotation No.')
+      expect(india).toContain('Invoice No.')
       expect(india).toContain('Raipur')
     })
 

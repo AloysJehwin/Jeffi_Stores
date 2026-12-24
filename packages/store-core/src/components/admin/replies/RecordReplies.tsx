@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Bot, Check, Globe, Mail, MessageSquareText, Paperclip, Smartphone, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { formatDate, formatNumber } from '@jeffi/i18n'
 import { Card, badgeCls, fieldInputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
@@ -54,6 +55,7 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const timeZone = useStoreConfig().region?.timeZone
+  const india = useStoreIsIndia()
   const toast = useActionToast()
   const [data, setData] = useState<{ items: Item[]; sessionIds: string[]; pending: number } | null>(null)
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -102,7 +104,7 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
           {data.pending > 0 && <span className={badgeCls('amber')}>{t('replies.toApprove', { count: data.pending, n: formatNumber(data.pending) })}</span>}
         </span>
       }
-      hint={t('replies.hint')}
+      hint={india ? t('replies.hint') : t('replies.hintEmail')}
       action={
         sessionId ? (
           <a href={ap(`/admin/support?s=${sessionId}`)} className="text-xs font-medium text-accent-600 hover:underline">

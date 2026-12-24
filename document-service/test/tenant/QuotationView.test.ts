@@ -144,10 +144,11 @@ describe('QuotationView outside India', () => {
       quote_number: 'Q/DE/1', quote_date: '2026-12-10', status: 'sent', currency: 'EUR',
       subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000,
       consignee_name: 'Muster GmbH', consignee_addr1: 'Hauptstraße 3', consignee_city: 'Berlin', consignee_pincode: '10115',
-      consignee_gstin: '27AAAAA0000A1Z5',
+      consignee_gstin: 'DE123456789',
     }
     const items = [{ description: 'Service A', hsn_code: '9983', quantity: 2, unit: 'hr', rate: 500, amount: 1000, gst_rate: 0, discount_pct: 0 }]
     const html = renderIn(DE, qt, items)
+    expect(html).toContain('Tax ID: DE123456789')
     for (const word of INDIAN) expect(html).not.toContain(word)
     expect(html).toContain('QUOTATION')
     expect(html).toContain('€500.00')

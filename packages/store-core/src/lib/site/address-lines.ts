@@ -31,3 +31,10 @@ export function localityLine(a: AddressLines): string {
 
 /** The country's name: the address's own text when it names that country, else the English name. */
 export const countryLine = (a: AddressLines): string => countryNameFor(addressCountryCode(a), a.country)
+
+/** A whole address on one line for the staff of a store abroad (`home`): "Musterweg 3, 20095 Hamburg", with the country's
+ *  name when it is another one. */
+export function addressInOneLine(a: AddressLines & { line1?: string | null; line2?: string | null }, home: string): string {
+  const at = { ...a, country_code: a.country_code || (a.country ? null : home) }
+  return [a.line1, a.line2, localityLine(at), addressCountry(at) === home ? null : countryLine(at)].filter(Boolean).join(', ')
+}

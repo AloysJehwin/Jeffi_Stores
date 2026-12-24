@@ -131,6 +131,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                 Boolean(qt.consignee_addr1 || qt.consignee_addr2 || qt.consignee_city || qt.consignee_state || qt.consignee_pincode)
               )}
               {gst && qt.consignee_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {qt.consignee_gstin}</p>}
+              {!gst && qt.consignee_gstin && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: qt.consignee_gstin })}</p>}
               {qt.consignee_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: qt.consignee_phone })}</p>}
               {qt.consignee_email && <p className="text-gray-500 mt-0.5">{qt.consignee_email}</p>}
             </div>
@@ -149,6 +150,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                   Boolean(qt.buyer_addr1 || qt.buyer_addr2 || qt.buyer_city || qt.buyer_state || qt.buyer_pincode)
                 )}
                 {gst && qt.buyer_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {qt.buyer_gstin}</p>}
+                {!gst && qt.buyer_gstin && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: qt.buyer_gstin })}</p>}
                 {qt.buyer_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: qt.buyer_phone })}</p>}
                 {qt.buyer_email && <p className="text-gray-500 mt-0.5">{qt.buyer_email}</p>}
               </div>

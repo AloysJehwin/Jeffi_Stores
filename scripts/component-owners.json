@@ -1231,6 +1231,7 @@
   "packages/store-core/src/lib/branding/powered-by.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/business/rfq-messages.ts": ["storefront","admin"],
   "packages/store-core/src/lib/business/rfq-notify.ts": ["admin"],
+  "packages/store-core/src/lib/business/rfq-number.ts": ["storefront"],
   "packages/store-core/src/lib/business/rfq-respond.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/cache/config.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/cache/core.ts": ["controller","storefront","admin","business","showcase"],

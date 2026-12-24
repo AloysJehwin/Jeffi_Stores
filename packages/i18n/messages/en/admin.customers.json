@@ -4235,6 +4235,7 @@
     "title": "Customer replies",
     "toApprove": "{count, plural, one {{n} to approve} other {{n} to approve}}",
     "hint": "Answers to what we asked, by WhatsApp or email. The assistant reads each one and acts on clear, low-risk answers.",
+    "hintEmail": "Answers to what we asked, by email. The assistant reads each one and acts on clear, low-risk answers.",
     "openConversation": "Open conversation",
     "weAsked": "We asked: {scenario} · {time}",
     "answered": "answered",

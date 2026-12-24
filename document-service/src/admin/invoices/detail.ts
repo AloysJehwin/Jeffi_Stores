@@ -26,7 +26,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         o.tracking_number, o.shipping_method, o.shipped_at,
         o.irn, o.irn_status, o.eway_bill_no,
         o.razorpay_qr_id, o.razorpay_qr_image_url, o.needs_delivery,
-        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country, a.country_code, a.phone AS address_phone,
         inv.pdf_url,
         ${ajioInvoiceSql('o')} AS ajio_invoice
       FROM orders o

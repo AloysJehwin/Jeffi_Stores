@@ -11,6 +11,7 @@ import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { addressInOneLine } from '@/lib/site/address-lines'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
 import { fmtQty } from '@/lib/shared/number-display'
@@ -50,7 +51,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
   const [loading, setLoading] = useState(true)
   const [qrLoading, setQrLoading] = useState(false)
   const toast = useActionToast()
-  const storeName = useStoreConfig().identity.name
+  const { identity: { name: storeName }, region } = useStoreConfig()
   const [qrImageUrl, setQrImageUrl] = useState<string | null>(null)
   const [qrModalOpen, setQrModalOpen] = useState(false)
   const [finalizing, setFinalizing] = useState(false)
@@ -426,7 +427,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                 <Field label={t('invoices.cols.phone')} value={o.customer_phone} />
                 <Field label={t('invoices.detail.email')} value={o.customer_email} />
                 {o.buyer_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={o.buyer_gstin} mono />}
-                {o.address_line1 && <Field label={t('invoices.detail.address')} value={[o.address_line1, o.address_line2, o.city, o.state, o.postal_code].filter(Boolean).join(', ')} />}
+                {o.address_line1 && <Field label={t('invoices.detail.address')} value={india || !region ? [o.address_line1, o.address_line2, o.city, o.state, o.postal_code].filter(Boolean).join(', ') : addressInOneLine({ ...o, line1: o.address_line1, line2: o.address_line2 }, region.country)} />}
               </Fields>
             </Card>
             {(o.tracking_number || o.shipping_method || o.shipped_at) && (

@@ -5,6 +5,8 @@ import { Download, ExternalLink, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressInOneLine } from '@/lib/site/address-lines'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -26,6 +28,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
   const f = useStoreFormatters()
   // HSN and the GST rate are India's.
   const india = useStoreIsIndia()
+  const region = useStoreConfig().region
   const day = (s: string) => (s ? f.date(s) || '—' : '—')
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -105,7 +108,8 @@ export default function QuotationDetailClient({ id }: { id: string }) {
   const secondary: KitAction[] = []
   if (q.status === 'draft' && !q.from_rfq) secondary.push({ key: 'edit', label: tc('actions.edit'), icon: Pencil, compact: true, href: ap(`/admin/quotations?view=editor&edit=${q.id}`) })
   if (q.converted_order_id) secondary.push({ key: 'invoice', label: t('quotations.detail.viewInvoice'), icon: ExternalLink, compact: true, href: ap(`/admin/invoices/${q.converted_order_id}/view`) })
-  const addr = (...parts: any[]) => parts.filter(Boolean).join(', ')
+  const addr = (line1: any, line2: any, city: any, state: any, pincode: any) =>
+    india || !region ? [line1, line2, city, state, pincode].filter(Boolean).join(', ') : addressInOneLine({ line1, line2, city, state, postal_code: pincode }, region.country)
   const totalsRow = (label: string, value: string) => (
     <div className="flex justify-between gap-8">
       <span className="text-foreground-muted">{label}</span>
