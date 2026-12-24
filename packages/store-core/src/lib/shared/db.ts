@@ -19,10 +19,12 @@ const DEFAULT_KEY = '__default__'
 // Cache pools on globalThis so Next.js dev / Turbopack hot-reloads (which re-import
 // this module) reuse the SAME pools instead of leaking a fresh pg.Pool per reload,
 // which otherwise exhausts local Postgres ("too many clients already").
-const dbGlobal = globalThis as unknown as { __appPool?: Pool | null; __tenantPools?: Map<string, Pool> }
+const dbGlobal = globalThis as unknown as { __appPool?: Pool | null; __tenantPools?: Map<string, Pool>; __poolTargets?: WeakMap<Pool, string> }
 let pool: Pool | null = dbGlobal.__appPool ?? null
-const poolTargets = new WeakMap<Pool, string>()
 const tenantPools: Map<string, Pool> = dbGlobal.__tenantPools ?? (dbGlobal.__tenantPools = new Map<string, Pool>())
+// The database each store pool is for. On globalThis with the pools: Next loads this module once per layer (routes, server
+// actions, start-up code), and a copy that did not know another's pool closed it under the requests using it.
+const poolTargets: WeakMap<Pool, string> = dbGlobal.__poolTargets ?? (dbGlobal.__poolTargets = new WeakMap<Pool, string>())
 
 export { getCurrentAuditAdminId, setAuditAdminId, runWithAuditContext, runWithAuditActor }
 export { getCurrentTenant, getCurrentTenantId, runWithTenantContext }
@@ -365,17 +367,18 @@ const SET_AUDIT = `SELECT set_config('audit.admin_id', $1, $3), set_config('audi
 
 export async function query<T extends QueryResultRow = any>(text: string, params?: any[]): Promise<QueryResult<T>> {
   const tenant = await ensureTenantContext()
-  const result = await runStatement<T>(getPool(tenant), text, params)
+  const result = await runStatement<T>(tenant, text, params)
   noteLiveWrites(tenant, writtenTables(text, params))
   await invalidateStoreWrites(tenant, writtenDomains(text, params))
   return result
 }
 
-async function runStatement<T extends QueryResultRow>(p: Pool, text: string, params?: any[]): Promise<QueryResult<T>> {
+// Takes the pool where it is used, never across an await: it can be closed meanwhile (the store's database moved).
+async function runStatement<T extends QueryResultRow>(tenant: TenantContextType | null, text: string, params?: any[]): Promise<QueryResult<T>> {
   if (isMutation(text)) {
     const { adminId, actor } = await requestAudit()
     if (adminId || actor) {
-      const client = await p.connect()
+      const client = await getPool(tenant).connect()
       try {
         await client.query('BEGIN')
         await client.query(SET_AUDIT, [adminId ?? '', actor ?? '', true])
@@ -390,7 +393,7 @@ async function runStatement<T extends QueryResultRow>(p: Pool, text: string, par
       }
     }
   }
-  return p.query<T>(text, params)
+  return getPool(tenant).query<T>(text, params)
 }
 
 export async function queryOne<T extends QueryResultRow = any>(text: string, params?: any[]): Promise<T | null> {

@@ -87,6 +87,7 @@ async function importDb(
   // `new Pool()` again — every construction assertion below would see 0 calls.
   delete (globalThis as any).__appPool
   delete (globalThis as any).__tenantPools
+  delete (globalThis as any).__poolTargets
 
   const pg = makePgMock()
 
@@ -672,6 +673,47 @@ describe('getPool – tenant isolation (fail closed)', () => {
     const { mod, pg } = await importDb({})
     await mod.query('SELECT 1')
     expect(pg.PoolSpy).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('store pools shared by the copies of this module in one process', () => {
+  const infra = { rdsEndpoint: 'acme-db', rdsPort: 5432, rdsDb: 'jeffi_stores', rdsUser: 'jeffi', iamAuth: false, dbSecretRef: 'jeffi/tenant-db/acme', region: 'us-east-1' }
+  const ctx = { tenantId: 't-1', slug: 'acme', plan: 'basic', infra }
+  const ask = (db: any, sql = 'SELECT 1', at: any = ctx) => db.runWithTenantContext(at, () => db.query(sql))
+
+  it("a second copy uses the first one's pool instead of closing it", async () => {
+    const { mod: routes, pg } = await importDb({})
+    pg.poolEnd.mockResolvedValue(undefined)
+    await ask(routes)
+    vi.resetModules() // as Next does for start-up code and server actions: another copy, the same globalThis
+    const startup = await import('@/lib/shared/db')
+    expect(startup.query).not.toBe(routes.query)
+    await ask(startup)
+    await ask(routes)
+    expect(pg.PoolSpy).toHaveBeenCalledTimes(1)
+    expect(pg.poolEnd).not.toHaveBeenCalled()
+  })
+
+  it('a store whose database moved gets a new pool, and the old one closes', async () => {
+    const { mod, pg } = await importDb({})
+    pg.poolEnd.mockResolvedValue(undefined)
+    await ask(mod)
+    await ask(mod, 'SELECT 1', { ...ctx, infra: { ...infra, rdsEndpoint: 'acme-db-2' } })
+    expect(pg.capturedConfigs.map(c => c.host)).toEqual(['acme-db', 'acme-db-2'])
+    expect(pg.poolEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('a write takes its pool only after looking up who made it', async () => {
+    const { mod, pg } = await importDb({ adminToken: 'sid' })
+    const { resolveSession } = await import('@/lib/auth/auth-sessions')
+    let poolsAtLookup = -1
+    vi.mocked(resolveSession).mockImplementation(async () => {
+      poolsAtLookup = pg.PoolSpy.mock.calls.length
+      return { principalType: 'admin', principalId: 'admin-123' } as any
+    })
+    await ask(mod, 'INSERT INTO cart_items DEFAULT VALUES')
+    expect(poolsAtLookup).toBe(0)
+    expect(pg.poolConnect).toHaveBeenCalledTimes(1)
   })
 })
 
