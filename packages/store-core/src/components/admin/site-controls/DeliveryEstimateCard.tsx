@@ -144,7 +144,9 @@ export default function DeliveryEstimateCard() {
   return (
     <SectionCard
       title={t('siteControls.estimate.title')}
-      description={isIndia ? t('siteControls.estimate.description') : t('siteControls.estimate.abroad.description')}
+      description={t('siteControls.estimate.description')}
+      // Abroad there is no courier date to explain. India's text stays a literal prop: the admin search index reads it.
+      {...(isIndia ? {} : { description: t('siteControls.estimate.abroad.description') })}
       columns
     >
       {error && (
