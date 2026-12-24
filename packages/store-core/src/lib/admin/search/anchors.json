@@ -582,7 +582,6 @@
     {"page":"/admin/traffic","id":"sections-came-from","kind":"section","key":"admin.marketing.traffic.sections.cameFrom","tabs":["realtime"]},
     {"page":"/admin/traffic","id":"sections-drill-down","kind":"section","key":"admin.marketing.traffic.sections.drillDown","tabs":["acquisition"]},
     {"page":"/admin/traffic","id":"sections-funnel","kind":"section","key":"admin.marketing.traffic.sections.funnel","tabs":["funnel"]},
-    {"page":"/admin/traffic","id":"sections-heatmap","kind":"section","key":"admin.marketing.traffic.sections.heatmap","tabs":["behaviour"]},
     {"page":"/admin/traffic","id":"sections-landing-pages","kind":"section","key":"admin.marketing.traffic.sections.landingPages","tabs":["behaviour"]},
     {"page":"/admin/traffic","id":"sections-no-engagement","kind":"section","key":"admin.marketing.traffic.sections.noEngagement","tabs":["search"]},
     {"page":"/admin/traffic","id":"sections-opportunities","kind":"section","key":"admin.marketing.traffic.sections.opportunities","tabs":["products"]},
