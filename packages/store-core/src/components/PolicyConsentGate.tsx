@@ -13,6 +13,8 @@ export default function PolicyConsentGate() {
   const pathname = useBarePathname()
   // Set on the business app only, whose host has no /legal pages.
   const storefront = useStoreConfig().storefrontOrigin
+  // Outside India there is no GST to file.
+  const abroad = useStoreConfig().region?.isIndia === false
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [accepted, setAccepted] = useState(false)
@@ -83,7 +85,7 @@ export default function PolicyConsentGate() {
 
         <div className="ui-card bg-surface rounded-lg border border-border-default p-3 mb-4 text-xs text-foreground-secondary space-y-2">
           <p>{t.rich('consent.collect', { b })}</p>
-          <p>{t.rich('consent.why', { b })}</p>
+          <p>{t.rich(abroad ? 'consent.whyAbroad' : 'consent.why', { b })}</p>
           <p>{t.rich('consent.sharing', { b })}</p>
         </div>
 

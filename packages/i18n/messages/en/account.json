@@ -794,6 +794,7 @@
     "firstBody": "Before continuing, please review our Privacy Policy and Terms & Conditions.",
     "collect": "<b>What we collect:</b> account, order, and support details — plus aggregated browsing analytics. Full details in the Privacy Policy.",
     "why": "<b>Why:</b> to run your account, fulfil orders, file GST, and keep the platform secure.",
+    "whyAbroad": "<b>Why:</b> to run your account, fulfil orders, keep the records tax and accounting law requires, and keep the platform secure.",
     "sharing": "<b>Sharing:</b> only with payments/shipping/hosting partners and as required by law. We never sell your data.",
     "agree": "I have read and agree to the <privacy>Privacy Policy</privacy> and <terms>Terms & Conditions</terms>.",
     "recordFailed": "Failed to record acceptance.",
