@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Check, Trash2, Zap } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -12,6 +11,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface Task {
   id: string
@@ -57,7 +57,7 @@ const PRIORITY_BADGE: Record<string, string> = {
 // i18n-keys: admin.customers.customers.tasks.priorityBadge.*
 export default function CustomerTasks({ customerId, canWrite: canWriteProp = false }: CustomerTasksProps) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const canWriteScope = useCanWrite('customers:write')
   const canWrite = canWriteProp && canWriteScope
   const router = useRouter()
@@ -181,7 +181,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
     if (diff === 0) return { text: t('customers.tasks.dueToday'), color: 'text-orange-600 dark:text-orange-400 font-semibold' }
     if (diff === 1) return { text: t('customers.tasks.dueTomorrow'), color: 'text-orange-500 dark:text-orange-400' }
     if (diff <= 7) return { text: t('customers.tasks.dueIn', { n: String(diff) }), color: 'text-foreground-secondary' }
-    return { text: formatDate(due, locale, { day: '2-digit', month: 'short' }), color: 'text-foreground-muted' }
+    return { text: sf.date(due, { day: '2-digit', month: 'short' }), color: 'text-foreground-muted' }
   }
 
   return (

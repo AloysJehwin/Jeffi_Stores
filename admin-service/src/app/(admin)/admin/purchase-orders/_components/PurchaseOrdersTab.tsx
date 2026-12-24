@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { productLabel as grainLabel } from '@/lib/catalog/product-label'
 import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -201,8 +202,10 @@ function ExpectedDateEditor({
 export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  // order_date and expected_date are DATE columns: India's zone keeps their day in any store.
   const fmt = createFormatters(useLocale())
-  const formatINR = (n: number) => fmt.money(n, { fractionDigits: 0 })
+  const sf = useStoreFormatters()
+  const money0 = (n: number) => sf.money(n, { fractionDigits: 0 })
   const formatDate = (s: string) => (s ? fmt.date(s) || '—' : '—')
   const statusMap = poStatusMap(t)
   const sortCols = poSortCols(t)
@@ -972,7 +975,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             if (!qty || !cost) return '—'
                             const baseQty = qty * factor
                             const lineTotal = baseQty * cost * (1 + tax / 100)
-                            return formatINR(lineTotal)
+                            return money0(lineTotal)
                           })()}
                         </td>
                       </tr>
@@ -1247,9 +1250,9 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           }
         />
         <WidgetArea area="purchase_orders.list.kpis">
-          <Kpi label={t('purchaseOrders.detail.subtotal')} value={formatINR(parseFloat(viewPO.po.subtotal))} />
-          <Kpi label={t('purchaseOrders.detail.tax')} value={formatINR(parseFloat(viewPO.po.tax_amount))} />
-          <Kpi label={t('purchaseOrders.mobile.total')} value={formatINR(parseFloat(viewPO.po.total_amount))} highlight />
+          <Kpi label={t('purchaseOrders.detail.subtotal')} value={money0(parseFloat(viewPO.po.subtotal))} />
+          <Kpi label={t('purchaseOrders.detail.tax')} value={money0(parseFloat(viewPO.po.tax_amount))} />
+          <Kpi label={t('purchaseOrders.mobile.total')} value={money0(parseFloat(viewPO.po.total_amount))} highlight />
         </WidgetArea>
         <POProgress items={viewPO.items} />
         {['draft', 'sent', 'partial'].includes(viewPO.po.status) && (
@@ -1339,12 +1342,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                         {qtyInPu}
                         {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                       </td>
-                      <td data-label={t('purchaseOrders.detail.unitCost')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(it.unit_cost))}</td>
+                      <td data-label={t('purchaseOrders.detail.unitCost')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{money0(parseFloat(it.unit_cost))}</td>
                       <td data-label={t('purchaseOrders.detail.taxPct')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary hidden sm:table-cell">
                         {it.tax_rate}%
                       </td>
                       <td data-label={t('purchaseOrders.mobile.total')} className="px-2 sm:px-4 py-3 text-right tabular-nums font-semibold text-foreground">
-                        {formatINR(parseFloat(it.total_cost))}
+                        {money0(parseFloat(it.total_cost))}
                       </td>
                       <td data-label={t('purchaseOrders.status.received')} className="px-2 sm:px-4 py-3 text-right tabular-nums">
                         <span
@@ -1405,7 +1408,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                               </span>
                               {costPerPu != null && (
                                 <span className="text-foreground-secondary text-xs">
-                                  @ {formatINR(costPerPu)}/{puLabel}
+                                  @ {money0(costPerPu)}/{puLabel}
                                 </span>
                               )}
                             </div>
@@ -1482,7 +1485,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       )}
       <WidgetArea area="purchase_orders.list.kpis_2">
         <Kpi label={t('purchaseOrders.overview.kpi.openPos')} value={String(openCount)} sub={t('purchaseOrders.list.openSub')} />
-        <Kpi label={t('purchaseOrders.list.pendingValue')} value={formatINR(pendingValue)} highlight />
+        <Kpi label={t('purchaseOrders.list.pendingValue')} value={money0(pendingValue)} highlight />
       </WidgetArea>
 
       <div data-tour="purchaseOrders.filters">
@@ -1579,7 +1582,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                       {po.item_count}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums font-semibold text-foreground">
-                      {formatINR(parseFloat(po.total_amount))}
+                      {money0(parseFloat(po.total_amount))}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <StatusBadge status={po.status} map={statusMap} />

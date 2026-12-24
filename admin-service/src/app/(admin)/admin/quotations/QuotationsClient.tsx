@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@/components/admin/payments/QrPaymentDialog'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber } from '@jeffi/i18n'
+import { formatNumber } from '@jeffi/i18n'
 import { AlertCircle, Check, CheckCircle2, Download, Eye, FileCheck, FilePen, Plus, ScanBarcode } from 'lucide-react'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE } from '@/components/admin/kit'
@@ -12,6 +12,13 @@ import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
+import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
+import { moneyText } from '@/lib/orders/store-money'
+import { storedPhone } from '@/lib/shared/phone'
 import RowActions from '@/components/admin/RowActions'
 import AdminSelect from '@/components/admin/AdminSelect'
 import GoogleDocsActions from '@/components/admin/google-docs/GoogleDocsActions'
@@ -19,6 +26,7 @@ import { ap } from '@/lib/shared/admin-path'
 import LineItemsSection, {
   LineItem,
   newLineItem,
+  startGstRate,
   fetchSeedLineItem,
   isBlankLine,
   isCustomLine,
@@ -104,9 +112,9 @@ function fmt2(n: number | string) {
 }
 
 // DD-Mon-YYYY in English; other languages use their own month names.
-function fmtDate(d: string, locale: string) {
+function fmtDate(d: string, locale: string, day: (d: string) => string) {
   if (!d) return ''
-  if (locale !== 'en') return createFormatters(locale).date(d)
+  if (locale !== 'en') return day(d)
   const dt = new Date(d)
   return `${String(dt.getDate()).padStart(2, '0')}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dt.getMonth()]}-${dt.getFullYear()}`
 }
@@ -115,11 +123,26 @@ function todayISO() {
   return new Date().toISOString().slice(0, 10)
 }
 
-export default function QuotationsClient({ canWrite = false, section = 'list' }: { canWrite?: boolean; section?: 'list' | 'drafts' }) {
+// originState: the store's own state a new quotation starts in (empty abroad, or when none is saved).
+export default function QuotationsClient({ canWrite = false, section = 'list', originState = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; originState?: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const ta = useTranslations('account')
   const locale = useLocale()
-  const f = createFormatters(locale)
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const region = useStoreConfig().region
+  const currency = region?.currency
+  // Under any regime but Indian GST a typed price is the price: no rate to take out of it, as the server reads 0.
+  const takesGst = (region?.taxRegime ?? 'in_gst') === 'in_gst'
+  // Abroad: the country's region and postcode labels, and the GSTIN field is an optional tax ID.
+  const statePlaceholder = india ? t('quotations.form.state') : ta(`addressFormat.region.${addressFormat(region?.country ?? 'IN').regionLabel}`)
+  const pinPlaceholder = india ? t('quotations.form.pincode') : ta(`addressFormat.postcode.${postcodeLabel(region?.country ?? 'IN')}`)
+  const cur = (v: number | string) => moneyText(Number(v), currency, fmt2(v))
+  // A loaded phone: India keeps its 10 digits, abroad the saved E.164 number stays whole.
+  // Abroad a saved number loads whole, in its saved (E.164) form.
+  const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : storedPhone(raw, region?.country ?? 'IN') ?? raw)
+  const phoneCountry = region?.country ?? 'IN'
   // i18n-keys: admin.commerce.quotations.cols.*
   const quoteCols = QUOTE_SORT_COLS.map(c => ({ ...c, label: t(`quotations.cols.${c.label}`) }))
   // The convert dialog's payment choices (values go to the server).
@@ -127,7 +150,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     { value: 'cash', label: t('quotations.payment.cash'), desc: t('quotations.payment.cashDesc') },
     { value: 'bank_transfer', label: t('quotations.payment.bank'), desc: t('quotations.payment.bankDesc') },
     { value: 'credit', label: t('quotations.payment.credit'), desc: t('quotations.payment.creditDesc') },
-    { value: 'upi_qr', label: 'UPI QR', desc: t('quotations.payment.upiQrDesc') },
+    // UPI QR is India's.
+    ...(india ? [{ value: 'upi_qr', label: 'UPI QR', desc: t('quotations.payment.upiQrDesc') }] : []),
   ]
   const { showToast } = useToast()
   const searchParams = useSearchParams()
@@ -232,7 +256,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
   const [cAddr1, setCAddr1] = useState('')
   const [cAddr2, setCAddr2] = useState('')
   const [cCity, setCCity] = useState('')
-  const [cState, setCState] = useState('Chhattisgarh')
+  const [cState, setCState] = useState(originState)
   const [cGstin, setCGstin] = useState('')
   const [cPhone, setCPhone] = useState('')
   const [cPincode, setCPincode] = useState('')
@@ -243,13 +267,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
   const [bAddr1, setBAddr1] = useState('')
   const [bAddr2, setBAddr2] = useState('')
   const [bCity, setBCity] = useState('')
-  const [bState, setBState] = useState('Chhattisgarh')
+  const [bState, setBState] = useState(originState)
   const [bGstin, setBGstin] = useState('')
   const [bPhone, setBPhone] = useState('')
   const [bPincode, setBPincode] = useState('')
   const [bEmail, setBEmail] = useState('')
 
-  const [items, setItems] = useState<LineItem[]>([newLineItem()])
+  const [items, setItems] = useState<LineItem[]>([newLineItem(india)])
 
   // Deep-link preseed (scan → New Quotation): ?product=<id> with no ?edit seeds the
   // first line of a fresh editor. Best-effort; skips when editing an existing quotation.
@@ -261,7 +285,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     seededProductRef.current = true
     const vid = searchParams.get('variant')
     let cancelled = false
-    fetchSeedLineItem(pid, vid).then(seed => {
+    fetchSeedLineItem(pid, vid, india).then(seed => {
       if (cancelled || !seed) return
       setItems(prev => (prev.length === 1 && !prev[0].product_id ? [seed] : [seed, ...prev]))
     })
@@ -324,7 +348,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     setCAddr1('')
     setCAddr2('')
     setCCity('')
-    setCState('Chhattisgarh')
+    setCState(originState)
     setCGstin('')
     setCPhone('')
     setCPincode('')
@@ -334,12 +358,12 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     setBAddr1('')
     setBAddr2('')
     setBCity('')
-    setBState('Chhattisgarh')
+    setBState(originState)
     setBGstin('')
     setBPhone('')
     setBPincode('')
     setBEmail('')
-    setItems([newLineItem()])
+    setItems([newLineItem(india)])
     setSaveError('')
     setIsFinal(false)
     setAutoSaveStatus('idle')
@@ -370,14 +394,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       setCAddr1(q.consignee_addr1 || '')
       setCAddr2(q.consignee_addr2 || '')
       setCCity(q.consignee_city || '')
-      setCState(q.consignee_state || 'Chhattisgarh')
+      setCState(q.consignee_state || originState)
       setCGstin(q.consignee_gstin || '')
-      setCPhone(
-        (q.consignee_phone || '')
-          .replace(/^\+?91/, '')
-          .replace(/\D/g, '')
-          .slice(-10)
-      )
+      setCPhone(loadedPhone(q.consignee_phone || ''))
       setCPincode(q.consignee_pincode || '')
       setCEmail(q.consignee_email || '')
       setBuyerSame(q.buyer_same)
@@ -385,18 +404,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       setBAddr1(q.buyer_addr1 || '')
       setBAddr2(q.buyer_addr2 || '')
       setBCity(q.buyer_city || '')
-      setBState(q.buyer_state || 'Chhattisgarh')
+      setBState(q.buyer_state || originState)
       setBGstin(q.buyer_gstin || '')
-      setBPhone(
-        (q.buyer_phone || '')
-          .replace(/^\+?91/, '')
-          .replace(/\D/g, '')
-          .slice(-10)
-      )
+      setBPhone(loadedPhone(q.buyer_phone || ''))
       setBPincode(q.buyer_pincode || '')
       setBEmail(q.buyer_email || '')
       const loadedItems: LineItem[] = (data.items || []).map((i: any) => {
-        const gstRate = Number(i.gst_rate) || 0
+        const gstRate = takesGst ? Number(i.gst_rate) || 0 : Number(startGstRate(false))
         const rateExGst = Number(i.rate) || 0
         // rate is pre-discount ex-GST; show unit_price as pre-discount incl. GST so the discount field is meaningful
         const unitPrice = round2(rateExGst * (1 + gstRate / 100))
@@ -426,7 +440,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
           available_units: [],
         }
       })
-      setItems(loadedItems.length ? loadedItems : [newLineItem()])
+      setItems(loadedItems.length ? loadedItems : [newLineItem(india)])
       setIsFinal(q.status === 'final')
       setConvertedOrderId(q.converted_order_id || null)
       setAutoSaveStatus('idle')
@@ -642,7 +656,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
           .filter(i => !isBlankLine(i))
           .map(i => {
             const custom = isCustomLine(i)
-            const gstRate = Number(i.gst_rate) || 0
+            const gstRate = takesGst ? Number(i.gst_rate) || 0 : Number(startGstRate(false))
             const unitPrice = Number(i.unit_price) || 0
             // rate = per-piece ex-GST; product lines anchor on MRP, custom lines on the entered rate
             const inclGst = custom ? unitPrice : Number(i.mrp) || unitPrice
@@ -869,14 +883,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     setCAddr1(c.address_line1 || '')
     setCAddr2(c.address_line2 || '')
     setCCity(c.city || '')
-    setCState(c.state || 'Chhattisgarh')
+    setCState(c.state || originState)
     setCGstin(c.gst_number || '')
-    setCPhone(
-      (c.phone || '')
-        .replace(/^\+?91/, '')
-        .replace(/\D/g, '')
-        .slice(-10)
-    )
+    setCPhone(loadedPhone(c.phone || ''))
     setCPincode(c.postal_code || '')
     setCEmail(c.email || '')
     setCustSearch('')
@@ -904,14 +913,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     setBAddr1(c.address_line1 || '')
     setBAddr2(c.address_line2 || '')
     setBCity(c.city || '')
-    setBState(c.state || 'Chhattisgarh')
+    setBState(c.state || originState)
     setBGstin(c.gst_number || '')
-    setBPhone(
-      (c.phone || '')
-        .replace(/^\+?91/, '')
-        .replace(/\D/g, '')
-        .slice(-10)
-    )
+    setBPhone(loadedPhone(c.phone || ''))
     setBPincode(c.postal_code || '')
     setBEmail(c.email || '')
     setBuyerSearch('')
@@ -1003,9 +1007,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                   </>
                                 )}
                                 <span className="text-foreground-muted">{t('quotations.cols.date')}</span>
-                                <span className="text-foreground">{fmtDate(q.quote_date, locale)}</span>
+                                <span className="text-foreground">{fmtDate(q.quote_date, locale, d => f.date(d))}</span>
                                 <span className="text-foreground-muted">{t('quotations.cols.total')}</span>
-                                <span className="font-semibold text-foreground">₹{fmt2(Number(q.total_amount))}</span>
+                                <span className="font-semibold text-foreground">{cur(q.total_amount)}</span>
                                 <span className="text-foreground-muted">{t('quotations.cols.status')}</span>
                                 <span>
                                   <StatusBadge status={q.status} map={QUOTATION_STATUS} />
@@ -1014,9 +1018,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                             </div>
                           </HoverCard>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(q.quote_date, locale)}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(q.quote_date, locale, d => f.date(d))}</td>
                         <td className="px-3 py-2.5 text-foreground">{q.consignee_name || '—'}</td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{fmt2(Number(q.total_amount))}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">{cur(q.total_amount)}</td>
                         <td className="px-3 py-2.5">
                           <StatusBadge status={q.status} map={QUOTATION_STATUS} />
                           {q.lock && <span className="ml-1.5"><DraftLockBadge lock={q.lock} mine={q.lock.mine} /></span>}
@@ -1723,12 +1727,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               <input
                 value={cState}
                 onChange={e => setCState(e.target.value)}
-                placeholder={t('quotations.form.state')}
+                placeholder={statePlaceholder}
                 disabled={isFinal}
                 className={inputCls + ' min-w-0'}
               />
             </div>
             <div className="flex flex-wrap gap-2">
+              {india ? (
               <div className="flex min-w-[11rem] flex-1">
                 <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                   +91
@@ -1745,6 +1750,11 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   className={inputCls + ' rounded-l-none min-w-0'}
                 />
               </div>
+              ) : (
+                <div className="min-w-[11rem] flex-1">
+                  <CountryPhoneInput value={cPhone} onChange={setCPhone} country={phoneCountry} disabled={isFinal} />
+                </div>
+              )}
               <input
                 type="email"
                 value={cEmail}
@@ -1757,7 +1767,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
             <input
               value={cPincode}
               onChange={e => setCPincode(e.target.value)}
-              placeholder={t('quotations.form.pincode')}
+              placeholder={pinPlaceholder}
               disabled={isFinal}
               className={inputCls + ' font-mono'}
             />
@@ -1765,7 +1775,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               value={cGstin}
               onChange={e => setCGstin(e.target.value.toUpperCase())}
               // i18n-ignore
-              placeholder="00XXXXX0000X0Z0"
+              placeholder={india ? '00XXXXX0000X0Z0' : t('invoices.form.taxId')}
               disabled={isFinal}
               className={inputCls + ' font-mono'}
             />
@@ -1843,12 +1853,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 <input
                   value={bState}
                   onChange={e => setBState(e.target.value)}
-                  placeholder={t('quotations.form.state')}
+                  placeholder={statePlaceholder}
                   disabled={isFinal}
                   className={inputCls + ' min-w-0'}
                 />
               </div>
               <div className="flex flex-wrap gap-2">
+                {india ? (
                 <div className="flex min-w-[11rem] flex-1">
                   <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                     +91
@@ -1865,6 +1876,11 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                     className={inputCls + ' rounded-l-none min-w-0'}
                   />
                 </div>
+                ) : (
+                  <div className="min-w-[11rem] flex-1">
+                    <CountryPhoneInput value={bPhone} onChange={setBPhone} country={phoneCountry} disabled={isFinal} />
+                  </div>
+                )}
                 <input
                   type="email"
                   value={bEmail}
@@ -1877,7 +1893,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               <input
                 value={bPincode}
                 onChange={e => setBPincode(e.target.value)}
-                placeholder={t('quotations.form.pincode')}
+                placeholder={pinPlaceholder}
                 disabled={isFinal}
                 className={inputCls + ' font-mono'}
               />
@@ -1885,7 +1901,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 value={bGstin}
                 onChange={e => setBGstin(e.target.value.toUpperCase())}
                 // i18n-ignore
-                placeholder="00XXXXX0000X0Z0"
+                placeholder={india ? '00XXXXX0000X0Z0' : t('invoices.form.taxId')}
                 disabled={isFinal}
                 className={inputCls + ' font-mono'}
               />
@@ -2393,8 +2409,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
 
 function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onClose: () => void }) {
   const t = useTranslations('admin.commerce')
-  const locale = useLocale()
-  const f = createFormatters(locale)
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  const cur = (v: number | string) => moneyText(Number(v), currency, fmt2(v))
   if (!maybe) return <Dialog open={false} onClose={onClose} title="" />
   const q = maybe
   return (
@@ -2464,20 +2482,22 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-surface-secondary tabular-nums">
             <div>
               <p className="text-xs text-foreground-muted">{t('quotations.subtotal')}</p>
-              <p className="text-sm font-semibold text-foreground">₹{fmt2(Number(q.subtotal || 0))}</p>
+              <p className="text-sm font-semibold text-foreground">{cur(q.subtotal || 0)}</p>
             </div>
-            <div>
-              {/* i18n-ignore */}
-              <p className="text-xs text-foreground-muted">CGST + SGST</p>
-              <p className="text-sm font-semibold text-foreground">
-                {Number(q.cgst_amount) > 0 || Number(q.sgst_amount) > 0
-                  ? `₹${fmt2(Number(q.cgst_amount))} + ₹${fmt2(Number(q.sgst_amount))}`
-                  : '—'}
-              </p>
-            </div>
+            {india && (
+              <div>
+                {/* i18n-ignore */}
+                <p className="text-xs text-foreground-muted">CGST + SGST</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {Number(q.cgst_amount) > 0 || Number(q.sgst_amount) > 0
+                    ? `${cur(q.cgst_amount)} + ${cur(q.sgst_amount)}`
+                    : '—'}
+                </p>
+              </div>
+            )}
             <div className="col-span-2 sm:col-span-1">
               <p className="text-xs text-foreground-muted">{t('quotations.cols.total')}</p>
-              <p className="text-sm font-bold text-foreground">₹{fmt2(Number(q.total_amount))}</p>
+              <p className="text-sm font-bold text-foreground">{cur(q.total_amount)}</p>
             </div>
           </div>
 

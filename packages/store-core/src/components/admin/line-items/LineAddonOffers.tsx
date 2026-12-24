@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signed } from '@/components/admin/kit/format'
 import { newCustomLineItem, type LineItem } from '@/components/admin/LineItemsSection'
 import { productLabel } from '@/lib/catalog/product-label'
 import { addonQuantity, coverText, offersFor, type AddonOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
@@ -35,6 +37,7 @@ interface Props {
 export default function LineAddonOffers({ line, items, onInsert }: Props) {
   const t = useTranslations('admin.commerce')
   const tp = useTranslations('admin.commerce.productAddons')
+  const currency = useStoreConfig().region?.currency
   const [addons, setAddons] = useState<ProductAddon[]>([])
   const productId = line.product_id
 
@@ -90,7 +93,7 @@ export default function LineAddonOffers({ line, items, onInsert }: Props) {
       {offers.map(o => {
         const added = isAdded(o)
         const c = cover(o)
-        const price = `₹${o.price.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+        const price = signed(o.price, currency)
         return (
           <button
             key={o.id}

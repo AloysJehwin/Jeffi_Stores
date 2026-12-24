@@ -13,6 +13,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { digitalActive } from '@/lib/catalog/digital'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
+import { minReturnDays } from '@/lib/legals/europe'
 import type { ReviewSummary } from '@/lib/shared/review-summary-types'
 import type { ProductAddon } from '@/lib/catalog/product-addons-shared'
 import { useProductPurchase, type ProductPurchase } from '../ProductActions'
@@ -216,6 +217,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
   const { showToast, showConfirm } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const digitalMaster = useStoreConfig().flags.digitalProductsEnabled
+  const storeCountry = useStoreConfig().region?.country
   const isDigital = digitalActive(digitalMaster, product.is_digital ?? false)
   const router = useLocaleRouter()
   const t = useTranslations('storefront')
@@ -300,6 +302,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     productReturnWindowDays: product.return_window_days,
     brand: product.brands,
     category: product.categories,
+    minReturnDays: minReturnDays(storeCountry),
   })
   const returnAllowed = resolved.return_allowed
   const replacementAllowed = resolved.replacement_allowed

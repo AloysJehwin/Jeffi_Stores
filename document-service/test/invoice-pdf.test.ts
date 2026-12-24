@@ -519,11 +519,17 @@ describe('invoice-pdf', () => {
 
     it('prints a plain euro Invoice abroad, with no GST, HSN, place of supply or amount in words, on the store day', async () => {
       const euroOrder: InvoiceOrder = {
-        ...mockOrder, invoice_date: AT, order_date: AT, currency: 'EUR',
+        ...mockOrder, invoice_date: AT, order_date: AT, currency: 'EUR', payment_mode: 'PayPal (EUR)',
         tax_amount: 0, taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000,
       }
       const euroItems = [{ ...mockItems[0], gst_rate: 0, taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0 }]
       const berlin: InvoiceBuyerAddress = { ...mockBuyer, city: 'Berlin', state: '', postal_code: '10115', country_code: 'DE' }
+      // A business buyer: the company above the name, and the tax ID the GSTIN column holds abroad.
+      await generateInvoicePDF({ ...euroOrder, buyer_gstin: 'DE123456789' }, euroItems, { ...mockBusiness, region: DE }, { ...berlin, company: 'Beispiel Handels GmbH' })
+      const toCompany = printed()
+      expect(has(toCompany, new RegExp(`^Beispiel Handels GmbH\\n${mockBuyer.full_name}\\n`))).toBe(true)
+      expect(has(toCompany, /^Tax ID\s+: DE123456789$/)).toBe(true)
+      vi.mocked(PDFDocument).mockClear()
       await generateInvoicePDF(euroOrder, euroItems, { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE }, berlin)
       const abroad = printed()
       vi.mocked(PDFDocument).mockClear()
@@ -533,6 +539,7 @@ describe('invoice-pdf', () => {
       expect(abroad).toContain('Invoice')
       expect(abroad).not.toContain('Tax Invoice')
       expect(india).toContain('Tax Invoice')
+      expect(has([...abroad, ...india], /^Tax ID/)).toBe(false)
 
       for (const re of [/GSTIN/, /HSN\/SAC/, /^(CGST|SGST|IGST)$/, /Place of Supply/, /^INR .* Only$/, /in words/]) {
         expect(has(abroad, re)).toBe(false)
@@ -549,6 +556,14 @@ describe('invoice-pdf', () => {
       expect(abroad).not.toContain('Rs.')
       expect(india).toContain('Rs.')
       expect(india).toContain('1,180.00')
+
+      // Paid with a method the store set up: its name. Not paid online: nothing says so, while India keeps its words.
+      expect(abroad).toContain('PayPal (EUR)')
+      expect(abroad).not.toContain('Online Payment')
+      expect(india).toContain('Online Payment')
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF({ ...euroOrder, payment_mode: '' }, euroItems, { ...mockBusiness, region: DE }, berlin)
+      expect(printed()).not.toContain('Online Payment')
 
       expect(abroad).toContain('31-Dec-26')
       expect(abroad).not.toContain('1-Jan-27')

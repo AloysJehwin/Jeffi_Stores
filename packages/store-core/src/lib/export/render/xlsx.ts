@@ -1,6 +1,7 @@
 import 'server-only'
 import { PassThrough } from 'node:stream'
-import { XLSX_NUMFMT, isNumeric, xlsxValue } from '../format'
+import { isNumeric, xlsxNumFmt, xlsxValue } from '../format'
+import { cellsOf } from '../region'
 import type { ExportColumn } from '../types'
 import { headerLines, makeTotals, totalsLabelKey, truncationNote, toWeb, type ExportDocument, type Rendered, CONTENT_TYPES } from './common'
 
@@ -32,6 +33,7 @@ export async function renderXlsx(doc: ExportDocument, run: <T>(fn: () => Promise
   const wb = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: out, useStyles: true, useSharedStrings: false })
   wb.creator = doc.generatedBy
   wb.created = doc.generatedAt
+  const cells = cellsOf(doc.region)
   const lines = headerLines(doc)
   const used = new Set<string>()
 
@@ -72,9 +74,9 @@ export async function renderXlsx(doc: ExportDocument, run: <T>(fn: () => Promise
       for await (const batch of s.rows) {
         for (const r of batch) {
           totals.add(r)
-          const row = ws.addRow(s.columns.map(c => xlsxValue(r[c.key], c.type)))
+          const row = ws.addRow(s.columns.map(c => xlsxValue(r[c.key], c.type, cells)))
           s.columns.forEach((c, ci) => {
-            const fmt = c.type && XLSX_NUMFMT[c.type]
+            const fmt = xlsxNumFmt(c.type, cells)
             if (fmt) row.getCell(ci + 1).numFmt = fmt
           })
           row.commit()
@@ -84,13 +86,13 @@ export async function renderXlsx(doc: ExportDocument, run: <T>(fn: () => Promise
       const t = totals.result()
       if (t) {
         const labelKey = totalsLabelKey(s.columns, t)
-        const row = ws.addRow(s.columns.map(c => (c.key === labelKey ? 'Total' : xlsxValue(t[c.key], c.type))))
+        const row = ws.addRow(s.columns.map(c => (c.key === labelKey ? 'Total' : xlsxValue(t[c.key], c.type, cells))))
         s.columns.forEach((c, ci) => {
           const cell = row.getCell(ci + 1)
           cell.font = { bold: true }
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: TOTAL_FILL } }
           cell.border = { top: { style: 'thin', color: { argb: 'FF94A3B8' } } }
-          const fmt = c.type && XLSX_NUMFMT[c.type]
+          const fmt = xlsxNumFmt(c.type, cells)
           if (fmt) cell.numFmt = fmt
         })
         row.commit()
@@ -98,9 +100,9 @@ export async function renderXlsx(doc: ExportDocument, run: <T>(fn: () => Promise
       if (doc.branding.summary && s.summary?.length) {
         ws.addRow([]).commit()
         for (const m of s.summary) {
-          const row = ws.addRow([m.label, xlsxValue(m.value, m.type)])
+          const row = ws.addRow([m.label, xlsxValue(m.value, m.type, cells)])
           row.getCell(1).font = { bold: true }
-          const fmt = m.type && XLSX_NUMFMT[m.type]
+          const fmt = xlsxNumFmt(m.type, cells)
           if (fmt) row.getCell(2).numFmt = fmt
           row.commit()
         }

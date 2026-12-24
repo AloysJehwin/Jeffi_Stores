@@ -8,6 +8,9 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import type { LoyaltySettings } from '@/lib/loyalty/settings'
 import { fieldInputCls } from '@/components/admin/kit'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 const inputClass = fieldInputCls
 const labelClass = 'mb-1.5 block text-xs font-medium text-foreground-secondary'
@@ -34,6 +37,9 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
   const router = useRouter()
   const { showToast } = useToast()
   const canWrite = useCanWrite('campaigns')
+  // Points are earned and redeemed in the store's own currency.
+  const india = useStoreIsIndia()
+  const sign = currencySymbol(useStoreConfig().region?.currency || DEFAULT_CURRENCY)
   const [rupeesPerPoint, setRupeesPerPoint] = useState(String(initial.rupeesPerPoint))
   const [pointValue, setPointValue] = useState(String(initial.pointValue))
   const [creditDelayDays, setCreditDelayDays] = useState(String(initial.creditDelayDays))
@@ -123,7 +129,7 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
         <h2 className={headingClass}>{t('programs.loyaltyForm.earningTitle')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <div>
-            <label className={labelClass}>{t('programs.loyaltyForm.rupeesPerPoint')}</label>
+            <label className={labelClass}>{india ? t('programs.loyaltyForm.rupeesPerPoint') : t('programs.abroad.amountPerPoint', { sign })}</label>
             <input
               type="number"
               min="1"
@@ -136,7 +142,7 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
             <p className={hintClass}>{t('programs.loyaltyForm.rupeesPerPointHint')}</p>
           </div>
           <div>
-            <label className={labelClass}>{t('programs.loyaltyForm.pointValue')}</label>
+            <label className={labelClass}>{india ? t('programs.loyaltyForm.pointValue') : t('programs.abroad.pointValue', { sign })}</label>
             <input
               type="number"
               min="0.01"

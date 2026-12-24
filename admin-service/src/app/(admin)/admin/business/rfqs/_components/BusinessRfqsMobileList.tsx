@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -10,6 +10,7 @@ import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/
 import { StatusBadge } from '@/components/admin/kit/status'
 import { EmptyState } from '@/components/admin/kit/states'
 import { rfqStatus, fmtDay } from '../../_status'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface RfqItem {
   id: string
@@ -36,7 +37,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
   const router = useRouter()
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const statuses = rfqStatus(t)
   const [selected, setSelected] = useState<RfqItem | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -61,7 +62,7 @@ export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
             <StatusBadge status={r.status} map={statuses} />
           </div>
           <div className="mt-2 text-xs text-foreground-secondary">
-            {t('business.rfqs.mobileSummary', { count: Number(r.item_count), n: formatNumber(Number(r.item_count)), date: fmtDay(r.created_at, locale) })}
+            {t('business.rfqs.mobileSummary', { count: Number(r.item_count), n: formatNumber(Number(r.item_count)), date: fmtDay(r.created_at, sf) })}
           </div>
         </MobileListCard>
       ))}
@@ -88,7 +89,7 @@ export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
             <Field label={t('business.col.email')} value={selected.email} />
             <Field label={t('business.col.items')} value={selected.item_count} />
             <Field label={t('business.col.status')} value={<StatusBadge status={selected.status} map={statuses} />} />
-            <Field label={t('business.col.submitted')} value={fmtDay(selected.created_at, locale)} />
+            <Field label={t('business.col.submitted')} value={fmtDay(selected.created_at, sf)} />
           </div>
         )}
       </MobileDetailSheet>

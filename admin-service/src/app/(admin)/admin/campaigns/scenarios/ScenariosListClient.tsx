@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { CampaignCardListSkeleton } from '@/components/admin/campaigns/CampaignSkeletons'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -15,6 +15,7 @@ import { ap } from '@/lib/shared/admin-path'
 import ScenariosMobileList from './_components/ScenariosMobileList'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { channelParamOff } from '../_components/campaign-presentation'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface ScenarioCampaign {
   scenario_kind: string
@@ -53,7 +54,7 @@ function rate(num: number, den: number) {
 
 export default function ScenariosListClient() {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const msg = useMessagingChannels()
@@ -263,7 +264,7 @@ export default function ScenariosListClient() {
                   <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('scenarios.list.lastRun')}</p>
                   <p className="text-sm font-medium text-foreground">
                     {s.stats.last_run_at
-                      ? formatDate(s.stats.last_run_at, locale, {
+                      ? sf.date(s.stats.last_run_at, {
                           dateStyle: 'medium',
                           timeStyle: 'short',
                         })

@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { numStr } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { Dialog, FormButton, FormField, NumberInput, SegmentedControl, TextInput } from '@/components/admin/kit'
@@ -29,6 +32,7 @@ interface Boot {
 /** Promote one published Facebook or Instagram post: check with Meta, then create the paused campaign. */
 export default function PromoteDialog({ post, onClose, onDone }: { post: Post; onClose: () => void; onDone: () => void }) {
   const t = useTranslations('admin.marketing')
+  const storeCurrency = useStoreConfig().region?.currency ?? DEFAULT_CURRENCY
   const { showToast } = useToast()
   const [boot, setBoot] = useState<Boot | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -57,7 +61,7 @@ export default function PromoteDialog({ post, onClose, onDone }: { post: Post; o
   const amount = Number(budget) || 0
   const length = mode === 'days' ? Math.max(0, Math.floor(Number(days) || 0)) : endDate ? Math.max(1, Math.ceil((new Date(`${endDate}T23:59:59`).getTime() - Date.now()) / DAY)) : 0
   const total = amount * length
-  const money = (v: number) => `${boot?.currency ?? 'INR'} ${v.toLocaleString('en-IN')}`
+  const money = (v: number) => `${boot?.currency ?? storeCurrency} ${numStr(v, storeCurrency)}`
   const dirty = () => setChecked(false)
   const invalid = amount < MIN_DAILY || !length || (objective === 'OUTCOME_TRAFFIC' && !/^https:\/\//i.test(link.trim()))
 

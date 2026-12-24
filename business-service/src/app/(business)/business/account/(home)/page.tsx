@@ -13,7 +13,7 @@ import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/vis
 import { LogOut, X } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreCurrency } from '@/components/business/store-money'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { storedPhone, toE164 } from '@/lib/shared/phone'
 import PhoneInput from '@/components/shared/PhoneInput'

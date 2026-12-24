@@ -360,6 +360,9 @@
       "sending": "Sending…",
       "sendTo": "Send to {n} {segment}",
       "requiredHint": "Subject and headline required to send."
+    },
+    "abroad": {
+      "ltv": "{amount} LTV"
     }
   },
   "tasks": {
@@ -938,6 +941,10 @@
       "apply": "Apply",
       "done": "{count, plural, one {{count} customer updated} other {{count} customers updated}}",
       "failed": "Action failed. Please try again."
+    },
+    "abroad": {
+      "amountOff": "{amount} off",
+      "couponAmount": "{code} — {amount} off"
     }
   },
   "campaigns": {
@@ -1277,6 +1284,9 @@
       "variables": "Variables:",
       "creating": "Creating…",
       "loading": "Loading new campaign"
+    },
+    "abroad": {
+      "amountOff": "{amount} off"
     }
   },
   "senders": {
@@ -5504,6 +5514,10 @@
       "referrals": "Referral sign-ups",
       "weekday": "Weekday rhythm",
       "weekly": "Activity · weekly"
+    },
+    "abroad": {
+      "amountPerPoint": "Spend per point ({sign})",
+      "pointValue": "Value of 1 point ({sign})"
     }
   },
   "business": {
@@ -5767,6 +5781,16 @@
         "quickReplies": "Quick Replies",
         "replyPlaceholder": "Type a reply… (Enter to send, Shift+Enter for new line)"
       }
+    },
+    "abroad": {
+      "search": "Search by email, company, tax ID...",
+      "taxId": "Tax ID",
+      "counterPerItem": "Counter price per item (incl. tax)",
+      "unitPrice": "{price}/unit",
+      "lineCustomerTotal": "Customer price total: <b>{amount}</b>",
+      "lineRequestedTotal": "Requested total: <b>{amount}</b>",
+      "saves": "Saves {amount}",
+      "total": "Total: <b>{amount}</b>"
     }
   },
   "notes": {
@@ -6146,6 +6170,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "Under {amount}",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} and above"
     }
   }
 }

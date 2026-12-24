@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Kpi } from '@/components/admin/kit/core'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { resolveRange } from '@/lib/dashboards/ranges'
 import { isDimChart, isTimeChart, type Compare, type FilterSpec, type WidgetConfig, type WidgetQuery, type WidgetResult } from '@/lib/dashboards/types'
-import type { Period } from '@/lib/overview/period'
+import { istToday, type Period } from '@/lib/overview/period'
 import { runQuery, useCatalog, useWidgetText } from './stores'
 import { DimView, FunnelView, NumberView, ProgressView, TableView, TileView, TimeView, WidgetCard } from './WidgetViews'
 
@@ -15,13 +16,16 @@ export interface WidgetContext {
   period?: Period | null
   compare?: Compare
   filters?: FilterSpec[]
+  /** The store's day and financial year for presets (India's when not given). */
+  today?: string
+  fyStartMonth?: number
 }
 
 const TOTAL_TYPES = new Set(['tile', 'number', 'progress', 'funnel'])
 
 export function buildQuery(cfg: WidgetConfig, ctx: WidgetContext): WidgetQuery | null {
   if (!cfg.series?.length) return null
-  const p = resolveRange(cfg.range, ctx.period)
+  const p = resolveRange(cfg.range, ctx.period, ctx.today, ctx.fyStartMonth)
   const time = isTimeChart(cfg.type) || (cfg.type === 'table' && !cfg.dim && !!cfg.grain)
   const byDim = isDimChart(cfg.type) || (cfg.type === 'table' && !!cfg.dim) || (time && !!cfg.split && !!cfg.dim)
   const compare = cfg.compare ?? ctx.compare ?? (cfg.type === 'tile' ? 'previous' : 'none')
@@ -42,7 +46,9 @@ const BOX = { 1: 'h-40', 2: 'h-60', 3: 'h-[21rem]' } as const
 export function CatalogWidget({ cfg, ctx }: { cfg: WidgetConfig; ctx: WidgetContext }) {
   const text = useWidgetText()
   const { catalog } = useCatalog()
-  const q = useMemo(() => buildQuery(cfg, ctx), [cfg, ctx])
+  const region = useStoreConfig().region
+  const today = istToday(new Date(), region?.timeZone)
+  const q = useMemo(() => buildQuery(cfg, { ...ctx, today, fyStartMonth: region?.fyStartMonth }), [cfg, ctx, today, region?.fyStartMonth])
   const key = q ? JSON.stringify(q) : ''
   const [state, setState] = useState<{ key: string; result?: WidgetResult; error?: string } | null>(null)
 

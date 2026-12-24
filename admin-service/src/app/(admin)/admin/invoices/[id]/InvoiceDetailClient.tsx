@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react'
 import { variantLabel } from '@/lib/catalog/product-label'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Check, Download, ExternalLink, Pencil, QrCode } from 'lucide-react'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useAgentChanges } from '@/lib/client/agent-events'
 import { fmtQty } from '@/lib/shared/number-display'
@@ -41,8 +42,9 @@ const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-now
 export default function InvoiceDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const locale = useLocale()
-  const f = createFormatters(locale)
+  const f = useStoreFormatters()
+  // HSN, the GST rate and the taxable and tax columns are India's.
+  const india = useStoreIsIndia()
   const day = (s: string) => (s ? f.date(s) || '—' : '—')
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -304,7 +306,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-foreground-secondary">
                       <span className="tabular-nums">{t('invoices.detail.qtyPrice', { qty: qty(item), price: f.money(parseFloat(item.unit_price)) })}</span>
-                      <span>GST {Number(item.gst_rate)}%</span>
+                      {india && <span>GST {Number(item.gst_rate)}%</span>}
                     </div>
                   </div>
                 ))}
@@ -314,15 +316,19 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50">
                       <th className={`${th} text-left`}>{t('invoices.detail.cols.item')}</th>
-                      {/* i18n-ignore */}
-                      <th className={`${th} text-center`}>HSN</th>
-                      {/* i18n-ignore */}
-                      <th className={`${th} text-right`}>GST%</th>
+                      {india && (
+                        <>
+                          {/* i18n-ignore */}
+                          <th className={`${th} text-center`}>HSN</th>
+                          {/* i18n-ignore */}
+                          <th className={`${th} text-right`}>GST%</th>
+                        </>
+                      )}
                       <th className={`${th} text-right`}>{t('invoices.detail.cols.qty')}</th>
                       <th className={`${th} text-right`}>{t('invoices.detail.cols.unitPrice')}</th>
                       {hasItemDiscount && <th className={`${th} text-right`}>{t('invoices.detail.cols.disc')}</th>}
-                      <th className={`${th} text-right`}>{t('invoices.modal.taxable')}</th>
-                      <th className={`${th} text-right`}>{t('invoices.detail.cols.tax')}</th>
+                      {india && <th className={`${th} text-right`}>{t('invoices.modal.taxable')}</th>}
+                      {india && <th className={`${th} text-right`}>{t('invoices.detail.cols.tax')}</th>}
                       <th className={`${th} text-right`}>{t('invoices.list.total')}</th>
                     </tr>
                   </thead>
@@ -340,8 +346,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>
-                        <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>
+                        {india && <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>}
+                        {india && <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>}
                         <td className="px-4 py-3 text-right tabular-nums text-foreground">{qty(item)}</td>
                         <td className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
                         {hasItemDiscount && (
@@ -349,8 +355,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                             {parseFloat(item.discount_amount || '0') > 0 ? `−${f.money(parseFloat(item.discount_amount))}` : '—'}
                           </td>
                         )}
-                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.money(parseFloat(item.taxable_amount || '0'))}</td>
-                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.money(parseFloat(item.tax_amount || '0'))}</td>
+                        {india && <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.money(parseFloat(item.taxable_amount || '0'))}</td>}
+                        {india && <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.money(parseFloat(item.tax_amount || '0'))}</td>}
                         <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</td>
                       </tr>
                     ))}

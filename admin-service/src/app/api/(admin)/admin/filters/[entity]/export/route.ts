@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
+import { zonedToday } from '@jeffi/i18n'
 import { EXPORT_CAP, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
+import { countText } from '@/lib/export/format'
+import { cellsOf } from '@/lib/export/region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getEntity } from '@/lib/filters/registry'
 import { cappedCount, filterContext, streamCsv } from '@/lib/filters/run'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
@@ -10,7 +14,8 @@ import { withDefaultWindow } from '@/lib/filters/window'
 export const dynamic = 'force-dynamic'
 
 // CSV of exactly the rows a list's filters match, up to the entity's cap. ?count=1 only counts
-// them (the Export button's "Export N rows"); both carry X-Row-Count and X-Row-Capped.
+// them (the Export button's "Export N rows"); both carry X-Row-Count and X-Row-Capped. Headers, the file's
+// day and the audit's count follow the store's region.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ entity: string }> }) {
   const entity = getEntity((await params).entity)
   if (!entity?.export) {
@@ -22,7 +27,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const sp = request.nextUrl.searchParams
   // The same default window the list shows (e.g. the stock ledger's last 30 days).
-  const q = withDefaultWindow(entity, normalizeQuery(entity, sp))
+  const region = await getStoreRegion()
+  const q = withDefaultWindow(entity, normalizeQuery(entity, sp), zonedToday(region.timeZone))
   const cap = entity.export.cap ?? EXPORT_CAP
   try {
     const ctx = await filterContext(entity, q)
@@ -34,18 +40,19 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const stream = await streamCsv(entity, q, {
       cap,
       ctx,
+      region,
       onDone: (rows, completed) =>
         logAdminAudit({
           adminId: admin.adminId,
           action: 'export',
           entityType: entity.key,
-          summary: `Exported ${rows.toLocaleString('en-IN')} ${entity.noun.toLowerCase()} to CSV${completed ? '' : ' (cancelled)'}`,
-          i18n: { key: completed ? 'exported' : 'exportedCancelled', params: { rows: rows.toLocaleString('en-IN'), format: 'CSV' } },
+          summary: `Exported ${countText(rows, cellsOf(region))} ${entity.noun.toLowerCase()} to CSV${completed ? '' : ' (cancelled)'}`,
+          i18n: { key: completed ? 'exported' : 'exportedCancelled', params: { rows: countText(rows, cellsOf(region)), format: 'CSV' } },
           metadata: { query, rows, capped, completed },
           request,
         }),
     })
-    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+    const day = zonedToday(region.timeZone)
     return new Response(stream, {
       headers: {
         ...headers,

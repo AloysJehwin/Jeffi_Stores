@@ -98,7 +98,7 @@ export interface ProductStats {
   byCategory: BreakdownSlice[]
   byBrand: BreakdownSlice[]
   byStock: BreakdownSlice[]
-  byInventoryValue: BreakdownSlice[] // Σ base_price split by stock status (₹)
+  byInventoryValue: BreakdownSlice[] // Σ base_price split by stock status, in the store's currency
 }
 
 // Categorical palette for the product breakdown bars (brand-neutral, light/dark safe).

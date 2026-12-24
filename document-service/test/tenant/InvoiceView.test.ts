@@ -189,6 +189,27 @@ describe('InvoiceView outside India', () => {
     { product_name: 'Shade', hsn_code: '9405', quantity: 1, unit: 'pcs', total_price: 50, unit_price: 50, mrp: 50, discount_amount: 0 },
   ]
 
+  it('names the method paid by hand, never its stored code, and the tracking number staff typed', () => {
+    const typed = { ...order, payment_mode: 'manual_method', awb_number: '00340434161094000001' }
+    const html = renderIn(DE, { ...typed, payment_method_name: 'PayPal (EUR)' }, items)
+    expect(html).toContain('>PayPal (EUR)</span>')
+    expect(html).toContain('>00340434161094000001</span>')
+    // No name kept with the order: the payment's status speaks, in India too.
+    for (const page of [renderIn(DE, typed, items), render(typed, oneItem)]) {
+      expect(page).toContain('>Online</span>')
+      expect(page).not.toContain('manual_method')
+    }
+    expect(render({ ...typed, payment_mode: 'cod' }, oneItem)).toContain('>cod</span>')
+    expect(render(typed, oneItem)).not.toContain('00340434161094000001')
+  })
+
+  it('is made out to a business buyer: the company first, then who ordered, and the tax ID', () => {
+    const page = renderIn(DE, { ...order, buyer_company: 'Beispiel Handels GmbH', buyer_tax_id: 'DE123456789' }, items)
+    expect(page).toMatch(/font-semibold text-gray-800">Beispiel Handels GmbH<\/p><p class="text-gray-500 mt-0.5">Anna Schmidt</)
+    expect(page).toContain('Tax ID: DE123456789')
+    expect(render({ ...order, buyer_tax_id: '29ZZZZZ1234Z1Z5' }, oneItem)).not.toContain('Tax ID')
+  })
+
   it('a German store: euros, no Indian word, the town line and country, BIC', () => {
     const html = renderIn(DE, order, items)
     for (const word of INDIAN) expect(html).not.toContain(word)

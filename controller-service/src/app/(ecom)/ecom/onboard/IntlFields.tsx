@@ -3,10 +3,10 @@
 import { useTranslations } from 'next-intl'
 import { countryInfo } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { addressFormat } from '@/lib/shared/address-formats'
-import type { IntlAddress } from '@controller/lib/kyb/intl'
-import { fieldInput, fieldLabel } from './ui'
-import { regionLabel, regionWord } from './kyb-intl'
+import { addressFormat, regionOf } from '@/lib/shared/address-formats'
+import { postcodeIssue, type IntlAddress } from '@controller/lib/kyb/intl'
+import { errorCls, fieldInput, fieldLabel } from './ui'
+import { addressText, postcodeText, regionLabel, regionWord } from './kyb-intl'
 
 // The wizard's fields outside India: an address in its country's format (lib/shared/address-formats.ts) and a phone
 // number with its country code.
@@ -88,6 +88,64 @@ export function IntlAddressFields({ id, country, value, onChange }: { id: string
           </div>
         )
       })}
+    </div>
+  )
+}
+
+type Place = { city: string; state: string; pincode: string }
+
+/**
+ * The Store step's city, region and postcode as the country writes them: its word for the region, its list where it
+ * has one (the value a code, as in IntlAddressFields), its word for the postcode. No region is guessed from a postcode.
+ */
+export function IntlPlaceFields({ id, country, value, onChange }: { id: string; country: string; value: Place; onChange: (patch: Partial<Place>) => void }) {
+  const t = useTranslations('controller.ecom')
+  const f = addressFormat(country)
+  const postcode = value.pincode.trim() ? postcodeIssue(country, value.pincode) : null
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div>
+        <label htmlFor={`${id}-city`} className={fieldLabel}>
+          {t('onboard.field.city')}
+        </label>
+        <input id={`${id}-city`} className={fieldInput} maxLength={80} autoComplete={AUTOCOMPLETE.city} value={value.city} onChange={e => onChange({ city: e.target.value })} />
+      </div>
+      {f.fields.includes('region') && (
+        <div>
+          <label htmlFor={`${id}-state`} className={fieldLabel}>
+            {regionLabel(f, t)}
+          </label>
+          {f.regions?.length ? (
+            <AdminSelect
+              id={`${id}-state`}
+              value={regionOf(f, value.state)?.code ?? value.state}
+              onChange={v => onChange({ state: v })}
+              placeholder={t('onboard.intl.address.regionPick', { region: regionWord(f, t) })}
+              options={f.regions.map(r => ({ value: r.code, label: r.name }))}
+            />
+          ) : (
+            <input id={`${id}-state`} className={fieldInput} maxLength={64} autoComplete={AUTOCOMPLETE.region} value={value.state} onChange={e => onChange({ state: e.target.value })} />
+          )}
+        </div>
+      )}
+      {f.fields.includes('postcode') && (
+        <div>
+          <label htmlFor={`${id}-pin`} className={fieldLabel}>
+            {postcodeText(country, t)}
+          </label>
+          <input
+            id={`${id}-pin`}
+            className={fieldInput}
+            maxLength={10}
+            autoCapitalize="characters"
+            autoComplete={AUTOCOMPLETE.postcode}
+            placeholder={f.postcode?.example}
+            value={value.pincode}
+            onChange={e => onChange({ pincode: e.target.value })}
+          />
+          {postcode && <p className={`mt-1 text-xs break-words ${errorCls}`}>{addressText(country, postcode, t)}</p>}
+        </div>
+      )}
     </div>
   )
 }

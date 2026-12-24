@@ -8,6 +8,8 @@ import { localeColumns, QUOTATION_RECIPIENT } from '../lib/doc-text'
 import { getStoreRegion } from '../lib/store-region'
 import { inDocumentLanguage } from '../lib/item-names'
 import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
+import { invoiceDispatch, manualMethodName } from '../lib/invoice-dispatch'
+import { businessBuyer } from '../lib/business-buyer'
 import { lineUnitJoinSql } from '../lib/selling-unit'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
@@ -41,7 +43,10 @@ export async function loadInvoice(token: string) {
   )
   if (!order) return null
   const items = await queryMany<any>(`SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at`, [order.id])
-  return { order, items, settings: await businessSettings() }
+  const settings = await businessSettings()
+  const payment_method_name = await manualMethodName(order)
+  const { company, taxId } = await businessBuyer(order, await getStoreRegion())
+  return { order: { ...order, payment_method_name, buyer_company: company, buyer_tax_id: taxId }, items, settings }
 }
 
 export async function invoicePdf({ order, items: sold, settings: s }: NonNullable<Awaited<ReturnType<typeof loadInvoice>>>): Promise<{ buffer: Buffer; filename: string }> {
@@ -67,8 +72,7 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
     subtotal: num(order.subtotal), tax_amount: num(order.tax_amount), total_amount: num(order.total_amount), discount_amount: num(order.discount_amount),
     business_discount_amount: num(order.business_discount_amount), shipping_amount: num(order.shipping_amount), taxable_amount: num(order.taxable_amount),
     cgst_amount: num(order.cgst_amount), sgst_amount: num(order.sgst_amount), igst_amount: num(order.igst_amount), is_igst: order.is_igst || false,
-    buyer_gstin: order.buyer_gstin || null, order_date: order.created_at, payment_mode: order.payment_status === 'paid' ? 'Online Payment' : '',
-    tracking_number: order.tracking_number || '', shipped_at: order.shipped_at || '', shipping_method: order.shipping_method || '',
+    buyer_gstin: order.buyer_gstin || null, order_date: order.created_at, shipped_at: order.shipped_at || '',
     destination: [order.city, order.state].filter(Boolean).join(', '), irn: order.irn || null, irn_ack_no: order.irn_ack_no || null, irn_ack_dt: order.irn_ack_dt || null,
     signed_qr_code: order.signed_qr || null, payment_link_url: order.payment_link_url || null, eway_bill_no: order.eway_bill_no || null,
     currency: order.currency || null, recipient_locale: order.recipient_locale, store_locale: order.store_locale,
@@ -91,8 +95,10 @@ export async function invoicePdf({ order, items: sold, settings: s }: NonNullabl
   }
   const cancelled = order.status === 'cancelled' || order.status === 'returned'
   const taxFree = num(order.tax_amount) === 0 && num(order.cgst_amount) + num(order.sgst_amount) + num(order.igst_amount) === 0
-  const business = { ...invoiceBusiness(s), region: await getStoreRegion() }
-  return { buffer: await generateInvoicePDF(io, ii, business, buyer, billing, cancelled, order.status === 'returned' ? 'RETURNED' : 'CANCELLED', taxFree), filename }
+  const region = await getStoreRegion()
+  const business = { ...invoiceBusiness(s), region }
+  const { company, taxId } = await businessBuyer(order, region)
+  return { buffer: await generateInvoicePDF({ ...io, buyer_gstin: taxId, ...(await invoiceDispatch(order, region)) }, ii, business, { ...buyer, company }, billing && { ...billing, company }, cancelled, order.status === 'returned' ? 'RETURNED' : 'CANCELLED', taxFree), filename }
 }
 
 // ── quotation ──

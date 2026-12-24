@@ -14,6 +14,7 @@ import SearchPane from './SearchPane'
 import TaskPane from './TaskPane'
 import { ChannelAvatar, MemberAvatar } from './TeamAvatar'
 import ThreadPanel from './ThreadPanel'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { meetingWhen, seenLabel, type DirectoryMember, type TeamBase } from './shared'
 
 export type InfoMode = 'details' | 'email' | 'meeting' | 'thread' | 'forward' | 'task' | 'search'
@@ -66,6 +67,7 @@ function Action({ icon, label, onClick }: { icon: ReactNode; label: string; onCl
 
 /** The right pane of a conversation: who is in it, its meetings, Email this, scheduling, and threads. */
 export default function TeamInfoPane(p: TeamInfoPaneProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const { channel, channelId, me, members, mode, onMode, onClose } = p
   const features = useTeamFeatures()
   const byId = new Map(members.map(m => [m.adminId, m]))
@@ -145,7 +147,7 @@ export default function TeamInfoPane(p: TeamInfoPaneProps) {
           <ChannelAvatar channel={channel} me={me} online={id => !!byId.get(id)?.online} size="lg" />
           <p className="mt-2 max-w-full text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{channel.name}</p>
           <p className="text-sm text-foreground-muted">
-            {other ? [other.email, seenLabel(other)].filter(Boolean).join(' · ') : `Group · ${people.length} ${people.length === 1 ? 'member' : 'members'}${online ? ` · ${online} online` : ''}`}
+            {other ? [other.email, seenLabel(other, timeZone)].filter(Boolean).join(' · ') : `Group · ${people.length} ${people.length === 1 ? 'member' : 'members'}${online ? ` · ${online} online` : ''}`}
           </p>
           {channel.topic && <p className="mt-1 max-w-full text-xs text-foreground-secondary [overflow-wrap:anywhere]">{channel.topic}</p>}
           <div className="mt-3 flex gap-2">
@@ -162,7 +164,7 @@ export default function TeamInfoPane(p: TeamInfoPaneProps) {
                 <li key={m.id} className="flex items-center gap-2">
                   <button type="button" onClick={() => p.onOpenMeeting(m.id)} className="min-w-0 flex-1 rounded-lg px-1 py-1 text-left hover:bg-surface-secondary">
                     <span className="block truncate text-sm font-medium text-foreground">{m.title}</span>
-                    <span className="block text-xs text-foreground-muted">{meetingWhen(m.startsAt, m.endsAt)}</span>
+                    <span className="block text-xs text-foreground-muted">{meetingWhen(m.startsAt, m.endsAt, timeZone)}</span>
                   </button>
                   {m.meetUrl && (
                     <a href={m.meetUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary-500 px-2.5 text-[11px] font-semibold text-white hover:bg-primary-600">
@@ -184,7 +186,7 @@ export default function TeamInfoPane(p: TeamInfoPaneProps) {
                   <MemberAvatar name={m.name} id={m.adminId} online={m.online} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-foreground">{m.adminId === me ? `${m.name} (you)` : m.name}</span>
-                    <span className={`block truncate text-[11px] ${m.online ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground-muted'}`}>{seenLabel(m)}</span>
+                    <span className={`block truncate text-[11px] ${m.online ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground-muted'}`}>{seenLabel(m, timeZone)}</span>
                   </span>
                 </li>
               ))}

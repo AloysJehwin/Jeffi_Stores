@@ -1,5 +1,6 @@
 import { humanizeLabel } from '@/lib/shared/format'
 import { specValues } from '@/lib/catalog/product-specs'
+import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
 
 // schema.org Product fields from the catalogue columns, shared by the storefront and business PDPs.
 
@@ -40,11 +41,15 @@ export function productExtrasLd(p: any): Record<string, unknown> {
   }
 }
 
-/** The offer's return policy: the product's own window, else its brand's, else its category's. `country`: the store's (ISO 3166-1 alpha-2). */
-export function returnPolicyLd(p: any, country = 'IN'): Record<string, unknown> | undefined {
-  const allowed = p?.categories?.return_allowed !== false && p?.brands?.return_allowed !== false
+/**
+ * The offer's return policy: the product's own window, else its brand's, else its category's. `country`: the store's
+ * (ISO 3166-1 alpha-2). With `minDays` (minReturnDays, for shoppers) it is the page's own rule, with that many days at least.
+ */
+export function returnPolicyLd(p: any, country = 'IN', minDays = 0): Record<string, unknown> | undefined {
+  const page = minDays > 0 ? resolveReturnPolicy({ productReturnWindowDays: p?.return_window_days, brand: p?.brands, category: p?.categories, minReturnDays: minDays }) : null
+  const allowed = page ? page.return_allowed : p?.categories?.return_allowed !== false && p?.brands?.return_allowed !== false
   if (!allowed) return { '@type': 'MerchantReturnPolicy', applicableCountry: country, returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' }
-  const days = [p?.return_window_days, p?.brands?.return_window_days, p?.categories?.return_window_days].map(Number).find(n => n > 0)
+  const days = page ? page.return_window_days : [p?.return_window_days, p?.brands?.return_window_days, p?.categories?.return_window_days].map(Number).find(n => n > 0)
   if (!days) return undefined
   return {
     '@type': 'MerchantReturnPolicy',

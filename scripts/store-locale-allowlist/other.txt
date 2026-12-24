@@ -44,11 +44,8 @@ controller-service/src/lib/site-studio/sessions.ts time
 controller-service/src/lib/social/ecom-services.ts money
 packages/api-contracts/src/whatsapp-rules.ts money
 packages/list-filters/src/clauses.ts time
-packages/list-filters/src/entities/invoices.fields.ts money
 packages/list-filters/src/entities/invoices.ts money time
-packages/list-filters/src/entities/purchase-orders.fields.ts money
 packages/list-filters/src/entities/purchase-orders.ts money time
-packages/list-filters/src/entities/quotations.fields.ts money
 packages/list-filters/src/entities/quotations.ts money time
 packages/store-core/src/lib/business/rfq-notify.ts money
 packages/store-core/src/lib/campaigns/default-templates.ts money

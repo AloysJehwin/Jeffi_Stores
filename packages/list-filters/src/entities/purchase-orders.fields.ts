@@ -1,4 +1,4 @@
-import { defineFields, type FilterAlias, type FilterOption } from '../client'
+import { MONEY_UNIT, defineFields, type FilterAlias, type FilterOption } from '../client'
 
 // Purchase order list filters (client-safe; the SQL is in ./purchase-orders.ts).
 
@@ -31,7 +31,7 @@ export const PO_FIELDS = defineFields({
   },
   ordered: { name: ['from', 'to'], label: 'Order date', type: 'date-range', section: 'Dates & amount' },
   expected: { label: 'Expected delivery', type: 'date-range', section: 'Dates & amount' },
-  amount: { label: 'PO total', type: 'range', unit: '₹', section: 'Dates & amount' },
+  amount: { label: 'PO total', type: 'range', unit: MONEY_UNIT, section: 'Dates & amount' },
   overdue: { label: 'Past expected date', type: 'boolean', section: 'Receiving' },
   has_receipts: { label: 'Goods received (GRN)', type: 'toggle', options: YES_NO, section: 'Receiving' },
 })

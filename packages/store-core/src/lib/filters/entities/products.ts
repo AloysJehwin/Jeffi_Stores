@@ -3,6 +3,7 @@ import { buildProductSearchClause } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, getAttributeValues } from '@/lib/catalog/product-attribute-filters'
 import { ADMIN_PRODUCT_FILTER_FIELDS, specKeyFromParam } from '@/lib/catalog/product-attribute-filters-shared'
 import { PRODUCT_QUICK_PARAMS } from '../fields/products'
+import { localTime } from './shared'
 
 // Products keep their own filter SQL (product-attribute-filters.ts); this adapter registers it so
 // the product list gets the shared toolbar, saved views, export and overview scoping.
@@ -80,7 +81,6 @@ export const PRODUCT_SORTS: Record<string, string> = {
   status: 'p.is_active',
 }
 
-const ist = (e: string) => `to_char(${e} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 
 export const PRODUCTS_ENTITY: FilterEntity = {
   key: 'products',
@@ -119,7 +119,7 @@ export const PRODUCTS_ENTITY: FilterEntity = {
       { key: 'hsn', label: 'HSN code', sql: 'p.hsn_code' },
       { key: 'stock', label: 'Stock', sql: 'p.inventory_quantity' },
       { key: 'stock_status', label: 'Stock status', sql: 'p.stock_status' },
-      { key: 'created', label: 'Added (IST)', sql: ist('p.created_at') },
+      { key: 'created', label: 'Added (IST)', sql: localTime('p.created_at') },
     ],
     keyset: ["COALESCE(p.created_at, '-infinity'::timestamptz)", 'p.id'],
   },

@@ -1,4 +1,4 @@
-import type { Cube, Measure } from './types'
+import { STORE_TZ, type Cube, type Measure } from './types'
 
 // Ads (Google, Meta, Amazon, marketplace imports), support, tasks, quotations and RFQs.
 
@@ -140,7 +140,7 @@ export const taskMeasures: Measure[] = [
   m('tasks', 'created', 'tasks', 'COUNT(*)', 'count', 'created'),
   m('tasks', 'completed', 'tasks', 'COUNT(*)', 'count', 'completed'),
   m('tasks', 'open', 'tasks', 'COUNT(*) FILTER (WHERE t.completed_at IS NULL)', 'count', null),
-  m('tasks', 'overdue', 'tasks', `COUNT(*) FILTER (WHERE t.completed_at IS NULL AND t.due_date < (now() AT TIME ZONE 'Asia/Kolkata')::date)`, 'count', null, { better: 'down' }),
+  m('tasks', 'overdue', 'tasks', `COUNT(*) FILTER (WHERE t.completed_at IS NULL AND t.due_date < (now() AT TIME ZONE ${STORE_TZ})::date)`, 'count', null, { better: 'down' }),
   m(
     'tasks',
     'cycle_days',

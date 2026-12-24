@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import {
   LayoutTemplate,
@@ -174,6 +175,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   // i18n-keys: admin.core.siteBuilder.editor.pages.*
   const pageName = (key: string) => (PAGES.includes(key as PageKey) ? t(`siteBuilder.editor.pages.${key}`) : undefined)
   // i18n-keys: admin.core.siteBuilder.editor.surfaces.*
@@ -821,7 +823,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             {drafts.map(d => (
               <button key={d.id} type="button" onClick={() => openDraft(d.id)} className="w-full flex items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 text-left text-sm hover:border-accent-500">
                 <span className="min-w-0 break-words text-foreground">{d.title || t('siteBuilder.editor.draft.untitled')}</span>
-                <span className="shrink-0 text-xs text-foreground-muted">{formatDate(d.updated_at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                <span className="shrink-0 text-xs text-foreground-muted">{formatDate(d.updated_at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, timeZone)}</span>
               </button>
             ))}
           </div>

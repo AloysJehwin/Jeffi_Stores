@@ -31,6 +31,8 @@ import {
 } from '@/lib/catalog/product-validation'
 import { actionActor, lockNewDraft } from '@/lib/admin/draft-locks'
 import { trackTranslations } from '@/lib/i18n/content/save'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storePriceMsg } from '../_lib/price-msgs'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -53,6 +55,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   const denied = await productsWriteError()
   if (denied) return { error: denied }
   const t = await getTranslations('admin.commerce')
+  const region = await getStoreRegion()
 
   const intent = formData.get('intent') as string | null
   // Anything but an explicit publish (draft button, Enter-key submit) creates a create-draft:
@@ -69,7 +72,8 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   const hasVariants = formData.get('has_variants') === 'true' && !isDigital
   const variantType = (formData.get('variant_type') as string) || null
   const subVariantType = (formData.get('sub_variant_type') as string) || null
-  const gstRaw = (formData.get('gst_percentage') as string) || '18'
+  // No GST outside India: the rate is 0 whatever the form sends, as the database's price_as_entered() keeps it.
+  const gstRaw = region.isIndia ? (formData.get('gst_percentage') as string) || '18' : '0'
   const supplierId = ((formData.get('supplier_id') as string) || '').trim() || null
   const hsnCode = (formData.get('hsn_code') as string) || null
   const mpn = (formData.get('mpn') as string) || null
@@ -125,16 +129,16 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
             cost: formData.get('cost_price') as string,
             discountPct: formData.get('discount_pct') as string,
           },
-      { requirePrice: isPublish && !hasVariants }
-    ).map(m => msgText(t, m))
+      { requirePrice: isPublish && !hasVariants, currency: region.currency }
+    ).flatMap(m => storePriceMsg(m, region)).map(m => msgText(t, m))
   )
   for (const v of variants) {
     errors.push(
       ...priceMsgs(
         productScope.variant(v.variant_name),
         { price: v.price, mrp: v.mrp, priceExGst: v.price_ex_gst, mrpExGst: v.mrp_ex_gst, cost: v.cost_price },
-        { requirePrice: isPublish }
-      ).map(m => msgText(t, m))
+        { requirePrice: isPublish, currency: region.currency }
+      ).flatMap(m => storePriceMsg(m, region)).map(m => msgText(t, m))
     )
   }
   if (isPublish) {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { DashboardActivity } from '../../../lib/dashboard/activity-types'
 import { acc, dec1, nf, usePrefersReducedMotion, useMounted } from './viz'
 
@@ -13,6 +14,7 @@ export interface TimeToShipProps {
 
 /** Placed-to-shipped histogram with a Median badge; the fastest-heavy bucket takes the accent. */
 export function TimeToShip({ buckets, medianDays, within2dPct, className = '' }: TimeToShipProps) {
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('admin.kit')
   const reduced = usePrefersReducedMotion()
   const mounted = useMounted(reduced)
@@ -27,7 +29,7 @@ export function TimeToShip({ buckets, medianDays, within2dPct, className = '' }:
       <div className="flex h-24 items-end gap-2">
         {buckets.map((b, i) => (
           <div key={b.bucket} className="flex h-full flex-1 flex-col items-center justify-end gap-1" role="img" aria-label={t('dashboard.timeToShip.bucket', { bucket: b.bucket, count: b.count })}>
-            <span className="text-[10px] tabular-nums text-foreground-secondary">{nf(b.count)}</span>
+            <span className="text-[10px] tabular-nums text-foreground-secondary">{nf(b.count, currency)}</span>
             <div
               data-bar={i === top ? 'peak' : 'bucket'}
               className="w-full origin-bottom rounded-md"

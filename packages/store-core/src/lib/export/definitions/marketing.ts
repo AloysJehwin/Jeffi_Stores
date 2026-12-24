@@ -1,4 +1,5 @@
 import 'server-only'
+import { formatDate, startOfZonedDay, zonedToday } from '@jeffi/i18n'
 import { loadCampaignList } from '@/lib/campaigns/list'
 import { campaignChannels } from '@/lib/campaigns/channels'
 import { listCampaignSends } from '@/lib/campaigns/sends'
@@ -42,8 +43,6 @@ type Summary = NonNullable<ExportSection['summary']>
 
 // ---- helpers ----------------------------------------------------------------------------------
 
-const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-
 function shiftDay(day: string, n: number): string {
   const t = new Date(`${day}T00:00:00Z`)
   t.setUTCDate(t.getUTCDate() + n)
@@ -52,7 +51,7 @@ function shiftDay(day: string, n: number): string {
 
 /** The consoles' default period: the last 30 days (ending `endOffset` days ago). */
 function rangeOf(ctx: ExportRunContext, endOffset = 0): Required<DateRange> {
-  const to = shiftDay(istToday(), -endOffset)
+  const to = shiftDay(zonedToday(ctx.region.timeZone), -endOffset)
   return { from: ctx.range.from ?? shiftDay(to, -29), to: ctx.range.to ?? to }
 }
 
@@ -516,7 +515,7 @@ const POST_STATUS: [string, string][] = [['draft', 'Draft'], ['pending', 'Schedu
 const POST_PLATFORM_FILTER = multi('platforms', 'Networks', PLATFORMS)
 const POST_STATUS_FILTER = multi('statuses', 'Statuses', POST_STATUS)
 
-const dayStart = (d: string) => `${d}T00:00:00+05:30`
+const dayStart = (ctx: ExportRunContext, d: string) => startOfZonedDay(ctx.region.timeZone, d).toISOString()
 
 export const SOCIAL_POSTS_EXPORT = defineExport({
   key: 'social-posts.posts',
@@ -552,8 +551,8 @@ export const SOCIAL_POSTS_EXPORT = defineExport({
   sections: async ctx => {
     const platforms = narrowed(POST_PLATFORM_FILTER, ctx.filters)
     const statuses = narrowed(POST_STATUS_FILTER, ctx.filters)
-    const from = ctx.range.from ? dayStart(ctx.range.from) : undefined
-    const to = ctx.range.to ? dayStart(shiftDay(ctx.range.to, 1)) : undefined
+    const from = ctx.range.from ? dayStart(ctx, ctx.range.from) : undefined
+    const to = ctx.range.to ? dayStart(ctx, shiftDay(ctx.range.to, 1)) : undefined
     const plat = Object.fromEntries(PLATFORMS) as Record<string, string>
     const stat = Object.fromEntries(POST_STATUS) as Record<string, string>
     const approval: Record<string, string> = { none: 'Not needed', pending: 'Waiting', approved: 'Approved', rejected: 'Rejected' }
@@ -1397,7 +1396,7 @@ const COHORT_MONTH_OPTIONS = async (): Promise<ExportFilter[]> => {
   for (let i = 11; i >= 0; i--) {
     const t = new Date(Date.UTC(y, m - 1 - i, 1))
     const value = t.toISOString().slice(0, 7)
-    months.push([value, t.toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })])
+    months.push([value, formatDate(`${value}-01`, 'en', { month: 'short', year: 'numeric' }, 'UTC')])
   }
   return [multi('months', 'First-order months', months, 'Untick a month to leave that cohort out.')]
 }

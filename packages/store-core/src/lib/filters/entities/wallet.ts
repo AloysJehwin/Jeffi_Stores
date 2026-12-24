@@ -1,12 +1,12 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { WALLET_FIELDS } from '../fields/wallet'
+import { localTime } from './shared'
 
 // This store's wallet ledger, in the control-plane DB (wallet_ledger wl). The tenant id comes from
 // the request (context) and is bound in `boundBase`; without one nothing matches.
 
 type WalletKey = FieldKeys<typeof WALLET_FIELDS>
 
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 
 const SQL: Record<WalletKey, FieldSql> = {
   direction: { kind: 'enum', virtual: { in: 'wl.amount >= 0', out: 'wl.amount < 0' } },
@@ -42,7 +42,7 @@ export const WALLET_ENTITY: FilterEntity<WalletKey> = {
   facets: true,
   export: {
     columns: [
-      { key: 'occurred_at', label: 'Date', sql: IST('wl.occurred_at') },
+      { key: 'occurred_at', label: 'Date', sql: localTime('wl.occurred_at') },
       { key: 'category', label: 'Category', sql: 'COALESCE(wl.category, wl.entry_type)' },
       { key: 'direction', label: 'Direction', sql: "CASE WHEN wl.amount >= 0 THEN 'in' ELSE 'out' END" },
       { key: 'amount', label: 'Amount (INR)', sql: 'round(wl.amount, 2)' },

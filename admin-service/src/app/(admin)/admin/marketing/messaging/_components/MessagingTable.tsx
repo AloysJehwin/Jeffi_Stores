@@ -2,8 +2,7 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import DispatchCampaignButton from '@/components/admin/DispatchCampaignButton'
 import MailerRowActions from '@/components/admin/MailerRowActions'
 import { ap } from '@/lib/shared/admin-path'
@@ -11,6 +10,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { DataTable, DraftLockBadge, StatusBadge, type DataCol, type StatusMap, type LoadPage } from '@/components/admin/kit'
 import type { DraftLockView } from '@/lib/client/draft-lock-client'
 import MailerMobileList from './MailerMobileList'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 export interface Campaign {
   id: string
@@ -88,9 +88,9 @@ export default function MessagingTable({
   meId?: string | null
 }) {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const canWrite = useCanWrite('mailer:write')
-  const ist = (d: string) => formatDate(d, locale, { dateStyle: 'medium', timeStyle: 'short' })
+  const ist = (d: string) => sf.date(d, { dateStyle: 'medium', timeStyle: 'short' })
   // i18n-keys: admin.marketing.messaging.audienceCode.*
   const audienceLabel = (a: string) => (t.has(`messaging.audienceCode.${a}`) ? t(`messaging.audienceCode.${a}`) : a.replace('_', ' '))
   const lockOf = (c: Campaign) => locks[c.id] ?? c.lock
@@ -167,7 +167,7 @@ export default function MessagingTable({
             ? t('messaging.table.scheduledAt', { date: ist(c.scheduled_at) })
             : c.sent_at
               ? ist(c.sent_at)
-              : formatDate(c.created_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' })}
+              : sf.date(c.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}
         </span>
       ),
     },

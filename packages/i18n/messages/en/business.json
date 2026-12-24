@@ -944,13 +944,16 @@
       "metaDescription": "Bulk pricing, tax invoices, RFQ flow, and dedicated support for procurement teams."
     },
     "landing": {
-      "heroBody": "Tiered discounts, tax invoices, custom quotes, and a dedicated buying experience.",
-      "invoices": "Tax invoices",
+      "heroBody": "Tiered discounts, invoices in your company's name, custom quotes, and a dedicated buying experience.",
+      "invoices": "Invoices in your company's name",
       "advantagesSubtitle": "A separate portal designed for repeat procurement, invoicing, and bulk negotiations.",
-      "invoicesBody": "Every invoice is generated with your company details, tax ID and a proper tax breakdown. Download anytime.",
+      "invoicesBody": "Every invoice is made out to your company, with your tax ID on it. Download anytime.",
       "registerBody": "Sign up with your business email, tax ID if you have one, and shipping address.",
       "approvalA": "Typically 1 business day after we receive your business details and verify the business address. You will get an email when your account is approved.",
-      "catalogA": "Yes — same SKUs, same stock. The business portal layers on category discounts, invoices in your company's name, and the quote-request workflow."
+      "catalogA": "Yes — same SKUs, same stock. The business portal layers on category discounts, invoices in your company's name, and the quote-request workflow.",
+      "supportBody": "Priority response on order issues, returns, and bulk dispatch.",
+      "orderBody": "Pay or use approved credit. Track the delivery from your order page.",
+      "creditA": "No. You can pay each order with one of the methods shown at checkout. Net-30 credit is available on request once your account has a few completed orders."
     },
     "signin": {
       "history": "Full order history and invoices"
@@ -958,7 +961,8 @@
     "signup": {
       "shellSub": "Apply once for trade pricing, bulk quotes and invoicing in your company's name.",
       "taxId": "Tax ID (optional)",
-      "taxIdPlaceholder": "VAT or company tax number"
+      "taxIdPlaceholder": "VAT or company tax number",
+      "companyPlaceholder": "Your company"
     },
     "pending": {
       "review": "Our team reviews your business details and tax ID."

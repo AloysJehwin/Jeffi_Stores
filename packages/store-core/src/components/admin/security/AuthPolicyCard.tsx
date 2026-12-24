@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import Toggle from '@/components/ui/Toggle'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Banner, Card, FormButton, FormField, SegmentedControl, when } from '@/components/admin/kit'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { normalizePolicy, SECOND_FACTORS, STEP_UP_GROUPS, STRONG_FACTORS, type AuthPolicy, type SecondFactor } from '@/lib/auth/factors'
 
 // The admin sign-in policy every store's admin panel follows. Edited in the controller (Team & access › Sign-in
@@ -47,6 +48,7 @@ export default function AuthPolicyCard({
   onSaved?: (policy: AuthPolicy) => void
 }) {
   const t = useTranslations('admin.kit')
+  const timeZone = useStoreConfig().region?.timeZone
   const [saved, setSaved] = useState<AuthPolicy>(policy)
   const [draft, setDraft] = useState<AuthPolicy>(policy)
   const [changedAt, setChangedAt] = useState<string | null>(updatedAt)
@@ -100,7 +102,7 @@ export default function AuthPolicyCard({
   return (
     <Card
       title={t('authPolicy.title')}
-      hint={`${t('authPolicy.hint')} ${changedAt ? t('authPolicy.lastChanged', { date: when(changedAt) }) : t('authPolicy.defaults')}`}
+      hint={`${t('authPolicy.hint')} ${changedAt ? t('authPolicy.lastChanged', { date: when(changedAt, timeZone) }) : t('authPolicy.defaults')}`}
     >
       <div className="space-y-5">
         {error && (

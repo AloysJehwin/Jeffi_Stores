@@ -1,4 +1,5 @@
 import 'server-only'
+import { zonedToday } from '@jeffi/i18n'
 import { EXPORT_BATCH, exportQuery, joinFilterValues, normalizeQuery, paramNamesOf, searchParamOf, splitFilterValues, type FilterEntity, type FilterQuery } from '@jeffi/list-filters'
 import { cappedCount, filterContext, withTimeout } from '@/lib/filters/run'
 import { withDefaultWindow } from '@/lib/filters/window'
@@ -95,7 +96,11 @@ export function entityRange(entity: FilterEntity, query: URLSearchParams): DateR
  * entity's period params, each narrowed include choice intersected with the page's own values.
  * Null when a choice leaves nothing to export.
  */
-export function entityQuery(entity: FilterEntity, ctx: Pick<ExportRunContext, 'query' | 'scope' | 'range' | 'filters'>, filters: ExportFilter[]): FilterQuery | null {
+export function entityQuery(
+  entity: FilterEntity,
+  ctx: Pick<ExportRunContext, 'query' | 'scope' | 'range' | 'filters'> & Partial<Pick<ExportRunContext, 'region'>>,
+  filters: ExportFilter[]
+): FilterQuery | null {
   const sp = ctx.scope === 'all' ? new URLSearchParams() : new URLSearchParams(ctx.query)
   const p = periodParams(entity)
   if (p) {
@@ -113,7 +118,7 @@ export function entityQuery(entity: FilterEntity, ctx: Pick<ExportRunContext, 'q
     if (!next.length) return null
     sp.set(name, joinFilterValues(next))
   }
-  return withDefaultWindow(entity, normalizeQuery(entity, sp))
+  return withDefaultWindow(entity, normalizeQuery(entity, sp), ctx.region && zonedToday(ctx.region.timeZone))
 }
 
 async function* entityBatches(entity: FilterEntity, q: FilterQuery, ids: string[] | null, cap: number): AsyncIterable<ExportRow[]> {

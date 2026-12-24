@@ -3,6 +3,10 @@ import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { isInterState, round2 } from '@/lib/catalog/gst'
 import { transitDays, eddSettingsFromValues } from '@/lib/shipping/edd'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { zoneFor, type ShippingZone } from '@/lib/shipping/zones'
+import { loadShippingZones } from '@/lib/shipping/zones-load'
+import { addressCountryCode } from '@/lib/shared/address-formats'
 
 export interface AddressSnapshot {
   full_name: string
@@ -120,6 +124,14 @@ export type ApplyAddressChangeResult =
 
 const num = (v: unknown) => Number(v || 0)
 
+// Outside India the delivery estimate counts as checkout did: the longest transit of the zone that takes the address,
+// else the rest-of-country figure.
+function zoneTransitDays(zones: readonly ShippingZone[], address: unknown, storeCountry: string, restDays: number): number {
+  const postcode = String((address as { postal_code?: unknown } | null)?.postal_code ?? '')
+  const found = zoneFor(zones, addressCountryCode(address, storeCountry), postcode)
+  return (found.zone ? (found.zone.transitDaysMax ?? found.zone.transitDaysMin) : null) ?? restDays
+}
+
 // GST place of supply is where delivery terminates, so the CGST/SGST vs IGST split follows the
 // new state. Taxable value and total tax do not depend on the split, so only the split moves.
 async function resplitOrderTax(
@@ -166,6 +178,8 @@ export async function applyAddressChange(params: {
   const { requestId, orderId, adminId } = params
   const { gstEnabled } = await getFeatureFlags()
   const bv = await getBusinessValues()
+  const region = await getStoreRegion()
+  const zones = region.isIndia ? [] : await loadShippingZones().catch(() => [])
 
   return withTransaction(async (client: PoolClient): Promise<ApplyAddressChangeResult> => {
     const reqRes = await client.query(
@@ -207,9 +221,11 @@ export async function applyAddressChange(params: {
 
     const oldPin = String(req.old_address_snapshot?.postal_code ?? '')
     const eddSettings = eddSettingsFromValues(bv)
-    const eddShift =
-      transitDays(newAddress.postal_code, bv.delhiveryOriginPincode, eddSettings) -
-      transitDays(oldPin, bv.delhiveryOriginPincode, eddSettings)
+    const eddShift = region.isIndia
+      ? transitDays(newAddress.postal_code, bv.delhiveryOriginPincode, eddSettings) -
+        transitDays(oldPin, bv.delhiveryOriginPincode, eddSettings)
+      : zoneTransitDays(zones, newAddress, region.country, eddSettings.restDays) -
+        zoneTransitDays(zones, req.old_address_snapshot, region.country, eddSettings.restDays)
 
     await client.query(
       `UPDATE orders SET
@@ -222,7 +238,8 @@ export async function applyAddressChange(params: {
     )
 
     let gstSplitChanged = false
-    if (gstEnabled) {
+    // No GST split outside India.
+    if (gstEnabled && region.isIndia) {
       const isIgst = isInterState(newAddress.state || '', bv.businessStateCode)
       if (isIgst !== !!order.is_igst) {
         await resplitOrderTax(client, orderId, order, isIgst)

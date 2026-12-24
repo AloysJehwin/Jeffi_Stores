@@ -106,6 +106,20 @@ describe('visitor product page payments by store region', () => {
     expect(screen.queryByText(/^Contact us at/)).toBeNull()
   })
 
+  it('promises no pickup abroad, and asks for no packaging in Europe', () => {
+    const bullets = (region: any) => {
+      store.region = region
+      const { unmount } = render(<DeliveryInfo {...policy} returnDays={14} />)
+      fireEvent.click(screen.getByText('Easy Returns'))
+      const seen = [/^Raise a return request within 14 days/, /unused and in original packaging/, /^Free pickup/, /after pickup$/].map(t => !!screen.queryByText(t))
+      unmount()
+      return seen
+    }
+    expect(bullets(INDIA_REGION)).toEqual([true, true, true, true])
+    expect(bullets({ country: 'US', isIndia: false, ...defaultsForCountry('US') })).toEqual([true, true, false, false])
+    expect(bullets(GERMANY)).toEqual([true, false, false, false])
+  })
+
   it('leaves the free-delivery tile out abroad when no threshold applies, where India keeps it', () => {
     const { unmount } = render(<DeliveryInfo {...policy} freeShippingThreshold={0} />)
     expect(screen.getByText('Free Delivery')).toBeInTheDocument()

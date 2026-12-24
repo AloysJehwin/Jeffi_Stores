@@ -207,6 +207,14 @@ describe('TrustStrip', () => {
   it('shows the four reassurance badges', () => {
     render(<TrustStrip />)
     for (const t of ['Secure Checkout', 'Easy Returns', 'Genuine Products', '24×7 Support']) expect(screen.getByText(t)).toBeInTheDocument()
+    expect(screen.getByText('7-day return policy')).toBeInTheDocument()
+  })
+
+  it('names the 14 days of a store in Europe', () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(<TrustStrip />)
+    store.region = undefined
+    expect(screen.getByText('14-day return policy')).toBeInTheDocument()
   })
 })
 

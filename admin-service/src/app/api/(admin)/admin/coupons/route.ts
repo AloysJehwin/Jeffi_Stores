@@ -6,6 +6,8 @@ import { buildSearchClause } from '@/lib/catalog/search'
 import { z } from 'zod'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { trackTranslations } from '@/lib/i18n/content/save'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { isWallTime, storeClockTime } from '@admin/app/(admin)/admin/coupons/_lib/store-clock'
 
 const createCouponSchema = z.object({
   code: zNonEmpty,
@@ -86,6 +88,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'code, discount_type and discount_value are required' }, { status: 400 })
   }
 
+  // Outside India a typed time means the store's clock.
+  const region = isWallTime(valid_from) || isWallTime(valid_until) ? await getStoreRegion() : null
+  const at = (v: unknown) => (region ? storeClockTime(v || null, region) : v || null)
   const translations = await trackTranslations('coupon', [])
   try {
     const result = await queryMany(
@@ -100,8 +105,8 @@ export async function POST(request: NextRequest) {
         max_discount_amount || null,
         usage_limit || null,
         usage_limit_per_user || null,
-        valid_from || null,
-        valid_until || null,
+        at(valid_from),
+        at(valid_until),
         is_active ?? true,
       ]
     )

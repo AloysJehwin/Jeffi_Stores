@@ -1,7 +1,7 @@
 import { queryOne, queryMany } from './shared'
 import { INSIGHTS_WEEKS_MAX, mondayGrid, summarize, type InsightsDay, type InsightsSeries } from '@/lib/insights/series'
 
-const TZ = `'Asia/Kolkata'` // the store's local timezone, as every overview uses
+const TZ = '(SELECT public.store_tz())' // the store's clock, read once a query (India's for an Indian store)
 const IDENT = /^[a-z_][a-z0-9_]*$/
 
 export interface InsightsSeriesPart {
@@ -18,7 +18,7 @@ export interface InsightsSeriesSpec {
   /** Alias for `table` in every fragment; default `t`. */
   alias?: string
   dateColumn: string
-  /** `timestamptz` (default) is bucketed into Asia/Kolkata days; `date` columns are used as they are. */
+  /** `timestamptz` (default) is bucketed into the store's days; `date` columns are used as they are. */
   dateKind?: 'timestamptz' | 'date'
   joins?: string
   /** Extra WHERE SQL. Write `$1`, `$2`… for `params`; the helper appends its own date bounds after them. */

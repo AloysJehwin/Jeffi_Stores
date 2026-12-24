@@ -5,7 +5,7 @@ import type { Format } from '../types'
 
 export interface TimeCol {
   sql: string
-  /** 'date' columns compare as IST days already; timestamps convert to IST first. */
+  /** 'date' columns compare as the store's days already; timestamps convert to the store's clock first. */
   type: 'ts' | 'date'
 }
 
@@ -59,4 +59,5 @@ export interface Catalog {
   measures: Record<string, Measure>
 }
 
-export const IST = `'Asia/Kolkata'`
+/** The store's clock in SQL, read once a query ('Asia/Kolkata' for an Indian store). */
+export const STORE_TZ = '(SELECT public.store_tz())'

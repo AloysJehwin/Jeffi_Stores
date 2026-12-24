@@ -7,6 +7,7 @@ import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem 
 import { adminApi } from '@/lib/i18n/api-text'
 import { nameTranslations, withLocalName } from '@/lib/documents/item-names'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,9 +23,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const sale = await queryOne<any>(`SELECT * FROM cash_sales WHERE id = $1`, [id])
     if (!sale) return NextResponse.json({ error: await adminApi('saleNotFound') }, { status: 404 })
 
-    const [saleItems, settingsRows] = await Promise.all([
+    const [saleItems, settingsRows, region] = await Promise.all([
       queryMany(`SELECT * FROM cash_sale_items WHERE sale_id = $1 ORDER BY created_at`, [id]),
       queryMany(`SELECT key, value FROM site_settings WHERE key LIKE 'business_%'`, []),
+      getStoreRegion(),
     ])
 
     const settings: Record<string, string> = {}
@@ -38,6 +40,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       tradeName: settings.business_trade_name || '',
       address: settings.business_address || '',
       phone: settings.business_phone || '',
+      region,
     }
 
     // A walk-in buyer is known only by phone; without an account the receipt goes in the store's language.
@@ -57,6 +60,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       igst_amount: parseFloat(sale.igst_amount || '0'),
       is_igst: sale.is_igst || false,
       total_amount: parseFloat(sale.total_amount),
+      currency: sale.currency,
     }
 
     const receiptItems: ReceiptItem[] = (saleItems || []).map((it: any) => ({
@@ -69,7 +73,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       cgst_amount: parseFloat(it.cgst_amount || '0'),
       sgst_amount: parseFloat(it.sgst_amount || '0'),
       igst_amount: parseFloat(it.igst_amount || '0'),
-      gst_rate: parseFloat(it.gst_rate || '18'),
+      // A saved 0% stays 0%.
+      gst_rate: parseFloat(String(it.gst_rate ?? 18)) || 0,
       buy_unit: it.buy_unit || null,
     }))
 

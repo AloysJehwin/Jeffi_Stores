@@ -8,6 +8,7 @@ import {
 import { CANCEL_REASON_SQL, NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
 import { BUCKET_STATUSES, QUEUE_BUCKETS } from '@/lib/marketplace/queue-buckets'
 import { ORDER_ALIASES, ORDER_FIELDS } from '../fields/orders'
+import { localTime, STORE_TZ } from './shared'
 
 type OrderKey = FieldKeys<typeof ORDER_FIELDS>
 
@@ -78,7 +79,7 @@ const SQL: Record<OrderKey, FieldSql> = {
   },
   overdue: {
     kind: 'flag',
-    expr: "o.status IN ('shipped', 'out_for_delivery') AND o.estimated_delivery_date < (NOW() AT TIME ZONE 'Asia/Kolkata')::date",
+    expr: `o.status IN ('shipped', 'out_for_delivery') AND o.estimated_delivery_date < (NOW() AT TIME ZONE ${STORE_TZ})::date`,
   },
   edd: { kind: 'date', expr: 'o.estimated_delivery_date', dateOnly: true },
   state: { kind: 'values', expr: shipTo('state', 'state') },
@@ -225,14 +226,13 @@ export const ORDER_SORTS: Record<string, string> = {
   delivered: 'o.delivered_at',
 }
 
-const ist = (e: string, time = true) => `to_char(${e} AT TIME ZONE 'Asia/Kolkata', '${time ? 'YYYY-MM-DD HH24:MI' : 'YYYY-MM-DD'}')`
 const col = (key: string, label: string, sql: string): ExportColumn => ({ key, label, sql })
 
 // One row per order, in IST, for accounts and ops spreadsheets.
 const EXPORT_COLUMNS: ExportColumn[] = [
   col('order_number', 'Order no', 'o.order_number'),
   col('external_order_id', 'Marketplace order ID', 'o.external_order_id'),
-  col('date', 'Date', ist('o.created_at')),
+  col('date', 'Date', localTime('o.created_at')),
   col('status', 'Status', 'o.status'),
   col('payment_status', 'Payment status', 'o.payment_status'),
   col('payment_mode', 'Payment mode', 'o.payment_mode'),
@@ -266,10 +266,10 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   col('city', 'City', shipTo('city', 'city')),
   col('pincode', 'Pincode', shipTo('postal_code', 'postal_code')),
   col('awb', 'AWB', 'o.awb_number'),
-  col('shipped', 'Shipped', ist('o.shipped_at')),
-  col('delivered', 'Delivered', ist('o.delivered_at')),
+  col('shipped', 'Shipped', localTime('o.shipped_at')),
+  col('delivered', 'Delivered', localTime('o.delivered_at')),
   col('invoice_number', 'Invoice no', 'o.invoice_number'),
-  col('invoice_date', 'Invoice date', ist('o.invoice_date', false)),
+  col('invoice_date', 'Invoice date', localTime('o.invoice_date', 'day')),
   col('irn_status', 'IRN status', 'o.irn_status'),
   col('gstin', 'Buyer GSTIN', 'o.buyer_gstin'),
   col('utm_source', 'UTM source', 'o.utm_source'),

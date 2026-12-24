@@ -2,11 +2,13 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Lock, X } from 'lucide-react'
+import { formatDate } from '@jeffi/i18n'
 import { api } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { RecordCard, RecordRef } from '@/lib/team-hub/types'
-import { KIND_META, recordKey, rupees } from './records'
+import { KIND_META, amountText, recordKey } from './records'
 
 interface Resolver {
   get: (key: string) => RecordCard | undefined
@@ -98,6 +100,7 @@ const shell = 'flex min-w-0 items-center gap-2.5 rounded-xl border border-border
 
 /** One shared record. Denied and missing cards carry no data, only a plain sentence. */
 export function RecordCardView({ record, className = '' }: { record: RecordRef; className?: string }) {
+  const region = useStoreConfig().region
   const card = useRecordCard(record)
   const meta = KIND_META[record.kind] ?? KIND_META.order
   const Icon = meta.icon
@@ -151,10 +154,10 @@ export function RecordCardView({ record, className = '' }: { record: RecordRef; 
         {card.subtitle && <span className="block truncate text-xs text-foreground-secondary">{card.subtitle}</span>}
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           {card.status && <span className={pill}>{card.status.replace(/_/g, ' ')}</span>}
-          {record.kind === 'product' && card.price != null && <span className="text-xs font-medium tabular-nums text-foreground">{rupees(card.price)}</span>}
+          {record.kind === 'product' && card.price != null && <span className="text-xs font-medium tabular-nums text-foreground">{amountText(card.price, region?.currency)}</span>}
           {record.kind === 'product' && card.stock != null && <span className={`text-xs ${card.stock > 0 ? 'text-foreground-muted' : 'text-red-600 dark:text-red-400'}`}>{card.stock > 0 ? `${card.stock} in stock` : 'Out of stock'}</span>}
-          {record.kind !== 'product' && card.amount != null && <span className="text-xs font-medium tabular-nums text-foreground">{rupees(card.amount)}</span>}
-          {card.date && <span className="text-xs text-foreground-muted">{new Date(card.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+          {record.kind !== 'product' && card.amount != null && <span className="text-xs font-medium tabular-nums text-foreground">{amountText(card.amount, region?.currency)}</span>}
+          {card.date && <span className="text-xs text-foreground-muted">{formatDate(card.date, 'en', { day: 'numeric', month: 'short', year: 'numeric' }, region?.timeZone)}</span>}
         </span>
       </span>
     </>

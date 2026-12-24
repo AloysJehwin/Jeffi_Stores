@@ -1,11 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 
 const activeDowntimes = vi.fn<(...a: any[]) => any>()
 vi.mock('@/lib/payments/rzp-downtime', () => ({
   activeDowntimes: (...a: any[]) => activeDowntimes(...a),
   downtimeLabel: (d: any) => `${d.method.toUpperCase()} (${d.instrument?.bank ?? 'ALL'})`,
 }))
+let region: StoreRegion = INDIA_REGION
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => region }))
 
 import PaymentDowntimeBanner from '@/components/admin/PaymentDowntimeBanner'
 
@@ -14,7 +17,10 @@ const row = (o: Record<string, any> = {}) => ({
   scheduled: false, begin_at: '2026-11-20T04:30:00Z', end_at: null, ...o,
 })
 
-beforeEach(() => activeDowntimes.mockReset())
+beforeEach(() => {
+  activeDowntimes.mockReset()
+  region = INDIA_REGION
+})
 
 describe('PaymentDowntimeBanner (async server component)', () => {
   it('renders nothing when there is no outage', async () => {
@@ -43,5 +49,12 @@ describe('PaymentDowntimeBanner (async server component)', () => {
     render(await PaymentDowntimeBanner())
     expect(screen.getByText('CARD (HDFC)')).toBeInTheDocument()
     expect(screen.getByText('UPI (@ybl)')).toBeInTheDocument()
+  })
+
+  it('stays away for a store abroad, where Razorpay takes no payments', async () => {
+    region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    activeDowntimes.mockResolvedValue([row()])
+    expect(await PaymentDowntimeBanner()).toBeNull()
+    expect(activeDowntimes).not.toHaveBeenCalled()
   })
 })

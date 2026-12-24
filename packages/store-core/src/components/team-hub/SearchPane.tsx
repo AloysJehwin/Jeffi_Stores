@@ -7,6 +7,7 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { dayLabel, timeLabel } from '@/components/chat/format'
 import type { TeamMessage } from '@/lib/team-hub/types'
 import PaneHeader from './PaneHeader'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { softField } from './shared'
 
 interface Result {
@@ -32,6 +33,7 @@ export function Marked({ text, q }: { text: string; q: string }) {
 
 /** Search messages or files, in this chat or in all of them; a result jumps to its message. */
 export default function SearchPane({ apiBase, channelId, onJump, onBack, onClose }: { apiBase: string; channelId: string; onJump: (channelId: string, messageId: string) => void; onBack: () => void; onClose: () => void }) {
+  const timeZone = useStoreConfig().region?.timeZone
   const [q, setQ] = useState('')
   const [scope, setScope] = useState<'this' | 'all'>('this')
   const [type, setType] = useState<'messages' | 'files'>('messages')
@@ -85,7 +87,7 @@ export default function SearchPane({ apiBase, channelId, onJump, onBack, onClose
                   <button type="button" onClick={() => onJump(r.channelId, r.message.id)} className="block w-full px-4 py-2.5 text-left hover:bg-surface-secondary">
                     <span className="flex items-baseline gap-2 text-[11px] text-foreground-muted">
                       <span className="min-w-0 flex-1 truncate font-semibold text-foreground-secondary">{scope === 'all' ? `${r.channelName} · ${r.message.authorName}` : r.message.authorName}</span>
-                      <span className="shrink-0">{`${dayLabel(r.message.createdAt)}, ${timeLabel(r.message.createdAt)}`}</span>
+                      <span className="shrink-0">{`${dayLabel(r.message.createdAt, undefined, 'en', undefined, timeZone)}, ${timeLabel(r.message.createdAt, 'en', timeZone)}`}</span>
                     </span>
                     {type === 'files' ? (
                       names.map(n => (

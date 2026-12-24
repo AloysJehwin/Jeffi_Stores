@@ -1,6 +1,6 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { REVIEW_ALIASES, REVIEW_FIELDS } from '../fields/reviews'
-import { col, ist, nullableTs, yesNo } from './shared'
+import { col, localTime, nullableTs, yesNo } from './shared'
 
 type ReviewKey = FieldKeys<typeof REVIEW_FIELDS>
 
@@ -55,7 +55,7 @@ export const REVIEWS_ENTITY: FilterEntity<ReviewKey> = {
   facets: true,
   export: {
     columns: [
-      col('date', 'Date', ist('pr.created_at')),
+      col('date', 'Date', localTime('pr.created_at')),
       col('product', 'Product', '(SELECT p.name FROM products p WHERE p.id = pr.product_id)'),
       col(
         'brand',

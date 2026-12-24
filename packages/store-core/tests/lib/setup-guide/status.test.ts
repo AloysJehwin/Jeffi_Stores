@@ -6,7 +6,8 @@ vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: vi.f
 import { RESOLVERS, detectAll, visibleSteps, platformStatus, type StatusContext } from '@/lib/setup-guide/status'
 import { mergeStatus } from '@/lib/setup-guide/progress'
 import { STEPS, PLATFORM_ITEMS } from '@/lib/setup-guide/registry'
-import { HOW_TO, HOW_TO_ABROAD } from '@/lib/setup-guide/how-to'
+import { HOW_TO } from '@/lib/setup-guide/how-to'
+import { HOW_TO_ABROAD } from '@/lib/setup-guide/how-to-abroad'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
 
 const T = '11111111-1111-1111-1111-111111111111'
@@ -189,5 +190,73 @@ describe('setup guide: visibility', () => {
     })
     zones.mockResolvedValue(2)
     expect((await run('shipping-rates', seededStore({ region: { isIndia: false }, activeZones: zones }))).status).toBe('done')
+  })
+})
+
+describe('setup guide: stores abroad', () => {
+  const abroad = { isIndia: false }
+  const paypal = { id: 'pp1', type: 'paypal', name: 'PayPal', payee: { account: 'shop@example.com' }, enabled: true }
+  const methods = (...m: unknown[]) => JSON.stringify(m)
+
+  it('asks a store abroad how customers pay it, in place of the Indian KYC and payout account', () => {
+    const india = visibleSteps(T, null, { isIndia: true }).find(s => s.id === 'kyc-bank')
+    expect(india).toMatchObject({ title: 'KYC and payout bank account', href: 'owner:/dashboard/payouts', scope: null })
+    expect(india?.textId).toBeUndefined()
+    expect(visibleSteps(T, null, abroad).find(s => s.id === 'kyc-bank')).toMatchObject({
+      title: 'How customers pay you',
+      textId: 'kyc-bank-abroad',
+      href: '/admin/settings/site-controls?tab=payments',
+      scope: 'settings:read',
+      optional: false,
+    })
+  })
+
+  it('is done abroad only once checkout offers a way to pay, and reads no KYC there', async () => {
+    const kyc = vi.fn(async () => null)
+    const store = (settings: Record<string, string>) => seededStore({ region: abroad, kyc, settings: async () => settings })
+    const none = { status: 'todo', detail: 'Add a way to pay: checkout offers none until you do' }
+    expect(await run('kyc-bank', store({}))).toEqual(none)
+    expect(await run('kyc-bank', store({ manual_payment_methods: methods(paypal) }))).toEqual({
+      status: 'todo',
+      detail: 'Turn on "Offer these methods at checkout": customers can’t pay until you do',
+    })
+    const unusable = methods({ ...paypal, enabled: false }, { ...paypal, id: 'pp2', payee: {} })
+    expect(await run('kyc-bank', store({ feature_manual_payments_enabled: 'true', manual_payment_methods: unusable }))).toEqual(none)
+    expect(await run('kyc-bank', store({ feature_manual_payments_enabled: 'true', manual_payment_methods: methods(paypal) }))).toEqual({ status: 'done' })
+    expect(kyc).not.toHaveBeenCalled()
+
+    expect(await run('kyc-bank', seededStore({ region: { isIndia: true }, kyc }))).toEqual({ status: 'todo', detail: 'Submit KYC in the owner portal' })
+    expect(kyc).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks a store abroad for an invoice prefix and seal only, where India also needs its bank account', async () => {
+    const step = visibleSteps(T, null, abroad).find(s => s.id === 'invoice-setup')
+    expect(step).toMatchObject({ title: 'Invoice prefix and seal', textId: 'invoice-setup-abroad' })
+    expect(step?.why).not.toMatch(/bank/i)
+    expect(visibleSteps(T, null, { isIndia: true }).find(s => s.id === 'invoice-setup')?.textId).toBeUndefined()
+
+    const settings = async () => ({ invoice_prefix: 'ABC/', business_seal_url: 'https://cdn.test/seal.png' })
+    expect(await run('invoice-setup', seededStore({ settings }))).toEqual({ status: 'todo', detail: 'Missing: bank account' })
+    expect(await run('invoice-setup', seededStore({ region: abroad, settings }))).toEqual({ status: 'done' })
+    expect(await run('invoice-setup', seededStore({ region: abroad, settings: async () => ({ invoice_prefix: 'ABC/' }) }))).toEqual({
+      status: 'todo',
+      detail: 'Missing: seal',
+    })
+  })
+
+  it('walks a store abroad through without Indian forms, numbers or ways to pay', () => {
+    const indian = /\b(GST|GSTIN|PAN|IFSC|UPI|INR|MRP|HSN|Razorpay|India)\b|[Pp]incode|net banking|₹/
+    const words = (id: string) => {
+      const h = HOW_TO_ABROAD[id]
+      return [...(h.before ?? []), ...h.steps, ...(h.notes ?? []), h.wait ?? '', ...(h.links ?? []).map(l => l.label)].join('\n')
+    }
+    for (const id of ['legal-details', 'invoice-setup', 'google-tag', 'kyc-bank', 'wallet', 'products']) {
+      expect(HOW_TO_ABROAD[id]).not.toEqual(HOW_TO[id])
+      expect(words(id)).not.toMatch(indian)
+    }
+    expect(HOW_TO_ABROAD['kyc-bank'].steps[0]).toContain('Other ways to pay')
+    expect(words('wallet')).not.toMatch(/\b(card|add money)\b/i)
+    expect(Object.keys(HOW_TO_ABROAD).filter(id => !STEPS.some(s => s.id === id))).toEqual([])
+    expect(STEPS.filter(s => s.abroad && !HOW_TO_ABROAD[s.id]).map(s => s.id)).toEqual([])
   })
 })

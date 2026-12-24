@@ -3,20 +3,24 @@
 //  - state "<nonce>|<return URL>" (same-tab, the default): go straight back to the page that started sign-in,
 //    with the token in the hash. An opener is ignored here (a tab opened from another tab has one too, and
 //    window.close() on it fails, which used to leave this page stuck).
-//  - state "p.<nonce>|<return URL>" (popup, custom domains): post the token to the opener and close; if the
-//    opener is gone or the window won't close, fall back to the same-tab redirect.
-// Only our own hosts (or a same-site path) are honoured, so this can't be used as an open redirect. The address is
-// parsed the way the browser will read it, never matched as text.
+//  - state "p.<nonce>|<return URL>" (popup, custom domains): post the token to the return URL's exact origin and
+//    close; if the opener is gone or the window won't close, fall back to the same-tab redirect.
+// Only our own hosts and this page's own origin are honoured. A store on its own domain comes back to this page on
+// that domain, so no list of domains is needed. Any other address gets no message and no redirect, only the text.
+// The address is parsed the way the browser will read it, never matched as text.
 
 export const CALLBACK_SCRIPT = `
 (function () {
   var hash = location.hash.slice(1), p = new URLSearchParams(hash), state = p.get('state') || '';
   var own = function (h) { return /(^|\\.)jeffistores\\.in$/i.test(h) || /(^|\\.)localhost$/i.test(h) || h === '127.0.0.1'; };
-  var back = null, pipe = state.indexOf('|');
+  var back = null, to = null, pipe = state.indexOf('|');
   try {
     if (pipe !== -1) {
       var u = new URL(decodeURIComponent(state.slice(pipe + 1)), location.origin);
-      if ((u.protocol === 'https:' || u.protocol === 'http:') && (u.origin === location.origin || own(u.hostname))) back = u.origin + u.pathname + u.search;
+      if ((u.protocol === 'https:' || u.protocol === 'http:') && (u.origin === location.origin || own(u.hostname))) {
+        to = u.origin;
+        back = to + u.pathname + u.search;
+      }
     }
   } catch (e) {}
   var leaving = false;
@@ -40,9 +44,9 @@ export const CALLBACK_SCRIPT = `
       if (c) c.setAttribute('href', target);
     }, 4000);
   };
-  if (state.slice(0, 2) === 'p.' && window.opener && !window.opener.closed) {
+  if (back && state.slice(0, 2) === 'p.' && window.opener && !window.opener.closed) {
     try {
-      window.opener.postMessage({ source: 'jeffi-google-oauth', accessToken: p.get('access_token'), error: p.get('error') }, '*');
+      window.opener.postMessage({ source: 'jeffi-google-oauth', accessToken: p.get('access_token'), error: p.get('error') }, to);
       window.close();
     } catch (e) {}
     setTimeout(go, 1500);
@@ -52,8 +56,9 @@ export const CALLBACK_SCRIPT = `
 })();
 `
 
+// The script follows the text line: it can write there straight away.
 export const CALLBACK_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Signing you in…</title>
 <style>html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;font:14px system-ui,-apple-system,Segoe UI,sans-serif;color:#57534e;background:#fafaf9}
 @media (prefers-color-scheme:dark){body{background:#1c1917;color:#d6d3d1}}</style>
-<script>${CALLBACK_SCRIPT}</script></head><body><p id="m">Signing you in…</p></body></html>`
+</head><body><p id="m">Signing you in…</p><script>${CALLBACK_SCRIPT}</script></body></html>`

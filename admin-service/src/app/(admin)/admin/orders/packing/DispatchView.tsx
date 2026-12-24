@@ -8,6 +8,8 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import type { DispatchRow } from '@/lib/packing/dispatch'
 import type { DispatchStage } from '@/lib/packing/types'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { TrackingDialog } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import Conveyor from './Conveyor'
 import { ageLabel, call, gramsLabel, moveOrder, packingUrl, printUrl } from './packing-api'
 import type { ScanHandler } from './BenchView'
@@ -23,6 +25,10 @@ const minutesSince = (iso: string | null) => (iso ? Math.max(0, Math.round((Date
 export default function DispatchView({ warehouseId, registerScan }: { warehouseId: string; registerScan: (fn: ScanHandler | null) => void }) {
   const t = useTranslations('admin.packing')
   const canWrite = useCanWrite('packing:write')
+  const india = useStoreIsIndia()
+  // Abroad nothing is booked: the order page's tracking dialog, which needs order access.
+  const canTrack = useCanWrite('orders:write')
+  const [tracking, setTracking] = useState<string | null>(null)
   const [rows, setRows] = useState<DispatchRow[]>([])
   const [loaded, setLoaded] = useState(false)
   const [scanMode, setScanMode] = useState(false)
@@ -103,7 +109,9 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
     const off = busy === r.sessionId
     return (
       <div className="mt-2.5 flex flex-wrap justify-end gap-1.5">
-        {s === 'packed' && (r.awbs.length === 0 ? <button type="button" disabled={off} onClick={() => act(r, 'book')} className={btnMain}>{t('dispatch.book')}</button> : <button type="button" disabled={off} onClick={() => act(r, 'label')} className={btnMain}>{t('dispatch.printLabel')}</button>)}
+        {s === 'packed' && r.awbs.length === 0 && india && <button type="button" disabled={off} onClick={() => act(r, 'book')} className={btnMain}>{t('dispatch.book')}</button>}
+        {s === 'packed' && r.awbs.length === 0 && !india && canTrack && <button type="button" disabled={off} onClick={() => setTracking(r.orderId)} className={btnMain}>{t('dispatch.abroad.addTracking')}</button>}
+        {s === 'packed' && r.awbs.length > 0 && <button type="button" disabled={off} onClick={() => act(r, 'label')} className={btnMain}>{t('dispatch.printLabel')}</button>}
         {s === 'labelled' && <button type="button" disabled={off} onClick={() => act(r, 'awaiting')} className={btn}>{t('dispatch.markAwaiting')}</button>}
         {(s === 'labelled' || s === 'awaiting_pickup') && <button type="button" disabled={off} onClick={() => act(r, 'handover')} className={btnMain}>{t('dispatch.handOver')}</button>}
       </div>
@@ -189,9 +197,9 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
                   {t('dispatch.columnEmpty')}
                 </p>
               ) : (
-                groups(by[s]).map(([label, list]) => (
+                groups(by[s], india).map(([label, list]) => (
                   <div key={label} className="space-y-1.5">
-                    <p className="px-1 text-[11px] font-medium text-foreground-muted">{label || t('dispatch.unbooked')}</p>
+                    {(label || india) && <p className="px-1 text-[11px] font-medium text-foreground-muted">{label || t('dispatch.unbooked')}</p>}
                     <ul className="space-y-1.5">
                       {list.map(r => {
                         const age = minutesSince(r.packedAt)
@@ -205,7 +213,7 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
                             </div>
                             <p className="mt-0.5 truncate text-xs text-foreground-secondary">{[r.customerName, r.city].filter(Boolean).join(' · ')}</p>
                             <div className="mt-2 flex items-baseline justify-between gap-2 text-[11px]">
-                              <p className={`min-w-0 truncate font-mono ${r.awbs.length ? 'text-foreground-muted' : 'text-amber-600 dark:text-amber-400'}`}>{r.awbs.join(', ') || t('dispatch.noAwb')}</p>
+                              <p className={`min-w-0 truncate font-mono ${r.awbs.length ? 'text-foreground-muted' : 'text-amber-600 dark:text-amber-400'}`}>{r.awbs.join(', ') || (india ? t('dispatch.noAwb') : t('dispatch.abroad.noTracking'))}</p>
                               <p className="shrink-0 whitespace-nowrap text-foreground-muted">{[t('dispatch.boxes', { count: r.packageCount }), gramsLabel(r.weightGrams)].filter(Boolean).join(' · ')}</p>
                             </div>
                             {actions(r, s)}
@@ -220,14 +228,16 @@ export default function DispatchView({ warehouseId, registerScan }: { warehouseI
           </section>
         ))}
       </div>
+      {tracking && <TrackingDialog orderId={tracking} shipment={null} onClose={() => setTracking(null)} onSaved={load} />}
     </div>
   )
 }
 
-function groups(rows: DispatchRow[]): [string, DispatchRow[]][] {
+function groups(rows: DispatchRow[], india: boolean): [string, DispatchRow[]][] {
   const m = new Map<string, DispatchRow[]>()
   for (const r of rows) {
-    const k = [r.provider, r.warehouseName].filter(Boolean).join(' · ')
+    // Abroad no courier books the parcel, so the provider (Delhivery when unknown) is left out.
+    const k = [india ? r.provider : null, r.warehouseName].filter(Boolean).join(' · ')
     m.set(k, [...(m.get(k) ?? []), r])
   }
   return [...m.entries()]

@@ -3,7 +3,7 @@ import { dashboardWindow } from './dashboard'
 import { NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
 import type { ActivityChannel, ActivityDay, DashboardActivity } from '@/lib/dashboard/activity-types'
 
-const TZ = `'Asia/Kolkata'` // the store's local timezone, as every overview uses
+const TZ = '(SELECT public.store_tz())' // the store's clock, read once a query (India's for an Indian store)
 const WEEKS_MAX = 52
 const WEEKS_RANGE_MAX = 54 // a 12-month window can touch 54 calendar weeks
 const TTS_BUCKETS = ['<1d', '1-2d', '2-4d', '4-7d', '7d+'] as const
@@ -31,7 +31,7 @@ const mondayOf = (s: string) => parseDay(s) - ((new Date(parseDay(s)).getUTCDay(
 /**
  * Fulfilment activity for the dashboard's "Orders shipped" card and drawer.
  * "Shipped" = orders.shipped_at: the one timestamp every shipping path stamps (admin status change,
- * Delhivery sync, track route), and the one the orders overview already uses. Days are Asia/Kolkata days.
+ * Delhivery sync, track route), and the one the orders overview already uses. Days are the store's days.
  * On-time = shipped within 2 days (< 48h) of being placed.
  * With `range`, the card follows that dashboard window: the grid spans the weeks the window touches, only orders inside the
  * window count, `thisWeek` holds placed orders per weekday (Mon..Sun) inside the window, and `placedAvg8w` the previous

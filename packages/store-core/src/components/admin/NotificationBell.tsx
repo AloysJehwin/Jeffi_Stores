@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Bell } from 'lucide-react'
 import { formatDate } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
@@ -33,7 +34,7 @@ const SEVERITY_DOT: Record<string, string> = {
   critical: 'bg-red-500',
 }
 
-function relativeTime(iso: string, t: (key: string, values?: Record<string, number>) => string, locale: string): string {
+function relativeTime(iso: string, t: (key: string, values?: Record<string, number>) => string, locale: string, timeZone?: string): string {
   const then = new Date(iso).getTime()
   const diff = Date.now() - then
   const m = Math.round(diff / 60000)
@@ -43,13 +44,14 @@ function relativeTime(iso: string, t: (key: string, values?: Record<string, numb
   if (h < 24) return t('notifications.hoursAgo', { count: h })
   const d = Math.round(h / 24)
   if (d < 7) return t('notifications.daysAgo', { count: d })
-  return formatDate(iso, locale, { day: 'numeric', month: 'short' })
+  return formatDate(iso, locale, { day: 'numeric', month: 'short' }, timeZone)
 }
 
 export default function NotificationBell() {
   const t = useTranslations('admin.core')
   const tk = useTranslations('admin.kit')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const [items, setItems] = useState<Notification[]>([])
   const [unread, setUnread] = useState(0)
   const [open, setOpen] = useState(false)
@@ -252,7 +254,7 @@ export default function NotificationBell() {
                           {n.title}
                         </p>
                         {n.message && <p title={n.message} className="text-xs text-foreground-muted line-clamp-2 [overflow-wrap:anywhere]">{n.message}</p>}
-                        <p className="text-[11px] text-foreground-muted mt-0.5">{relativeTime(n.created_at, t, locale)}</p>
+                        <p className="text-[11px] text-foreground-muted mt-0.5">{relativeTime(n.created_at, t, locale, timeZone)}</p>
                       </div>
                       {!n.is_read && <span className="mt-1.5 w-2 h-2 rounded-full bg-blue-500 shrink-0" />}
                     </>

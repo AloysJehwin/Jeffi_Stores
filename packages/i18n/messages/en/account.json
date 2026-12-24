@@ -304,6 +304,7 @@
       "addressNotFound": "Address not found",
       "sameAddress": "This is already the delivery address for this order.",
       "noDelivery": "Delivery is not available to this pincode.",
+      "noDeliveryAddress": "Delivery is not available to this address.",
       "noCod": "Cash on delivery is not available to this pincode.",
       "addressPending": "An address change request is already pending for this order.",
       "addressChangeFailed": "Failed to request address change",

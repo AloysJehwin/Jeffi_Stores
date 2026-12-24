@@ -6,6 +6,7 @@ import { Card, useActionToast } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import type { PackingSettings } from '@/lib/packing/types'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { call } from './packing-api'
 
 // i18n-keys: admin.packing.settings.toggles.*
@@ -17,6 +18,8 @@ export default function SettingsView() {
   const [s, setS] = useState<PackingSettings | null>(null)
   const toast = useActionToast()
   const canWrite = useCanWrite('packing:write')
+  // Abroad nothing is booked, so neither booking on seal nor the label it opens applies.
+  const toggles = useStoreIsIndia() ? TOGGLES : TOGGLES.filter(k => k !== 'autoBookOnSeal' && k !== 'autoPrintLabel')
 
   useEffect(() => {
     call('/api/admin/packing/settings').then(r => r.ok && setS(r.data.settings))
@@ -34,7 +37,7 @@ export default function SettingsView() {
       <Card title={t('settings.title')}>
         {!s ? (
           <div className="space-y-3" role="status" aria-busy="true" aria-label={t('settings.loading')}>
-            {TOGGLES.map(k => (
+            {toggles.map(k => (
               <div key={k} className="flex items-start gap-3">
                 <Sk className="mt-1 h-4 w-4" />
                 <span className="min-w-0 flex-1 space-y-1.5">
@@ -47,7 +50,7 @@ export default function SettingsView() {
           </div>
         ) : (
           <div className="space-y-3">
-            {TOGGLES.map(k => (
+            {toggles.map(k => (
               <label key={k} className="flex items-start gap-3">
                 <input type="checkbox" disabled={!canWrite} checked={s[k]} onChange={e => save({ ...s, [k]: e.target.checked })} className="mt-1 h-4 w-4 rounded border-border-default accent-accent-500" />
                 <span>

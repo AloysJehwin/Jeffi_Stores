@@ -4,8 +4,13 @@ import { escapeLike, type ExportColumn, type SearchClause } from '@jeffi/list-fi
 
 export const col = (key: string, label: string, sql: string): ExportColumn => ({ key, label, sql })
 
-export const ist = (e: string, time = true) =>
-  `to_char(${e} AT TIME ZONE 'Asia/Kolkata', '${time ? 'YYYY-MM-DD HH24:MI' : 'YYYY-MM-DD'}')`
+/** The store's clock in SQL, read once a query ('Asia/Kolkata' for an Indian store, and while none is set). */
+export const STORE_TZ = '(SELECT public.store_tz())'
+
+const LOCAL_FORMATS = { day: 'YYYY-MM-DD', minute: 'YYYY-MM-DD HH24:MI', second: 'YYYY-MM-DD HH24:MI:SS' } as const
+
+/** A timestamp as the store's wall-clock text. */
+export const localTime = (e: string, unit: keyof typeof LOCAL_FORMATS = 'minute') => `to_char(${e} AT TIME ZONE ${STORE_TZ}, '${LOCAL_FORMATS[unit]}')`
 
 /** A keyset column that may be NULL (old rows): NULLs sort first instead of ending the export. */
 export const nullableTs = (e: string) => `COALESCE(${e}, 'epoch'::timestamptz)`

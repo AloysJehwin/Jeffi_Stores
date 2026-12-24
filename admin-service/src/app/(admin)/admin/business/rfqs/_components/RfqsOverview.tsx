@@ -11,9 +11,10 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Table, Badge, money, count, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, Badge, pct } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery, SplitRow } from '@/components/admin/kit'
 import { RFQ_FIELDS, RFQ_SEARCH } from '@/lib/filters/fields/business-rfqs'
@@ -52,6 +53,7 @@ const SERIES: Omit<SeriesDef, 'label'>[] = [
 // i18n-keys: admin.customers.business.rfqs.overview.status.*
 // i18n-keys: admin.customers.business.rfqs.kpi.*
 export default function RfqsOverview() {
+  const { formatKpi, money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.customers')
   const series: SeriesDef[] = SERIES.map(s => ({ ...s, label: s.key === 'received' ? t('business.rfqs.overview.received') : t('business.col.converted') }))
   const statusLabel = (status: string) => (t.has(`business.rfqs.overview.status.${status}`) ? t(`business.rfqs.overview.status.${status}`) : status)

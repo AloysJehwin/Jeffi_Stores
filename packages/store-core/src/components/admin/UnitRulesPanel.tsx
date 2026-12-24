@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import IconButton from '@/components/ui/IconButton'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -48,7 +50,8 @@ interface Tier {
 export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules, unitLabel, onChanged }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const sign = signOf(useStoreConfig().region?.currency)
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('inventory')
@@ -183,7 +186,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                       ) : (
                         tiers.map((tier, i) => (
                           <span key={i} className="mr-2">
-                            ≥{tier.min_qty} {unitLabel}: ₹
+                            ≥{tier.min_qty} {unitLabel}: {sign}
                             {f.number(Number(tier.price), {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,

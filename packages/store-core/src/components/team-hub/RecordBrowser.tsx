@@ -8,12 +8,15 @@ import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import { Dialog, EmptyState, ErrorState, FormButton, api } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useHasScopes } from '@/contexts/AdminScopesContext'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, numberTagFor } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { regionFields, regionPlaceholder } from '@/lib/filters/region'
 import { BROWSE_KINDS, KIND_FILTERS, KIND_SCOPE, type BrowseKind } from '@/lib/team-hub/kinds'
 import type { RecordBrowsePage, RecordCard, RecordHit, RecordKind, RecordRef } from '@/lib/team-hub/types'
 import { pill, RecordChip } from './RecordCards'
 import { useRecordSearch } from './RecordPicker'
-import { KIND_META, recordKey, rupees } from './records'
+import { KIND_META, amountText, recordKey } from './records'
 import { chipCls, day, softField } from './shared'
 
 type Pick = RecordRef & { title: string }
@@ -34,6 +37,7 @@ const lower = (s: string) => (/^[A-Z]{2,}/.test(s) ? s : s.toLowerCase())
 
 /** One selectable row: a checkbox, the product photo or the kind's tile, and what the card shows. */
 function Row({ kind, title, subtitle, image, status, amount, stock, date, checked, added, blocked, onToggle }: { kind: RecordKind; title: string; subtitle?: string | null; image?: string | null; status?: string | null; amount?: number | null; stock?: number | null; date?: string | null; checked: boolean; added: boolean; blocked: boolean; onToggle: () => void }) {
+  const region = useStoreConfig().region
   const Icon = KIND_META[kind].icon
   const off = added || (blocked && !checked)
   return (
@@ -63,9 +67,9 @@ function Row({ kind, title, subtitle, image, status, amount, stock, date, checke
             {status && <span className={pill}>{status.replace(/_/g, ' ')}</span>}
           </span>
           <span className="flex items-center gap-2 text-xs text-foreground-muted">
-            {amount != null && <span className="font-medium tabular-nums text-foreground">{rupees(amount)}</span>}
+            {amount != null && <span className="font-medium tabular-nums text-foreground">{amountText(amount, region?.currency)}</span>}
             {kind === 'product' && stock != null && <span>{stock > 0 ? `${stock} in stock` : 'Out of stock'}</span>}
-            {date && <span>{day(date)}</span>}
+            {date && <span>{day(date, region?.timeZone)}</span>}
           </span>
         </span>
       </label>
@@ -140,9 +144,12 @@ function KindPane({ kind, query, onQuery, apiBase, filtersBase, picked, addedKey
   const cfg = KIND_FILTERS[kind]
   const meta = KIND_META[kind]
   const phone = useIsMobile()
-  const { param, placeholder } = cfg.search
+  const region = useStoreConfig().region
+  const { param } = cfg.search
+  const placeholder = regionPlaceholder(cfg.search.placeholder, region)
   const [term, setTerm] = useState(() => new URLSearchParams(query).get(param) ?? '')
-  const [fields, setFields] = useState<FilterField[]>(cfg.fields)
+  const [listFields, setFields] = useState<FilterField[]>(cfg.fields)
+  const fields = useMemo(() => regionFields(listFields, region), [listFields, region])
   const [showFilters, setShowFilters] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [data, setData] = useState<Loaded>(FRESH)
@@ -265,7 +272,7 @@ function KindPane({ kind, query, onQuery, apiBase, filtersBase, picked, addedKey
           />
         ) : (
           <>
-            <p className="mb-2 px-1 text-xs text-foreground-muted" aria-live="polite">{`${data.count.toLocaleString('en-IN')}${data.capped ? '+' : ''} ${data.count === 1 && !data.capped ? lower(meta.label) : plural}`}</p>
+            <p className="mb-2 px-1 text-xs text-foreground-muted" aria-live="polite">{`${data.count.toLocaleString(numberTagFor(region?.currency ?? DEFAULT_CURRENCY, DEFAULT_LOCALE))}${data.capped ? '+' : ''} ${data.count === 1 && !data.capped ? lower(meta.label) : plural}`}</p>
             <ul className="space-y-2">
               {shown.map(c => {
                 const key = recordKey(c)

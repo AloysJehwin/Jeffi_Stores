@@ -24,7 +24,7 @@ vi.mock('@/lib/shipping/zones-load', () => ({ loadShippingZones: async () => sto
 const rate = vi.hoisted(() => ({ zoneParcelGrams: vi.fn<(lines: unknown[], bv: unknown) => Promise<number>>(async () => 0) }))
 vi.mock('@/lib/shipping/shipping-rate', () => rate)
 
-import { submitAddressChange, ORDER_ADDRESS_SELECT } from '@/lib/orders/address-change-request'
+import { submitAddressChange, addressZoneCharge, ORDER_ADDRESS_SELECT } from '@/lib/orders/address-change-request'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { logActivity } from '@/lib/shared/activity'
@@ -267,5 +267,44 @@ describe('submitAddressChange in a store abroad', () => {
     rate.zoneParcelGrams.mockResolvedValueOnce(20000)
     vi.mocked(queryOne).mockResolvedValueOnce(deAddr()).mockResolvedValueOnce(INSERTED)
     expect((await submitAddressChange(deOrder(), 'addr-new', 'u1')).ok).toBe(true)
+  })
+})
+
+describe('addressZoneCharge', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+  const zurich = { postal_code: '8001', country: 'Switzerland' }
+  const line = (quantity: string) => [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity, buy_unit: null }]
+  const swiss = (over: Record<string, any> = {}) =>
+    zoneFromRow({ id: 'ch', name: 'Switzerland', countries: ['CH'], base_rate: '0', weight_bands: [{ upToKg: 2, price: 24.9 }, { upToKg: 10, price: 39.9 }], ...over })
+
+  afterEach(() => {
+    store.region = null
+    store.zones = []
+  })
+
+  it('is null in India, where nothing is weighed', async () => {
+    store.zones = [swiss()]
+    expect(await addressZoneCharge('o1', zurich, 50)).toBeNull()
+    expect(queryMany).not.toHaveBeenCalled()
+  })
+  it("prices the order's parcel in the zone that takes the new address", async () => {
+    store.region = GERMANY
+    store.zones = [zoneFromRow({ id: 'de', name: 'Germany', countries: ['DE'], base_rate: '4.90' }), swiss()]
+    vi.mocked(queryMany).mockResolvedValueOnce(line('1'))
+    rate.zoneParcelGrams.mockResolvedValueOnce(1500)
+    expect(await addressZoneCharge('o1', zurich, 50)).toEqual({ charge: 24.9, free: false })
+    // Free above the zone's threshold.
+    store.zones = [swiss({ free_shipping_threshold: '40' })]
+    vi.mocked(queryMany).mockResolvedValueOnce(line('1'))
+    rate.zoneParcelGrams.mockResolvedValueOnce(1500)
+    expect(await addressZoneCharge('o1', zurich, 50)).toEqual({ charge: 0, free: true })
+  })
+  it('is null when no zone takes the address, or none takes a parcel this heavy', async () => {
+    store.region = GERMANY
+    store.zones = [swiss()]
+    expect(await addressZoneCharge('o1', { postal_code: '10001', country: 'United States' }, 50)).toBeNull()
+    vi.mocked(queryMany).mockResolvedValueOnce(line('3'))
+    rate.zoneParcelGrams.mockResolvedValueOnce(12000)
+    expect(await addressZoneCharge('o1', zurich, 50)).toBeNull()
   })
 })

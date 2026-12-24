@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { useTranslations } from 'next-intl'
 import { Store } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { ChoiceCards, Segmented, fieldCls } from '../_ui'
 import { fieldRow } from '../onboard/ui'
 import { BASIC_DB_CLASSES, DEDICATED_PRESETS, PRESET_DB_CLASS, TRAFFIC_BANDS, presetOf, presetSpec, recommendedPresetKey, specKey, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
@@ -44,7 +45,7 @@ type DbMode = 'node' | 'dedicated'
 const SIZE_KEY: Record<PodSize, string> = { S: 'small', M: 'medium', L: 'large' }
 const SIZE_COLUMNS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-1 sm:grid-cols-2', 3: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3', 4: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4' }
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 const fmtVisitors = (n: number) => n >= 1_000_000 ? `${n / 1_000_000}M` : n >= 1_000 ? `${n / 1_000}k` : `${n}`
 const numberCls = `w-full rounded-xl border bg-surface px-3 py-2 text-sm text-foreground ${fieldCls}`
 const checkRowCls = 'flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-surface p-4 text-sm text-foreground transition-colors hover:bg-surface-secondary'

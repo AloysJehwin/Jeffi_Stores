@@ -106,7 +106,9 @@ async function cmdPreview(a) {
     '-e', 'SM_ENV=production', '-e', 'SPAWN_APP=1', '-e', 'APP_ENTRY=node_modules/next/dist/bin/next', '-e', 'APP_CWD=.',
     '-e', `APP_ARGS=dev${bundler === 'turbopack' ? ' --turbopack' : ''} -H 0.0.0.0 -p 3000 ${app}-service`,
     '-e', 'NODE_ENV=development', '-e', 'PORT=3000', '-e', 'HOSTNAME=0.0.0.0', '-e', 'HOME=/tmp', '-e', 'NEXT_TELEMETRY_DISABLED=1',
-    '-e', `NODE_OPTIONS=--max-old-space-size=${bundler === 'webpack' ? 6144 : 4096}`, // webpack restarts itself near its heap cap; an admin page is 22k modules '-e', 'IN_PROCESS_CRON=false', '-e', 'WEB_CONCURRENCY=1', '-e', 'JEFFI_PREVIEW=1', '-e', `NEXT_PUBLIC_GIT_SHA=${sha}`, '-e', 'NEXT_PUBLIC_APP_VERSION=preview',
+    // webpack restarts itself near its heap cap; an admin page is 22k modules
+    '-e', `NODE_OPTIONS=--max-old-space-size=${bundler === 'webpack' ? 6144 : 4096}`,
+    '-e', 'IN_PROCESS_CRON=false', '-e', 'WEB_CONCURRENCY=1', '-e', 'JEFFI_PREVIEW=1', '-e', `NEXT_PUBLIC_GIT_SHA=${sha}`, '-e', 'NEXT_PUBLIC_APP_VERSION=preview',
     '-v', `${wt}:/app`, '-v', '/etc/jeffi/test-store/tls/ca.pem:/run/test-store/ca.pem:ro', '-v', 'jeffi-test_tokens:/run/tokens:ro',
     '-w', '/app', PREVIEW_IMAGE, 'node', 'deploy/load-secrets.mjs'])
   if (r.status !== 0) die(`could not start the preview: ${r.stderr.trim()}`, 1)

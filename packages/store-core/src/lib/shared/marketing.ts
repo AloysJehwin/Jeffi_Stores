@@ -320,7 +320,8 @@ export function buildClickTrackingUrl(sentId: string, destinationUrl: string, ba
 
 export function rewriteLinksForTracking(html: string, sentId: string, baseUrl: string = APP_URL): string {
   return html.replace(/href="(https?:\/\/[^"]+)"/g, (_match, url) => {
-    return `href="${buildClickTrackingUrl(sentId, url, baseUrl)}"`
+    // "&amp;" in the html is "&" in the address.
+    return `href="${buildClickTrackingUrl(sentId, url.replace(/&amp;/g, '&'), baseUrl)}"`
   })
 }
 

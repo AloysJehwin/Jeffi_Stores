@@ -6,7 +6,7 @@ import { SegmentedPills } from '@/components/admin/dashboard'
 import { DonutSplit } from '@/components/admin/kit/charts'
 import type { ChannelRow, SignupMethodRow } from '@/lib/crm/overview'
 import type { GeoRow } from '@/lib/shared/crm-insights-shared'
-import { BoardCard, EmptyNote, Meter, SERIES, STAGE_COLOR, accent, inrShort, num, sum } from './ui'
+import { BoardCard, EmptyNote, Meter, SERIES, STAGE_COLOR, accent, sum, useBoardFormats } from './ui'
 
 const PALETTE = [accent(500), SERIES.returning, SERIES.warn, STAGE_COLOR.loyal, SERIES.bad, SERIES.muted]
 
@@ -18,6 +18,7 @@ function useLabel(prefix: string) {
 
 /** Revenue by the channel each order came through. */
 export function ChannelsCard({ rows }: { rows: ChannelRow[] }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   // i18n-keys: admin.customers.crmBoard.sources.channel.*
   const label = useLabel('crmBoard.sources.channel')
@@ -46,6 +47,7 @@ export function ChannelsCard({ rows }: { rows: ChannelRow[] }) {
 
 /** How this period's sign-ups created their account. */
 export function SignupsCard({ rows }: { rows: SignupMethodRow[] }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   // i18n-keys: admin.customers.crmBoard.sources.method.*
   const label = useLabel('crmBoard.sources.method')
@@ -78,6 +80,7 @@ type Geo = 'states' | 'cities'
 
 /** Where customers live, by state or city. */
 export function GeographyCard({ states, cities, windowNote }: { states: GeoRow[]; cities: GeoRow[]; windowNote?: string }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const [by, setBy] = useState<Geo>('states')
   const rows = (by === 'states' ? states : cities).slice(0, 7)

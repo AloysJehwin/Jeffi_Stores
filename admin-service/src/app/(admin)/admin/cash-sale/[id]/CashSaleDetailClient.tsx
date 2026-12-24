@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react'
 import { variantLabel } from '@/lib/catalog/product-label'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { fmtQty } from '@/lib/shared/number-display'
@@ -17,11 +18,14 @@ import CashSaleDetailLoading from './view/loading'
 
 export default function CashSaleDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  // Abroad a sale carries no GST: no rate, taxable or tax columns and no CGST/SGST split.
+  const india = useStoreIsIndia()
   const modeLabels: Record<string, string> = {
     cash: t('cashSale.modes.cash'),
     upi: 'UPI',
     upi_qr: t('cashSale.modes.upiQrShort'),
+    card: t('cashSale.modes.card'),
     credit: t('cashSale.modes.credit'),
   }
   const [data, setData] = useState<any>(null)
@@ -94,11 +98,15 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50 text-foreground-muted">
                     <th className={`${th} text-left`}>{t('cashSale.detail.item')}</th>
-                    <th className={`${th} hidden text-right xl:table-cell`}>{t('cashSale.detail.gstPercent')}</th>
+                    {india && <th className={`${th} hidden text-right xl:table-cell`}>{t('cashSale.detail.gstPercent')}</th>}
                     <th className={`${th} text-right`}>{t('cashSale.detail.qty')}</th>
                     <th className={`${th} text-right`}>{t('cashSale.detail.unitPrice')}</th>
-                    <th className={`${th} hidden text-right sm:table-cell`}>{t('cashSale.detail.taxable')}</th>
-                    <th className={`${th} hidden text-right xl:table-cell`}>{t('cashSale.detail.tax')}</th>
+                    {india && (
+                      <>
+                        <th className={`${th} hidden text-right sm:table-cell`}>{t('cashSale.detail.taxable')}</th>
+                        <th className={`${th} hidden text-right xl:table-cell`}>{t('cashSale.detail.tax')}</th>
+                      </>
+                    )}
                     <th className={`${th} text-right`}>{t('cashSale.detail.total')}</th>
                   </tr>
                 </thead>
@@ -109,13 +117,17 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                         <div className="font-medium text-foreground break-words">{item.product_name}</div>
                         {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
                       </td>
-                      <td data-label={t('cashSale.detail.gstPercent')} className="hidden px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary xl:table-cell">{Number(item.gst_rate)}%</td>
+                      {india && <td data-label={t('cashSale.detail.gstPercent')} className="hidden px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary xl:table-cell">{Number(item.gst_rate)}%</td>}
                       <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
                       <td data-label={t('cashSale.detail.unitPrice')} className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.unit_price))}</td>
-                      <td data-label={t('cashSale.detail.taxable')} className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary sm:table-cell">{money(item.taxable_amount)}</td>
-                      <td data-label={t('cashSale.detail.tax')} className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary xl:table-cell">
-                        {f.money(parseFloat(item.cgst_amount || '0') + parseFloat(item.sgst_amount || '0') + parseFloat(item.igst_amount || '0'))}
-                      </td>
+                      {india && (
+                        <>
+                          <td data-label={t('cashSale.detail.taxable')} className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary sm:table-cell">{money(item.taxable_amount)}</td>
+                          <td data-label={t('cashSale.detail.tax')} className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary xl:table-cell">
+                            {f.money(parseFloat(item.cgst_amount || '0') + parseFloat(item.sgst_amount || '0') + parseFloat(item.igst_amount || '0'))}
+                          </td>
+                        </>
+                      )}
                       <td data-label={t('cashSale.detail.total')} className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.total_price))}</td>
                     </tr>
                   ))}
@@ -124,31 +136,35 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
             </div>
             <div className="border-t border-border-default px-4 py-3">
               <div className="ml-auto max-w-xs space-y-1.5 text-sm tabular-nums">
-                <div className="flex justify-between gap-8">
-                  <span className="text-foreground-secondary">{t('cashSale.detail.taxableAmount')}</span>
-                  <span className="text-foreground">{money(s.taxable_amount)}</span>
-                </div>
-                {parseFloat(s.igst_amount || '0') > 0 ? (
-                  <div className="flex justify-between gap-8">
-                    {/* i18n-ignore */}
-                    <span className="text-foreground-secondary">IGST</span>
-                    <span className="text-foreground">{f.money(parseFloat(s.igst_amount))}</span>
-                  </div>
-                ) : (
+                {india && (
                   <>
-                    {parseFloat(s.cgst_amount || '0') > 0 && (
+                    <div className="flex justify-between gap-8">
+                      <span className="text-foreground-secondary">{t('cashSale.detail.taxableAmount')}</span>
+                      <span className="text-foreground">{money(s.taxable_amount)}</span>
+                    </div>
+                    {parseFloat(s.igst_amount || '0') > 0 ? (
                       <div className="flex justify-between gap-8">
                         {/* i18n-ignore */}
-                        <span className="text-foreground-secondary">CGST</span>
-                        <span className="text-foreground">{f.money(parseFloat(s.cgst_amount))}</span>
+                        <span className="text-foreground-secondary">IGST</span>
+                        <span className="text-foreground">{f.money(parseFloat(s.igst_amount))}</span>
                       </div>
-                    )}
-                    {parseFloat(s.sgst_amount || '0') > 0 && (
-                      <div className="flex justify-between gap-8">
-                        {/* i18n-ignore */}
-                        <span className="text-foreground-secondary">SGST</span>
-                        <span className="text-foreground">{f.money(parseFloat(s.sgst_amount))}</span>
-                      </div>
+                    ) : (
+                      <>
+                        {parseFloat(s.cgst_amount || '0') > 0 && (
+                          <div className="flex justify-between gap-8">
+                            {/* i18n-ignore */}
+                            <span className="text-foreground-secondary">CGST</span>
+                            <span className="text-foreground">{f.money(parseFloat(s.cgst_amount))}</span>
+                          </div>
+                        )}
+                        {parseFloat(s.sgst_amount || '0') > 0 && (
+                          <div className="flex justify-between gap-8">
+                            {/* i18n-ignore */}
+                            <span className="text-foreground-secondary">SGST</span>
+                            <span className="text-foreground">{f.money(parseFloat(s.sgst_amount))}</span>
+                          </div>
+                        )}
+                      </>
                     )}
                   </>
                 )}

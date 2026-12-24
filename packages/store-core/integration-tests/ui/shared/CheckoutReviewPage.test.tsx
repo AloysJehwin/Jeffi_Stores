@@ -137,6 +137,18 @@ describe('CheckoutReviewPage', () => {
     expect(cart.clearCart).toHaveBeenCalled()
   })
 
+  it('goes to the order, not to the cart it has just emptied, when it was opened without a checkout token', async () => {
+    cart.clearCart = vi.fn(() => Object.assign(cart, { cartItems: [], cartCount: 0 }))
+    const { rerender } = render(<CheckoutReviewPage />)
+    await screen.findByText('Priya Shah')
+    const place = await screen.findByRole('button', { name: /Place Order — Pay on Delivery/ })
+    await waitFor(() => expect(place).toBeEnabled())
+    fireEvent.click(place)
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/account/orders/o99'))
+    rerender(<CheckoutReviewPage />)
+    expect(router.replace).not.toHaveBeenCalled()
+  })
+
   it('shows the server error when placing the order fails', async () => {
     render(<CheckoutReviewPage />)
     await screen.findByText('Priya Shah')

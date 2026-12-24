@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { CheckCircle2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useExportRows } from '@/components/admin/export/export-rows'
@@ -101,7 +102,10 @@ function customerName(row: ReturnRow, unknown: string) {
 function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => void }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  // India keeps its whole-rupee figures; abroad the store's currency.
+  const money = (n: number) => (india ? `₹${n.toFixed(0)}` : f.money(n))
   const canWrite = useCanWrite('returns:write')
   const [condition, setCondition] = useState<string>('')
   const [notes, setNotes] = useState('')
@@ -206,7 +210,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
             <p className="text-xs text-foreground-secondary mb-2">
               {t.rich('returns.card.itemsReturned', {
                 count: row.items.length,
-                amount: `₹${row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toFixed(0)}`,
+                amount: money(row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0)),
                 total: chunks => <span className="font-medium text-foreground">{chunks}</span>,
               })}
             </p>
@@ -219,9 +223,9 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
                   </div>
                   <div className="text-right tabular-nums flex-shrink-0 ml-4 max-w-[45%]">
                     <p className="text-foreground-secondary text-xs">
-                      {t('returns.card.qtyLine', { qty: String(fmtQty(item.quantity)), price: `₹${parseFloat(String(item.unit_price)).toFixed(0)}` })}
+                      {t('returns.card.qtyLine', { qty: String(fmtQty(item.quantity)), price: money(parseFloat(String(item.unit_price))) })}
                     </p>
-                    <p className="font-medium text-foreground">₹{parseFloat(String(item.refund_amount)).toFixed(0)}</p>
+                    <p className="font-medium text-foreground">{money(parseFloat(String(item.refund_amount)))}</p>
                   </div>
                 </div>
               ))}

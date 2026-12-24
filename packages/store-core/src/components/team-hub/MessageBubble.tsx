@@ -8,6 +8,7 @@ import type { AttachmentKind, RecordRef } from '@/lib/team-hub/types'
 import { useTeamFeatures } from './hooks'
 import MessageAttachments from './MessageAttachments'
 import { RecordCardView } from './RecordCards'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { MemberLite } from './shared'
 
 export interface ThreadAttachment {
@@ -158,6 +159,7 @@ function MoreMenu({ items, end, onOpen }: { items: { label: string; aria: string
 }
 
 export default function MessageBubble({ m, me, members, first, showName, onReact, onThread, onEdit, onDelete, onPin, onForward, onTask, highlight = false }: MessageBubbleProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const mine = m.authorId === me
   const features = useTeamFeatures()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -193,7 +195,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
           <p className="flex items-center gap-1.5 text-sm italic text-foreground-muted">
             <Ban className="h-3.5 w-3.5" aria-hidden /> This message was deleted
           </p>
-          <p className="text-right text-[10px] tabular-nums text-foreground-muted" title={fullTimeLabel(m.createdAt)}>{timeLabel(m.createdAt)}</p>
+          <p className="text-right text-[10px] tabular-nums text-foreground-muted" title={fullTimeLabel(m.createdAt, 'en', timeZone)}>{timeLabel(m.createdAt, 'en', timeZone)}</p>
         </div>
       </div>
     )
@@ -274,7 +276,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
           <div className="-mb-0.5 flex items-center justify-end gap-1">
             {pinned && <Pin className="h-2.5 w-2.5 text-foreground-muted" aria-label="Pinned" />}
             {m.editedAt && <span className="text-[10px] text-foreground-muted">edited</span>}
-            <span title={fullTimeLabel(m.createdAt)} className="text-[10px] tabular-nums text-foreground-muted">{timeLabel(m.createdAt)}</span>
+            <span title={fullTimeLabel(m.createdAt, 'en', timeZone)} className="text-[10px] tabular-nums text-foreground-muted">{timeLabel(m.createdAt, 'en', timeZone)}</span>
           </div>
         </div>
         {reactions.length > 0 && (

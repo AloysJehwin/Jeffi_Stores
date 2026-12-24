@@ -13,6 +13,8 @@ vi.mock('@/lib/auth/jwt', () => ({
 }))
 vi.mock('@/lib/shared/db', () => ({ withTransaction: vi.fn((fn: (c: unknown) => unknown) => fn(client)) }))
 vi.mock('@/lib/shared/admin-audit', () => ({ logAdminAudit: vi.fn() }))
+const store = vi.hoisted(() => ({ region: null as unknown }))
+vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: vi.fn(async () => store.region) }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   resolveTenant: vi.fn(async () => null),
   runWithTenantContext: (_t: unknown, fn: () => unknown) => fn(),
@@ -26,6 +28,7 @@ vi.mock('@/lib/filters/registry', async () => {
 
 import { GET } from '@admin/app/api/(admin)/admin/filters/[entity]/export/route'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const row = (n: string, customer: string) => ({ order_number: n, customer, total: '-12.50', __k0: '2026-10-01 10:00:00.123456+05:30', __k1: n })
 const get = (qs: string) =>
@@ -33,6 +36,7 @@ const get = (qs: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  store.region = INDIA_REGION
   auth.admin = { adminId: 'a1', role: 'manager', scopes: ['orders:read'] }
   client.query.mockImplementation(async (sql: string) =>
     sql.includes('count(*)')
@@ -71,5 +75,14 @@ describe('GET /api/admin/filters/[entity]/export', () => {
     expect(logAdminAudit).toHaveBeenCalledWith(
       expect.objectContaining({ adminId: 'a1', action: 'export', entityType: 'orders', metadata: expect.objectContaining({ rows: 2, capped: true, completed: true }) })
     )
+  })
+
+  it('heads the columns in the words of a store abroad, without Indian tax columns', async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const res = await get('status=shipped&tab=list')
+    expect(res.status).toBe(200)
+    const head = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await res.arrayBuffer()).split('\r\n')[0].split(',')
+    expect(head).toEqual(expect.arrayContaining(['Order total', 'Postal code', 'Tracking number', 'Buyer tax ID']))
+    for (const gone of ['Taxable value', 'CGST', 'SGST', 'IGST', 'IRN status', 'Pincode', 'AWB']) expect(head).not.toContain(gone)
   })
 })

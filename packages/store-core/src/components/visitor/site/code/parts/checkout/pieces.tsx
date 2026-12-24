@@ -389,6 +389,7 @@ export function PaymentMethod({ c }: P) {
 
 export function TrustStrip() {
   const t = useTranslations('checkout')
+  const europe = isEuropeanStore(useStoreConfig().region?.country)
   return (
     <div className="ui-card mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
       <div className="grid gap-3" style={badgeColumns(2)}>
@@ -427,7 +428,7 @@ export function TrustStrip() {
           </svg>
           <div>
             <p className="text-xs font-semibold text-foreground">{t('trustBadges.returns.title')}</p>
-            <p className="text-xs text-foreground-muted">{t('trustBadges.returns.text')}</p>
+            <p className="text-xs text-foreground-muted">{europe ? t('trustBadges.returns.textEurope') : t('trustBadges.returns.text')}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">

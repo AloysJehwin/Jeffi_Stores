@@ -19,7 +19,10 @@ vi.mock('@/hooks/useDraftLock', async orig => ({
 vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger }: any) => <>{trigger}</> }))
 vi.mock('@/components/ui/DatePicker', () => ({ default: ({ value }: any) => <input aria-label="date" value={value} readOnly /> }))
 vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ entity }: any) => <div>filters:{entity}</div> }))
-vi.mock('@/components/admin/LineItemsSection', async orig => ({ ...(await orig<any>()), default: () => <div>line-items-section</div> }))
+vi.mock('@/components/admin/LineItemsSection', async orig => ({
+  ...(await orig<any>()),
+  default: ({ items = [] }: any) => <div>line-items-section{items.map((i: any) => <span key={i.id}>price:{i.unit_price}</span>)}</div>,
+}))
 vi.mock('@/components/admin/RowActions', () => ({
   default: ({ actions }: any) => (
     <div>
@@ -30,6 +33,12 @@ vi.mock('@/components/admin/RowActions', () => ({
   ),
 }))
 vi.mock('@admin/app/(admin)/admin/quotations/_components/QuotationsMobileList', () => ({ default: () => <div>mobile-list</div> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import QuotationsClient from '@admin/app/(admin)/admin/quotations/QuotationsClient'
 
@@ -50,6 +59,7 @@ describe('QuotationsClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     sp = new URLSearchParams()
+    region = undefined
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     quotes = [
       quote(),
@@ -282,6 +292,82 @@ describe('QuotationsClient', () => {
     expect(screen.getByText('Select batches — quantities auto-filled (FIFO)')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(c => String(c[0]).endsWith('/convert-to-invoice'))).toBe(false)
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/inventory/batches/available?quotation_id=q1', { credentials: 'include' })
+  })
+
+  describe('a German store', () => {
+    beforeEach(() => { region = GERMANY })
+
+    it('lists totals in euros', async () => {
+      render(asAdmin(<QuotationsClient canWrite />))
+      await screen.findByRole('link', { name: 'QT-001' })
+      expect(screen.queryByText('₹1,180.00')).not.toBeInTheDocument()
+      expect(screen.getAllByText(/€/).length).toBeGreaterThan(0)
+    })
+
+    it('converting offers no UPI QR', async () => {
+      render(asAdmin(<QuotationsClient canWrite />))
+      await screen.findByRole('link', { name: 'QT-001' })
+      fireEvent.click(screen.getByRole('button', { name: /→ Invoice/ }))
+      expect(await screen.findByText('Payment Mode')).toBeInTheDocument()
+      expect(screen.getByLabelText(/^Credit/)).toBeInTheDocument()
+      expect(screen.queryByLabelText(/^UPI QR/)).not.toBeInTheDocument()
+    })
+
+    it('a line keeps the price it was saved at: no GST is added on load or taken off on save', async () => {
+      sp = new URLSearchParams('view=editor&edit=q2')
+      const line = { id: 'l1', product_id: null, description: 'Bracket', gst_rate: '18', rate: '100', quantity: '2', unit: 'PCS', discount_pct: '0' }
+      fetchMock.mockImplementation(async (url: string, init?: any) => {
+        if (url.startsWith('/api/admin/quotations?')) return json(true, { quotations: quotes, total: quotes.length })
+        if (url === '/api/admin/quotations/q2' && !init?.method) return json(true, { quotation: quotes[1], items: [line] })
+        return json(true, {})
+      })
+      render(asAdmin(<QuotationsClient canWrite />))
+      expect(await screen.findByText('price:100')).toBeInTheDocument()
+      // The draft must finish loading before a save is taken.
+      await waitFor(() => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }))
+        expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')).toBe(true)
+      })
+      const patch = fetchMock.mock.calls.find(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')!
+      expect(JSON.parse(patch[1].body).items[0]).toMatchObject({ rate: 100, gst_rate: 0 })
+    })
+
+    it('loads a saved phone whole, with its country code, and saves it back as it was', async () => {
+      sp = new URLSearchParams('view=editor&edit=q2')
+      const saved = { ...quotes[1], consignee_phone: '+4915123456789' }
+      fetchMock.mockImplementation(async (url: string, init?: any) => {
+        if (url.startsWith('/api/admin/quotations?')) return json(true, { quotations: quotes, total: quotes.length })
+        if (url === '/api/admin/quotations/q2' && !init?.method) return json(true, { quotation: saved, items: [] })
+        return json(true, {})
+      })
+      render(asAdmin(<QuotationsClient canWrite />))
+      expect(await screen.findByDisplayValue('15123456789')).toBeInTheDocument()
+      expect(screen.queryByText('+91')).not.toBeInTheDocument()
+      await waitFor(() => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }))
+        expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')).toBe(true)
+      })
+      const patch = fetchMock.mock.calls.find(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')!
+      expect(JSON.parse(patch[1].body).consignee_phone).toBe('+4915123456789')
+    })
+
+    it('a phone saved with spaces loads and saves back in its E.164 form', async () => {
+      sp = new URLSearchParams('view=editor&edit=q2')
+      const saved = { ...quotes[1], consignee_phone: '+49 151 2345 6789' }
+      fetchMock.mockImplementation(async (url: string, init?: any) => {
+        if (url.startsWith('/api/admin/quotations?')) return json(true, { quotations: quotes, total: quotes.length })
+        if (url === '/api/admin/quotations/q2' && !init?.method) return json(true, { quotation: saved, items: [] })
+        return json(true, {})
+      })
+      render(asAdmin(<QuotationsClient canWrite />))
+      expect(await screen.findByDisplayValue('15123456789')).toBeInTheDocument()
+      await waitFor(() => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }))
+        expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')).toBe(true)
+      })
+      const patch = fetchMock.mock.calls.find(c => c[0] === '/api/admin/quotations/q2' && c[1]?.method === 'PATCH')!
+      expect(JSON.parse(patch[1].body).consignee_phone).toBe('+4915123456789')
+    })
   })
 
   describe('drafts section', () => {

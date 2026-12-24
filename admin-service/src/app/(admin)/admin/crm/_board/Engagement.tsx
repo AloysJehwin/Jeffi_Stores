@@ -2,10 +2,11 @@
 
 import { useTranslations } from 'next-intl'
 import type { CrmInsights } from '@/lib/shared/crm-insights-shared'
-import { BoardCard, Figure, Meter, SERIES, SplitBar, accent, inrShort, num, pctOf, type BoardT } from './ui'
+import { BoardCard, Figure, Meter, SERIES, SplitBar, accent, pctOf, type BoardT, useBoardFormats } from './ui'
 
 /** Messages sent on each channel and how many customers can be reached at all. */
 export function ReachCard({ reach }: { reach: CrmInsights['reach'] }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const channels = [
     { key: 'email', sent: reach.emailSent, failed: reach.emailFailed },
@@ -58,6 +59,7 @@ export function ReachCard({ reach }: { reach: CrmInsights['reach'] }) {
 
 /** What customers want but have not bought: abandoned carts, wishlists and searches. */
 export function IntentCard({ intent, searches }: { intent: CrmInsights['intent']; searches: CrmInsights['topSearches'] }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const value = intent.abandoned.reduce((a, b) => a + b.value, 0)
   const carts = intent.abandoned.reduce((a, b) => a + b.count, 0)
@@ -102,18 +104,19 @@ export function IntentCard({ intent, searches }: { intent: CrmInsights['intent']
   )
 }
 
-const mins = (m: number | null, t: BoardT) =>
+const mins = (m: number | null, t: BoardT, num: (v: number) => string) =>
   m == null ? '-' : m < 60 ? t('crmBoard.service.min', { n: Math.round(m) }) : m < 2880 ? t('crmBoard.service.hours', { n: Math.round(m / 60) }) : t('crmBoard.service.days', { count: Math.round(m / 1440), n: num(Math.round(m / 1440)) })
 
 /** How fast the store answers and how customers rate it. */
 export function ServiceCard({ service, lowReviews }: { service: CrmInsights['service']; lowReviews: number }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const waiting = service.unansweredChats + service.unansweredInbound
   return (
     <BoardCard title={t('crmBoard.service.title')}>
       <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-        <Figure label={t('crmBoard.service.firstReply')} value={mins(service.medianFirstResponseMin, t)} />
-        <Figure label={t('crmBoard.service.resolution')} value={mins(service.medianResolutionMin, t)} />
+        <Figure label={t('crmBoard.service.firstReply')} value={mins(service.medianFirstResponseMin, t, num)} />
+        <Figure label={t('crmBoard.service.resolution')} value={mins(service.medianResolutionMin, t, num)} />
         <Figure label={t('crmBoard.service.waiting')} value={num(waiting)} tone={waiting ? SERIES.bad : undefined} note={t('crmBoard.service.waitingNote', { chats: num(service.unansweredChats), messages: num(service.unansweredInbound) })} />
         <Figure label={t('crmBoard.service.rating')} value={service.avgRating == null ? '-' : `${service.avgRating.toFixed(1)} ★`} note={t('crmBoard.service.reviews', { n: num(service.reviews), low: num(lowReviews) })} />
       </div>
@@ -130,6 +133,7 @@ export function ServiceCard({ service, lowReviews }: { service: CrmInsights['ser
 
 /** Trade customers: approvals, quotes and credit. Shown only when there is any. */
 export function B2bCard({ b2b }: { b2b: CrmInsights['b2b'] }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const active = b2b.pendingApprovals + b2b.openRfqs + b2b.openQuotes + b2b.creditCustomers + b2b.rfqsInRange > 0
   if (!active) return null

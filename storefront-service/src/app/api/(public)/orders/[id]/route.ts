@@ -6,6 +6,8 @@ import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { productLabel } from '@/lib/catalog/product-label'
 import { loadOrderAddons } from '@/lib/catalog/product-addons'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
+import { minReturnDays } from '@/lib/legals/europe'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { z } from 'zod'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser, requireAdminScope } from '@/lib/auth/jwt'
@@ -233,6 +235,8 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
         coverType: a.cover_type, quantity: Number(a.quantity), unitPrice: Number(a.unit_price), totalPrice: Number(a.total_price),
       }])
     }
+    // The shopper's least number of days to return in this store's country; a business buyer has the store's own.
+    const minDays = isBusiness ? 0 : minReturnDays((await getStoreRegion()).country)
     const orderDetails = {
       id: order.id,
       orderNumber: order.order_number,
@@ -282,6 +286,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
           brand: item.brand_policy,
           category: item.category_policy,
           parent: item.parent_policy,
+          minReturnDays: minDays,
         })
         return {
         id: item.id,

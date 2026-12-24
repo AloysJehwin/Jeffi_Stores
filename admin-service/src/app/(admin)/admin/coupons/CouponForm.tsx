@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
+import { currencySymbol } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
@@ -14,6 +15,9 @@ import { useEditSession } from '@/hooks/useEditSession'
 import { Badge, DraftLockBanner, FormButton, FormField, FormFooter, FormSection, LockedFieldset, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useDraftLock } from '@/hooks/useDraftLock'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { moneyCurrency } from '@/lib/orders/store-money'
 import type { DraftLockState } from '@/lib/client/draft-lock-client'
 
 interface CouponFormProps {
@@ -61,9 +65,11 @@ export default function CouponForm({
   const router = useRouter()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const sign = currencySymbol(moneyCurrency(useStoreConfig().region?.currency))
   const discountTypeOptions = [
     { value: 'percentage', label: t('coupons.form.percentageOption') },
-    { value: 'fixed', label: t('coupons.form.fixedOption') },
+    { value: 'fixed', label: india ? t('coupons.form.fixedOption') : t('coupons.form.fixedOptionCurrency', { currency: sign }) },
   ]
   const [isActive, setIsActive] = useState<boolean>(d.is_active !== false)
   const [validFrom, setValidFrom] = useState(d.valid_from ?? '')
@@ -130,8 +136,8 @@ export default function CouponForm({
             { name: 'code', label: 'Coupon Code', type: 'text' },
             { name: 'discount_type', label: 'Discount Type (percentage or fixed)', type: 'text' },
             { name: 'discount_value', label: 'Discount Value', type: 'number' },
-            { name: 'max_discount_amount', label: 'Max Discount Amount (₹)', type: 'number' },
-            { name: 'min_purchase_amount', label: 'Min Purchase Amount (₹)', type: 'number' },
+            { name: 'max_discount_amount', label: `Max Discount Amount (${sign})`, type: 'number' },
+            { name: 'min_purchase_amount', label: `Min Purchase Amount (${sign})`, type: 'number' },
             { name: 'usage_limit', label: 'Total Usage Limit', type: 'number' },
             { name: 'usage_limit_per_user', label: 'Per-User Limit', type: 'number' },
             { name: 'description', label: 'Description', type: 'textarea' },
@@ -179,7 +185,7 @@ export default function CouponForm({
                     placeholder={t('coupons.form.valuePlaceholder')}
                   />
                 </FormField>
-                <FormField label={t('coupons.form.maxDiscount')}>
+                <FormField label={india ? t('coupons.form.maxDiscount') : t('coupons.form.maxDiscountCurrency', { currency: sign })}>
                   <input
                     name="max_discount_amount"
                     type="number"
@@ -195,7 +201,7 @@ export default function CouponForm({
 
             <FormSection title={t('coupons.form.limits')}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <FormField label={t('coupons.form.minPurchase')}>
+                <FormField label={india ? t('coupons.form.minPurchase') : t('coupons.form.minPurchaseCurrency', { currency: sign })}>
                   <input
                     name="min_purchase_amount"
                     type="number"

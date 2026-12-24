@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { MessageCircle, Search, X } from 'lucide-react'
 import { MemberAvatar } from './TeamAvatar'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { chipCls, seenLabel, softField, type DirectoryMember } from './shared'
 import { MemberRowsSkeleton } from './TeamHubSkeletons'
 
@@ -17,6 +18,7 @@ export interface PeopleListProps {
 
 /** The People view of the list pane: everyone on the team, online first. */
 export default function PeopleList({ members, me, loaded, activeId, onSelect, onMessage }: PeopleListProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const [q, setQ] = useState('')
   const [onlineOnly, setOnlineOnly] = useState(false)
   const online = members.filter(m => m.online).length
@@ -62,7 +64,7 @@ export default function PeopleList({ members, me, loaded, activeId, onSelect, on
                       {m.name}
                       {self && <span className="ml-1 text-xs font-normal text-foreground-muted">(you)</span>}
                     </span>
-                    <span className={`block truncate text-[13px] ${m.online ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground-muted'}`}>{seenLabel(m)}</span>
+                    <span className={`block truncate text-[13px] ${m.online ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground-muted'}`}>{seenLabel(m, timeZone)}</span>
                   </span>
                 </button>
                 {!self && (

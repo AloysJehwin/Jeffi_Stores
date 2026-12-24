@@ -35,7 +35,7 @@ export default function OnboardEntry(props: ComponentProps<typeof OnboardWizard>
       groupTitle={t('onboard.entry.getStarted')}
       onSelect={() => setChoice(null)}
     >
-      <ServicesOnboard services={extras} ownerName={props.ownerName ?? null} onBack={() => setChoice(null)} />
+      <ServicesOnboard services={extras} ownerName={props.ownerName ?? null} onBack={() => setChoice(null)} onStore={() => setChoice(['store'])} />
     </OnboardShell>
   )
 }

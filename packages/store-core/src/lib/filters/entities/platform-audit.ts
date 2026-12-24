@@ -2,6 +2,7 @@ import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@j
 import { assertAuditAccess } from '@/lib/platform-audit/access'
 import { enabledAuditAdapters } from '@/lib/platform-audit/sources'
 import { PLATFORM_AUDIT_ACTOR_KINDS, PLATFORM_AUDIT_DEFAULT_DAYS, PLATFORM_AUDIT_FIELDS, PLATFORM_AUDIT_KEY, PLATFORM_AUDIT_SOURCES } from '../fields/platform-audit'
+import { localTime } from './shared'
 
 // controller.<root> › Audit: one timeline, the UNION ALL of the source adapters (lib/platform-audit/sources.ts).
 // Filters on e.* are pushed into every branch, and a source filter drops whole branches (their `source` is a
@@ -18,7 +19,6 @@ export const MASKED_IP_SQL = (col = 'e.ip') => `CASE WHEN ${col} IS NULL THEN NU
     WHEN ${col} ~ '^(::ffff:)?[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$' THEN regexp_replace(${col}, '^(::ffff:)?([0-9]+\\.[0-9]+)\\..*$', '\\2.x.x')
     ELSE regexp_replace(${col}, '^((?:[0-9a-fA-F]*:){1,3}).*$', '\\1x') END`
 
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI:SS')`
 const LABEL = (col: string, m: Record<string, string>) =>
   `CASE ${col} ${Object.entries(m)
     .map(([k, v]) => `WHEN '${k}' THEN '${v}'`)
@@ -62,7 +62,7 @@ export const PLATFORM_AUDIT_ENTITY: FilterEntity<Key> = {
   },
   export: {
     columns: [
-      { key: 'date', label: 'Date', sql: IST('e.at') },
+      { key: 'date', label: 'Date', sql: localTime('e.at', 'second') },
       { key: 'source', label: 'Source', sql: LABEL('e.source', PLATFORM_AUDIT_SOURCES) },
       { key: 'actor_kind', label: 'Actor type', sql: LABEL('e.actor_kind', PLATFORM_AUDIT_ACTOR_KINDS) },
       { key: 'actor', label: 'Actor', sql: 'e.actor' },

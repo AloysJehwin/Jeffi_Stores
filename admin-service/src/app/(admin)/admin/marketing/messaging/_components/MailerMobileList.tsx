@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Eye, Send, Trash2 } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -14,6 +13,8 @@ import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { DraftLockBadge } from '@/components/admin/kit'
 import type { MailerLocks } from './MessagingTable'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface Campaign {
   id: string
@@ -59,17 +60,17 @@ const channelLabel = (
         .join(' · ') || t('messaging.channelSummary.none')
     : labels[c.template_key] || c.template_key
 
-function dateText(c: Campaign, locale: string, t: T): string {
-  const ist = (d: string) => formatDate(d, locale, { dateStyle: 'medium', timeStyle: 'short' })
+function dateText(c: Campaign, sf: Formatters, t: T): string {
+  const ist = (d: string) => sf.date(d, { dateStyle: 'medium', timeStyle: 'short' })
   if (c.status === 'scheduled' && c.scheduled_at) return t('messaging.table.scheduledAt', { date: ist(c.scheduled_at) })
   if (c.sent_at) return ist(c.sent_at)
-  return formatDate(c.created_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' })
+  return sf.date(c.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' })
 }
 
 export default function MailerMobileList({ campaigns, templateLabels, statusStyles, currentListUrl, host, locks = {}, meId = null }: Props) {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   // i18n-keys: admin.marketing.messaging.audienceCode.*
   const audienceLabel = (a: string) => (t.has(`messaging.audienceCode.${a}`) ? t(`messaging.audienceCode.${a}`) : a.replace('_', ' '))
   const router = useRouter()
@@ -226,7 +227,7 @@ export default function MailerMobileList({ campaigns, templateLabels, statusStyl
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-foreground-muted">{t('messaging.columns.date')}</dt>
-              <dd className="text-foreground text-right">{dateText(selected, locale, t)}</dd>
+              <dd className="text-foreground text-right">{dateText(selected, sf, t)}</dd>
             </div>
           </dl>
         )}

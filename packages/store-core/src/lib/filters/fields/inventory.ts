@@ -1,4 +1,5 @@
 import { defineFields, type FilterAlias, type FilterOption } from '@jeffi/list-filters/client'
+import { MONEY_UNIT } from '../region'
 
 // Inventory list filters, one set per tab (client-safe; the SQL is in ../entities/inventory.ts).
 
@@ -65,7 +66,7 @@ export const VALUATION_FIELDS = defineFields({
   },
   below_reorder: { label: 'At or below reorder level', type: 'toggle', options: YES_NO, section: 'Stock' },
   quantity: { label: 'Units on hand', type: 'range', section: 'Stock' },
-  value: { label: 'Stock value (ex-GST)', type: 'range', unit: '₹', section: 'Stock' },
+  value: { label: 'Stock value (ex-GST)', type: 'range', unit: MONEY_UNIT, section: 'Stock' },
   category: vh('Category', 'Product', 'Products'),
   brand: vh('Brand', 'Product', 'Products'),
   supplier: vh('Supplier', 'Product', 'Products'),

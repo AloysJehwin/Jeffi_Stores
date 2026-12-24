@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Card } from '@/components/admin/kit/layout'
 import { StatusBadge } from '@/components/admin/kit/status'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { statusMap } from './status'
 import { formatWhen, showValue, timeAgo } from '@/lib/admin/change-log-format'
 import type { FieldChange } from '@/lib/admin/change-log'
@@ -25,6 +26,7 @@ interface Step {
 
 export default function OrderStatusHistory({ orderId, placedAt, version }: { orderId: string; placedAt?: string | null; version?: unknown }) {
   const t = useTranslations('admin.core')
+  const timeZone = useStoreConfig().region?.timeZone
   const log = useChangeLog('order', orderId, { fields: FIELDS, version, limit: 100 })
 
   const steps: Step[] = []
@@ -78,9 +80,9 @@ export default function OrderStatusHistory({ orderId, placedAt, version }: { ord
                       })}
                     </div>
                   )}
-                  <p className="text-[11px] text-foreground-muted mt-0.5" title={formatWhen(s.at)}>
+                  <p className="text-[11px] text-foreground-muted mt-0.5" title={formatWhen(s.at, false, timeZone)}>
                     {s.who ? `${s.who} · ` : ''}
-                    {timeAgo(s.at)}
+                    {timeAgo(s.at, timeZone)}
                   </p>
                 </div>
               </li>

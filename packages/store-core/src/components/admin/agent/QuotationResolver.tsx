@@ -2,11 +2,13 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signed } from '@/components/admin/kit/format'
 import { Package, CheckCircle, XCircle, HelpCircle, ChevronLeft, ChevronRight, Search, AlertTriangle } from 'lucide-react'
 import AdminSelect from '../AdminSelect'
 import CopySku from '@/components/ui/CopySku'
 import { normUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
-import { fmtINR, fmtQty } from './format'
+import { fmtQty, parseNumber } from './format'
 import type { QuotationResolverBlock, ResolverCandidate, ResolverLine, SellUnitOption } from '@/lib/admin-agent/a2ui/quotation-resolver-types'
 
 // Line-by-line review of a quotation request: pick the product, variant, selling unit and
@@ -235,6 +237,11 @@ export default function QuotationResolver({
   block: QuotationResolverBlock
   onSendMessage?: (msg: string) => void
 }) {
+  const currency = useStoreConfig().region?.currency
+  const priceText = (v: unknown) => {
+    const n = parseNumber(v)
+    return n == null ? '—' : signed(n, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const lines = Array.isArray(block.lines) ? block.lines : []
@@ -531,7 +538,7 @@ export default function QuotationResolver({
                     {confirmed.sku || '—'}
                     {confirmed.sku && <CopySku sku={confirmed.sku} />}
                   </span>{' '}
-                  · {fmtINR(confirmed.price)}
+                  · {priceText(confirmed.price)}
                 </p>
                 <p className="mt-0.5 text-[11px] font-medium text-foreground tabular-nums">{qtyLabel(confirmed.qty, confirmed.unit, t)}</p>
               </div>
@@ -618,7 +625,7 @@ export default function QuotationResolver({
                       )}
                     </div>
                     <p className="text-[10px] font-mono text-foreground-muted mt-0.5 [overflow-wrap:anywhere]">
-                      {cur.sku || '—'} · {fmtINR(cur.price)}
+                      {cur.sku || '—'} · {priceText(cur.price)}
                     </p>
                   </div>
                 </div>
@@ -632,7 +639,7 @@ export default function QuotationResolver({
                       value={cur.variant?.id ?? ''}
                       options={variants.map(v => ({
                         value: v.id,
-                        label: `${v.name}${v.sku ? ` (${v.sku})` : ''} — ${fmtINR(v.price)}`,
+                        label: `${v.name}${v.sku ? ` (${v.sku})` : ''} — ${priceText(v.price)}`,
                       }))}
                       onChange={val => {
                         setVariantSel(prev => ({ ...prev, [vKey]: val }))
@@ -655,7 +662,7 @@ export default function QuotationResolver({
                       value={cur.subVariant?.id ?? ''}
                       options={subVariants.map(sv => ({
                         value: sv.id,
-                        label: `${sv.name}${sv.sku ? ` (${sv.sku})` : ''} — ${fmtINR(sv.price)}`,
+                        label: `${sv.name}${sv.sku ? ` (${sv.sku})` : ''} — ${priceText(sv.price)}`,
                       }))}
                       onChange={val => setSubVariantSel(prev => ({ ...prev, [vKey]: val }))}
                     />

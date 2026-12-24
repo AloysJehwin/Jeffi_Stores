@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   CONSENT_COOKIE,
+  ECOM_CONSENT_REGIONS,
   gtagBootstrapScript,
   resolveGoogleTag,
   resolveTagManagerId,
@@ -137,6 +138,25 @@ describe('gtagBootstrapScript consent defaults', () => {
       ad_personalization: 'denied',
     })
     expect(update).toBeLessThan(c.findIndex(x => x[0] === 'config'))
+  })
+
+  it('limits the default to the given regions on ecom; store hosts keep the denial for everyone', () => {
+    run(gtagBootstrapScript(cfg, true, ECOM_CONSENT_REGIONS))
+    expect(calls()[0]).toEqual([
+      'consent',
+      'default',
+      {
+        region: [...ECOM_CONSENT_REGIONS],
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        wait_for_update: 500,
+      },
+    ])
+    expect(w.jeffiConsent).toBe(true)
+    expect(gtagBootstrapScript(cfg, true, [])).toBe(gtagBootstrapScript(cfg, true))
+    expect(gtagBootstrapScript(cfg, true)).not.toContain('region')
   })
 
   it('sets no consent state off the storefront', () => {

@@ -9,6 +9,8 @@ import {
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useToast } from '@/contexts/ToastContext'
 import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import { CAMPAIGN_VARIABLES } from '@/components/admin/email-composer/campaign-variables'
@@ -72,6 +74,10 @@ const EMPTY = {
 
 export default function NewCampaignClient() {
   const t = useTranslations('admin.customers')
+  // Coupon amounts and the sample cart read in the store's currency abroad; India's as before.
+  const india = useStoreIsIndia()
+  const sf = useStoreFormatters()
+  const sampleVars = india ? SAMPLE_VARS : { ...SAMPLE_VARS, cartItems: `<ul><li>2 × Widget (${sf.money(500)})</li><li>1 × Gadget (${sf.money(1200)})</li></ul>` }
   const router = useRouter()
   const searchParams = useSearchParams()
   const { showToast } = useToast()
@@ -186,17 +192,19 @@ export default function NewCampaignClient() {
       const off =
         c.discount_type === 'percentage'
           ? t('campaigns.percentOff', { percent: String(c.discount_value) })
-          : t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+          : india
+            ? t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+            : t('campaigns.abroad.amountOff', { amount: sf.money(Number(c.discount_value)) })
       return { value: c.id, label: `${c.code} — ${off}${c.description ? ` (${c.description})` : ''}` }
     }),
   ]
   const previewVars = selectedCoupon
     ? {
-        ...SAMPLE_VARS,
+        ...sampleVars,
         couponCode: selectedCoupon.code,
         discountPercent: selectedCoupon.discount_type === 'percentage' ? selectedCoupon.discount_value : 0,
       }
-    : SAMPLE_VARS
+    : sampleVars
   const previewSubject = renderTemplate(form.subject_template || t('campaigns.new.subjectPreview'), previewVars)
   const previewBody = renderTemplate(
     form.body_template || `<p style="color:#888;font-family:sans-serif">${t('campaigns.new.bodyPreview')}</p>`,

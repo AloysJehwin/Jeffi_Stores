@@ -2,7 +2,7 @@
 
 import { BellRing } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { inr } from '@/components/admin/support/ops-api'
+import { useMoneyText } from '@/components/admin/support/ops-api'
 import { alertKey, variantMatch, type PickerMatch } from './types'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
 
@@ -31,6 +31,7 @@ function Notify({ canWrite, waiting, busy, onClick, label }: { canWrite: boolean
 
 /** Under a search result: its variants (in stock ones can be picked, out of stock ones can be notified) or the product's own notify button. */
 export default function StockDetail({ m, canWrite, pending, picked, onToggle, onNotify, busyKey }: Props) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const variants = m.variants ?? []
   if (!variants.length) {
@@ -54,7 +55,7 @@ export default function StockDetail({ m, canWrite, pending, picked, onToggle, on
             {v.inStock ? (
               <button type="button" aria-pressed={on} onClick={() => onToggle(vm)} className={`min-w-0 flex-1 text-left rounded-md border px-2 py-1 text-[11px] ${on ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' : 'border-border-default hover:bg-surface-secondary'}`}>
                 <span className="block truncate font-medium text-foreground">{v.name}</span>
-                <span className="text-foreground-secondary tabular-nums">{t('waThread.stock.priceInStock', { price: inr(vm.price) })}</span>
+                <span className="text-foreground-secondary tabular-nums">{t('waThread.stock.priceInStock', { price: money(vm.price) })}</span>
               </button>
             ) : (
               <>

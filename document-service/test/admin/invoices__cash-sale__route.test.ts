@@ -494,6 +494,23 @@ describe('POST /api/admin/invoices/cash-sale', () => {
     expect(res.status).toBe(200)
   })
 
+  it('a German store takes cash or card at the counter but not UPI; India refuses card', async () => {
+    const DE: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(makeDefaultClient()))
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: false } as any)
+    vi.mocked(getSiteControls).mockResolvedValue({ region: DE } as any)
+    expect((await POST(postReq({ ...VALID_BODY, paymentMode: 'card' }))).status).toBe(200)
+    for (const paymentMode of ['upi', 'upi_qr']) {
+      const res = await POST(postReq({ ...VALID_BODY, paymentMode }))
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toMatch(/payment mode/i)
+    }
+    vi.mocked(getSiteControls).mockResolvedValue({ region: INDIA_REGION } as any)
+    const res = await POST(postReq({ ...VALID_BODY, paymentMode: 'card' }))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/payment mode/i)
+  })
+
   it('refuses a direct upi_qr sale: the QR comes first', async () => {
     const res = await POST(postReq({ ...VALID_BODY, paymentMode: 'upi_qr' }))
     expect(res.status).toBe(400)

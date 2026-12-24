@@ -24,6 +24,10 @@ vi.mock('@/lib/export/branding', () => ({
   loadBrand: vi.fn(async () => ({ name: 'Store', legalName: '', gstin: '', address: '', phone: '', email: '', logo: null })),
   adminDisplayName: vi.fn(async () => 'Admin'),
 }))
+vi.mock('@/lib/region/store-region-server', async importOriginal => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { ...(await importOriginal<any>()), getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 import { GET, POST, PUT, DELETE } from '@admin/app/api/(admin)/admin/export/[key]/route'
 import { savePreset } from '@/lib/export/presets'

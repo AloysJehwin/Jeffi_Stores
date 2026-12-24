@@ -27,7 +27,7 @@ import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/Delivery
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreCurrency } from '@/components/business/store-money'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }
@@ -147,6 +147,8 @@ function CheckoutPage() {
   const [existingOrder, setExistingOrder] = useState<{ id: string; orderNumber: string } | null>(null)
   const [isCancellingPrevious, setIsCancellingPrevious] = useState(false)
   const razorpayOpen = useRef(false)
+  /** The order is in: the emptied cart must not send the buyer to the cart page. */
+  const placed = useRef(false)
   const razorpayCleanup = useRef<(() => void) | null>(null)
   const [pendingVerify, setPendingVerify] = useState<{
     razorpayOrderId: string
@@ -280,7 +282,7 @@ function CheckoutPage() {
       return
     }
 
-    if (!intentToken && !isBuyNow && !cartLoading && cartCount === 0 && !razorpayOpen.current) {
+    if (!intentToken && !isBuyNow && !cartLoading && cartCount === 0 && !razorpayOpen.current && !placed.current) {
       router.push(bp('/business/cart'))
       return
     }
@@ -844,6 +846,7 @@ function CheckoutPage() {
         throw new Error(data.error || t('errors.createOrder'))
       }
 
+      placed.current = true
       if (!isBuyNow) clearCart()
       router.push(
         bp(

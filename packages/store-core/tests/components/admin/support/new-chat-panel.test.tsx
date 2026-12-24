@@ -31,6 +31,13 @@ describe('normalizePhone', () => {
     expect(normalizePhone('+44 7700 900123')).toBe('+447700900123')
     expect(normalizePhone('12345')).toBeNull()
   })
+
+  it('reads a national number of the store country abroad', () => {
+    expect(normalizePhone('030 1234567', 'DE')).toBe('+49301234567')
+    expect(normalizePhone('+44 7700 900123', 'DE')).toBe('+447700900123')
+    expect(normalizePhone('98765 43210', 'IN')).toBe('+919876543210')
+    expect(normalizePhone('12', 'DE')).toBeNull()
+  })
 })
 
 describe('NewChatPanel', () => {

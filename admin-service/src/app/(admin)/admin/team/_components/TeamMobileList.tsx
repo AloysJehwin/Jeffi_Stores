@@ -1,12 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import { badgeCls } from '@/components/admin/kit/tones'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface Props {
   admins: any[]
@@ -23,7 +24,9 @@ function displayName(admin: any) {
 export default function TeamMobileList({ admins, currentAdminId, scopeLabels, certStatuses }: Props) {
   const [selected, setSelected] = useState<any>(null)
   const t = useTranslations('admin.core')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  // No mobile number abroad: its WhatsApp or SMS code reaches Indian numbers only (D11).
+  const india = useStoreIsIndia()
   const tc = useTranslations('common')
   // Keyed by what certStatus() returns.
   const certLabels: Record<string, string> = {
@@ -114,14 +117,16 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels, ce
                 <p className="text-xs text-foreground-muted">2FA</p>
                 <p className="text-sm text-foreground font-medium">{selected.mfa_enabled ? t('team.enabled') : t('team.disabled')}</p>
               </div>
+              {india && (
               <div>
                 <p className="text-xs text-foreground-muted">{t('team.columns.mobile')}</p>
                 <p className="text-sm text-foreground font-medium">{selected.mobile_hint ?? t('team.notVerified')}</p>
               </div>
+              )}
               <div>
                 <p className="text-xs text-foreground-muted">{t('team.mobile.lastLogin')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {selected.last_login ? formatDate(selected.last_login, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }) : t('team.never')}
+                  {selected.last_login ? sf.date(selected.last_login, { day: 'numeric', month: 'numeric', year: 'numeric' }) : t('team.never')}
                 </p>
               </div>
             </div>
@@ -135,7 +140,7 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels, ce
                       <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
                         <span className="truncate text-foreground">{c.label || t('team.certs.unnamed')}</span>
                         <span className="shrink-0 text-xs text-foreground-muted">
-                          {c.downloaded_at ? t('team.certs.downloadedOn', { date: formatDate(c.downloaded_at, locale, { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('team.certs.notDownloaded')}
+                          {c.downloaded_at ? t('team.certs.downloadedOn', { date: sf.date(c.downloaded_at, { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('team.certs.notDownloaded')}
                         </span>
                       </li>
                     ))}

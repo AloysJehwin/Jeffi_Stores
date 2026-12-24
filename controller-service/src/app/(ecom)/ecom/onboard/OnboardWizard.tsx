@@ -52,10 +52,10 @@ import {
   type KybUpload,
 } from './kyb'
 import { DOCS, RESTRICTED_QUESTION, complianceProblem, compliancePlan, planQuestions, requiredDocs, type ComplianceState } from '@controller/lib/catalog/compliance'
-import { intlComplianceProblem, isE164, normalizeTaxId, oneLineAddress } from '@controller/lib/kyb/intl'
+import { addressLineOf, intlComplianceProblem, isE164, normalizeTaxId, oneLineAddress } from '@controller/lib/kyb/intl'
 import { ENTITY_TYPES, kycBusinessType } from '@controller/lib/kyb/ids'
 import { GST_EXEMPT_REASONS } from '@controller/lib/kyb/requirements'
-import { contactProblem, EMPTY_CONTACT, type DomainContact } from '../_domains/types'
+import { contactText, EMPTY_CONTACT, type DomainContact } from '../_domains/types'
 import { defaultContact } from '@controller/lib/domains/contact'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -670,14 +670,14 @@ export default function OnboardWizard({
     if (!productCats.length) return t('onboard.wizard.issue.sell')
     // Outside India only the restricted-goods question is asked: the licence catalogue is India's.
     const licence = abroad ? intlComplianceProblem(compliance.answers) : complianceProblem(productCats, compliance)
-    return licence ? complianceText(licence, t) : storeDetailsProblem(details, t)
-  }, [abroad, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
+    return licence ? complianceText(licence, t) : storeDetailsProblem(details, t, country)
+  }, [abroad, country, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
 
   // ── Final submit ─────────────────────────────────────────────────────────────
   async function submit() {
-    const domainIssue = domainPick ? contactProblem(domainContact) : null
+    const domainIssue = domainPick ? contactText(domainContact, t, country) : null
     if (domainIssue) {
-      showToast(t('onboard.wizard.domainContactProblem', { problem: t(domainIssue) }), 'error')
+      showToast(t('onboard.wizard.domainContactProblem', { problem: domainIssue }), 'error')
       return
     }
     setBusy(true)
@@ -694,7 +694,7 @@ export default function OnboardWizard({
           displayName,
           slug: effectiveSlug,
           productCategories: productCats.join(', '),
-          ...storeDetailsPayload(details),
+          ...storeDetailsPayload(details, country),
           compliance: compliancePayload,
           ...(abroad ? intlKybPayload(kyb, country) : kybPayload(kyb)),
           dailyPayout,
@@ -757,11 +757,22 @@ export default function OnboardWizard({
   // Prefill the domain's registrant contact from what the wizard collected, once.
   useEffect(() => {
     if (step !== REVIEW || !domainPick || domainContact.email) return
+    // Abroad: the store's country, and the pickup address (else the business's) in parts.
+    const place = abroad ? (wh.address ?? kyb.intlKyb ?? null) : null
     setDomainContact({
       ...EMPTY_CONTACT,
-      ...defaultContact({ ownerName: ownerFullName, email: owner.email, mobile, businessName: kyb.bizName, businessType: bizType, businessAddress: bizAddress, warehouse: wh }),
+      ...defaultContact({
+        ownerName: ownerFullName,
+        email: owner.email,
+        mobile,
+        businessName: kyb.bizName,
+        businessType: bizType,
+        businessAddress: bizAddress,
+        warehouse: wh,
+        ...(abroad ? { country, address: place && { line: addressLineOf(place), city: place.city, region: place.region, postcode: place.postcode } } : {}),
+      }),
     } as DomainContact)
-  }, [step, domainPick, domainContact.email, ownerFullName, owner.email, mobile, kyb.bizName, bizType, bizAddress, wh])
+  }, [step, domainPick, domainContact.email, ownerFullName, owner.email, mobile, kyb.bizName, bizType, bizAddress, wh, abroad, country, kyb.intlKyb])
 
   // The phone is typed once (Store step): an empty seller phone and owner's mobile start from it on entering their step.
   // Likewise the store's name, address and the owner's name start the Business step's trade name, address and signatory.
@@ -1712,7 +1723,7 @@ export default function OnboardWizard({
                       renewal: formatMoney(domainPick.renewalPriceInr, { fractionDigits: 0 }),
                     })}
                   </p>
-                  <ContactFields value={domainContact} onChange={setDomainContact} />
+                  <ContactFields value={domainContact} onChange={setDomainContact} abroad={abroad} />
                   <p className="mt-2 text-xs text-foreground-muted">{t('onboard.wizard.review.registry')}</p>
                 </Card>
               )}

@@ -9,6 +9,7 @@ import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Card } from '../_components/Card'
 import { fieldInput, primaryBtn, secondaryBtn, ghostBtn } from '../../onboard/ui'
 import { Reveal, Zari } from '../../_ui/motion'
+import { foreignNumber } from '@controller/lib/region/signup-countries'
 
 async function post(url: string, body?: object): Promise<{ ok: boolean; data: any }> {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) }).catch(() => null)
@@ -69,7 +70,7 @@ function Hero({ email, done }: { email: string; done: number }) {
   )
 }
 
-export default function AccountClient(props: { email: string; emailVerified: boolean; phone: string | null; phoneVerified: boolean }) {
+export default function AccountClient(props: { email: string; emailVerified: boolean; phone: string | null; phoneVerified: boolean; abroad?: boolean }) {
   const t = useTranslations('controller.ecom')
   const tc = useTranslations('common')
   const { showToast } = useToast()
@@ -89,6 +90,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
   const fail = (d: any) => showToast(d?.network ? t('account.networkError') : d?.error || t('account.somethingWrong'), 'error')
 
   const sendPhone = () => run(async () => {
+    if (foreignNumber(newPhone)) return void showToast(t('auth.indiaOnly'), 'error')
     const r = await post('/api/ecom/account/phone/send-otp', { phone: newPhone })
     if (r.ok) { setCode(''); setPhoneStep('code') } else fail(r.data)
   })
@@ -119,6 +121,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
         <Card title={t('account.mobile')} action={<Smartphone className="org-gold-text h-4 w-4" aria-hidden />}>
           <div className="space-y-4">
             <Contact value={phone ?? t('account.noNumber')} status={phone ? <Status ok={phoneVerified} /> : null} />
+            {props.abroad && <p className="text-xs text-foreground-muted">{t('auth.indiaOnly')}</p>}
             {phoneStep === null && (
               <button type="button" className={secondaryBtn} onClick={() => { setNewPhone(''); setPhoneStep('number') }}>
                 {phone ? t('account.changeNumber') : t('account.addNumber')}

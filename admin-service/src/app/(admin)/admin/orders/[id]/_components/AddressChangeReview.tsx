@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { TextArea } from '@/components/admin/kit/form'
@@ -20,6 +21,14 @@ interface Address {
   city: string
   state: string
   postal_code: string
+  country?: string | null
+}
+
+/** Abroad: what the order paid for delivery and what the new address's zone would charge (null: no zone takes it). */
+export interface AddressChangeDelivery {
+  paid: number
+  charge: number | null
+  currency: string
 }
 
 export interface AddressChangeRequestView {
@@ -48,6 +57,7 @@ const DATE_PARTS: Intl.DateTimeFormatOptions = {
 
 function AddressCard({ title, address, highlight }: { title: string; address: Address | null; highlight?: boolean }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   return (
     <div
       className={`rounded-lg border p-4 ${highlight ? 'border-accent-500/50 bg-accent-500/5' : 'border-border-default'}`}
@@ -64,6 +74,7 @@ function AddressCard({ title, address, highlight }: { title: string; address: Ad
           <p>
             {address.city}, {address.state} {address.postal_code}
           </p>
+          {!india && address.country && <p>{address.country}</p>}
           <p>{t('orders.addressChange.phone', { phone: address.phone })}</p>
         </div>
       ) : (
@@ -78,15 +89,18 @@ export default function AddressChangeReview({
   requests,
   canWrite: canWriteProp,
   blockReason,
+  delivery,
 }: {
   orderId: string
   requests: AddressChangeRequestView[]
   canWrite: boolean
   blockReason: string | null
+  delivery?: AddressChangeDelivery | null
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
   const fmtDate = (iso: string) => f.date(iso, DATE_PARTS)
   const statusLabels: Record<string, string> = {
     pending: t('orders.addressChange.status.pending'),
@@ -159,7 +173,19 @@ export default function AddressChangeReview({
               <AddressCard title={t('orders.addressChange.requested')} address={pending.newAddress} highlight />
             </div>
 
-            {(stateChanges || pinChanges) && (
+            {!india && delivery && (
+              <ul className="text-sm text-foreground-secondary list-disc ps-5 space-y-1">
+                <li>{t('orders.addressChange.abroad.paid', { amount: f.money(delivery.paid, { currency: delivery.currency }) })}</li>
+                <li>
+                  {delivery.charge == null
+                    ? t('orders.addressChange.abroad.noZone')
+                    : t('orders.addressChange.abroad.newCharge', { amount: f.money(delivery.charge, { currency: delivery.currency }) })}
+                </li>
+                <li>{t('orders.addressChange.abroad.kept')}</li>
+              </ul>
+            )}
+
+            {india && (stateChanges || pinChanges) && (
               <ul className="text-sm text-foreground-secondary list-disc pl-5 space-y-1">
                 {pinChanges && (
                   <li>{t('orders.addressChange.pinChange', { from: pending.oldAddress?.postal_code ?? '', to: pending.newAddress.postal_code })}</li>

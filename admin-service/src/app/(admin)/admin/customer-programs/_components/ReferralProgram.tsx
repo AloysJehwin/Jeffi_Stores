@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { useTranslations } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { formatNumber, type Formatters } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ServerPagedItems, type PagedNode } from '@/components/admin/kit/infinite'
 import { requireListAccess } from '@/lib/admin/list-access'
@@ -14,6 +14,7 @@ import { queryOne } from '@/lib/shared/db'
 import ReferralSettingsForm from './ReferralSettingsForm'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import ProgramSection, { PROGRAMS_PATH, Stat, filterButtonClass, filterInputClass } from './ProgramSection'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 
 const PAGE_SIZE = 25
 const NO_STATS: ReferralStats = {
@@ -38,8 +39,7 @@ const STATUS: Record<ReferralStatus, { className: string }> = {
 const rejectReason = (t: T, reason: string) =>
   t.has(`programs.rejectReason.${reason}`) ? t(`programs.rejectReason.${reason}`) : reason
 
-const day = (value: Parameters<typeof formatDate>[0], locale: string) =>
-  formatDate(value, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const day = (value: Parameters<Formatters['date']>[0], sf: Formatters) => sf.date(value, { day: 'numeric', month: 'short', year: 'numeric' })
 
 export interface ReferralQuery {
   page: number
@@ -59,7 +59,7 @@ const sortCols = (t: T): SortCol[] => [
 
 const number = (value: number) => formatNumber(value)
 
-const referralCard = (row: AdminReferralRow, host: string, t: T, locale: string): PagedNode => ({
+const referralCard = (row: AdminReferralRow, host: string, t: T, sf: Formatters): PagedNode => ({
   key: String(row.id),
   node: (
     <div
@@ -73,7 +73,7 @@ const referralCard = (row: AdminReferralRow, host: string, t: T, locale: string)
           {t(`programs.status.${row.status}`)}
         </span>
         <span className="text-xs text-foreground-muted whitespace-nowrap">
-          {day(row.signedUpAt, locale)}
+          {day(row.signedUpAt, sf)}
         </span>
       </div>
       <div className="mt-3 space-y-2">
@@ -114,7 +114,7 @@ const referralCard = (row: AdminReferralRow, host: string, t: T, locale: string)
   ),
 })
 
-const referralRow = (row: AdminReferralRow, host: string, t: T, locale: string): PagedNode => ({
+const referralRow = (row: AdminReferralRow, host: string, t: T, sf: Formatters): PagedNode => ({
   key: String(row.id),
   node: (
   <tr key={row.id} className="border-t border-border-default">
@@ -145,7 +145,7 @@ const referralRow = (row: AdminReferralRow, host: string, t: T, locale: string):
       {row.points != null ? number(row.points) : '—'}
     </td>
     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">
-      {day(row.signedUpAt, locale)}
+      {day(row.signedUpAt, sf)}
     </td>
   </tr>
   ),
@@ -154,14 +154,14 @@ const referralRow = (row: AdminReferralRow, host: string, t: T, locale: string):
 async function referralPage(page: number, q: { status: string; search: string; sort?: string; dir?: string }, host: string, as: 'card' | 'row') {
   await requireListAccess(PROGRAMS_PATH)
   const t = await getTranslations('admin.customers')
-  const locale = await getLocale()
+  const sf = await getStoreFormatters()
   const list = await listReferralSignups({ page, pageSize: PAGE_SIZE, status: q.status, search: q.search, sort: new URLSearchParams({ sort: q.sort ?? '', dir: q.dir ?? '' }) })
-  return { rows: list.rows.map(r => (as === 'card' ? referralCard : referralRow)(r, host, t, locale)), total: list.total }
+  return { rows: list.rows.map(r => (as === 'card' ? referralCard : referralRow)(r, host, t, sf)), total: list.total }
 }
 
 export default async function ReferralProgram({ host, query }: { host: string; query: ReferralQuery }) {
   const t = await getTranslations('admin.customers')
-  const locale = await getLocale()
+  const sf = await getStoreFormatters()
   const cols = sortCols(t)
   const { page, status, search, sort, dir } = query
   const [settings, loyalty, stats, list, campaign] = await Promise.all([
@@ -268,7 +268,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
                 page={page}
                 total={list.total}
                 noun={t('programs.referrals.noun')}
-                items={list.rows.map(r => referralCard(r, host, t, locale))}
+                items={list.rows.map(r => referralCard(r, host, t, sf))}
                 loadPage={loadCards}
               />
             </div>
@@ -287,7 +287,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
                   page={page}
                   total={list.total}
                   noun={t('programs.referrals.noun')}
-                  items={list.rows.map(r => referralRow(r, host, t, locale))}
+                  items={list.rows.map(r => referralRow(r, host, t, sf))}
                   loadPage={loadRows}
                 />
               </table>

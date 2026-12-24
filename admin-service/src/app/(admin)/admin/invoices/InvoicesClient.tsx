@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save, X } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
@@ -11,6 +11,13 @@ import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
+import { addressFormat } from '@/lib/shared/address-formats'
+import { moneyText } from '@/lib/orders/store-money'
+import { storedPhone } from '@/lib/shared/phone'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
@@ -18,6 +25,7 @@ import HoverCard from '@/components/ui/HoverCard'
 import Popover from '@/components/ui/Popover'
 import LineItemsSection, {
   newLineItem,
+  startGstRate,
   fetchSeedLineItem,
   type LineItem as LILineItem,
   isBlankLine,
@@ -109,6 +117,12 @@ const PAYMENT_MODES = [
   { value: 'upi_qr', key: 'upiQr', paid: true },
   { value: 'credit', key: 'credit', paid: false },
 ]
+// Abroad: cash, the shop's own card terminal, or credit; UPI and its QR are India's.
+const PAYMENT_MODES_ABROAD = [
+  { value: 'cash', key: 'cash', paid: true },
+  { value: 'card', key: 'card', paid: true },
+  { value: 'credit', key: 'credit', paid: false },
+]
 
 // Order source -> catalog key.
 const SOURCE_KEY: Record<string, string> = { online: 'online', offline: 'offline', cash_sale: 'offline', business: 'business' }
@@ -135,9 +149,21 @@ export const SOURCE_COLORS: Record<string, string> = Object.fromEntries(Object.e
 export default function InvoicesClient({ canWrite = false, section = 'list' }: { canWrite?: boolean; section?: 'list' | 'drafts' }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const locale = useLocale()
-  const f = createFormatters(locale)
+  const ta = useTranslations('account')
+  const f = useStoreFormatters()
   const fmtDate = (s: string) => (s ? f.date(s) : '')
+  const india = useStoreIsIndia()
+  const region = useStoreConfig().region
+  const currency = region?.currency
+  // Abroad the state field takes the country's region label and the GSTIN field is an optional tax ID.
+  const stateLabel = india ? t('invoices.form.state') : ta(`addressFormat.region.${addressFormat(region?.country ?? 'IN').regionLabel}`)
+  const paymentModes = india ? PAYMENT_MODES : PAYMENT_MODES_ABROAD
+  // A loaded phone: India keeps its 10 digits, abroad the saved E.164 number stays whole.
+  // Abroad a saved number loads whole, in its saved (E.164) form.
+  const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : storedPhone(raw, region?.country ?? 'IN') ?? raw)
+  // Amounts in the store's currency; India keeps its rupee text.
+  const cur = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
+  const owed = (n: number) => moneyText(n, currency, f.number(n, { maximumFractionDigits: 2 }))
   // i18n-keys: admin.commerce.invoices.source.*
   const sourceText = (source: string) => t(`invoices.source.${SOURCE_KEY[source] ?? 'offline'}`)
   // i18n-keys: admin.commerce.invoices.cols.*
@@ -186,7 +212,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     seededProductRef.current = true
     const vid = searchParams.get('variant')
     let cancelled = false
-    fetchSeedLineItem(pid, vid).then(seed => {
+    fetchSeedLineItem(pid, vid, india).then(seed => {
       if (cancelled || !seed) return
       setItems(prev => (prev.length === 1 && !prev[0].product_id ? [seed] : [seed, ...prev]))
     })
@@ -258,7 +284,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   const [invoiceDate, setInvoiceDate] = useState('')
   const [notes, setNotes] = useState('')
   const [creditWarning, setCreditWarning] = useState<{ outstanding: number; creditLimit: number } | null>(null)
-  const [items, setItems] = useState<LineItem[]>([newLineItem()])
+  const [items, setItems] = useState<LineItem[]>([newLineItem(india)])
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
   const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
@@ -489,14 +515,26 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     }, 300)
   }
 
+  async function checkCredit() {
+    if (paymentMode !== 'credit' || !customerPhone.trim()) {
+      setCreditWarning(null)
+      return
+    }
+    const res = await fetch(`/api/admin/financial/receivables?customerPhone=${encodeURIComponent(customerPhone.trim())}`)
+    const json = await res.json()
+    if (json.summary?.total > 0 || json.rows?.[0]?.credit_limit > 0) {
+      setCreditWarning({
+        outstanding: json.summary.total,
+        creditLimit: json.rows?.[0]?.credit_limit || 0,
+      })
+    } else {
+      setCreditWarning(null)
+    }
+  }
+
   function selectCustomer(c: any) {
     setCustomerName(c.addr_name || c.full_name || '')
-    setCustomerPhone(
-      (c.phone || '')
-        .replace(/^\+?91/, '')
-        .replace(/\D/g, '')
-        .slice(-10)
-    )
+    setCustomerPhone(loadedPhone(c.phone || ''))
     setCustomerEmail(c.email || '')
     setAddressLine1(c.address_line1 || '')
     setAddressLine2(c.address_line2 || '')
@@ -527,12 +565,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
   function selectBuyer(c: any) {
     setBuyerName(c.addr_name || c.full_name || '')
-    setBuyerPhone(
-      (c.phone || '')
-        .replace(/^\+?91/, '')
-        .replace(/\D/g, '')
-        .slice(-10)
-    )
+    setBuyerPhone(loadedPhone(c.phone || ''))
     setBuyerEmail(c.email || '')
     setBuyerAddr1(c.address_line1 || '')
     setBuyerAddr2(c.address_line2 || '')
@@ -558,7 +591,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     setPaymentMode('cash')
     setInvoiceDate('')
     setNotes('')
-    setItems([newLineItem()])
+    setItems([newLineItem(india)])
     setFormError('')
     setEditId(null)
     setEditIsDraft(false)
@@ -596,12 +629,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
       setEditId(inv.id)
       setCustomerName(order.customer_name || '')
-      setCustomerPhone(
-        (order.customer_phone || '')
-          .replace(/^\+?91/, '')
-          .replace(/\D/g, '')
-          .slice(-10)
-      )
+      setCustomerPhone(loadedPhone(order.customer_phone || ''))
       setCustomerEmail(order.customer_email || '')
       setBuyerGstin(order.buyer_gstin || '')
       setPaymentMode(order.payment_status === 'paid' ? 'cash' : 'credit')
@@ -645,7 +673,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               sub_variant_id: it.sub_variant_id || null,
               variant_name: it.variant_name || '',
               hsn_code: it.hsn_code || '',
-              gst_rate: String(Math.round(parseFloat(it.gst_rate ?? '18')) || 0),
+              gst_rate: String(Math.round(parseFloat(it.gst_rate ?? startGstRate(india))) || 0),
               quantity: String(it.quantity ?? '1'),
               unit: !it.product_id ? it.buy_unit || 'PCS' : it.unit || 'pcs',
               buy_unit: it.product_id ? it.buy_unit || null : null,
@@ -660,7 +688,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               inventory_quantity:
                 it.sub_variant?.inventory_quantity ?? it.variant?.inventory_quantity ?? it.inventory_quantity ?? null,
             }))
-          : [newLineItem()]
+          : [newLineItem(india)]
       )
 
       setFormError('')
@@ -1261,7 +1289,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     }
   }
 
-  const selectedPayment = PAYMENT_MODES.find(m => m.value === paymentMode)
+  const selectedPayment = paymentModes.find(m => m.value === paymentMode)
 
   function renderForm(isEdit: boolean) {
     return (
@@ -1360,7 +1388,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 <div>
                   <label className={labelCls}>{t('invoices.form.paymentMode')}</label>
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
-                    {PAYMENT_MODES.map(m => (
+                    {paymentModes.map(m => (
                       <label
                         key={m.value}
                         className={`flex h-control min-w-0 whitespace-nowrap items-center gap-2 px-3 rounded-lg border cursor-pointer transition-colors ${paymentMode === m.value ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:border-border-secondary'}`}
@@ -1388,10 +1416,10 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       <span>
                         {creditWarning.creditLimit > 0
                           ? t('invoices.form.creditLimitWarning', {
-                              outstanding: `₹${f.number(creditWarning.outstanding, { maximumFractionDigits: 2 })}`,
-                              limit: `₹${f.number(creditWarning.creditLimit, { maximumFractionDigits: 2 })}`,
+                              outstanding: owed(creditWarning.outstanding),
+                              limit: owed(creditWarning.creditLimit),
                             })
-                          : t('invoices.form.alreadyOutstanding', { amount: `₹${f.number(creditWarning.outstanding, { maximumFractionDigits: 2 })}` })}
+                          : t('invoices.form.alreadyOutstanding', { amount: owed(creditWarning.outstanding) })}
                       </span>
                     </div>
                   )}
@@ -1453,6 +1481,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 <div>
                   <label className={labelCls}>{t('invoices.form.phoneEmail')}</label>
                   <div className="flex flex-wrap gap-2">
+                    {india ? (
                     <div className="flex min-w-[11rem] flex-1">
                       <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                         +91
@@ -1463,29 +1492,17 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         maxLength={10}
                         value={customerPhone}
                         onChange={e => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        onBlur={async () => {
-                          if (paymentMode !== 'credit' || !customerPhone.trim()) {
-                            setCreditWarning(null)
-                            return
-                          }
-                          const res = await fetch(
-                            `/api/admin/financial/receivables?customerPhone=${encodeURIComponent(customerPhone.trim())}`
-                          )
-                          const json = await res.json()
-                          if (json.summary?.total > 0 || json.rows?.[0]?.credit_limit > 0) {
-                            setCreditWarning({
-                              outstanding: json.summary.total,
-                              creditLimit: json.rows?.[0]?.credit_limit || 0,
-                            })
-                          } else {
-                            setCreditWarning(null)
-                          }
-                        }}
+                        onBlur={checkCredit}
                         className={inputCls + ' rounded-l-none min-w-0'}
                         // i18n-ignore
                         placeholder="XXXXXXXXXX"
                       />
                     </div>
+                    ) : (
+                      <div className="min-w-[11rem] flex-1" onBlur={checkCredit}>
+                        <CountryPhoneInput value={customerPhone} onChange={setCustomerPhone} country={region?.country ?? 'IN'} />
+                      </div>
+                    )}
                     <input
                       type="email"
                       value={customerEmail}
@@ -1523,13 +1540,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     <input type="text" value={city} onChange={e => setCity(e.target.value)} className={inputCls} />
                   </div>
                   <div>
-                    <label className={labelCls}>{t('invoices.form.state')}</label>
+                    <label className={labelCls}>{stateLabel}</label>
                     <input
                       type="text"
                       value={state}
                       onChange={e => setState(e.target.value)}
                       className={inputCls}
-                      placeholder={t('invoices.form.statePlaceholder')}
+                      placeholder={india ? t('invoices.form.statePlaceholder') : undefined}
                     />
                   </div>
                 </div>
@@ -1545,15 +1562,15 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   </div>
                   <div>
                     {/* i18n-ignore */}
-                    <label className={labelCls}>GSTIN</label>
+                    <label className={labelCls}>{india ? 'GSTIN' : t('invoices.form.taxId')}</label>
                     <input
                       type="text"
                       value={buyerGstin}
                       onChange={e => setBuyerGstin(e.target.value.toUpperCase())}
-                      maxLength={15}
+                      maxLength={india ? 15 : 20}
                       className={inputCls + ' font-mono'}
                       // i18n-ignore
-                      placeholder="29XXXXX..."
+                      placeholder={india ? '29XXXXX...' : undefined}
                     />
                   </div>
                 </div>
@@ -1609,6 +1626,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     <div>
                       <label className={labelCls}>{t('invoices.form.phoneEmail')}</label>
                       <div className="flex flex-wrap gap-2">
+                        {india ? (
                         <div className="flex min-w-[11rem] flex-1">
                           <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                             +91
@@ -1624,6 +1642,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             placeholder="XXXXXXXXXX"
                           />
                         </div>
+                        ) : (
+                          <div className="min-w-[11rem] flex-1">
+                            <CountryPhoneInput value={buyerPhone} onChange={setBuyerPhone} country={region?.country ?? 'IN'} />
+                          </div>
+                        )}
                         <input
                           type="email"
                           value={buyerEmail}
@@ -1664,13 +1687,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>{t('invoices.form.state')}</label>
+                        <label className={labelCls}>{stateLabel}</label>
                         <input
                           type="text"
                           value={buyerStateVal}
                           onChange={e => setBuyerStateVal(e.target.value)}
                           className={inputCls}
-                          placeholder={t('invoices.form.statePlaceholder')}
+                          placeholder={india ? t('invoices.form.statePlaceholder') : undefined}
                         />
                       </div>
                     </div>
@@ -1686,15 +1709,15 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       </div>
                       <div>
                         {/* i18n-ignore */}
-                        <label className={labelCls}>GSTIN</label>
+                        <label className={labelCls}>{india ? 'GSTIN' : t('invoices.form.taxId')}</label>
                         <input
                           type="text"
                           value={buyerGstinBill}
                           onChange={e => setBuyerGstinBill(e.target.value.toUpperCase())}
-                          maxLength={15}
+                          maxLength={india ? 15 : 20}
                           className={inputCls + ' font-mono'}
                           // i18n-ignore
-                          placeholder="29XXXXX..."
+                          placeholder={india ? '29XXXXX...' : undefined}
                         />
                       </div>
                     </div>
@@ -1928,8 +1951,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             {draft.lock && <span className="ml-2"><DraftLockBadge lock={draft.lock} mine={draft.lock.mine} /></span>}
                           </td>
                           <td className="px-4 py-3 text-foreground">{draft.customer_name}</td>
-                          <td className="px-4 py-3 text-xs text-foreground-secondary">{draft.customer_phone ? `+91 ${draft.customer_phone}` : '—'}</td>
-                          <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">₹{fmt(parseFloat(draft.total_amount))}</td>
+                          <td className="px-4 py-3 text-xs text-foreground-secondary">{draft.customer_phone ? (india ? `+91 ${draft.customer_phone}` : draft.customer_phone) : '—'}</td>
+                          <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{cur(draft.total_amount)}</td>
                           <td className="whitespace-nowrap px-4 py-3">
                             <DraftStockPill draft={draft} />
                           </td>
@@ -1969,7 +1992,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             <span className={badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}>{draft.order_number?.startsWith('AMD-') ? t('invoices.badges.amendmentDraft') : t('invoices.badges.draft')}</span>
                             <DraftLockBadge lock={draft.lock} mine={draft.lock?.mine} />
                           </div>
-                          <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">₹{fmt(parseFloat(draft.total_amount))}</span>
+                          <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{cur(draft.total_amount)}</span>
                         </div>
                         <RowActions size="sm" className="-mt-1 shrink-0" actions={draftIconActions(draft)} />
                       </div>
@@ -1977,7 +2000,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         <span className="min-w-0 break-words text-sm text-foreground">{draft.customer_name}</span>
                         <span className="shrink-0 text-xs text-foreground-secondary">{fmtDate(draft.created_at)}</span>
                       </div>
-                      {draft.customer_phone && <p className="text-xs text-foreground-secondary">+91 {draft.customer_phone}</p>}
+                      {draft.customer_phone && <p className="text-xs text-foreground-secondary">{india && '+91 '}{draft.customer_phone}</p>}
                       <div className="pt-1">
                         <DraftStockPill draft={draft} />
                       </div>
@@ -2047,13 +2070,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                                 {inv.customer_phone && (
                                   <>
                                     <span className="text-foreground-muted">{t('invoices.cols.phone')}</span>
-                                    <span className="text-foreground">+91 {inv.customer_phone}</span>
+                                    <span className="text-foreground">{india && '+91 '}{inv.customer_phone}</span>
                                   </>
                                 )}
                                 <span className="text-foreground-muted">{t('invoices.cols.date')}</span>
                                 <span className="text-foreground">{fmtDate(inv.invoice_date)}</span>
                                 <span className="text-foreground-muted">{t('invoices.list.total')}</span>
-                                <span className="font-semibold text-foreground">₹{fmt(parseFloat(inv.total_amount))}</span>
+                                <span className="font-semibold text-foreground">{cur(inv.total_amount)}</span>
                                 <span className="text-foreground-muted">{t('invoices.cols.payment')}</span>
                                 <span>
                                   <StatusBadge status={inv.payment_status} map={PAYMENT_STATUS} />
@@ -2068,13 +2091,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="font-medium text-foreground">{inv.customer_name}</div>
-                          {inv.customer_phone && <div className="mt-0.5 text-xs text-foreground-muted">+91 {inv.customer_phone}</div>}
+                          {inv.customer_phone && <div className="mt-0.5 text-xs text-foreground-muted">{india && '+91 '}{inv.customer_phone}</div>}
                           {inv.buyer_gstin && <div className="mt-0.5 font-mono text-xs text-foreground-muted">{inv.buyer_gstin}</div>}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(inv.invoice_date)}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                          <div className="font-semibold text-foreground">₹{fmt(parseFloat(inv.total_amount))}</div>
-                          {parseFloat(inv.taxable_amount) > 0 && <div className="mt-0.5 text-xs text-foreground-muted">{t('invoices.list.taxableAmount', { amount: `₹${fmt(parseFloat(inv.taxable_amount))}` })}</div>}
+                          <div className="font-semibold text-foreground">{cur(inv.total_amount)}</div>
+                          {india && parseFloat(inv.taxable_amount) > 0 && <div className="mt-0.5 text-xs text-foreground-muted">{t('invoices.list.taxableAmount', { amount: cur(inv.taxable_amount) })}</div>}
                         </td>
                         <td className="px-3 py-2.5">
                           <StatusBadge status={inv.payment_status} map={PAYMENT_STATUS} />
@@ -2170,9 +2193,10 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
 function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: () => void }) {
   const t = useTranslations('admin.commerce')
-  const locale = useLocale()
-  const f = createFormatters(locale)
-  const money = (v: string) => `₹${fmt(parseFloat(v))}`
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  const money = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const isCash = inv?.source === 'cash_sale'
   return (
     <Dialog
@@ -2218,7 +2242,7 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
               value={
                 <span className="block">
                   <span className="font-semibold">{inv.customer_name}</span>
-                  {inv.customer_phone && <span className="block text-xs text-foreground-secondary">+91 {inv.customer_phone}</span>}
+                  {inv.customer_phone && <span className="block text-xs text-foreground-secondary">{india && '+91 '}{inv.customer_phone}</span>}
                   {inv.customer_email && <span className="block text-xs text-foreground-secondary">{inv.customer_email}</span>}
                   {inv.buyer_gstin && <span className="block font-mono text-xs text-foreground-secondary">{inv.buyer_gstin}</span>}
                 </span>
@@ -2227,7 +2251,7 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
             <Field label={t('invoices.modal.order')} value={inv.order_number} mono />
           </Fields>
           <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3 sm:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
-            <Field label={t('invoices.modal.taxable')} value={<span className="font-semibold tabular-nums">{money(inv.taxable_amount)}</span>} />
+            {india && <Field label={t('invoices.modal.taxable')} value={<span className="font-semibold tabular-nums">{money(inv.taxable_amount)}</span>} />}
             {parseFloat(inv.cgst_amount) > 0 && (
               <Field
                 label="CGST + SGST"

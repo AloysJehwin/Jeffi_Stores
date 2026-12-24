@@ -3,7 +3,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, type Locale } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, TIME_ZONE, type Locale } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import DatePicker from '@/components/ui/DatePicker'
@@ -23,7 +24,7 @@ import { PLATFORMS, PLATFORM_LABEL, PLATFORM_NETWORK, type NetworkInfo, type Pla
 // The recurring post editor, inline above the list: schedule, networks, what each run posts, approval.
 
 const lbl = 'block text-xs font-medium text-foreground-secondary mb-1'
-const ZONES = ['Asia/Kolkata', 'UTC', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney']
+const ZONES = [TIME_ZONE, 'UTC', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney']
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'))
 const MINUTES = ['00', '15', '30', '45']
 export const DAY_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
@@ -72,7 +73,8 @@ export default function RecurringForm({
   const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? [1, 3, 5])
   const [monthDay, setMonthDay] = useState(initial?.monthDay ?? 1)
   const [time, setTime] = useState(initial?.timeOfDay ?? '10:00')
-  const [zone, setZone] = useState(initial?.timeZone ?? 'Asia/Kolkata')
+  const storeZone = useStoreConfig().region?.timeZone ?? TIME_ZONE
+  const [zone, setZone] = useState(initial?.timeZone ?? storeZone)
   const [startDate, setStartDate] = useState(initial?.startDate ?? today())
   const [ends, setEnds] = useState<'never' | 'date' | 'count'>(initial?.endDate ? 'date' : initial?.maxRuns ? 'count' : 'never')
   const [endDate, setEndDate] = useState(initial?.endDate ?? '')

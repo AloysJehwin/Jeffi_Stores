@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { StickyNote, Tag, UserPlus } from 'lucide-react'
 import { SegmentDialog, type Mailing } from './Audience'
-import { AdminLink, BoardCard, EmptyNote, SERIES, STAGE_COLOR, num, useAgo } from './ui'
+import { AdminLink, BoardCard, EmptyNote, SERIES, STAGE_COLOR, useAgo, useBoardFormats } from './ui'
 import type { CrmSnapshot } from './data'
 
 // Labels are English on purpose: the mailer saves them as the message title.
@@ -22,6 +22,7 @@ const SEGMENTS = [
 
 /** Saved segments (they overlap), each opening its customers and the mailer. */
 export function SegmentsCard({ segments, tags, className = '' }: { segments: CrmSnapshot['segments']; tags: CrmSnapshot['topTags']; className?: string }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const [open, setOpen] = useState<Mailing | null>(null)
   const total = Math.max(1, segments.total)
@@ -90,6 +91,7 @@ const KIND = {
 
 /** Notes, tags and sign-ups, newest first, as one timeline. */
 export function ActivityCard({ snapshot, className = '' }: { snapshot: CrmSnapshot; className?: string }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const ago = useAgo()
   const events: Event[] = [

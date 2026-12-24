@@ -2340,6 +2340,12 @@
         "send": "Failed to send message"
       },
       "retry": "Retry"
+    },
+    "abroad": {
+      "europeOptIn": "In Europe customers start opted out of marketing, so only those who opted in are counted and messaged.",
+      "amountOff": "{code} · {amount} off",
+      "vip": "VIP ({amount}+ lifetime)",
+      "loyal": "Loyal (5+ paid, {amount}+)"
     }
   },
   "messagingTemplates": {

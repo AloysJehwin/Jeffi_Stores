@@ -2,10 +2,14 @@
 
 import { useState } from 'react'
 import { Check, Download, Eye, Mail, X } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { moneyText } from '@/lib/orders/store-money'
 import { useAp } from '@/contexts/AdminHostContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -50,14 +54,17 @@ export default function InvoicesMobileList({
   const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const locale = useLocale()
-  const f = createFormatters(locale)
+  const f = useStoreFormatters()
+  // Amounts in the store's currency; India keeps its rupee text.
+  const currency = useStoreConfig().region?.currency
+  const money = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const fmtDate = (s: string) => (s ? f.date(s) : '')
   // i18n-keys: admin.commerce.invoices.source.*
   const sourceLabel = (source: string) => t(`invoices.source.${sourceKey(source)}`)
   const [selected, setSelected] = useState<Invoice | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
   const confirm = useConfirm()
+  const india = useStoreIsIndia()
 
   async function cancelInvoice(inv: Invoice) {
     if (!(await confirm({ title: t('invoices.cancelConfirm.title'), message: t('invoices.cancelConfirm.message', { number: inv.invoice_number }), confirmLabel: t('invoices.cancelConfirm.title'), cancelLabel: t('invoices.discard.keep'), variant: 'danger' }))) return
@@ -127,7 +134,7 @@ export default function InvoicesMobileList({
                 {inv.ajio_invoice && <div className="text-xs text-foreground-muted mt-0.5">{t('invoices.badges.ajioInvoice')}</div>}
               </div>
               <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">
-                ₹{fmt(parseFloat(inv.total_amount))}
+                {money(inv.total_amount)}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-2">
@@ -201,16 +208,16 @@ export default function InvoicesMobileList({
             </div>
             <div>
               <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('invoices.list.total')}</p>
-              <p className="text-xl font-bold text-primary-500">₹{fmt(parseFloat(selected.total_amount))}</p>
-              {parseFloat(selected.taxable_amount) > 0 && (
+              <p className="text-xl font-bold text-primary-500">{money(selected.total_amount)}</p>
+              {india && parseFloat(selected.taxable_amount) > 0 && (
                 <p className="text-xs text-foreground-muted mt-0.5">
-                  {t('invoices.list.taxableAmount', { amount: `₹${fmt(parseFloat(selected.taxable_amount))}` })}
+                  {t('invoices.list.taxableAmount', { amount: money(selected.taxable_amount) })}
                 </p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
               <Field label={t('invoices.cols.customer')} value={selected.customer_name || '—'} />
-              <Field label={t('invoices.cols.phone')} value={selected.customer_phone ? `+91 ${selected.customer_phone}` : '—'} />
+              <Field label={t('invoices.cols.phone')} value={selected.customer_phone ? (india ? `+91 ${selected.customer_phone}` : selected.customer_phone) : '—'} />
               <Field label={t('invoices.modal.order')} value={selected.order_number || '—'} />
               <Field label="GSTIN" value={selected.buyer_gstin || '—'} />
               {selected.ajio_invoice && <Field label={t('invoices.badges.ajioInvoice')} value={selected.invoice_number} />}

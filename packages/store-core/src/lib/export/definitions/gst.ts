@@ -1,4 +1,5 @@
 import 'server-only'
+import { zonedToday } from '@jeffi/i18n'
 import { buildHsnSummary, bySource, getGstr1, getGstr3b, gstSourceLabel, invoicedSources, itcSummary, loadItcRows, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
 import { defineExport, type ExportDefinition, type ExportRunContext, type ExportSection } from '../define'
 import { narrowed, type DateRange, type ExportColumn, type ExportFilter } from '../types'
@@ -9,13 +10,13 @@ import { narrowed, type DateRange, type ExportColumn, type ExportFilter } from '
 
 const SCOPE = 'gst:read'
 
-function monthToDate(): Required<DateRange> {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+function monthToDate(timeZone: string): Required<DateRange> {
+  const today = zonedToday(timeZone)
   return { from: `${today.slice(0, 8)}01`, to: today }
 }
 
 const period = (ctx: ExportRunContext): Required<DateRange> => {
-  const d = monthToDate()
+  const d = monthToDate(ctx.region.timeZone)
   return { from: ctx.range.from ?? d.from, to: ctx.range.to ?? ctx.range.from ?? d.to }
 }
 

@@ -2572,6 +2572,10 @@
         "title": "Invoice prefix, seal and bank details",
         "why": "Printed on every invoice and quotation so customers can pay by bank transfer."
       },
+      "invoiceSetupAbroad": {
+        "title": "Invoice prefix and seal",
+        "why": "The prefix starts every invoice number, and the seal prints on every invoice and quotation."
+      },
       "customDomain": {
         "title": "Custom domain",
         "why": "Serve your store on your own domain instead of the default store address."
@@ -2591,6 +2595,10 @@
       "kycBank": {
         "title": "KYC and payout bank account",
         "why": "Payouts for your sales go to this account once KYC is approved."
+      },
+      "kycBankAbroad": {
+        "title": "How customers pay you",
+        "why": "PayPal, Wise or a bank transfer in your currency. Checkout offers no way to pay until one is on."
       },
       "delhivery": {
         "title": "Delhivery and a pickup location",
@@ -4519,6 +4527,16 @@
       "set_moq": "Minimum order quantity applies to business buyers only.",
       "set_return_window_days": "Blank uses the store's return window.",
       "set_gst_percentage": "Prices before GST stay the same; selling price and MRP are recalculated with the new rate."
+    },
+    "abroad": {
+      "indiaOnly": "GST rates, HSN codes and prices before GST are for stores in India.",
+      "description": "Filter products, select a subset, then apply a bulk operation. Every change is logged and can be undone from History. Price changes start from the list price; the selling price follows each product's discount.",
+      "priceOff": "{price} · {discount}% off",
+      "priceVariant": "{price} (variant)",
+      "priceVariants": "{min}–{max} (variants)",
+      "inflateHint": "Increases the list price by the given %, then recalculates the selling price with each product's existing discount %.",
+      "discountHint": "Sets the discount % and recalculates selling prices from the existing list price.",
+      "codIndiaOnly": "Cash on delivery is for stores in India."
     }
   },
   "siteControls": {
@@ -5006,7 +5024,14 @@
       "pincode": "Destination pincode",
       "result": "<b>{zone}</b>{state} · {handling} handling + {transit} transit = {total} days · <b>{date}</b><muted> from {origin}</muted>",
       "saving": "Saving…",
-      "reset": "Reset to defaults"
+      "reset": "Reset to defaults",
+      "abroad": {
+        "description": "How the expected delivery date is worked out at checkout, on product pages and on each order: the handling days, then the shipping zone's transit days.",
+        "restDays": {
+          "label": "Other destinations",
+          "hint": "Transit days where no shipping zone sets its own."
+        }
+      }
     },
     "templateVariables": {
       "title": "Insert variables",
@@ -5130,6 +5155,15 @@
     "region": {
       "payments": "Razorpay, UPI, cash on delivery, Indian bank transfers and GST are for stores in India. Take payments with the manual methods below, such as an international bank transfer.",
       "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email."
+    },
+    "abroad": {
+      "autoAwb": "Delhivery AWBs are for stores in India. Outside India you ship with your own carrier and add the tracking number to each order.",
+      "taxId": "Tax ID",
+      "taxIdHint": "Optional. Your VAT number or other tax registration number. A store in Europe shows it in its legal notice.",
+      "registration": "Registration number",
+      "registrationHint": "Optional. The register and number your business is entered under. Your legal notice shows it.",
+      "phoneNeeded": "A store in the EU must show a phone number in its legal notice. Add one here; shoppers see it only on your legal pages.",
+      "emailNeeded": "Your legal notice needs an email address shoppers can write to. Until you add one, it shows a no-reply address."
     }
   },
   "homepage": {
@@ -7204,7 +7238,8 @@
   },
   "suggest": {
     "orders": "{count, plural, one {{count} order} other {{count} orders}}",
-    "couponOff": "{kind, select, percentage {{value}% off} other {₹{value} off}}"
+    "couponOff": "{kind, select, percentage {{value}% off} other {₹{value} off}}",
+    "couponAmountOff": "{amount} off"
   },
   "attention": {
     "orders": {

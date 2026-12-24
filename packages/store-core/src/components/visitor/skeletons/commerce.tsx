@@ -179,7 +179,8 @@ export function CheckoutSkeleton() {
                     <span className="w-8 h-8 rounded-full bg-green-50 dark:bg-green-900/20 flex-shrink-0" />
                     <div>
                       <p className="text-xs font-semibold text-foreground">{tr(title)}</p>
-                      <p className="text-xs text-foreground-muted">{tr(sub)}</p>
+                      {/* How many days depends on the store's country, which this server part doesn't know. */}
+                      <p className="text-xs text-foreground-muted">{sub === 'returnPolicy' ? <IndiaOnly>{tr(sub)}</IndiaOnly> : tr(sub)}</p>
                     </div>
                   </div>
                 ))}

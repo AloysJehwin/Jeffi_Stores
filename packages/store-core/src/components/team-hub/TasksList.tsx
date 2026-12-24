@@ -7,10 +7,12 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { Sk } from '@/components/admin/kit/skeleton'
 import type { TeamTask } from '@/lib/team-hub/types'
 import { RecordChip } from './RecordCards'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { day, type TeamEvents } from './shared'
 
 /** A conversation's tasks, open or done, with a checkbox to finish one. Follows realtime task frames. */
 export default function TasksList({ apiBase, events, channelId }: { apiBase: string; events: TeamEvents; channelId: string }) {
+  const timeZone = useStoreConfig().region?.timeZone
   const toast = useActionToast()
   const [status, setStatus] = useState<'open' | 'done'>('open')
   const [tasks, setTasks] = useState<TeamTask[] | null>(null)
@@ -63,7 +65,7 @@ export default function TasksList({ apiBase, events, channelId }: { apiBase: str
                   <span className={`block break-words text-sm ${done ? 'text-foreground-muted line-through' : 'font-medium text-foreground'}`}>{t.title}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-foreground-muted">
                     <span>{t.assigneeName}</span>
-                    {t.dueAt && <span className={late ? 'font-medium text-red-600 dark:text-red-400' : ''}>{`Due ${day(t.dueAt)}`}</span>}
+                    {t.dueAt && <span className={late ? 'font-medium text-red-600 dark:text-red-400' : ''}>{`Due ${day(t.dueAt, timeZone)}`}</span>}
                   </span>
                   {t.record && (
                     <span className="mt-1 block">

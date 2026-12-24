@@ -10,7 +10,7 @@ import {
 import Popover from '@/components/ui/Popover'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import { ap } from '@/lib/shared/admin-path'
-import { formatINR } from '@/lib/shared/format'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { topAlerts } from '@/lib/admin/home/brief'
 import type { HomeAlert, HomeSnapshot } from '@/lib/admin/home/snapshot'
 import { CARD, ToneTile } from './HomePrompts'
@@ -34,6 +34,7 @@ export const PILL = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap
 
 /** "Today ₹X · N orders", the setup progress and the "things need you" list. */
 export function GlancePills({ snapshot, tourNeeds }: { snapshot: HomeSnapshot; tourNeeds: boolean }) {
+  const formatters = useStoreFormatters()
   const t = useTranslations('admin.core')
   const host = useAdminHost()
   const anchor = useRef<HTMLButtonElement>(null)
@@ -44,7 +45,7 @@ export function GlancePills({ snapshot, tourNeeds }: { snapshot: HomeSnapshot; t
     <div className="[@media(max-height:680px)]:hidden md:mt-4">
     <div data-tour="home.today" className="flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] max-md:pb-0.5 md:flex-wrap md:justify-center md:overflow-visible md:px-0">
       {today && (
-        <span className={PILL}>{t('home.glance.today', { amount: formatINR(today.sales, 0), count: today.orders })}</span>
+        <span className={PILL}>{t('home.glance.today', { amount: formatters.money(today.sales, { fractionDigits: 0 }), count: today.orders })}</span>
       )}
       {setup && (
         <Link href={ap('/admin/setup', host)} className={`${PILL} hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50`}>

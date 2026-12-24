@@ -12,6 +12,9 @@ import OrderCelebration from './OrderCelebration'
 import ConfirmationSkeleton from './ConfirmationSkeleton'
 import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import { trackPurchase } from '@/lib/client/analytics'
+import { consentAllows } from '@/lib/client/consent'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 
@@ -64,6 +67,8 @@ function OrderConfirmationPage() {
   const f = useStoreFormatters()
   const statusLabel = useOrderStatusLabel()
   const orderId = searchParams.get('orderId')
+  // A store in Europe keeps the sent-order guard on the browser only with the visitor's consent.
+  const consentFirst = isEuropeanStore(useStoreConfig().region?.country)
 
   const [order, setOrder] = useState<OrderDetails | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -98,7 +103,7 @@ function OrderConfirmationPage() {
               quantity: Number(i.quantity),
               variant: i.variantName,
             })),
-          })
+          }, !consentFirst || consentAllows('analytics') || consentAllows('ads'))
         }
       } catch (err: any) {
         setError(err.message)
@@ -108,7 +113,7 @@ function OrderConfirmationPage() {
     }
 
     fetchOrder()
-  }, [orderId, router, t])
+  }, [orderId, router, t, consentFirst])
 
   if (isLoading) return <ConfirmationSkeleton />
 

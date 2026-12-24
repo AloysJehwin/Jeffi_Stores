@@ -5,7 +5,7 @@ import { Loader2, ShoppingCart } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { inr } from '@/components/admin/support/ops-api'
+import { useMoneyText } from '@/components/admin/support/ops-api'
 import type { CartPayload } from '@/lib/support/types'
 import { chatPath, wa } from './api'
 
@@ -15,6 +15,7 @@ type Step = { s: 'idle' } | { s: 'busy' } | { s: 'preview'; p: Preview } | { s: 
 
 /** A cart the customer sent from the catalog: lines, total, note, and the quotation / order actions. */
 export default function CartCard({ chatId, cart, onQuote }: { chatId: string; cart: CartPayload; onQuote: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const canWrite = useCanWrite('whatsapp')
   const [step, setStep] = useState<Step>({ s: 'idle' })
@@ -64,8 +65,8 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
             <div className="min-w-0 flex-1">
               <p className="text-xs text-foreground truncate">{i.name || i.retailerId}</p>
               <p className="flex justify-between gap-2 text-[11px] text-foreground-secondary tabular-nums">
-                <span>{i.quantity} × {i.price != null ? inr(i.price) : '—'}</span>
-                {i.price != null && <span>{inr(i.price * i.quantity)}</span>}
+                <span>{i.quantity} × {i.price != null ? money(i.price) : '—'}</span>
+                {i.price != null && <span>{money(i.price * i.quantity)}</span>}
               </p>
               {!i.productId && <p className="text-[11px] text-foreground-muted">{t('waThread.cart.notInCatalog')}</p>}
             </div>
@@ -75,7 +76,7 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
       {cart.total != null && (
         <p className="flex justify-between border-t border-border-default pt-1 text-xs font-semibold text-foreground tabular-nums">
           <span>{t('waThread.cart.total')}</span>
-          <span>{inr(cart.total)}</span>
+          <span>{money(cart.total)}</span>
         </p>
       )}
       {cart.note && <p className="text-xs text-foreground-secondary whitespace-pre-wrap break-words">{t('waThread.cart.note', { note: cart.note })}</p>}
@@ -87,7 +88,7 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
           {step.p.lines.map((l, n) => (
             <p key={n} className="flex justify-between gap-2 text-foreground-secondary tabular-nums">
               <span className="truncate">{l.name} × {l.qty}</span>
-              <span>{inr(l.lineTotal)}</span>
+              <span>{money(l.lineTotal)}</span>
             </p>
           ))}
           {step.p.skipped.map((s, n) => (
@@ -95,7 +96,7 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
           ))}
           <p className="flex justify-between font-semibold text-foreground tabular-nums">
             <span>{t('waThread.cart.total')}</span>
-            <span>{inr(step.p.total)}</span>
+            <span>{money(step.p.total)}</span>
           </p>
           <div className="flex gap-2 pt-0.5">
             <button type="button" disabled={step.s === 'creating' || !step.p.lines.length} onClick={() => void create(step.p)} className={`${btn} bg-primary-500 hover:bg-primary-600 text-white`}>

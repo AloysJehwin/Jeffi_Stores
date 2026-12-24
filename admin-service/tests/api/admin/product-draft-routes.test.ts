@@ -3,6 +3,10 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn().mockReturnValue(true) }))
+vi.mock('@/lib/region/store-region-server', async importOriginal => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { ...(await importOriginal<object>()), getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 const mockQuery = vi.fn()
 const mockQueryOne = vi.fn()
@@ -54,6 +58,7 @@ beforeEach(() => {
 })
 import { PRODUCT_SNAPSHOT_SELECT } from '@/lib/catalog/product-draft-merge'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { DraftConflictError } from '@/lib/admin/draft-branches'
 
 // Products draft route
@@ -225,6 +230,18 @@ describe('products draft sub-variants route', () => {
     mockQueryOne.mockResolvedValueOnce({ is_digital: false })
     const negative = await svPost(reqWithParams('POST', { variant_id: 'v-1' }, { sub_variant_name: 'Red', cost_price: -5 }), { params: idParams })
     expect((await negative.json()).error).toBe('Sub-variant "Red": cost price cannot be negative.')
+  })
+
+  it('POST words price errors for a store abroad: its currency, the list price, nothing about GST', async () => {
+    const germany = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(germany as any).mockResolvedValueOnce(germany as any)
+    mockQueryOne.mockResolvedValueOnce({ is_digital: false })
+    const sv = { sub_variant_name: 'Red', price: 200, mrp: 100, price_ex_gst: 200, mrp_ex_gst: 100 }
+    const above = await svPost(reqWithParams('POST', { variant_id: 'v-1' }, sv), { params: idParams })
+    expect((await above.json()).error).toBe('Sub-variant "Red": selling price (€200.00) cannot be higher than the list price (€100.00).')
+    mockQueryOne.mockResolvedValueOnce({ is_digital: false })
+    const negative = await svPost(reqWithParams('POST', { variant_id: 'v-1' }, { sub_variant_name: 'Red', mrp: -5 }), { params: idParams })
+    expect((await negative.json()).error).toBe('Sub-variant "Red": list price cannot be negative.')
   })
 
   it('POST rejects a duplicate sub-variant name for the variant', async () => {

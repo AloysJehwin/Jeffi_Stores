@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { unitSymbol } from '@jeffi/api-contracts'
 import CustomerNotes from '@/components/admin/CustomerNotes'
 import { listNotes } from '@/lib/shared/customer-notes'
@@ -47,6 +47,7 @@ import AskItemUnavailableButton from '@admin/app/(admin)/admin/orders/[id]/_comp
 import ItemUnavailableCard from '@admin/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard'
 import FirstItems, { FoldedCard } from '@admin/app/(admin)/admin/orders/[id]/_components/Folding'
 import { listAddressChangeRequests, addressChangeBlockReason } from '@/lib/orders/address-change'
+import { addressZoneCharge } from '@/lib/orders/address-change-request'
 import CustomerMailPanel from '@admin/app/(admin)/admin/orders/[id]/_components/CustomerMailPanel'
 import MailLogsPanel from '@admin/app/(admin)/admin/orders/[id]/_components/MailLogsPanel'
 import ExtendEddButton from '@admin/app/(admin)/admin/orders/[id]/_components/ExtendEddButton'
@@ -68,6 +69,8 @@ import OrderWarehouseCard from '@admin/app/(admin)/admin/orders/[id]/_components
 import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/PackingProofCard'
 import { ManualTrackingActions, ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/shipping/manual-tracking'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { isEuropeanStore } from '@/lib/legals/europe'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
 const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
@@ -108,7 +111,7 @@ export default async function OrderDetailsPage({
     const row = { name: a.name, kind: a.kind, duration_months: a.duration_months, quantity: Number(a.quantity), total: Number(a.total_price) }
     addonsByItem.set(String(a.order_item_id), [...(addonsByItem.get(String(a.order_item_id)) ?? []), row])
   }
-  const f = createFormatters(await getLocale())
+  const f = await getStoreFormatters()
   const orderStatuses = orderStatusMap(t)
   const paymentStatuses = paymentStatusMap(t)
   const recordStatuses: Record<string, string> = {
@@ -216,6 +219,25 @@ export default async function OrderDetailsPage({
   const manualShipment = hasManualTracking(order) ? { carrier: String(order.courier_name ?? ''), number: String(order.awb_number), url: order.tracking_url ?? null } : null
   const manualUpdates = manualShipment ? await listTrackingUpdates(order.id).catch(() => []) : []
   const canAddTracking = canWrite && !marketplace && !isAllDigital && !order.awb_number && MANUAL_SHIPPABLE.includes(order.status)
+  // Delhivery and Shiprocket ship from India only: abroad staff add the carrier's tracking by hand.
+  const region = await getStoreRegion()
+  const india = region.isIndia
+  // India keeps its "Rs." figures; abroad amounts read in the order's currency.
+  const orderCurrency = order.currency || region.currency
+  const rs = (n: unknown) =>
+    india ? `Rs. ${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(Number(n), { currency: orderCurrency })
+  const rsFixed = (n: unknown) => (india ? `Rs. ${Number(n).toFixed(2)}` : f.money(Number(n), { currency: orderCurrency }))
+  // Declarations of withdrawal on this order (stores in Europe), open until staff mark them handled.
+  const withdrawals = isEuropeanStore(region.country)
+    ? await queryMany<{ open: boolean }>('SELECT handled_at IS NULL AS open FROM withdrawal_requests WHERE order_id = $1', [order.id]).catch(() => [])
+    : []
+  const withdrawalOpen = withdrawals.some(w => w.open)
+  // Abroad, a pending address change shows the new address's zone charge beside what the order paid; the price stays.
+  const pendingChange = !india ? addressChangeRequests.find(r => r.status === 'pending') : undefined
+  const changeQuote = pendingChange ? await addressZoneCharge(order.id, pendingChange.newAddress, Number(order.subtotal) || 0).catch(() => null) : null
+  const changeDelivery = pendingChange
+    ? { paid: Number(order.shipping_amount) || 0, charge: changeQuote ? changeQuote.charge : null, currency: order.currency || region.currency }
+    : null
   // Redraws the tracking widget after an edit.
   const manualKey = manualShipment
     ? [manualShipment.carrier, manualShipment.number, manualShipment.url, ...manualUpdates.map(u => [u.id, u.status, u.happenedAt, u.location, u.note].join(':'))].join('|')
@@ -251,7 +273,7 @@ export default async function OrderDetailsPage({
       : String(order.estimated_delivery_date).slice(0, 10)
     : null
   const edd = eddDateStr
-    ? f.date(eddDateStr + 'T00:00:00Z', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? f.date(eddDateStr, { day: 'numeric', month: 'long', year: 'numeric' })
     : null
   const rawEdd: string | null = eddDateStr ?? null
   const courierEddStr: string | null = order.courier_edd
@@ -262,7 +284,7 @@ export default async function OrderDetailsPage({
   const courierEddNote = courierEddStr
     ? courierEddStr === eddDateStr
       ? t('orders.view.courierEstimate')
-      : t('orders.view.delhiveryEstimate', { date: f.date(courierEddStr + 'T00:00:00Z', { day: 'numeric', month: 'short' }) })
+      : t('orders.view.delhiveryEstimate', { date: f.date(courierEddStr, { day: 'numeric', month: 'short' }) })
     : null
 
   let eddLabel = t('orders.view.edd.expected')
@@ -275,10 +297,10 @@ export default async function OrderDetailsPage({
       eddLabel = t('orders.view.edd.today')
       eddLabelColor = 'text-accent-500'
     } else {
-      const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-      todayIST.setHours(0, 0, 0, 0)
+      const today = new Date(new Date().toLocaleString('en-US', { timeZone: region.timeZone }))
+      today.setHours(0, 0, 0, 0)
       const eddDate = new Date(eddDateStr + 'T00:00:00Z')
-      const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
+      const diffDays = Math.round((eddDate.getTime() - today.getTime()) / 86400000)
       if (diffDays === 0) {
         eddLabel = t('orders.view.edd.today')
         eddLabelColor = 'text-accent-500'
@@ -330,6 +352,11 @@ export default async function OrderDetailsPage({
           {order.subscription_id && (
             <Link href={ap(`/admin/subscriptions/${order.subscription_id}`, host)}>
               <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
+            </Link>
+          )}
+          {withdrawals.length > 0 && (
+            <Link href={ap('/admin/returns?tab=withdrawals', host)}>
+              <Badge tone={withdrawalOpen ? 'amber' : 'muted'}>{t(withdrawalOpen ? 'orders.view.withdrawalOpen' : 'orders.view.withdrawalHandled')}</Badge>
             </Link>
           )}
         </>
@@ -492,11 +519,11 @@ export default async function OrderDetailsPage({
                             })
                             return displayUnit ? (
                               <>
-                                {qtyStr} <UnitLabel label={displayUnit} /> × Rs. {priceStr}/
+                                {qtyStr} <UnitLabel label={displayUnit} /> × {rs(item.unit_price)}/
                                 <UnitLabel label={displayUnit} />
                               </>
                             ) : (
-                              <>{t('orders.view.quantityLine', { qty: qtyStr, price: priceStr })}</>
+                              <>{india ? t('orders.view.quantityLine', { qty: qtyStr, price: priceStr }) : t('orders.view.abroad.quantityLine', { qty: qtyStr, price: rs(item.unit_price) })}</>
                             )
                           })()}
                         </p>
@@ -518,11 +545,7 @@ export default async function OrderDetailsPage({
                       {/* Phones: the line total drops under the item so its text keeps the width. */}
                       <div className="text-right shrink-0 max-sm:basis-full">
                         <p className="font-semibold text-foreground tabular-nums">
-                          Rs.{' '}
-                          {Number(item.total_price).toLocaleString('en-IN', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                          {rs(item.total_price)}
                         </p>
                       </div>
                     </div>
@@ -536,51 +559,36 @@ export default async function OrderDetailsPage({
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-secondary">{t('orders.amounts.subtotal')}</span>
                   <span className="text-foreground tabular-nums">
-                    Rs.{' '}
-                    {Number(order.subtotal).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {rs(order.subtotal)}
                   </span>
                 </div>
                 {order.discount_amount > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-foreground-secondary">{t('orders.amounts.discount')}</span>
                     <span className="text-green-600 dark:text-green-400 tabular-nums">
-                      -Rs.{' '}
-                      {Number(order.discount_amount).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      -{rs(order.discount_amount)}
                     </span>
                   </div>
                 )}
+                {india && (
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-secondary">{t('orders.view.gstIncluded')}</span>
                   <span className="text-foreground tabular-nums">
-                    Rs.{' '}
-                    {Number(order.tax_amount).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {rs(order.tax_amount)}
                   </span>
                 </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-secondary">{t('orders.amounts.shipping')}</span>
                   <span className="text-foreground tabular-nums">
-                    Rs.{' '}
-                    {Number(order.shipping_amount).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {rs(order.shipping_amount)}
                   </span>
                 </div>
                 {Number(order.addons_amount) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-foreground-secondary">{tAddons('summary')}</span>
                     <span className="text-foreground tabular-nums">
-                      Rs.{' '}
-                      {Number(order.addons_amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {rs(order.addons_amount)}
                     </span>
                   </div>
                 )}
@@ -588,22 +596,14 @@ export default async function OrderDetailsPage({
                   <div className="flex justify-between text-sm">
                     <span className="text-foreground-secondary">{t('orders.view.codFee')}</span>
                     <span className="text-foreground tabular-nums">
-                      Rs.{' '}
-                      {Number(order.cod_fee_amount).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {rs(order.cod_fee_amount)}
                     </span>
                   </div>
                 )}
                 <div className="flex justify-between text-lg font-bold pt-2 border-t border-border-default">
                   <span className="text-foreground">{t('orders.view.total')}</span>
                   <span className="text-foreground tabular-nums">
-                    Rs.{' '}
-                    {Number(order.total_amount).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {rs(order.total_amount)}
                   </span>
                 </div>
               </div>
@@ -838,6 +838,7 @@ export default async function OrderDetailsPage({
             requests={addressChangeRequests}
             canWrite={canWrite}
             blockReason={addressChangeBlockReason(order)}
+            delivery={changeDelivery}
           />
           )}
 
@@ -877,7 +878,8 @@ export default async function OrderDetailsPage({
             />
           )}
 
-          {!marketplace &&
+          {india &&
+            !marketplace &&
             order.status === 'processing' &&
             !isAllDigital &&
             !manualShipment &&
@@ -953,7 +955,7 @@ export default async function OrderDetailsPage({
               <Fields cols={1}>
                 <Field label={t('orders.view.name')} value={<span className="font-medium">{customerName}</span>} />
                 <Field label={t('orders.view.email')} value={order.users?.email || order.billing_email} copy={order.users?.email || order.billing_email || undefined} />
-                {order.users?.phone && <Field label={t('orders.view.phone')} value={`+91 ${order.users.phone.replace(/^\+91|^91/, '')}`} />}
+                {order.users?.phone && <Field label={t('orders.view.phone')} value={india ? `+91 ${order.users.phone.replace(/^\+91|^91/, '')}` : order.users.phone} />}
               </Fields>
             </Card></div>
 
@@ -971,7 +973,7 @@ export default async function OrderDetailsPage({
                   </p>
                   <p>{order.billing_address.country || 'India'}</p>
                   {order.billing_address.phone && (
-                    <p className="mt-2">{t('orders.addressChange.phone', { phone: `+91 ${order.billing_address.phone.replace(/^\+91|^91/, '')}` })}</p>
+                    <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.billing_address.phone.replace(/^\+91|^91/, '')}` : order.billing_address.phone })}</p>
                   )}
                 </div>
               ) : (
@@ -993,7 +995,7 @@ export default async function OrderDetailsPage({
                   </p>
                   <p>{order.shipping_address.country || 'India'}</p>
                   {order.shipping_address.phone && (
-                    <p className="mt-2">{t('orders.addressChange.phone', { phone: `+91 ${order.shipping_address.phone.replace(/^\+91|^91/, '')}` })}</p>
+                    <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.shipping_address.phone.replace(/^\+91|^91/, '')}` : order.shipping_address.phone })}</p>
                   )}
                   {!isAllDigital && (
                     <div className="mt-4 rounded-lg border border-border-default bg-surface p-3">
@@ -1095,7 +1097,7 @@ export default async function OrderDetailsPage({
                         {p.fee != null && (
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.razorpayFee')}</span>
-                            <span className="text-foreground tabular-nums">Rs. {Number(p.fee).toFixed(2)}</span>
+                            <span className="text-foreground tabular-nums">{rsFixed(p.fee)}</span>
                           </div>
                         )}
                         {p.captured_at && (
@@ -1127,7 +1129,7 @@ export default async function OrderDetailsPage({
                           <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">{t('orders.view.yourShare')}</span>
                             <span className="min-w-0 text-right text-foreground">
-                              Rs. {Number(routePayouts.get(p.transaction_id).tenant_share).toFixed(2)}
+                              {rsFixed(routePayouts.get(p.transaction_id).tenant_share)}
                               <span className="block text-[11px] text-foreground-muted">
                                 {routePayouts.get(p.transaction_id).payout_at
                                   ? `${t('orders.view.paidOut', { date: f.date(routePayouts.get(p.transaction_id).payout_at, { dateStyle: 'medium' }) })}${routePayouts.get(p.transaction_id).payout_utr ? ` · UTR ${routePayouts.get(p.transaction_id).payout_utr}` : ''}`
@@ -1147,11 +1149,7 @@ export default async function OrderDetailsPage({
                         <div className="flex justify-between gap-3 text-sm">
                           <span className="text-foreground-secondary">{t('orders.view.amount')}</span>
                           <span className="text-foreground font-semibold">
-                            Rs.{' '}
-                            {Number(p.amount).toLocaleString('en-IN', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
+                            {rs(p.amount)}
                           </span>
                         </div>
                         {partial.map(r => (
@@ -1168,7 +1166,7 @@ export default async function OrderDetailsPage({
                               {r.at ? <span className="block text-[11px] text-foreground-muted">{f.date(r.at, fullDate)}</span> : null}
                             </span>
                             <span className="min-w-0 text-right">
-                              <span className="block font-semibold tabular-nums text-red-600 dark:text-red-400">− Rs. {Number(r.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                              <span className="block font-semibold tabular-nums text-red-600 dark:text-red-400">− {rs(r.amount)}</span>
                               {!r.method || r.reference ? (
                                 <span className="block text-foreground-muted font-mono text-[11px] [overflow-wrap:anywhere]">{r.method ? r.reference : r.id}</span>
                               ) : null}
@@ -1179,7 +1177,7 @@ export default async function OrderDetailsPage({
                           <div className="flex justify-between text-sm border-t border-border-default pt-1.5">
                             <span className="text-foreground-secondary">{p.fee != null ? t('orders.view.netToYou') : t('orders.view.netReceived')}</span>
                             <span className="text-foreground font-semibold">
-                              Rs. {(Number(p.amount) - partialTotal - Number(p.fee ?? 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {rs(Number(p.amount) - partialTotal - Number(p.fee ?? 0))}
                             </span>
                           </div>
                         )}
@@ -1191,7 +1189,7 @@ export default async function OrderDetailsPage({
                               {external.at ? <span className="block text-[11px] text-foreground-muted">{f.date(external.at, fullDate)}</span> : null}
                             </span>
                             <span className="min-w-0 text-right">
-                              <span className="block font-semibold tabular-nums text-red-600 dark:text-red-400">− Rs. {Number(external.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                              <span className="block font-semibold tabular-nums text-red-600 dark:text-red-400">− {rs(external.amount)}</span>
                               {external.reference ? <span className="block text-foreground-muted font-mono text-[11px] [overflow-wrap:anywhere]">{external.reference}</span> : null}
                             </span>
                           </div>
@@ -1201,7 +1199,7 @@ export default async function OrderDetailsPage({
                             <span className="text-foreground-secondary">{t('orders.view.refund')}</span>
                             <span className="min-w-0 text-right text-foreground font-mono text-xs [overflow-wrap:anywhere]">
                               {refunded.id}
-                              {refunded.amount ? ` · Rs. ${(Number(refunded.amount) / 100).toFixed(2)}` : ''}
+                              {refunded.amount ? ` · ${rsFixed(Number(refunded.amount) / 100)}` : ''}
                             </span>
                           </div>
                         )}
@@ -1224,7 +1222,7 @@ export default async function OrderDetailsPage({
                   {refunds.map(r => (
                     <div key={r.id} className="space-y-1 text-sm">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="tabular-nums text-foreground">Rs. {Number(r.amount).toFixed(2)}</span>
+                        <span className="tabular-nums text-foreground">{rsFixed(r.amount)}</span>
                         <Badge tone={r.status === 'processed' ? 'green' : r.status === 'failed' ? 'red' : 'amber'}>
                           {r.status === 'processed' ? t('orders.view.atBank') : r.status === 'failed' ? (r.retried ? t('orders.view.failedRetried') : t('orders.paymentStatus.failed')) : t('orders.paymentStatus.pending')}
                         </Badge>
@@ -1250,7 +1248,7 @@ export default async function OrderDetailsPage({
                     return (
                       <div key={d.id} className="space-y-1 text-sm">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="tabular-nums text-foreground">Rs. {Number(d.amount).toFixed(2)}</span>
+                          <span className="tabular-nums text-foreground">{rsFixed(d.amount)}</span>
                           <Badge tone={d.status === 'won' ? 'green' : d.status === 'closed' ? 'muted' : d.status === 'under_review' ? 'amber' : 'red'}>
                             {d.status === 'open' ? t('orders.view.dispute.needsResponse') : d.status === 'under_review' ? t('orders.view.dispute.underReview') : d.status === 'won' ? t('orders.view.dispute.won') : d.status === 'lost' ? t('orders.view.dispute.lost') : t('orders.view.dispute.closed')}
                           </Badge>

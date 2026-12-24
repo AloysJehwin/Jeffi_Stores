@@ -2,6 +2,7 @@ import { INDIA_REGION } from '@jeffi/i18n'
 import { fmtQty } from '../../lib/number-display'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
+import { paymentModeText } from '../../lib/invoice-dispatch'
 import { addressLine, chargesGst, documentDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 
 interface Props {
@@ -39,6 +40,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
 
   const tradeName = settings.business_trade_name || settings.business_legal_name || ''
   const isCashSale = order.source === 'cash_sale'
+  const trackingNumber = order.tracking_number || (!india && order.awb_number)
   const isCancelled = order.status === 'cancelled' || order.status === 'returned'
 
   // A buyer with no country is where the store is. Outside India the town line follows the buyer's country, which then
@@ -125,7 +127,8 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
                 {isCashSale ? text.t('page.customer') : text.t('page.billTo')}
               </p>
-              <p className="font-semibold text-gray-800">{order.full_name || order.customer_name || '—'}</p>
+              {order.buyer_company && <p className="font-semibold text-gray-800">{order.buyer_company}</p>}
+              <p className={order.buyer_company ? 'text-gray-500 mt-0.5' : 'font-semibold text-gray-800'}>{order.full_name || order.customer_name || '—'}</p>
               {order.address_line1 && <p className="text-gray-500 mt-0.5">{order.address_line1}</p>}
               {order.address_line2 && <p className="text-gray-500">{order.address_line2}</p>}
               {buyerInIndia
@@ -139,6 +142,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               {buyerAddressed && !(buyerInIndia && india) && <p className="text-gray-500">{countryName(buyerCountry)}</p>}
               {order.address_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: order.address_phone })}</p>}
               {gst && order.buyer_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {order.buyer_gstin}</p>}
+              {!india && order.buyer_tax_id && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: order.buyer_tax_id })}</p>}
             </div>
           </div>
 
@@ -149,7 +153,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               <span>
                 {text.t('page.mode')}{' '}
                 <span className="font-medium">
-                  {order.payment_mode || (order.payment_status === 'paid' ? text.t('page.online') : text.t('page.pending'))}
+                  {paymentModeText(order) || (order.payment_status === 'paid' ? text.t('page.online') : text.t('page.pending'))}
                 </span>
               </span>
               <span>
@@ -160,9 +164,9 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                   {order.payment_status ? paymentStatus(order.payment_status) : text.t('page.pending')}
                 </span>
               </span>
-              {order.tracking_number && (
+              {trackingNumber && (
                 <span>
-                  {text.t('page.tracking')} <span className="font-medium font-mono">{order.tracking_number}</span>
+                  {text.t('page.tracking')} <span className="font-medium font-mono">{trackingNumber}</span>
                 </span>
               )}
             </div>

@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDate } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import {
   Badge,
   Card,
@@ -53,7 +53,7 @@ export default async function ReviewFormViewPage({
   searchParams: Promise<{ back?: string }>
 }) {
   const t = await getTranslations('admin.customers')
-  const locale = await getLocale()
+  const sf = await getStoreFormatters()
   const { id } = await params
   const { back } = await searchParams
   const host = await getHost()
@@ -77,7 +77,7 @@ export default async function ReviewFormViewPage({
   const publicUrl = `${formsBase}/${form.slug}`
   const customFields = Array.isArray(form.custom_fields) ? form.custom_fields : []
 
-  const day = (d: string) => formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+  const day = (d: string) => sf.date(d, { day: 'numeric', month: 'short', year: 'numeric' })
   const activeStatus: StatusMap = {
     true: { label: t('reviewForms.active'), tone: 'green' },
     false: { label: t('reviewForms.inactive'), tone: 'muted' },

@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -41,7 +42,10 @@ const inputCls = 'w-full px-2.5 h-control-sm rounded-lg border border-border-sec
 export default function ProductAdjustments({ orderId, items }: { orderId: string; items: AdjustableItem[] }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  // India keeps its own figures; abroad, the store's currency.
+  const india = useStoreIsIndia()
+  const money = (n: number) => (india ? inr(n) : f.money(Math.abs(n)))
   const statusLabels: Record<string, string> = {
     pending_customer: t('orders.adjust.status.pendingCustomer'),
     awaiting_payment: t('orders.adjust.status.awaitingPayment'),
@@ -164,7 +168,7 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className={`text-sm font-medium truncate ${l.action === 'remove' ? 'line-through text-foreground-muted' : 'text-foreground'}`} title={it.productName}>{it.productName}</p>
-                    <p className="text-xs text-foreground-muted">{it.quantity}{it.unit ? ` ${it.unit}` : ''} × {inr(it.unitPrice)} = {inr(it.totalPrice)}</p>
+                    <p className="text-xs text-foreground-muted">{it.quantity}{it.unit ? ` ${it.unit}` : ''} × {money(it.unitPrice)} = {money(it.totalPrice)}</p>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {(['keep', 'switch', 'quantity', 'remove'] as Action[])
@@ -202,8 +206,8 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
                 )}
                 {pv && (
                   <p className="text-xs text-foreground-secondary">
-                    {pv.new ? `${pv.new.productName} · ${pv.new.quantity}${pv.new.unit ? ` ${pv.new.unit}` : ''} × ${inr(pv.new.unitPrice)} = ${inr(pv.new.total)} · ` : `${t('orders.adjust.removed')} · `}
-                    <span className={pv.diff < 0 ? 'text-green-600' : pv.diff > 0 ? 'text-amber-600' : ''}>{pv.diff === 0 ? t('orders.adjust.noChange') : `${pv.diff < 0 ? '−' : '+'}${inr(pv.diff)}`}</span>
+                    {pv.new ? `${pv.new.productName} · ${pv.new.quantity}${pv.new.unit ? ` ${pv.new.unit}` : ''} × ${money(pv.new.unitPrice)} = ${money(pv.new.total)} · ` : `${t('orders.adjust.removed')} · `}
+                    <span className={pv.diff < 0 ? 'text-green-600' : pv.diff > 0 ? 'text-amber-600' : ''}>{pv.diff === 0 ? t('orders.adjust.noChange') : `${pv.diff < 0 ? '−' : '+'}${money(pv.diff)}`}</span>
                   </p>
                 )}
               </div>
@@ -219,17 +223,17 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
           {previewError && <p className="text-xs text-red-600">{previewError}</p>}
           {preview && (
             <div className="rounded-lg bg-surface-secondary p-3 text-sm space-y-1 tabular-nums">
-              <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.items')}</span><span>{inr(preview.oldSubtotal)} → {inr(preview.newSubtotal)}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.items')}</span><span>{money(preview.oldSubtotal)} → {money(preview.newSubtotal)}</span></div>
               {(preview.oldDiscount > 0 || preview.newDiscount > 0) && (
-                <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.discount')}</span><span>{inr(preview.oldDiscount)} → {inr(preview.newDiscount)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.discount')}</span><span>{money(preview.oldDiscount)} → {money(preview.newDiscount)}</span></div>
               )}
-              <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.orderTotal')}</span><span>{inr(preview.oldTotal)} → {inr(preview.newTotal)}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-foreground-muted">{t('orders.adjust.orderTotal')}</span><span>{money(preview.oldTotal)} → {money(preview.newTotal)}</span></div>
               <div className="flex justify-between gap-3 font-semibold pt-1 border-t border-border-default">
                 <span>
                   {preview.settlementType === 'refund' ? t('orders.adjust.refundToCustomer') : preview.settlementType === 'collect' ? t('orders.adjust.paysExtra')
                     : preview.settlementType === 'cod_adjust' ? t('orders.adjust.onDelivery') : net !== 0 ? t('orders.adjust.waived') : t('orders.adjust.noDifference')}
                 </span>
-                <span>{net !== 0 ? inr(net) : '—'}</span>
+                <span>{net !== 0 ? money(net) : '—'}</span>
               </div>
             </div>
           )}
@@ -257,8 +261,8 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
                   {Number(h.net_diff) === 0
                     ? t('orders.adjust.historyNoDifference')
                     : Number(h.net_diff) < 0
-                      ? t('orders.adjust.historyRefund', { amount: inr(Number(h.net_diff)) })
-                      : t('orders.adjust.historyExtra', { amount: inr(Number(h.net_diff)) })}{' '}
+                      ? t('orders.adjust.historyRefund', { amount: money(Number(h.net_diff)) })
+                      : t('orders.adjust.historyExtra', { amount: money(Number(h.net_diff)) })}{' '}
                   · {f.date(h.created_at, { dateStyle: 'medium', timeStyle: 'short' })}
                 </span>
               </div>

@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { numStr, rs } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
 import type { BreakdownSlice } from '@/lib/queries'
 
@@ -29,13 +32,16 @@ export default function ProductBreakdownChart({
   ]
   const [view, setView] = useState('category')
   const isMoney = view === 'inventory'
+  const currency = useStoreConfig().region?.currency
   const data =
     view === 'brand' ? byBrand : view === 'stock' ? byStock : view === 'inventory' ? byInventoryValue : byCategory
   const rows = data.filter(d => d.value > 0)
   const max = Math.max(1, ...rows.map(d => d.value))
   const total = rows.reduce((s, d) => s + d.value, 0)
 
-  const fmt = (v: number) => (isMoney ? `Rs. ${Math.round(v).toLocaleString('en-IN')}` : v.toLocaleString('en-IN'))
+  // India's chart has always read "Rs. 1,234"; abroad the store's sign.
+  const fmt = (v: number) =>
+    isMoney ? (currency && currency !== DEFAULT_CURRENCY ? rs(v, currency) : `Rs. ${numStr(Math.round(v))}`) : numStr(v, currency)
 
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4 h-full flex flex-col overflow-hidden">

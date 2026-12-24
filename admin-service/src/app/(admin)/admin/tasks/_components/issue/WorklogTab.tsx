@@ -1,30 +1,36 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { api, FormButton, FormField, TextInput, useActionToast } from '@/components/admin/kit'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import type { Worklog } from '@/lib/tasks/types'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Avatar, minutesLabel, parseDuration } from '../ui'
-import { fromLocalInput, toLocalInput } from './issue-logic'
+import { fromLocalInput, fromZonedInput, toLocalInput, toZonedInput } from './issue-logic'
 import { Muted, RemoveButton } from './parts'
 import type { IssueControl } from './use-issue'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 // Time logged on the issue: "Log time" (2h 30m, started, note, time left) and the entries, newest first.
 
 export default function WorklogTab({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  // Abroad the typed start is on the store's clock, like the entries listed here; India's reads the browser's as before.
+  const india = useStoreIsIndia()
+  const tz = useStoreConfig().region?.timeZone
+  const toInput = (v: Date) => (india || !tz ? toLocalInput(v) : toZonedInput(v, tz))
   const toast = useActionToast()
   const { issue, me, reload } = ctl
   const canWrite = useCanWrite('tasks')
   const [list, setList] = useState<Worklog[] | null>(null)
   const [open, setOpen] = useState(false)
   const [spent, setSpent] = useState('')
-  const [started, setStarted] = useState(() => toLocalInput(new Date()))
+  const [started, setStarted] = useState(() => toInput(new Date()))
   const [note, setNote] = useState('')
   const [left, setLeft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -46,7 +52,7 @@ export default function WorklogTab({ ctl }: { ctl: IssueControl }) {
     if (!minutes || minutes < 1 || bad) return
     setBusy(true)
     try {
-      const json = { minutes, startedAt: fromLocalInput(started), ...(note.trim() ? { note: note.trim() } : {}), ...(remaining != null ? { remainingMinutes: remaining } : {}) }
+      const json = { minutes, startedAt: india || !tz ? fromLocalInput(started) : fromZonedInput(started, tz), ...(note.trim() ? { note: note.trim() } : {}), ...(remaining != null ? { remainingMinutes: remaining } : {}) }
       const { ok, data } = await api<{ worklog: Worklog }>(`/api/admin/tasks/issues/${issue.id}/worklogs`, { method: 'POST', json })
       if (!ok || !data.worklog) return toast.error(data.error || t('issue.worklog.failed'))
       setList(l => [data.worklog, ...(l ?? [])].sort((a, b) => b.startedAt.localeCompare(a.startedAt)))
@@ -108,7 +114,7 @@ export default function WorklogTab({ ctl }: { ctl: IssueControl }) {
             type="button"
             variant="secondary"
             onClick={() => {
-              setStarted(toLocalInput(new Date()))
+              setStarted(toInput(new Date()))
               setOpen(true)
             }}
           >
@@ -127,7 +133,7 @@ export default function WorklogTab({ ctl }: { ctl: IssueControl }) {
                 <p className="text-foreground">
                   {t('issue.worklog.entry', { name: w.admin?.name ?? t('issue.someone'), time: minutesLabel(w.minutes) })}
                 </p>
-                <p className="text-xs text-foreground-muted">{formatDate(w.startedAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                <p className="text-xs text-foreground-muted">{sf.date(w.startedAt, { dateStyle: 'medium', timeStyle: 'short' })}</p>
                 {w.note && <p className="mt-0.5 whitespace-pre-wrap break-words text-foreground-muted">{w.note}</p>}
               </div>
               {canWrite && w.admin?.id === me && <RemoveButton label={t('issue.worklog.remove')} onClick={() => void remove(w)} />}

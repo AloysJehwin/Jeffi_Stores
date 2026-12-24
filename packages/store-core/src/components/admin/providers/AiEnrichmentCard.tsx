@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import Toggle from '@/components/ui/Toggle'
 import { Banner, api, btnGhost, money } from '@/components/admin/kit/core'
@@ -22,6 +24,8 @@ const SAMPLE_CALLS = 100
 
 export default function AiEnrichmentCard() {
   const t = useTranslations('admin.kit')
+  const region = useStoreConfig().region
+  const zone = region?.isIndia === false ? region.timeZone : undefined
   const canWrite = useCanWrite('credentials:write')
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -99,7 +103,7 @@ export default function AiEnrichmentCard() {
           </div>
           {on && status.changedBy && (
             <p className="text-xs text-foreground-muted">
-              {t('providers.enrichment.changed', { by: status.changedBy, at: status.changedAt ? new Date(status.changedAt).toLocaleString('en-IN') : '' })}
+              {t('providers.enrichment.changed', { by: status.changedBy, at: status.changedAt ? new Date(status.changedAt).toLocaleString(intlTag('en'), { timeZone: zone }) : '' })}
             </p>
           )}
           {!canWrite && <p className="text-xs text-foreground-muted">{t('providers.enrichment.needsWrite')}</p>}

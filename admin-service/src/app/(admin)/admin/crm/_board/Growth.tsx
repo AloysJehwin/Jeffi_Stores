@@ -5,11 +5,12 @@ import { CompareArea, DeltaChip } from '@/components/admin/dashboard'
 import { DonutSplit, formatBucket } from '@/components/admin/kit/charts'
 import type { CrmOverviewData } from '@/lib/crm/overview'
 import type { CrmInsights } from '@/lib/shared/crm-insights-shared'
-import { BoardCard, SERIES, SplitBar, deltaPct, inr, inrShort, num, pctOf, sum } from './ui'
+import { BoardCard, SERIES, SplitBar, deltaPct, pctOf, sum, useBoardFormats } from './ui'
 import { revenueOf } from './data'
 
 /** Revenue against the previous period, split by first-time and returning buyers. */
 export function RevenueCard({ data, className = '' }: { data: CrmOverviewData; className?: string }) {
+  const { inr, inrShort } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const tk = useTranslations('admin.kit')
   const locale = useLocale()
@@ -54,6 +55,7 @@ export function RevenueCard({ data, className = '' }: { data: CrmOverviewData; c
 
 /** Who bought: first-time against returning buyers, and how quickly people come back. */
 export function MixCard({ data, insights, windowNote }: { data: CrmOverviewData; insights: CrmInsights | null; windowNote?: string }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const k = data.current
   const returning = Math.max(0, k.activeCustomers - k.firstTimeBuyers)

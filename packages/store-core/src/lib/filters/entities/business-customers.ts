@@ -1,12 +1,12 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { B2B_ALIASES, B2B_FIELDS } from '../fields/business-customers'
+import { localTime } from './shared'
 
 // B2B accounts (business_profiles bp, one per user); orders and lifetime value count the user's
 // live orders.
 
 type B2bKey = FieldKeys<typeof B2B_FIELDS>
 
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 const LIVE_ORDERS = `FROM orders o WHERE o.user_id = bp.user_id AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
 export const B2B_ORDERS_SQL = `(SELECT COUNT(*) ${LIVE_ORDERS})`
 export const B2B_LTV_SQL = `(SELECT COALESCE(SUM(o.total_amount), 0) ${LIVE_ORDERS})`
@@ -58,8 +58,8 @@ export const B2B_ENTITY: FilterEntity<B2bKey> = {
       { key: 'address', label: 'Business address', sql: 'bp.business_address' },
       { key: 'orders', label: 'Orders', sql: B2B_ORDERS_SQL },
       { key: 'ltv', label: 'Lifetime value', sql: B2B_LTV_SQL },
-      { key: 'applied_at', label: 'Applied on', sql: IST('bp.created_at') },
-      { key: 'approved_at', label: 'Approved on', sql: IST('bp.approved_at') },
+      { key: 'applied_at', label: 'Applied on', sql: localTime('bp.created_at') },
+      { key: 'approved_at', label: 'Approved on', sql: localTime('bp.approved_at') },
     ],
     keyset: ['bp.created_at', 'bp.id'],
   },

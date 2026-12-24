@@ -12,6 +12,8 @@ vi.mock('@/contexts/ToastContext', () => ({
 
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+let isIndia = true
+vi.mock('@/hooks/useStoreIsIndia', () => ({ useStoreIsIndia: () => isIndia }))
 
 import DeliveryEstimateCard from '@/components/admin/site-controls/DeliveryEstimateCard'
 
@@ -53,6 +55,7 @@ describe('DeliveryEstimateCard', () => {
   beforeEach(() => {
     showToast.mockReset()
     canWrite = true
+    isIndia = true
   })
 
   it('shows a load error when the settings cannot be fetched', async () => {
@@ -93,5 +96,17 @@ describe('DeliveryEstimateCard', () => {
     await waitFor(() => expect(screen.getByText('Handling / dispatch')).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reset to defaults' })).not.toBeInTheDocument()
+  })
+
+  it('abroad keeps the handling days, the other destinations and Sundays, without PIN zones or carriers', async () => {
+    isIndia = false
+    vi.stubGlobal('fetch', routedFetch())
+    render(<DeliveryEstimateCard />)
+    await waitFor(() => expect(screen.getByText('Handling / dispatch')).toBeInTheDocument())
+    expect(screen.getByText('Other destinations')).toBeInTheDocument()
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+    for (const gone of ['Same city', 'Same region', 'Metro', 'Rest of India', 'Remote areas']) expect(screen.queryByText(gone)).not.toBeInTheDocument()
+    expect(screen.queryByDisplayValue('110, 560')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Delhivery/)).not.toBeInTheDocument()
   })
 })

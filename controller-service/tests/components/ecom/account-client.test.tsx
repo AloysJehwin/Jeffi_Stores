@@ -155,4 +155,23 @@ describe('AccountClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verify email' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Something went wrong', 'error'))
   })
+
+  it('a German number gets the India-only sentence and no request; an Indian one is sent as before', async () => {
+    render(<AccountClient {...base} emailVerified abroad />)
+    expect(screen.getByText('Codes reach Indian numbers only for now. Use your email.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add number' }))
+    fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '+49 151 12345678' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Codes reach Indian numbers only for now. Use your email.', 'error'))
+    expect(fetchMock).not.toHaveBeenCalled()
+    reply(true, { message: 'OTP sent' })
+    fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '+91 98765 43210' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }))
+    await waitFor(() => expect(bodyOf(0)).toEqual({ phone: '+91 98765 43210' }))
+  })
+
+  it('says nothing about where codes reach for a store in India', () => {
+    render(<AccountClient {...base} />)
+    expect(screen.queryByText('Codes reach Indian numbers only for now. Use your email.')).toBeNull()
+  })
 })

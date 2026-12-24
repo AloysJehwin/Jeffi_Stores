@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import Link from 'next/link'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
@@ -43,10 +44,11 @@ export default function SupplierDetailClient({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const fmt = createFormatters(useLocale())
-  const formatINR = (n: number) => fmt.money(n, { fractionDigits: 0 })
+  const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const formatMoney = (n: number) => fmt.money(n, { fractionDigits: 0 })
   const formatDate = (v: string) => (v ? fmt.date(v) || '—' : '—')
-  const money = (v: unknown) => <span className="font-semibold text-foreground">{formatINR(parseFloat(String(v || '0')))}</span>
+  const money = (v: unknown) => <span className="font-semibold text-foreground">{formatMoney(parseFloat(String(v || '0')))}</span>
   const dateCell = (v: unknown) => <span className={`${muted} whitespace-nowrap`}>{formatDate(v as string)}</span>
   const docStatus: StatusMap = {
     paid: { label: t('suppliers.detail.docStatus.paid'), tone: 'green' },
@@ -203,7 +205,7 @@ export default function SupplierDetailClient({
             {draftCount > 0 && <span className={badgeCls('amber')}>{draftCount === 1 ? t('suppliers.draftPending') : t('suppliers.detail.draftCount', { count: draftCount })}</span>}
           </>
         }
-        identifiers={s.gstin ? [{ label: 'GSTIN', value: s.gstin, copy: true }] : undefined}
+        identifiers={s.gstin ? [{ label: india ? 'GSTIN' : t('suppliers.form.taxId'), value: s.gstin, copy: true }] : undefined}
         secondary={[{ key: 'all', label: t('suppliers.detail.allSuppliers'), href: listHref }]}
         actions={
           <>
@@ -228,29 +230,30 @@ export default function SupplierDetailClient({
         <Card title={t('suppliers.detail.contact')}>
           <Fields cols={1}>
             <Field label={t('suppliers.detail.contact')} value={s.contact_name} />
-            <Field label={t('suppliers.detail.phone')} value={s.phone ? link(`tel:+91${s.phone}`, `+91 ${s.phone}`) : null} />
+            <Field label={t('suppliers.detail.phone')} value={s.phone ? (india ? link(`tel:+91${s.phone}`, `+91 ${s.phone}`) : link(`tel:${s.phone}`, s.phone)) : null} />
             <Field label={t('suppliers.detail.email')} value={s.email ? link(`mailto:${s.email}`, s.email) : null} />
             <Field label={t('suppliers.detail.address')} value={s.address} />
           </Fields>
         </Card>
 
-        <Card title={t('suppliers.detail.gstPayment')}>
+        {/* Abroad: a tax ID and a BIC, no UPI. */}
+        <Card title={india ? t('suppliers.detail.gstPayment') : t('suppliers.detail.taxPayment')}>
           <Fields cols={1}>
-            <Field label="GSTIN" value={s.gstin} mono />
+            <Field label={india ? 'GSTIN' : t('suppliers.form.taxId')} value={s.gstin} mono />
             <Field label={t('suppliers.detail.paymentTerms')} value={s.payment_terms ? t('suppliers.detail.days', { days: s.payment_terms }) : null} />
             <Field label={t('suppliers.detail.bank')} value={s.bank_name} />
             <Field label={t('suppliers.detail.account')} value={s.account_number} mono />
-            <Field label="IFSC" value={s.ifsc} mono />
-            <Field label="UPI" value={s.upi_id} mono />
+            <Field label={india ? 'IFSC' : t('suppliers.form.bic')} value={s.ifsc} mono />
+            {india && <Field label="UPI" value={s.upi_id} mono />}
           </Fields>
         </Card>
 
         <Card title={t('suppliers.detail.summary')}>
           <Fields cols={2}>
             <Field label={t('suppliers.detail.totalPos')} value={bold(s.po_count)} />
-            <Field label={t('suppliers.detail.poValue')} value={bold(formatINR(parseFloat(s.po_total || '0')))} />
+            <Field label={t('suppliers.detail.poValue')} value={bold(formatMoney(parseFloat(s.po_total || '0')))} />
             <Field label={t('suppliers.detail.totalBills')} value={bold(s.expense_count)} />
-            <Field label={t('suppliers.detail.billsValue')} value={bold(formatINR(parseFloat(s.expense_total || '0')))} />
+            <Field label={t('suppliers.detail.billsValue')} value={bold(formatMoney(parseFloat(s.expense_total || '0')))} />
           </Fields>
         </Card>
       </div>

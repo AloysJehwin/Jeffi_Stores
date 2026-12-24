@@ -40,15 +40,16 @@ describe('ProductSpecifications (render + branches)', () => {
     expect(screen.queryByText('Hazardous')).not.toBeInTheDocument()
   })
 
-  it('shows GST and HSN codes for Indian stores only', () => {
-    const product = { color: 'Black', hsn_code: '7318', gst_percentage: '18.00' }
+  it('shows GST, HSN codes and the return window for Indian stores only', () => {
+    const product = { color: 'Black', hsn_code: '7318', gst_percentage: '18.00', return_window_days: 7 }
     const { container, unmount } = render(<ProductSpecifications product={product} />)
     expect(container.textContent).toMatch(/HSN.*7318/i)
+    expect(container.textContent).toMatch(/Return window.*7/i)
     unmount()
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     const abroad = render(<ProductSpecifications product={product} />)
     expect(abroad.container.textContent).toContain('Black')
-    expect(abroad.container.textContent).not.toMatch(/HSN|GST/i)
+    expect(abroad.container.textContent).not.toMatch(/HSN|GST|Return window/i)
   })
 
   it('never shows the SKU', () => {

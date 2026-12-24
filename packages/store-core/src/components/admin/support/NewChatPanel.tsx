@@ -3,18 +3,23 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { countryInfo } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { toE164 } from '@/lib/shared/phone'
 import { useOpsApi } from './ops-api'
 import TemplatePicker from './TemplatePicker'
 
-/** "98765 43210" or "+91 98765 43210" to +919876543210; null when it can't be a mobile number. */
-export function normalizePhone(raw: string): string | null {
+/** A mobile number in E.164 for the store's country, null when it can't be one. India keeps its rule: "98765 43210" or
+ *  "+91 98765 43210" to +919876543210, and a '+' number of 10 to 15 digits as typed. */
+export function normalizePhone(raw: string, country: string = INDIA_REGION.country): string | null {
+  if (!isIndiaStore({ country })) return toE164(raw, country)
   const digits = raw.replace(/\D/g, '')
   if (raw.trim().startsWith('+')) return digits.length >= 10 && digits.length <= 15 ? `+${digits}` : null
-  const local = digits.replace(/^0+/, '')
-  if (local.length === 10) return `+91${local}`
-  if (local.length === 12 && local.startsWith('91')) return `+${local}`
-  return null
+  // Ten digits, or India's code and ten, once leading zeros are gone.
+  return toE164(digits.replace(/^0+/, ''), country)
 }
 
 /** Starts a WhatsApp chat with someone who hasn't written yet: number, name, an approved template. Inline, not a dialog. */
@@ -24,7 +29,10 @@ export default function NewChatPanel({ onCreated, onClose }: { onCreated: (sessi
   const toast = useActionToast()
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
-  const normalized = normalizePhone(phone)
+  const country = useStoreConfig().region?.country ?? INDIA_REGION.country
+  const normalized = normalizePhone(phone, country)
+  // A mobile as typed in India; abroad, the country's calling code to start from.
+  const example = isIndiaStore({ country }) ? '98765 43210' : `+${countryInfo(country)?.callingCode ?? ''}`
 
   const send = async (slug: string, variables: Record<string, string>) => {
     if (!normalized) return false
@@ -49,7 +57,7 @@ export default function NewChatPanel({ onCreated, onClose }: { onCreated: (sessi
       <div className="grid grid-cols-2 gap-2 px-3 pt-2">
         <label className="block min-w-0">
           <span className="block text-[11px] text-foreground-muted">{t('support.newChat.phone')}</span>
-          <input value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel" placeholder="98765 43210" aria-label={t('support.newChat.phoneLabel')} className="mt-0.5 w-full h-8 px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
+          <input value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel" placeholder={example} aria-label={t('support.newChat.phoneLabel')} className="mt-0.5 w-full h-8 px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
         </label>
         <label className="block min-w-0">
           <span className="block text-[11px] text-foreground-muted">{t('support.newChat.name')}</span>

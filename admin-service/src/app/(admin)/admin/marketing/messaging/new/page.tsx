@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, formatDate, zonedParts } from '@jeffi/i18n'
 import { Bell, Mail, MessageSquare, MessageCircle, Sparkles, Loader2, Pencil, Paperclip, Send, X, Save } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Popover from '@/components/ui/Popover'
@@ -34,6 +34,10 @@ import MobileEditBlock from '@/components/admin/MobileEditBlock'
 import { useEditSession } from '@/hooks/useEditSession'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { useDraftLock } from '@/hooks/useDraftLock'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { BackLink, DraftLockBanner, FormButton, FormFooter, LockedFieldset, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -116,6 +120,18 @@ export default function NewMessagePage() {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const locale = useLocale()
+  // Counts in the store's grouping; abroad a schedule time is the store's wall clock, as the mailer routes read it.
+  const { number: formatNumber, money: formatMoney } = useStoreFormatters()
+  const storeRegion = useStoreConfig().region
+  const india = useStoreIsIndia()
+  // VIP and loyal are cut at 50,000 and 25,000 of the store's own money (filters/entities/customers.ts); abroad the label says so in its currency.
+  const shortMoney = (n: number) => formatNumber(n, { style: 'currency', currency: storeRegion?.currency || DEFAULT_CURRENCY, notation: 'compact', maximumFractionDigits: 1 })
+  const segmentLabel = (v: string) =>
+    india || (v !== 'vip' && v !== 'loyal')
+      ? t(`messaging.new.segmentOption.${v}`)
+      : v === 'vip'
+        ? t('messaging.abroad.vip', { amount: shortMoney(50000) })
+        : t('messaging.abroad.loyal', { amount: shortMoney(25000) })
   const router = useRouter()
   const { showToast, showConfirm } = useToast()
   const [step, setStep] = useState(1)
@@ -423,9 +439,10 @@ export default function NewMessagePage() {
       if (campaign.scheduled_at) {
         const d = new Date(campaign.scheduled_at)
         const pad = (n: number) => String(n).padStart(2, '0')
-        setScheduledAt(
-          `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-        )
+        const w = india || !storeRegion?.timeZone
+          ? { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes() }
+          : zonedParts(storeRegion.timeZone, d)
+        setScheduledAt(`${w.year}-${pad(w.month)}-${pad(w.day)}T${pad(w.hour)}:${pad(w.minute)}`)
       }
       const savedStep = Number(campaign.wizard_step)
       setStep(Number.isFinite(savedStep) ? Math.min(3, Math.max(1, savedStep)) : 2)
@@ -1077,10 +1094,13 @@ export default function NewMessagePage() {
                       { value: '', label: t('messaging.new.coupon.none') },
                       ...coupons.map(c => ({
                         value: c.id,
-                        label: t(c.discount_type === 'percentage' ? 'messaging.new.coupon.percentOff' : 'messaging.new.coupon.amountOff', {
-                          code: c.code,
-                          value: Number(c.discount_value),
-                        }),
+                        label:
+                          india || c.discount_type === 'percentage'
+                            ? t(c.discount_type === 'percentage' ? 'messaging.new.coupon.percentOff' : 'messaging.new.coupon.amountOff', {
+                                code: c.code,
+                                value: Number(c.discount_value),
+                              })
+                            : t('messaging.abroad.amountOff', { code: c.code, amount: formatMoney(Number(c.discount_value)) }),
                       })),
                     ]}
                   />
@@ -1357,7 +1377,7 @@ export default function NewMessagePage() {
               {audienceType === 'segment' && (
                 <AdminSelect
                   label={t('messaging.new.audience.segment')}
-                  options={SEGMENT_VALUES.map(v => ({ value: v, label: t(`messaging.new.segmentOption.${v}`) }))}
+                  options={SEGMENT_VALUES.map(v => ({ value: v, label: segmentLabel(v) }))}
                   value={segment}
                   onChange={setSegment}
                 />
@@ -1453,6 +1473,7 @@ export default function NewMessagePage() {
                 />
               </div>
               <p className="text-xs text-foreground-muted">{t('messaging.new.optOutNote')}</p>
+              {isEuropeanStore(storeRegion?.country) && <p className="text-xs text-foreground-muted">{t('messaging.abroad.europeOptIn')}</p>}
               {push && (
                 <p className="text-xs text-foreground-muted">
                   {t('messaging.new.pushNote')}
@@ -1472,7 +1493,7 @@ export default function NewMessagePage() {
                 <p className="text-xs text-foreground-muted">
                   {/* the picker's value is a wall-clock time: shown as typed */}
                   {t('messaging.new.schedule.sendingAt', {
-                    date: formatDate(`${scheduledAt}+05:30`, locale, { dateStyle: 'medium', timeStyle: 'short' }),
+                    date: formatDate(`${scheduledAt}Z`, locale, { dateStyle: 'medium', timeStyle: 'short' }, 'UTC'),
                   })}
                 </p>
               )}

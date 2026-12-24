@@ -22,6 +22,8 @@ import { parseBody } from '../../lib/validate'
 
 
 const VALID_PAYMENT_MODES = ['cash', 'upi', 'upi_qr']
+// Abroad: cash, or card on the shop's own terminal (we don't process it); UPI and its QR are India's.
+const ABROAD_PAYMENT_MODES = ['cash', 'card']
 
 const cashSaleSchema = z.object({
   items: z.array(invoiceLineSchema).min(1, 'Add at least one line item'),
@@ -58,8 +60,9 @@ export async function POST(request: NextRequest) {
 
     const { paymentMode: rawPaymentMode, notes, items, draft_id: draftId } = parsed.data
     const paymentMode = rawPaymentMode ?? 'cash'
+    const region = await getStoreRegion()
 
-    if (!VALID_PAYMENT_MODES.includes(paymentMode)) {
+    if (!(region.isIndia ? VALID_PAYMENT_MODES : ABROAD_PAYMENT_MODES).includes(paymentMode)) {
       return NextResponse.json({ error: 'Invalid payment mode for cash sale' }, { status: 400 })
     }
     // UPI QR: a dry run when the QR is made, then the real sale once Razorpay confirmed the payment.
@@ -105,8 +108,6 @@ export async function POST(request: NextRequest) {
     // GST off ⇒ charge the ex-GST equivalent of the admin-entered incl price and
     // write zero tax columns. GST on ⇒ existing MRP-incl behaviour.
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
-    // Under any regime but Indian GST the typed price is the price: every line's rate reads 0.
-    const region = await getStoreRegion()
     // Amounts at the store currency's minor unit, as the sale is stored in it (whole yen in JPY).
     const money = (n: number) => roundStoreMoney(n, region.currency)
 
@@ -114,6 +115,7 @@ export async function POST(request: NextRequest) {
       const unitPrice = parseFloat(item.unit_price) || 0
       const rawQty = parseFloat(item.quantity) || 0
       const discPct = parseFloat(item.discount_pct || '0') || 0
+      // Under any regime but Indian GST the typed price is the price: every line's rate reads 0.
       const gstRate = chargesGst(region) ? lineGstRate(item.gst_rate) : 0
       const unitInfo = item.product_id ? unitInfoAt.get(idx) : undefined
       const unitCode = item.product_id ? item.buy_unit || null : (item.buy_unit || item.unit || 'PCS').toUpperCase()

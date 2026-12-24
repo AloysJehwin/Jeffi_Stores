@@ -8,7 +8,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { verifyGoogleCredential } from '@/lib/auth/google-verify'
-import { normalizeDob } from '@/lib/shared/format'
+import { signupBirthDate } from '@/lib/auth/signup-dob'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
@@ -53,8 +53,8 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: region.isIndia ? 'Enter a valid 10-digit mobile number' : 'Enter a valid mobile number' }, { status: 400 })
     }
 
-    const normalizedDob = normalizeDob(dateOfBirth)
-    if (!normalizedDob) {
+    const normalizedDob = signupBirthDate(dateOfBirth, region.country)
+    if (normalizedDob === undefined) {
       return NextResponse.json({ error: 'Enter a valid date of birth' }, { status: 400 })
     }
 

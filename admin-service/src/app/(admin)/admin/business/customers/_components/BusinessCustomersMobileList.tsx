@@ -2,13 +2,15 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { EmptyState } from '@/components/admin/kit/states'
 import { approvalStatus, fmtDay } from '../../_status'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface BusinessCustomerItem {
   user_id: string
@@ -34,7 +36,8 @@ function Field({ label, value, mono }: { label: string; value: React.ReactNode; 
 
 export default function BusinessCustomersMobileList({ customers }: { customers: BusinessCustomerItem[] }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const india = useStoreIsIndia()
+  const sf = useStoreFormatters()
   const router = useRouter()
   const [selected, setSelected] = useState<BusinessCustomerItem | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -82,10 +85,10 @@ export default function BusinessCustomersMobileList({ customers }: { customers: 
         {selected && (
           <div className="px-5 py-3">
             <Field label={t('business.col.email')} value={selected.email} />
-            <Field label={t('business.col.gst')} mono value={selected.gst_number} />
+            <Field label={india ? t('business.col.gst') : t('business.abroad.taxId')} mono value={selected.gst_number} />
             <Field label={t('business.col.industry')} value={selected.industry} />
             <Field label={t('business.col.status')} value={<StatusBadge status={selected.approval_status} map={approvalStatus(t)} />} />
-            <Field label={t('business.col.joined')} value={fmtDay(selected.created_at, locale)} />
+            <Field label={t('business.col.joined')} value={fmtDay(selected.created_at, sf)} />
           </div>
         )}
       </MobileDetailSheet>

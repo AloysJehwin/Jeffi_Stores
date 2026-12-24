@@ -6,6 +6,8 @@ import { actorOf, closeAfter, discardGuard, draftLockChips, draftLockResponse, e
 import { createDraft, discardDraftRow, draftConflictResponse, draftsOf, getDraftRow, saveDraftContent } from '@/lib/admin/draft-branches'
 import { couponDrafts } from '@/lib/catalog/coupon-draft'
 import { adminApi } from '@/lib/i18n/api-text'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { isWallTime, storeClockTime } from '@admin/app/(admin)/admin/coupons/_lib/store-clock'
 
 export const dynamic = 'force-dynamic'
 interface Params {
@@ -60,6 +62,12 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!draftId || !body?.fields || typeof body.fields !== 'object') return NextResponse.json({ error: await adminApi('missingDraftidOrFields') }, { status: 400 })
   const row = await getDraftRow(couponDrafts, draftId)
   if (!row || row.coupon_id !== id) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
+  // Outside India a typed time means the store's clock.
+  const typed = ['valid_from', 'valid_until'].filter(k => isWallTime(body.fields[k]))
+  if (typed.length) {
+    const region = await getStoreRegion()
+    for (const k of typed) body.fields[k] = storeClockTime(body.fields[k], region)
+  }
   try {
     await withDraftWrite(
       actorOf(admin),

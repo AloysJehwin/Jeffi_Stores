@@ -12,7 +12,9 @@ import DomainSearch from '../_domains/DomainSearch'
 import CompliancePanel, { categoryLabel } from './CompliancePanel'
 import { PopCheck } from './fx'
 import { Rise, errorCls, fieldInput, fieldLabel, fieldRow, ghostBtn } from './ui'
-import { ABOUT_MAX, TAGLINE_MAX, type StoreContact, type StoreDetails } from './store-details'
+import { ABOUT_MAX, TAGLINE_MAX, takesWhatsapp, type StoreContact, type StoreDetails } from './store-details'
+import { IntlPhoneInput, IntlPlaceFields } from './IntlFields'
+import { isE164 } from '@controller/lib/kyb/intl'
 import { SELLING_CATEGORIES, type ComplianceState } from '@controller/lib/catalog/compliance'
 import { STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, socialUrl, type StoreSocialNetwork } from '@/lib/catalog/store-socials'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
@@ -253,7 +255,14 @@ export default function StoreStep({
                 <label htmlFor="store-phone" className={lbl}>
                   {t('onboard.store.phone')}
                 </label>
-                <PhoneInput id="store-phone" value={c.phone} onChange={v => setContact({ phone: v })} inputClassName={`${inp} min-w-0 flex-1`} />
+                {region ? (
+                  <>
+                    <IntlPhoneInput id="store-phone" country={region.country} value={c.phone} onChange={v => setContact({ phone: v })} />
+                    <p className="mt-1 text-xs text-foreground-muted">{t('onboard.intl.phoneHint')}</p>
+                  </>
+                ) : (
+                  <PhoneInput id="store-phone" value={c.phone} onChange={v => setContact({ phone: v })} inputClassName={`${inp} min-w-0 flex-1`} />
+                )}
               </div>
               <div>
                 <label htmlFor="store-whatsapp" className={lbl}>
@@ -264,8 +273,10 @@ export default function StoreStep({
                     <span className="truncate">{c.phone || t('onboard.store.sameAsNumber')}</span>
                   </div>
                 ) : (
-                  <PhoneInput id="store-whatsapp" value={c.whatsapp} onChange={v => setContact({ whatsapp: v })} inputClassName={`${inp} min-w-0 flex-1`} />
+                  <PhoneInput id="store-whatsapp" value={c.whatsapp} onChange={v => setContact({ whatsapp: v })} defaultCountry={region?.country} inputClassName={`${inp} min-w-0 flex-1`} />
                 )}
+                {/* Abroad a landline is the store phone too; it just gets no WhatsApp link. */}
+                {region && c.whatsappSame && isE164(c.phone) && !takesWhatsapp(c.phone) && <p className="mt-1 text-xs text-foreground-muted">{t('onboard.store.noWhatsapp')}</p>}
                 <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-foreground-secondary">
                   <input
                     type="checkbox"
@@ -298,6 +309,9 @@ export default function StoreStep({
                   onChange={e => setContact({ address: e.target.value })}
                 />
               </div>
+              {region ? (
+                <IntlPlaceFields id="store" country={region.country} value={c} onChange={setContact} />
+              ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label htmlFor="store-city" className={lbl}>
@@ -331,6 +345,7 @@ export default function StoreStep({
                   {c.pincode && c.pincode.length !== 6 && <p className={errCls}>{t('onboard.business.pinDigits')}</p>}
                 </div>
               </div>
+              )}
             </div>
           </div>
         </Card>

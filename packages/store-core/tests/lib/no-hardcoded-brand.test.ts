@@ -141,4 +141,10 @@ describe('no hardcoded platform brand in tenant-facing code (#486)', () => {
         : ''
     ).toHaveLength(0)
   })
+
+  // One build serves every store, so an address fixed at build time is another store's. Use siteOrigin().
+  it('has no build-time site address in a shop or business page', () => {
+    const shops = files.map(f => relative(ROOT, f).split(sep).join('/')).filter(f => /^(storefront|business)-service\/src\//.test(f))
+    expect(shops.filter(f => /process\.env\.NEXT_PUBLIC_(BASE|APP|SITE)_URL/.test(readFileSync(join(ROOT, f), 'utf8')))).toEqual([])
+  })
 })

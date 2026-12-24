@@ -9,8 +9,9 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: null }) }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(), showConfirm: vi.fn() }) }))
 vi.mock('@/contexts/WishlistContext', () => ({ useWishlist: () => ({ has: () => false, toggle: vi.fn() }) }))
+const store = vi.hoisted(() => ({ region: undefined as any }))
 vi.mock('@/contexts/StoreConfigContext', () => ({
-  useStoreConfig: () => ({ flags: { gstEnabled: false, digitalProductsEnabled: false } }),
+  useStoreConfig: () => ({ flags: { gstEnabled: false, digitalProductsEnabled: false }, region: store.region }),
 }))
 
 // The purchase hook is exercised by its own tests; echo its input back so we can assert wiring.
@@ -33,6 +34,7 @@ function Probe() {
       <span data-testid="price">{state.displayPrice}</span>
       <span data-testid="variants">{String(state.hasVariants)}</span>
       <span data-testid="return-allowed">{String(state.policy.returnAllowed)}</span>
+      <span data-testid="return-days">{String(state.policy.returnDays)}</span>
       <span data-testid="images">{state.images.length}</span>
     </div>
   )
@@ -93,5 +95,19 @@ describe('ProductPageProvider (context contract)', () => {
     expect(screen.getByTestId('return-allowed')).toHaveTextContent('true')
     // The purchase hook received the product identity.
     expect(purchaseInputs[0]).toMatchObject({ productId: 'p1', productName: 'Camera', sku: 'CAM1' })
+  })
+
+  it('gives at least 14 days to return in a store in Europe, and the product’s own elsewhere', () => {
+    for (const [country, days] of [['DE', '14'], ['IN', '7'], [undefined, '7']]) {
+      store.region = country && { country }
+      const { unmount } = render(
+        <ProductPageProvider product={product}>
+          <Probe />
+        </ProductPageProvider>
+      )
+      expect(screen.getByTestId('return-days')).toHaveTextContent(days!)
+      unmount()
+    }
+    store.region = undefined
   })
 })

@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { Segmented } from '../../_ui'
 import { ComputeConfigurator, type ComputeChoice } from '../../_compute/ComputeConfigurator'
 import { specSummary as summary } from '../../_compute/labels'
@@ -20,7 +21,7 @@ type ComparisonRow = { group: string; label: string; scopeKey: string | null }
 type ApplyMode = 'window' | 'now'
 type Interval = 'monthly' | 'yearly'
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 
 const STATUSES = ['pending', 'applying', 'failed', 'paused', 'scheduled']
 

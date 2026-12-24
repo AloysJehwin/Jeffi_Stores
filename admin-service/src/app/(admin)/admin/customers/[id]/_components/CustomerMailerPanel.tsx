@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Mail, Tag, Package, X, Wand2, LayoutTemplate } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
@@ -12,6 +12,8 @@ import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 
 interface Coupon {
@@ -73,7 +75,10 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
+type MailFormats = { money: (n: number) => string; day: (iso: string) => string; off: (v: number | string) => string }
+const INDIA_MAIL: MailFormats = { money: n => `₹${Math.round(n).toLocaleString('en-IN')}`, day: fmtDate, off: v => `₹${v} off` }
+
+function buildQuickTemplates(ctx: CustomerContext, fmt: MailFormats = INDIA_MAIL): QuickTemplate[] {
   const { segments, healthScore, daysSinceLastOrder, totalOrders, lifetimeValue, customerName, recentOrders } = ctx
   const first = customerName.split(' ')[0] || 'there'
   const templates: QuickTemplate[] = []
@@ -84,7 +89,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (processingOrder) {
     const ref = processingOrder.order_number
       ? `#${processingOrder.order_number}`
-      : `placed on ${fmtDate(processingOrder.created_at)}`
+      : `placed on ${fmt.day(processingOrder.created_at)}`
     templates.push({
       id: 'orderProcessing',
       subject: `Your order ${ref} is being prepared`,
@@ -97,7 +102,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (shippedOrder) {
     const ref = shippedOrder.order_number
       ? `#${shippedOrder.order_number}`
-      : `placed on ${fmtDate(shippedOrder.created_at)}`
+      : `placed on ${fmt.day(shippedOrder.created_at)}`
     const statusLabel = shippedOrder.status === 'out_for_delivery' ? 'out for delivery' : 'on its way'
     templates.push({
       id: 'orderShipped',
@@ -111,7 +116,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (deliveredOrder) {
     const ref = deliveredOrder.order_number
       ? `#${deliveredOrder.order_number}`
-      : `placed on ${fmtDate(deliveredOrder.created_at)}`
+      : `placed on ${fmt.day(deliveredOrder.created_at)}`
     templates.push({
       id: 'postDelivery',
       subject: `How's your order ${ref} going?`,
@@ -132,12 +137,12 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (pendingPaymentOrder) {
     const ref = pendingPaymentOrder.order_number
       ? `#${pendingPaymentOrder.order_number}`
-      : `placed on ${fmtDate(pendingPaymentOrder.created_at)}`
+      : `placed on ${fmt.day(pendingPaymentOrder.created_at)}`
     templates.push({
       id: 'paymentPending',
       subject: `Action needed — payment pending for order ${ref}`,
       headline: `Your payment is still pending`,
-      body: `Hi ${first}, we noticed the payment for your order ${ref} (₹${Math.round(Number(pendingPaymentOrder.total_amount)).toLocaleString('en-IN')}) is still pending. Please complete your payment at your earliest convenience so we can process and dispatch your order without delay. Reply to this email if you need any help.`,
+      body: `Hi ${first}, we noticed the payment for your order ${ref} (${fmt.money(Number(pendingPaymentOrder.total_amount))}) is still pending. Please complete your payment at your earliest convenience so we can process and dispatch your order without delay. Reply to this email if you need any help.`,
     })
   }
 
@@ -147,7 +152,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (returnOrder) {
     const ref = returnOrder.order_number
       ? `#${returnOrder.order_number}`
-      : `placed on ${fmtDate(returnOrder.created_at)}`
+      : `placed on ${fmt.day(returnOrder.created_at)}`
     const statusMsg =
       returnOrder.status === 'return_requested'
         ? 'we have received your return request and are reviewing it'
@@ -166,7 +171,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (cancelledOrder) {
     const ref = cancelledOrder.order_number
       ? `#${cancelledOrder.order_number}`
-      : `placed on ${fmtDate(cancelledOrder.created_at)}`
+      : `placed on ${fmt.day(cancelledOrder.created_at)}`
     templates.push({
       id: 'postCancellation',
       subject: `${first}, we're sorry about order ${ref}`,
@@ -177,12 +182,12 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   const codOrder = recentOrders.find(o => o.payment_status === 'cod')
   if (codOrder) {
-    const ref = codOrder.order_number ? `#${codOrder.order_number}` : `placed on ${fmtDate(codOrder.created_at)}`
+    const ref = codOrder.order_number ? `#${codOrder.order_number}` : `placed on ${fmt.day(codOrder.created_at)}`
     templates.push({
       id: 'codReminder',
-      subject: `Reminder — please keep ₹${Math.round(Number(codOrder.total_amount)).toLocaleString('en-IN')} ready for order ${ref}`,
+      subject: `Reminder — please keep ${fmt.money(Number(codOrder.total_amount))} ready for order ${ref}`,
       headline: `Your cash-on-delivery order is on its way`,
-      body: `Hi ${first}, your order ${ref} is being dispatched with cash-on-delivery payment. Please keep ₹${Math.round(Number(codOrder.total_amount)).toLocaleString('en-IN')} ready at the time of delivery. If you have any questions before your delivery arrives, feel free to reply to this email!`,
+      body: `Hi ${first}, your order ${ref} is being dispatched with cash-on-delivery payment. Please keep ${fmt.money(Number(codOrder.total_amount))} ready at the time of delivery. If you have any questions before your delivery arrives, feel free to reply to this email!`,
     })
   }
 
@@ -211,7 +216,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
       id: 'vipReward',
       subject: `A personal thank you, ${first}`,
       headline: `You're one of our most valued customers!`,
-      body: `With ₹${Math.round(lifetimeValue).toLocaleString('en-IN')} in lifetime purchases, you truly are one of our most valued customers. Your trust means everything to us and we want to say thank you with something special.`,
+      body: `With ${fmt.money(lifetimeValue)} in lifetime purchases, you truly are one of our most valued customers. Your trust means everything to us and we want to say thank you with something special.`,
     })
     templates.push({
       id: 'earlyAccess',
@@ -359,6 +364,20 @@ export default function CustomerMailerPanel({
   displayName,
 }: CustomerContext & { displayName?: string }) {
   const t = useTranslations('admin.customers')
+  // Mails and the AI brief name amounts and days as the store does: India's exactly as before, abroad in its currency.
+  const india = useStoreIsIndia()
+  const sf = useStoreFormatters()
+  const mailFmt = useMemo<MailFormats>(
+    () =>
+      india
+        ? INDIA_MAIL
+        : {
+            money: n => sf.money(Math.round(n), { fractionDigits: 0 }),
+            day: iso => sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' }),
+            off: v => `${sf.money(Number(v))} off`,
+          },
+    [india, sf]
+  )
   // The name on screen; `customerName` is what goes into the message.
   const shownName = displayName ?? customerName
   const ctx: CustomerContext = {
@@ -373,7 +392,7 @@ export default function CustomerMailerPanel({
     lastOrderAt,
     recentOrders,
   }
-  const quickTemplates = buildQuickTemplates(ctx)
+  const quickTemplates = buildQuickTemplates(ctx, mailFmt)
 
   const [templateKey, setTemplateKey] = useState<'promotion' | 'announcement'>('promotion')
   const [subject, setSubject] = useState('')
@@ -467,12 +486,12 @@ export default function CustomerMailerPanel({
         const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
         extra.push(
           // i18n-ignore: goes into the mail
-          `<p>Check out: <strong>${selectedProduct.name}</strong> — starting at ₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}${productUrl ? `<br><a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}</p>`
+          `<p>Check out: <strong>${selectedProduct.name}</strong> — starting at ${mailFmt.money(selectedProduct.base_price)}${productUrl ? `<br><a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}</p>`
         )
       }
       if (attachMode === 'coupon' && selectedCoupon) {
         const valLabel =
-          selectedCoupon.discount_type === 'percentage' ? `${selectedCoupon.discount_value}% off` : `₹${selectedCoupon.discount_value} off`
+          selectedCoupon.discount_type === 'percentage' ? `${selectedCoupon.discount_value}% off` : mailFmt.off(selectedCoupon.discount_value)
         extra.push(`<p>Use coupon code <strong>${selectedCoupon.code}</strong> for ${valLabel} on your next order.</p>`)
       }
       return { body: [body, ...extra].filter(Boolean).join('\n'), preheader }
@@ -483,13 +502,13 @@ export default function CustomerMailerPanel({
       data.body = [
         body,
         // i18n-ignore: goes into the mail
-        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
+        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${mailFmt.money(selectedProduct.base_price)}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
       ]
         .filter(Boolean)
         .join('\n')
     }
     return data
-  }, [headline, body, preheader, storeLayout, attachMode, selectedProduct, selectedCoupon])
+  }, [headline, body, preheader, storeLayout, attachMode, selectedProduct, selectedCoupon, mailFmt])
 
   async function loadPreview() {
     setPreviewLoading(true)
@@ -616,7 +635,7 @@ export default function CustomerMailerPanel({
       : totalOrders === 0
         ? 'No orders yet.'
         : '',
-    `Total orders: ${totalOrders}. Lifetime value: ₹${Math.round(lifetimeValue).toLocaleString('en-IN')}.`,
+    `Total orders: ${totalOrders}. Lifetime value: ${mailFmt.money(lifetimeValue)}.`,
     `Email template type: ${templateKey}. Store: ${storeName}.`,
   ]
     .filter(Boolean)
@@ -931,7 +950,9 @@ export default function CustomerMailerPanel({
                 label:
                   c.discount_type === 'percentage'
                     ? t('customers.mailer.couponPercent', { code: c.code, value: String(c.discount_value) })
-                    : t('customers.mailer.couponAmount', { code: c.code, value: String(c.discount_value) }),
+                    : india
+                      ? t('customers.mailer.couponAmount', { code: c.code, value: String(c.discount_value) })
+                      : t('customers.abroad.couponAmount', { code: c.code, amount: sf.money(Number(c.discount_value)) }),
                 hint: c.description || undefined,
               }))}
             />
@@ -982,7 +1003,7 @@ export default function CustomerMailerPanel({
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
                         <span className="ml-2 text-foreground-muted">
-                          ₹{formatNumber(Math.round(p.base_price))}
+                          {india ? <>₹{formatNumber(Math.round(p.base_price))}</> : mailFmt.money(p.base_price)}
                         </span>
                       </button>
                     ))

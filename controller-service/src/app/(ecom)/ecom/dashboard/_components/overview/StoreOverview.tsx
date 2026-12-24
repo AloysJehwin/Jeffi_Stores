@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Globe, KeyRound, Landmark, Receipt, Truck, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { TenantRow } from '@/lib/tenant-registry'
 import { Card, Row } from '../Card'
 import HostText from '../HostText'
@@ -53,7 +54,7 @@ export default function StoreOverview({
   const renewalDate = rzpSub?.current_end ? fmtDay(new Date(rzpSub.current_end * 1000), locale) : null
   // The subscription price: plan fee + servers + GST on servers (tenant_compute.price_inr_month). Yearly is 10× the month.
   const price = Math.round(tenant.billing_interval === 'yearly' ? monthly * 10 : monthly)
-  const amount = price.toLocaleString('en-IN')
+  const amount = formatPlatformMoney(price, { fractionDigits: 0 })
   const priceLabel = price > 0 ? (tenant.billing_interval === 'yearly' ? t('overview.priceYear', { amount }) : t('overview.priceMonth', { amount })) : '—'
   // With payments off there is no subscription behind the store yet.
   const subStatus = !tenant.razorpay_subscription_id

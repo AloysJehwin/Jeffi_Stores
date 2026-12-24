@@ -1,7 +1,7 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Badge, Kpi, Section, count, pct, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
@@ -41,7 +41,7 @@ const percent = (v: number | null) => (v == null ? '-' : `${v > 0 ? '+' : ''}${v
 
 export default function InflationOverview() {
   const t = useTranslations('admin.commerce')
-  const formatters = createFormatters(useLocale())
+  const formatters = useStoreFormatters()
   return (
     <OverviewTab<InflationOverviewData>
       endpoint="/api/admin/inflation/overview"

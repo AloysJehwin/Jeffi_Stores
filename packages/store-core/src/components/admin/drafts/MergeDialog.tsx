@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton } from '@/components/admin/kit/form'
@@ -26,7 +27,8 @@ function show(v: unknown, t: (key: string) => string): string {
   return s.length > 240 ? `${s.slice(0, 237)}…` : s
 }
 
-const when = (at: string | null | undefined, locale: string) => (at ? formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null)
+const when = (at: string | null | undefined, locale: string, timeZone?: string) =>
+  at ? formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, timeZone) : null
 
 /** POSTs { resolutions } to the publish URL; a 409 DRAFT_CONFLICT reply lands here. */
 export async function publishWithResolutions(
@@ -65,6 +67,7 @@ export default function MergeDialog({
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const [conflicts, setConflicts] = useState(initial)
   const [picks, setPicks] = useState<Record<string, Pick>>({})
   const [busy, setBusy] = useState(false)
@@ -135,7 +138,7 @@ export default function MergeDialog({
                 >
                   <span className="flex items-center gap-2 text-xs font-medium text-foreground-secondary">
                     <input type="radio" name={c.path} checked={picks[c.path] === side} onChange={() => setPicks(p => ({ ...p, [c.path]: side }))} />
-                    {side === 'mine' ? t('drafts.merge.yours') : `${c.theirsBy ?? t('drafts.merge.live')}${when(c.theirsAt, locale) ? ` · ${when(c.theirsAt, locale)}` : ''}`}
+                    {side === 'mine' ? t('drafts.merge.yours') : `${c.theirsBy ?? t('drafts.merge.live')}${when(c.theirsAt, locale, timeZone) ? ` · ${when(c.theirsAt, locale, timeZone)}` : ''}`}
                   </span>
                   <span className="mt-1 block break-words text-foreground">{show(side === 'mine' ? c.mine : c.theirs, t)}</span>
                 </label>

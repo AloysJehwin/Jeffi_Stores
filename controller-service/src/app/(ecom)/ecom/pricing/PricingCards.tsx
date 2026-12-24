@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Segmented } from '../_ui'
 import { CountUp, Stagger, StaggerItem } from '../_ui/motion'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import { Usd, UsdSwitch } from './UsdPrices'
 
 type Interval = 'monthly' | 'yearly'
 interface Plan {
@@ -15,7 +17,7 @@ interface Plan {
 }
 
 const gstPercent = (rate = 0.18) => `${Math.round(rate * 100)}%`
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 const SOFT_WHITE = { color: 'rgb(255 255 255 / 0.78)' }
 
 // i18n-keys: controller.ecom.pricing.blurb.*
@@ -36,9 +38,10 @@ export default function PricingCards({ plans, fromInr, gstRate }: { plans: Plan[
   return (
     <>
       {/* Interval toggle */}
-      <div className="flex justify-center mb-8 sm:mb-10">
+      <div className="flex flex-col items-center mb-8 sm:mb-10">
         <Segmented<Interval> ariaLabel={t('pricing.intervalAria')} value={interval} onChange={setInterval}
           options={[{ value: 'monthly', label: t('pricing.monthly') }, { value: 'yearly', label: t('pricing.yearly'), count: <span className="px-2 py-0.5 rounded-full text-[10px] font-bold org-gold-soft org-gold-text">{t('pricing.saveTwoMonths')}</span> }]} />
+        <UsdSwitch className="mt-4" />
       </div>
 
       {/* Plan cards */}
@@ -89,6 +92,7 @@ export default function PricingCards({ plans, fromInr, gstRate }: { plans: Plan[
                         <span className="text-sm font-normal mb-1 text-foreground-muted" style={secondary}>
                           {yearly ? t('pricing.perYearGst') : t('pricing.perMonthGst')}
                         </span>
+                        <Usd inr={price} className="basis-full text-sm text-foreground-muted" style={secondary} />
                       </div>
                     </>
                   )}

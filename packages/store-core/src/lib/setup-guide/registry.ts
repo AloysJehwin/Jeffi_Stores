@@ -78,7 +78,7 @@ export interface SetupStep {
   /** Names its title and why in the catalog (admin.core setup.steps) when they are not the id's. */
   textId?: string
   /** What a store outside India sees instead (visibleSteps); its walkthrough is HOW_TO_ABROAD. */
-  abroad?: Pick<SetupStep, 'title' | 'why' | 'href' | 'optional' | 'textId'>
+  abroad?: Pick<SetupStep, 'title' | 'why' | 'href' | 'optional' | 'textId' | 'scope'>
 }
 
 const STORE_PRIVACY: RegisterItem = { label: 'Privacy policy URL', value: { kind: 'store', path: '/legal/privacy-policy' } }
@@ -143,6 +143,12 @@ export const STEPS: SetupStep[] = [
     why: 'Printed on every invoice and quotation so customers can pay by bank transfer.',
     scope: 'settings:read',
     href: '/admin/settings/site-controls?tab=store',
+    // Abroad no Indian bank account (IFSC) goes on the invoice: the prefix and seal are the whole step.
+    abroad: {
+      textId: 'invoice-setup-abroad',
+      title: 'Invoice prefix and seal',
+      why: 'The prefix starts every invoice number, and the seal prints on every invoice and quotation.',
+    },
   },
   {
     id: 'custom-domain',
@@ -212,6 +218,16 @@ export const STEPS: SetupStep[] = [
     scope: null,
     href: 'owner:/dashboard/payouts',
     tenantOnly: true,
+    // Abroad there is no payout account: customers pay the store directly (lib/payments/manual-methods), and those
+    // methods start switched off, so a new store has no way to take payment until this is done.
+    abroad: {
+      textId: 'kyc-bank-abroad',
+      title: 'How customers pay you',
+      why: 'PayPal, Wise or a bank transfer in your currency. Checkout offers no way to pay until one is on.',
+      href: '/admin/settings/site-controls?tab=payments',
+      scope: 'settings:read',
+      optional: false,
+    },
   },
   {
     id: 'delhivery',

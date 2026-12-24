@@ -22,6 +22,7 @@ import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
+import { birthDateOptional } from '@/lib/auth/signup-dob'
 import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import { countryCodeFor } from '@/lib/shared/address-formats'
 import { toE164 } from '@/lib/shared/phone'
@@ -80,6 +81,8 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [dob, setDob] = useState('')
+  const dobOptional = birthDateOptional(storeCountry)
+  const dobOk = dob ? isValidDob(dob) : dobOptional
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
@@ -171,7 +174,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     const loggedInUser = result.user
     const needsPhone = !loggedInUser?.phone || !loggedInUser?.phoneVerified
     const needsPolicy = !!loggedInUser?.requiresPolicyAcceptance
-    const needsDob = !loggedInUser?.dateOfBirth
+    const needsDob = !loggedInUser?.dateOfBirth && !dobOptional
     if (needsPhone || needsPolicy || needsDob) {
       setPhoneRequiresPolicy(needsPolicy)
       setPhoneRequiresDob(needsDob)
@@ -237,7 +240,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       setError(invalidPhone)
       return
     }
-    if (!isValidDob(dob)) {
+    if (!dobOk) {
       setError(t('phone.invalidDob'))
       return
     }
@@ -303,7 +306,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       setError(invalidPhone)
       return
     }
-    if (!isValidDob(dob)) {
+    if (!dobOk) {
       setError(t('phone.invalidDob'))
       return
     }
@@ -567,7 +570,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
 
               <div>
                 <label htmlFor="dob" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  {t('phone.dobLabel')}
+                  {t(dobOptional ? 'phone.dobOptional' : 'phone.dobLabel')}
                 </label>
                 <DatePicker
                   value={dob}
@@ -690,7 +693,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
 
               <div>
                 <label htmlFor="g-dob" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  {t('phone.dobLabel')}
+                  {t(dobOptional ? 'phone.dobOptional' : 'phone.dobLabel')}
                 </label>
                 <DatePicker
                   value={dob}
@@ -741,7 +744,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
 
               <button
                 type="submit"
-                disabled={formBusy || !phoneOk || !isValidDob(dob) || !policyAccepted}
+                disabled={formBusy || !phoneOk || !dobOk || !policyAccepted}
                 className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (

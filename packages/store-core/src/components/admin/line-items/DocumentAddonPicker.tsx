@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { TextInput } from '@/components/admin/kit/form'
 import Popover from '@/components/ui/Popover'
 import { newCustomLineItem, type LineItem } from '@/components/admin/LineItemsSection'
-import { formatINR } from '@/lib/shared/format'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { documentAddonTax, documentAddonUnitPrice, type DocumentAddon } from '@/lib/documents/addons-shared'
 
 const SEARCH_AT = 6
@@ -37,6 +37,7 @@ function loadAddons(): Promise<DocumentAddon[]> {
 /** Inserts a standalone charge (packing, delivery) as a normal custom line, taxed per its mode. */
 export default function DocumentAddonPicker({ items, onInsert, gstEnabled }: { items: LineItem[]; onInsert: (line: LineItem) => void; gstEnabled: boolean }) {
   const t = useTranslations('admin.commerce')
+  const formatters = useStoreFormatters()
   const uid = useId()
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -130,7 +131,7 @@ export default function DocumentAddonPicker({ items, onInsert, gstEnabled }: { i
                   >
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="font-semibold">{a.name}</span>
-                      <span className="shrink-0 text-xs">{formatINR(a.price)}</span>
+                      <span className="shrink-0 text-xs">{formatters.money(a.price)}</span>
                     </span>
                     <span className="block text-xs text-foreground-muted">
                       {a.tax_mode === 'items' ? t('documentAddons.picker.gstOfGoods') : t('documentAddons.picker.sacLine', { code: a.sac_code ?? '', rate: a.gst_rate })}

@@ -7,6 +7,9 @@ import { actorOf, draftLockResponse, epochFrom, withDraftWrite } from '@/lib/adm
 import { deleteMailerMessage, discardReply } from '@/lib/admin/discard-rows'
 import { adminApi } from '@/lib/i18n/api-text'
 import { trackTranslations } from '@/lib/i18n/content/save'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { hasOffset, scheduledAtIn } from '../schedule-time'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -47,12 +50,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const body = await request.json()
   const { title, template_key, subject, template_data, audience_type, audience_filter, channels } = body
-  // Normalise scheduled_at to IST-aware timestamp
+  // The picker sends the store's wall clock: stored with the store zone's offset (../schedule-time.ts)
   const rawSched = body.scheduled_at as string | undefined | null
   const scheduled_at = rawSched
-    ? rawSched.includes('+') || rawSched.endsWith('Z')
+    ? hasOffset(rawSched)
       ? rawSched
-      : `${rawSched}:00+05:30`
+      : scheduledAtIn(rawSched, await getStoreRegion().catch(() => INDIA_REGION))
     : rawSched === null
       ? null
       : undefined

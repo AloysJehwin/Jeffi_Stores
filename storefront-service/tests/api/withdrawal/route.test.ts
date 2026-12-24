@@ -84,7 +84,7 @@ describe('POST /api/withdrawal in a German store', () => {
     expect(params).toEqual([null, null, 'Asha Rao', '#1042', null, 'asha@example.com', 'en'])
     expect(m.confirm).toHaveBeenCalledWith(expect.objectContaining({ to: 'asha@example.com', items: null }))
     expect(m.task).toHaveBeenCalledWith(expect.objectContaining({ orderId: null, userId: null }))
-    expect(m.notify).toHaveBeenCalledWith(expect.objectContaining({ link: undefined }))
+    expect(m.notify).toHaveBeenCalledWith(expect.objectContaining({ link: '/admin/returns?tab=withdrawals' }))
     expect(m.activity).not.toHaveBeenCalled()
   })
 

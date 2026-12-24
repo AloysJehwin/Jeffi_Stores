@@ -4,6 +4,8 @@ import { hasScope } from '@/lib/auth/scopes'
 import { getAllBrands, getAllCategories } from '@/lib/queries/catalog'
 import { getSpecFilterFields } from '@/lib/catalog/product-attribute-filters'
 import { productFields } from '@/lib/filters/fields/products'
+import { regionFields } from '@/lib/filters/region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,7 +13,7 @@ export const dynamic = 'force-dynamic'
 const PRODUCT_SCOPES = ['products:read', 'quotations:read', 'invoices:read', 'orders:read', 'labels:read', 'inventory:read']
 
 // The product list's filter fields, built from the store's categories, brands and spec keys. Pickers list
-// active products only, so Status is left out.
+// active products only, so Status is left out. Prices carry the store's sign; abroad the GST rate is left out.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ entity: string }> }) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -20,7 +22,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   try {
-    const [categories, brands, specFields] = await Promise.all([getAllCategories(), getAllBrands(), getSpecFilterFields()])
+    const [categories, brands, specFields, region] = await Promise.all([getAllCategories(), getAllBrands(), getSpecFilterFields(), getStoreRegion()])
     const cats: { id: string; name: string; parent_category_id: string | null }[] = categories || []
     const categoryOptions = cats
       .filter(c => !c.parent_category_id)
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ])
     const brandOptions = ((brands || []) as { id: string; name: string }[]).map(b => ({ value: b.id, label: b.name }))
     const fields = productFields(categoryOptions, brandOptions, specFields).filter(f => f.name !== 'is_active')
-    return NextResponse.json({ fields })
+    return NextResponse.json({ fields: regionFields(fields, region) })
   } catch (err) {
     console.error('[filters/products/fields]', err)
     return NextResponse.json({ error: 'Failed to load filters' }, { status: 500 })

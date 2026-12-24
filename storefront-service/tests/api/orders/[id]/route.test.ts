@@ -74,6 +74,7 @@ import { GET, PATCH, DELETE } from '@storefront/app/api/(public)/orders/[id]/rou
 import * as db from '@/lib/shared/db'
 import * as jwt from '@/lib/auth/jwt'
 import * as inventoryDeduct from '@/lib/orders/inventory-deduct'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 const PARAMS = { params: Promise.resolve({ id: 'order-1' }) }
 const USER = { userId: 'user-1', isBusiness: false }
@@ -163,6 +164,22 @@ describe('GET /api/orders/[id]', () => {
     expect(body.order.id).toBe('order-1')
     expect(body.order.items).toHaveLength(1)
     expect(body.order.items[0].returnAllowed).toBe(true)
+  })
+
+  it('gives a shopper of a store in Europe 14 days to return, a business buyer the store’s own', async () => {
+    const line = { id: 'item-1', product_id: 'p1', product_name: 'P', quantity: '1', unit_price: '500', total_price: '500', products: { slug: 'p' } }
+    const daysFor = async (country: string, user: object) => {
+      invalidateStoreRegionCache()
+      vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(user as any)
+      if (user === BIZ_USER) vi.mocked(db.queryOne).mockResolvedValueOnce({ email: 'b@x.test', phone: null })
+      vi.mocked(db.queryOne).mockResolvedValueOnce(BASE_ORDER)
+      vi.mocked(db.queryMany).mockImplementation(async (sql: string) => (/FROM order_items oi/.test(sql) ? [line] : /site_settings/.test(sql) ? [{ key: 'store_country', value: country }] : []) as any)
+      const { order } = await (await GET(makeReq('GET') as any, PARAMS)).json()
+      invalidateStoreRegionCache()
+      vi.mocked(db.queryMany).mockReset()
+      return order.items[0].returnWindowDays
+    }
+    expect([await daysFor('DE', USER), await daysFor('DE', BIZ_USER), await daysFor('IN', USER)]).toEqual([14, 7, 7])
   })
 
   it('exposes vault links and blocks returns for digital lines', async () => {

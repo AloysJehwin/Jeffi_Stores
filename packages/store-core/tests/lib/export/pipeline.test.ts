@@ -13,15 +13,21 @@ vi.mock('@/lib/export/branding', () => ({
   loadBrand: vi.fn(async () => ({ name: 'Test Store', legalName: 'Test Traders', gstin: '22AAAAA0000A1Z5', address: 'Station Road, Raipur', phone: '', email: '', logo: null })),
   adminDisplayName: vi.fn(async () => 'Asha Admin'),
 }))
+const store = vi.hoisted(() => ({ region: null as unknown }))
+vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: vi.fn(async () => store.region) }))
 
 import { batches, defineExport } from '@/lib/export/define'
 import { ExportError, countExport, exportSchema, runExport } from '@/lib/export/pipeline'
 import { DEFAULT_BRANDING, defaultColumns, describeFilterValues, narrowed, sanitizeOptions, type ExportOptions } from '@/lib/export/types'
-import { Totals, csvText, displayText, toDate } from '@/lib/export/format'
+import { Totals, csvText, displayText, toDate, xlsxNumFmt, xlsxValue } from '@/lib/export/format'
+import { regionColumns, regionLabel } from '@/lib/export/region'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { savePreset } from '@/lib/export/presets'
 
 const admin = { adminId: 'a1', role: 'administrator', scopes: [] } as any
+const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+const BERLIN = { currency: 'EUR', timeZone: 'Europe/Berlin' }
 
 const ROWS = [
   { id: 'r1', no: 'INV-1', date: '2026-11-01', channel: 'online', amount: '100.50' },
@@ -67,7 +73,10 @@ async function bytes(stream: ReadableStream<Uint8Array>): Promise<Buffer> {
   return Buffer.from(await new Response(stream).arrayBuffer())
 }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  store.region = INDIA_REGION
+})
 
 describe('export contract', () => {
   it('orders identifying columns first and leaves optional ones out', () => {
@@ -238,4 +247,101 @@ describe('runExport', () => {
     expect(s.filters[0].key).toBe('channel')
     expect(s.dateRange).toEqual({ label: 'Date range' })
   })
+})
+
+describe('a store outside India', () => {
+  it('reads and writes cells in the store currency and zone, summer time included', () => {
+    expect(toDate('2026-11-27 10:30', 'Europe/Berlin')!.toISOString()).toBe('2026-11-27T09:30:00.000Z')
+    expect(toDate('2026-07-01 10:30:15', 'Europe/Berlin')!.toISOString()).toBe('2026-07-01T08:30:15.000Z')
+    expect(toDate('2026-07-01 10:30:60', 'Europe/Berlin')).toBeNull()
+    expect(toDate('2026-07-01 10:30:60')).toBeNull()
+    expect(csvText('2026-07-01T08:30:00Z', 'datetime', BERLIN)).toBe('2026-07-01 10:30')
+    expect(csvText('2026-07-01T08:30:00Z', 'datetime')).toBe('2026-07-01 14:00')
+    expect(xlsxValue('2026-07-01 10:30', 'datetime', BERLIN)).toEqual(new Date('2026-07-01T10:30:00.000Z'))
+    expect(displayText(1234.5, 'money', BERLIN)).toBe('€1,234.50')
+    expect(displayText(12.5, 'money', { currency: 'CHF', timeZone: 'Europe/Zurich' })).toBe('CHF 12.50')
+    expect(csvText('1234.4', 'money', { currency: 'JPY', timeZone: 'Asia/Tokyo' })).toBe('1234')
+    expect(xlsxNumFmt('money', { currency: 'JPY', timeZone: 'Asia/Tokyo' })).toBe('#,##0')
+    expect(xlsxNumFmt('money')).toBe('#,##0.00')
+  })
+
+  it('drops Indian tax columns and puts the rest in the store words', () => {
+    const cols = [
+      { key: 'no', label: 'Invoice no.' },
+      { key: 'gstin', label: 'Buyer GSTIN' },
+      { key: 'taxable', label: 'Taxable ₹', type: 'money' as const },
+      { key: 'cgst', label: 'CGST ₹', type: 'money' as const },
+      { key: 'gst', label: 'GST %', type: 'percent' as const },
+      { key: 'hsn', label: 'HSN code' },
+      { key: 'price', label: 'Price', type: 'money' as const },
+      { key: 'price_ex', label: 'Price (ex-GST)', type: 'money' as const },
+      { key: 'value', label: 'Stock value (ex-GST)', type: 'money' as const },
+      { key: 'mrp', label: 'MRP', type: 'money' as const },
+      { key: 'pin', label: 'Pincode' },
+      { key: 'awb', label: 'AWB' },
+      { key: 'pickup', label: 'Pickup AWB' },
+      { key: 'added', label: 'Added (IST)', type: 'datetime' as const },
+      { key: 'subtotal', label: 'Subtotal ₹', type: 'money' as const },
+    ]
+    expect(regionColumns(cols, INDIA_REGION)).toBe(cols)
+    expect(regionColumns(cols, GERMANY).map(c => c.label)).toEqual([
+      'Invoice no.', 'Buyer tax ID', 'Price', 'Stock value', 'List price', 'Postal code', 'Tracking number', 'Pickup tracking number', 'Added (Berlin time)', 'Subtotal €',
+    ])
+    expect(regionColumns(cols, GERMANY).find(c => c.label === 'Price')?.key).toBe('price')
+    expect(regionLabel('Amount (INR)', GERMANY)).toBe('Amount (INR)')
+  })
+
+  it('exports in euros and Berlin time, with a currency column', async () => {
+    store.region = GERMANY
+    const out = await runExport(def, admin, { options: opts() })
+    const text = (await bytes(out.body)).toString('utf8')
+    expect(text).toContain('Tax ID,22AAAAA0000A1Z5')
+    expect(text).not.toContain('GSTIN')
+    expect(text).toMatch(/Generated,"\d{2} \w{3} \d{4}, \d{2}:\d{2} [ap]m GMT\+[12]"/)
+    expect(text).toContain('Invoice No,Date,Channel,Amount,Currency\r\n')
+    expect(text).toContain('INV-2,2026-11-02,cash,200.00,EUR\r\n')
+    expect(text).toContain('Total,,,300.50,EUR')
+  })
+
+  it('keeps an Indian file without the currency column', async () => {
+    const text = (await bytes((await runExport(def, admin, { options: opts() })).body)).toString('utf8')
+    expect(text).toMatch(/Generated,"\d{2} \w{3} \d{4}, \d{2}:\d{2} [ap]m IST"/)
+    expect(text).not.toContain('Currency')
+    expect(text).toContain('INV-2,2026-11-02,cash,200.00\r\n')
+  })
+
+  it('leaves Indian tax columns out of the schema and relabels the rest', async () => {
+    store.region = GERMANY
+    const taxed = defineExport({ ...def, columns: [...def.columns, { key: 'cgst', label: 'CGST', type: 'money' }, { key: 'added', label: 'Added (IST)', type: 'datetime' }] })
+    const s = await exportSchema(taxed, admin, new URLSearchParams())
+    expect(s.columns.map(c => c.key)).not.toContain('cgst')
+    expect(s.columns.find(c => c.key === 'added')?.label).toBe('Added (Berlin time)')
+  })
+
+  it('refuses an export only an Indian store has', async () => {
+    store.region = GERMANY
+    const gst = defineExport({ ...def, key: 'test.gst', scope: 'gst:read' })
+    await expect(exportSchema(gst, admin, new URLSearchParams())).rejects.toMatchObject({ status: 403 })
+    await expect(runExport(defineExport({ ...def, indiaOnly: true }), admin, { options: opts() })).rejects.toBeInstanceOf(ExportError)
+    store.region = INDIA_REGION
+    await expect(exportSchema(gst, admin, new URLSearchParams())).resolves.toMatchObject({ key: 'test.gst' })
+  })
+
+  it("names the file by the store's own day", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-24T20:00:00Z'))
+    try {
+      expect((await runExport(def, admin, { options: opts() })).filename).toBe('test.sales-2026-12-25.csv')
+      store.region = GERMANY
+      expect((await runExport(def, admin, { options: opts() })).filename).toBe('test.sales-2026-12-24.csv')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('renders a PDF in euros', async () => {
+    store.region = GERMANY
+    const pdf = await bytes((await runExport(def, admin, { options: opts({ format: 'pdf' }) })).body)
+    expect(pdf.subarray(0, 4).toString()).toBe('%PDF')
+  }, 20_000)
 })

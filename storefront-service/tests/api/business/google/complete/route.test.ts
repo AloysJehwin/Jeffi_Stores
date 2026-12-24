@@ -12,7 +12,8 @@ const mockQueryOne = vi.hoisted(() => vi.fn())
 const mockQuery = vi.hoisted(() => vi.fn().mockResolvedValue({ rows: [] }))
 
 vi.mock('next/headers', () => ({ cookies: vi.fn().mockResolvedValue(mockCookieStore) }))
-vi.mock('@/lib/shared/db', () => ({ query: mockQuery, queryOne: mockQueryOne, queryMany: vi.fn() }))
+const mockQueryMany = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/shared/db', () => ({ query: mockQuery, queryOne: mockQueryOne, queryMany: mockQueryMany }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/auth/cookie-domain', () => ({ cookieDomainOption: vi.fn().mockReturnValue({}) }))
@@ -29,6 +30,7 @@ vi.mock('@/lib/auth/google-verify', () => ({
 
 import { POST } from '@storefront/app/api/(public)/business/google/complete/route'
 import * as gverify from '@/lib/auth/google-verify'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 // A valid DOB ~30 years ago (passes the 3..120 bound and the not-future check).
 const VALID_DOB = `${new Date().getUTCFullYear() - 30}-02-04`
@@ -71,6 +73,16 @@ describe('POST /api/business/google/complete', () => {
     expect(res.status).toBe(400)
     expect((await res.json()).error).toMatch(/date of birth/i)
     expect(mockQuery).not.toHaveBeenCalled()
+  })
+
+  it('takes a buyer without a birth date or tax ID in a store in Europe', async () => {
+    invalidateStoreRegionCache()
+    mockQueryMany.mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }])
+    mockQueryOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'u-de', email: 'biz@example.com' })
+    const res = await POST(makePost({ accessToken: 't', ...PROFILE, phone: '+4915112345678', dateOfBirth: '', gstNumber: '' }))
+    invalidateStoreRegionCache()
+    expect(res.status).toBe(200)
+    expect(mockQueryOne.mock.calls[1][1].at(-1)).toBeNull()
   })
 
   it('rejects an invalid phone', async () => {

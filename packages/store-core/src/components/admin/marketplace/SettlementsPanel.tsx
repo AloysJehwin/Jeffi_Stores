@@ -25,7 +25,7 @@ type Channel = 'myntra' | 'ajio' | 'flipkart'
 const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
 const OVERDUE_DAYS = 20
 
-const fmtDate = (v: string | null, locale: string) => (v ? formatDate(`${v.slice(0, 10)}T00:00:00+05:30`, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '-')
+const fmtDate = (v: string | null, locale: string) => (v ? formatDate(v.slice(0, 10), locale, { day: 'numeric', month: 'short', year: 'numeric' }, 'UTC') : '-')
 const cols = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : [])
 
 type Field = { key: SettlementField; label: string; multiple?: boolean; hint?: string }

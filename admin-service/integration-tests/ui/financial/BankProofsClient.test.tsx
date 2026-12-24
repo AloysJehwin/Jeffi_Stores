@@ -12,6 +12,11 @@ const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 const confirm = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
+const cfg = vi.hoisted(() => ({ region: undefined as undefined | Record<string, unknown> }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: cfg.region }) }
+})
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options }: any) => (
     <select aria-label="status" value={value} onChange={e => onChange(e.target.value)}>
@@ -21,6 +26,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 
 import BankProofsClient from '@admin/app/(admin)/admin/financial/upi/BankProofsClient'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const proof = {
   id: 'p1',
@@ -50,6 +56,7 @@ describe('BankProofsClient', () => {
   beforeEach(() => {
     showToast.mockReset()
     confirm.mockResolvedValue(true)
+    cfg.region = undefined
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (url: string) => (String(url).includes('/decide') ? json(true) : json(true, list)))
     vi.stubGlobal('fetch', fetchMock)
@@ -61,6 +68,16 @@ describe('BankProofsClient', () => {
     expect(screen.getByRole('link', { name: 'receipt.pdf' })).toHaveAttribute('href', 'https://files.test/receipt.pdf')
     expect(screen.getByText('50100123456789')).toBeInTheDocument()
     expect(String(fetchMock.mock.calls[0][0])).toContain('status=pending')
+  })
+
+  it('outside India lists what to check without the receipt reading, which knows Indian receipts only', async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(asAdmin(<BankProofsClient />))
+    expect(await screen.findByRole('link', { name: '#ORD-55' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'receipt.pdf' })).toBeInTheDocument()
+    expect(screen.getByText('UTR123456789')).toBeInTheDocument()
+    expect(screen.queryByText('On the receipt')).not.toBeInTheDocument()
+    expect(screen.queryByText('Differs')).not.toBeInTheDocument()
   })
 
   it('approves after a confirmation', async () => {

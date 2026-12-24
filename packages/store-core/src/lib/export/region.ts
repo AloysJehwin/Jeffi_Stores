@@ -1,0 +1,87 @@
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
+import { postcodeLabel } from '@/lib/shared/address-formats'
+import type { StoreRegion } from '@/lib/region/store-region'
+import type { ExportSection } from './define'
+import { DEFAULT_CELLS, type CellFormat } from './format'
+import type { ExportColumn, ExportFilter } from './types'
+
+// An export for a store outside India: the columns only an Indian business keeps (the GST rate and its split, HSN
+// and SAC codes, the taxable value, the e-invoice IRN) are left out, and Indian words in the rest become the store's own. Every rate is
+// 0 there, so a price written "ex-GST" is simply the price. An Indian store's export keeps every column and label.
+
+// The postcode's name opening a label, and inside one.
+const POSTCODE: Record<ReturnType<typeof postcodeLabel>, [string, string]> = {
+  zip: ['ZIP code', 'ZIP code'],
+  postal: ['Postal code', 'postal code'],
+  postcode: ['Postcode', 'postcode'],
+  eircode: ['Eircode', 'Eircode'],
+}
+
+const QUALIFIER = String.raw`\s*\(?\b(?:ex|excl\.?|excluding|incl\.?|including)[- ]GST\b\)?`
+const INDIAN_TAX = /\b(?:[CSI]?GST|HSN|SAC|Taxable|IRN)\b/i
+const INDIA_SIGN = currencySymbol(DEFAULT_CURRENCY)
+
+const qualified = (label: string) => new RegExp(QUALIFIER, 'i').test(label)
+const unqualified = (label: string) => label.replace(new RegExp(QUALIFIER, 'gi'), '')
+
+/** The store's money and clock for the cells of its export; India's while no region is known. */
+export const cellsOf = (region?: StoreRegion): CellFormat => (region ? { currency: region.currency, timeZone: region.timeZone } : DEFAULT_CELLS)
+
+/** "Berlin time" for Europe/Berlin. */
+export const zoneWords = (timeZone: string) => `${(timeZone.split('/').pop() || timeZone).replace(/_/g, ' ')} time`
+
+// A word opening a label keeps its capital ("Tracking number"), inside one it doesn't ("Pickup tracking number").
+function swap(label: string, re: RegExp, opening: string, inner = opening.toLowerCase()): string {
+  return label.replace(re, (_m: string, at: number) => (at === 0 ? opening : inner))
+}
+
+/** A column, section or summary label in the store's words. */
+export function regionLabel(label: string, region: StoreRegion): string {
+  if (region.isIndia) return label
+  let out = unqualified(label).split(INDIA_SIGN).join(currencySymbol(region.currency))
+  out = swap(out, /\bGSTIN\b/g, 'Tax ID', 'tax ID')
+  out = swap(out, /\bMRP\b/g, 'List price')
+  out = swap(out, /\bAWB numbers\b/g, 'Tracking numbers')
+  out = swap(out, /\bAWB(?: no\.| number)?(?!\w)/g, 'Tracking number')
+  out = swap(out, /\bPincode\b|\bPin ?code\b|\bPIN(?: code)?\b/g, ...POSTCODE[postcodeLabel(region.country)])
+  return out.replace(/\bIST\b/g, zoneWords(region.timeZone))
+}
+
+/** True for a label that only an Indian tax return needs. */
+export const indianTaxLabel = (label: string) => INDIAN_TAX.test(unqualified(label))
+
+/**
+ * The columns a store abroad exports: Indian tax columns dropped, the rest relabelled. A column written as the
+ * "ex-GST" twin of another ("Price (ex-GST)" beside "Price") goes too, so no two columns share a label.
+ */
+export function regionColumns<C extends Pick<ExportColumn, 'label'>>(cols: C[], region: StoreRegion): C[] {
+  if (region.isIndia) return cols
+  const kept = cols.filter(c => !indianTaxLabel(c.label)).map(c => ({ col: { ...c, label: regionLabel(c.label, region) }, twin: qualified(c.label) }))
+  const owner = new Map<string, (typeof kept)[number]>()
+  for (const k of kept) {
+    const prev = owner.get(k.col.label)
+    if (!prev || (prev.twin && !k.twin)) owner.set(k.col.label, k)
+  }
+  return kept.filter(k => owner.get(k.col.label) === k).map(k => k.col)
+}
+
+export function regionFilters(filters: ExportFilter[], region: StoreRegion): ExportFilter[] {
+  if (region.isIndia) return filters
+  return filters.map(f => ({
+    ...f,
+    label: regionLabel(f.label, region),
+    help: f.help && regionLabel(f.help, region),
+    options: f.options?.map(o => ({ ...o, label: regionLabel(o.label, region) })),
+  }))
+}
+
+/** A section's title, own columns and key figures in the store's words. */
+export function regionSection(s: ExportSection, region: StoreRegion): ExportSection {
+  if (region.isIndia) return s
+  return {
+    ...s,
+    title: s.title && regionLabel(s.title, region),
+    columns: s.columns && regionColumns(s.columns, region),
+    summary: s.summary?.filter(m => !indianTaxLabel(m.label)).map(m => ({ ...m, label: regionLabel(m.label, region) })),
+  }
+}

@@ -8,6 +8,7 @@ import EmailForm from './EmailForm'
 import { isLive } from './MeetingsList'
 import PaneHeader from './PaneHeader'
 import { MemberAvatar } from './TeamAvatar'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { meetingWhen, type DirectoryMember } from './shared'
 
 export interface MeetingDetailProps {
@@ -30,13 +31,14 @@ const RESPONSE: Record<string, { label: string; cls: string }> = {
 }
 
 /** The guests and a plain-text summary: title, time, Meet and Calendar links, notes. */
-export function detailsEmail(m: MeetingRow): { to: string; subject: string; body: string } {
-  const lines = [m.title, meetingWhen(m.startsAt, m.endsAt), m.meetUrl ? `Join: ${m.meetUrl}` : '', m.htmlLink ? `Calendar: ${m.htmlLink}` : '', m.description ?? '']
+export function detailsEmail(m: MeetingRow, timeZone?: string): { to: string; subject: string; body: string } {
+  const lines = [m.title, meetingWhen(m.startsAt, m.endsAt, timeZone), m.meetUrl ? `Join: ${m.meetUrl}` : '', m.htmlLink ? `Calendar: ${m.htmlLink}` : '', m.description ?? '']
   return { to: m.attendees.map(a => a.email).join(', '), subject: m.title, body: lines.filter(Boolean).join('\n') }
 }
 
 /** The centre pane for one meeting: when, who, the Meet link and the way back to its conversation. */
 export default function MeetingDetail({ apiBase, meeting: m, me, members, gmail = false, channel, onBack, onCancelled, onOpenChat }: MeetingDetailProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const toast = useActionToast()
   const [busy, setBusy] = useState(false)
   const [emailing, setEmailing] = useState(false)
@@ -68,7 +70,7 @@ export default function MeetingDetail({ apiBase, meeting: m, me, members, gmail 
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${m.synced ? 'bg-primary-500/10 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-muted'}`}>{m.synced ? 'On Google Calendar' : 'Saved here'}</span>
             </div>
             <h1 className="text-xl font-semibold tracking-tight text-foreground [overflow-wrap:anywhere]">{m.title}</h1>
-            <p className="text-sm text-foreground-secondary">{meetingWhen(m.startsAt, m.endsAt)}</p>
+            <p className="text-sm text-foreground-secondary">{meetingWhen(m.startsAt, m.endsAt, timeZone)}</p>
             <p className="text-xs text-foreground-muted">Organised by {m.createdBy === me ? 'you' : m.organiserName ?? 'someone'}</p>
           </header>
           <div className="flex flex-wrap gap-2">
@@ -96,7 +98,7 @@ export default function MeetingDetail({ apiBase, meeting: m, me, members, gmail 
           {emailing && (
             <div className="border-t border-border-default pt-4">
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-secondary">Email from your Gmail</h2>
-              <EmailForm apiBase={apiBase} initial={detailsEmail(m)} onDone={() => setEmailing(false)} />
+              <EmailForm apiBase={apiBase} initial={detailsEmail(m, timeZone)} onDone={() => setEmailing(false)} />
             </div>
           )}
           {m.description && <p className="whitespace-pre-wrap border-t border-border-default pt-4 text-sm text-foreground-secondary [overflow-wrap:anywhere]">{m.description}</p>}

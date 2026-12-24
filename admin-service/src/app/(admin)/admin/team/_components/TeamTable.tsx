@@ -1,13 +1,14 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import AdminUserActions from '@/components/admin/AdminUserActions'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { badgeCls } from '@/components/admin/kit/tones'
 import TeamMobileList from './TeamMobileList'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 const name = (a: any) => (a.first_name && a.last_name ? `${a.first_name} ${a.last_name}` : a.username)
 // One certificate per device: the live ones (newest first, as the server orders them).
@@ -42,7 +43,9 @@ export default function TeamTable({
     const key = `team.roles.${role.replace(/_(\w)/g, (_, c) => c.toUpperCase())}`
     return t.has(key) ? t(key) : role.replace('_', ' ')
   }
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  // A mobile number is verified by a WhatsApp or SMS code, which reach Indian numbers only (D11): no column abroad.
+  const india = useStoreIsIndia()
   const cols: DataCol<any>[] = [
     {
       key: 'member',
@@ -113,7 +116,7 @@ export default function TeamTable({
       hideBelow: 'xl',
       render: a => {
         const cert = liveCerts(a)[0]
-        return <span className="text-xs text-foreground-secondary whitespace-nowrap">{cert ? formatDate(cert.expires_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '—'}</span>
+        return <span className="text-xs text-foreground-secondary whitespace-nowrap">{cert ? sf.date(cert.expires_at, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '—'}</span>
       },
     },
     {
@@ -125,7 +128,7 @@ export default function TeamTable({
       render: a => (
         <span className="text-xs text-foreground-secondary whitespace-nowrap">
           {a.last_login
-            ? formatDate(a.last_login, locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+            ? sf.date(a.last_login, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
             : t('team.never')}
         </span>
       ),
@@ -144,7 +147,7 @@ export default function TeamTable({
   return (
     <DataTable
       rows={admins}
-      cols={cols}
+      cols={india ? cols : cols.filter(c => c.key !== 'mobile')}
       rowKey={a => String(a.id)}
       exportKey="team.members"
       paged

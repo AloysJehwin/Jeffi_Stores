@@ -1,4 +1,5 @@
 import 'server-only'
+import { formatDate } from '@jeffi/i18n'
 import { parsePeriod, type PeriodPreset } from '@/lib/overview/period'
 import { getPLReport, type PLMonth } from '@/lib/payments/financial'
 import { getAiCosts } from '@/lib/finance/ai-costs'
@@ -47,7 +48,7 @@ const multi = (key: string, label: string, options: Record<string, string>, help
   help,
 })
 
-const fmtMonth = (m: string) => new Date(`${m.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const fmtMonth = (m: string) => formatDate(`${m.slice(0, 7)}-01`, 'en', { month: 'short', year: 'numeric' }, 'UTC')
 const round2 = (v: number) => Math.round(v * 100) / 100
 const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((a, r) => a + f(r), 0)
 const keep = <T,>(rows: T[], picked: string[] | null, get: (r: T) => string) => (picked ? rows.filter(r => picked.includes(get(r))) : rows)
@@ -468,6 +469,7 @@ export const COD_REMITTANCE_EXPORT = defineExport({
   title: 'COD remittance',
   noun: 'Orders',
   scope: SCOPE,
+  indiaOnly: true,
   columns: [
     { key: 'order_number', label: 'Order', id: true },
     { key: 'customer_name', label: 'Customer', width: 1.5 },
@@ -565,6 +567,7 @@ export const RAZORPAY_SETTLEMENTS_EXPORT = defineExport({
   title: 'Razorpay settlements',
   noun: 'Settlements',
   scope: SCOPE,
+  indiaOnly: true,
   columns: [
     { key: 'id', label: 'Settlement', id: true },
     { key: 'settled_at', label: 'Settled', type: 'datetime', id: true },
@@ -635,6 +638,7 @@ export const ROUTE_PAYOUTS_EXPORT = defineExport({
   title: 'Route payouts',
   noun: 'Payouts',
   scope: SCOPE,
+  indiaOnly: true,
   columns: [
     { key: 'id', label: 'Payout', id: true },
     { key: 'settled_at', label: 'Paid out', type: 'datetime', id: true },

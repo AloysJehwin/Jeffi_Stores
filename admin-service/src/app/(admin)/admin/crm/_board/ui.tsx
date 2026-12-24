@@ -1,12 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import type { ComponentProps, ReactNode } from 'react'
+import { useMemo, type ComponentProps, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { DashCard } from '@/components/admin/dashboard'
 import { count, money } from '@/components/admin/kit/core'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Shared pieces of the CRM board: card shell, section headings, colours and number formats.
 
@@ -42,6 +46,24 @@ export const inr = (v: number | null | undefined) => money(v)
 const compactInr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 })
 export const inrShort = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '-' : Math.abs(v) < 1000 ? money(v) : compactInr.format(v))
 export const num = (v: number | null | undefined) => count(v)
+
+type Fmt = (v: number | null | undefined) => string
+/** The board's amounts and counts: India's helpers above as they are; abroad, the store's currency and grouping. */
+export function useBoardFormats(): { inr: Fmt; inrShort: Fmt; num: Fmt } {
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency || DEFAULT_CURRENCY
+  return useMemo(() => {
+    if (india) return { inr, inrShort, num }
+    const ok = (v: number | null | undefined): v is number => v != null && Number.isFinite(v)
+    const whole = (v: number) => f.money(v, { fractionDigits: 0 })
+    return {
+      inr: v => (ok(v) ? whole(v) : '-'),
+      inrShort: v => (!ok(v) ? '-' : Math.abs(v) < 1000 ? whole(v) : f.number(v, { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 })),
+      num: v => (ok(v) ? f.number(Math.round(v)) : '-'),
+    }
+  }, [india, f, currency])
+}
 /** 0..1 ratio as a whole percent. */
 export const pctOf = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '-' : `${Math.round(v * 100)}%`)
 /** Percent change for DeltaChip; null when there is nothing to compare with. */

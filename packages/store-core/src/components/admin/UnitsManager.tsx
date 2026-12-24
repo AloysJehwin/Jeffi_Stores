@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useToast } from '@/contexts/ToastContext'
@@ -57,7 +57,7 @@ export default function UnitsManager({
 }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const { showToast, showConfirm } = useToast()
 
   const scope = subVariantId ? 'subVariant' : variantId ? 'variant' : 'product'

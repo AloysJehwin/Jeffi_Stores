@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
 import { Pager, usePagedList } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
@@ -29,6 +28,8 @@ import {
   type ConversationItem,
   type ConversationSummary,
 } from '@/lib/shared/customer-conversations-shared'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // i18n-keys: admin.customers.customers.conversations.channel.*
 // i18n-keys: admin.customers.customers.conversations.failedStatus.*
@@ -66,15 +67,15 @@ const DIRECTION_BADGE: Record<ConversationItem['direction'], string> = {
 
 const PAGE_LIMIT = 10
 
-function relTime(iso: string, t: T, locale: string): string {
+function relTime(iso: string, t: T, sf: Formatters): string {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
   if (sec < 60) return t('customers.rel.justNow')
   if (sec < 3600) return t('customers.rel.minutesAgo', { n: String(Math.round(sec / 60)) })
   if (sec < 86400) return t('customers.rel.hoursAgo', { n: String(Math.round(sec / 3600)) })
-  return formatDate(iso, locale, { hour: '2-digit', minute: '2-digit' })
+  return sf.date(iso, { hour: '2-digit', minute: '2-digit' })
 }
 
-function dayGroup(iso: string, t: T, locale: string): string {
+function dayGroup(iso: string, t: T, sf: Formatters): string {
   const d = new Date(iso)
   d.setHours(0, 0, 0, 0)
   const today = new Date()
@@ -82,8 +83,8 @@ function dayGroup(iso: string, t: T, locale: string): string {
   const diff = Math.round((today.getTime() - d.getTime()) / 86400000)
   if (diff === 0) return t('customers.rel.today')
   if (diff === 1) return t('customers.rel.yesterday')
-  if (diff < 7) return formatDate(iso, locale, { weekday: 'long' })
-  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  if (diff < 7) return sf.date(iso, { weekday: 'long' })
+  return sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function toNoteAttachments(list: ConversationItem['attachments']): NoteAttachment[] {
@@ -135,14 +136,14 @@ function Chip({ label, value, tone }: { label: string; value: string; tone?: 'am
 
 function SummaryStrip({ summary }: { summary: ConversationSummary }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const counts = Object.entries(summary.counts30d).filter(([, n]) => n > 0)
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-      <Chip label={t('customers.conversations.lastInbound')} value={summary.lastInboundAt ? relTime(summary.lastInboundAt, t, locale) : t('customers.conversations.never')} />
-      <Chip label={t('customers.conversations.lastOutbound')} value={summary.lastOutboundAt ? relTime(summary.lastOutboundAt, t, locale) : t('customers.conversations.never')} />
+      <Chip label={t('customers.conversations.lastInbound')} value={summary.lastInboundAt ? relTime(summary.lastInboundAt, t, sf) : t('customers.conversations.never')} />
+      <Chip label={t('customers.conversations.lastOutbound')} value={summary.lastOutboundAt ? relTime(summary.lastOutboundAt, t, sf) : t('customers.conversations.never')} />
       {summary.awaitingReply && summary.awaitingReplySince ? (
-        <Chip label={t('customers.conversations.awaitingSince')} value={relTime(summary.awaitingReplySince, t, locale)} tone="amber" />
+        <Chip label={t('customers.conversations.awaitingSince')} value={relTime(summary.awaitingReplySince, t, sf)} tone="amber" />
       ) : (
         <Chip label={t('customers.conversations.openChats')} value={String(summary.openChats)} />
       )}
@@ -213,7 +214,7 @@ function ItemBody({ body }: { body: string }) {
 
 function FeedItem({ item, phone }: { item: ConversationItem; phone: string | null }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const Icon = CHANNEL_ICON[item.channel]
   const label = channelLabel(item.channel, t)
   const direction =
@@ -234,7 +235,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
           <span className="text-xs font-medium text-foreground">{label}</span>
           <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${DIRECTION_BADGE[item.direction]}`}>{direction}</span>
           {item.actor && <span className="min-w-0 text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{item.actor}</span>}
-          <span className="text-[11px] text-foreground-muted">· {relTime(item.at, t, locale)}</span>
+          <span className="text-[11px] text-foreground-muted">· {relTime(item.at, t, sf)}</span>
           {failed && (
             <span className="inline-block px-1.5 py-0.5 text-[11px] font-medium rounded bg-red-500/10 text-red-700 dark:text-red-400">
               {t.has(statusKey) ? t(statusKey) : item.status}
@@ -301,6 +302,7 @@ export default function CustomerConversations({
 }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const [summary, setSummary] = useState<ConversationSummary | null>(null)
   const [filter, setFilter] = useState<'all' | ConversationChannel>('all')
   const [search, setSearch] = useState('')
@@ -357,7 +359,7 @@ export default function CustomerConversations({
   const groups = useMemo(() => {
     const byDay = new Map<string, ConversationItem[]>()
     for (const item of items) {
-      const g = dayGroup(item.at, t, locale)
+      const g = dayGroup(item.at, t, sf)
       if (!byDay.has(g)) byDay.set(g, [])
       byDay.get(g)!.push(item)
     }

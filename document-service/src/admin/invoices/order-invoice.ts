@@ -17,6 +17,8 @@ import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { localeColumns } from '../../lib/doc-text'
 import { inDocumentLanguage } from '../../lib/item-names'
 import { loadAddonRows, withAddonLines } from '../../lib/invoice-addons'
+import { invoiceDispatch } from '../../lib/invoice-dispatch'
+import { businessBuyer } from '../../lib/business-buyer'
 
 const ajioHeld = (number: string) => `Invoice ${number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.`
 
@@ -124,10 +126,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       is_igst: order.is_igst || false,
       buyer_gstin: order.buyer_gstin || null,
       order_date: order.created_at,
-      payment_mode: order.payment_status === 'paid' ? 'Online Payment' : '',
-      tracking_number: order.tracking_number || '',
       shipped_at: order.shipped_at || '',
-      shipping_method: order.shipping_method || '',
       destination: [order.city, order.state].filter(Boolean).join(', '),
       currency: order.currency || null,
       recipient_locale: order.recipient_locale,
@@ -255,12 +254,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           parseFloat(order.sgst_amount || '0') +
           parseFloat(order.igst_amount || '0') ===
           0
+      const { company, taxId } = await businessBuyer(order, region)
       pdfBuffer = await generateInvoicePDF(
-        invoiceOrder,
+        { ...invoiceOrder, buyer_gstin: taxId, ...(await invoiceDispatch(order, region)) },
         invoiceItems,
         { ...business, region },
-        buyerAddress,
-        billingAddress,
+        { ...buyerAddress, company },
+        billingAddress && { ...billingAddress, company },
         isCancelled,
         voidLabel,
         taxFree

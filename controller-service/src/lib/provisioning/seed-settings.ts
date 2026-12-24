@@ -180,7 +180,8 @@ export async function buildSeedSettings(tenantId: string, ownerIdIn?: string | n
   const storeAddress = t(p.address)
     ? [t(p.address), t(p.city), [t(p.state), t(p.pincode)].filter(Boolean).join(' ')].filter(Boolean).join(', ')
     : ''
-  const storePin = /^\d{6}$/.test(t(p.pincode)) ? t(p.pincode) : ''
+  // Abroad the postcode as the application checked it against the country's format.
+  const storePin = india ? (/^\d{6}$/.test(t(p.pincode)) ? t(p.pincode) : '') : t(p.pincode).toUpperCase()
   const socials = cleanSocials(p.socials)
 
   const settings: Record<string, string> = {

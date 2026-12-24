@@ -7,8 +7,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
@@ -21,6 +20,7 @@ import type { PLMonth, PLTotals } from '@/lib/payments/financial'
 import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 type SourceRow = { key: string; label: string; revenue: number }
 // Mirrors FinanceOverviewContract<PLTotals, PLMonth>, but by_dim2 carries source rows (not PLMonth).
@@ -78,7 +78,7 @@ export function PLTab() {
 
 function Body({ d }: { d: PL }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const monthShort = (m: string) => f.date(monthStart(m), { month: 'short', year: 'numeric' })
   const c = d.current
   const p = d.previous
@@ -212,7 +212,7 @@ function Body({ d }: { d: PL }) {
 
 function MonthDetail({ d, month }: { d: PL; month: string }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const monthShort = (v: string) => f.date(monthStart(v), { month: 'short', year: 'numeric' })
   const monthLong = (v: string) => f.date(monthStart(v), { month: 'long', year: 'numeric' })
   const monthly = d.by_dim ?? []

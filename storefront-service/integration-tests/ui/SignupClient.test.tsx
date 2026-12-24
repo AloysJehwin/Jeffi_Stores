@@ -150,6 +150,26 @@ describe('SignupClient', () => {
     await waitFor(() => expect(auth.signup).toHaveBeenCalledWith(expect.objectContaining({ phone: '+4915123456789' })))
   })
 
+  it('a store in Europe asks for the birth date without insisting on it; one elsewhere insists', async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const { unmount } = render(<SignupClient />)
+    expect(screen.getByText('Date of Birth (optional)')).toBeInTheDocument()
+    fillDetails({ phone: '01512 3456789', dob: '' })
+    fetchMock.mockResolvedValueOnce(res({}))
+    fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))
+    await screen.findByLabelText('Verification Code')
+    expect(calls('/api/auth/send-otp')).toHaveLength(1)
+    unmount()
+
+    cfg.region = { country: 'US', isIndia: false, ...defaultsForCountry('US') }
+    render(<SignupClient />)
+    expect(screen.getByText('Date of Birth *')).toBeInTheDocument()
+    fillDetails({ phone: '201 555 0123', dob: '' })
+    fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))
+    expect(screen.getByText('Enter a valid date of birth', { selector: 'div' })).toBeInTheDocument()
+    expect(calls('/api/auth/send-otp')).toHaveLength(1)
+  })
+
   it('shows a send failure on the details step', async () => {
     render(<SignupClient />)
     fetchMock.mockResolvedValueOnce(res({ error: 'Email already registered' }, false))
@@ -216,6 +236,15 @@ describe('SignupClient', () => {
     expect(await screen.findByRole('dialog', { name: 'phone modal' })).toHaveTextContent('Almost there|policy:true|dob:true|abandon:false')
     fireEvent.click(screen.getByRole('button', { name: 'cancelled' }))
     expect(auth.logout).toHaveBeenCalled()
+  })
+
+  it('Google: a store in Europe does not stop an existing user for a missing birth date', async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    openGoogleOAuthPopup.mockResolvedValue({ accessToken: 'tok' })
+    auth.googleLoginWithAccessToken.mockResolvedValue({ user: { phone: '1', phoneVerified: true, dateOfBirth: null } })
+    render(<SignupClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up with Google' }))
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/'))
   })
 
   it('Google: a complete existing user is redirected', async () => {

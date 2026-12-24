@@ -24,6 +24,8 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom KYB API (real DB, owner sessio
   let ownerId = ''
   const tenantId = crypto.randomUUID()
   const slug = 'apitest-kyb-' + crypto.randomBytes(3).toString('hex')
+  const deTenantId = crypto.randomUUID()
+  const deSlug = 'apitest-kyb-de-' + crypto.randomBytes(3).toString('hex')
   const email = `apitest-kyb-${crypto.randomBytes(3).toString('hex')}@jeffi.test`
 
   beforeAll(async () => {
@@ -41,13 +43,19 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom KYB API (real DB, owner sessio
       [tenantId, slug]
     )
     await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [ownerId, tenantId])
+    await cp.query(
+      `INSERT INTO tenants (id, slug, display_name, status, service_types, country, currency, time_zone, tax_regime, fy_start_month)
+       VALUES ($1,$2,'API Test KYB GmbH','active','{store}'::text[],'DE','EUR','Europe/Berlin','simple',1) ON CONFLICT (id) DO NOTHING`,
+      [deTenantId, deSlug]
+    )
+    await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [ownerId, deTenantId])
   })
 
   afterAll(async () => {
     await cp.query(`DELETE FROM tenant_compliance_documents WHERE tenant_id=$1`, [tenantId]).catch(() => {})
-    await cp.query(`DELETE FROM tenant_kyc WHERE tenant_id=$1`, [tenantId]).catch(() => {})
+    await cp.query(`DELETE FROM tenant_kyc WHERE tenant_id = ANY($1::uuid[])`, [[tenantId, deTenantId]]).catch(() => {})
     await cp.query(`DELETE FROM owner_tenants WHERE owner_id=$1`, [ownerId]).catch(() => {})
-    await cp.query(`DELETE FROM tenants WHERE id=$1`, [tenantId]).catch(() => {})
+    await cp.query(`DELETE FROM tenants WHERE id = ANY($1::uuid[])`, [[tenantId, deTenantId]]).catch(() => {})
     await db.query(`DELETE FROM auth_sessions WHERE principal_id=$1 AND principal_type='owner'`, [ownerId]).catch(() => {})
     await cp.query(`DELETE FROM owners WHERE id=$1`, [ownerId]).catch(() => {})
     await endPool()
@@ -98,6 +106,28 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom KYB API (real DB, owner sessio
     const row = await cp.query(`SELECT business_name, address_city FROM tenant_kyc WHERE tenant_id=$1`, [tenantId])
     expect(row.rows[0]?.business_name).toBe('Acme Test Traders')
     expect(row.rows[0]?.address_city).toBe('Chennai')
+  })
+
+  it('kyb PUT, a store in Germany: 400 on a postcode Germany does not use', async () => {
+    ownerSidCookie = sid
+    const res = await kybR.PUT(
+      await apiRequest('PUT', `http://localhost/api/ecom/kyb?tenant=${deSlug}`, { body: { addressLine: 'Hauptstraße 1', city: 'Berlin', state: '', pincode: '1011' } }) as any
+    )
+    expect(res.status).toBe(400)
+    expect((await res.json()).fields).toEqual({ pincode: 'Check the postcode, like 10115.' })
+  })
+
+  it('kyb PUT, a store in Germany: 200 saves the address as Germany writes it and the VAT number where India keeps the PAN', async () => {
+    ownerSidCookie = sid
+    const res = await kybR.PUT(
+      await apiRequest('PUT', `http://localhost/api/ecom/kyb?tenant=${deSlug}`, {
+        body: { legalName: 'Acme Test GmbH', addressLine: 'Hauptstraße 1', city: 'Berlin', state: '', pincode: '10115', taxId: '123456789' },
+      }) as any
+    )
+    expect(res.status).toBe(200)
+    expect((await res.json()).kyb.country).toBe('DE')
+    const row = await cp.query(`SELECT business_name, pan, address_pincode, address_state FROM tenant_kyc WHERE tenant_id=$1`, [deTenantId])
+    expect(row.rows[0]).toMatchObject({ business_name: 'Acme Test GmbH', pan: 'DE123456789', address_pincode: '10115', address_state: null })
   })
 
   // ── POST /api/ecom/kyb/recheck ──────────────────────────────────────────────

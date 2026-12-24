@@ -110,7 +110,8 @@
     },
     "returns": {
       "title": "Easy Returns",
-      "text": "7-day return policy"
+      "text": "7-day return policy",
+      "textEurope": "14-day return policy"
     },
     "genuine": {
       "title": "Genuine Products",

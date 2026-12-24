@@ -1,8 +1,9 @@
 'use client'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -20,7 +21,8 @@ interface Props {
  */
 export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: Props) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
   const toast = useActionToast()
   const [saving, setSaving] = useState(false)
   const [refreshing, startTransition] = useTransition()
@@ -50,7 +52,8 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
     }
   }
 
-  const inr = `₹${codAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  // India keeps its rupee figure; abroad the store's currency.
+  const inr = india ? `₹${codAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(codAmount)
 
   if (remittedAt) {
     return (

@@ -23,7 +23,7 @@ const LIST_KEYS = [
   ...listParamNames(QUOTATION_FIELDS, { aliases: QUOTATION_ALIASES }),
 ].filter(k => k !== 'from' && k !== 'to')
 
-export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
+export default function QuotationsTabs({ canWrite, originState = '' }: { canWrite: boolean; originState?: string }) {
   const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const { replace: tabReplace, pending: tabPending } = useListNav()
@@ -40,7 +40,7 @@ export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
   if (editing)
     return (
       <TabActionsHost>
-        <QuotationsClient canWrite={canWrite} section={tab === 'drafts' ? 'drafts' : 'list'} />
+        <QuotationsClient canWrite={canWrite} section={tab === 'drafts' ? 'drafts' : 'list'} originState={originState} />
       </TabActionsHost>
     )
 
@@ -67,10 +67,10 @@ export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
           <DocumentAddonsManager canWrite={canWrite} />
         ) : tab === 'drafts' ? (
           <PageDrafts type="quotation">
-            <QuotationsClient canWrite={canWrite} section="drafts" />
+            <QuotationsClient canWrite={canWrite} section="drafts" originState={originState} />
           </PageDrafts>
         ) : (
-          <QuotationsClient canWrite={canWrite} />
+          <QuotationsClient canWrite={canWrite} originState={originState} />
         )}
         </ListBusy>
       </div>

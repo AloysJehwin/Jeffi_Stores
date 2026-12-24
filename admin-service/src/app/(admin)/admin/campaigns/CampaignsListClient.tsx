@@ -2,8 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { CampaignCardListSkeleton } from '@/components/admin/campaigns/CampaignSkeletons'
 import CampaignsListLoading from './_components/CampaignsListLoading'
 import { useToast } from '@/contexts/ToastContext'
@@ -23,10 +22,11 @@ import RowActions from '@/components/admin/RowActions'
 import { DraftLockBadge, EmptyState, InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly?: boolean }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [busy, setBusy] = useState<string | null>(null)
@@ -350,7 +350,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                   <p className="text-[10px] text-foreground-muted mt-2">
                     {t('campaigns.delayAndLastRun', {
                       hours: c.delay_hours,
-                      when: c.last_run_at ? formatDate(c.last_run_at, locale, { dateStyle: 'medium', timeStyle: 'short' }) : t('campaigns.never'),
+                      when: c.last_run_at ? sf.date(c.last_run_at, { dateStyle: 'medium', timeStyle: 'short' }) : t('campaigns.never'),
                     })}
                   </p>
                 </div>

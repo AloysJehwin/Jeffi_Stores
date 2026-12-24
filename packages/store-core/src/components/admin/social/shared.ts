@@ -1,5 +1,6 @@
 import type { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import { rs } from '@/components/admin/kit/format'
 import type { Tone } from '@/components/admin/channels/ui'
 
 type T = ReturnType<typeof useTranslations>
@@ -168,13 +169,18 @@ export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : nu
 export const hashtagCount = (s: string) => (s.match(/#[^\s#]+/g) ?? []).length
 
 /** Fills the template placeholders the autopost job also uses. */
-export function fillTemplate(tpl: string, p: { name: string; price: number | null; url: string; oldPrice?: number | null } | null): string {
+export function fillTemplate(
+  tpl: string,
+  p: { name: string; price: number | null; url: string; oldPrice?: number | null } | null,
+  currency?: string,
+): string {
   if (!p) return tpl
-  const rs = (v: number | null | undefined) => (v ? `Rs ${Math.round(v).toLocaleString('en-IN')}` : '')
+  // "Rs 1,234" in India, as the autopost job writes it; the store's sign abroad.
+  const price = (v: number | null | undefined) => (v ? rs(v, currency) : '')
   return tpl
     .replace(/\{name\}/g, p.name)
-    .replace(/\{price\}/g, rs(p.price))
-    .replace(/\{old_price\}/g, rs(p.oldPrice))
+    .replace(/\{price\}/g, price(p.price))
+    .replace(/\{old_price\}/g, price(p.oldPrice))
     .replace(/\{url\}/g, p.url)
 }
 

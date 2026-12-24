@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { RequireAi } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '../AIEnrichButton'
 import AdminSelect from '../AdminSelect'
@@ -203,7 +203,7 @@ const AI_ROWS: [string, string][] = [
 /** Read-only view of the AI enrichment columns (written by the enrichment job, not the form). */
 export function AiInsightsPanel({ product }: { product: Record<string, any> | null | undefined }) {
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
   const rows = AI_ROWS.filter(([k]) => {
     const v = product?.[k]
     return Array.isArray(v) ? v.length > 0 : !!v

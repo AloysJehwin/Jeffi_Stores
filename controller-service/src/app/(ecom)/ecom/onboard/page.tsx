@@ -2,6 +2,7 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { listPlans, getOwnerTenants, getDraft, hasService, reopenDraft, restartDraft, getOwnerBankAccount, controlPlanePool } from '@/lib/tenant-registry'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import OnboardEntry from './OnboardEntry'
@@ -43,7 +44,7 @@ function pickedPlan(
   return { planSlug: q.plan, interval: q.interval === 'yearly' ? 'yearly' : 'monthly' }
 }
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 
 /** After submit: the console shell with the store's name in the rail and the steps so far. */
 function StatusLayout({

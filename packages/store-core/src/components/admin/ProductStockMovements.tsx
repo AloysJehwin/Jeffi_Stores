@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { fetchJson } from '@/components/admin/kit/infinite'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedList } from '@/components/admin/kit/pager'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -34,7 +34,7 @@ const TYPE_COLORS: Record<string, string> = {
 
 export default function ProductStockMovements({ productId }: { productId: string }) {
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
   const [open, setOpen] = useState(false)
   const list = usePagedList<Transaction>({
     key: open ? productId : null,

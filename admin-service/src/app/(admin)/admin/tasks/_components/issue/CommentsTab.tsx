@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatRelativeTime } from '@jeffi/i18n'
+import { formatRelativeTime } from '@jeffi/i18n'
 import { Pencil, Trash2 } from 'lucide-react'
 import { api, ConfirmDialog, FormButton, useActionToast } from '@/components/admin/kit'
 import { renderTextWithLinks } from '@/components/ui/Linkify'
@@ -13,6 +13,7 @@ import { mentionIds, mentionSegments } from './issue-logic'
 import MentionInput from './MentionInput'
 import { iconBtn, Muted } from './parts'
 import type { IssueControl } from './use-issue'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Comments, oldest first: add with @mentions; authors edit or delete their own.
 
@@ -36,6 +37,7 @@ export default function CommentsTab({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const toast = useActionToast()
   const { issue, people, me, update } = ctl
   const canWrite = useCanWrite('tasks')
@@ -116,7 +118,7 @@ export default function CommentsTab({ ctl }: { ctl: IssueControl }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium text-foreground">{c.author?.name ?? t('issue.someone')}</span>
-                    <time dateTime={c.createdAt} title={formatDate(c.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' })} className="shrink-0 text-xs text-foreground-muted">
+                    <time dateTime={c.createdAt} title={sf.date(c.createdAt, { dateStyle: 'medium', timeStyle: 'short' })} className="shrink-0 text-xs text-foreground-muted">
                       {formatRelativeTime(c.createdAt, locale)}
                     </time>
                     {c.editedAt && <span className="shrink-0 text-xs text-foreground-muted">{t('issue.comments.edited')}</span>}

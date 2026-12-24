@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import PageHeader from '../dashboard/_components/PageHeader'
 import { Card } from '../dashboard/_components/Card'
-import { Rise, alertCls, errorCls, fieldInput, noteCls, primaryBtn } from './ui'
+import { Rise, alertCls, errorCls, fieldInput, noteCls, primaryBtn, secondaryBtn } from './ui'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { getStateCode } from '@/lib/catalog/gst'
@@ -15,6 +15,7 @@ import { ENTITY_TYPES, checkGstin, checkPan, idChars, type EntityType } from '@c
 import { SIGNATORY_TITLE } from '@controller/lib/kyb/requirements'
 import { StateSelect } from './BusinessSteps'
 import { camel, libIdText } from './kyb'
+import { useVisitorAbroad } from '../_visitor/Visitor'
 
 // Short onboarding for messaging/documents-only customers: no plan, warehouse or bank step. It asks for the business
 // details KYB needs (lib/kyb); the documents follow on the console's Business verification page, before anything is sent.
@@ -58,9 +59,10 @@ function Field({ label, children, hint, htmlFor }: { label: string; children: Re
 const input = fieldInput
 const errCls = `mt-1 block text-xs break-words ${errorCls}`
 
-export default function ServicesOnboard({ services, ownerName, onBack }: { services: ('messaging' | 'documents')[]; ownerName: string | null; onBack: () => void }) {
+export default function ServicesOnboard({ services, ownerName, onBack, onStore }: { services: ('messaging' | 'documents')[]; ownerName: string | null; onBack: () => void; onStore?: () => void }) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
+  const abroad = useVisitorAbroad()
   const { showToast } = useToast()
   const [f, setF] = useState<Form>({
     displayName: '',
@@ -129,6 +131,18 @@ export default function ServicesOnboard({ services, ownerName, onBack }: { servi
         title={t('onboard.services.title')}
         description={t('onboard.services.description')}
       />
+
+      {/* The form asks for a PAN, an Indian state and a PIN: a visitor from elsewhere hears so before filling it in. */}
+      {abroad && (
+        <div role="note" className={`${noteCls} org-peach mb-6 text-foreground`}>
+          <p>{t('onboard.services.abroadNote')}</p>
+          {onStore && (
+            <button type="button" onClick={onStore} className={`${secondaryBtn} mt-3`}>
+              {t('onboard.services.openStore')}
+            </button>
+          )}
+        </div>
+      )}
 
       <Rise>
         <Card>

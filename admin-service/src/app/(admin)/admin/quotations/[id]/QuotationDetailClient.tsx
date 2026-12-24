@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { Download, ExternalLink, Pencil } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -22,8 +23,9 @@ const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-now
 export default function QuotationDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const locale = useLocale()
-  const f = createFormatters(locale)
+  const f = useStoreFormatters()
+  // HSN and the GST rate are India's.
+  const india = useStoreIsIndia()
   const day = (s: string) => (s ? f.date(s) || '—' : '—')
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -153,7 +155,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-foreground-secondary">
                     <span className="tabular-nums">{t('quotations.detail.qtyPrice', { qty: parseFloat(item.quantity), unit: item.unit || 'PCS', price: f.money(parseFloat(item.rate)) })}</span>
-                    <span>GST {Number(item.gst_rate)}%</span>
+                    {india && <span>GST {Number(item.gst_rate)}%</span>}
                   </div>
                 </div>
               ))}
@@ -163,10 +165,14 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50">
                     <th className={`${th} text-left`}>{t('quotations.detail.cols.item')}</th>
-                    {/* i18n-ignore */}
-                    <th className={`${th} text-center`}>HSN</th>
-                    {/* i18n-ignore */}
-                    <th className={`${th} text-right`}>GST%</th>
+                    {india && (
+                      <>
+                        {/* i18n-ignore */}
+                        <th className={`${th} text-center`}>HSN</th>
+                        {/* i18n-ignore */}
+                        <th className={`${th} text-right`}>GST%</th>
+                      </>
+                    )}
                     <th className={`${th} text-center`}>{t('quotations.detail.cols.unit')}</th>
                     <th className={`${th} text-right`}>{t('quotations.detail.cols.qty')}</th>
                     <th className={`${th} text-right`}>{t('quotations.form.rate')}</th>
@@ -181,8 +187,8 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                         <div className="font-medium text-foreground">{item.description}</div>
                         {!item.product_id && <span className={badgeCls('amber')}>{t('quotations.detail.custom')}</span>}
                       </td>
-                      <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>
-                      <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>
+                      {india && <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>}
+                      {india && <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>}
                       <td className="px-4 py-3 text-center text-xs text-foreground-secondary">{item.unit || 'PCS'}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-foreground">
                         {parseFloat(item.quantity)}

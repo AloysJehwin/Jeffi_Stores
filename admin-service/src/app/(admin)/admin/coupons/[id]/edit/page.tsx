@@ -12,6 +12,8 @@ import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { couponDrafts } from '@/lib/catalog/coupon-draft'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { isWallTime, zonedWall } from '../../_lib/store-clock'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
@@ -37,8 +39,10 @@ interface Coupon {
   generated_for_campaign: string | null
 }
 
-function toDatetimeLocal(val: string | null) {
+function toDatetimeLocal(val: string | null, timeZone?: string) {
   if (!val) return ''
+  // Outside India the form shows the store's clock. A draft's bare time is UTC, as couponContentOf writes it.
+  if (timeZone) return zonedWall(timeZone, isWallTime(val) ? `${val}Z` : val)
   // Drafts already hold the form's value; re-parsing it would read it in the server's zone.
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(val)) return val
   return new Date(val).toISOString().slice(0, 16)
@@ -165,6 +169,8 @@ export default async function EditCouponPage({
     redirect(ap(mine ? `/admin/coupons/${id}/edit?${qs}` : `/admin/coupons/${id}/view${back ? `?back=${encodeURIComponent(backUrl)}` : ''}`, host))
   }
   const df = (draftRow?.fields || {}) as any
+  const region = await getStoreRegion()
+  const zone = region.isIndia ? undefined : region.timeZone
   const lockId = draftRow!.id as string
   const [behind, siblings] = await Promise.all([draftBehind(couponDrafts, lockId), draftsOf(couponDrafts, id).then(d => d.length - 1)])
 
@@ -210,8 +216,8 @@ export default async function EditCouponPage({
               max_discount_amount: df.max_discount_amount ?? coupon.max_discount_amount,
               usage_limit: df.usage_limit ?? coupon.usage_limit,
               usage_limit_per_user: df.usage_limit_per_user ?? coupon.usage_limit_per_user,
-              valid_from: toDatetimeLocal(df.valid_from ?? coupon.valid_from),
-              valid_until: toDatetimeLocal(df.valid_until ?? coupon.valid_until),
+              valid_from: toDatetimeLocal(df.valid_from ?? coupon.valid_from, zone),
+              valid_until: toDatetimeLocal(df.valid_until ?? coupon.valid_until, zone),
               description: df.description ?? coupon.description,
               is_active: df.is_active ?? coupon.is_active,
             }}

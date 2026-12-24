@@ -1,8 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { BellRing, Mail, RefreshCw, Settings2, X } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
@@ -12,6 +11,7 @@ import { inputCls, btnGhost, btnPrimary } from '@/components/admin/google-ads/fi
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { DATE_TIME } from './skeletons'
 import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Overview > Alerts: what the rules after each sync found, with the per-store thresholds.
 
@@ -43,7 +43,7 @@ interface Payload {
 
 export default function AlertsPanel() {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const canWrite = useCanWrite('google_ads')
   const [d, setD] = useState<Payload | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -116,7 +116,7 @@ export default function AlertsPanel() {
               <div className="flex-1 min-w-0 break-words">
                 <p className="font-medium">{a.title}</p>
                 {a.message && <p className="[overflow-wrap:anywhere] text-xs text-foreground-muted">{a.message}</p>}
-                <p className="text-[11px] text-foreground-muted mt-0.5">{t('googleAds.alerts.since', { date: formatDate(a.first_seen_at, locale, DATE_TIME) })}</p>
+                <p className="text-[11px] text-foreground-muted mt-0.5">{t('googleAds.alerts.since', { date: sf.date(a.first_seen_at, DATE_TIME) })}</p>
               </div>
               {canWrite && (
                 <button

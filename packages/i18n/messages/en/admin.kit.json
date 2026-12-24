@@ -1305,5 +1305,17 @@
   "live": {
     "waiting": "This page has new changes",
     "apply": "Update now"
+  },
+  "abroad": {
+    "listPrice": "List price",
+    "listPriceRequired": "List price *",
+    "price": "Price",
+    "priceRequired": "Price *",
+    "priceFormula": "List price × (1 − Discount%)",
+    "discountOffList": "Discount % (off list price)",
+    "discountHint": "Enter the list price and a discount %: the price fills in for all variants.",
+    "costPrice": "Cost price ({currency})",
+    "subscriptionPricesHint": "Leave blank to charge the one-time price each cycle. At most {max} per cycle.",
+    "fromPrice": "From {price}"
   }
 }

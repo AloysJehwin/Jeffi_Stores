@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { moneyText } from '@/lib/orders/store-money'
 import {
   InfiniteFooter,
   ListBusy,
@@ -43,6 +45,7 @@ interface Order extends DocOrder {
   created_at: string
   status: string
   total_amount: number
+  currency?: string | null
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -69,7 +72,8 @@ function titleCase(s: string) {
 // header: the page title and tab bar, from the tabs wrapper.
 export default function PackingSlipsClient({ header }: { header?: React.ReactNode }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const storeCurrency = useStoreConfig().region?.currency
   const sortCols: SortCol[] = [
     { key: 'order', label: t('packingSlips.cols.order') },
     { key: 'customer', label: t('packingSlips.cols.customer') },
@@ -300,8 +304,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-foreground font-medium">
-                        ₹
-                        {f.number(Number(order.total_amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {moneyText(Number(order.total_amount), order.currency || storeCurrency, f.number(Number(order.total_amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
