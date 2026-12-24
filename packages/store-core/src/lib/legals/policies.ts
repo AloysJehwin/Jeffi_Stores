@@ -1,3 +1,6 @@
+import { internationalMerchantAgreement } from '@/lib/legals/international'
+import { MERCHANT_AGREEMENT, merchantAgreementSlug } from '@/lib/legals/merchant-agreement'
+
 export type Section = { heading: string; body: string | string[] }
 
 export type Policy = {
@@ -19,7 +22,7 @@ export const POLICY_VERSION = '2026-06-23'
 // Slugs whose acceptance is gated by POLICY_VERSION.
 export const CONSENT_POLICIES = ['privacy-policy', 'terms-and-conditions'] as const
 
-export const policies: Policy[] = [
+const indian: Policy[] = [
   {
     slug: 'merchant-agreement',
     title: 'Merchant Agreement & Acceptable Use',
@@ -688,6 +691,15 @@ export const policies: Policy[] = [
   },
 ]
 
+// A store outside India accepts its own version of the seller agreement (merchantAgreementSlug): unlisted, and hidden
+// from tenants' shoppers like India's.
+export const policies: Policy[] = [...indian, internationalMerchantAgreement(indian.find(p => p.slug === MERCHANT_AGREEMENT)!)]
+
 export function getPolicyBySlug(slug: string): Policy | undefined {
   return policies.find(p => p.slug === slug)
+}
+
+/** The seller agreement a store in `country` accepts: India's when the country is missing or unknown. */
+export function getMerchantAgreement(country?: string | null): Policy {
+  return getPolicyBySlug(merchantAgreementSlug(country))!
 }

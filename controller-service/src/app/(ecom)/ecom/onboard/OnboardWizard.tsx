@@ -20,6 +20,7 @@ import { WIZARD_STEPS, localizeSteps, resumeStep, stepIndex, type WizardStepKey 
 import { PopCheck, StepSlide } from './fx'
 import { errorCls, fieldInput, fieldLabel, ghostBtn, noteCls, primaryBtn } from './ui'
 import { ADDON_INFO, cleanAddonIds, type AddonId, type AddonPrice } from '@/lib/billing/addons'
+import { merchantAgreementSlug } from '@/lib/legals/merchant-agreement'
 import ContactFields from '../_domains/ContactFields'
 import ReviewSitePreview from './_studio/ReviewSitePreview'
 import SiteStudio, { type SiteMode, type StudioSummary } from './_studio/SiteStudio'
@@ -1511,7 +1512,7 @@ export default function OnboardWizard({
                 />
                 <span className="min-w-0 text-sm text-foreground-secondary">
                   {t.rich('onboard.wizard.branding.agree', {
-                    agreement: legalLink('/legal/merchant-agreement'),
+                    agreement: legalLink(`/legal/${merchantAgreementSlug(country)}`),
                     terms: legalLink('/legal/terms-and-conditions'),
                     privacy: legalLink('/legal/privacy-policy'),
                   })}

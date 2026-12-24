@@ -4,6 +4,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Loader2, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import DatePicker from '@/components/ui/DatePicker'
+import { MERCHANT_AGREEMENT, MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
 import { ChoiceChips } from '../_ui'
 import { PopCheck } from './fx'
 import { alertCls, errorCls, fieldInput, fieldLabel, fieldRow, noteCls } from './ui'
@@ -301,7 +302,7 @@ export default function CompliancePanel({
         <p className="mt-1 text-xs text-foreground-muted">
           {t.rich('onboard.compliance.intro', {
             a: chunks => (
-              <a href="/legal/merchant-agreement#6-restricted-categories-licences-certificates-required" target="_blank" rel="noopener noreferrer" className="underline">
+              <a href={`/legal/${restrictedOnly ? MERCHANT_AGREEMENT_INTL : MERCHANT_AGREEMENT}#6-restricted-categories-licences-certificates-required`} target="_blank" rel="noopener noreferrer" className="underline">
                 {chunks}
               </a>
             ),

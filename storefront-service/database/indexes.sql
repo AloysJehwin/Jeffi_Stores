@@ -486,3 +486,7 @@ CREATE INDEX idx_event_outbox_due ON public.event_outbox USING btree (next_attem
 CREATE INDEX idx_event_outbox_status ON public.event_outbox USING btree (status, updated_at);
 CREATE INDEX idx_order_item_addons_order ON public.order_item_addons USING btree (order_id);
 CREATE INDEX idx_order_item_addons_item ON public.order_item_addons USING btree (order_item_id);
+CREATE INDEX idx_withdrawal_requests_order ON public.withdrawal_requests USING btree (order_id);
+CREATE INDEX idx_withdrawal_requests_user ON public.withdrawal_requests USING btree (user_id);
+CREATE INDEX idx_withdrawal_requests_email ON public.withdrawal_requests USING btree (lower(email));
+CREATE INDEX idx_withdrawal_requests_open ON public.withdrawal_requests USING btree (received_at) WHERE handled_at IS NULL;

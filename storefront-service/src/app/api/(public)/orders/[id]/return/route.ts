@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
-import { createReturnRequest } from '@/lib/orders/returns'
+import { createReturnRequest, monthlyLimitApplies } from '@/lib/orders/returns'
 import { presignStoredUrl } from '@/lib/shared/s3'
 import { getTranslations } from 'next-intl/server'
 import { orderErrorText } from '../../_lib/order-error-text'
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [authUser.userId]
     )
     const monthlyLimitReached =
-      parseInt(monthlyCount?.cnt || '0', 10) >= parseInt(process.env.MONTHLY_RETURN_LIMIT || '1', 10)
+      parseInt(monthlyCount?.cnt || '0', 10) >= parseInt(process.env.MONTHLY_RETURN_LIMIT || '1', 10) && (await monthlyLimitApplies())
 
     // Refund breakdown so the customer sees the actual amount and, when the return charge covers
     // it, an explanation instead of a bare "refund processed".

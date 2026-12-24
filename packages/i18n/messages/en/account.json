@@ -794,6 +794,7 @@
     "firstBody": "Before continuing, please review our Privacy Policy and Terms & Conditions.",
     "collect": "<b>What we collect:</b> account, order, and support details — plus aggregated browsing analytics. Full details in the Privacy Policy.",
     "why": "<b>Why:</b> to run your account, fulfil orders, file GST, and keep the platform secure.",
+    "whyAbroad": "<b>Why:</b> to run your account, fulfil orders, keep the records tax and accounting law requires, and keep the platform secure.",
     "sharing": "<b>Sharing:</b> only with payments/shipping/hosting partners and as required by law. We never sell your data.",
     "agree": "I have read and agree to the <privacy>Privacy Policy</privacy> and <terms>Terms & Conditions</terms>.",
     "recordFailed": "Failed to record acceptance.",
@@ -919,5 +920,55 @@
     "postcodeInvalid": "Check the format of this code",
     "postcodeInvalidExample": "Check the format, for example {example}",
     "phoneInvalid": "Enter a valid phone number"
+  },
+  "privacy": {
+    "title": "Your data",
+    "homeLink": "Your data & privacy",
+    "intro": "Download a copy of the personal data we hold about you: your profile, saved addresses and orders, in a JSON file you can keep or take to another service.",
+    "download": "Download my data",
+    "preparing": "Preparing your file…",
+    "done": "Your data has been downloaded",
+    "failed": "Could not prepare your data. Please try again.",
+    "tooMany": "You have downloaded your data several times in the last hour. Please try again later.",
+    "policy": "How we use your data is set out in our <link>Privacy Policy</link>.",
+    "delete": "To delete your account and your data, see <link>Account deletion</link>."
+  },
+  "withdrawal": {
+    "footerLink": "Withdraw from contract here",
+    "legalNoticeLink": "Legal notice",
+    "title": "Withdraw from your contract",
+    "intro": "Use this form to withdraw from a purchase. You don't need to give a reason. We will email you a confirmation of receipt straight away.",
+    "name": "Your name",
+    "order": "Order number",
+    "orderHint": "From your order confirmation, or anything else that tells us which purchase you mean.",
+    "items": "Items",
+    "itemsHint": "Optional. Leave this empty to withdraw from the whole order.",
+    "email": "Email for the confirmation",
+    "submit": "Confirm withdrawal",
+    "failed": "We could not send your withdrawal. Please try again, or email us.",
+    "tooMany": "Too many attempts from this connection. Please try again later, or email us.",
+    "invalid": "Please fill in your name, the order and a valid email address.",
+    "doneTitle": "We received your withdrawal",
+    "doneReceived": "Received on {received}.",
+    "doneEmail": "A confirmation of receipt is on its way to {email}.",
+    "wholeOrder": "The whole order",
+    "mail": {
+      "subject": "We received your withdrawal",
+      "title": "We received your withdrawal",
+      "intro": "This confirms that we received your declaration of withdrawal on {received}. This is what you sent us:",
+      "received": "Received",
+      "next": "We will contact you about returning any items and about your refund."
+    },
+    "staff": {
+      "subject": "Withdrawal received for order #{number}",
+      "subjectNoMatch": "Withdrawal received, no order matched",
+      "title": "Withdrawal received",
+      "intro": "A customer sent a declaration of withdrawal through your store's withdrawal page. It arrived on {received}.",
+      "name": "Name",
+      "email": "Email",
+      "noMatch": "No order matched this number and email, so find the purchase from the details above.",
+      "next": "Check the order and whether the withdrawal came in time. The refund is due within 14 days of receiving the declaration, though you may hold it until the goods are back or the customer shows they sent them. Nothing is refunded automatically.",
+      "open": "Open the order"
+    }
   }
 }

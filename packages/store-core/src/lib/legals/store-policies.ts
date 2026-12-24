@@ -1,10 +1,12 @@
 import 'server-only'
-import type { Policy } from '@/lib/legals/policies'
+import type { Policy, Section } from '@/lib/legals/policies'
 import { policies } from '@/lib/legals/policies'
 import { buildTenantPolicies, type TenantLegalInfo } from '@/lib/legals/template'
+import { WITHDRAWAL } from '@/lib/legals/international'
 
 // The policies for whichever store the request belongs to: the flagship's static set, or on a
-// tenant host the same text templated with that store's own identity at request time.
+// tenant host the same text templated with that store's own identity at request time, in its
+// version abroad for a store outside India.
 
 const TTL_MS = 60 * 1000
 const cache = new Map<string, { value: Policy[]; info: TenantLegalInfo; expiresAt: number }>()
@@ -20,15 +22,17 @@ async function currentSlug(): Promise<string | null> {
   return (await resolveCurrentTenant().catch(() => null))?.slug ?? null
 }
 
-async function tenantLegalInfo(slug: string): Promise<TenantLegalInfo> {
-  const [{ getStoreIdentity }, { queryMany }] = await Promise.all([
+/** `country`: the store's, which decides whether its phone number is printed. */
+async function tenantLegalInfo(slug: string, country?: string): Promise<TenantLegalInfo> {
+  const [{ getStoreIdentity }, { queryMany }, { legalPhone }] = await Promise.all([
     import('@/lib/catalog/site-controls'),
     import('@/lib/shared/db'),
+    import('@/lib/legals/eu-phone'),
   ])
   const identity = await getStoreIdentity()
   const rows = await queryMany<{ key: string; value: string }>(
     `SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`,
-    [['business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_seal_url']]
+    [['business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_seal_url', 'business_reg_number', 'business_vat_id']]
   ).catch(() => [])
   const m = Object.fromEntries(rows.map(r => [r.key, (r.value ?? '').trim()]))
   return {
@@ -38,13 +42,22 @@ async function tenantLegalInfo(slug: string): Promise<TenantLegalInfo> {
     address: m.business_address || '',
     gstin: m.business_gstin || undefined,
     email: identity.email || undefined,
-    // Shoppers are never shown the store's phone number, so the policies carry none.
-    phone: undefined,
+    // Shoppers are never shown the store's phone number, except on the legal pages of a store in the EU.
+    phone: legalPhone(identity.phone, country),
     web: identity.web || undefined,
     jurisdiction: [m.business_city, m.business_state].filter(Boolean).join(', ') || undefined,
+    city: m.business_city || undefined,
     logoUrl: identity.logoUrl || undefined,
     sealUrl: m.business_seal_url || undefined,
+    registrationNumber: m.business_reg_number || undefined,
+    vatId: m.business_vat_id || undefined,
   }
+}
+
+// getStoreRegion answers the last region it read, or India's, when a read fails; a throw reads as India too.
+async function storeRegion() {
+  const { getStoreRegion } = await import('@/lib/region/store-region-server')
+  return getStoreRegion().catch(() => null)
 }
 
 async function load(): Promise<{ slug: string | null; value: Policy[]; info: TenantLegalInfo | null }> {
@@ -52,14 +65,15 @@ async function load(): Promise<{ slug: string | null; value: Policy[]; info: Ten
   if (!slug) return { slug: null, value: policies, info: null }
   const hit = cache.get(slug)
   if (hit && Date.now() < hit.expiresAt) return { slug, value: hit.value, info: hit.info }
-  const info = await tenantLegalInfo(slug)
-  const value = buildTenantPolicies(info)
+  const region = await storeRegion()
+  const info = await tenantLegalInfo(slug, region?.country)
+  const value = buildTenantPolicies(info, region)
   cache.set(slug, { value, info, expiresAt: Date.now() + TTL_MS })
   return { slug, value, info }
 }
 
 /** Settings a tenant's policy text is built from (tenantLegalInfo), minus the images. */
-export const POLICY_INPUT_KEYS = ['business_name', 'business_email', 'business_phone', 'business_web', 'business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state']
+export const POLICY_INPUT_KEYS = ['business_name', 'business_email', 'business_phone', 'business_web', 'business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_reg_number', 'business_vat_id']
 
 /** Drops this process's copy of the store's policies, after one of their inputs changed. */
 export function invalidateStorePolicies(slug?: string | null) {
@@ -73,6 +87,12 @@ export async function getStorePolicies(): Promise<Policy[]> {
 
 export async function getStorePolicyBySlug(slug: string): Promise<Policy | undefined> {
   return (await load()).value.find(p => p.slug === slug)
+}
+
+/** A store in Europe's withdrawal information as its policies print it, for the order confirmation; null elsewhere. */
+export async function getStoreWithdrawalSection(): Promise<Section | null> {
+  const returns = (await load()).value.find(p => p.slug === 'return-refund-policy')
+  return returns?.sections.find(s => s.heading === WITHDRAWAL.heading) ?? null
 }
 
 export async function getStoreLegalContext(): Promise<StoreLegalContext> {

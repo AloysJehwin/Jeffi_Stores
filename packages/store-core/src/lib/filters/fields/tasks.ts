@@ -18,6 +18,7 @@ export const TASK_KIND_SEGMENTS: Record<string, string[]> = {
     'address_rto',
     'chase_refund',
     'review_return',
+    'review_withdrawal',
     'schedule_pickup',
     'inspect_refund',
     'process_refund',

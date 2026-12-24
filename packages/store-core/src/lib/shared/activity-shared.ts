@@ -8,6 +8,7 @@ export function categoryFor(kind: string): ActivityCategory {
     kind === 'payment_status' ||
     kind === 'return_requested' ||
     kind === 'return_status' ||
+    kind === 'withdrawal_received' ||
     kind === 'address_change' ||
     kind === 'cart_abandoned' ||
     kind === 'cart_item_added' ||

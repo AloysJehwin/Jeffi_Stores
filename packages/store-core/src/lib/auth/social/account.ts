@@ -14,6 +14,7 @@ import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { optOutFragments } from '@/lib/auth/marketing-opt-out'
 import { SOCIAL_LABEL, type SocialPortal, type SocialProfile, type SocialProvider } from './types'
 
 // Account side of customer social sign-in. Mirrors /api/auth/google and /api/business/google:
@@ -208,12 +209,13 @@ export async function completeSocialSignup(
     return fail(409, business ? 'A business account with this email already exists' : 'An account with this email already exists. Please sign in.')
   }
 
+  const optOut = optOutFragments(region.country)
   let user: any
   try {
     user = await queryOne<any>(
       `INSERT INTO users (email, first_name, last_name, phone, is_active, auth_provider, google_id, user_type,
-                          last_login, policies_accepted_version, policies_accepted_at, date_of_birth)
-       VALUES ($1, $2, $3, $4, true, $5, $6, $7, NOW(), $8, NOW(), $9)
+                          last_login, policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column})
+       VALUES ($1, $2, $3, $4, true, $5, $6, $7, NOW(), $8, NOW(), $9${optOut.value})
        RETURNING *`,
       [
         email,

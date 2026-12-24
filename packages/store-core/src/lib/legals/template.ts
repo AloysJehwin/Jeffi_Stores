@@ -1,6 +1,9 @@
 import type { Policy, Section } from '@/lib/legals/policies'
 import { policies } from '@/lib/legals/policies'
 import { tenantNoReplyAddress } from '@/lib/catalog/brand'
+import type { StoreRegion } from '@/lib/region/store-region'
+import { internationalPolicies, legalNotice, legalTerms } from '@/lib/legals/international'
+import { MERCHANT_AGREEMENT, MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
 
 // Rewrites the flagship's policy text for a tenant store: its name, address, contact details and
 // web address in place of Jeffi Stores'. Pure — the store's details are passed in.
@@ -14,17 +17,23 @@ export interface TenantLegalInfo {
   legalName?: string
   gstin?: string
   email?: string
+  /** International form. Set only for a store in the EU, whose legal pages print it. */
   phone?: string
   /** The store's host, e.g. acme.jeffistores.in or its own domain. */
   web?: string
   /** "City, State" for the jurisdiction clause; the address when unknown. */
   jurisdiction?: string
+  /** The store's city, for the courts clause of a store abroad. */
+  city?: string
   logoUrl?: string
   sealUrl?: string
+  /** Company register number and VAT id: printed on a store in Europe's legal notice when set. */
+  registrationNumber?: string
+  vatId?: string
 }
 
 /** Flagship-only policies never shown to a tenant's shoppers. */
-export const TENANT_HIDDEN_POLICIES = new Set(['merchant-agreement'])
+export const TENANT_HIDDEN_POLICIES = new Set([MERCHANT_AGREEMENT, MERCHANT_AGREEMENT_INTL])
 
 const PLATFORM = {
   businessName: 'Jeffi Stores',
@@ -99,8 +108,15 @@ function templateSection(section: Section, info: TenantLegalInfo): Section {
   return { heading: applyReplacements(section.heading, info), body }
 }
 
-export function buildTenantPolicies(info: TenantLegalInfo): Policy[] {
-  return policies
+/** `region`: the store's. Outside India the pages are their versions abroad (international.ts), and a store in Europe
+ *  adds its legal notice; India's text otherwise. */
+export function buildTenantPolicies(info: TenantLegalInfo, region?: Pick<StoreRegion, 'country' | 'currency' | 'isIndia'> | null): Policy[] {
+  const terms = region?.isIndia === false ? legalTerms(region, info.city, info.phone) : null
+  const list = terms ? internationalPolicies(policies, terms) : policies
+  const source = terms?.europe
+    ? [...list, legalNotice({ registration: info.registrationNumber, vatId: info.vatId, phone: terms.phone })]
+    : list
+  return source
     .filter(p => !TENANT_HIDDEN_POLICIES.has(p.slug))
     .map(policy => ({
       ...policy,

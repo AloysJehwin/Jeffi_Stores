@@ -23,6 +23,7 @@ import Footer from './visitor/Footer'
 import PoweredByLine from './visitor/PoweredByLine'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import PhotoCredits from './visitor/site/PhotoCredits'
+import WithdrawalLinks from './visitor/WithdrawalLinks'
 import type { StockCredit } from '@/lib/ai/stock-credits'
 
 // Moves focus to the page's main region, so the next Tab starts after the header (the hash alone leaves it behind).
@@ -125,6 +126,7 @@ export default function ConditionalLayout({
                           {codeChrome.footer}
                           <div className="bg-surface px-4 pt-3 text-center text-xs text-foreground-muted">
                             <LocaleLink href="/accessibility" className="inline-flex min-h-[24px] items-center underline">{tChrome('footer.accessibility')}</LocaleLink>
+                            <WithdrawalLinks linkClassName="ms-3 inline-flex min-h-[24px] items-center underline" />
                           </div>
                           <PhotoCredits credits={photoCredits} className="bg-surface px-4 py-3 text-center text-xs text-foreground-muted" />
                           {cookieConsent && (

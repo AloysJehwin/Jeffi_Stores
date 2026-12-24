@@ -10,6 +10,7 @@ import { DEFAULT_FOOTER_COLUMNS } from '@/lib/site/chrome-types'
 import PhotoCredits from './site/PhotoCredits'
 import type { StockCredit } from '@/lib/ai/stock-credits'
 import PoweredByLine from './PoweredByLine'
+import WithdrawalLinks from './WithdrawalLinks'
 
 const link =
   'flex items-center min-h-[24px] sm:min-h-0 sm:py-0.5 text-xs sm:text-[13px] text-secondary-200 hover:text-accent-400 transition-colors'
@@ -91,6 +92,7 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
             <LocaleLink href="/accessibility" className="inline-flex items-center min-h-[24px] text-secondary-300 underline underline-offset-2 hover:text-accent-400">
               {t('footer.accessibility')}
             </LocaleLink>
+            <WithdrawalLinks linkClassName="inline-flex items-center min-h-[24px] ms-3 text-secondary-300 underline underline-offset-2 hover:text-accent-400" />
           </p>
           <PhotoCredits credits={photoCredits} className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left" linkClassName="underline underline-offset-2 hover:text-accent-400" />
           {/* Inside the strip, so it keeps the room the strip makes for a fixed bottom bar. */}

@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -14,12 +14,13 @@ import { useOrderStatusLabel } from '../orders/_lib/useOrderStatusLabel'
 import { AccountMobileTabBar } from '@/components/visitor/AccountMobileHeader'
 import BuyAgainRow from '@/components/visitor/account/BuyAgainRow'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
+import PhoneInput, { type PhonePickerProps } from '@/components/shared/PhoneInput'
 import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import { useStoreFlag } from '@/hooks/useStoreFlags'
 import { Sk } from '@/components/admin/kit/skeleton'
-import { Camera, LogOut } from 'lucide-react'
+import { Camera, LogOut, ShieldCheck } from 'lucide-react'
 import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
 // AccountNavBar is rendered by layout.tsx for all /account/* pages
 
@@ -71,11 +72,32 @@ export default function AccountClient() {
   const router = useLocaleRouter()
   const t = useTranslations('account')
   const tCommon = useTranslations('common')
+  const tAuth = useTranslations('auth')
+  const locale = useLocale()
   const f = useStoreFormatters()
   const region = useStoreConfig().region
   // A store abroad keeps numbers as saved (E.164) and takes them as typed, with no +91.
   const abroadCountry = region?.isIndia === false ? region.country : null
   const formPhone = (phone: string | null | undefined) => (abroadCountry ? phone || '' : (phone || '').replace(/^\+91/, ''))
+  // The phone field's country list, as small as the form's other fields.
+  const countryPicker = (p: PhonePickerProps) => (
+    <select
+      aria-label={tAuth('phone.countryCode')}
+      autoComplete="tel-country-code"
+      value={p.value}
+      onChange={e => p.onChange(e.target.value)}
+      className="ui-input w-28 shrink-0 px-2 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+    >
+      {p.countries
+        .map(c => ({ iso: c.iso, label: `${p.nameOf(c)} +${c.code}` }))
+        .sort((a, b) => a.label.localeCompare(b.label, locale))
+        .map(o => (
+          <option key={o.iso} value={o.iso}>
+            {o.label}
+          </option>
+        ))}
+    </select>
+  )
   const orderStatusLabel = useOrderStatusLabel()
   // This card words a cancel request differently from the orders list.
   const getStatusLabel = (s: string) => (s === 'cancel_requested' ? t('home.orders.cancelRequested') : orderStatusLabel(s))
@@ -653,14 +675,13 @@ export default function AccountClient() {
                   <div>
                     <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('home.profile.phone')}</label>
                     {abroadCountry ? (
-                      <input
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        maxLength={24}
+                      <PhoneInput
                         value={formData.phone}
-                        onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/[^\d+\s()-]/g, '') })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        onChange={phone => setFormData({ ...formData, phone })}
+                        defaultCountry={abroadCountry}
+                        picker={countryPicker}
+                        inputClassName="min-w-0 flex-1 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        lengthError={() => <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('home.errors.phoneIntl')}</p>}
                       />
                     ) : (
                       <div className="flex">
@@ -729,6 +750,15 @@ export default function AccountClient() {
               )}
 
               <PreferredLanguageField className="mt-3 pt-3 border-t border-border-default" />
+              {abroadCountry && (
+                <LocaleLink
+                  href="/account/privacy"
+                  className="mt-3 pt-3 border-t border-border-default flex items-center gap-1.5 text-xs font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  {t('privacy.homeLink')}
+                </LocaleLink>
+              )}
             </div>
 
             {/* Default address */}
