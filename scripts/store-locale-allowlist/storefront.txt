@@ -12,17 +12,10 @@ packages/store-core/src/components/shared/DeliverySpeed.tsx time
 packages/store-core/src/components/subscriptions/SubscribeCheckout.tsx money
 packages/store-core/src/components/subscriptions/SubscribeOption.tsx money
 packages/store-core/src/components/visitor/CustomerChatModal.tsx money
-packages/store-core/src/components/visitor/FeaturedProducts.tsx money
-packages/store-core/src/components/visitor/FilterSidebar.tsx money
-packages/store-core/src/components/visitor/MobileFilterSheet.tsx money
 packages/store-core/src/components/visitor/ProductActions.tsx money time
 packages/store-core/src/components/visitor/ProductCard.tsx time
-packages/store-core/src/components/visitor/ProductGrid.tsx money
-packages/store-core/src/components/visitor/RecentlyViewed.tsx money
 packages/store-core/src/components/visitor/coupons/terms.ts money
-packages/store-core/src/components/visitor/home/CategoryShowcase.tsx money
 packages/store-core/src/components/visitor/home/SlidesSection.tsx money
-packages/store-core/src/components/visitor/home/TrustStrip.tsx money
 packages/store-core/src/components/visitor/home/business/BusinessAccount.tsx money
 packages/store-core/src/components/visitor/pdp/FrequentlyBoughtTogether.tsx money
 packages/store-core/src/components/visitor/pdp/StickyAddToCartBar.tsx money

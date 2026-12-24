@@ -2,12 +2,12 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatMoney, formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useAuth } from '@/contexts/AuthContext'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
 import { MAX_RECENT_IDS, RECENT_KEY } from './recent-ids'
+import { useShopperPrices } from './useShopperPrices'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
@@ -62,6 +62,7 @@ export default function RecentlyViewed({
   const { user } = useAuth()
   const t = useTranslations('storefront')
   const locale = useLocale()
+  const prices = useShopperPrices()
   const [products, setProducts] = useState<RecentProduct[]>([])
   const [quickView, setQuickView] = useState<RecentProduct | null>(null)
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -179,15 +180,15 @@ export default function RecentlyViewed({
                     </p>
                     <div className="flex items-baseline gap-1 mt-0.5">
                       <span className="text-xs font-bold text-primary-600 dark:text-primary-400">
-                        {formatMoney(shownPrice)}
+                        {prices.money(shownPrice)}
                       </span>
                       {businessPrice ? (
                         <span className="text-xs text-foreground-muted line-through leading-none">
-                          ₹{formatNumber(product.price, { minimumFractionDigits: 0 })}
+                          {prices.plain(product.price)}
                         </span>
                       ) : product.mrp && product.mrp > product.price ? (
                         <span className="text-xs text-foreground-muted line-through leading-none">
-                          ₹{formatNumber(product.mrp, { minimumFractionDigits: 0 })}
+                          {prices.plain(product.mrp)}
                         </span>
                       ) : null}
                     </div>
@@ -249,7 +250,7 @@ export default function RecentlyViewed({
 
             <div className="flex items-center gap-3 mb-4">
               <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                {formatMoney(quickView.price)}
+                {prices.money(quickView.price)}
               </span>
               {quickView.mrp &&
                 quickView.mrp > quickView.price &&
@@ -258,7 +259,7 @@ export default function RecentlyViewed({
                   return (
                     <>
                       <span className="text-sm text-foreground-muted line-through">
-                        {formatMoney(quickView.mrp)}
+                        {prices.money(quickView.mrp)}
                       </span>
                       {d > 0 && (
                         <span className="ui-badge text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">

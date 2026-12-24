@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
 import { countryName } from '@/components/visitor/pdp/spec-groups'
+import { bandAmount, priceCuts } from './prices'
+import { useShopperPrices } from './useShopperPrices'
 
 // `label` is the value in the shopper's language; filters and URLs use `value`.
 type FacetValue = { value: string; count: number; label?: string }
@@ -42,13 +43,19 @@ interface FilterSidebarProps {
 // brand is now a filter param, not just a preserved param
 const PRESERVED_PARAMS = ['search', 'sort', 'dir', 'order', 'category'] as const
 
-// A null label reads "Under {max}", translated at render.
-const PRICE_PRESETS: { label: string | null; min: number | null; max: number | null }[] = [
-  { label: null, min: null, max: 500 },
-  { label: '₹500 – ₹2,000', min: 500, max: 2000 },
-  { label: '₹2,000 – ₹10,000', min: 2000, max: 10000 },
-  { label: '₹10,000+', min: 10000, max: null },
-]
+type PricePreset = { label: string | null; min: number | null; max: number | null }
+
+// One band below the first cut, one between each pair and one above the last; a null label reads "Under {max}",
+// translated at render.
+function pricePresets(cuts: number[], amount: (n: number) => string): PricePreset[] {
+  if (!cuts.length) return []
+  const last = cuts[cuts.length - 1]
+  return [
+    { label: null, min: null, max: cuts[0] },
+    ...cuts.slice(1).map((max, i) => ({ label: `${amount(cuts[i])} – ${amount(max)}`, min: cuts[i], max })),
+    { label: `${amount(last)}+`, min: last, max: null },
+  ]
+}
 
 const CheckIcon = () => (
   <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -137,6 +144,8 @@ export default function FilterSidebar({
   const searchParams = useSearchParams()
   const t = useTranslations('storefront.listing')
   const locale = useLocale()
+  const prices = useShopperPrices()
+  const presets = pricePresets(priceCuts(facets.priceMin, facets.priceMax, prices.currency), n => bandAmount(n, prices.currency, locale))
 
   // Price inputs
   const currentMinPrice = searchParams.get('minPrice') || ''
@@ -390,7 +399,7 @@ export default function FilterSidebar({
       {/* 1. Price Range */}
       <Section title={t('sections.priceRange')} open={sectionOpen('Price Range')} onToggle={() => toggleSection('Price Range')}>
         <p className="text-sm text-foreground-secondary mb-3">
-          ₹{formatNumber(facets.priceMin)} – ₹{formatNumber(facets.priceMax)}
+          {prices.plain(facets.priceMin)} – {prices.plain(facets.priceMax)}
         </p>
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <input
@@ -427,7 +436,7 @@ export default function FilterSidebar({
           </button>
         </div>
         <div className="flex flex-wrap gap-2">
-          {PRICE_PRESETS.map(preset => {
+          {presets.map(preset => {
             const active =
               (preset.min === null ? !currentMinPrice : currentMinPrice === String(preset.min)) &&
               (preset.max === null ? !currentMaxPrice : currentMaxPrice === String(preset.max))
@@ -450,7 +459,7 @@ export default function FilterSidebar({
                     : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                 }`}
               >
-                {preset.label ?? t('priceUnder', { price: `₹${formatNumber(preset.max!)}` })}
+                {preset.label ?? t('priceUnder', { price: bandAmount(preset.max!, prices.currency, locale) })}
               </button>
             )
           })}

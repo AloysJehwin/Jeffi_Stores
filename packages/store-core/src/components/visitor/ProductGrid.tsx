@@ -5,7 +5,6 @@ import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { useState, Fragment } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { formatMoney, formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import ProductCard from './ProductCard'
@@ -20,6 +19,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { nextTableSort, tableSortState, type ProductTableColumn } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
 import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
+import { useShopperPrices } from './useShopperPrices'
 
 interface ProductItem extends RibbonFields {
   is_digital?: boolean
@@ -156,6 +156,7 @@ function CategoryBannerRow({
   categoryBase: string
 }) {
   const t = useTranslations('storefront.listing')
+  const prices = useShopperPrices()
   const visible = banners.slice(0, 4)
   if (visible.length === 0) return null
   // Each slot shows a different window of products per category (4 per slot)
@@ -231,7 +232,7 @@ function CategoryBannerRow({
                         )}
                       </div>
                       <p className="text-[11px] sm:text-xs font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
-                      <p className="text-[11px] sm:text-xs font-bold text-accent-500">₹{formatNumber(price)}</p>
+                      <p className="text-[11px] sm:text-xs font-bold text-accent-500">{prices.plain(price)}</p>
                     </Link>
                   )
                 })}
@@ -256,6 +257,7 @@ function TableRow({
   productBase: string
 }) {
   const localize = useLocalizedHref()
+  const prices = useShopperPrices()
   const { displayPrice, effectiveStock, mrp, mrpDiscount, priorPrice } = resolve(product, gstEnabled)
   const img = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]
   const specs = [product.grade, product.material, product.finish].filter(Boolean) as string[]
@@ -304,11 +306,11 @@ function TableRow({
       </div>
       <div className="shrink-0 text-right min-w-[80px]">
         <span className="text-sm font-bold text-foreground">
-          {formatMoney(displayPrice)}
+          {prices.money(displayPrice)}
         </span>
         {mrp && mrp > displayPrice && (
           <div className="text-[10px] text-foreground-muted line-through">
-            {formatMoney(mrp)}
+            {prices.money(mrp)}
           </div>
         )}
         {((mrp && mrp > displayPrice) || Number(product.discount_pct ?? 0) > 0) && <PriorPriceNote compact prior={priorPrice} />}

@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
+import ShopperPrice from '@/components/visitor/ShopperPrice'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { responsiveImg } from '@/lib/shared/image-url'
 
@@ -82,7 +82,7 @@ export default function CategoryShowcase({
                 )}
               </div>
               <p className="text-[11px] font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
-              <p className="text-[11px] font-bold text-accent-500">₹{formatNumber(price)}</p>
+              <p className="text-[11px] font-bold text-accent-500"><ShopperPrice amount={price} plain /></p>
             </Link>
           )
         })}

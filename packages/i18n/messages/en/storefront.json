@@ -43,8 +43,8 @@
       "priceDesc": "Price: high to low",
       "nameAsc": "Name: A to Z"
     },
-    "minRupee": "Min ₹",
-    "maxRupee": "Max ₹",
+    "minPrice": "Min {currency}",
+    "maxPrice": "Max {currency}",
     "inStockOnly": "In Stock only",
     "ratingAndAbove": "{stars} & above",
     "expandCategory": "Expand {name}",
