@@ -14,6 +14,8 @@ const SWITCHES_ON = {
   feature_whatsapp_enabled: 'true',
   feature_subscriptions_enabled: 'true',
 }
+// Each region setting stands alone (parseStoreRegion): a German store saves its currency and zone with its country.
+const GERMANY = { store_country: 'DE', store_currency: 'EUR', store_time_zone: 'Europe/Berlin' }
 const INDIA_ONLY_OFF = {
   razorpayEnabled: false,
   codEnabled: false,
@@ -37,7 +39,7 @@ describe('the store region in the site controls', () => {
     expect(india.flags).toMatchObject({ razorpayEnabled: true, codEnabled: true, gstEnabled: true, smsEnabled: true, whatsappEnabled: true })
 
     invalidateSiteControlsCache()
-    vi.mocked(queryMany).mockResolvedValueOnce(rows({ ...SWITCHES_ON, store_country: 'DE' }))
+    vi.mocked(queryMany).mockResolvedValueOnce(rows({ ...SWITCHES_ON, ...GERMANY }))
     const de = await getSiteControls()
     expect(de.region).toMatchObject({ country: 'DE', isIndia: false, currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none' })
     expect(de.flags).toMatchObject(INDIA_ONLY_OFF)
@@ -45,7 +47,7 @@ describe('the store region in the site controls', () => {
   })
 
   it('a failed read keeps the last region known, so a store abroad never gets India\'s switches back', async () => {
-    vi.mocked(queryMany).mockResolvedValueOnce(rows({ ...SWITCHES_ON, store_country: 'DE' }))
+    vi.mocked(queryMany).mockResolvedValueOnce(rows({ ...SWITCHES_ON, ...GERMANY }))
     await getSiteControls()
     invalidateSiteControlsCache()
     vi.mocked(queryMany).mockRejectedValueOnce(new Error('db down'))
