@@ -2,8 +2,6 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-admin-service/src/app/api/(admin)/admin/export/[key]/google-sheets/route.ts money
-admin-service/src/app/api/(admin)/admin/filters/[entity]/export/route.ts money time
 packages/store-core/src/components/admin/AdminCertificatesDialog.tsx time
 packages/store-core/src/components/admin/BaseUnitForm.tsx money time
 packages/store-core/src/components/admin/BatchPickerModal.tsx money time
@@ -79,49 +77,14 @@ packages/store-core/src/components/admin/whatsapp/app/info/customer/CustomerRewa
 packages/store-core/src/components/admin/whatsapp/app/info/customer/api.ts time
 packages/store-core/src/components/admin/whatsapp/app/thread/TimerMenu.tsx time
 packages/store-core/src/components/team-hub/MeetingsList.tsx money time
-packages/store-core/src/components/team-hub/RecordBrowser.tsx money
 packages/store-core/src/components/team-hub/RecordCards.tsx money
 packages/store-core/src/components/team-hub/TaskPane.tsx time
 packages/store-core/src/components/team-hub/records.ts money
 packages/store-core/src/components/team-hub/shared.ts money time
-packages/store-core/src/lib/admin/change-log-format.ts money time
-packages/store-core/src/lib/admin/home/brief.ts time
-packages/store-core/src/lib/admin/suggest-queries.ts money
-packages/store-core/src/lib/dashboards/catalog/ops.ts time
-packages/store-core/src/lib/dashboards/catalog/sales.ts time
-packages/store-core/src/lib/dashboards/catalog/types.ts time
-packages/store-core/src/lib/dashboards/compile.ts time
-packages/store-core/src/lib/dashboards/format.ts money
 packages/store-core/src/lib/export/render/pdf.ts money  # India-only: "Rs." for ₹ when the PDF font is missing, as Indian PDFs always printed
-packages/store-core/src/lib/filters/entities/agent.ts time
-packages/store-core/src/lib/filters/entities/audit.ts time
-packages/store-core/src/lib/filters/entities/business-customers.ts time
-packages/store-core/src/lib/filters/entities/business-rfqs.ts time
-packages/store-core/src/lib/filters/entities/cash-sale.ts time
-packages/store-core/src/lib/filters/entities/coupons.ts time
-packages/store-core/src/lib/filters/entities/customers.ts time
-packages/store-core/src/lib/filters/entities/inventory.ts time
-packages/store-core/src/lib/filters/entities/messaging.ts time
-packages/store-core/src/lib/filters/entities/orders.ts time
-packages/store-core/src/lib/filters/entities/packing-slips.ts time
-packages/store-core/src/lib/filters/entities/platform-audit.ts time
-packages/store-core/src/lib/filters/entities/products.ts time
-packages/store-core/src/lib/filters/entities/returns.ts time
-packages/store-core/src/lib/filters/entities/shared.ts time
-packages/store-core/src/lib/filters/entities/subscriptions.ts time
-packages/store-core/src/lib/filters/entities/tasks.ts time
-packages/store-core/src/lib/filters/entities/wallet.ts time
-packages/store-core/src/lib/filters/fields/business-customers.ts money
-packages/store-core/src/lib/filters/fields/cash-sale.ts money
-packages/store-core/src/lib/filters/fields/coupons.ts money
-packages/store-core/src/lib/filters/fields/customers.ts money
-packages/store-core/src/lib/filters/fields/inventory.ts money
-packages/store-core/src/lib/filters/fields/orders.ts money
-packages/store-core/src/lib/filters/fields/returns.ts money
-packages/store-core/src/lib/filters/fields/subscriptions.ts money
-packages/store-core/src/lib/filters/fields/suppliers.ts money
-packages/store-core/src/lib/filters/fields/wallet.ts money
-packages/store-core/src/lib/overview/period.ts time
-packages/store-core/src/lib/queries/analytics.ts money
-packages/store-core/src/lib/queries/dashboard-activity.ts time
-packages/store-core/src/lib/queries/insights-series.ts time
+packages/store-core/src/lib/filters/entities/coupons.ts time  # India's header names IST; lib/export/region renames it abroad
+packages/store-core/src/lib/filters/entities/customers.ts time  # India's header names IST; lib/export/region renames it abroad
+packages/store-core/src/lib/filters/entities/products.ts time  # India's header names IST; lib/export/region renames it abroad
+packages/store-core/src/lib/filters/entities/subscriptions.ts time  # India's header names IST; lib/export/region renames it abroad
+packages/store-core/src/lib/filters/fields/customers.ts money  # India-only: a rupee-sized choice; lib/filters/region drops it abroad
+packages/store-core/src/lib/filters/fields/wallet.ts money  # platform: the store's Jeffi wallet is kept in rupees

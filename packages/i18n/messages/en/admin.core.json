@@ -7204,7 +7204,8 @@
   },
   "suggest": {
     "orders": "{count, plural, one {{count} order} other {{count} orders}}",
-    "couponOff": "{kind, select, percentage {{value}% off} other {₹{value} off}}"
+    "couponOff": "{kind, select, percentage {{value}% off} other {₹{value} off}}",
+    "couponAmountOff": "{amount} off"
   },
   "attention": {
     "orders": {
