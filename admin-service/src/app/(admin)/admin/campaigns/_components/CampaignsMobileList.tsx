@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { Power, Play, Eye } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -13,6 +13,7 @@ import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { type CampaignRow, getChannels, ChannelChip, rate } from './campaign-presentation'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 const num = (n: number | string) => formatNumber(Number(n))
 
@@ -47,9 +48,9 @@ interface Props {
 
 export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNow }: Props) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const lastRun = (at: string | null) =>
-    at ? formatDate(at, locale, { dateStyle: 'medium', timeStyle: 'short' }) : t('campaigns.never')
+    at ? sf.date(at, { dateStyle: 'medium', timeStyle: 'short' }) : t('campaigns.never')
   const canWrite = useHasScope('campaigns:write')
   const msg = useMessagingChannels()
   const [selected, setSelected] = useState<CampaignRow | null>(null)

@@ -6,14 +6,12 @@ admin-service/src/app/(admin)/admin/_insights/stats.ts money
 admin-service/src/app/(admin)/admin/audit/AdminAuditClient.tsx money time
 admin-service/src/app/(admin)/admin/business/_status.ts time
 admin-service/src/app/(admin)/admin/business/rfqs/[id]/RFQDetailClient.tsx money time
-admin-service/src/app/(admin)/admin/campaigns/CampaignsListClient.tsx time
 admin-service/src/app/(admin)/admin/campaigns/[kind]/CampaignDetailClient.tsx money
-admin-service/src/app/(admin)/admin/campaigns/[kind]/_components/CampaignOpsPanels.tsx money time
-admin-service/src/app/(admin)/admin/campaigns/[kind]/view/CampaignViewClient.tsx money time
-admin-service/src/app/(admin)/admin/campaigns/_components/CampaignsMobileList.tsx money time
+admin-service/src/app/(admin)/admin/campaigns/[kind]/_components/CampaignOpsPanels.tsx money
+admin-service/src/app/(admin)/admin/campaigns/[kind]/view/CampaignViewClient.tsx money
+admin-service/src/app/(admin)/admin/campaigns/_components/CampaignsMobileList.tsx money
 admin-service/src/app/(admin)/admin/campaigns/_components/campaign-presentation.tsx money
 admin-service/src/app/(admin)/admin/campaigns/new/NewCampaignClient.tsx money
-admin-service/src/app/(admin)/admin/campaigns/scenarios/ScenariosListClient.tsx time
 admin-service/src/app/(admin)/admin/campaigns/scenarios/new/NewScenarioClient.tsx money
 admin-service/src/app/(admin)/admin/crm/CrmMailerPanel.tsx money
 admin-service/src/app/(admin)/admin/crm/_board/Audience.tsx time
@@ -43,9 +41,6 @@ admin-service/src/app/(admin)/admin/google-ads/_components/wizard/ExtensionsEdit
 admin-service/src/app/(admin)/admin/google-ads/_components/wizard/StepAds.tsx money
 admin-service/src/app/(admin)/admin/google-ads/page.tsx money
 admin-service/src/app/(admin)/admin/gst/page.tsx money time  # India-only: GST
-admin-service/src/app/(admin)/admin/marketing/messaging/[id]/view/page.tsx time
-admin-service/src/app/(admin)/admin/marketing/messaging/_components/MailerMobileList.tsx time
-admin-service/src/app/(admin)/admin/marketing/messaging/_components/MessagingTable.tsx time
 admin-service/src/app/(admin)/admin/merchant/_components/GoogleMerchantPanel.tsx time
 admin-service/src/app/(admin)/admin/merchant/_components/SettingsTabs.tsx money
 admin-service/src/app/(admin)/admin/review-forms/[id]/submissions/page.tsx time
