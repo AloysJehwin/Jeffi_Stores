@@ -2,11 +2,11 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-messaging-service/seed/catalog.ts money
-messaging-service/src/delivery.ts money
-messaging-service/src/queue/deliver.ts money
-messaging-service/src/send.ts money time
-messaging-service/src/server.ts money
+messaging-service/seed/catalog.ts money  # shared standard templates; a store abroad reads its own sign (render.ts withStoreCurrency)
+messaging-service/src/delivery.ts money  # platform: the processing fee is kept in rupees
+messaging-service/src/queue/deliver.ts money  # platform: the processing fee is kept in rupees
+messaging-service/src/send.ts money  # platform: the wallet and message prices are in rupees
+messaging-service/src/server.ts money  # platform wallet in rupees; India's preview samples (abroad gets bare amounts)
 packages/store-core/src/lib/email/lifecycle.ts money
 packages/store-core/src/lib/email/order-confirmation.ts money
 packages/store-core/src/lib/email/recipient.ts money time

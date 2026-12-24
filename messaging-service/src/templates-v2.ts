@@ -1,5 +1,5 @@
 import type pg from 'pg'
-import { tokenKeys } from './render.js'
+import { tokenKeys, withStoreCurrency } from './render.js'
 
 // Three-level model: template_family → template → template_variant → template_version.
 // Pool is injected by the caller (control-plane pool today, per-tenant pool tomorrow — see
@@ -378,7 +378,11 @@ function defaultBlocksFormat(channel: 'email' | 'sms' | 'whatsapp') {
   return channel === 'email' ? 'maily' : channel === 'whatsapp' ? 'wa-content' : 'sms-text'
 }
 
-export const toApi = (t: FullTemplate) => ({
+/** A list or version row as a store in `currency` reads it: its own sign before each amount (render.ts). */
+export const inCurrency = <R extends { subject?: string | null; preheader?: string | null; body?: string | null }>(r: R, currency?: string | null): R =>
+  ({ ...r, subject: withStoreCurrency(r.subject, currency), preheader: withStoreCurrency(r.preheader, currency), body: withStoreCurrency(r.body, currency) })
+
+export const toApi = (t: FullTemplate, currency?: string | null) => ({
   id: t.template.id,
   family_id: t.family.id,
   slug: t.family.slug,
@@ -412,9 +416,9 @@ export const toApi = (t: FullTemplate) => ({
   current_version: t.version ? {
     id: t.version.id,
     version: t.version.version,
-    subject: t.version.subject,
-    preheader: t.version.preheader ?? null,
-    body: t.version.body,
+    subject: withStoreCurrency(t.version.subject, currency),
+    preheader: withStoreCurrency(t.version.preheader ?? null, currency),
+    body: withStoreCurrency(t.version.body, currency),
     blocks: t.version.blocks,
     blocks_format: t.version.blocks_format,
     variables: t.version.variables,

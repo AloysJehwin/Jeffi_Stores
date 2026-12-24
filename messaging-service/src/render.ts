@@ -1,6 +1,31 @@
+import { DEFAULT_CURRENCY, numberTagFor } from '@jeffi/i18n'
+
 // {{var}} / {var} renderer — same token grammar as the monolith's templates/variables-shared.ts.
 const TOKEN_RE = /\{\{\s*([a-z_][a-z0-9_]*)\s*\}\}|\{\s*([a-z_][a-z0-9_]*)\s*\}/gi
 export type Vars = Record<string, string | number | boolean | null | undefined>
+
+/** What formatMoney prints before an amount in English: '€', '$', 'CHF ' (with Intl's no-break space). */
+export function currencyPrefix(currency: string): string {
+  try {
+    const parts = new Intl.NumberFormat(numberTagFor(currency, 'en'), { style: 'currency', currency }).formatToParts(1)
+    const at = parts.findIndex(p => p.type === 'integer')
+    const before = parts.slice(0, Math.max(at, 0)).map(p => p.value).join('')
+    if (before) return before
+  } catch {}
+  return `${currency} `
+}
+
+// The standard templates are shared by every store and write the default currency's sign before an amount token.
+const DEFAULT_SIGN = currencyPrefix(DEFAULT_CURRENCY)
+const SIGN_BEFORE_TOKEN = new RegExp(`${DEFAULT_SIGN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=${TOKEN_RE.source})`, 'gi')
+
+/** A template as a store in `currency` reads it: its sign in place of the default one before each amount token. */
+export function withStoreCurrency<T extends string | null | undefined>(text: T, currency?: string | null): T {
+  const code = (currency ?? '').trim().toUpperCase()
+  if (!text || !code || code === DEFAULT_CURRENCY) return text
+  const prefix = currencyPrefix(code)
+  return (text as string).replace(SIGN_BEFORE_TOKEN, () => prefix) as T
+}
 
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 

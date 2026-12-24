@@ -48,6 +48,8 @@ export interface SendJob {
   internal?: boolean
   charged: boolean
   mediaHosted: boolean
+  /** The store's country, for a number written without its calling code. Older queued jobs have none: India. */
+  country?: string
 }
 
 export interface Sent {
@@ -56,7 +58,7 @@ export interface Sent {
 }
 
 export async function callProvider(job: SendJob, sender: TenantSender | null): Promise<Sent> {
-  const { id, to, body, template, providerRef, variables, dlt } = job
+  const { id, to, body, template, providerRef, variables, dlt, country } = job
   if (job.channel === 'email') {
     // layout 'none': the template's HTML exactly as written, no store header/footer.
     const html = job.layout === 'none' ? body : wrapEmail(body, { brand: job.brand, footerContact: job.footerContact, accent: job.accent, replyHint: !!job.replyTo, preheader: job.preheader, ...(await shellIn(job.lang, job.kicker)) })
@@ -67,14 +69,14 @@ export async function callProvider(job: SendJob, sender: TenantSender | null): P
   // AWS never falls back to Twilio.
   const provider = sender?.provider ?? await messagingProvider(job.tenantId, job.channel)
   if (job.channel === 'sms') {
-    const ref = provider === 'aws' ? await aws.sendSms({ to, body, messageId: id, tenantId: job.tenantId, dltTemplateId: dlt.templateId, dltHeader: dlt.header, messageType: dlt.messageType, templateSlug: template }, sender ?? undefined) : await sendSms({ to, body, messageId: id }, sender ?? undefined)
+    const ref = provider === 'aws' ? await aws.sendSms({ to, body, messageId: id, tenantId: job.tenantId, dltTemplateId: dlt.templateId, dltHeader: dlt.header, messageType: dlt.messageType, templateSlug: template, country }, sender ?? undefined) : await sendSms({ to, body, messageId: id, country }, sender ?? undefined)
     return { provider, ref }
   }
   const ref = provider === 'meta'
-    ? await meta.sendWhatsApp({ to, body, contentSid: providerRef, variables, messageId: id, header: job.metaHeader }, sender ?? undefined)
+    ? await meta.sendWhatsApp({ to, body, contentSid: providerRef, variables, messageId: id, header: job.metaHeader, country }, sender ?? undefined)
     : provider === 'aws'
-    ? await aws.sendWhatsApp({ to, body, contentSid: providerRef, variables, messageId: id, headerUrl: job.waHeader }, sender ?? undefined)
-    : await sendWhatsApp({ to, body, contentSid: providerRef, variables, messageId: id }, sender ?? undefined)
+    ? await aws.sendWhatsApp({ to, body, contentSid: providerRef, variables, messageId: id, headerUrl: job.waHeader, country }, sender ?? undefined)
+    : await sendWhatsApp({ to, body, contentSid: providerRef, variables, messageId: id, country }, sender ?? undefined)
   return { provider, ref }
 }
 
