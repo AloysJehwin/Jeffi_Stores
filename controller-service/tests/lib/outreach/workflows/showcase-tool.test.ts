@@ -156,6 +156,19 @@ describe('creating the site as a step of a workflow', () => {
     expect(h.order).toEqual(['facts', 'preview'])
   })
 
+  it('ends the run for one who opted out while their site was made: no failed build for the team; an agent is told why', async () => {
+    const refuse = (error: string) => ({ kind: 'next', port: 'failed', output: { error } })
+    for (const error of ['opted_out', 'suppressed']) {
+      h.facts.mockResolvedValue(refuse(error))
+      expect(await showcase.execute(step({})), error).toEqual({ kind: 'end', outcome: 'opted_out' })
+      expect(await showcase.execute(ctx({})), error).toEqual({ kind: 'fail', error })
+    }
+    h.copy.mockResolvedValue(refuse('opted_out'))
+    expect(await showcase.execute({ ...step({}), config: { resource: 'advanced', operation: 'copy' } })).toEqual({ kind: 'end', outcome: 'opted_out' })
+    h.facts.mockResolvedValue(refuse('db down'))
+    expect(await showcase.execute(step({}))).toEqual({ kind: 'fail', error: 'db down' })
+  })
+
   it('starts pictures only when it finds pictures', async () => {
     await showcase.execute(step({ findPictures: false, startDesign: false }))
     await showcase.execute(step({ startDesign: false }))

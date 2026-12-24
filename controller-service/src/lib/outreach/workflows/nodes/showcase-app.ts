@@ -177,8 +177,16 @@ async function get(ctx: NodeContext): Promise<NodeResult> {
   return out({ ok: true, ...status, ...(typeof pv.previewUrl === 'string' ? { previewUrl: pv.previewUrl } : {}) })
 }
 
+/** They opted out on the way to this step: the run ends, as at a send, and the team is told of no failed build. An agent's tool still says why. */
+const endedByOptOut =
+  (run: (ctx: NodeContext) => Promise<NodeResult>) =>
+  async (ctx: NodeContext): Promise<NodeResult> => {
+    const r = await run(ctx)
+    return r.kind === 'fail' && ['opted_out', 'suppressed'].includes(r.error) && !inToolMode(ctx) ? { kind: 'end', outcome: 'opted_out' } : r
+  }
+
 export const showcase: NodeExecutor = {
-  execute: safely(async ctx => {
+  execute: safely(endedByOptOut(async ctx => {
     const c = ctx.config
     const resource = String(c.resource ?? 'site')
     const op = `${resource}.${String(c.operation ?? (resource === 'advanced' ? 'copy' : 'create'))}`
@@ -238,7 +246,7 @@ export const showcase: NodeExecutor = {
       default:
         return failWith('unknown_operation')
     }
-  }),
+  })),
 
   async resume(ctx, event): Promise<ResumeResult | KeepWaiting | ReWait> {
     const c = ctx.config

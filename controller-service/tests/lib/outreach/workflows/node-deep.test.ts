@@ -643,20 +643,39 @@ describe('call.place: timeout exit, call-back time, ring-back and the job key', 
     expect(await callPlace.resume!(waiting(), 'timeout')).toMatchObject({ port: 'no_answer' })
   })
 
-  it('leaves by the outcome the agent set, or by a no when they opted out after it', async () => {
-    const outcomes = ['interested', 'callback', 'not_interested', 'no_consent']
-    const exit = async (set: string | null, call: string | null) => {
+  describe('outcomes mode', () => {
+    /** The exit and the item's outcome, from what the agent recorded on the job and what the call row says. */
+    const exit = async (outcomes: string[], set: string | null, call: string | null) => {
       h.getJobById.mockResolvedValue({ id: 'job1', outcome: set })
       h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).startsWith('SELECT outcome FROM outreach_calls') ? [{ outcome: call }] : [] }))
       const r: any = await callPlace.resume!(waiting({ exits: 'outcomes', outcomes }), ended({ callId: 'call1', answered: true, status: 'completed' }))
       return [r.port, r.output.outcome]
     }
-    expect(await exit('interested', 'interested')).toEqual(['interested', 'interested'])
-    expect(await exit('interested', 'opted_out')).toEqual(['no_consent', 'no_consent'])
-    expect(await exit('callback', 'opted_out')).toEqual(['no_consent', 'no_consent'])
-    expect(await exit('not_interested', 'opted_out')).toEqual(['not_interested', 'not_interested'])
-    expect(await exit(null, 'opted_out')).toEqual(['no_consent', 'no_consent'])
-    expect(await exit(null, null)).toEqual(['ended', null])
+    const SHOWCASE = ['interested', 'published', 'callback', 'not_interested', 'wrong_number', 'no_consent']
+
+    it('leaves by the outcome the agent set, else by "ended"', async () => {
+      expect(await exit(SHOWCASE, 'interested', 'interested')).toEqual(['interested', 'interested'])
+      expect(await exit(SHOWCASE, null, null)).toEqual(['ended', null])
+      expect(await exit(['yes', 'later'], null, 'callback')).toEqual(['later', 'later'])
+    })
+
+    it('an opt-out leaves as a no, also after a yes; a site that is live or a wrong number stands', async () => {
+      for (const set of ['interested', 'callback', 'no_consent', null]) expect(await exit(SHOWCASE, set, 'opted_out'), String(set)).toEqual(['not_interested', 'not_interested'])
+      for (const set of ['published', 'wrong_number', 'not_interested']) expect(await exit(SHOWCASE, set, 'opted_out'), set).toEqual([set, set])
+    })
+
+    it('finds the no among the outcomes the workflow declared; without one, what the agent set stands', async () => {
+      const first = ['yes', 'later', 'no', 'wrong_number', 'no_consent']
+      const second = ['published', 'happy', 'later', 'no']
+      expect(await exit(first, 'yes', 'opted_out')).toEqual(['no', 'no'])
+      expect(await exit(second, 'happy', 'opted_out')).toEqual(['no', 'no'])
+      expect(await exit(second, null, 'opted_out')).toEqual(['no', 'no'])
+      expect(await exit(second, 'published', 'opted_out')).toEqual(['published', 'published'])
+      expect(await exit(['interested', 'no_consent'], 'interested', 'opted_out')).toEqual(['no_consent', 'no_consent'])
+      expect(await exit(['interested'], 'interested', 'opted_out')).toEqual(['interested', 'interested'])
+      expect(await exit(['confirmed', 'cancelled'], 'confirmed', 'opted_out')).toEqual(['confirmed', 'confirmed'])
+      expect(await exit(['confirmed', 'cancelled'], null, 'opted_out')).toEqual(['ended', 'opted_out'])
+    })
   })
 
   it('puts the call back time in the output: the call\'s callback_at as an ISO string, else null', async () => {

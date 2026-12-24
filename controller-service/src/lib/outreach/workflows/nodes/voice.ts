@@ -211,11 +211,14 @@ async function callOutcomeOf(d: Record<string, unknown>): Promise<string> {
   }
 }
 
-const OUTCOME_FALLBACKS: Record<string, string[]> = { opted_out: ['no_consent', 'not_interested'], callback: ['later'] }
+/** Exits for a call's own outcome that no declared one names, nearest first. An opt-out is a no, never a reason to ring or write again. */
+const OUTCOME_FALLBACKS: Record<string, string[]> = { opted_out: ['not_interested', 'no', 'no_consent'], callback: ['later'] }
+/** Outcomes an opt-out takes back. Any other stands: a no, a wrong number, a site that is live. */
+const TAKEN_BACK = new Set(['interested', 'yes', 'happy', 'callback', 'later', 'no_consent'])
 
 /**
- * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome) unless they opted
- * out after it, then the call's own outcome (markOutcome, scheduleCallback) when it is declared, else "ended".
+ * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome) unless an opt-out
+ * took it back, then the call's own outcome (markOutcome, scheduleCallback, optOut) when an exit fits it, else "ended".
  */
 async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: string | null): Promise<string> {
   const status = String(d.status ?? '')
@@ -223,11 +226,9 @@ async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: 
   const declared = callOutcomes(ctx.config)
   const recorded = jobId ? ((await getJobById(jobId).catch(() => null))?.outcome ?? '') : ''
   const fromEvent = await callOutcomeOf(d)
-  const tookBack = fromEvent === 'opted_out' && !OUTCOME_FALLBACKS.opted_out.includes(recorded)
-  if (declared.includes(recorded) && !tookBack) return recorded
-  if (declared.includes(fromEvent)) return fromEvent
-  // The call row's own outcomes that no declared exit names: an opt-out is a no, never a reason to ring again; a callback is a later.
-  return (OUTCOME_FALLBACKS[fromEvent] ?? []).find(o => declared.includes(o)) ?? 'ended'
+  const own = [fromEvent, ...(OUTCOME_FALLBACKS[fromEvent] ?? [])].find(o => declared.includes(o))
+  const takenBack = !!own && fromEvent === 'opted_out' && TAKEN_BACK.has(recorded)
+  return declared.includes(recorded) && !takenBack ? recorded : own ?? 'ended'
 }
 
 /**
