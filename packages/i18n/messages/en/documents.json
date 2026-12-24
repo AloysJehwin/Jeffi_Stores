@@ -290,6 +290,7 @@
     "inclGst": "incl. GST",
     "incl": "(incl.)",
     "subtotalExclGst": "Subtotal (excl. GST)",
+    "taxAt": "Tax @ {rate}%",
     "receiptHistory": "Receipt History",
     "itemNumber": "Item #{number}",
     "footerPurchaseOrder": "This is a computer-generated purchase order. For queries contact {contact}.",
