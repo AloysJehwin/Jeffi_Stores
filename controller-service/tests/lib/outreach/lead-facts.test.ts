@@ -43,6 +43,9 @@ describe('which value wins', () => {
     const on = (address: string, city: string) => moved({ ...listed, address }, city)
     expect([on('45 Trichy Road, Madurai', 'Trichy'), on('8 Old Madras Road', 'Madras')]).toEqual([true, true])
     expect([on('12 Velachery Main Road', 'Velachery'), on('3 Anna Nagar 2nd Cross', 'Anna Nagar')]).toEqual([false, false])
+    // Much else is called after a town: it is there only where a part of the address ends in it.
+    for (const [address, city] of [['1 Trichy Main Road, Karur', 'Trichy'], ['5 Salem Main Road, Karur 639001', 'Salem'], ['22 Pondy Bazaar, Chennai', 'Puducherry']]) expect(on(address, city), address).toBe(true)
+    for (const [address, city] of [['12 Raja Street, Srirangam, Trichy - 620 006', 'Trichy'], ['5 Car Street, Vangal, Karur District', 'Karur'], ['8 Lake Road Yercaud Salem Tamil Nadu 636601', 'Salem']]) expect(on(address, city), address).toBe(false)
     // A city by its other name, whichever of the two the list has; another script says nothing.
     const from = (list: string, city: string) => moved({ ...listed, city: list, address: `5 Lake View, ${list}` }, city)
     expect([from('Tiruchirappalli', 'Trichy'), from('Trichy', 'Thillai Nagar, Tiruchirapalli'), from('Bengaluru', 'Whitefield, Bangalore'), from('Madurai', 'மதுரை')]).toEqual([false, false, false, false])

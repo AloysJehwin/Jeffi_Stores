@@ -1,7 +1,7 @@
 import { nameSimilarity } from '@controller/lib/kyb/match'
 import { mergeBriefs, readBrief, type OutreachBrief, type StoredBrief } from './build/brief'
 import { deriveProfession, kindLabel, kindOf } from './build/sketch-copy'
-import { CITY_NAMES } from './city-names'
+import { CITY_NAMES, TOWNS } from './city-names'
 import { flagValues, type Flags } from './flags'
 import { LISTING_FACTS, PLACE_FACTS } from './prompt'
 
@@ -150,13 +150,24 @@ const CITY = new Map(
 /** The words of a place, a city by its official name ("Trichy" as "Tiruchirappalli"). */
 const parts = (s: string) => (s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(sound).map(w => CITY.get(w) ?? w)
 const flat = (s: string) => sound(parts(s).join(''))
+const TOWN = new Set([...CITY.values(), ...TOWNS.map(sound)])
 // "Trichy Road, Coimbatore" is not in Trichy: such a road is named after where it leads.
 const ROADS = new Set('road rd salai highway hwy bypass'.split(' ').map(sound))
-/** The address names the place, however its words are spaced ("K.K. Nagar", "KK Nagar"); of "Anna Nagar, Madurai" the first part counts. */
+const AFTER_TOWN = new Set('district dist dt taluk city town corporation north south east west tamil nadu tamilnadu tn kerala karnataka andhra pradesh telangana maharashtra gujarat india'.split(' ').map(sound))
+/**
+ * The address names the place, however its words are spaced ("K.K. Nagar", "KK Nagar"); of "Anna Nagar, Madurai" the first part
+ * counts. Much else is called after a town ("Trichy Main Road", "Pondy Bazaar"): it is there only where a part ends in it ("Karur 639001").
+ */
 function inAddress(address: string, place: string): boolean {
   const want = flat(place.split(',')[0])
-  const all = parts(address)
-  return !!want && all.some((_, i) => [1, 2, 3, 4].some(n => sound(all.slice(i, i + n).join('')) === want && !ROADS.has(all[i + n])))
+  const there = (after: string[]) => (TOWN.has(want) ? after.every(w => AFTER_TOWN.has(w) || /^\d+$/.test(w)) : !ROADS.has(after[0]))
+  return (
+    !!want &&
+    address.split(',').some(part => {
+      const all = parts(part)
+      return all.some((_, i) => [1, 2, 3, 4].some(n => sound(all.slice(i, i + n).join('')) === want && there(all.slice(i + n))))
+    })
+  )
 }
 /** Another place than the lead came with. The area its own address names is the same place, and two scripts can't be compared. */
 function otherPlace(was: string, now: string, address: string): boolean {
