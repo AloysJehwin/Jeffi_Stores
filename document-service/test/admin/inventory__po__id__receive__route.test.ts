@@ -220,7 +220,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
   it('creates GRN with variant (no sub-variant)', async () => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)
-    const itemsWithVariant = [{ ...validBody.items[0], variant_id: 'var-1', product_id: 'prod-1' }]
+    const itemsWithVariant = [{ ...validBody.items[0], variant_id: 'var-1', product_id: 'prod-1', location_id: 'loc-1' }]
     mockParseBody.mockReturnValue({ ok: true, data: { items: itemsWithVariant } } as any)
     mockQueryOne.mockResolvedValueOnce(mockPO as any).mockResolvedValueOnce({ cnt: 2 } as any)
 
@@ -242,9 +242,23 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     expect(res.status).toBe(200)
     const data = await res.json()
     expect(data.success).toBe(true)
+    // The receipt raises the stock and the product's total; shelving it adds nothing to either.
+    const calls: any[] = client.query.mock.calls
+    expect(calls.filter(c => c[0].includes('UPDATE product_variants SET inventory_quantity')).map(c => c[1])).toEqual([
+      [10, 'var-1'],
+    ])
+    const total = calls.findIndex(c => c[0].includes('UPDATE products p SET inventory_quantity = v.total'))
+    expect(calls[total][1]).toEqual([['prod-1']])
+    expect(total).toBeLessThan(calls.findIndex(c => c[0] === 'COMMIT'))
+    expect(vi.mocked(adjustStock)).toHaveBeenCalledWith(
+      'loc-1', 'prod-1', 'var-1', null, 10, 'GRN receive — PO PO-001', 'a1'
+    )
   })
 
-  it('creates GRN with sub-variant', async () => {
+  it.each([
+    ['onto a shelf, which puts it back on sale', 'loc-1', true],
+    ['without a shelf', null, false],
+  ])('creates GRN with sub-variant %s', async (_, location_id, onSale) => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)
     const itemsWithSub = [
@@ -252,6 +266,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
         ...validBody.items[0],
         variant_id: 'var-1',
         sub_variant_id: 'sv-1',
+        location_id,
       },
     ]
     mockParseBody.mockReturnValue({ ok: true, data: { items: itemsWithSub } } as any)
@@ -275,6 +290,10 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     expect(res.status).toBe(200)
     const data = await res.json()
     expect(data.success).toBe(true)
+    const paramsOf = (sql: string) => (client.query.mock.calls as any[]).find(c => c[0].includes(sql))[1]
+    expect(paramsOf('UPDATE product_sub_variants')).toEqual([10, 'sv-1', onSale])
+    expect(paramsOf('UPDATE product_variants pv SET inventory_quantity = s.total')).toEqual([['var-1']])
+    expect(paramsOf('UPDATE products p SET inventory_quantity = v.total')).toEqual([['prod-1']])
   })
 
   it('sets status to partial when not all items received', async () => {

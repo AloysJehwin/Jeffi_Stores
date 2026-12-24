@@ -248,29 +248,48 @@ describe('syncCentralInventory', () => {
 })
 
 // ── adjustStock ───────────────────────────────────────────────────────────
+// Postgres sends numeric quantities as text.
 describe('adjustStock', () => {
-  it('updates an existing row and commits', async () => {
+  it('adds to an existing row and commits', async () => {
     const client = fakeClient()
     client.query.mockImplementation(async (sql: string) => {
-      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: 10 }] }
-      if (/SUM\(quantity\)/i.test(sql)) return { rows: [{ total: '15' }] }
+      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: '10.000' }] }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
-    mockQueryOne.mockResolvedValue({ id: 'ss1', quantity: 15 } as any) // final SELECT * row
+    mockQueryOne.mockResolvedValue({ id: 'ss1', quantity: '15.000' } as any) // final SELECT * row
     const r = await adjustStock('loc1', 'p1', null, null, 5, 'manual count')
     // 10 + 5 = 15 → UPDATE
     expect(client.calls.some(c => /UPDATE shelf_stock SET quantity = \$1/i.test(c.sql) && c.params?.[0] === 15)).toBe(true)
+    const log = client.calls.find(c => /INSERT INTO shelf_stock_transactions/i.test(c.sql))
+    expect(log?.params?.slice(4, 6)).toEqual([5, 15])
     expect(client.calls.some(c => c.sql === 'COMMIT')).toBe(true)
     expect(client.release).toHaveBeenCalled()
-    expect(r.quantity).toBe(15)
+    expect(r.quantity).toBe('15.000')
+  })
+
+  it('takes units out of a row and leaves the stock as it is, locking the stock row before the bin', async () => {
+    const client = fakeClient()
+    client.query.mockImplementation(async (sql: string) => {
+      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: '10.000' }] }
+      return { rows: [] }
+    })
+    mockGetClient.mockResolvedValue(client as any)
+    await adjustStock('loc1', 'p1', 'v1', null, -2.5, 'adjustment')
+    expect(client.calls.find(c => /UPDATE shelf_stock/i.test(c.sql))?.params).toEqual([7.5, 'ss1'])
+    // The log's columns are integers.
+    const log = client.calls.find(c => /INSERT INTO shelf_stock_transactions/i.test(c.sql))
+    expect(log?.sql).toContain('ROUND($5::numeric), ROUND($6::numeric)')
+    expect(client.calls.some(c => /inventory_quantity/i.test(c.sql))).toBe(false)
+    const locks = client.calls.filter(c => /FOR UPDATE/.test(c.sql))
+    expect(locks[0]).toEqual({ sql: 'SELECT id FROM product_variants WHERE id = $1 FOR UPDATE', params: ['v1'] })
+    expect(locks[1].sql).toContain('FROM shelf_stock')
   })
 
   it('deletes the row when the adjusted quantity reaches 0 and returns a zero stub', async () => {
     const client = fakeClient()
     client.query.mockImplementation(async (sql: string) => {
-      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: 3 }] }
-      if (/SUM\(quantity\)/i.test(sql)) return { rows: [{ total: '0' }] }
+      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: '3.000' }] }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
@@ -279,18 +298,18 @@ describe('adjustStock', () => {
     expect(r.quantity).toBe(0)
   })
 
-  it('inserts a new row when none exists', async () => {
+  it('inserts a new row when none exists, and shelving part of the stock leaves the stock as it is', async () => {
     const client = fakeClient()
     client.query.mockImplementation(async (sql: string) => {
       if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [] }
       if (/INSERT INTO shelf_stock .*RETURNING/is.test(sql)) return { rows: [{ id: 'new1' }] }
-      if (/SUM\(quantity\)/i.test(sql)) return { rows: [{ total: '7' }] }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
-    mockQueryOne.mockResolvedValue({ id: 'new1', quantity: 7 } as any) // final SELECT * row
+    mockQueryOne.mockResolvedValue({ id: 'new1', quantity: '7.000' } as any) // final SELECT * row
     const r = await adjustStock('loc1', 'p1', null, null, 7, 'receive')
     expect(client.calls.some(c => /INSERT INTO shelf_stock/i.test(c.sql))).toBe(true)
+    expect(client.calls.some(c => /inventory_quantity/i.test(c.sql))).toBe(false)
     expect(r.id).toBe('new1')
   })
 
@@ -324,7 +343,7 @@ describe('moveStock', () => {
       if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) {
         // first call = from (loc A, qty 5), second = to (none)
         fromSeen++
-        return fromSeen === 1 ? { rows: [{ id: 'f1', quantity: 5 }] } : { rows: [] }
+        return fromSeen === 1 ? { rows: [{ id: 'f1', quantity: '5.000' }] } : { rows: [] }
       }
       return { rows: [] }
     })
@@ -341,7 +360,7 @@ describe('moveStock', () => {
     const client = fakeClient()
     client.query.mockImplementation(async (sql: string) => {
       if (/SELECT perishable FROM products/i.test(sql)) return { rows: [{ perishable: false }] }
-      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'f1', quantity: 2 }] }
+      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'f1', quantity: '2.000' }] }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
@@ -356,15 +375,20 @@ describe('moveStock', () => {
       if (/SELECT perishable FROM products/i.test(sql)) return { rows: [{ perishable: false }] }
       if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) {
         fromSeen++
-        return fromSeen === 1 ? { rows: [{ id: 'f1', quantity: 10 }] } : { rows: [{ id: 't1', quantity: 4 }] }
+        return fromSeen === 1 ? { rows: [{ id: 'f1', quantity: '10.000' }] } : { rows: [{ id: 't1', quantity: '4.500' }] }
       }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
     await moveStock('A', 'B', 'p1', null, null, 3)
-    // source 10-3=7 UPDATE, destination 4+3=7 UPDATE
+    // source 10-3=7 UPDATE, destination 4.5+3=7.5 UPDATE
     const updates = client.calls.filter(c => /UPDATE shelf_stock SET quantity = \$1/i.test(c.sql))
-    expect(updates.some(c => c.params?.[0] === 7)).toBe(true)
+    expect(updates.map(c => c.params)).toEqual([[7, 'f1'], [7.5, 't1']])
+    const logs = client.calls.filter(c => /INSERT INTO shelf_stock_transactions/i.test(c.sql))
+    expect(logs.map(c => c.params?.slice(4, 6))).toEqual([[-3, 7], [3, 7.5]])
+    expect(logs.every(c => c.sql.includes('ROUND($5::numeric), ROUND($6::numeric)'))).toBe(true)
+    // the stock row, then both bins
+    expect(client.calls.filter(c => /FOR UPDATE/.test(c.sql)).map(c => c.params?.[0])).toEqual(['p1', 'A', 'B'])
   })
 })
 
