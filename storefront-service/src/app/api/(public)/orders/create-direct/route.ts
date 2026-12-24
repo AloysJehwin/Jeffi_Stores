@@ -26,6 +26,7 @@ import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { addressCountryCode, countryNameFor } from '@/lib/shared/address-formats'
 
 const DirectItemSchema = z.object({
@@ -199,11 +200,11 @@ async function post(request: NextRequest) {
 
     const unitPrice = resolved.item.price
     const qty = resolved.item.qty
-    const itemTotal = round2(unitPrice * qty)
-    const subtotal = itemTotal
 
     // The order is placed and priced in the store's currency.
     const region = await getStoreRegion()
+    const itemTotal = roundStoreMoney(unitPrice * qty, region.currency)
+    const subtotal = itemTotal
     const minOrderSetting = await queryOne(`SELECT value FROM site_settings WHERE key = 'min_order_amount'`, [])
     const minOrderAmount = minOrderSetting ? parseFloat(minOrderSetting.value) || 0 : 0
     if (minOrderAmount > 0 && subtotal < minOrderAmount) {
@@ -222,7 +223,7 @@ async function post(request: NextRequest) {
     if (product.category_id && Object.keys(bizDiscountMap).length > 0) {
       const pct = bizDiscountMap[product.category_id] ?? 0
       if (pct > 0) {
-        businessDiscountAmount = round2((subtotal * pct) / 100)
+        businessDiscountAmount = roundStoreMoney((subtotal * pct) / 100, region.currency)
       }
     }
 
@@ -280,9 +281,9 @@ async function post(request: NextRequest) {
       : quoteResolved
         ? quoted.shipping
         : clientShipping != null
-          ? round2(clientShipping)
+          ? roundStoreMoney(clientShipping, region.currency)
           : 0
-    const appliedCodFee = !isCod ? 0 : quoteResolved ? quoted.codFee : clientCodFee != null ? round2(clientCodFee) : 0
+    const appliedCodFee = !isCod ? 0 : quoteResolved ? quoted.codFee : clientCodFee != null ? roundStoreMoney(clientCodFee, region.currency) : 0
 
     const gstRate = parseFloat(product.gst_percentage || '0')
 
@@ -308,7 +309,11 @@ async function post(request: NextRequest) {
       taxAmount = 0
     }
 
-    const total = Math.max(0, subtotal - appliedDiscount - businessDiscountAmount + appliedShipping + appliedCodFee)
+    // INR keeps the plain sum; other currencies add amounts at their minor unit (whole yen).
+    const money = (n: number) => roundStoreLine(n, region.currency)
+    const total = money(
+      Math.max(0, subtotal - money(appliedDiscount) - money(businessDiscountAmount) + money(appliedShipping) + money(appliedCodFee))
+    )
     const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
 
     const _eddPin = String(destinationPin || '')
@@ -396,10 +401,10 @@ async function post(request: NextRequest) {
           isCod ? 'cod_pending' : isBank || isManualMethod ? 'pending' : 'unpaid',
           isCod ? 'cod' : isManual ? 'manual' : isBank ? 'bank_transfer' : isManualMethod ? 'manual_method' : 'razorpay',
           subtotal,
-          round2(appliedDiscount),
-          round2(businessDiscountAmount),
+          roundStoreMoney(appliedDiscount, region.currency),
+          roundStoreMoney(businessDiscountAmount, region.currency),
           round2(taxAmount),
-          appliedShipping,
+          money(appliedShipping),
           total,
           shippingAddressId,
           billingAddressId,
@@ -420,7 +425,7 @@ async function post(request: NextRequest) {
               ? JSON.stringify(addrSnapshot)
               : null,
           _edd,
-          round2(appliedCodFee),
+          roundStoreMoney(appliedCodFee, region.currency),
           region.currency,
         ]
       )
@@ -437,8 +442,8 @@ async function post(request: NextRequest) {
       // Product-level discount: discount_pct is on the product, shared across all variants
       const productDiscPct = Number(product.discount_pct ?? 0)
       const mrpUnitPrice = productDiscPct > 0 ? unitPrice / (1 - productDiscPct / 100) : unitPrice
-      const itemProductDiscount = productDiscPct > 0 ? round2((mrpUnitPrice - unitPrice) * qty) : 0
-      const totalItemDiscount = round2(businessDiscountAmount + itemProductDiscount)
+      const itemProductDiscount = productDiscPct > 0 ? roundStoreMoney((mrpUnitPrice - unitPrice) * qty, region.currency) : 0
+      const totalItemDiscount = roundStoreMoney(businessDiscountAmount + itemProductDiscount, region.currency)
 
       const itemMrp = variant?.mrp != null ? Number(variant.mrp) : product.mrp != null ? Number(product.mrp) : null
 
@@ -475,14 +480,14 @@ async function post(request: NextRequest) {
         orderId: createdOrder.id, orderItemIds: [inserted.rows[0]?.id], lines: lineAddons, gstEnabled: isGSTEnabled, isIgst: isIGST,
       })
       if (added.amount > 0) {
-        createdOrder.total_amount = String(round2(Number(createdOrder.total_amount) + added.amount))
+        createdOrder.total_amount = String(roundStoreMoney(Number(createdOrder.total_amount) + added.amount, region.currency))
         createdOrder.addons_amount = String(added.amount)
       }
 
       if (couponId && appliedDiscount > 0) {
         await client.query(
           `INSERT INTO coupon_usage (coupon_id, user_id, order_id, discount_amount) VALUES ($1, $2, $3, $4)`,
-          [couponId, userId, createdOrder.id, round2(appliedDiscount)]
+          [couponId, userId, createdOrder.id, roundStoreMoney(appliedDiscount, region.currency)]
         )
         await client.query(`UPDATE coupons SET times_used = times_used + 1 WHERE id = $1`, [couponId])
       }

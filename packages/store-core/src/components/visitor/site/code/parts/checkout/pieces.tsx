@@ -8,7 +8,8 @@ import { addressCountry, countryLine, localityLine } from '@/lib/site/address-li
 import LocaleLink from '@/components/i18n/LocaleLink'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import MobileCheckoutBar from '@/components/visitor/cart/MobileCheckoutBar'
-import { pickUnitPrice } from '@/lib/catalog/pricing'
+import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreLine } from '@/lib/orders/store-money'
 import { PaymentSections, UpiManualDialog } from '@/components/payments'
 import type { CheckoutParts } from './context'
 import { badgeColumns } from './TrustBadges'
@@ -116,7 +117,7 @@ export function OrderItemsList({ c }: P) {
                 (buyNowItem.buyMode && buyNowItem.buyMode !== 'unit') ||
                 !!(buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit')
               const effectiveBuyNowQty = isBuyNowFractional ? buyNowItem.qty : Math.round(buyNowItem.qty)
-              const buyNowTotal = buyNowItem.price * effectiveBuyNowQty
+              const buyNowTotal = roundStoreLine(buyNowItem.price * effectiveBuyNowQty, currency)
               const displayUnit =
                 buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit'
                   ? buyNowItem.buyUnit
@@ -191,22 +192,14 @@ export function OrderItemsList({ c }: P) {
             item.products.product_images?.find((img: any) => img.is_primary) ||
             item.products.product_images?.[0]
           const isFractional = item.buy_mode && item.buy_mode !== 'unit'
+          // GST off: the ex-GST price times the unit's factor, as the order charges it.
           const price = !gstEnabled
-            ? pickUnitPrice(
-                {
-                  inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-                  exGst:
-                    item.sub_variant?.price_ex_gst ??
-                    item.variant?.price_ex_gst ??
-                    item.products.price_ex_gst,
-                },
-                false
-              )
+            ? cartLineUnitPrice(item, false, currency)
             : isFractional
               ? item.price_at_addition
               : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
           const effectiveQty = isFractional ? Number(item.quantity) : Math.round(Number(item.quantity))
-          const itemTotal = price * effectiveQty
+          const itemTotal = roundStoreLine(price * effectiveQty, currency)
           const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
           const showMrp = mrp !== null && Number(mrp) > Number(price)
           const discountPct = showMrp ? Math.round(((Number(mrp) - Number(price)) / Number(mrp)) * 100) : 0

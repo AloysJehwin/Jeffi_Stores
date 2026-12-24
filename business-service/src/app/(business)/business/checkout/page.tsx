@@ -14,7 +14,9 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Check, Headset, ImageIcon, Info, Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
-import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
+import { mrpDiscountPct } from '@/lib/catalog/pricing'
+import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreCents, roundStoreLine } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { CheckoutSkeleton } from '@/components/visitor/skeletons/commerce'
@@ -115,24 +117,17 @@ function CheckoutPage() {
 
   const businessDiscountAmount =
     !isBuyNow && user?.isBusiness && user.approvalStatus === 'approved'
-      ? Math.round(
+      ? roundStoreCents(
           cartItems.reduce((sum, item) => {
             const categoryId = item.products.category_id
             const discountPct = categoryId ? (user.businessDiscountMap?.[categoryId] ?? 0) : 0
             if (discountPct <= 0) return sum
-            const price = !gstEnabled
-              ? pickUnitPrice(
-                  {
-                    inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-                    exGst: item.sub_variant?.price_ex_gst ?? item.variant?.price_ex_gst ?? item.products.price_ex_gst,
-                  },
-                  false
-                )
-              : Number(item.price_at_addition) ||
-                Number(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+            // Each line priced as the order prices it (GST off: ex-GST times the unit's factor).
+            const price = cartLineUnitPrice(item, gstEnabled, storeCurrency)
             return sum + (price * Number(item.quantity) * discountPct) / 100
-          }, 0) * 100
-        ) / 100
+          }, 0),
+          storeCurrency
+        )
       : 0
 
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -446,7 +441,7 @@ function CheckoutPage() {
       return
     }
     const subtotal = isBuyNow
-      ? buyNowItem!.price * buyNowItem!.qty
+      ? roundStoreLine(buyNowItem!.price * buyNowItem!.qty, storeCurrency)
       : Math.max(0, getCartTotal() - digitalLinesSubtotal(cartItems as any[], gstEnabled))
     const items = isBuyNow
       ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty }]
@@ -508,7 +503,7 @@ function CheckoutPage() {
   // Re-apply coupon from server once address + subtotal are known — never trust URL value
   useEffect(() => {
     if (!couponId) return
-    const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+    const subtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, storeCurrency) : 0) : getCartTotal()
     if (subtotal === 0) return
     fetch('/api/coupons/apply', {
       method: 'POST',
@@ -898,10 +893,11 @@ function CheckoutPage() {
   if (!user || (!isBuyNow && cartCount === 0) || !address) return <CheckoutSkeleton />
 
   const effectiveBusinessDiscount = isBuyNow ? buyNowBusinessDiscount : businessDiscountAmount
-  const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+  // A fractional buy-now quantity is whole yen in a JPY store, as the order takes it; INR keeps the plain product.
+  const subtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, storeCurrency) : 0) : getCartTotal()
   const tax = isBuyNow ? 0 : getCartTax()
   const addonsTotal = isBuyNow
-    ? Math.round((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0) * 100) / 100
+    ? roundStoreCents((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0), storeCurrency)
     : getAddonsTotal()
   const finalTotal = Math.max(0, subtotal - discountAmount - effectiveBusinessDiscount + (shippingCharge ?? 0)) + addonsTotal
   const displayItems = isBuyNow ? (buyNowItem ? [buyNowItem] : []) : cartItems
@@ -994,7 +990,7 @@ function CheckoutPage() {
                             (buyNowItem.buyMode && buyNowItem.buyMode !== 'unit') ||
                             !!(buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit')
                           const effectiveBuyNowQty = isBuyNowFractional ? buyNowItem.qty : Math.round(buyNowItem.qty)
-                          const buyNowTotal = buyNowItem.price * effectiveBuyNowQty
+                          const buyNowTotal = roundStoreLine(buyNowItem.price * effectiveBuyNowQty, storeCurrency)
                           const displayUnit =
                             buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit'
                               ? buyNowItem.buyUnit
@@ -1066,22 +1062,14 @@ function CheckoutPage() {
                         item.products.product_images?.find((img: any) => img.is_primary) ||
                         item.products.product_images?.[0]
                       const isCustomQty = item.buy_mode && item.buy_mode !== 'unit'
+                      // GST off: the ex-GST price times the unit's factor, as the order charges it.
                       const price = !gstEnabled
-                        ? pickUnitPrice(
-                            {
-                              inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-                              exGst:
-                                item.sub_variant?.price_ex_gst ??
-                                item.variant?.price_ex_gst ??
-                                item.products.price_ex_gst,
-                            },
-                            false
-                          )
+                        ? cartLineUnitPrice(item, false, storeCurrency)
                         : isCustomQty
                           ? item.price_at_addition
                           : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
                       const effectiveQty = isCustomQty ? Number(item.quantity) : Math.round(Number(item.quantity))
-                      const itemTotal = price * effectiveQty
+                      const itemTotal = roundStoreLine(price * effectiveQty, storeCurrency)
                       const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
                       const showMrp = mrp !== null && Number(mrp) > Number(price)
                       const discountPct = showMrp ? mrpDiscountPct(Number(mrp), Number(price)) : 0

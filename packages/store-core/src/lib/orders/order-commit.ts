@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
-import { ownUnitPrice, pickUnitPrice } from '@/lib/catalog/pricing'
+import { ownUnitPrice } from '@/lib/catalog/pricing'
 import { CATEGORY_HSN_SQL } from '@/lib/catalog/catalog-defaults'
 import { createDraftInvoice } from '@/lib/documents/invoice'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
@@ -21,7 +21,10 @@ import type { Attribution } from '@/lib/shared/attribution'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons, type ResolvedAddon } from '@/lib/catalog/product-addons'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { roundStoreMoney } from '@/lib/orders/store-money'
+import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
+import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+
+export { cartLineTotal, cartLineUnitPrice }
 
 export interface CartLine {
   product_id: string
@@ -33,6 +36,10 @@ export interface CartLine {
   buy_unit: string | null
   /** Picked services / warranty (product_addons ids). */
   addon_ids?: string[] | null
+  /** Factor of buy_mode in the set in force; null when one piece is bought. */
+  unit_factor?: number | string | null
+  /** The store's currency, as store_currency() reads it. */
+  currency?: string | null
   products: {
     id: string
     name: string
@@ -71,6 +78,11 @@ export async function loadActiveCart(userId: string): Promise<CartLine[]> {
     SELECT
       ci.product_id, ci.variant_id, ci.sub_variant_id, ci.quantity, ci.price_at_addition,
       ci.buy_mode, ci.buy_unit, ci.addon_ids::text[] AS addon_ids,
+      (SELECT pu.factor FROM product_units pu
+        WHERE ${unitScopeSql('pu', 'ci.product_id', 'ci.variant_id', 'ci.sub_variant_id')}
+          AND pu.unit = ci.buy_mode AND ci.buy_mode <> 'unit'
+        LIMIT 1) AS unit_factor,
+      public.store_currency() AS currency,
       json_build_object(
         'id', p.id, 'name', p.name, 'sku', p.sku,
         'base_price', p.base_price, 'price_ex_gst', p.price_ex_gst,
@@ -103,29 +115,6 @@ export async function loadActiveCart(userId: string): Promise<CartLine[]> {
   )
 }
 
-// Resolve the charged unit price for a cart line, honouring the GST flag.
-// GST ON  → inclusive price (the frozen price_at_addition, else the incl chain).
-// GST OFF → the stored ex-GST column at the most specific level (sub → variant
-//           → product), falling back to the inclusive price when ex-GST is null.
-//           Per policy we prefer ex-GST even over a frozen price_at_addition so
-//           the charged amount matches what the storefront displays when off.
-export function cartLineUnitPrice(item: CartLine, gstEnabled: boolean): number {
-  if (!gstEnabled) {
-    return pickUnitPrice(
-      {
-        inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-        exGst: item.sub_variant?.price_ex_gst ?? item.variant?.price_ex_gst ?? item.products.price_ex_gst,
-      },
-      false
-    )
-  }
-  // GST on: honour the frozen add-time price (already unit-factored), else the inclusive chain.
-  if (item.price_at_addition && Number(item.price_at_addition) > 0) {
-    return Number(item.price_at_addition)
-  }
-  return Number(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
-}
-
 export function cartItemsForHash(items: CartLine[]): DraftCartItem[] {
   return items.map(i => ({
     productId: i.product_id,
@@ -154,7 +143,8 @@ export async function buyNowAddons(item: DraftBuyNowItem, gstEnabled: boolean): 
 }
 
 export function cartSubtotal(items: CartLine[], gstEnabled: boolean): number {
-  return items.reduce((sum, item) => sum + cartLineUnitPrice(item, gstEnabled) * Number(item.quantity), 0)
+  const sum = items.reduce((s, item) => s + cartLineTotal(item, gstEnabled), 0)
+  return roundStoreLine(sum, items[0]?.currency)
 }
 
 export function cartTaxAmount(items: CartLine[], gstEnabled: boolean): number {
@@ -559,14 +549,17 @@ export interface CommitHooks {
 
 export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, hooks?: CommitHooks): Promise<InsertedOrder> {
   const orderNumber = newOrderNumber()
-  const total = Math.max(
-    0,
-    input.subtotal - input.appliedDiscount - input.businessDiscountAmount + input.shippingAmount + input.codFeeAmount
-  )
   // A paid order starts where Site Controls says: pending, or confirmed (processing follows after the commit).
   const placed = await placedOrderStatus()
   // The store's currency names the order and rounds its money; GST maths keeps round2.
   const { currency } = await getStoreRegion()
+  // INR keeps the plain sums; other currencies add amounts already at their minor unit (whole yen).
+  const money = (n: number) => roundStoreLine(n, currency)
+  const subtotal = money(input.subtotal)
+  const total = money(Math.max(
+    0,
+    subtotal - money(input.appliedDiscount) - money(input.businessDiscountAmount) + money(input.shippingAmount) + money(input.codFeeAmount)
+  ))
 
   const order = await withTransaction(async client => {
     const address = await ensureAddressOnOrder(client, input.userId, input.addressId)
@@ -647,10 +640,10 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
     if (input.mode === 'cart') {
       itemRows = input.cartItems.map(item => {
         const isFractional = item.buy_mode && item.buy_mode !== 'unit'
-        const unitPrice = cartLineUnitPrice(item, isGSTEnabled)
+        const unitPrice = cartLineUnitPrice(item, isGSTEnabled, currency)
         const qty = isFractional ? Number(item.quantity) : Math.round(Number(item.quantity))
         const gstRate = parseFloat(String(item.products.gst_percentage || '0'))
-        const itemTotal = unitPrice * qty
+        const itemTotal = money(unitPrice * qty)
         const gst = isGSTEnabled ? calculateGST(itemTotal, gstRate, isIGST) : null
         if (gst) {
           orderTaxableAmount += gst.taxableAmount
@@ -696,7 +689,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
       const isBuyNowFractional = i.buyMode && i.buyMode !== 'unit'
       const qty = isBuyNowFractional ? Number(i.qty) : Math.round(Number(i.qty))
       const unitPrice = Number(i.price)
-      const itemTotal = unitPrice * qty
+      const itemTotal = money(unitPrice * qty)
       const gstRate = parseFloat(String(input.product.gst_percentage || '0'))
       const gst = isGSTEnabled ? calculateGST(itemTotal, gstRate, isIGST) : null
       if (gst) {
@@ -792,11 +785,11 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
         customerName,
         orderStatus,
         paymentStatus,
-        input.subtotal,
+        subtotal,
         roundStoreMoney(input.appliedDiscount, currency),
         roundStoreMoney(input.businessDiscountAmount, currency),
         round2(input.taxAmount),
-        input.shippingAmount,
+        money(input.shippingAmount),
         total,
         input.addressId,
         input.addressId,

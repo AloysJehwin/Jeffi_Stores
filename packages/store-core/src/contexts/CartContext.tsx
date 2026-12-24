@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { useAuth } from './AuthContext'
 import { useStoreConfig } from './StoreConfigContext'
-import { pickUnitPrice } from '@/lib/catalog/pricing'
+import { cartLineTotal } from '@/lib/orders/cart-line-price'
 import type { PricedOffer, ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 import type { PriorPrice } from '@/lib/catalog/prior-price-shared'
 
@@ -26,6 +26,8 @@ interface CartItem {
   option_extra_charge?: number
   buy_mode: string
   buy_unit: string | null
+  /** What one of the unit bought (buy_mode) holds; null for one piece. GST-off lines are priced with it. */
+  unit_factor?: number | string | null
   cart_item_unit?: {
     unit: string
     display_label: string | null
@@ -118,7 +120,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [savedItems, setSavedItems] = useState<CartItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const { user } = useAuth()
-  const gstEnabled = useStoreConfig().flags.gstEnabled
+  const storeConfig = useStoreConfig()
+  const gstEnabled = storeConfig.flags.gstEnabled
+  const currency = storeConfig.region?.currency
   const prevUserIdRef = useRef<string | null | undefined>(undefined)
 
   const portalHeaders = (): Record<string, string> => (user?.isBusiness ? { 'X-Auth-Portal': 'business' } : {})
@@ -298,21 +302,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const getCartTotal = () => {
     return cartItems.reduce((total, item) => {
+      // GST off ⇒ the ex-GST price times the unit's factor, in the store's currency, as the order charges it.
+      if (!gstEnabled) return total + cartLineTotal(item, false, currency)
+      // GST on ⇒ the inclusive price (frozen add-time price for custom qty).
       const isCustomQty = !!(item.cart_item_unit?.dimension && item.cart_item_unit.dimension !== 'count')
       const unitFactor = !isCustomQty && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
-      // GST off ⇒ charge the ex-GST column (fallback to inclusive when null).
-      // GST on  ⇒ the inclusive price (frozen add-time price for custom qty).
-      const price = !gstEnabled
-        ? pickUnitPrice(
-            {
-              inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-              exGst: item.sub_variant?.price_ex_gst ?? item.variant?.price_ex_gst ?? item.products.price_ex_gst,
-            },
-            false
-          ) * unitFactor
-        : isCustomQty
-          ? item.price_at_addition
-          : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price) * unitFactor
+      const price = isCustomQty
+        ? item.price_at_addition
+        : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price) * unitFactor
       return total + price * item.quantity
     }, 0)
   }

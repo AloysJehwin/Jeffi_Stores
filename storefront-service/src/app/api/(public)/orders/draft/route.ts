@@ -4,7 +4,7 @@ import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
-import { round2 } from '@/lib/catalog/gst'
+import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import {
   loadActiveCart,
   cartSubtotal,
@@ -96,6 +96,9 @@ async function post(req: NextRequest) {
   // Services / warranty: own charged lines, outside the goods subtotal (coupons, minimum order, free shipping).
   let addonsAmount = 0
   const { gstEnabled } = await getFeatureFlags()
+  // Amounts are in the store's currency: INR keeps its sums, other currencies round at their minor unit (whole yen).
+  const { currency } = await getStoreRegion()
+  const money = (n: number) => roundStoreLine(n, currency)
 
   if (mode === 'cart') {
     await refreshCartPrices(authUser.userId, gstEnabled)
@@ -122,11 +125,11 @@ async function post(req: NextRequest) {
         const catId = item.products.category_id
         const pct = catId ? (discountMap[catId] ?? 0) : 0
         if (pct > 0) {
-          const linePrice = cartLineUnitPrice(item, gstEnabled)
+          const linePrice = cartLineUnitPrice(item, gstEnabled, currency)
           businessDiscountAmount += (linePrice * Number(item.quantity) * pct) / 100
         }
       }
-      businessDiscountAmount = round2(businessDiscountAmount)
+      businessDiscountAmount = roundStoreMoney(businessDiscountAmount, currency)
     }
   } else {
     let resolveInput: {
@@ -165,7 +168,7 @@ async function post(req: NextRequest) {
     }
     const resolved = await resolveBuyNowItem({ ...resolveInput, gstEnabled })
     if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
-    subtotal = round2(resolved.item.price * resolved.item.qty)
+    subtotal = roundStoreMoney(resolved.item.price * resolved.item.qty, currency)
     buyNowItem = resolved.item
     addonsAmount = addonsTotal([await buyNowAddons(resolved.item, gstEnabled)])
     if (!resolved.item.isDigital) {
@@ -188,7 +191,7 @@ async function post(req: NextRequest) {
       const discountMap = await getBusinessDiscountMap(authUser.userId)
       const pct = discountMap[productRow.category_id] ?? 0
       if (pct > 0) {
-        businessDiscountAmount = round2((resolved.item.price * resolved.item.qty * pct) / 100)
+        businessDiscountAmount = roundStoreMoney((resolved.item.price * resolved.item.qty * pct) / 100, currency)
       }
     }
   }
@@ -212,7 +215,6 @@ async function post(req: NextRequest) {
 
   const minOrder = await getMinOrderAmount()
   if (minOrder > 0 && subtotal < minOrder) {
-    const { currency } = await getStoreRegion()
     const amount = formatMoney(minOrder, { currency, fractionDigits: Number.isInteger(minOrder) ? 0 : 2 })
     return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
   }
@@ -223,7 +225,9 @@ async function post(req: NextRequest) {
     if (result.ok) appliedDiscount = result.appliedDiscount
   }
 
-  const total = Math.max(0, subtotal - appliedDiscount - businessDiscountAmount + shippingAmount + codFeeAmount + addonsAmount)
+  const total = money(
+    Math.max(0, subtotal - money(appliedDiscount) - money(businessDiscountAmount) + money(shippingAmount) + money(codFeeAmount) + money(addonsAmount))
+  )
 
   const draftToken = await signDraftToken({
     userId: authUser.userId,

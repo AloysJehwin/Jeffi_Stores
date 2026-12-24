@@ -22,6 +22,12 @@ export function roundStoreCents(amount: number, currency: string | null | undefi
   return code === DEFAULT_CURRENCY ? Math.round(amount * 100) / 100 : roundMoney(amount, code)
 }
 
+/** Where the code kept a plain product (price times a quantity of 2.5 m): INR keeps it, the rest round at their minor unit. */
+export function roundStoreLine(amount: number, currency: string | null | undefined): number {
+  const code = moneyCurrency(currency)
+  return code === DEFAULT_CURRENCY ? amount : roundMoney(amount, code)
+}
+
 // SQL for a new row's currency: its order's (or payment's) own, never the store's later setting; the store's when there
 // is none. The column is NOT NULL, so an explicit NULL would fail where leaving it out took the INR default.
 export const orderCurrencySql = (orderId: string): string =>

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { queryMany } from '@/lib/shared/db'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
-import { round2 } from '@/lib/catalog/gst'
+import { roundStoreMoney } from '@/lib/orders/store-money'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { zCurrency } from '@/lib/shared/validate'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
@@ -50,28 +51,28 @@ const PUBLIC_COUPONS_SQL = `
   ORDER BY c.code
 `
 
-function discountAt(coupon: PublicCoupon, subtotal: number): number {
+function discountAt(coupon: PublicCoupon, subtotal: number, currency: string): number {
   const raw =
     coupon.discount_type === 'percentage'
       ? Math.min((subtotal * coupon.discount_value) / 100, coupon.max_discount ?? Infinity)
       : coupon.discount_value
-  return round2(Math.max(0, Math.min(raw, subtotal)))
+  return roundStoreMoney(Math.max(0, Math.min(raw, subtotal)), currency)
 }
 
-function pickNudge(coupons: PublicCoupon[], subtotal: number): Nudge | null {
+function pickNudge(coupons: PublicCoupon[], subtotal: number, currency: string): Nudge | null {
   let best: Nudge | null = null
   for (const coupon of coupons) {
     if (subtotal < coupon.min_purchase) continue
-    const saving = discountAt(coupon, subtotal)
+    const saving = discountAt(coupon, subtotal, currency)
     if (saving > 0 && (!best || saving > best.saving)) best = { code: coupon.code, saving, shortfall: 0 }
   }
   if (best) return best
 
   let next: Nudge | null = null
   for (const coupon of coupons) {
-    const shortfall = round2(coupon.min_purchase - subtotal)
+    const shortfall = roundStoreMoney(coupon.min_purchase - subtotal, currency)
     if (shortfall <= 0 || shortfall > subtotal) continue
-    const saving = discountAt(coupon, coupon.min_purchase)
+    const saving = discountAt(coupon, coupon.min_purchase, currency)
     if (saving <= 0) continue
     if (!next || shortfall < next.shortfall || (shortfall === next.shortfall && saving > next.saving)) {
       next = { code: coupon.code, saving, shortfall }
@@ -94,7 +95,8 @@ async function get(request: NextRequest) {
   try {
     const auth = await authenticateAnyUser(request)
     const coupons = await queryMany<PublicCoupon>(PUBLIC_COUPONS_SQL, [auth?.userId ?? null])
-    return NextResponse.json({ nudge: pickNudge(coupons, subtotal) }, { headers })
+    const { currency } = await getStoreRegion()
+    return NextResponse.json({ nudge: pickNudge(coupons, subtotal, currency) }, { headers })
   } catch (err) {
     console.error('[coupons/nudge]', err)
     return NextResponse.json({ nudge: null }, { headers })

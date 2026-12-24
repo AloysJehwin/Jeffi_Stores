@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { round2 } from '@/lib/catalog/gst'
-import { moneyCurrency, moneyText, roundStoreCents, roundStoreMoney } from '@/lib/orders/store-money'
+import { moneyCurrency, moneyText, roundStoreCents, roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 
 describe('roundStoreMoney', () => {
   it('keeps round2 exactly for INR, where roundMoney would move a paisa', () => {
@@ -59,5 +59,18 @@ describe('roundStoreCents', () => {
   it('rounds other currencies at their own minor unit', () => {
     expect(roundStoreCents(1.005, 'USD')).toBe(1.01)
     expect(roundStoreCents(1234.5, 'JPY')).toBe(1235)
+  })
+})
+
+describe('roundStoreLine', () => {
+  it('keeps the plain INR product, as line totals always were', () => {
+    for (const n of [333.33 * 2.5, 2652966.1 * 3, 0.1 + 0.2, 101.598984]) expect(roundStoreLine(n, 'INR')).toBe(n)
+    expect(roundStoreLine(333.33 * 2.5, null)).toBe(333.33 * 2.5)
+  })
+  it('rounds other currencies at their minor unit', () => {
+    expect(roundStoreLine(333 * 2.5, 'JPY')).toBe(833)
+    expect(roundStoreLine(252.5, 'jpy')).toBe(253)
+    expect(roundStoreLine(2.675, 'EUR')).toBe(2.68)
+    expect(roundStoreLine(19.99 * 3, 'USD')).toBe(59.97)
   })
 })
