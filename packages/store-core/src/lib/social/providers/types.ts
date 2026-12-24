@@ -38,6 +38,8 @@ export interface PublishInput {
   videoUrl?: string | null
   /** Instagram product tags: product_id plus x/y for images, slide for carousels. */
   productTags?: { product_id: string; x?: number; y?: number; slide?: number }[]
+  /** The post's language with the store's country ('en-IN'), for networks that ask for one (Google Business Profile). */
+  languageCode?: string | null
 }
 
 export interface PublishResult {
