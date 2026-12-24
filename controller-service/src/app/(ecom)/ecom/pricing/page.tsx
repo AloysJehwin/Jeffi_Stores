@@ -13,6 +13,7 @@ import {
 } from '@/lib/tenant-registry'
 import { addonPrices } from '@/lib/billing/requested-addons'
 import { loadUsdInr } from '@/lib/billing/fx'
+import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import type { AddonPrice } from '@/lib/billing/addons'
 import { SHOWCASE_FREE_DAYS, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import PricingCards from './PricingCards'
@@ -52,12 +53,13 @@ function Dash({ label }: { label: string }) {
 }
 
 export default async function PricingPage() {
-  const [plans, matrix, prices, addons, fx] = await Promise.all([
+  const [plans, matrix, prices, addons, fx, intlOpen] = await Promise.all([
     listPlans('store', { cached: true }),
     planFeatureMatrix(),
     floorPrices(),
     addonPrices().catch((): AddonPrice[] => []),
     loadUsdInr().catch(() => null),
+    intlSignupsEnabled(),
   ])
   const floors = prices?.floors ?? null
   const t = await getTranslations('controller.ecom')
@@ -141,6 +143,7 @@ export default async function PricingPage() {
             <p className="mt-4 sm:mt-5 text-lg text-foreground-secondary max-w-2xl">
               {t('pricing.intro')}
             </p>
+            {intlOpen && <p className="mt-3 text-base text-foreground-secondary max-w-2xl">{t('pricing.sellAnywhere')}</p>}
             <p className="mt-4 inline-flex items-center gap-2 text-xs text-foreground-muted">
               <span aria-hidden className="ecom-live-dot" />
               {t('pricing.liveNote')}
