@@ -8,7 +8,7 @@ const review = 'mobile.businessPending.steps.review'
 
 describe('the app catalogs for a store abroad', () => {
   it('reads tax wording abroad and India its GST wording', () => {
-    expect(at(messagesFor('en', true), 'mobile.auth.business.signInSubtitle')).toBe('Sign in to your business account for trade prices, quotes and tax invoices.')
+    expect(at(messagesFor('en', true), 'mobile.auth.business.signInSubtitle')).toBe('Sign in to your business account for trade prices, quotes and invoices.')
     expect(at(messagesFor('en', true), review)).toBe('Our team reviews your business details and tax ID.')
     expect(at(messagesFor('en'), review)).toBe('Our team reviews your business details and GST number.')
   })

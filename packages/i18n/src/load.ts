@@ -15,13 +15,17 @@ async function readCatalog(locale: Locale, namespace: string): Promise<Messages 
   }
 }
 
+// Most namespaces have no overlay; a failed import is not cached by the runtime, so it is remembered here.
+const withoutOverlay = new Set<string>()
+
 /** The neutral English a store abroad reads over `namespace`; null where the namespace needs none. */
 async function readOverlay(namespace: string): Promise<Messages | null> {
-  if (!NAMESPACE_RE.test(namespace)) return null
+  if (withoutOverlay.has(namespace) || !NAMESPACE_RE.test(namespace)) return null
   try {
     const loaded = await import(`../messages/en/intl/${namespace}.json`)
     return (loaded.default ?? loaded) as Messages
   } catch {
+    withoutOverlay.add(namespace)
     return null
   }
 }

@@ -2,12 +2,12 @@
   "home": {
     "whyUs": {
       "fastDelivery": { "desc": "Prompt dispatch and reliable delivery to your doorstep." },
-      "checkout": { "desc": "Pay safely by card or another payment method." }
+      "checkout": { "desc": "Pay safely with one of the payment methods shown at checkout." }
     },
     "benefits": {
       "gst": {
-        "title": "Tax invoices for businesses",
-        "sub": "Claim back the tax on every purchase with a valid tax invoice."
+        "title": "Invoices for businesses",
+        "sub": "Buy for your company and get an invoice with its name and tax ID."
       }
     }
   },

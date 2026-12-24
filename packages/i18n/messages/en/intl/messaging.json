@@ -1,7 +1,7 @@
 {
   "support": {
     "bot": {
-      "deliveryTime": "Delivery usually takes 3–7 business days depending on your location. Express delivery is available for select postcodes.",
+      "deliveryTime": "Delivery time depends on your address and the shipping option you choose at checkout.",
       "action": { "checkPincode": "Check Postcode" }
     }
   }

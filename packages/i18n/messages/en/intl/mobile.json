@@ -1,8 +1,8 @@
 {
   "auth": {
     "business": {
-      "signInSubtitle": "Sign in to your business account for trade prices, quotes and tax invoices.",
-      "applySubtitle": "Apply once for trade pricing, bulk quotes and tax invoices in your company's name at {store}."
+      "signInSubtitle": "Sign in to your business account for trade prices, quotes and invoices.",
+      "applySubtitle": "Apply once for trade pricing, bulk quotes and invoices in your company's name at {store}."
     }
   },
   "businessPending": {

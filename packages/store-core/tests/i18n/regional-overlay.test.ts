@@ -53,7 +53,7 @@ describe('what a store in Germany reads', () => {
   it('the shop: postcode and tax, not pincode and GST', async () => {
     const abroad = await messagesFor('storefront', GERMANY)
     expect(at(abroad, 'storefront.siteProduct.preview.enterPincode')).toBe('Enter postcode')
-    expect(at(abroad, 'storefront.home.benefits.gst.title')).toBe('Tax invoices for businesses')
+    expect(at(abroad, 'storefront.home.benefits.gst.title')).toBe('Invoices for businesses')
     const india = await messagesFor('storefront', INDIA_REGION)
     expect(at(india, 'storefront.siteProduct.preview.enterPincode')).toBe('Enter pincode')
     expect(at(india, 'storefront.home.benefits.gst.title')).toBe('Save up to 18% with GST')
@@ -63,7 +63,7 @@ describe('what a store in Germany reads', () => {
     const abroad = await messagesFor('admin', GERMANY)
     expect(at(abroad, 'admin.warehouses.routing.rule.pincode')).toBe('Nearest postcode')
     expect(at(abroad, 'admin.commerce.orders.update.payment.codPending')).toBe('Cash Pending')
-    expect(at(abroad, 'storefront.home.benefits.gst.title')).toBe('Tax invoices for businesses')
+    expect(at(abroad, 'storefront.home.benefits.gst.title')).toBe('Invoices for businesses')
     const india = await messagesFor('admin', INDIA_REGION)
     expect(at(india, 'admin.warehouses.routing.rule.pincode')).toBe('Nearest pincode')
     expect(at(india, 'admin.commerce.orders.update.payment.codPending')).toBe('COD Pending')
@@ -71,7 +71,7 @@ describe('what a store in Germany reads', () => {
 
   it('the business portal: its tax tile and the postcode box', async () => {
     const abroad = await messagesFor('business', GERMANY)
-    expect(at(abroad, 'storefront.home.benefits.gst.sub')).toBe('Claim back the tax on every purchase with a valid tax invoice.')
+    expect(at(abroad, 'storefront.home.benefits.gst.sub')).toBe('Buy for your company and get an invoice with its name and tax ID.')
     expect(at(abroad, 'storefront.siteProduct.preview.enterPincode')).toBe('Enter postcode')
     expect(at(await messagesFor('business', INDIA_REGION), 'storefront.home.benefits.gst.sub')).toContain('GSTIN')
   })

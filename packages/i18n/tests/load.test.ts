@@ -103,7 +103,7 @@ describe('a store outside India', () => {
 
   it('words a store abroad neutrally and leaves India as it is', async () => {
     const abroad = await getTranslator('en', 'mobile.auth.business', germany)
-    expect(abroad('signInSubtitle')).toBe('Sign in to your business account for trade prices, quotes and tax invoices.')
+    expect(abroad('signInSubtitle')).toBe('Sign in to your business account for trade prices, quotes and invoices.')
     expect((await getTranslator('hi', 'mobile.auth.business', germany))('signInSubtitle')).toBe(abroad('signInSubtitle'))
     expect((await getTranslator('en', 'mobile.auth.business', india))('signInSubtitle')).toContain('GST invoices')
     expect((await getTranslator('en', 'mobile.auth.business'))('signInSubtitle')).toContain('GST invoices')
