@@ -20,7 +20,7 @@ import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 export const COD_STALE_DAYS = 7
 
 // The store's own zone, read in SQL from its settings (India's when unset).
-const STORE_TZ = 'public.store_tz()'
+const STORE_TZ = '(SELECT public.store_tz())'
 const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 /** Timestamp `expr` within the store's days [$a, $b]. */
 const inIst = (expr: string, a: number, b: number) =>

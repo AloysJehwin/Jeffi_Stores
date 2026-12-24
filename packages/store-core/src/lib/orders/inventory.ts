@@ -267,11 +267,11 @@ export async function getStockLedger(filters: {
     params.push(filters.productId)
   }
   if (filters.from) {
-    conditions.push(`it.created_at >= ($${i++}::date)::timestamp AT TIME ZONE public.store_tz()`)
+    conditions.push(`it.created_at >= ($${i++}::date)::timestamp AT TIME ZONE (SELECT public.store_tz())`)
     params.push(filters.from)
   }
   if (filters.to) {
-    conditions.push(`it.created_at < ($${i++}::date + 1)::timestamp AT TIME ZONE public.store_tz()`)
+    conditions.push(`it.created_at < ($${i++}::date + 1)::timestamp AT TIME ZONE (SELECT public.store_tz())`)
     params.push(filters.to)
   }
   if (filters.search) {

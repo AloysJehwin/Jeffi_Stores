@@ -7,7 +7,7 @@ import { fillSeries } from './overview-period'
 // charged to the wallet, Jeffi Stores included.
 
 // The store's own zone, read in SQL from its settings (India's when unset).
-const STORE_TZ = 'public.store_tz()'
+const STORE_TZ = '(SELECT public.store_tz())'
 const inPeriod = `created_at >= ($1::date::timestamp AT TIME ZONE ${STORE_TZ}) AND created_at < (($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ})`
 // Charged to the wallet: calls the platform paid for (wallet_ref platform:<label>, a free site build) keep their list
 // price_inr for the platform's books but cost the owner nothing. Provider cost (cost_inr) is never selected here.

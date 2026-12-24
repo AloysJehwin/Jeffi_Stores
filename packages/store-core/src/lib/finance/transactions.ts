@@ -30,7 +30,7 @@ const UNION_CTE = `
 
   SELECT
     'inflow'::text AS direction,
-    (o.updated_at AT TIME ZONE public.store_tz())::date::text AS txn_date,
+    (o.updated_at AT TIME ZONE (SELECT public.store_tz()))::date::text AS txn_date,
     o.total_amount::numeric AS amount,
     COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), o.customer_name, 'Customer') AS party,
     COALESCE(NULLIF(o.payment_mode, ''), 'online') AS method,
@@ -46,7 +46,7 @@ const UNION_CTE = `
 
   SELECT
     'inflow'::text AS direction,
-    (cs.created_at AT TIME ZONE public.store_tz())::date::text AS txn_date,
+    (cs.created_at AT TIME ZONE (SELECT public.store_tz()))::date::text AS txn_date,
     cs.total_amount::numeric AS amount,
     COALESCE(cs.customer_name, 'Walk-in') AS party,
     COALESCE(NULLIF(cs.payment_mode, ''), 'cash') AS method,

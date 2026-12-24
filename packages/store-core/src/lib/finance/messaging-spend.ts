@@ -11,7 +11,7 @@ import { loadMessagePricing } from '@/lib/billing/message-pricing'
 // $3/$4 = sms/whatsapp for message_logs queries, $3 = email for email_logs queries.
 
 // The store's own zone, read in SQL from its settings (India's when unset).
-const STORE_TZ = 'public.store_tz()'
+const STORE_TZ = '(SELECT public.store_tz())'
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 const SMS_WA_COST = `COALESCE(price,

@@ -30,8 +30,8 @@ async function get(request: NextRequest) {
     const conditions: string[] = [
       'p.is_active = true',
       'p.is_draft = false',
-      '(p.launch_date IS NULL OR p.launch_date <= (now() AT TIME ZONE public.store_tz())::date)',
-      '(p.discontinue_date IS NULL OR p.discontinue_date > (now() AT TIME ZONE public.store_tz())::date)',
+      '(p.launch_date IS NULL OR p.launch_date <= (now() AT TIME ZONE (SELECT public.store_tz()))::date)',
+      '(p.discontinue_date IS NULL OR p.discontinue_date > (now() AT TIME ZONE (SELECT public.store_tz()))::date)',
     ]
     const params: unknown[] = []
     let idx = 1

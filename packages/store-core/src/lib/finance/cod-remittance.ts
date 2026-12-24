@@ -7,7 +7,7 @@ import type { FinanceOverviewContract } from './overview-contract'
 type TrendPoint = { label: string } & Record<string, number | string>
 
 // The store's own zone, read in SQL from its settings (India's when unset).
-const STORE_TZ = 'public.store_tz()'
+const STORE_TZ = '(SELECT public.store_tz())'
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 export type CodStatus = 'cod_pending' | 'cod_collected' | 'paid'

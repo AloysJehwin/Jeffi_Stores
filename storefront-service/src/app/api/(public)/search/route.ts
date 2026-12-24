@@ -46,8 +46,8 @@ export async function GET(request: NextRequest) {
         FROM products p
         LEFT JOIN categories c ON c.id = p.category_id
         WHERE p.is_active = true
-          AND (p.launch_date IS NULL OR p.launch_date <= (now() AT TIME ZONE public.store_tz())::date)
-          AND (p.discontinue_date IS NULL OR p.discontinue_date > (now() AT TIME ZONE public.store_tz())::date)
+          AND (p.launch_date IS NULL OR p.launch_date <= (now() AT TIME ZONE (SELECT public.store_tz()))::date)
+          AND (p.discontinue_date IS NULL OR p.discontinue_date > (now() AT TIME ZONE (SELECT public.store_tz()))::date)
           AND ${sc.clause}
         ORDER BY ${rk.rank}, p.name ASC
         LIMIT 6
