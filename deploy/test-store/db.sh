@@ -31,4 +31,8 @@ fi
 tables=$(python3 -I -c 'import json, sys; print("{" + ",".join(json.load(open(sys.argv[1]))) + "}")' packages/store-core/src/lib/campaigns/scenario-tables.json)
 q -1 -v migrator=postgres -v tables="$tables" -f deploy/k8s/db/app-roles.sql >/dev/null
 q -v pw="$(cat "$OUT/app-db.pw")" <<<"ALTER ROLE jeffi_app PASSWORD :'pw'"
+# The platform's message templates, which every store's messaging service reads here: live's 50-seeds.sh, after its rollout.
+for script in seed-catalog.ts 'refresh-email-catalog.ts --apply'; do
+  (cd messaging-service && MESSAGING_DATABASE_URL=$url DB_SSL=verify DB_SSL_CA=$PGSSLROOTCERT node --import tsx scripts/$script)
+done
 echo "platform database ready: $(q -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'") tables"
