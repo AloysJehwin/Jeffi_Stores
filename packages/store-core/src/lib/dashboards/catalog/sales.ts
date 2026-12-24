@@ -1,5 +1,5 @@
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/orders/status-flow'
-import type { Cube, Measure } from './types'
+import { STORE_TZ, type Cube, type Measure } from './types'
 
 // Orders, order lines and marketplace orders. The order definitions follow lib/overviews/orders
 // and the Orders overview route, so a catalog tile and the page's own tile agree.
@@ -44,7 +44,7 @@ export const ordersCube: Cube = {
     warehouse: { sql: `COALESCE(o.warehouse_id::text, 'none')`, name: `COALESCE(w.name, 'Unassigned')`, kind: 'text', label: 'warehouse', joins: ['w'] },
     buyer_type: { sql: `CASE WHEN ${PRIOR('EXISTS')} THEN 'returning' ELSE 'new' END`, kind: 'enum', label: 'buyerType', values: ['new', 'returning'] },
     cohort: {
-      sql: `to_char((SELECT MIN(o3.created_at) FROM orders o3 WHERE o3.status NOT IN ('draft', 'cancelled') AND o3.user_id = o.user_id) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM')`,
+      sql: `to_char((SELECT MIN(o3.created_at) FROM orders o3 WHERE o3.status NOT IN ('draft', 'cancelled') AND o3.user_id = o.user_id) AT TIME ZONE ${STORE_TZ}, 'YYYY-MM')`,
       kind: 'text',
       label: 'cohort',
     },
@@ -103,7 +103,7 @@ export const orderMeasures: Measure[] = [
   o(
     'on_time_rate',
     'fulfilment',
-    `(COUNT(*) FILTER (WHERE o.status = 'delivered' AND o.shipped_at IS NOT NULL AND (o.delivered_at AT TIME ZONE 'Asia/Kolkata')::date <= o.estimated_delivery_date))::numeric
+    `(COUNT(*) FILTER (WHERE o.status = 'delivered' AND o.shipped_at IS NOT NULL AND (o.delivered_at AT TIME ZONE ${STORE_TZ})::date <= o.estimated_delivery_date))::numeric
       / NULLIF(COUNT(*) FILTER (WHERE o.status = 'delivered' AND o.shipped_at IS NOT NULL AND o.estimated_delivery_date IS NOT NULL), 0)`,
     'pct',
     'delivered'

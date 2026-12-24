@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, AlertCircle, Info, CheckCircle2, RefreshCw, CalendarDays, ChevronDown } from 'lucide-react'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PERIOD_PRESETS, istToday, matchPreset, parsePeriod, presetRange, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
 import { api, TabActionsPortal } from './core'
 import DatePicker, { formatDisplay } from '@/components/ui/DatePicker'
@@ -15,12 +16,19 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 // Shared pieces for admin overview tabs: the period bar (presets + custom, kept in ?from&to), a
 // loader that only ever returns data fetched for the current URL, and the needs-attention list.
 
+/** Today and the financial year's first month on the store's clock (India's while no region is known). */
+function useStoreDay(): { today: string; fyStartMonth?: number } {
+  const region = useStoreConfig().region
+  return { today: istToday(new Date(), region?.timeZone), fyStartMonth: region?.fyStartMonth }
+}
+
 /** The period from ?from&to (default 30 days) and a setter that keeps other query params. */
 export function usePeriod(fallback: PeriodPreset = '30d'): [Period, (p: Period) => void] {
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
-  const period = parsePeriod(sp.get('from'), sp.get('to'), undefined, fallback)
+  const { today, fyStartMonth } = useStoreDay()
+  const period = parsePeriod(sp.get('from'), sp.get('to'), today, fallback, fyStartMonth)
   const set = useCallback(
     (p: Period) => {
       const q = new URLSearchParams(sp.toString())
@@ -89,8 +97,9 @@ function PeriodControls({
   const t = useTranslations('admin.kit')
   // i18n-keys: admin.kit.period.presets.*
   const label = (id: Choice) => (id === 'all' ? t('period.all') : t(`period.presets.${id}`))
-  const active: Choice | null = value ? matchPreset(value) : 'all'
-  const pick = (id: Choice) => onChange(id === 'all' ? null : presetRange(id))
+  const { today, fyStartMonth } = useStoreDay()
+  const active: Choice | null = value ? matchPreset(value, today, fyStartMonth) : 'all'
+  const pick = (id: Choice) => onChange(id === 'all' ? null : presetRange(id, today, fyStartMonth))
   const inline: Choice[] = allowAll ? ['all', ...INLINE] : INLINE
   return (
     <TabActionsPortal>
@@ -147,7 +156,7 @@ function PeriodMenu({
   const prev = value && compare ? previousPeriod(value) : null
   const versus = prev ? t('period.versus', { from: day(prev.from), to: day(prev.to) }) : undefined
   const choices: Choice[] = [...(allowAll ? (['all'] as const) : []), ...PERIOD_PRESETS.map(p => p.id)]
-  const today = istToday()
+  const { today } = useStoreDay()
   const many = !!bases && bases.length > 1 && !!onBasis
   const on = many ? bases.find(b => b.id === basis) : undefined
   return (

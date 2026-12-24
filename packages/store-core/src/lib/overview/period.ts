@@ -1,5 +1,7 @@
-// Shared period maths for every admin overview. Dates are IST business days as YYYY-MM-DD; the
-// comparison period is the equal-length span that ends the day before the current one starts.
+// Shared period maths for every admin overview. Dates are the store's business days as YYYY-MM-DD (India's
+// when no zone is passed); the comparison period is the equal-length span that ends the day before the current one starts.
+import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export type PeriodPreset = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'last_month' | '90d' | 'fy'
 
@@ -28,13 +30,15 @@ const fmt = (t: number) => new Date(t).toISOString().slice(0, 10)
 export const addDays = (d: string, n: number) => fmt(toUtc(d) + n * DAY)
 export const spanDays = (p: Period) => Math.round((toUtc(p.to) - toUtc(p.from)) / DAY) + 1
 
-export const istToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now)
+/** Today in the store's zone (India's when none is given), as YYYY-MM-DD. */
+export const istToday = (now = new Date(), timeZone: string = TIME_ZONE) => zonedToday(timeZone, now)
 
 export function isDate(v: string | null | undefined): v is string {
   return !!v && DATE_RE.test(v) && fmt(toUtc(v)) === v
 }
 
-export function presetRange(id: PeriodPreset, today = istToday()): Period {
+/** `fyStartMonth` is the store's financial year (April, India's, when not given). */
+export function presetRange(id: PeriodPreset, today = istToday(), fyStartMonth = INDIA_REGION.fyStartMonth): Period {
   const y = +today.slice(0, 4)
   const m = +today.slice(5, 7)
   switch (id) {
@@ -53,15 +57,15 @@ export function presetRange(id: PeriodPreset, today = istToday()): Period {
     case 'last_month':
       return { from: fmt(Date.UTC(y, m - 2, 1)), to: fmt(Date.UTC(y, m - 1, 0)) }
     case 'fy':
-      return { from: `${m >= 4 ? y : y - 1}-04-01`, to: today }
+      return { from: `${m >= fyStartMonth ? y : y - 1}-${String(fyStartMonth).padStart(2, '0')}-01`, to: today }
     default:
       return { from: addDays(today, -29), to: today }
   }
 }
 
-export function matchPreset(p: Period, today = istToday()): PeriodPreset | null {
+export function matchPreset(p: Period, today = istToday(), fyStartMonth?: number): PeriodPreset | null {
   return PERIOD_PRESETS.find(x => {
-    const r = presetRange(x.id, today)
+    const r = presetRange(x.id, today, fyStartMonth)
     return r.from === p.from && r.to === p.to
   })?.id ?? null
 }
@@ -72,10 +76,10 @@ export function previousPeriod(p: Period): Period {
 }
 
 /** Valid ?from&to, else the default preset. `to` is clamped to today and the span to MAX_SPAN_DAYS. */
-export function parsePeriod(from: string | null | undefined, to: string | null | undefined, today = istToday(), fallback: PeriodPreset = '30d'): Period {
-  if (!isDate(from) || !isDate(to) || from > to) return presetRange(fallback, today)
+export function parsePeriod(from: string | null | undefined, to: string | null | undefined, today = istToday(), fallback: PeriodPreset = '30d', fyStartMonth?: number): Period {
+  if (!isDate(from) || !isDate(to) || from > to) return presetRange(fallback, today, fyStartMonth)
   const end = to > today ? today : to
-  if (from > end) return presetRange(fallback, today)
+  if (from > end) return presetRange(fallback, today, fyStartMonth)
   const p = { from, to: end }
   return spanDays(p) > MAX_SPAN_DAYS ? { from: addDays(end, -(MAX_SPAN_DAYS - 1)), to: end } : p
 }
@@ -88,14 +92,17 @@ export function bucketFor(p: Period): Bucket {
   return n <= 45 ? 'day' : n <= 200 ? 'week' : 'month'
 }
 
-/** SQL for a timestamptz column inside the period as IST days: `${col} >= $a AND ${col} < $b`,
- * with the bound values. Use the returned params at positions start..start+1. */
-export function istRangeSql(col: string, p: Period, start: number): { sql: string; params: string[] } {
+/** SQL for a timestamptz column inside the period as the store's days: `${col} >= $a AND ${col} < $b`,
+ * with the bound values. Use the returned params at positions start..start+1. `zone` is a SQL expression. */
+export function storeRangeSql(col: string, p: Period, start: number, zone = '(SELECT public.store_tz())'): { sql: string; params: string[] } {
   return {
-    sql: `${col} >= ($${start}::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AND ${col} < ($${start + 1}::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'`,
+    sql: `${col} >= ($${start}::date)::timestamp AT TIME ZONE ${zone} AND ${col} < ($${start + 1}::date + 1)::timestamp AT TIME ZONE ${zone}`,
     params: [p.from, p.to],
   }
 }
+
+/** The same in India's days, for the controller's outreach KPIs (the platform keeps India's clock). */
+export const istRangeSql = (col: string, p: Period, start: number) => storeRangeSql(col, p, start, `'${TIME_ZONE}'`)
 
 /** Relative change, null when the base is zero. */
 export const delta = (cur: number | null | undefined, prev: number | null | undefined) =>

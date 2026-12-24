@@ -1,4 +1,4 @@
-// Date maths for widgets: a range spec to IST days, the comparison span, and the bucket starts a time
+// Date maths for widgets: a range spec to the store's days, the comparison span, and the bucket starts a time
 // chart shows (the same steps Postgres date_trunc makes, so rows line up with them).
 
 import { addDays, istToday, parsePeriod, presetRange, previousPeriod, spanDays, type Period } from '@/lib/overview/period'
@@ -12,18 +12,19 @@ const ymd = (y: number, m: number, d: number) => {
   return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`
 }
 
-export function presetPeriod(p: RangePreset, today = istToday()): Period {
+/** `today` and `fyStartMonth` are the store's (India's when not given). */
+export function presetPeriod(p: RangePreset, today = istToday(), fyStartMonth?: number): Period {
   const y = +today.slice(0, 4)
   const m = +today.slice(5, 7)
   if (p === 'quarter') return { from: ymd(y, Math.floor((m - 1) / 3) * 3 + 1, 1), to: today }
   if (p === '12m') return { from: addDays(today, -364), to: today }
-  return presetRange(p, today)
+  return presetRange(p, today, fyStartMonth)
 }
 
 /** The range a widget shows: its own, or the page's when it follows the page. */
-export function resolveRange(spec: RangeSpec | undefined, page: Period | null | undefined, today = istToday()): Period {
+export function resolveRange(spec: RangeSpec | undefined, page: Period | null | undefined, today = istToday(), fyStartMonth?: number): Period {
   if (!spec || spec.kind === 'page') return page ? parsePeriod(page.from, page.to, today) : presetPeriod('30d', today)
-  if (spec.kind === 'preset') return presetPeriod(spec.preset, today)
+  if (spec.kind === 'preset') return presetPeriod(spec.preset, today, fyStartMonth)
   return parsePeriod(spec.from, spec.to, today)
 }
 

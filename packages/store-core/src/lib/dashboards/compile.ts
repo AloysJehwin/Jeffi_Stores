@@ -1,5 +1,5 @@
 import type { Period } from '@/lib/overview/period'
-import { IST, type Cube, type Dim, type Measure, type TimeCol } from './catalog/types'
+import { STORE_TZ, type Cube, type Dim, type Measure, type TimeCol } from './catalog/types'
 import type { FilterSpec, Grain } from './types'
 
 // Turns a checked query plan into SQL. Fragments come only from the catalog; every user value is a bind
@@ -20,7 +20,7 @@ class Params {
   }
 }
 
-const local = (t: TimeCol) => (t.type === 'ts' ? `(${t.sql} AT TIME ZONE ${IST})` : `(${t.sql})::timestamp`)
+const local = (t: TimeCol) => (t.type === 'ts' ? `(${t.sql} AT TIME ZONE ${STORE_TZ})` : `(${t.sql})::timestamp`)
 
 /** Bucket key as text, the same strings ranges.bucketKeys makes. Null when a date column cannot bucket by the hour. */
 export function bucketExpr(t: TimeCol, grain: Step): string | null {
@@ -44,7 +44,7 @@ export function rangeCond(t: TimeCol, p: Period, params: Params): string {
   const from = params.add(p.from)
   const to = params.add(p.to)
   if (t.type === 'date') return `${t.sql} >= ${from}::date AND ${t.sql} <= ${to}::date`
-  return `${t.sql} >= (${from}::date)::timestamp AT TIME ZONE ${IST} AND ${t.sql} < (${to}::date + 1)::timestamp AT TIME ZONE ${IST}`
+  return `${t.sql} >= (${from}::date)::timestamp AT TIME ZONE ${STORE_TZ} AND ${t.sql} < (${to}::date + 1)::timestamp AT TIME ZONE ${STORE_TZ}`
 }
 
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)

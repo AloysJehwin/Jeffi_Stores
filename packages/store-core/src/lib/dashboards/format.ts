@@ -1,25 +1,26 @@
+import { DEFAULT_CURRENCY, formatMoney, numberTagFor } from '@jeffi/i18n'
 import type { Format, ResultSeries } from './types'
 
 // Number formats of widget values, the same strings the kit's money/count/pct helpers print.
 
-const inr = (digits: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: digits, minimumFractionDigits: digits })
-
-export function formatValue(v: number | null | undefined, format: Format): string {
+/** Money in whole units of the store's currency (India's when none is given); counts group like its amounts. */
+export function formatValue(v: number | null | undefined, format: Format, currency: string = DEFAULT_CURRENCY): string {
   if (v == null || !Number.isFinite(v)) return '-'
+  const tag = numberTagFor(currency, 'en')
   switch (format) {
     case 'money':
-      return inr(0).format(v)
+      return formatMoney(v, { currency, fractionDigits: 0 })
     case 'pct':
       return `${(v * 100).toFixed(1)}%`
     case 'count':
-      return Math.round(v).toLocaleString('en-IN')
+      return Math.round(v).toLocaleString(tag)
     case 'rating':
       return v.toFixed(1)
     case 'days':
     case 'hours':
       return v.toFixed(1)
     default:
-      return v.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+      return v.toLocaleString(tag, { maximumFractionDigits: 2 })
   }
 }
 
