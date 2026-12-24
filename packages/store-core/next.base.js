@@ -111,6 +111,11 @@ const IMAGE_HOSTS = [
   ),
 ]
 
+// Turbopack dev only (builds use webpack). pg's ESM entry loads async, which makes every module above db.ts async, and Next
+// 15.5 leaves some of their importers sync: "resolveSession is not a function" (fixed in 16.1). Its CommonJS entry is
+// sync. The alias goes through a file of ours: one straight into pg's folder still ends at the ESM entry.
+const PG_CJS = '../packages/store-core/src/lib/shared/pg-cjs.js'
+
 /** @param {{ app: 'controller' | 'storefront' | 'admin' | 'business', headers?: object[] }} opts */
 function baseConfig({ app, headers = [] }) {
   return {
@@ -120,7 +125,7 @@ function baseConfig({ app, headers = [] }) {
     // The cert helpers write client-key.pem into a temp dir nft can't resolve, so it globbed the repo for it
     // (certs/, other apps' standalone output) and each local build nested deeper. Paths are app-relative.
     outputFileTracingExcludes: { '*': ['../**/client-key.pem', '../**/.next/standalone/**'] },
-    turbopack: { root: ROOT },
+    turbopack: { root: ROOT, resolveAlias: { pg: PG_CJS } },
     ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
     reactStrictMode: true,
     devIndicators: false,
