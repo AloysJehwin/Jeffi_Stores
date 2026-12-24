@@ -1,14 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Plus, Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useHasScope } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { Badge, Empty, Section, btnGhost, btnPrimary, inputCls, money, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Section, btnGhost, btnPrimary, inputCls } from '@/components/admin/channels/ui'
+import { useStoreFormats } from '@admin/app/(admin)/admin/_insights/store-formats'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 
 const ACTIONS = '/api/admin/merchant/console/actions'
@@ -17,6 +20,7 @@ const useCanEditSettings = () => useHasScope('merchant_sync:settings_write')
 const SEV_TONE: Record<string, 'red' | 'amber' | 'muted'> = { CRITICAL: 'red', ERROR: 'amber' }
 
 export function AccountView({ d }: { d: any }) {
+  const { when } = useStoreFormats()
   const t = useTranslations('admin.marketing')
   return (
     <div className="space-y-5">
@@ -71,6 +75,7 @@ export function AccountView({ d }: { d: any }) {
 const iso = (d: Date) => d.toISOString()
 
 export function PromotionsView({ d, onChanged }: { d: any; onChanged: () => void }) {
+  const { money, when } = useStoreFormats()
   const t = useTranslations('admin.marketing')
   const canEdit = useCanEditSettings()
   const [creating, setCreating] = useState(false)
@@ -149,6 +154,7 @@ export function PromotionsView({ d, onChanged }: { d: any; onChanged: () => void
 
 function PromotionForm({ onSubmit }: { onSubmit: (p: Record<string, unknown>) => void }) {
   const t = useTranslations('admin.marketing')
+  const sign = currencySymbol(useStoreConfig().region?.currency || DEFAULT_CURRENCY)
   const [f, setF] = useState({ title: '', kind: 'PERCENT_OFF', value: '10', code: '', minimumPurchase: '', days: '7' })
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(s => ({ ...s, [k]: e.target.value }))
   return (
@@ -162,7 +168,7 @@ function PromotionForm({ onSubmit }: { onSubmit: (p: Record<string, unknown>) =>
           scope="merchant_sync:write"
           maxLength={60}
           write
-          context={`Promotion title shown on Google Shopping: ${f.kind === 'PERCENT_OFF' ? `${f.value}% off` : `₹${f.value} off`}${f.minimumPurchase ? ` on orders over ₹${f.minimumPurchase}` : ''}${f.code ? `, code ${f.code}` : ''}. State the offer exactly; no exaggeration.`}
+          context={`Promotion title shown on Google Shopping: ${f.kind === 'PERCENT_OFF' ? `${f.value}% off` : `${sign}${f.value} off`}${f.minimumPurchase ? ` on orders over ${sign}${f.minimumPurchase}` : ''}${f.code ? `, code ${f.code}` : ''}. State the offer exactly; no exaggeration.`}
         >
           <input className={`${inputCls} pr-8`} maxLength={60} value={f.title} onChange={set('title')} placeholder={t('merchant.promotionForm.titlePlaceholder')} />
         </AIEnrichButton>
@@ -248,6 +254,7 @@ function servicesFrom(shipping: any): ServiceRow[] {
 }
 
 export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }) {
+  const { money, when } = useStoreFormats()
   const t = useTranslations('admin.marketing')
   const canEdit = useCanEditSettings()
   const [rows, setRows] = useState<ServiceRow[]>(() => servicesFrom(d?.shipping))

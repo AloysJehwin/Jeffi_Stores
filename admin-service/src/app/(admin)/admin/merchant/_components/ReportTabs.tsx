@@ -7,7 +7,8 @@ import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { Badge, Empty, Kpi, Section, api, change, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, api, change, pct } from '@/components/admin/channels/ui'
+import { useStoreFormats } from '@admin/app/(admin)/admin/_insights/store-formats'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
@@ -24,6 +25,7 @@ const series = (t: T): SeriesDef[] => [
 const ctr = (c: number, i: number) => (i ? c / i : null)
 
 export function OverviewView({ d }: { d: any }) {
+  const { money, count, when } = useStoreFormats()
   const t = useTranslations('admin.marketing')
   // i18n-keys: admin.marketing.merchant.pushStatus.*
   const pushStatus = (s: string) => (t.has(`merchant.pushStatus.${s}`) ? t(`merchant.pushStatus.${s}`) : s)
@@ -84,6 +86,7 @@ export function OverviewView({ d }: { d: any }) {
 }
 
 export function PerformanceView({ d, range }: { d: any; range?: { from: string; to: string } }) {
+  const { money, count } = useStoreFormats()
   const t = useTranslations('admin.marketing')
   return (
     <Section title={t('merchant.performance.title')} action={<ExportButton exportKey="merchant.performance" range={range} />}>
@@ -148,6 +151,7 @@ function IssueDetail({ offerId }: { offerId: string }) {
 }
 
 export function IssuesView({ d }: { d: any }) {
+  const { count } = useStoreFormats()
   const t = useTranslations('admin.marketing')
   const groups = d?.groups ?? []
   return (
@@ -184,6 +188,7 @@ export function IssuesView({ d }: { d: any }) {
 }
 
 export function CompetitivenessView({ d }: { d: any }) {
+  const { money, count } = useStoreFormats()
   const t = useTranslations('admin.marketing')
   const rows = d?.rows ?? []
   return (
@@ -214,6 +219,7 @@ export function CompetitivenessView({ d }: { d: any }) {
 }
 
 export function InsightsView({ d, onChanged }: { d: any; onChanged: () => void }) {
+  const { money } = useStoreFormats()
   const t = useTranslations('admin.marketing')
   const canWrite = useCanWrite('merchant_sync')
   const [pending, setPending] = useState<Record<string, unknown> | null>(null)

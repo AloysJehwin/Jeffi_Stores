@@ -26,7 +26,6 @@ admin-service/src/app/(admin)/admin/google-ads/_components/wizard/ExtensionsEdit
 admin-service/src/app/(admin)/admin/google-ads/_components/wizard/StepAds.tsx money  # masked abroad (NOT_YET_INTL_SCOPES); Google Ads bills this account in INR
 admin-service/src/app/(admin)/admin/google-ads/page.tsx money  # masked abroad (NOT_YET_INTL_SCOPES); Google Ads bills this account in INR
 admin-service/src/app/(admin)/admin/gst/page.tsx money time  # India-only: GST
-admin-service/src/app/(admin)/admin/merchant/_components/SettingsTabs.tsx money  # masked abroad (NOT_YET_INTL_SCOPES)
 admin-service/src/app/(admin)/admin/settings/_components/AccountPanel.tsx money time  # India branch kept byte for byte; abroad uses the store's formatters
 admin-service/src/app/(admin)/admin/settings/_components/TranslationStatusCard.tsx money  # platform charge, in INR by decision
 admin-service/src/app/api/(admin)/admin/google-ads/manage/campaign-options/route.ts money  # masked abroad (NOT_YET_INTL_SCOPES); Google Ads bills this account in INR

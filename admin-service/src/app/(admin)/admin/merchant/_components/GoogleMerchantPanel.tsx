@@ -10,7 +10,8 @@ import ScopedPushPanel, { type ScopedPushResult } from '@/components/admin/chann
 import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { groupSyncErrors, countSyncErrorItems, type MerchantSyncError } from '@/lib/merchant/sync-errors'
-import { DataTable, fetchJson, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, fieldInputCls, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { DataTable, fetchJson, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, fieldInputCls, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { useStoreFormats } from '@admin/app/(admin)/admin/_insights/store-formats'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface Summary {
@@ -89,6 +90,7 @@ const itemCols = (t: T, statuses: StatusMap): DataCol<Row>[] => [
 ]
 
 export default function GoogleMerchantPanel() {
+  const { count } = useStoreFormats()
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const sf = useStoreFormatters()
