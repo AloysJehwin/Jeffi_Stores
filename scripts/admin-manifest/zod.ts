@@ -1,7 +1,7 @@
 // Zod → JSON Schema, statically and best effort.
 import ts from 'typescript'
 import type { JsonSchema } from '../../packages/cli/src/manifest-types'
-import { type Mod, findExport, literalValue, loadMod, resolveSpec, resolveValue, unwrap } from './modules'
+import { type Mod, findExport, literalValue, loadMod, resolveName, resolveSpec, resolveValue, unwrap } from './modules'
 
 export interface Conv {
   s: JsonSchema
@@ -198,16 +198,18 @@ export function conv(expr: ts.Expression, mod: Mod, depth = 0): Conv | null {
     }
     return null
   }
-  // A local schema factory: `const days = (max: number) => z.number().int().max(max)`.
+  // A schema factory: `const days = (max: number) => z.number().int().max(max)`, or a function declaration.
   if (ts.isCallExpression(e) && ts.isIdentifier(e.expression)) {
-    const r = resolveValue(e.expression.text, mod)
-    const fn = r && unwrap(r.node)
-    if (fn && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn))) {
+    const hit = resolveName(e.expression.text, mod)
+    const fn = hit && (ts.isVariableDeclaration(hit.node) ? hit.node.initializer && unwrap(hit.node.initializer) : hit.node)
+    if (hit && fn && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn)) && fn.body) {
       const ret = ts.isBlock(fn.body) ? fn.body.statements.find(ts.isReturnStatement)?.expression : fn.body
-      return ret ? conv(ret, r.mod, depth + 1) : null
+      return ret ? conv(ret, hit.mod, depth + 1) : null
     }
     return null
   }
+  // A shape picked at run time (India's or another country's): the first one, which is India's.
+  if (ts.isConditionalExpression(e)) return conv(e.whenTrue, mod, depth + 1) ?? conv(e.whenFalse, mod, depth + 1)
   if (!ts.isCallExpression(e) || !ts.isPropertyAccessExpression(e.expression)) return null
   const callee = e.expression
   const obj = unwrap(callee.expression)

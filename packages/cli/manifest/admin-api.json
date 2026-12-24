@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "d092cdc01f0f20cd556945514708be9e87444d2b4118107a57e5c6c3b86071ce",
+ "manifestHash": "d4ebf5a6eb5ca18526dee316bf0c4942ab79a15af3ac2924b3b4f696de1dbcaf",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -35898,6 +35898,9 @@
         "type": "null"
        }
       ]
+     },
+     "needsAttention": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -35987,6 +35990,9 @@
         "type": "null"
        }
       ]
+     },
+     "needsAttention": {
+      "type": "boolean"
      }
     }
    },
@@ -49505,6 +49511,185 @@
    "noBody": true,
    "summary": "Delete a warehouse (shelving)",
    "command": "shelving-warehouses delete"
+  },
+  {
+   "id": "admin GET /api/admin/shipping-zones",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/shipping-zones",
+   "gatewayPath": "/v1/admin/shipping-zones",
+   "file": "admin-service/src/app/api/(admin)/admin/shipping-zones/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List shipping zones",
+   "command": "shipping-zones get"
+  },
+  {
+   "id": "admin PUT /api/admin/shipping-zones",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/shipping-zones",
+   "gatewayPath": "/v1/admin/shipping-zones",
+   "file": "admin-service/src/app/api/(admin)/admin/shipping-zones/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "zones": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "uuid"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100
+        },
+        "countries": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 1,
+         "maxItems": 300
+        },
+        "postcodes": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "maxLength": 40
+         },
+         "maxItems": 500
+        },
+        "baseRate": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 99999999.99
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "weightBands": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "upToKg": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100000
+           },
+           "price": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 99999999.99
+           }
+          },
+          "required": [
+           "upToKg",
+           "price"
+          ]
+         },
+         "maxItems": 50
+        },
+        "freeThreshold": {
+         "anyOf": [
+          {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 9999999999.99
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "transitDaysMin": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 365
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "transitDaysMax": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 365
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "isActive": {
+         "type": "boolean",
+         "default": true
+        }
+       },
+       "required": [
+        "name",
+        "countries"
+       ]
+      },
+      "maxItems": 100
+     },
+     "loadedIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "maxItems": 100
+     }
+    },
+    "required": [
+     "zones"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update shipping zones",
+   "command": "shipping-zones update"
   },
   {
    "id": "admin GET /api/admin/sign-in-methods",
