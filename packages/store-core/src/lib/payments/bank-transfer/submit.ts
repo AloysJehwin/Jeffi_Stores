@@ -4,7 +4,11 @@ import { after } from 'next/server'
 import { queryOne } from '@/lib/shared/db'
 import { deleteObjectKey, putObjectBuffer } from '@/lib/shared/s3'
 import { sendPaymentStatusUpdate } from '@/lib/email'
+import { sendRecordedPaymentNotification } from '@/lib/email/recorded-payment'
+import { moneyCurrency } from '@/lib/orders/store-money'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
+import { orderStaffConfirm } from './access'
 import { cleanUtr, typedChecks } from './match'
 import { readProof } from './read'
 import { getBankDetails } from './settings'
@@ -76,13 +80,14 @@ async function submitProof(input: ProofInput, mode: 'bank_transfer' | typeof MAN
   const order = await queryOne<{
     order_number: string
     total_amount: string
+    currency: string | null
     payment_mode: string | null
     payment_status: string
     status: string
     customer_email: string | null
     customer_name: string | null
   }>(
-    `SELECT order_number, total_amount, payment_mode, payment_status, status, customer_email, customer_name FROM orders WHERE id = $1 AND user_id = $2`,
+    `SELECT order_number, total_amount, currency, payment_mode, payment_status, status, customer_email, customer_name FROM orders WHERE id = $1 AND user_id = $2`,
     [input.orderId, input.userId]
   )
   if (!order) throw new BankProofError('orderNotFound', 404)
@@ -126,6 +131,14 @@ async function submitProof(input: ProofInput, mode: 'bank_transfer' | typeof MAN
     const mail = [order.customer_email, order.customer_name || '', order.order_number, input.orderId, 'proof_received', Number(order.total_amount)] as const
     const sent = method ? sendPaymentStatusUpdate(...mail, undefined, { method: method.name }) : sendPaymentStatusUpdate(...mail)
     sent.catch(() => {})
+  }
+  // Abroad a manual method is the only way to be paid, and Payment confirmations may not be in the store's plan.
+  if (method && !(await getStoreRegion()).isIndia) {
+    const payment = {
+      orderId: input.orderId, orderNumber: order.order_number, method: method.name, total: Number(order.total_amount),
+      currency: moneyCurrency(order.currency), amount: input.amount, paidOn: input.paidOn, reference: utr,
+    }
+    await inBackground(async () => sendRecordedPaymentNotification(payment, (await orderStaffConfirm()) ? 'orders:read' : 'financial:read'))
   }
   return proof
 }

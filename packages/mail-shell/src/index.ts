@@ -92,6 +92,14 @@ export function escapeHtml(value: unknown): string {
     .replace(/'/g, '&#39;')
 }
 
+const FACT = 'padding:4px 8px;vertical-align:top'
+
+/** Label and value rows as a small table, escaped. */
+export function factsTable(rows: [string, string][]): string {
+  const cells = rows.map(([k, v]) => `<tr><td style="${FACT};color:#6b7280;white-space:nowrap">${escapeHtml(k)}</td><td style="${FACT}">${escapeHtml(v)}</td></tr>`)
+  return `<table role="presentation" style="border-collapse:collapse;margin:12px 0">${cells.join('')}</table>`
+}
+
 export function mailShell(o: MailShellOptions): string {
   const brand = escapeHtml(o.brand)
   const t = { ...DEFAULT_THEME, ...(o.theme ?? {}) }

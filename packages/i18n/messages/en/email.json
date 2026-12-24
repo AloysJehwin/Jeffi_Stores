@@ -1442,6 +1442,17 @@
     "proofReceived": "We have your {method} payment details and will check them against our account. You will hear from us once it is confirmed.",
     "proofRejected": "We could not confirm your {method} payment from the details you sent. Please check the reason below and send them again from your order page.",
     "next": "Pay the total with {method} and send us the payment details from your order page. We will ship once the payment is checked.",
-    "mode": "{method} (manual)"
+    "mode": "{method} (manual)",
+    "staff": {
+      "subject": "Payment to confirm: order {number}",
+      "title": "A customer recorded a payment",
+      "intro": "The customer says they paid order {number} with {method}. Check that the money has arrived, then approve or reject the payment on the order page.",
+      "method": "Payment method",
+      "total": "Order total",
+      "sent": "Amount the customer entered",
+      "reference": "Transaction ID",
+      "paidOn": "Date paid",
+      "open": "Open the order"
+    }
   }
 }

@@ -42610,5 +42610,14 @@
   "account.withdrawal.staff.noMatch": "claude (session translation)",
   "account.withdrawal.staff.next": "claude (session translation)",
   "account.withdrawal.staff.open": "claude (session translation)",
-  "documents.page.taxAt": "claude (session translation)"
+  "documents.page.taxAt": "claude (session translation)",
+  "email.manualPay.staff.subject": "claude (session translation)",
+  "email.manualPay.staff.title": "claude (session translation)",
+  "email.manualPay.staff.intro": "claude (session translation)",
+  "email.manualPay.staff.method": "claude (session translation)",
+  "email.manualPay.staff.total": "claude (session translation)",
+  "email.manualPay.staff.sent": "claude (session translation)",
+  "email.manualPay.staff.reference": "claude (session translation)",
+  "email.manualPay.staff.paidOn": "claude (session translation)",
+  "email.manualPay.staff.open": "claude (session translation)"
 }

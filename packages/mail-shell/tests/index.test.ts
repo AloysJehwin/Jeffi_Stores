@@ -1,12 +1,24 @@
 import { describe, it, expect } from 'vitest'
 import {
   escapeHtml,
+  factsTable,
   mailShell,
   applyMailTheme,
   MAIL_BASE_CSS,
   REPLY_HINT,
   type MailShellOptions,
 } from '../src/index.ts'
+
+describe('factsTable', () => {
+  it('is one row per fact, both sides escaped', () => {
+    const html = factsTable([['Order', '#1042'], ['Name <b>', 'Asha & Co']])
+    expect(html.match(/<tr>/g)).toHaveLength(2)
+    expect(html).toContain('>Order</td>')
+    expect(html).toContain('>#1042</td>')
+    expect(html).toContain('>Name &lt;b&gt;</td>')
+    expect(html).toContain('>Asha &amp; Co</td>')
+  })
+})
 
 describe('escapeHtml', () => {
   it('escapes the five HTML-significant chars', () => {

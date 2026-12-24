@@ -1,3 +1,4 @@
+import { factsTable } from '@jeffi/mail-shell'
 import { sendAuditedMail, mailShell, currentBrandNameAsync, currentAdminBaseUrlAsync, getAdminNotificationEmails, escapeHtml } from './shared'
 import { mailFor, sendStaffMail } from './recipient'
 
@@ -20,8 +21,6 @@ export interface WithdrawalMail {
   userId: string | null
 }
 
-const CELL = 'padding:4px 8px;vertical-align:top'
-
 /** 'https://' → 'https: //' and 'shop.example' → 'shop .example', so no mail app links them. '2.5 kg' and 'Nr. 1042'
  *  stay as they are. */
 export function unlinked(text: string): string {
@@ -39,9 +38,6 @@ export async function sendWithdrawalConfirmation(d: WithdrawalMail): Promise<voi
     [t('withdrawal.mail.received'), d.received],
   ]
   const intro = t('withdrawal.mail.intro', { received: d.received })
-  const table = rows
-    .map(([k, v]) => `<tr><td style="${CELL};color:#6b7280;white-space:nowrap">${escapeHtml(k)}</td><td style="${CELL}">${escapeHtml(v)}</td></tr>`)
-    .join('')
   await sendAuditedMail({
     to: d.to,
     subject: t('withdrawal.mail.subject'),
@@ -49,7 +45,7 @@ export async function sendWithdrawalConfirmation(d: WithdrawalMail): Promise<voi
       brand,
       ...m.frame,
       title: t('withdrawal.mail.title'),
-      content: `<p>${escapeHtml(intro)}</p><table role="presentation" style="border-collapse:collapse;margin:12px 0">${table}</table><p>${escapeHtml(t('withdrawal.mail.next'))}</p>`,
+      content: `<p>${escapeHtml(intro)}</p>${factsTable(rows)}<p>${escapeHtml(t('withdrawal.mail.next'))}</p>`,
     }),
     text: [intro, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', t('withdrawal.mail.next')].join('\n'),
     kind: 'withdrawal',
@@ -90,9 +86,6 @@ export async function sendWithdrawalStaffMail(d: WithdrawalStaffMail): Promise<v
     ]
     const intro = t('withdrawal.staff.intro', { received })
     const notes = [...(d.match ? [] : [t('withdrawal.staff.noMatch')]), t('withdrawal.staff.next')]
-    const table = rows
-      .map(([k, v]) => `<tr><td style="${CELL};color:#6b7280;white-space:nowrap">${escapeHtml(k)}</td><td style="${CELL}">${escapeHtml(v)}</td></tr>`)
-      .join('')
     const button = link ? `<div class="cta"><a href="${link}" class="button">${escapeHtml(t('withdrawal.staff.open'))}</a></div>` : ''
     return sendAuditedMail({
       to,
@@ -101,7 +94,7 @@ export async function sendWithdrawalStaffMail(d: WithdrawalStaffMail): Promise<v
         brand,
         ...m.frame,
         title: t('withdrawal.staff.title'),
-        content: `<p>${escapeHtml(intro)}</p><table role="presentation" style="border-collapse:collapse;margin:12px 0">${table}</table>${notes.map(n => `<p>${escapeHtml(n)}</p>`).join('')}${button}`,
+        content: `<p>${escapeHtml(intro)}</p>${factsTable(rows)}${notes.map(n => `<p>${escapeHtml(n)}</p>`).join('')}${button}`,
       }),
       text: [intro, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', ...notes, ...(link ? ['', `${t('withdrawal.staff.open')}: ${link}`] : [])].join('\n'),
       kind: 'withdrawal',
