@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from '@/components/i18n/LocaleLink'
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -303,7 +303,7 @@ function ResultCard({
 }) {
   const t = useTranslations('storefront.home.rewards')
   const th = useTranslations('storefront.home')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const { couponTerms } = useCouponTerms()
   const { cartCount } = useCart()
   const coupon = play.coupon
@@ -312,7 +312,7 @@ function ResultCard({
     playLimit === 'once'
       ? t('againOnce')
       : nextPlayAt
-        ? t('againAfter', { when: formatDate(nextPlayAt, locale, WHEN_FORMAT) })
+        ? t('againAfter', { when: fmt.date(nextPlayAt, WHEN_FORMAT) })
         : playLimit === 'daily'
           ? t('againTomorrow')
           : t('againWeek')

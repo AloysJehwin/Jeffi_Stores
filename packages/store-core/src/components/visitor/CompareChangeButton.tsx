@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import Popover from '@/components/ui/Popover'
 
@@ -27,6 +27,7 @@ interface SearchResult {
 
 export default function CompareChangeButton({ productId, currentIds, categoryId }: CompareChangeButtonProps) {
   const t = useTranslations('storefront.compare')
+  const prices = useShopperPrices()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[]>([])
@@ -157,7 +158,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
                     <p className="text-sm font-medium text-foreground line-clamp-1">{r.name}</p>
                     <p className="text-xs text-foreground-muted">
                       {r.brand_name && <span>{r.brand_name} · </span>}
-                      {formatMoney(Number(r.price))}
+                      {prices.money(Number(r.price))}
                     </p>
                   </div>
                   {r.category_id === categoryId && (

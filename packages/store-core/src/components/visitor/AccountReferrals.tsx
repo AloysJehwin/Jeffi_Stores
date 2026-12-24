@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
@@ -195,7 +196,7 @@ function Stats({ data }: { data: ReferralsData }) {
 
 function Friends({ friendsList }: { friendsList: ReturnType<typeof useFriendsList> }) {
   const t = useTranslations('account')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const { rows, total } = friendsList
   return (
     <div className={CARD}>
@@ -220,7 +221,7 @@ function Friends({ friendsList }: { friendsList: ReturnType<typeof useFriendsLis
                     <p className="text-sm font-medium text-foreground truncate">{friend.name}</p>
                     <p className="text-xs text-foreground-muted">
                       {t('referrals.friends.joinedOn', {
-                        date: formatDate(friend.signedUpAt, locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+                        date: fmt.date(friend.signedUpAt, { day: 'numeric', month: 'short', year: 'numeric' }),
                       })}
                     </p>
                   </div>

@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useCouponTerms } from '@/components/visitor/coupons/useCouponTerms'
 import { useAuth } from '@/contexts/AuthContext'
@@ -19,7 +19,7 @@ interface Coupon {
 
 export default function ReviewCouponPopup() {
   const t = useTranslations('checkout')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const localize = useLocalizedHref()
   const { couponOff } = useCouponTerms()
   const { user } = useAuth()
@@ -71,7 +71,7 @@ export default function ReviewCouponPopup() {
           {coupon.valid_until && (
             <p className="text-xs opacity-70">
               {t('reviewCoupon.validUntil', {
-                date: formatDate(coupon.valid_until, locale, { day: 'numeric', month: 'long', year: 'numeric' }),
+                date: fmt.date(coupon.valid_until, { day: 'numeric', month: 'long', year: 'numeric' }),
               })}
             </p>
           )}

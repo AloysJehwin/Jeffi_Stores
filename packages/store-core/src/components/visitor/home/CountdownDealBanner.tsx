@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import ShopperPrice, { WithShopperPrice } from '@/components/visitor/ShopperPrice'
 import Link from '@/components/i18n/LocaleLink'
 import { Package } from 'lucide-react'
 import StoreImage from '@/components/visitor/StoreImage'
@@ -32,7 +32,7 @@ export default function CountdownDealBanner({
   aspect,
 }: CountdownDealBannerProps) {
   const t = useTranslations('storefront')
-  const price = formatMoney(Number(product.displayPrice))
+  const price = Number(product.displayPrice)
   const href = `/products/${product.slug}`
   const image = product.primaryImage
   const showMrp = product.mrp != null && product.mrp > product.displayPrice
@@ -93,11 +93,15 @@ export default function CountdownDealBanner({
               </Link>
               <div className="flex items-baseline gap-3">
                 <span className="text-3xl font-black text-primary-600 dark:text-primary-400">
-                  {product.hasVariants ? t('product.bundle.from', { price }) : price}
+                  {product.hasVariants ? (
+                    <WithShopperPrice text={t('product.bundle.from', { price: '{amount}' })} amount={price} plain={false} />
+                  ) : (
+                    <ShopperPrice amount={price} />
+                  )}
                 </span>
                 {showMrp && (
                   <span className="text-base text-foreground-muted line-through">
-                    {formatMoney(Number(product.mrp))}
+                    <ShopperPrice amount={Number(product.mrp)} />
                   </span>
                 )}
               </div>

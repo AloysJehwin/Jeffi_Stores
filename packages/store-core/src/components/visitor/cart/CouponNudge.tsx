@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
 
 interface Nudge {
@@ -20,6 +20,7 @@ interface CouponNudgeProps {
 
 export default function CouponNudge({ subtotal, signedIn, applying, onApply }: CouponNudgeProps) {
   const t = useTranslations('checkout')
+  const prices = useShopperPrices()
   const [nudge, setNudge] = useState<Nudge | null>(null)
   const amount = Math.round(subtotal * 100) / 100
 
@@ -51,15 +52,15 @@ export default function CouponNudge({ subtotal, signedIn, applying, onApply }: C
         <p className="min-w-0 text-xs text-foreground-secondary">
           {t.rich('couponNudge.unlock', {
             ...marks,
-            amount: formatMoney(nudge.shortfall),
+            amount: prices.money(nudge.shortfall),
             code: nudge.code,
-            saving: formatMoney(nudge.saving),
+            saving: prices.money(nudge.saving),
           })}
         </p>
       ) : (
         <>
           <p className="min-w-0 text-xs text-foreground-secondary">
-            {t.rich('couponNudge.use', { ...marks, code: nudge.code, saving: formatMoney(nudge.saving) })}
+            {t.rich('couponNudge.use', { ...marks, code: nudge.code, saving: prices.money(nudge.saving) })}
           </p>
           {signedIn ? (
             <button

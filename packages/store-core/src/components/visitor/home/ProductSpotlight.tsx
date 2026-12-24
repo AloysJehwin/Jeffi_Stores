@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import Link from '@/components/i18n/LocaleLink'
 import { ArrowRight, Check, Package } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
@@ -28,6 +28,7 @@ interface ProductSpotlightProps {
 
 export default function ProductSpotlight({ product, headline, callouts, eyebrow, ctaLabel }: ProductSpotlightProps) {
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
   const ref = useRef<HTMLElement>(null)
   const reduced = !!useReducedMotion()
   // Phones get a plain stacked card: a sticky viewport is unreadable on a short screen.
@@ -51,7 +52,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
   const inStock = product.isDigital || product.effectiveStock > 0
   const mrp = product.mrp != null && product.mrp > product.displayPrice ? product.mrp : null
   const label = ctaLabel ?? t('home.shopNow')
-  const price = formatMoney(product.displayPrice)
+  const price = prices.money(product.displayPrice)
   const off = t('product.price.off', { percent: product.mrpDiscount })
   const ctaAt = CALLOUT_START + callouts.length * CALLOUT_STEP
 
@@ -113,7 +114,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                 </span>
                 {mrp != null && (
                   <>
-                    <span className="text-base text-foreground-muted line-through">{formatMoney(mrp)}</span>
+                    <span className="text-base text-foreground-muted line-through">{prices.money(mrp)}</span>
                     <span className="ui-badge rounded-full bg-accent-500/15 px-2 py-0.5 text-xs font-bold text-accent-600 dark:text-accent-400">
                       {off}
                     </span>

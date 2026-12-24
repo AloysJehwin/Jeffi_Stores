@@ -9,9 +9,10 @@ export default function ShopperPrice({ amount, plain = false }: { amount: number
   return <>{plain ? prices.plain(amount) : prices.money(amount)}</>
 }
 
-/** `text` with each `{amount}` replaced by the store price, product-card style. */
-export function WithShopperPrice({ text, amount }: { text: string; amount: number }) {
+/** `text` with each `{amount}` replaced by the store price, product-card style unless `plain` is false. */
+export function WithShopperPrice({ text, amount, plain = true }: { text: string; amount: number; plain?: boolean }) {
   const prices = useShopperPrices()
+  const shown = plain ? prices.plain(amount) : prices.money(amount)
   // A function, so the "$" of a dollar price is not read as a replacement pattern.
-  return <>{text.includes('{amount}') ? text.replace(/\{amount\}/g, () => prices.plain(amount)) : text}</>
+  return <>{text.includes('{amount}') ? text.replace(/\{amount\}/g, () => shown) : text}</>
 }

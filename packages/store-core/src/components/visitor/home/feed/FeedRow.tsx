@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from '@/components/i18n/LocaleLink'
 import ProductCard from '@/components/visitor/ProductCard'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
@@ -20,18 +19,20 @@ import {
   FEED_TITLE,
   FEED_VIEW_ALL,
 } from './feed-classes'
+import { bandAmount } from '../../prices'
 
 const path = (base: string, slug: string) => `${base}/${encodeURIComponent(slug)}`
 
-function useHeading(row: FeedRowData): { eyebrow: string; title: string; href: string } {
+function useHeading(row: FeedRowData, currency?: string | null): { eyebrow: string; title: string; href: string } {
   const t = useTranslations('storefront.home.feed')
+  const locale = useLocale()
   switch (row.kind) {
     case 'category':
       return { eyebrow: t('category.eyebrow'), title: row.category?.name ?? '', href: row.category ? path('/categories', row.category.slug) : '' }
     case 'picks':
       return { eyebrow: t('picks.eyebrow'), title: t('picks.title', { category: row.category?.name ?? '' }), href: row.category ? path('/categories', row.category.slug) : '' }
     case 'price':
-      return { eyebrow: t('price.eyebrow'), title: t('price.title', { price: formatMoney(row.band ?? 0, { fractionDigits: 0 }) }), href: `/products?maxPrice=${row.band ?? ''}` }
+      return { eyebrow: t('price.eyebrow'), title: t('price.title', { price: bandAmount(row.band ?? 0, currency, locale) }), href: `/products?maxPrice=${row.band ?? ''}` }
     case 'because':
       return { eyebrow: t('because.eyebrow'), title: t('because.title', { name: row.seed?.name ?? '' }), href: row.seed ? path('/products', row.seed.slug) : '' }
     case 'recent':
@@ -59,9 +60,9 @@ function Chevron() {
   )
 }
 
-/** One showcase row of the homepage feed: a product rail, category tiles or a brand strip. */
-export default function FeedRow({ row, index, gstEnabled }: { row: FeedRowData; index: number; gstEnabled: boolean }) {
-  const { eyebrow, title, href } = useHeading(row)
+/** One showcase row of the homepage feed: a product rail, category tiles or a brand strip; `currency` is the store's. */
+export default function FeedRow({ row, index, gstEnabled, currency }: { row: FeedRowData; index: number; gstEnabled: boolean; currency?: string | null }) {
+  const { eyebrow, title, href } = useHeading(row, currency)
   const tr = useTranslations('storefront.home')
   let items: ReactNode[] = []
   let itemClassName = FEED_TILE_ITEM

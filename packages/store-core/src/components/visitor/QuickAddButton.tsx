@@ -6,7 +6,7 @@ import { announcesReduction, type ShownPrior } from '@/lib/catalog/prior-price-s
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCartOptional } from '@/contexts/CartContext'
 import { useFlyToCart } from '@/contexts/FlyToCartContext'
@@ -46,7 +46,6 @@ interface QuickAddButtonProps {
 }
 
 const MAX_QTY = 10
-const amount = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const TRIGGER = 'ui-btn hit-44 relative w-7 h-7 rounded-full bg-accent-500 hover:bg-accent-600 text-white flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-sm'
 const TRIGGER_OFF = 'ui-btn hit-44 relative w-7 h-7 rounded-full bg-surface-secondary border border-border-default flex items-center justify-center text-foreground-muted opacity-60 cursor-not-allowed'
 
@@ -292,6 +291,8 @@ function SimpleQtyPicker({
   onStop,
 }: SimplePickerProps) {
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
+  const priceText = (n: number) => prices.amount(n, amount => t('product.price.rupees', { amount }))
   const dec = (e: React.MouseEvent) => {
     onStop(e)
     onQty(Math.max(1, qty - 1))
@@ -332,11 +333,11 @@ function SimpleQtyPicker({
       {displayPrice != null && (
         <div className="flex items-baseline gap-2 flex-wrap">
           <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-            {t('product.price.rupees', { amount: amount(displayPrice) })}
+            {priceText(displayPrice)}
           </span>
           {mrp != null && mrp > displayPrice && (
             <span className="text-sm text-foreground-muted line-through">
-              {t('product.price.rupees', { amount: amount(mrp) })}
+              {priceText(mrp)}
             </span>
           )}
           {mrpDiscountPct(mrp, displayPrice) > 0 && (

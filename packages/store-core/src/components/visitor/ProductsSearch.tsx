@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import Popover from '@/components/ui/Popover'
@@ -68,6 +68,7 @@ export default function ProductsSearch({
   const abortRef = useRef<AbortController | null>(null)
   const router = useLocaleRouter()
   const t = useTranslations('storefront.search')
+  const prices = useShopperPrices()
   const tc = useTranslations('common')
 
   // Keyboard order: categories, then brands, then products.
@@ -318,8 +319,8 @@ export default function ProductsSearch({
                             </p>
                             <p className="text-xs text-accent-600 dark:text-accent-400 font-semibold">
                               {product.has_variants
-                                ? t('fromPrice', { price: formatMoney(Number(displayPrice)) })
-                                : formatMoney(Number(displayPrice))}
+                                ? t('fromPrice', { price: prices.money(Number(displayPrice)) })
+                                : prices.money(Number(displayPrice))}
                             </p>
                           </div>
                         </Link>

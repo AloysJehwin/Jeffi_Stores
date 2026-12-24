@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 
 interface FreeDeliveryRule {
   freeThreshold: number
@@ -11,6 +11,7 @@ interface FreeDeliveryRule {
 
 export default function FreeShippingProgress({ subtotal }: { subtotal: number }) {
   const t = useTranslations('checkout')
+  const prices = useShopperPrices()
   const [rule, setRule] = useState<FreeDeliveryRule | null>(null)
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function FreeShippingProgress({ subtotal }: { subtotal: number })
         ) : (
           t.rich('freeShipping.remaining', {
             b: chunks => <span className="font-semibold">{chunks}</span>,
-            amount: formatMoney(remaining),
+            amount: prices.money(remaining),
           })
         )}
       </p>
@@ -58,7 +59,7 @@ export default function FreeShippingProgress({ subtotal }: { subtotal: number })
         />
       </div>
       <p className="mt-1.5 text-xs text-foreground-muted">
-        {t('freeShipping.rule', { amount: formatMoney(rule.freeThreshold), weight: String(rule.weightLimitKg) })}
+        {t('freeShipping.rule', { amount: prices.money(rule.freeThreshold), weight: String(rule.weightLimitKg) })}
       </p>
     </div>
   )

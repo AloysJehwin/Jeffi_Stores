@@ -11,11 +11,6 @@ packages/store-core/src/components/shared/CheckoutReviewPage.tsx money
 packages/store-core/src/components/shared/DeliverySpeed.tsx time
 packages/store-core/src/components/subscriptions/SubscribeCheckout.tsx money
 packages/store-core/src/components/subscriptions/SubscribeOption.tsx money
-packages/store-core/src/components/visitor/CustomerChatModal.tsx money
-packages/store-core/src/components/visitor/ProductCard.tsx time
-packages/store-core/src/components/visitor/coupons/terms.ts money
-packages/store-core/src/components/visitor/home/SlidesSection.tsx money
-packages/store-core/src/components/visitor/home/business/BusinessAccount.tsx money
 storefront-service/src/app/(portal)/staff/notes/_components/StaffVoiceMemo.tsx money
 storefront-service/src/app/(storefront)/account/orders/OrdersClient.tsx time
 storefront-service/src/app/(storefront)/account/orders/[id]/OrderDetailClient.tsx time

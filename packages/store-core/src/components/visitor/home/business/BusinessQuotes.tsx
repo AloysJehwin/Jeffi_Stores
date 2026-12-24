@@ -1,7 +1,7 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import Link from '@/components/i18n/LocaleLink'
 import { businessSectionPublic } from '@/lib/catalog/homepage-sections'
 import { humanizeLabel } from '@/lib/shared/format'
@@ -21,7 +21,7 @@ const STATUS_STYLES: Record<string, string> = {
 export default function BusinessQuotes({ section }: { section: BusinessSection }) {
   const t = useTranslations('storefront.home.business.quotes')
   const ta = useTranslations('account')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   // i18n-keys: account.quotes.status.*
   const statusLabel = (s: string) => {
     const key = `quotes.status.${s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`
@@ -94,7 +94,7 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground truncate">{q.rfqNumber}</p>
                         <p className="text-xs text-foreground-muted">
-                          {t('itemsOn', { count: q.itemCount, date: formatDate(q.createdAt, locale) })}
+                          {t('itemsOn', { count: q.itemCount, date: fmt.date(q.createdAt) })}
                         </p>
                       </div>
                       <span

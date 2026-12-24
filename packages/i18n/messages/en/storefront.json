@@ -195,6 +195,8 @@
         "label": "Free Delivery",
         "sub": "On orders above ₹{amount}",
         "detail": "Free delivery on all orders above ₹{amount}. Standard shipping charges apply below this threshold.",
+        "subAbove": "On orders above {amount}",
+        "detailAbove": "Free delivery on all orders above {amount}. Standard shipping charges apply below this threshold.",
         "time": "Delivered within 3–7 business days",
         "sameDay": "Same-day dispatch on orders placed before 2 PM",
         "tracking": "Tracking link sent via {channels} after dispatch",

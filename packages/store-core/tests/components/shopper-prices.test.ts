@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bandAmount, currencySign, isRupees, plainPrice, priceCuts, shortBandAmount, signedAmount, storeCurrency,
+  bandAmount, currencySign, isRupees, plainPrice, priceCuts, shortBandAmount, signedAmount, storeCurrency, withSign,
 } from '@/components/visitor/prices'
 
 describe('priceCuts', () => {
@@ -81,5 +81,14 @@ describe('signedAmount', () => {
   it('spaces a sign written in letters', () => {
     expect(signedAmount(1234, 'USD')).toBe('$1234')
     expect(signedAmount(1234, 'CHF')).toBe('CHF 1234')
+  })
+})
+
+describe('withSign', () => {
+  it('puts the sign before amount text, spaced after letters', () => {
+    expect(withSign('1299', 'INR')).toBe('\u20B91299')
+    expect(withSign('1299', null)).toBe('\u20B91299')
+    expect(withSign('12.50', 'USD')).toBe('$12.50')
+    expect(withSign('12', 'CHF')).toBe('CHF 12')
   })
 })

@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import Link from '@/components/i18n/LocaleLink'
 import Popover from '@/components/ui/Popover'
 import PriorPriceNote from '@/components/shared/PriorPrice'
@@ -101,6 +101,7 @@ interface PdpCompareSectionFullProps {
 
 export default function PdpCompareSection({ currentProduct, relatedProducts, fullComparison = true }: PdpCompareSectionFullProps) {
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
   // Start with current product + up to 2 related products
   const initialSlots: FullProduct[] = [currentProduct, ...relatedProducts.slice(0, 2)]
   const [slots, setSlots] = useState<FullProduct[]>(initialSlots)
@@ -194,7 +195,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
                     {/* Price */}
                     <div className="mb-1">
                       <span className="text-sm font-bold text-primary-600 dark:text-primary-400">
-                        {formatMoney(p.price)}
+                        {prices.money(p.price)}
                       </span>
                       {discount > 0 && (
                         <span className="ml-1 text-[10px] text-green-700 dark:text-green-400 font-semibold">{t('listing.percentOff', { percent: discount })}</span>
@@ -296,6 +297,7 @@ function SwapSelect({
   onSwap: (p: FullProduct) => void
 }) {
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -342,7 +344,7 @@ function SwapSelect({
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-foreground line-clamp-2 leading-snug">{o.name}</p>
                 <p className="text-[10px] text-foreground-muted">
-                  {formatMoney(o.price)}
+                  {prices.money(o.price)}
                 </p>
               </div>
               {o.id === current.id && (

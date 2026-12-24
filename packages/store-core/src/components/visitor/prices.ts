@@ -85,6 +85,11 @@ export function shortBandAmount(amount: number, currency: string | null | undefi
 /** An amount after its sign with fixed decimals and no grouping, as log lines and staff notes print it ("₹1234",
  *  "CHF 1234"). */
 export function signedAmount(amount: number, currency: string | null | undefined, digits = 0): string {
-  const sign = currencySign(currency)
-  return `${sign}${/[A-Za-z]$/.test(sign) ? ' ' : ''}${Number(amount).toFixed(digits)}`
+  return withSign(Number(amount).toFixed(digits), currency)
+}
+
+/** Text already holding an amount, after the currency's sign, as the assistant's cards print it ("₹1299"). */
+export function withSign(text: string, currency: string | null | undefined, locale = 'en'): string {
+  const sign = currencySign(currency, locale)
+  return `${sign}${/[A-Za-z]$/.test(sign) ? ' ' : ''}${text}`
 }
