@@ -5,7 +5,7 @@
 // Self-contained (no imports of the heavy send modules) so it stays usable in the client preview and
 // avoids an import cycle with email-campaigns.ts.
 
-import { currencySymbol } from '@jeffi/i18n'
+import { currencySymbol, INDIA_REGION } from '@jeffi/i18n'
 
 // Matches ctaButton() in email-campaigns.ts so blocks and rich-text CTAs look identical.
 function ctaButton(text: string, url: string): string {
@@ -96,8 +96,9 @@ ${b.heading ? `<div style="font-size:16px;font-weight:600;color:#333;margin:0 0 
 }
 
 function productCell(p: EmailProduct, width: number): string {
-  // A sign that ends in a letter (CHF) keeps a space before the amount, as the composer shows it.
-  const sign = p.currency ? currencySymbol(p.currency).replace(/(\p{L})$/u, '$1 ') : '₹'
+  // India's picks carry no currency: rupees. A sign that ends in a letter (CHF) keeps a space before the amount, as the
+  // composer shows it.
+  const sign = currencySymbol(p.currency || INDIA_REGION.currency).replace(/(\p{L})$/u, '$1 ')
   const price = p.price
     ? `<div style="margin-top:6px;">${p.mrp && p.mrp !== p.price ? `<span style="color:#999;text-decoration:line-through;font-size:13px;">${sign}${esc(p.mrp)}</span>&nbsp;` : ''}<strong style="color:#1a3a4a;font-size:16px;">${sign}${esc(p.price)}</strong></div>`
     : ''
