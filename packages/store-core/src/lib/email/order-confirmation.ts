@@ -17,6 +17,7 @@ import { forRecipient } from '@/lib/messaging/content'
 import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
 import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
 import { loadOrderAddons, type OrderAddonRow } from '@/lib/catalog/product-addons'
+import { moneyText } from '@/lib/orders/store-money'
 
 /** The manual method (PayPal, Wise…) an order pays with, by name; null for every other order. */
 async function manualMethodName(order: any): Promise<string | null> {
@@ -178,7 +179,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
     title: `New order ${order.order_number}`,
     message:
       order.total_amount != null
-        ? `Total ₹${Number(order.total_amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        ? `Total ${moneyText(order.total_amount, order.currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
         : null,
     link: order.id ? `/admin/orders/${order.id}` : '/admin/orders',
     entityType: 'order',

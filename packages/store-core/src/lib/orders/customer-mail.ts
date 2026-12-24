@@ -1,5 +1,9 @@
+import { DEFAULT_LOCALE, createFormatters, currencyDigits } from '@jeffi/i18n'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { orderUrl } from '@/lib/shared/customer-links'
+import { getStoreLocales } from '@/lib/i18n/store-locales'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { resolveTemplateVariables } from '@/lib/templates/variables'
 import { findTokenKeys } from '@/lib/templates/variables-shared'
 import { listPageTemplates } from '@/lib/messaging/library'
@@ -54,10 +58,23 @@ const loadItems = (id: string) =>
     [id]
   )
 
-const inr = (n: string | number | null) =>
-  n == null || n === '' ? '' : Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const day = (d: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''
+// Amounts are bare numbers at the currency's decimals: the template writes the sign before them in English style
+// (messaging-service render.ts), so they take English digits too. Days are in the store's zone and language.
+// An Indian store reads as before: English, Indian grouping, two decimals.
+async function mailFormats() {
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  const language = region.isIndia ? DEFAULT_LOCALE : ((await getStoreLocales().catch(() => null))?.defaultLocale ?? DEFAULT_LOCALE)
+  const formats = { currency: region.currency, timeZone: region.timeZone }
+  const money = createFormatters(DEFAULT_LOCALE, formats)
+  const dates = createFormatters(language, formats)
+  const digits = currencyDigits(region.currency)
+  return {
+    amount: (n: string | number | null) =>
+      n == null || n === '' ? '' : money.number(Number(n), { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+    // A delivery date is a calendar day ('2026-05-10'), which formatDate reads the same in every zone.
+    day: (d: string | null) => (d ? dates.date(d, { day: 'numeric', month: 'long', year: 'numeric' }) : ''),
+  }
+}
 const itemName = (i: { product_name: string; variant_name: string | null }) => [i.product_name, i.variant_name].filter(Boolean).join(' - ')
 
 function recipient(o: OrderRow) {
@@ -134,6 +151,7 @@ export async function orderListMailTemplates(): Promise<OrderMailTemplate[]> {
 export async function orderMailVars(orderId: string, opts: { itemId?: string | null; createPaymentLink?: boolean; usesPaymentLink?: boolean } = {}) {
   const [o, items] = await Promise.all([loadOrder(orderId), loadItems(orderId)])
   if (!o) return null
+  const { amount, day } = await mailFormats()
   const r = recipient(o)
   const item = opts.itemId ? items.find(i => i.id === opts.itemId) : undefined
   const a = o.address ?? {}
@@ -147,14 +165,14 @@ export async function orderMailVars(orderId: string, opts: { itemId?: string | n
     extra: {
       order_number: o.order_number ?? '',
       order_date: day(o.created_at),
-      total: inr(o.total_amount),
+      total: amount(o.total_amount),
       order_url: await orderUrl(o.id, o.user_id),
       tracking_url: o.tracking_url ?? '',
       // An own-carrier shipment names its own carrier.
       courier: o.shipping_provider === 'manual' ? (o.courier_name ?? '') : o.delhivery_shipment_id || o.awb_number ? 'Delhivery' : '',
       awb: o.awb_number || o.tracking_number || '',
       expected_delivery: day(o.edd),
-      refund_amount: inr(o.refund ?? o.total_amount),
+      refund_amount: amount(o.refund ?? o.total_amount),
       payment_url: paymentUrl,
       item_name: item ? itemName(item) : '',
       delivery_address: [a.full_name, a.address_line1, a.address_line2, a.landmark, [a.city, a.state].filter(Boolean).join(', '), a.postal_code]

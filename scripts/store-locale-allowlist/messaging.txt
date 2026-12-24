@@ -7,12 +7,4 @@ messaging-service/src/delivery.ts money  # platform: the processing fee is kept 
 messaging-service/src/queue/deliver.ts money  # platform: the processing fee is kept in rupees
 messaging-service/src/send.ts money  # platform: the wallet and message prices are in rupees
 messaging-service/src/server.ts money  # platform wallet in rupees; India's preview samples (abroad gets bare amounts)
-packages/store-core/src/lib/email/lifecycle.ts money
-packages/store-core/src/lib/email/order-confirmation.ts money
-packages/store-core/src/lib/email/recipient.ts money time
-packages/store-core/src/lib/email/referral.ts money time
-packages/store-core/src/lib/messaging/broadcast-shared.ts money
-packages/store-core/src/lib/messaging/dlt-sender.ts money
-packages/store-core/src/lib/messaging/meta-token.ts money time
-packages/store-core/src/lib/orders/customer-mail.ts money time
-packages/store-core/src/lib/shared/send-by-template.ts money time
+packages/store-core/src/lib/messaging/dlt-sender.ts money  # India-only: the DLT SMS route

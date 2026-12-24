@@ -4,7 +4,6 @@
 import 'server-only'
 import {
   DEFAULT_LOCALE,
-  createFormatters,
   localizeHref,
   resolveRecipientLocale,
   type Formatters,
@@ -14,6 +13,8 @@ import {
 import { getTranslator } from '@jeffi/i18n/load'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
+import { getAppRegion, regionFormatters } from '@/lib/i18n/store-formatters'
+import { INDIA_REGION, type StoreRegion } from '@/lib/region/store-region'
 
 export type MailRecipient = {
   /** customer: users; staff: admins; controller: controller_users; owner: owners; address: no account;
@@ -31,6 +32,8 @@ export type MailLocale = {
   locale: Locale
   /** The store's default language: its storefront links carry no prefix. */
   defaultLocale: Locale
+  /** The currency and time zone it formats in: null for a platform mail (India's); left out, this app's region. */
+  region?: Pick<StoreRegion, 'currency' | 'timeZone'> | null
 }
 
 export type Mail = MailLocale & {
@@ -99,18 +102,24 @@ export async function recipientLocale(r: MailRecipient): Promise<MailLocale> {
   return {
     locale: resolveRecipientLocale({ override: r.override, preferred, storeDefault: platform ? null : defaultLocale }),
     defaultLocale,
+    ...(platform ? { region: null } : {}),
   }
 }
 
 /** The words and formats for one language. */
-export async function writeMail(namespace: string, { locale, defaultLocale }: MailLocale): Promise<Mail> {
-  const [t, shell] = await Promise.all([getTranslator(locale, namespace), getTranslator(locale, 'email.shell')])
+export async function writeMail(namespace: string, { locale, defaultLocale, region }: MailLocale): Promise<Mail> {
+  const [t, shell, formatsIn] = await Promise.all([
+    getTranslator(locale, namespace),
+    getTranslator(locale, 'email.shell'),
+    region !== undefined ? region : getAppRegion().catch(() => INDIA_REGION),
+  ])
   const href = (path: string) => localizeHref(path, locale, defaultLocale)
   return {
     locale,
     defaultLocale,
+    region: formatsIn,
     t,
-    f: createFormatters(locale),
+    f: regionFormatters(locale, formatsIn),
     frame: { lang: locale, replyHintText: shell('replyHint') },
     href,
     async url(full: string) {

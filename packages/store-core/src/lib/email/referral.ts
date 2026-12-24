@@ -3,6 +3,8 @@ import { createFormatters, localizeHref, resolveRecipientLocale } from '@jeffi/i
 import { getTranslator } from '@jeffi/i18n/load'
 import { queryOne } from '@/lib/shared/db'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import {
   sendAuditedMail,
   mailShell,
@@ -24,18 +26,19 @@ export async function sendReferralRewardEmail(userId: string, points: number) {
   )
   if (!user?.email) return { success: false, error: 'no_recipient' }
 
-  const [baseUrl, contactLine, from, brand, address, store] = await Promise.all([
+  const [baseUrl, contactLine, from, brand, address, store, region] = await Promise.all([
     storeBaseUrlAsync(),
     storeContactLine(),
     customerMailFromAsync(),
     currentBrandNameAsync(),
     storeAddressLine(),
     getStoreLocales(),
+    getStoreRegion().catch(() => INDIA_REGION),
   ])
   const locale = resolveRecipientLocale({ preferred: user.preferred_locale, storeDefault: store.defaultLocale })
   const t = await getTranslator(locale, 'email.referralReward')
   const shell = await getTranslator(locale, 'email.shell')
-  const values = { count: points, points: createFormatters(locale).number(points) }
+  const values = { count: points, points: createFormatters(locale, { currency: region.currency, timeZone: region.timeZone }).number(points) }
   const subject = t('subject', values)
   const greeting = user.first_name ? t('greeting', { name: escapeHtml(user.first_name) }) : t('greetingNoName')
   const body = t.markup('body', { ...values, store: escapeHtml(brand), strong: chunks => `<strong>${chunks}</strong>` })

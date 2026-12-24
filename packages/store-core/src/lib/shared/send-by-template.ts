@@ -9,6 +9,8 @@ import { resilientFetch } from '@jeffi/resilience'
 import { createFormatters, type Formatters, type Translate } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { SenderAudience } from '@/lib/messaging/audiences'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
@@ -83,6 +85,12 @@ async function channelOn(channel: Channel): Promise<boolean> {
   }
 }
 
+// The platform's own sends format as India; a store's, in its currency and time zone.
+async function sendFormats(locale: string, asPlatform?: boolean): Promise<Formatters> {
+  const region = asPlatform ? INDIA_REGION : await getStoreRegion().catch(() => INDIA_REGION)
+  return createFormatters(locale, { currency: region.currency, timeZone: region.timeZone })
+}
+
 export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult> {
   if (!i.asPlatform && !(await channelOn(i.channel))) return { status: 'skipped', error: 'channel_disabled' }
   const tenant = i.asPlatform ? { tenantId: FLAGSHIP_TENANT_ID, slug: 'platform' } : await messagingTenant()
@@ -92,7 +100,7 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
     ? i.locale
     : await recipientLocale({ override: i.locale, userId: i.recipientId, phone: i.to, audience: i.audience === 'admin' || i.audience === 'ecom' ? i.audience : 'customer', platform: i.asPlatform && i.audience !== 'admin' })
   const localized = i.channel !== 'email' && i.localize && locale && locale !== 'en'
-    ? i.localize(await getTranslator(locale, 'messaging'), createFormatters(locale))
+    ? i.localize(await getTranslator(locale, 'messaging'), await sendFormats(locale, i.asPlatform))
     : undefined
   const body = {
     channel: i.channel,
