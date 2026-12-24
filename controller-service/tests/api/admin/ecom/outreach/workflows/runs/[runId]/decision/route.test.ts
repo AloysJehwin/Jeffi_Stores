@@ -15,7 +15,7 @@ import { isPlatformAdmin } from '@/lib/auth/scopes'
 const RUN = '11111111-1111-4111-8111-111111111111'
 const ctx = (runId = RUN) => ({ params: Promise.resolve({ runId }) })
 const post = (body: unknown, runId = RUN) => POST(new NextRequest('http://localhost/x', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }), ctx(runId))
-const waiting = { run: { id: RUN, status: 'waiting', subject_id: 'c1', wait: { event: 'approval.decided', nodeId: 'ok', match: {}, timeoutAt: null } } }
+const waiting = { run: { id: RUN, status: 'waiting', subject_type: 'contact', subject_id: 'c1', wait: { event: 'approval.decided', nodeId: 'ok', match: {}, timeoutAt: null } } }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -41,13 +41,30 @@ describe('POST /workflows/runs/[runId]/decision', () => {
     const res = await post({ nodeId: 'ok', decision: 'reject', note: ' not covered ' })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true, decision: 'reject' })
-    expect(m.emit).toHaveBeenCalledWith({ kind: 'approval.decided', subjectType: 'contact', subjectId: 'c1', data: { runId: RUN, nodeId: 'ok', decision: 'reject', note: 'not covered', by: 'admin:a1' }, dedupeKey: `approval:${RUN}:ok:` })
+    expect(m.emit).toHaveBeenCalledWith({ kind: 'approval.decided', subjectType: 'contact', subjectId: 'c1', data: { runId: RUN, nodeId: 'ok', decision: 'reject', note: 'not covered', by: 'admin:a1' }, dedupeKey: `approval:${RUN}:ok::admin:a1:reject` })
     expect(m.record).toHaveBeenCalledWith('c1', 'workflow_approval', { actor: 'admin:a1', data: { runId: RUN, nodeId: 'ok', decision: 'reject' } })
   })
 
   it('a decision without a note sends null', async () => {
     await post({ nodeId: 'ok', decision: 'approve' })
     expect(m.emit.mock.calls[0][0].data).toMatchObject({ decision: 'approve', note: null })
+  })
+
+  it('two people who approve are two decisions; a second click by the same person is none', async () => {
+    await post({ nodeId: 'ok', decision: 'approve' })
+    vi.mocked(requireAdminScope).mockResolvedValueOnce({ adminId: 'b2', role: 'administrator', scopes: [] } as any)
+    await post({ nodeId: 'ok', decision: 'approve' })
+    expect(m.emit.mock.calls.map(c => c[0].dedupeKey)).toEqual([`approval:${RUN}:ok::admin:a1:approve`, `approval:${RUN}:ok::admin:b2:approve`])
+    m.getRun.mockResolvedValueOnce({ run: { ...waiting.run, context: { nodes: { ok: { status: 'pending', approvalsNeeded: 2, approvals: [{ by: 'admin:a1' }] } } } } })
+    const again = await post({ nodeId: 'ok', decision: 'approve' })
+    expect([again.status, await again.json()]).toEqual([200, { ok: true, decision: 'approve' }])
+    expect(m.emit).toHaveBeenCalledTimes(2)
+  })
+
+  it('a decision on a run about nobody is sent as such', async () => {
+    m.getRun.mockResolvedValueOnce({ run: { ...waiting.run, subject_type: 'none', subject_id: null } })
+    expect((await post({ nodeId: 'ok', decision: 'approve' })).status).toBe(200)
+    expect(m.emit.mock.calls[0][0]).toMatchObject({ subjectType: 'none', subjectId: null })
   })
 
   it('refuses a bad run id, a bad body, and an unknown run', async () => {
@@ -98,7 +115,7 @@ describe('POST /workflows/runs/[runId]/decision', () => {
       const res = await post({ nodeId: 'ok', decision: 'done', note: ' called ' })
       expect(res.status).toBe(200)
       expect(await res.json()).toEqual({ ok: true, decision: 'done' })
-      expect(m.emit).toHaveBeenCalledWith({ kind: 'approval.decided', subjectType: 'contact', subjectId: 'c1', data: { runId: RUN, nodeId: 'ok', decision: 'done', note: 'called', by: 'admin:a1' }, dedupeKey: `approval:${RUN}:ok:` })
+      expect(m.emit).toHaveBeenCalledWith({ kind: 'approval.decided', subjectType: 'contact', subjectId: 'c1', data: { runId: RUN, nodeId: 'ok', decision: 'done', note: 'called', by: 'admin:a1' }, dedupeKey: `approval:${RUN}:ok::admin:a1:done` })
       expect(m.record).toHaveBeenCalledWith('c1', 'workflow_approval', { actor: 'admin:a1', data: { runId: RUN, nodeId: 'ok', decision: 'done' } })
     })
 
