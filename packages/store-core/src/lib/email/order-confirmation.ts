@@ -19,6 +19,7 @@ import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
 import { loadOrderAddons, type OrderAddonRow } from '@/lib/catalog/product-addons'
 import { moneyText } from '@/lib/orders/store-money'
 import { storeGstin } from '@/lib/catalog/brand'
+import { orderContract } from './contract-terms'
 
 /** The manual method (PayPal, Wise…) an order pays with, by name; null for every other order. */
 async function manualMethodName(order: any): Promise<string | null> {
@@ -34,6 +35,24 @@ async function addonsFor(order: any): Promise<Map<string, OrderAddonRow[]>> {
     by.set(String(a.order_item_id), [...(by.get(String(a.order_item_id)) ?? []), a])
   }
   return by
+}
+
+/** Its words: email.newOrder.mode. payment_mode defaults to 'cash' for online (Razorpay) orders. */
+function paymentModeKey(order: any): string {
+  const keys: Record<string, string> = { cod: 'cod', upi_qr: 'upiQr', credit: 'credit', bank_transfer: 'bankTransfer' }
+  return keys[order.payment_mode] ?? 'online'
+}
+
+/** What the total is made of, in both order mails; a discount is negative. */
+function charges(order: any, t: (k: string) => string): [label: string, amount: number][] {
+  const all: [string, number][] = [
+    [t('newOrder.subtotal'), Number(order.subtotal)],
+    [t('newOrder.discount'), -(Number(order.discount_amount || 0) + Number(order.business_discount_amount || 0))],
+    [t('newOrder.shipping'), Number(order.shipping_amount)],
+    [t('core.addonsTotal'), Number(order.addons_amount)],
+    [t('newOrder.codFee'), Number(order.cod_fee_amount)],
+  ]
+  return all.filter(([, amount]) => amount)
 }
 
 function addonName(a: OrderAddonRow, t: (k: string, v?: any) => string): string {
@@ -61,8 +80,11 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const hasDigital = allDigital || orderItems.some((i: any) => i.is_digital)
   const vaultLink = hasDigital ? await import('@/lib/vault/links').then(m => m.vaultLibraryUrl()) : null
   const awaitingTransfer = order.payment_mode === 'bank_transfer' && order.payment_status !== 'paid'
+  // A shopper of a store in Europe also reads how they pay, when it comes, each charge and the terms.
+  const contract = await orderContract(order, m)
   const unpaid = order.payment_status !== 'paid'
-  const manualMethod = unpaid ? await manualMethodName(order) : null
+  const method = contract || unpaid ? await manualMethodName(order) : null
+  const manualMethod = unpaid ? method : null
   const nextSteps = manualMethod
     ? t('manualPay.next', { method: manualMethod })
     : t(`orderConfirmation.${awaitingTransfer ? 'nextBankTransfer' : allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : unpaid ? 'nextUnpaid' : 'next'}`)
@@ -86,6 +108,8 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
         <p><strong>${t('core.orderDate')}</strong> ${f.date(order.created_at)}</p>
         <p><strong>${t('core.status')}</strong> <span style="color: #16a34a; font-weight: bold;">${t(`orderConfirmation.${allDigital ? 'badgeGranted' : 'badgeConfirmed'}`)}</span></p>
         ${gstin ? `<p><strong>GSTIN:</strong> ${gstin}</p>` : ''}
+        ${contract ? `<p><strong>${t('newOrder.payment')}</strong> ${method ?? t(`newOrder.mode.${paymentModeKey(order)}`)}</p>` : ''}
+        ${contract?.due ? `<p><strong>${t('orderConfirmation.expectedDelivery')}</strong> ${f.date(contract.due)}</p>` : ''}
       </div>
 
       <h3>${t('core.orderItems')}</h3>
@@ -130,6 +154,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
         `
             : ''
         }
+        ${contract ? charges(order, t).map(([label, n]) => `<p style="margin: 3px 0; font-size: 14px;">${label}: ${n < 0 ? `− ${money(-n)}` : money(n)}</p>`).join('') : ''}
         <h3 style="margin: 0;">${t('orderConfirmation.total', { amount: money(order.total_amount) })}</h3>
       </div>
 
@@ -144,6 +169,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
 
       <p>${t('orderConfirmation.questions')}</p>
       ${contactLine}
+      ${contract?.html ?? ''}
     `,
     footerLines: [address, await poweredByEmailLine(m)],
   })
@@ -193,11 +219,9 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
       : `${Math.round(Number(item.quantity))}${item.sold_unit && item.sold_unit !== 'unit' ? ` ${item.sold_unit}` : ''}`
   const isCod = order.payment_mode === 'cod'
   const paid = order.payment_status === 'paid' || order.payment_status === 'cod_collected'
-  const discount = Number(order.discount_amount || 0) + Number(order.business_discount_amount || 0)
   const status = String(order.status || 'pending')
   const statusColor = order.status === 'cancelled' ? '#ef4444' : order.status === 'pending' ? '#d97706' : '#16a34a'
-  // payment_mode defaults to 'cash' for online (Razorpay) orders.
-  const mode = isCod ? 'cod' : order.payment_mode === 'upi_qr' ? 'upiQr' : order.payment_mode === 'credit' ? 'credit' : order.payment_mode === 'bank_transfer' ? 'bankTransfer' : 'online'
+  const mode = paymentModeKey(order)
   const payState = paid ? (isCod ? 'collected' : 'paid') : String(order.payment_status || 'pending')
   const manualMethod = await manualMethodName(order)
 
@@ -266,11 +290,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
           `
             )
             .join('')}
-          ${Number(order.subtotal) > 0 ? sumRow(t('newOrder.subtotal'), inr(order.subtotal)) : ''}
-          ${discount > 0 ? sumRow(t('newOrder.discount'), `− ${inr(discount)}`) : ''}
-          ${Number(order.shipping_amount) > 0 ? sumRow(t('newOrder.shipping'), inr(order.shipping_amount)) : ''}
-          ${Number(order.addons_amount) > 0 ? sumRow(t('core.addonsTotal'), inr(order.addons_amount)) : ''}
-          ${Number(order.cod_fee_amount) > 0 ? sumRow(t('newOrder.codFee'), inr(order.cod_fee_amount)) : ''}
+          ${charges(order, t).map(([label, n]) => sumRow(label, n < 0 ? `− ${inr(-n)}` : inr(n))).join('')}
           <tr style="background-color: #fff3cd; font-weight: bold;">
             <td style="text-align: right;">${t('newOrder.total')}</td>
             <td style="text-align: right; white-space: nowrap;">${inr(order.total_amount)}</td>

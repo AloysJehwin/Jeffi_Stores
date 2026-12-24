@@ -1,0 +1,124 @@
+// A store in Europe's order confirmation is the contract on a durable medium: the seller, the right of withdrawal, the
+// terms and every charge, for shoppers only. Everywhere else the mail reads as before.
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const h = vi.hoisted(() => ({
+  send: vi.fn(),
+  queryOne: vi.fn(),
+  policies: vi.fn(),
+  localize: vi.fn(),
+  region: null as unknown,
+}))
+vi.mock('@/lib/shared/db', () => ({ queryOne: h.queryOne, queryMany: vi.fn(async () => []), query: vi.fn() }))
+vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: h.send }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => h.region }))
+vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => ({ defaultLocale: 'en', enabled: ['en'] }) }))
+vi.mock('@/lib/i18n/content/site-content', () => ({ localizePolicies: h.localize }))
+vi.mock('@/lib/legals/store-policies', () => ({ getStorePolicies: h.policies }))
+vi.mock('@/lib/shared/customer-links', () => ({ orderUrlById: async (id: string) => `https://brezel.example/account/orders/${id}` }))
+
+import { sendOrderConfirmationEmail } from '@/lib/email/order-confirmation'
+import { policies } from '@/lib/legals/policies'
+import { buildTenantPolicies } from '@/lib/legals/template'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
+
+const abroad = (country: string): StoreRegion => ({ country, isIndia: false, ...defaultsForCountry(country) })
+const store = { businessName: 'Brezel Haus', slug: 'brezel', legalName: 'Brezel Haus GmbH', address: 'Leopoldstraße 1, 80802 München', city: 'München', email: 'hallo@brezel.example' }
+const order = {
+  id: 'o1', order_number: 'ORD-1', user_id: 'u1', customer_name: 'Lena Vogel', created_at: '2026-12-24T10:00:00Z',
+  subtotal: '40.00', discount_amount: '5.00', shipping_amount: '4.90', total_amount: '39.90', taxable_amount: 0,
+  payment_mode: 'bank_transfer', payment_status: 'pending',
+}
+const items = [{ product_name: 'Blue mug', quantity: 2, unit_price: '20', total_price: '40' }]
+const buyer = (user_type: string) =>
+  h.queryOne.mockImplementation(async (sql: string) => (sql.includes('estimated_delivery_date') ? { due: '2027-01-02', user_type } : null))
+const askedForOrder = () => h.queryOne.mock.calls.some(([sql]) => String(sql).includes('estimated_delivery_date'))
+
+async function html(region: StoreRegion): Promise<string> {
+  h.region = region
+  h.policies.mockImplementation(async () => buildTenantPolicies(store, region))
+  expect(await sendOrderConfirmationEmail('lena@example.com', order, items)).toMatchObject({ success: true })
+  return h.send.mock.calls.at(-1)![0].html
+}
+
+beforeEach(() => {
+  h.send.mockResolvedValue({ messageId: 'm1' })
+  h.localize.mockImplementation(async (list: unknown) => list)
+  buyer('customer')
+})
+
+describe('order confirmation of a store in Europe', () => {
+  it('names the seller, the payment, the day it comes and each charge', async () => {
+    const mail = await html(abroad('DE'))
+    expect(mail).toContain('Brezel Haus GmbH, Leopoldstraße 1, 80802 München')
+    expect(mail).toContain('Email: hallo@brezel.example')
+    expect(mail).toContain('<strong>Payment:</strong> Bank transfer')
+    expect(mail).toContain('<strong>Expected delivery:</strong> 02 Jan 2027')
+    expect(mail).toContain('Subtotal: €40.00')
+    expect(mail).toContain('Discount: − €5.00')
+    expect(mail).toContain('Shipping: €4.90')
+    expect(mail).not.toContain('COD fee')
+  })
+
+  it('carries the right of withdrawal with its model form and the terms, not the rest of the returns policy', async () => {
+    const mail = await html(abroad('DE'))
+    expect(mail).toContain('Your contract')
+    expect(mail).toContain('Your Right of Withdrawal (14 Days)')
+    expect(mail).toContain('Model withdrawal form — To Brezel Haus GmbH')
+    expect(mail).toContain('11. Governing law')
+    expect(mail).toContain('The law of Germany applies.')
+    expect(mail).not.toContain('5. Return Process')
+  })
+
+  it('finds the right of withdrawal in a translated policy', async () => {
+    h.localize.mockImplementation(async (list: { sections: { heading: string }[] }[]) =>
+      list.map(p => ({ ...p, sections: p.sections.map((s, i) => ({ ...s, heading: `Abschnitt ${i}` })) }))
+    )
+    const mail = await html(abroad('DE'))
+    expect(mail).toContain('Model withdrawal form')
+    expect(mail).not.toContain('Your Right of Withdrawal (14 Days)')
+    expect(mail).not.toContain('Step 1: Contact us by email')
+  })
+
+  it('holds for a British store', async () => {
+    expect(await html(abroad('GB'))).toContain('Your Right of Withdrawal (14 Days)')
+  })
+
+  it('leaves a business buyer’s mail as it is', async () => {
+    buyer('business')
+    const mail = await html(abroad('DE'))
+    expect(mail).not.toContain('Your contract')
+    expect(mail).not.toContain('Shipping:')
+    expect(mail).not.toContain('Expected delivery:')
+  })
+
+  it('never carries the flagship’s Indian terms', async () => {
+    h.region = abroad('DE')
+    h.policies.mockResolvedValue(policies)
+    await sendOrderConfirmationEmail('lena@example.com', order, items)
+    const mail = h.send.mock.calls.at(-1)![0].html
+    expect(mail).toContain('Shipping: €4.90')
+    expect(mail).not.toContain('Your contract')
+    expect(mail).not.toContain('Indian law')
+  })
+
+  it('still goes out when the policies cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    h.region = abroad('DE')
+    h.policies.mockRejectedValue(new Error('no policies'))
+    expect(await sendOrderConfirmationEmail('lena@example.com', order, items)).toMatchObject({ success: true })
+    const mail = h.send.mock.calls.at(-1)![0].html
+    expect(mail).not.toContain('Your contract')
+    expect(mail).toContain('Shipping: €4.90')
+  })
+})
+
+describe('order confirmation outside Europe', () => {
+  it.each([['India', INDIA_REGION], ['the US', abroad('US')]])('adds nothing in %s and asks for nothing', async (_name, region) => {
+    const mail = await html(region)
+    expect(mail).toContain('Blue mug')
+    for (const added of ['Your contract', 'Payment:</strong>', 'Expected delivery:', 'Shipping:', 'Subtotal:']) expect(mail).not.toContain(added)
+    expect(h.policies).not.toHaveBeenCalled()
+    expect(askedForOrder()).toBe(false)
+  })
+})

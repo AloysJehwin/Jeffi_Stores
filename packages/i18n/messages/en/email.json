@@ -118,7 +118,10 @@
     "nextMixed": "Your payment has been received. Your digital items are ready in your vault now; we're preparing the rest of your order for dispatch and will email you once it's on its way.",
     "viewOrder": "View Your Order",
     "questions": "If you have any questions, feel free to contact us:",
-    "nextBankTransfer": "Transfer the total to our bank account and send us the proof from your order page. We will ship once the payment is checked."
+    "nextBankTransfer": "Transfer the total to our bank account and send us the proof from your order page. We will ship once the payment is checked.",
+    "expectedDelivery": "Expected delivery:",
+    "contractTitle": "Your contract",
+    "contractKeep": "Keep this email. It holds the terms of your order, who you bought from and how you can withdraw."
   },
   "newOrder": {
     "subject": "New Order - {number}",
