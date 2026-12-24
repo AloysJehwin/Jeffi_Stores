@@ -672,7 +672,7 @@ async function post(request: NextRequest) {
       kind: 'order_placed',
       referenceId: order.id,
       referenceType: 'orders',
-      summary: `Placed order #${order.order_number} — ${formatMoney(Number(order.total_amount), { currency: region.currency, fractionDigits: 0 })}`,
+      summary: `Placed order #${order.order_number} — ${formatMoney(Number(order.total_amount), { currency: region.currency, ...(region.isIndia ? { fractionDigits: 0 } : {}) })}`,
       metadata: { orderNumber: order.order_number, total: order.total_amount, itemCount: orderItems.length },
     }).catch(() => {})
 

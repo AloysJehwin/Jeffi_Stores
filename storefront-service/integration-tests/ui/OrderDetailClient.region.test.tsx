@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 // The installed React has no `use`; the component reads its route params with it, so give it a pass-through.
@@ -74,6 +74,21 @@ describe('OrderDetailClient shipping address by country', () => {
     expect((await screen.findAllByText('10115 Berlin')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Germany').length).toBeGreaterThan(0)
     expect(screen.queryByText(/Berlin,/)).not.toBeInTheDocument()
+  })
+
+  it("prints an item's price in the return form with its cents abroad", async () => {
+    const sent = { ...order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', postal_code: '10115', country_code: 'DE' }), status: 'delivered', deliveredAt: new Date().toISOString() }
+    sent.items[0].unitPrice = 1000.5
+    load(sent)
+    const { unmount } = mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
+    expect(screen.getByText(/Qty: 2 .* ₹1,001/)).toBeInTheDocument()
+    unmount()
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    load(sent)
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
+    expect(screen.getByText(/Qty: 2 .* €1,000\.50/)).toBeInTheDocument()
   })
 
   it('asks for a hand-made payment until the shopper wants to cancel', async () => {

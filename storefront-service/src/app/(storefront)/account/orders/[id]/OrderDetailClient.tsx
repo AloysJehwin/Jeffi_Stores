@@ -1631,7 +1631,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                               <p className="text-xs text-foreground-muted">
                                 {t('orderDetail.returnForm.itemLine', {
                                   quantity: fmtQty(item.quantity),
-                                  price: f.money(item.unitPrice, { fractionDigits: 0 }),
+                                  price: region?.isIndia === false ? f.money(item.unitPrice) : f.money(item.unitPrice, { fractionDigits: 0 }),
                                 })}
                               </p>
                             </div>

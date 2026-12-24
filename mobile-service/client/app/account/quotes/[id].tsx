@@ -177,6 +177,8 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
   const router = useRouter()
   const t = useTokens()
   const isIndia = useStoreIsIndia()
+  // India keeps its whole rupees; abroad a line's or order's total keeps its cents.
+  const total = isIndia ? 'whole' : 'fixed'
   const tr = useTranslations('mobile.quotes')
   const { catalogUnit, discountPct, businessUnitPrice, shown, catalogMrp } = pricing(item, discountMap)
   const quoted = quotedPrice(item)
@@ -245,8 +247,8 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
           )}
         </PriceTile>
         <PriceTile label={tr('detail.lineTotal')}>
-          {shown != null ? <Text className="text-sm font-bold text-foreground">{money(shown * qty, 'whole')}</Text> : <Dash />}
-          {target != null && <Text className="mt-1 text-[10px] text-foreground-muted">{tr('detail.targetAmount', { amount: money(target * qty, 'whole') })}</Text>}
+          {shown != null ? <Text className="text-sm font-bold text-foreground">{money(shown * qty, total)}</Text> : <Dash />}
+          {target != null && <Text className="mt-1 text-[10px] text-foreground-muted">{tr('detail.targetAmount', { amount: money(target * qty, total) })}</Text>}
         </PriceTile>
       </View>
     </View>
@@ -427,6 +429,7 @@ function OfferCard({
 
 function OrderCard({ order, slug }: { order: RfqOrder; slug: string | null }) {
   const router = useRouter()
+  const isIndia = useStoreIsIndia()
   const tr = useTranslations('mobile.quotes')
   const paid = order.payment_status === 'paid'
   const payable = !paid && order.payment_status !== 'cod_collected' && order.status !== 'cancelled'
@@ -442,7 +445,7 @@ function OrderCard({ order, slug }: { order: RfqOrder; slug: string | null }) {
       </View>
       <View className="flex-row items-center justify-between gap-2">
         <Caption>{tr('detail.total')}</Caption>
-        <Text className="text-sm font-bold text-foreground">{money(order.total_amount, 'whole')}</Text>
+        <Text className="text-sm font-bold text-foreground">{money(order.total_amount, isIndia ? 'whole' : 'fixed')}</Text>
       </View>
       {paid && (
         <View className="flex-row items-center gap-2">

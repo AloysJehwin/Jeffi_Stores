@@ -10,6 +10,7 @@ import { invoiceUrl } from '../../../src/components/orders/shared'
 import { paymentLabel, paymentTone, quotationUrl, rfqStatusShort, RFQ_STATUSES, rfqTone, useRequireBusiness } from '../../../src/components/business/rfq'
 import { useStoreConfig } from '../../../src/hooks/useStoreConfig'
 import { dateFormat, money } from '../../../src/lib/format'
+import { useStoreIsIndia } from '../../../src/stores/regionStore'
 import { Badge, BodySmall, Button, Caption, Card, Chip, ChipGroup, EmptyState, IconButton, Screen, ScreenHeader, Skeleton, Text, useBottomInset } from '../../../src/ui'
 
 // Mirror of controller-service app/(business)/business/quotes/page.tsx.
@@ -49,6 +50,7 @@ function QuotesLoading() {
 
 const RfqCard = memo(function RfqCard({ rfq, slug }: { rfq: Rfq; slug: string | null }) {
   const router = useRouter()
+  const isIndia = useStoreIsIndia()
   const tr = useTranslations('mobile.quotes')
   const displayTotal = rfq.quotation_total ? Number(rfq.quotation_total) : rfq.requested_total ? Number(rfq.requested_total) : null
   const amount =
@@ -82,7 +84,7 @@ const RfqCard = memo(function RfqCard({ rfq, slug }: { rfq: Rfq; slug: string | 
         {amount && (
           <View className="items-end">
             <Caption>{amount.label}</Caption>
-            <Text className="text-base font-bold text-foreground">{money(amount.value, 'whole')}</Text>
+            <Text className="text-base font-bold text-foreground">{money(amount.value, isIndia ? 'whole' : 'fixed')}</Text>
           </View>
         )}
       </View>

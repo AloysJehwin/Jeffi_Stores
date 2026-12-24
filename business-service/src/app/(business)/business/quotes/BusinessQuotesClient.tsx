@@ -14,6 +14,7 @@ import { QuotesListSkeleton, QuoteCardsSkeleton } from './QuotesSkeletons'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { Plus } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -56,6 +57,9 @@ const RFQ_STATUSES = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 'c
 export default function BusinessQuotesClient() {
   const t = useTranslations('business')
   const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
+  // India keeps its whole rupees; abroad a request's or invoice's value keeps its cents.
+  const value = (n: number) => fmt.money(n, india ? { fractionDigits: 0 } : undefined)
   const tc = useTranslations('common')
   const { user, isLoading } = useAuth()
   const router = useRouter()
@@ -229,7 +233,7 @@ export default function BusinessQuotesClient() {
                         <div className="text-right flex-shrink-0">
                           <p className="text-xs text-foreground-muted leading-none mb-0.5">{t('quotes.invoiceTotal')}</p>
                           <p className="text-base font-bold text-foreground">
-                            {fmt.money(Number(rfq.invoice_total), { fractionDigits: 0 })}
+                            {value(Number(rfq.invoice_total))}
                           </p>
                         </div>
                       ) : displayTotal !== null && displayTotal > 0 ? (
@@ -238,7 +242,7 @@ export default function BusinessQuotesClient() {
                             {rfq.quotation_total ? t('quotes.quotedValue') : t('quotes.requestedValue')}
                           </p>
                           <p className="text-base font-bold text-foreground">
-                            {fmt.money(displayTotal, { fractionDigits: 0 })}
+                            {value(displayTotal)}
                           </p>
                         </div>
                       ) : null}
