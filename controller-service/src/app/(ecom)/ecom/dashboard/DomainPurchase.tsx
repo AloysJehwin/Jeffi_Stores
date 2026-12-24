@@ -10,7 +10,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { Badge, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../onboard/ui'
 import DomainSearch from '../_domains/DomainSearch'
 import ContactFields from '../_domains/ContactFields'
-import { contactProblem, EMPTY_CONTACT, fmtDate, inr, type DomainContact, type OwnerOrderView, type SearchResult } from '../_domains/types'
+import { contactText, EMPTY_CONTACT, fmtDate, inr, type DomainContact, type OwnerOrderView, type SearchResult } from '../_domains/types'
 import { SkeletonRows } from './_components/Skeleton'
 import { Reveal } from '../_ui/motion'
 import FadeSwap from './domains/FadeSwap'
@@ -24,6 +24,8 @@ interface State {
   renewLeadDays: number
   renewCutoffDays: number
   contact: Partial<DomainContact>
+  /** The store's country, when it is outside India. */
+  country?: string
 }
 
 // Values are keys under controller.ecom.domains.
@@ -130,8 +132,8 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
 
   async function buy() {
     if (!picked) return
-    const problem = contactProblem(contact)
-    if (problem) return showToast(t(problem), 'error')
+    const problem = contactText(contact, t, s?.country)
+    if (problem) return showToast(problem, 'error')
     setBusy('buy')
     try {
       const res = await fetch('/api/ecom/domains/orders', {
@@ -326,7 +328,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
               </div>
               <div>
                 <h3 className="mb-3 text-sm font-semibold text-foreground">{t('domains.registrant')}</h3>
-                <ContactFields value={contact} onChange={setContact} />
+                <ContactFields value={contact} onChange={setContact} abroad={!!s.country} />
                 <p className="mt-2 text-xs text-foreground-muted">{t('domains.registryEmail')}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">

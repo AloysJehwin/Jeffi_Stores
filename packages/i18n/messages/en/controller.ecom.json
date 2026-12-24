@@ -197,7 +197,10 @@
       "email": "Enter a valid email.",
       "phone": "Enter a phone number.",
       "address": "Enter the address, city and state.",
-      "pin": "Enter the PIN code."
+      "pin": "Enter the PIN code.",
+      "phoneCode": "Enter the phone number with its country code.",
+      "addressCity": "Enter the address and city.",
+      "country": "Choose the country."
     },
     "somethingWrong": "Something went wrong",
     "buyError": "Could not buy the domain",
