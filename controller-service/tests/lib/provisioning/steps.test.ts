@@ -19,6 +19,8 @@ import { StubProvisioningProvider } from '@controller/lib/provisioning/stub-prov
 // ---------------------------------------------------------------------------
 // tenant-registry is the persistence seam — mock it entirely.
 // ---------------------------------------------------------------------------
+// The store's row in the control plane; none is India.
+let regionRow: Record<string, unknown> | undefined
 const reg = {
   getTenant: vi.fn(),
   getProvisioningJob: vi.fn(),
@@ -29,9 +31,7 @@ const reg = {
   writeTenantEc2: vi.fn().mockResolvedValue(undefined),
   clearTenantInfra: vi.fn().mockResolvedValue(undefined),
   clearTenantCache: vi.fn(),
-  // The store's region row; none reads as India.
-  region: undefined as Record<string, unknown> | undefined,
-  controlPlanePool: () => ({ query: async () => ({ rows: reg.region ? [reg.region] : [] }) }),
+  controlPlanePool: () => ({ query: async () => ({ rows: regionRow ? [regionRow] : [] }) }),
 }
 vi.mock('@/lib/tenant-registry', () => reg)
 
@@ -364,10 +364,10 @@ describe('provisioning state machine', () => {
     })
 
     it('seed_data prices a German store\'s starter products in euros', async () => {
-      reg.region = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }
+      regionRow = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }
       const { advanceProvisioningJob } = await import('@controller/lib/provisioning/steps')
       await advanceProvisioningJob(job({ step: 'seed_data', created_resources: { endpoint: 'ep', seedProfile: 'hardware' } }), provider)
-      reg.region = undefined
+      regionRow = undefined
       expect(seedMod.seedTenantData).toHaveBeenCalledWith('ep', 'jeffi_stores', 'hardware', 'EUR')
     })
 
