@@ -52,62 +52,40 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         [id]
       )
 
-      const items = await client.query(
-        `SELECT product_id, variant_id, sub_variant_id, quantity FROM cash_sale_items WHERE sale_id = $1`,
+      // What the sale took, in pieces, from its own movements. A sale made with stock checks off has none, so
+      // nothing goes back. The shared deduction logs them as 'order'; sales before 18 July 2026 as 'cash_sale'.
+      const taken = await client.query<{
+        product_id: string
+        variant_id: string | null
+        sub_variant_id: string | null
+        batch_id: string | null
+        serial_number: string | null
+        quantity: string
+        tracked: boolean
+      }>(
+        `SELECT it.product_id, it.variant_id, it.sub_variant_id, it.batch_id, it.serial_number,
+                -it.quantity_change AS quantity, (p.perishable OR p.serialized) AS tracked
+           FROM inventory_transactions it
+           JOIN products p ON p.id = it.product_id
+          WHERE it.reference_type IN ('order', 'cash_sale') AND it.reference_id = $1 AND it.transaction_type = 'sale'`,
         [id]
       )
 
-      for (const item of items.rows) {
-        if (!item.product_id) continue
+      for (const item of taken.rows) {
         const qty = parseFloat(item.quantity)
-
-        // Find all batch deductions logged for this cash sale item. The shared
-        // deduction helper records cash-sale movements with reference_type='order'
-        // and reference_id=saleId (it does not distinguish cash sales), so match
-        // that here — matching 'cash_sale' would find nothing and skip the batch
-        // restore entirely.
-        const batchMovements = await client.query<{
-          batch_id: string
-          quantity_change: string
-          serial_number: string | null
-        }>(
-          `SELECT batch_id, quantity_change, serial_number FROM inventory_transactions
-           WHERE reference_type = 'order' AND reference_id = $1
-             AND product_id = $2
-             AND (variant_id = $3 OR ($3 IS NULL AND variant_id IS NULL))
-             AND batch_id IS NOT NULL
-             AND transaction_type = 'sale'`,
-          [id, item.product_id, item.variant_id || null]
-        )
-
         let stockBefore = 0
-        if (batchMovements.rows.length > 0) {
-          for (const mv of batchMovements.rows) {
-            const restoreQty = Math.abs(parseFloat(mv.quantity_change))
-            const br = await client.query<{ quantity_remaining: string }>(
-              `SELECT quantity_remaining FROM product_batches WHERE id = $1 FOR UPDATE`,
-              [mv.batch_id]
-            )
-            stockBefore = parseFloat(br.rows[0]?.quantity_remaining ?? '0') || 0
-            const batchUpd = await client.query<{ lot_number: string | null; expiry_date: string | null }>(
-              `UPDATE product_batches SET quantity_remaining = quantity_remaining + $1, updated_at = NOW() WHERE id = $2 RETURNING lot_number, expiry_date`,
-              [restoreQty, mv.batch_id]
-            )
-            await logStockMovement(client, {
-              productId: item.product_id,
-              variantId: item.variant_id || null,
-              subVariantId: item.sub_variant_id || null,
-              transactionType: 'return',
-              quantityChange: restoreQty,
-              referenceType: 'cash_sale',
-              referenceId: id,
-              currentStock: stockBefore,
-              batchId: mv.batch_id,
-              lotNumber: batchUpd.rows[0]?.lot_number ?? null,
-              expiryDate: batchUpd.rows[0]?.expiry_date ?? null,
-              serialNumber: mv.serial_number ?? null,
-            })
-          }
+        let batch: { lot_number: string | null; expiry_date: string | null } | undefined
+        if (item.batch_id) {
+          const br = await client.query<{ quantity_remaining: string }>(
+            `SELECT quantity_remaining FROM product_batches WHERE id = $1 FOR UPDATE`,
+            [item.batch_id]
+          )
+          stockBefore = parseFloat(br.rows[0]?.quantity_remaining ?? '0') || 0
+          const batchUpd = await client.query<{ lot_number: string | null; expiry_date: string | null }>(
+            `UPDATE product_batches SET quantity_remaining = quantity_remaining + $1, updated_at = NOW() WHERE id = $2 RETURNING lot_number, expiry_date`,
+            [qty, item.batch_id]
+          )
+          batch = batchUpd.rows[0]
         } else if (item.sub_variant_id) {
           const row = await client.query<{ inventory_quantity: number }>(
             `SELECT inventory_quantity FROM product_sub_variants WHERE id = $1 FOR UPDATE`,
@@ -140,25 +118,23 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           ])
         }
 
-        if (batchMovements.rows.length === 0) {
-          await logStockMovement(client, {
-            productId: item.product_id,
-            variantId: item.variant_id || null,
-            subVariantId: item.sub_variant_id || null,
-            transactionType: 'return',
-            quantityChange: qty,
-            referenceType: 'cash_sale',
-            referenceId: id,
-            currentStock: stockBefore,
-          })
-          // Tracked stock is shelved from its batches below.
-          const flags = await client.query<{ perishable: boolean; serialized: boolean }>(
-            'SELECT perishable, serialized FROM products WHERE id = $1',
-            [item.product_id]
-          )
-          if (!flags.rows[0]?.perishable && !flags.rows[0]?.serialized)
-            await restoreNonPerishableShelfStock(client, item.product_id, item.variant_id || null, item.sub_variant_id || null, qty, null, id)
-        }
+        await logStockMovement(client, {
+          productId: item.product_id,
+          variantId: item.variant_id,
+          subVariantId: item.sub_variant_id,
+          transactionType: 'return',
+          quantityChange: qty,
+          referenceType: 'cash_sale',
+          referenceId: id,
+          currentStock: stockBefore,
+          batchId: item.batch_id,
+          lotNumber: batch?.lot_number ?? null,
+          expiryDate: batch?.expiry_date ?? null,
+          serialNumber: item.serial_number,
+        })
+        // Tracked stock is shelved from its batches below.
+        if (!item.tracked)
+          await restoreNonPerishableShelfStock(client, item.product_id, item.variant_id, item.sub_variant_id, qty, null, id)
       }
 
       // Reset serialized units back to in_stock. The deduction marked them sold
@@ -174,17 +150,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
       // Sync shelf_stock for perishable/serialized products
       const synced = new Set<string>()
-      for (const item of items.rows) {
-        if (!item.product_id) continue
-        const perishRow = await client.query<{ perishable: boolean; serialized: boolean }>(
-          'SELECT perishable, serialized FROM products WHERE id = $1',
-          [item.product_id]
-        )
-        if (!perishRow.rows[0]?.perishable && !perishRow.rows[0]?.serialized) continue
+      for (const item of taken.rows) {
+        if (!item.tracked) continue
         const key = `${item.product_id}:${item.variant_id || ''}:${item.sub_variant_id || ''}`
         if (synced.has(key)) continue
         synced.add(key)
-        await syncPerishableStock(client, item.product_id, item.variant_id || null, item.sub_variant_id || null)
+        await syncPerishableStock(client, item.product_id, item.variant_id, item.sub_variant_id)
       }
     })
 

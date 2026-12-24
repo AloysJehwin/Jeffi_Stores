@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { queryOne, query, queryMany, withTransaction, resolveRequestTenant } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { sendReturnStatusEmail, sendPaymentStatusUpdate } from '@/lib/email'
-import { logStockMovement } from '@/lib/orders/inventory'
+import { deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { getRazorpayForPayment, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { applyRouteRefund } from '@/lib/payments/route-settlement'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
-import { getBusinessValues } from '@/lib/catalog/site-controls'
+import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
 import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
 import { refundCapacity } from '@/lib/payments/refund'
 import { recordRefund } from '@/lib/payments/refund-records'
@@ -205,9 +205,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         return NextResponse.json({ error: `Cannot process — order status is "${order.status}"` }, { status: 400 })
       }
 
-      // Fetch the specific items being returned
+      // Fetch the specific items being returned, in the units they were sold in (a return keeps only the quantity)
       const returnItems: any[] = await queryMany(
-        `SELECT rri.*, oi.sub_variant_id, oi.is_digital
+        `SELECT rri.*, oi.sub_variant_id, oi.is_digital, oi.buy_mode, oi.buy_unit, oi.sold_unit, oi.sold_unit_factor,
+                oi.base_quantity * rri.quantity / NULLIF(oi.quantity, 0) AS base_quantity
          FROM return_request_items rri
          JOIN order_items oi ON oi.id = rri.order_item_id
          WHERE rri.return_request_id = $1`,
@@ -555,6 +556,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
         let newOrderId: string
         let newOrderNumber: string
+        const { inventoryValidationEnabled } = await getFeatureFlags()
 
         await withTransaction(async client => {
           const newOrderResult = await client.query(
@@ -587,8 +589,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             const subVariantId: string | null = item._subVariantId
             const variantName: string | null = item._variantName ?? item.variant_name ?? null
             await client.query(
-              `INSERT INTO order_items (order_id, product_id, variant_id, sub_variant_id, product_name, variant_name, quantity, unit_price, total_price, buy_mode, buy_unit)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+              `INSERT INTO order_items (order_id, product_id, variant_id, sub_variant_id, product_name, variant_name, quantity, unit_price, total_price, buy_mode, buy_unit, sold_unit, sold_unit_factor, base_quantity, is_digital)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
               [
                 newOrderId,
                 item.product_id,
@@ -601,35 +603,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                 parseFloat((qty * unitPrice).toFixed(2)),
                 item.buy_mode || 'unit',
                 item.buy_unit || null,
+                item.sold_unit || null,
+                item.sold_unit_factor ?? null,
+                item.base_quantity ?? null,
+                !!item.is_digital,
               ]
             )
-            // Deduct at the resolved grain (sub-variant → variant → product).
-            if (subVariantId) {
-              await client.query(
-                'UPDATE product_sub_variants SET inventory_quantity = inventory_quantity - $1 WHERE id = $2',
-                [qty, subVariantId]
-              )
-            } else if (variantId) {
-              await client.query(
-                'UPDATE product_variants SET inventory_quantity = inventory_quantity - $1 WHERE id = $2',
-                [qty, variantId]
-              )
-            } else {
-              await client.query('UPDATE products SET inventory_quantity = inventory_quantity - $1 WHERE id = $2', [
-                qty,
-                item.product_id,
-              ])
-            }
-            await logStockMovement(client, {
-              productId: item.product_id,
-              variantId: variantId,
-              subVariantId: subVariantId,
-              transactionType: 'sale',
-              quantityChange: -qty,
-              referenceType: 'order',
-              referenceId: newOrderId,
-            })
           }
+
+          // Short stock refuses the replacement. The returned units go back on sale only after this, so none of them is sent out.
+          if (inventoryValidationEnabled) await deductOrderStock(newOrderId, {}, client)
 
           await client.query(
             `UPDATE return_requests SET status = 'completed', replacement_order_id = $1, reviewed_by = $2, reviewed_at = NOW(), resolved_at = NOW(), updated_at = NOW() WHERE id = $3`,
@@ -678,6 +661,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     return NextResponse.json({ error: 'Unhandled action' }, { status: 400 })
   } catch (err: any) {
+    if (err instanceof InsufficientStockError) return NextResponse.json({ error: err.message, code: err.code }, { status: 409 })
     return NextResponse.json({ error: err?.message || 'Failed to process return review' }, { status: 500 })
   }
 }

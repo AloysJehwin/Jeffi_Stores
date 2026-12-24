@@ -395,6 +395,34 @@ describe.skipIf(!API_DB_ENABLED)('admin inventory API (real DB)', () => {
       const body = await res.json()
       expect(body).toEqual({ items: [], serialized_items: [] })
     })
+    it('200 lists the tracked lines of an order, and none once the order has taken its stock', async () => {
+      const name = `pick-${crypto.randomUUID()}`
+      const product = await db.queryOne<{ id: string }>(
+        `INSERT INTO products (sku, name, slug, base_price, perishable) VALUES ($1, $1, $1, 10, true) RETURNING id`,
+        [name]
+      )
+      const order = await db.queryOne<{ id: string }>(`INSERT INTO orders (order_number, subtotal, total_amount) VALUES ($1, 10, 10) RETURNING id`, [name])
+      const lines = async () => {
+        const res = await batchesAvailable.GET(await apiRequest('GET', `${url}?order_id=${order!.id}`, { sid: fullSid }))
+        return (await res.json()).items.length
+      }
+      try {
+        await db.query(
+          `INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES ($1, $2, 'Pick', 1, 10, 10)`,
+          [order!.id, product!.id]
+        )
+        expect(await lines()).toBe(1)
+        await db.query(
+          `INSERT INTO inventory_transactions (product_id, transaction_type, quantity_change, quantity_after, reference_type, reference_id)
+           VALUES ($1, 'sale', -1, 0, 'order', $2)`,
+          [product!.id, order!.id]
+        )
+        expect(await lines()).toBe(0)
+      } finally {
+        await db.query(`DELETE FROM orders WHERE id = $1`, [order!.id])
+        await db.query(`DELETE FROM products WHERE id = $1`, [product!.id])
+      }
+    })
   })
 
   // ---- batches/[id] (DELETE inventory:write + 404) -----------------------------------------

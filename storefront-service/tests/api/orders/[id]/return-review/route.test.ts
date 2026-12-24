@@ -28,8 +28,9 @@ vi.mock('@/lib/email', () => ({
   sendReturnStatusEmail: vi.fn().mockResolvedValue(undefined),
   sendPaymentStatusUpdate: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/lib/orders/inventory', () => ({
-  logStockMovement: vi.fn().mockResolvedValue(undefined),
+vi.mock('@/lib/orders/inventory-deduct', () => ({
+  deductOrderStock: vi.fn().mockResolvedValue(undefined),
+  InsufficientStockError: class extends Error {},
 }))
 const rzpFor = vi.hoisted(() => vi.fn())
 // Refunds ask for the account that collected each payment; here every payment is on whatever the test set as the store's instance.
@@ -61,7 +62,7 @@ import * as jwt from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
 import * as razorpayLib from '@/lib/payments/razorpay'
 import * as routeSettlement from '@/lib/payments/route-settlement'
-import * as inventory from '@/lib/orders/inventory'
+import { deductOrderStock } from '@/lib/orders/inventory-deduct'
 import * as email from '@/lib/email'
 import * as activity from '@/lib/shared/activity'
 import * as autoTasks from '@/lib/shared/auto-tasks'
@@ -773,7 +774,7 @@ describe('POST /api/orders/[id]/return-review', () => {
 
   // --- process/replacement: item-level items → loop body runs (lines 377-406) with variant + product branches ---
 
-  it('processes replacement with item-level items (variant + product stock updates)', async () => {
+  it('processes replacement with item-level items: keeps their units and takes the stock once', async () => {
     const replacementReturnRequest = { ...MOCK_RETURN_REQUEST, type: 'replacement' }
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(db.queryOne)
@@ -797,6 +798,9 @@ describe('POST /api/orders/[id]/return-review', () => {
         variant_name: 'Red',
         buy_mode: 'unit',
         buy_unit: null,
+        sold_unit: 'box',
+        sold_unit_factor: '12.000000',
+        base_quantity: '24.0000',
       },
       {
         refund_amount: '50',
@@ -810,20 +814,20 @@ describe('POST /api/orders/[id]/return-review', () => {
         buy_unit: null,
       },
     ])
-    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
-      const client = {
-        query: vi.fn().mockResolvedValue({ rows: [{ id: 'new-order-id', order_number: 'RPL-ORD-001' }] }),
-      }
-      return fn(client)
-    })
+    const client = {
+      query: vi.fn().mockResolvedValue({ rows: [{ id: 'new-order-id', order_number: 'RPL-ORD-001' }] }),
+    }
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn(client))
     const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.success).toBe(true)
     expect(body.newStatus).toBe('returned')
     expect(body.replacementOrderId).toBe('new-order-id')
-    // logStockMovement called once per item
-    expect(vi.mocked(inventory.logStockMovement)).toHaveBeenCalledTimes(2)
+    // sold_unit, sold_unit_factor, base_quantity and is_digital of each new line
+    const lines = client.query.mock.calls.filter(c => c[0].includes('INSERT INTO order_items')).map(c => c[1].slice(11))
+    expect(lines).toEqual([['box', '12.000000', '24.0000', false], [null, null, null, false]])
+    expect(vi.mocked(deductOrderStock).mock.calls).toEqual([['new-order-id', {}, client]])
   })
 
   // --- process/replacement: legacy (no item-level) → queryMany order_items fallback loop ---
@@ -861,7 +865,7 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.replacementOrderId).toBe('legacy-new-order')
-    expect(vi.mocked(inventory.logStockMovement)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(deductOrderStock)).toHaveBeenCalledExactlyOnceWith('legacy-new-order', {}, expect.anything())
   })
 
   // --- approve: userEmail present but userName empty → email send skipped ---

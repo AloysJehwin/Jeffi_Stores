@@ -445,6 +445,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     const { inventoryValidationEnabled } = await getFeatureFlags()
 
     if (statusChanged && status === 'processing' && inventoryValidationEnabled) {
+      // An order that already took its stock (a replacement does when it is created) isn't asked for it again.
       const items = await queryMany<any>(
         `SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.quantity, oi.buy_unit, oi.product_name, oi.variant_name,
           COALESCE(oi.base_quantity, oi.quantity * COALESCE(${orderItemFactorSql()}, 1)) AS base_qty,
@@ -453,7 +454,9 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
             WHEN oi.variant_id IS NOT NULL THEN (SELECT inventory_quantity FROM product_variants WHERE id = oi.variant_id)
             ELSE (SELECT inventory_quantity FROM products WHERE id = oi.product_id)
           END AS inventory_quantity
-         FROM order_items oi WHERE oi.order_id = $1 AND oi.is_digital = FALSE`,
+         FROM order_items oi WHERE oi.order_id = $1 AND oi.is_digital = FALSE
+          AND NOT EXISTS (SELECT 1 FROM inventory_transactions it
+            WHERE it.reference_type = 'order' AND it.reference_id = oi.order_id AND it.transaction_type = 'sale')`,
         [orderId]
       )
       const insufficient: string[] = []
