@@ -65,7 +65,7 @@ async function getProductForCaption(productId: string): Promise<{ name: string; 
   )
 }
 
-/** A post's language with the store's country: an Indian store's 'en-IN' as always, elsewhere its own language ('en-DE'). */
+/** A post's language tagged with the store's country: India's tag as always for an Indian store, elsewhere its own ('en-DE'). */
 async function postLanguage(): Promise<string> {
   const region = await getStoreRegion().catch(() => INDIA_REGION)
   if (isIndiaStore(region)) return `${DEFAULT_LOCALE}-${INDIA_REGION.country}`
