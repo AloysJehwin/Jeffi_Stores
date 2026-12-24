@@ -15,11 +15,13 @@ import { StatusBadge, ACTIVE_STATUS } from '@/components/admin/kit/status'
 import { DraftLockBadge } from '@/components/admin/kit/draft-lock'
 import SuppliersMobileList from './SuppliersMobileList'
 import { PAGE_SIZE, type Supplier } from '@/components/admin/purchasing/shared'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export default function SuppliersTab() {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const canWriteSuppliers = useCanWrite('inventory')
+  const india = useStoreIsIndia()
   // The list's filters from the URL; all=true so no Status choice means every supplier.
   const sp = useSearchParams()
   const query = canonicalQuery(sp, SUPPLIER_FIELDS)
@@ -73,7 +75,7 @@ export default function SuppliersTab() {
         </span>
       ),
     },
-    { key: 'gstin', label: 'GSTIN', sortParam: 'gstin', render: s => <span className="font-mono text-xs text-foreground-secondary">{s.gstin || '—'}</span> },
+    { key: 'gstin', label: india ? 'GSTIN' : t('suppliers.form.taxId'), sortParam: 'gstin', render: s => <span className="font-mono text-xs text-foreground-secondary">{s.gstin || '—'}</span> },
     { key: 'contact', label: t('suppliers.list.contact'), hideBelow: 'sm', sortParam: 'contact', render: s => <span className="block max-w-[180px] truncate text-foreground-secondary" title={s.contact_name || undefined}>{s.contact_name || '—'}</span> },
     { key: 'phone', label: t('suppliers.list.phone'), hideBelow: 'md', sortParam: 'phone', render: s => <span className="text-foreground-secondary">{s.phone ? `+91 ${s.phone}` : '—'}</span> },
     { key: 'terms', label: t('suppliers.list.terms'), num: true, hideBelow: 'lg', sortParam: 'terms', render: s => <span className="text-foreground-secondary">{t('suppliers.list.days', { days: s.payment_terms })}</span> },

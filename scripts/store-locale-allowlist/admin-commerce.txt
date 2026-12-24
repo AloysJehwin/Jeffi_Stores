@@ -71,7 +71,6 @@ admin-service/src/app/(admin)/admin/quotations/_components/QuotationsMobileList.
 admin-service/src/app/(admin)/admin/replacements/AdminReplacementsClient.tsx money time
 admin-service/src/app/(admin)/admin/returns/AdminReturnsClient.tsx money time
 admin-service/src/app/(admin)/admin/scan/ScanClient.tsx money
-admin-service/src/app/(admin)/admin/suppliers/[id]/SupplierDetailClient.tsx money time
 admin-service/src/app/(admin)/admin/suppliers/[id]/_components/CatalogueHistoryDialog.tsx money time
 admin-service/src/app/(admin)/admin/suppliers/[id]/_components/CatalogueImportDialog.tsx money time
 admin-service/src/app/(admin)/admin/suppliers/[id]/_components/SupplierCatalogue.tsx money time

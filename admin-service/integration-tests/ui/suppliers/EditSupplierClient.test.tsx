@@ -32,6 +32,12 @@ const markLocked = vi.fn()
 vi.mock('@/hooks/useDraftLock', async orig => ({ ...(await orig<any>()), useDraftLock: () => ({ ...lockState, markLocked }) }))
 const editSession: any = { sessionId: 'sess1', save: vi.fn(), cancel: vi.fn() }
 vi.mock('@/hooks/useEditSession', () => ({ useEditSession: () => editSession }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import EditSupplierClient from '@admin/app/(admin)/admin/suppliers/[id]/edit/EditSupplierClient'
 
@@ -53,6 +59,7 @@ describe('EditSupplierClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     draftFields = null
+    region = undefined
     Object.assign(lockState, {
       lock: null, loaded: true, isMine: true, claimable: false, readOnly: false, closed: false, viewers: [], canTakeOver: false,
       canDiscard: true, busy: false, unsaved: null, setUnsaved: vi.fn(), release: vi.fn(), claim: vi.fn(), requestAccess: vi.fn(),
@@ -119,6 +126,23 @@ describe('EditSupplierClient', () => {
     fireEvent.change(ifsc, { target: { value: 'icic0000001' } })
     fireEvent.blur(ifsc)
     await waitFor(() => expect(screen.getByLabelText('Bank Name')).toHaveValue('ICICI Bank'))
+  })
+
+  it('takes a German tax ID in any form and a BIC without the IFSC lookup, and asks for no UPI', async () => {
+    region = GERMANY
+    render(asAdmin(<EditSupplierClient id="s1" draftId="d1" />))
+    const tax = await screen.findByLabelText('Tax ID')
+    expect(screen.queryByLabelText(/GSTIN/)).not.toBeInTheDocument()
+    expect(tax).not.toHaveAttribute('maxlength')
+    fireEvent.change(tax, { target: { value: 'CHE-123.456.789 MWST' } })
+    expect(tax).toHaveValue('CHE-123.456.789 MWST')
+    const bic = screen.getByLabelText('BIC / SWIFT')
+    fireEvent.change(bic, { target: { value: 'deutdeff500' } })
+    fireEvent.blur(bic)
+    expect(bic).toHaveValue('DEUTDEFF500')
+    expect(fetchMock.mock.calls.some(c => String(c[0]).includes('ifsc.razorpay.com'))).toBe(false)
+    expect(screen.queryByLabelText('IFSC Code')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('UPI ID')).not.toBeInTheDocument()
   })
 
   it('autosaves through the draft hook when the form changes after hydrate', async () => {
