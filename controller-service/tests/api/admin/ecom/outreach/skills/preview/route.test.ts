@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ getVersion: vi.fn(), getContact: vi.fn(), query: vi.fn() }))
+const m = vi.hoisted(() => ({ getVersion: vi.fn(), getContact: vi.fn(), query: vi.fn(), getShowcaseById: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/catalog', async () => await import('../../../../../../lib/outreach/agent/skill-fake-catalog'))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getVersion: m.getVersion }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: m.getContact }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: m.query }) }))
+vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: m.getShowcaseById }))
 
 import { POST } from '@controller/app/api/(admin)/admin/ecom/outreach/skills/preview/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
@@ -101,5 +102,11 @@ describe('/api/admin/ecom/outreach/skills/preview', () => {
     expect(j.greeting).not.toContain('Ravi Stores')
     m.getContact.mockResolvedValueOnce(null)
     expect((await post({ content: CONTENT, channel: 'voice', contactId: CID })).status).toBe(404)
+  })
+
+  it('a real contact whose site is live is shown as live, whatever its status', async () => {
+    m.getContact.mockResolvedValue({ id: CID, business_name: 'Ravi Stores', status: 'new', language: 'en', showcase_site_id: 's1', extra: {} })
+    m.getShowcaseById.mockResolvedValue({ status: 'live' })
+    expect((await (await post({ content: CONTENT, channel: 'voice', contactId: CID })).json()).systemPrompt).toContain('- Preview site: already live')
   })
 })

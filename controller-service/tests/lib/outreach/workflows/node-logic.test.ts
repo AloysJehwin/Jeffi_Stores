@@ -7,8 +7,8 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({}))
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({}))
 vi.mock('@controller/lib/outreach/db', () => ({}))
 vi.mock('@controller/lib/outreach/prompt', () => ({}))
-const b = vi.hoisted(() => ({ mergeBrief: vi.fn(), sketchWillDo: vi.fn(), sitePictures: vi.fn(), getContact: vi.fn(), readBuild: vi.fn(), runFacts: vi.fn(), runCopy: vi.fn(), runPictures: vi.fn(), runQa: vi.fn(), recordStep: vi.fn() }))
-vi.mock('@controller/lib/outreach/build', () => ({ mergeBrief: b.mergeBrief, sketchWillDo: b.sketchWillDo, sitePictures: b.sitePictures, OutreachBuildError: class extends Error {} }))
+const b = vi.hoisted(() => ({ startDraft: vi.fn(), mergeBrief: vi.fn(), sketchWillDo: vi.fn(), sitePictures: vi.fn(), getContact: vi.fn(), readBuild: vi.fn(), runFacts: vi.fn(), runCopy: vi.fn(), runPictures: vi.fn(), runQa: vi.fn(), recordStep: vi.fn() }))
+vi.mock('@controller/lib/outreach/build', () => ({ startDraft: b.startDraft, mergeBrief: b.mergeBrief, sketchWillDo: b.sketchWillDo, sitePictures: b.sitePictures, OutreachBuildError: class extends Error {} }))
 vi.mock('@controller/lib/outreach/build/steps', () => ({ runFacts: b.runFacts, runCopy: b.runCopy, runPictures: b.runPictures, runQa: b.runQa, recordStep: b.recordStep }))
 vi.mock('@controller/lib/outreach/build/state', () => ({ readBuild: b.readBuild, isRunning: () => false }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: b.getContact }))
@@ -18,7 +18,7 @@ vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
 import { compare, logicSwitch, logicIf, setValues } from '@controller/lib/outreach/workflows/nodes/logic'
 import { pickLabel } from '@controller/lib/outreach/workflows/nodes/classify'
 import { waitEvent, waitReply } from '@controller/lib/outreach/workflows/nodes/wait'
-import { showcaseBuild, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcaseQa } from '@controller/lib/outreach/workflows/nodes/showcase'
+import { showcaseBuild, showcaseCompose, showcaseCopy, showcaseFacts, showcasePictures, showcasePreview, showcaseQa } from '@controller/lib/outreach/workflows/nodes/showcase'
 
 const ctx = (config: Record<string, unknown>) => ({ config }) as any
 
@@ -166,6 +166,14 @@ describe('showcase step nodes', () => {
     b.runCopy.mockRejectedValue(new Error('no_site'))
     expect(await showcaseCopy.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'no_site' } })
     expect(b.recordStep).toHaveBeenCalledWith('c', 'copy', false, { error: 'no_site' })
+  })
+
+  it('Preview starts the pictures with the draft only for a step that finds them', async () => {
+    b.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
+    for (const [config, photos] of [[{}, false], [{ findPictures: false }, false], [{ findPictures: true }, true]] as const) {
+      expect(await showcasePreview.execute(sctx({ businessName: 'Sri Ganesh', ...config }))).toEqual({ kind: 'next', port: 'ok', output: { siteId: 's1', previewUrl: 'u' } })
+      expect(b.startDraft.mock.lastCall!.slice(2)).toEqual([undefined, { photos }])
+    }
   })
 
   it('Find pictures exits ok with a warning when there are none, and fails only without a site', async () => {

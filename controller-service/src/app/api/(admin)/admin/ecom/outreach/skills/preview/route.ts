@@ -6,6 +6,7 @@ import { getContact } from '@controller/lib/outreach/contacts'
 import { saidBrief } from '@controller/lib/outreach/lead-facts'
 import { greeting, shopperGreeting, type KnownBrief } from '@controller/lib/outreach/prompt'
 import { allowedTools, llmSchemas } from '@controller/lib/outreach/agent/catalog'
+import { isUp, siteOf } from '@controller/lib/outreach/agent/site-state'
 import { personaNameFor, renderSystemPrompt, skillLanguage, STORE_NAME } from '@controller/lib/outreach/agent/skill/render'
 import { getVersion } from '@controller/lib/outreach/agent/skill/store'
 import { validateSkill } from '@controller/lib/outreach/agent/skill/validate'
@@ -86,7 +87,7 @@ export async function POST(req: NextRequest) {
         continuing: answered.rows.length > 0,
         consentWhatsApp: !!c.consent_whatsapp_at,
         previewStarted: !!c.showcase_site_id,
-        published: c.status === 'published' || c.status === 'claimed',
+        published: isUp(c, await siteOf(c)),
         known,
         windowOpen: true,
         language: c.language,

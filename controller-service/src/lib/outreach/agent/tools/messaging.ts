@@ -9,8 +9,9 @@ import { LINES } from '../../prompt'
 import { sendOutreachTemplate, sendOutreachText } from '../../whatsapp'
 import { isShopperTemplate, SHOPPER_SMS_TEMPLATES, SHOPPER_TEMPLATES } from '../store/template-slugs'
 import { deniesBeingAi, sendQuota } from '../guards'
+import { isPublished, isUp, siteLinkSent, siteOf } from '../site-state'
 import type { ToolDef, ToolResult } from '../types'
-import { advance, ALL, isPublished, jobFacts, lastMessages, linkFor, liveUrlOf, previewSent, refusal, siteOf, str } from './common'
+import { advance, ALL, jobFacts, lastMessages, linkFor, liveUrlOf, refusal, str } from './common'
 
 // Contacts of the flagship-store program (kind shopper) get the store's templates; leads keep the outreach ones.
 const isShopperContact = (c: { program?: string; kind?: string }) => c.program === 'store' || c.kind === 'shopper'
@@ -38,28 +39,26 @@ export const sendLink: ToolDef<typeof sendLinkArgs> = {
     const L = LINES[language]
     const q = await sendQuota(contact.id, 'template', limits, now)
     if (q) return refusal(q, ctx, L.failedSoft)
-    const published = isPublished(contact)
+    const site = await siteOf(contact)
+    const live = isUp(contact, site)
     let template: 'preview_ready' | 'site_live' | 'claim'
     let url: string | null
     if (a.kind === 'preview') {
       if (!contact.showcase_site_id) return refusal('no_draft', ctx)
-      if (published) return refusal('already_published', ctx)
-      // The preview link of this site already went to this contact: no second message (it is the same site), unless asked to resend.
-      // A test number: only a link sent during this job (this run's step or call) counts, so every test run gets one.
-      const siteAt = (await siteOf(contact))?.createdAt
-      const jobAt = ctx.unlimited && ctx.job?.created_at ? new Date(ctx.job.created_at).toISOString() : null
-      const since = jobAt && (!siteAt || Date.parse(jobAt) > Date.parse(siteAt)) ? jobAt : siteAt
-      if (!a.resend && (await previewSent(contact.id, since)))
+      // By the status alone: a workflow's step may still ask for the preview of a site that went live meanwhile, and that is no failure.
+      if (isPublished(contact)) return refusal('already_published', ctx)
+      // No second message for the same site, unless asked to resend.
+      if (!a.resend && (await siteLinkSent(ctx, site)))
         return { ok: true, data: { sent: false, alreadySent: true, kind: 'preview' }, detail: { alreadySent: true } }
       template = 'preview_ready'
       // build.startDraft is idempotent and mints a fresh preview link each time.
       url = (await build.startDraft(contact.id, { businessName: contact.business_name, language })).previewUrl
     } else if (a.kind === 'live') {
-      if (!published) return refusal('not_published', ctx)
+      if (!live) return refusal('not_published', ctx)
       template = 'site_live'
-      url = await liveUrlOf(contact)
+      url = liveUrlOf(site)
     } else {
-      if (!published) return refusal('not_published', ctx)
+      if (!live) return refusal('not_published', ctx)
       if (contact.status === 'claimed') return refusal('already_claimed', ctx)
       template = 'claim'
       // The claim link is a bearer credential: straight into the template, never into data, detail or the audit row.

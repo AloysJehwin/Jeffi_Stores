@@ -144,6 +144,8 @@ export interface JobContext {
   voiceEngine?: VoiceEngine
   /** Set by a workflow for one of its test numbers: no limit applies to this job's calls and tools. */
   testRecipient?: boolean
+  /** With testRecipient: when the workflow run began (site-state.ts testSince). */
+  testSince?: string
 }
 
 /** Per tool, how the voice-service runs it. */

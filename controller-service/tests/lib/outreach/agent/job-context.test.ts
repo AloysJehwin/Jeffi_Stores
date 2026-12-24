@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), loadCallContext: vi.fn(), getOpenRun: vi.fn(), getProgramState: vi.fn(), getAgent: vi.fn() }))
+const h = vi.hoisted(() => ({ query: vi.fn(), loadCallContext: vi.fn(), getOpenRun: vi.fn(), getProgramState: vi.fn(), getAgent: vi.fn(), getShowcaseById: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -26,7 +26,7 @@ vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: async () => 
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachText: vi.fn(), sendOutreachTemplate: vi.fn(), windowOpen: () => true }))
 vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {} }))
 vi.mock('@controller/lib/outreach/claim', () => ({ createClaimToken: vi.fn() }))
-vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn() }))
+vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ getOpenRun: h.getOpenRun, createRun: vi.fn(), recordTurn: vi.fn(), handOff: vi.fn(), scheduleTask: vi.fn(), claimDueTasks: vi.fn(), finishTask: vi.fn(), pendingTaskCount: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/skill/store', async orig => {
   const m = await orig<typeof import('@controller/lib/outreach/agent/skill/store')>()
@@ -54,6 +54,7 @@ const render = (over: Record<string, unknown> = {}) =>
 beforeEach(() => {
   vi.clearAllMocks()
   h.getProgramState.mockResolvedValue({ test_numbers: [] })
+  h.getShowcaseById.mockResolvedValue(null)
   h.getOpenRun.mockResolvedValue({ id: 'r1', contact_id: 'k1', job_id: 'j1', skill_ref: SKILL.ref, status: 'active' })
 })
 
@@ -153,6 +154,19 @@ describe('buildVoiceSession with a job context', () => {
     expect(s.systemPrompt).toContain('refurbished phones, Whitefield, Bangalore.')
     expect(s.systemPrompt).not.toContain('Madurai')
     expect(s.systemPrompt).not.toContain('Sweet shop')
+  })
+
+  it('a test number starts from its own run: a site an earlier test left live, and its link, do not count', async () => {
+    const at = '2026-12-04T05:55:00.000Z'
+    h.loadCallContext.mockResolvedValue({ call: { id: CALL, contact_id: 'k1', language: 'en' }, contact: { ...contact, showcase_site_id: 's1' } })
+    h.getShowcaseById.mockResolvedValue({ status: 'live', publishedAt: '2026-12-03T06:00:00.000Z', createdAt: '2026-12-03T05:00:00.000Z' })
+    const prompt = async (context: Record<string, unknown>) => {
+      h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT * FROM outreach_jobs WHERE id') ? { rows: [{ id: 'j1', skill_id: 's1', contact_id: 'k1', source: 'api', inputs: {}, refs: {}, context: { facts: {}, ...context }, due_at: NOW, created_at: NOW, updated_at: NOW, ended_at: null }] } : { rows: [] }))
+      return (await buildVoiceSession(CALL, NOW))!.systemPrompt
+    }
+    expect(await prompt({ testRecipient: true, testSince: at })).toContain('a draft exists, but its link has not reached them yet')
+    expect(h.query.mock.calls.find(c => String(c[0]).includes('outreach_messages'))![1]).toEqual(['k1', at])
+    expect(await prompt({})).toContain('- Preview site: already live')
   })
 
   it('puts the call node’s Gemini Live engine on the session, leaving the prompt, greeting and tools as for the pipeline', async () => {

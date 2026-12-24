@@ -7,8 +7,9 @@ import { LINES } from '../../prompt'
 import { windowOpen } from '../../whatsapp'
 import { LANGUAGES } from '../../types'
 import { maskPhone } from '../guards'
+import { siteLive, siteOf } from '../site-state'
 import type { ToolContext, ToolDef } from '../types'
-import { advance, ALL, isPublished, jobFacts, lastMessages, lastTurns, nv, s, setCall, siteOf, str, tryMove } from './common'
+import { advance, ALL, jobFacts, lastMessages, lastTurns, nv, s, setCall, str, tryMove } from './common'
 
 const firstName = (n: string | null) => (n?.trim().split(/\s+/)[0] || null)
 
@@ -66,7 +67,7 @@ export const getLead: ToolDef<typeof getLeadArgs> = {
         attempts: contact.attempts,
         known,
         ...(Object.keys(onFile).length ? { onFile } : {}),
-        site: { started: !!contact.showcase_site_id, status: site?.status ?? null, published: isPublished(contact), claimed: contact.status === 'claimed' },
+        site: { started: !!contact.showcase_site_id, status: site?.status ?? null, published: siteLive(ctx, site), claimed: contact.status === 'claimed' },
         whatsappWindowOpen: windowOpen(contact, now),
         lastCall: last ? { outcome: last.outcome, status: last.status } : null,
       },

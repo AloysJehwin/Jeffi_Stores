@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { showcaseUrl } from '@/lib/showcase/host'
-import { getShowcaseById, type ShowcaseSiteRow } from '@/lib/showcase/store'
+import type { ShowcaseSiteRow } from '@/lib/showcase/store'
 import * as build from '../../build'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
@@ -9,6 +9,7 @@ import { isTestNumber } from '../../reach'
 import { canTransition, InvalidTransitionError, transition } from '../../state'
 import { nextWindowTime } from '../../worker'
 import type { ContactStatus, OutreachContact } from '../../types'
+import { isUp, siteOf } from '../site-state'
 import type { AgentChannel, ToolContext, ToolResult } from '../types'
 
 export const ALL: readonly AgentChannel[] = ['voice', 'whatsapp', 'follow_up']
@@ -20,7 +21,6 @@ export const PIPELINE: ContactStatus[] = ['calling', 'interested', 'building', '
 /** A contact that said yes to something: callbacks and calls to it are agent tasks, not the dialler's retries. */
 export const ENGAGED: ContactStatus[] = ['interested', 'building', 'preview_sent', 'published', 'claimed']
 export const isEngaged = (c: Pick<OutreachContact, 'status'>) => ENGAGED.includes(c.status)
-export const isPublished = (c: Pick<OutreachContact, 'status'>) => c.status === 'published' || c.status === 'claimed'
 
 /** Data for the LLM on WhatsApp and follow-ups only: voice replies stay exactly as the legacy script had them. */
 export const nv = (ctx: Pick<ToolContext, 'channel'>, data: Record<string, unknown>): Pick<ToolResult, 'data'> => (ctx.channel === VOICE ? {} : { data })
@@ -132,29 +132,13 @@ export async function callsAnyHour(contact: Pick<OutreachContact, 'program' | 'p
   }
 }
 
-export async function siteOf(contact: Pick<OutreachContact, 'showcase_site_id'>): Promise<ShowcaseSiteRow | null> {
-  if (!contact.showcase_site_id) return null
-  return getShowcaseById(contact.showcase_site_id).catch(() => null)
-}
-
-/** True when a preview_ready message to this contact went out (did not fail), since `since` when given. */
-export async function previewSent(contactId: string, since?: string): Promise<boolean> {
-  const r = await outreachPool().query(
-    `SELECT 1 FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' AND template_slug = 'outreach/preview_ready' AND COALESCE(status, '') <> 'failed'${since ? ' AND created_at >= $2' : ''} LIMIT 1`,
-    since ? [contactId, since] : [contactId]
-  )
-  return (r?.rows?.length ?? 0) > 0
-}
-
 /** The live site's address (the same showcaseUrl publish returns), or null when there is no site. */
-export async function liveUrlOf(contact: Pick<OutreachContact, 'showcase_site_id'>): Promise<string | null> {
-  const site = await siteOf(contact)
-  return site ? showcaseUrl(site.slug) : null
-}
+export const liveUrlOf = (site: Pick<ShowcaseSiteRow, 'slug'> | null): string | null => (site ? showcaseUrl(site.slug) : null)
 
 /** The button URL for a template: the live site once published, else a fresh preview link. Null when there is no draft. */
 export async function linkFor(contact: OutreachContact, language: string): Promise<string | null> {
-  if (isPublished(contact)) return liveUrlOf(contact)
+  const site = await siteOf(contact)
+  if (isUp(contact, site)) return liveUrlOf(site)
   if (!contact.showcase_site_id) return null
   return (await build.startDraft(contact.id, { businessName: contact.business_name, language })).previewUrl
 }

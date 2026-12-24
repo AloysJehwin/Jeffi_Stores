@@ -70,14 +70,51 @@ describe('startPreview off a call', () => {
   })
 })
 
+// The preview links already sent to them, as the messages table has them.
+const linksSent = (n: number) =>
+  h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT status') ? { rows: [{ status }] } : { rows: sql.includes('outreach_messages') ? Array(n).fill({}) : [], rowCount: 1 }))
+const linksAskedSince = () => h.query.mock.calls.find(c => String(c[0]).includes('outreach_messages'))![1]
+const LIVE = { status: 'live', publishedAt: '2026-11-27T04:00:00.000Z', createdAt: '2026-11-27T03:00:00.000Z' }
+/** A workflow's test number whose run began at `at`. */
+const testRun = (at: string) => ({ unlimited: true, job: { id: 'j1', created_at: at, context: { testSince: at } } })
+
 describe('startPreview twice', () => {
-  it('answers ok without a second build or link once the preview was sent or the site is live', async () => {
-    for (const st of ['preview_sent', 'published', 'claimed']) {
-      const r = await startPreview.run(ctx({}, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
+  // The step after a call asks again, for a workflow's contact that still has the status it came with.
+  it('answers ok without a second build or link once the link went, whatever the contact\'s status', async () => {
+    linksSent(1)
+    for (const [o, st] of [[{}, 'preview_sent'], [{ channel: 'follow_up' }, 'new']] as const) {
+      const r = await startPreview.run(ctx(o, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
       expect(r).toMatchObject({ ok: true, say: LINES.en.previewSent, data: { sent: false, alreadySent: true, kind: 'preview' } })
     }
     expect(h.startDraft).not.toHaveBeenCalled()
     expect(h.send).not.toHaveBeenCalled()
+  })
+
+  it('sends it when the status says sent and no message did', async () => {
+    h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
+    h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
+    expect(await startPreview.run(ctx({}, { status: 'preview_sent', showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })).toMatchObject({ ok: true, detail: { messageId: 'm1' } })
+  })
+
+  it('says a live site is live, and speaks of no link it did not send', async () => {
+    const r = { ok: true, data: { sent: false, linkSent: false, alreadyLive: true }, detail: { alreadySent: true, alreadyLive: true, siteId: 's1' } }
+    for (const st of ['published', 'claimed']) expect(await startPreview.run(ctx({}, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })).toEqual(r)
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    expect(await startPreview.run(ctx({}, { status: 'new', showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })).toEqual(r)
+    expect(h.startDraft).not.toHaveBeenCalled()
+    expect(h.send).not.toHaveBeenCalled()
+  })
+
+  it('goes through it all again for each test run of a test number', async () => {
+    h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
+    h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    const before = await startPreview.run(ctx({ channel: 'follow_up', ...testRun('2026-11-27T05:30:00.000Z') }, { status: 'new', showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
+    expect(before).toMatchObject({ ok: true, detail: { messageId: 'm1' } })
+    expect(linksAskedSince()).toEqual(['k1', '2026-11-27T05:30:00.000Z'])
+    const during = await startPreview.run(ctx({ channel: 'follow_up', ...testRun('2026-11-27T03:30:00.000Z') }, { status: 'new', showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
+    expect(during.detail).toMatchObject({ alreadyLive: true })
+    expect(h.send).toHaveBeenCalledTimes(1)
   })
 
   it('answers ok to a second call while the first is still making the draft', async () => {
@@ -114,31 +151,39 @@ describe('startPreview twice', () => {
 describe('startPreview on a later call', () => {
   const sent = { status: 'preview_sent', showcase_site_id: 's1' }
   const call = (started_at: string) => ({ channel: 'voice', call: { id: 'c2', started_at, created_at: started_at } })
-  const asked = () => h.query.mock.calls.find(c => String(c[0]).includes('outreach_messages'))![1]
-  const messages = (rows: unknown[]) => h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT status') ? { rows: [{ status: 'preview_sent' }] } : { rows: sql.includes('outreach_messages') ? rows : [], rowCount: 1 }))
 
   it('sends the link again when they ask for it: only one sent on this call counts', async () => {
     h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
     h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
-    messages([])
+    linksSent(0)
     expect(await startPreview.run(ctx(call('2026-11-27T05:40:00Z'), sent), { business_name: 'Ravi Stores' })).toMatchObject({ ok: true, say: LINES.en.previewSent, detail: { messageId: 'm1' } })
-    expect(asked()).toEqual(['k1', '2026-11-27T05:40:00.000Z'])
+    expect(linksAskedSince()).toEqual(['k1', '2026-11-27T05:40:00.000Z'])
     expect(h.send).toHaveBeenCalledTimes(1)
   })
 
   it('sends none twice on one call, nor when the line dropped and we rang straight back', async () => {
-    messages([{ '?column?': 1 }])
-    expect(await startPreview.run(ctx(call('2026-11-27T05:58:00Z'), sent), { business_name: 'Ravi Stores' })).toMatchObject({ ok: true, detail: { alreadySent: true } })
-    expect(asked()).toEqual(['k1', '2026-11-27T05:50:00.000Z'])
+    linksSent(1)
+    for (const st of ['preview_sent', 'new']) expect(await startPreview.run(ctx(call('2026-11-27T05:58:00Z'), { ...sent, status: st }), { business_name: 'Ravi Stores' })).toMatchObject({ ok: true, detail: { alreadySent: true } })
+    expect(linksAskedSince()).toEqual(['k1', '2026-11-27T05:50:00.000Z'])
     expect(h.send).not.toHaveBeenCalled()
   })
 })
 
 describe('publishSite twice', () => {
-  it('answers ok when the site is already live', async () => {
-    const r = await publishSite.run(ctx({}, { status: 'published' }), {})
-    expect(r).toMatchObject({ ok: true, data: { published: true, alreadyPublished: true } })
+  // No fixed line: the one for going live says the trial starts today.
+  it('answers ok when the site is already live, whatever the contact\'s status', async () => {
+    const r = { ok: true, data: { published: true, alreadyPublished: true }, detail: { alreadyPublished: true } }
+    expect(await publishSite.run(ctx({}, { status: 'published' }), {})).toEqual(r)
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    expect(await publishSite.run(ctx({ channel: 'voice' }, { status: 'new', showcase_site_id: 's1' }), {})).toEqual(r)
     expect(h.publishOrQueue).not.toHaveBeenCalled()
+  })
+
+  it('publishes again for a test number whose site an earlier test left live', async () => {
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    h.publishOrQueue.mockResolvedValue({ queued: true, started: false })
+    await publishSite.run(ctx(testRun('2026-11-27T05:30:00.000Z'), { status: 'new', showcase_site_id: 's1' }), {})
+    expect(h.publishOrQueue).toHaveBeenCalledTimes(1)
   })
 
   it('answers ok when the publish is already queued for the end of the design', async () => {
@@ -269,6 +314,14 @@ describe('getSiteStatus', () => {
     // Hours the run came with are not missing.
     const given = await getSiteStatus.run(ctx({ job: { context: { facts: { hours: '9-9' } } } }, { showcase_site_id: 's1', extra }), {})
     expect(given.data!.missing).not.toContain('hours')
+  })
+
+  it('says a site is live by the site, not by the contact\'s status', async () => {
+    h.getShowcaseById.mockResolvedValue(LIVE)
+    const c = { showcase_site_id: 's1', status: 'new' }
+    expect((await getSiteStatus.run(ctx({}, c), {})).data).toMatchObject({ siteStatus: 'live', published: true, claimed: false, previewAvailable: false })
+    h.getShowcaseById.mockResolvedValue({ ...LIVE, status: 'paused' })
+    expect((await getSiteStatus.run(ctx({}, c), {})).data).toMatchObject({ siteStatus: 'paused', published: false, previewAvailable: true })
   })
 
   it('a contact without a site', async () => {

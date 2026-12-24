@@ -58,6 +58,12 @@ describe('getLead', () => {
     expect(JSON.stringify(r)).not.toContain('9876543210')
   })
 
+  it('says the site is live when it is, whatever the contact\'s status', async () => {
+    h.getShowcaseById.mockResolvedValue({ status: 'live' })
+    const r = await getLead.run(ctx({}, { status: 'new', showcase_site_id: 's1' }), {})
+    expect(r.data).toMatchObject({ site: { started: true, status: 'live', published: true, claimed: false } })
+  })
+
   it('reports a hand-off and an opted-out contact', async () => {
     const r = await getLead.run(ctx({}, { status: 'opted_out', opted_out_at: 'x', handoff_at: 'y', handoff_reason: 'wants a person' }), {})
     expect(r.data).toMatchObject({ optedOut: true, handoff: { at: 'y', reason: 'wants a person' } })

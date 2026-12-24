@@ -27,6 +27,7 @@ const h = vi.hoisted(() => ({
   resolveSkill: vi.fn(),
   loadRunSkill: vi.fn(),
   previewLinkSent: vi.fn(),
+  getShowcaseById: vi.fn(),
   startPreviews: [] as unknown[],
 }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
@@ -55,7 +56,7 @@ vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachText: h.sendTe
 vi.mock('@controller/lib/outreach/worker', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/worker')>()), callCounts: h.callCounts, place: h.place }))
 vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {} }))
 vi.mock('@controller/lib/outreach/claim', () => ({ createClaimToken: vi.fn() }))
-vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn() }))
+vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({
   getOpenRun: h.getOpenRun,
   createRun: h.createRun,
@@ -175,6 +176,7 @@ beforeEach(() => {
   h.recordTurn.mockResolvedValue(undefined)
   h.handOff.mockResolvedValue(undefined)
   h.previewLinkSent.mockResolvedValue(true)
+  h.getShowcaseById.mockResolvedValue(null)
   h.startPreviews.length = 0
   setAgentModel(null)
 })
@@ -251,6 +253,13 @@ describe('buildVoiceSession', () => {
     expect(s.consentWhatsApp).toBe(true)
     expect(s.systemPrompt).toContain('What they do: silk sarees')
     expect(h.hadAnsweredCall).toHaveBeenCalledWith('k1', CALL)
+  })
+
+  it('tells the agent the site is live by the site, not by the contact\'s status', async () => {
+    h.loadCallContext.mockResolvedValue({ call: callRowFor({ language: 'en' }), contact: contactRow({ language: 'en', status: 'new' }) })
+    expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('- Preview site: already started; its link went to their WhatsApp earlier')
+    h.getShowcaseById.mockResolvedValue({ status: 'live' })
+    expect((await buildVoiceSession(CALL, NOW))!.systemPrompt).toContain('- Preview site: already live')
   })
 
   it('answers a call they made to us without asking for them by name', async () => {
@@ -555,8 +564,10 @@ describe('a call about another business than the lead row', () => {
     h.previewLinkSent.mockResolvedValue(false)
     expect(await notePendingPreview(CALL, 'k1')).toBe(true)
     expect(h.event).toHaveBeenCalledWith('k1', 'preview_pending', expect.objectContaining({ callId: CALL, data: expect.objectContaining({ reason: 'no_whatsapp_consent' }) }))
-    h.startPreviews.push({ ok: true, detail: { siteId: 's1', messageId: 'm1' } })
-    expect(await notePendingPreview(CALL, 'k1')).toBe(false)
+    for (const detail of [{ siteId: 's1', messageId: 'm1' }, { alreadySent: true, alreadyLive: true, siteId: 's1' }]) {
+      h.startPreviews.push({ ok: true, detail })
+      expect(await notePendingPreview(CALL, 'k1')).toBe(false)
+    }
     h.startPreviews.push({ ok: true, detail: { previewReady: true, linkSent: false, whatsapp: 'failed' } })
     h.previewLinkSent.mockResolvedValue(true)
     expect(await notePendingPreview(CALL, 'k1')).toBe(false)

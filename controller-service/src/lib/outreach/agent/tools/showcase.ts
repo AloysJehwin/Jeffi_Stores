@@ -11,8 +11,9 @@ import { jobName, otherBusinessThan, sameBusinessFacts, setFacts, toolSource, ty
 import { LINES } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import { sendQuota } from '../guards'
+import { previewSent, siteLinkSent, siteLive, siteOf, testSince } from '../site-state'
 import type { ToolContext, ToolDef, ToolResult } from '../types'
-import { advance, ALL, isPublished, jobFacts, nv, previewSent, s, setCall, siteOf, str } from './common'
+import { advance, ALL, jobFacts, nv, s, setCall, str } from './common'
 
 const getSiteStatusArgs = z.object({})
 export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
@@ -22,10 +23,11 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
   effect: 'read',
   args: getSiteStatusArgs,
   inputSchema: { type: 'object', properties: {} },
-  async run({ contact, job }) {
+  async run(ctx) {
+    const { contact, job } = ctx
     const b = readBuild(contact.extra)
     const site = await siteOf(contact)
-    const published = isPublished(contact)
+    const published = siteLive(ctx, site)
     return {
       ok: true,
       data: {
@@ -70,14 +72,17 @@ export function previewSeed(job: { inputs?: unknown; context?: unknown } | null,
 const SAME_CALL_MS = 10 * 60_000
 
 /**
- * Whether the preview link already went to them. On a call only a link sent on this call counts, or minutes before it (one
- * that rang back): asked for on a later call, it goes out again.
+ * Whether the preview link already went to them, by the messages sent (a workflow's contact keeps the status it came with).
+ * On a call only a link sent on this call counts, or minutes before it (one that rang back): asked for on a later call, it
+ * goes out again.
  */
-async function linkWent({ channel, call, contact, now }: Pick<ToolContext, 'channel' | 'call' | 'contact' | 'now'>): Promise<boolean> {
-  if (contact.status !== 'preview_sent') return false
-  if (channel !== 'voice' || !call) return true
+async function linkWent(ctx: ToolContext, site: Awaited<ReturnType<typeof siteOf>>): Promise<boolean> {
+  const { channel, call, contact, now } = ctx
+  if (!contact.showcase_site_id) return false
+  if (channel !== 'voice' || !call) return siteLinkSent(ctx, site)
   const began = Date.parse(call.started_at ?? call.created_at) || now.getTime()
-  return previewSent(contact.id, new Date(Math.min(began, now.getTime() - SAME_CALL_MS)).toISOString())
+  const since = Math.max(Math.min(began, now.getTime() - SAME_CALL_MS), Date.parse(testSince(ctx) ?? '') || 0)
+  return previewSent(contact.id, new Date(since).toISOString())
 }
 
 /** Contacts whose preview is being made now in this process: a second call meanwhile answers ok without a second build or link. */
@@ -92,14 +97,21 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
   effect: 'send',
   args: startPreviewArgs,
   inputSchema: { type: 'object', properties: { business_name: str('the business name as they confirmed it', 120) }, required: ['business_name'] },
-  async run({ call, contact, job, language, actor, channel, limits, now }, a) {
+  async run(ctx, a) {
+    const { call, contact, job, language, actor, channel, limits, now } = ctx
     const L = LINES[language]
-    // Asked twice: the site is live, the preview is being made right now, or its link already went.
-    if (isPublished(contact) || previewing.has(contact.id) || (await linkWent({ channel, call, contact, now })))
-      return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: false, alreadySent: true, kind: 'preview' }), detail: { alreadySent: true, siteId: contact.showcase_site_id } }
+    // Asked twice: the preview is being made right now, or its link already went.
+    const already = (): ToolResult => ({ ok: true, say: L.previewSent, ...nv({ channel }, { sent: false, alreadySent: true, kind: 'preview' }), detail: { alreadySent: true, siteId: contact.showcase_site_id } })
+    if (previewing.has(contact.id)) return already()
+    const site = await siteOf(contact)
+    // No fixed line for a live site: none was sent now.
+    if (siteLive(ctx, site)) return { ok: true, data: { sent: false, linkSent: false, alreadyLive: true }, detail: { alreadySent: true, alreadyLive: true, siteId: contact.showcase_site_id } }
+    if (await linkWent(ctx, site)) return already()
     // The name is confirmed whatever happens to the link: the contact, the site and the messages all use it.
     await setFacts(outreachPool(), contact, { businessName: a.business_name }, toolSource({ channel, actor }))
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.consentNeeded, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }
+    // Two at the same moment both got this far.
+    if (previewing.has(contact.id)) return already()
     previewing.add(contact.id)
     try {
       // build.startDraft is idempotent, moves the contact to building and mints a fresh preview link each time.
@@ -303,8 +315,8 @@ export const publishSite: ToolDef<typeof publishSiteArgs> = {
   async run(ctx) {
     const { contact, language, channel } = ctx
     const L = LINES[language]
-    // Asked twice: already live (links went out then), already queued for the end of the design, or being published now.
-    if (isPublished(contact)) return { ok: true, say: L.published, ...nv({ channel }, { published: true, alreadyPublished: true }), detail: { alreadyPublished: true } }
+    // Asked twice: already live (its links went out and the trial began then: L.published says today), already queued for the end of the design, or being published now.
+    if (siteLive(ctx, await siteOf(contact))) return { ok: true, data: { published: true, alreadyPublished: true }, detail: { alreadyPublished: true } }
     if (readBuild(contact.extra).publishWhenReady || publishing.has(contact.id))
       return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true, alreadyQueued: true, design: 'designing' }), detail: { queued: true, alreadyQueued: true } }
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.publishNeedsConsent, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }

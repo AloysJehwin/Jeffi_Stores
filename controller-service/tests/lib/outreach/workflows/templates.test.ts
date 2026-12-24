@@ -118,6 +118,11 @@ describe('the Showcase site builder in the templates', () => {
     expect(g.nodes.find(n => n.id === 'link_now')!.config.options).toMatchObject({ sendPreviewLink: true, writeCopy: false, findPictures: false, startDesign: false })
     for (const fromPort of ['out', 'error']) expect(g.edges).toContainEqual(expect.objectContaining({ from: 'link_now', fromPort, to: 'site_facts' }))
     expect(g.edges).toContainEqual(expect.objectContaining({ from: 'site_qa', fromPort: 'out', to: 'went_live' }))
+    // A site made live when they rang back needs no preview either.
+    expect(g.nodes.find(n => n.id === 'went_live')!.config).toMatchObject({
+      conditions: ['call', 'back'].map(n => ({ left: `{{nodes.${n}.outcome}}`, op: 'equals', right: 'published' })),
+      combinator: 'or',
+    })
     expect(g.nodes.find(n => n.id === 'site_compose')!.config).toMatchObject({ timeoutMinutes: 45 })
   })
 })

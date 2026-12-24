@@ -256,7 +256,7 @@ export const showcaseQa: NodeExecutor = {
   },
 }
 
-/** A fresh preview link of the contact's draft, started when there is none (build.startDraft is idempotent). */
+/** A fresh preview link of the contact's draft, started when there is none (build.startDraft is idempotent). Its pictures start with it only when the step finds them (`findPictures`): reading a link costs nothing. */
 export const showcasePreview: NodeExecutor = {
   async execute(ctx) {
     try {
@@ -265,7 +265,7 @@ export const showcasePreview: NodeExecutor = {
       const language = (personSaid(c, 'language') && c.language) || str(ctx.config.language, 20) || c.language || 'en'
       const businessName = nameOf(c) || str(ctx.config.businessName, 200)
       if (!businessName && !c.showcase_site_id) return { kind: 'next', port: 'error', output: { error: 'no_business_name' } }
-      const r = await build.startDraft(c.id, { businessName, language })
+      const r = await build.startDraft(c.id, { businessName, language }, undefined, { photos: ctx.config.findPictures === true })
       return { kind: 'next', port: 'ok', output: { siteId: r.siteId, previewUrl: r.previewUrl } }
     } catch (e) {
       return { kind: 'next', port: 'error', output: { error: e instanceof build.OutreachBuildError ? e.code : errText(e) } }

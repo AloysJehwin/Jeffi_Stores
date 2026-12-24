@@ -1,0 +1,47 @@
+import { getShowcaseById, type ShowcaseSiteRow } from '@/lib/showcase/store'
+import { outreachPool } from '../db'
+import type { OutreachContact } from '../types'
+import type { JobContext, ToolContext } from './types'
+
+// Where a contact's Showcase site stands. A workflow's contact keeps the status it came with, so the site and the messages
+// sent are asked, not the contact's status alone.
+
+type For = Pick<ToolContext, 'contact' | 'job' | 'unlimited'>
+
+export const isPublished = (c: Pick<OutreachContact, 'status'>) => c.status === 'published' || c.status === 'claimed'
+
+export async function siteOf(contact: Pick<OutreachContact, 'showcase_site_id'>): Promise<ShowcaseSiteRow | null> {
+  if (!contact.showcase_site_id) return null
+  return getShowcaseById(contact.showcase_site_id).catch(() => null)
+}
+
+export const isUp = (contact: Pick<OutreachContact, 'status'>, site: Pick<ShowcaseSiteRow, 'status'> | null | undefined): boolean => isPublished(contact) || site?.status === 'live'
+
+/** When a test number's run began: a link or a live site left by an earlier test does not count, so every test goes through it all. Null for anyone else. */
+export function testSince({ job, unlimited }: Pick<ToolContext, 'job' | 'unlimited'>): string | null {
+  const at = unlimited && job ? new Date((job.context as Partial<JobContext> | undefined)?.testSince ?? job.created_at).getTime() : NaN
+  return Number.isNaN(at) ? null : new Date(at).toISOString()
+}
+
+/** Whether their site is live, as far as this run is concerned. */
+export function siteLive(ctx: For, site: Pick<ShowcaseSiteRow, 'status' | 'publishedAt'> | null | undefined): boolean {
+  if (isPublished(ctx.contact)) return true
+  const since = testSince(ctx)
+  return isUp(ctx.contact, site) && (!since || !site?.publishedAt || Date.parse(site.publishedAt) >= Date.parse(since))
+}
+
+/** True when a preview_ready message to this contact went out (did not fail), since `since` when given. */
+export async function previewSent(contactId: string, since?: string): Promise<boolean> {
+  const r = await outreachPool().query(
+    `SELECT 1 FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' AND template_slug = 'outreach/preview_ready' AND COALESCE(status, '') <> 'failed'${since ? ' AND created_at >= $2' : ''} LIMIT 1`,
+    since ? [contactId, since] : [contactId]
+  )
+  return (r?.rows?.length ?? 0) > 0
+}
+
+/** Whether the preview link of this site already went to this contact. */
+export function siteLinkSent(ctx: For, site: Pick<ShowcaseSiteRow, 'createdAt'> | null | undefined): Promise<boolean> {
+  const since = testSince(ctx)
+  const made = site?.createdAt
+  return previewSent(ctx.contact.id, since && (!made || Date.parse(since) > Date.parse(made)) ? since : made)
+}

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // The Showcase step as an agent's tool on a live call: the link goes first and nothing behind it holds it up, and the
-// model is told the line a tool has for the caller.
+// model is told the line a tool has for the caller. Then the same step in a workflow.
 const h = vi.hoisted(() => ({
   order: [] as string[],
   invokeTool: vi.fn(),
@@ -18,7 +18,8 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({ effectiveLimits: () =>
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ settingsProgram: () => 'showcase' }))
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({ resolveRefs: async () => ({ refs: {}, errors: [] }) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: async () => ({ rows: [] }) }) }))
-vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: async () => null }))
+vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: async () => ({ enabled: true, test_numbers: [] }) }))
+vi.mock('@controller/lib/team-whatsapp/timeline', () => ({ takenOver: async () => false }))
 vi.mock('@controller/lib/outreach/workflows/recipient', () => ({ recipientRefusal: async () => null }))
 vi.mock('@controller/lib/outreach/workflows/nodes/showcase', () => ({
   showcaseFacts: { execute: h.facts },
@@ -90,6 +91,18 @@ describe('creating the site on a call', () => {
     expect(await showcase.execute(ctx({ sendPreviewLink: true, startDesign: false }))).toMatchObject({ kind: 'next', output: { ok: true, linkSent: true } })
   })
 
+  it('says what the design still needs when it cannot start yet: the agent asks for it', async () => {
+    h.facts.mockResolvedValue({ kind: 'next', port: 'failed', output: { siteId: 's1', kind: '', missing: ['whatTheyDo', 'hours'], error: 'brief_incomplete' } })
+    const r: any = await showcase.execute(ctx({ sendPreviewLink: true, startDesign: false }))
+    expect(r.output).toEqual({ ok: true, linkSent: true, sent: true, note: 'I have just sent it.', missing: ['whatTheyDo', 'hours'] })
+  })
+
+  it('says a live site is live, not that a link went', async () => {
+    h.invokeTool.mockResolvedValue({ status: 200, ok: true, data: { sent: false, linkSent: false, alreadyLive: true } })
+    const r: any = await showcase.execute(ctx({ sendPreviewLink: true, startDesign: false }))
+    expect(r.output).toEqual({ ok: true, sent: false, linkSent: false, alreadyLive: true, missing: ['hours'] })
+  })
+
   it('a refused link stops there, with the reason', async () => {
     h.invokeTool.mockResolvedValue({ status: 200, ok: false, error: 'no_whatsapp_consent' })
     expect(await showcase.execute(ctx({ sendPreviewLink: true }))).toEqual({ kind: 'fail', error: 'no_whatsapp_consent' })
@@ -109,6 +122,45 @@ describe('creating the site on a call', () => {
     expect(h.preview).not.toHaveBeenCalled()
     const off: any = await showcase.execute(ctx({ startDesign: false }, { liveCall: undefined }))
     expect(off.output).toMatchObject({ ok: true, previewUrl: 'https://preview.test/s1' })
+  })
+})
+
+describe('creating the site as a step of a workflow', () => {
+  const step = (options: Record<string, unknown>, contact: Record<string, unknown> = {}) => {
+    const c = ctx(options, { scope: {}, liveCall: undefined })
+    return { ...c, contact: { ...c.contact, ...contact } }
+  }
+
+  beforeEach(() => {
+    h.facts.mockImplementation(ok('facts', { siteId: 's1', kind: 'Sweet shop' }))
+    h.invokeTool.mockImplementation(async (i: { name: string }) => {
+      h.order.push(i.name)
+      return { status: 200, ok: true, say: 'x', data: { sent: true, kind: 'preview' } }
+    })
+  })
+
+  it('keeps the kind of business: the kind of link it sent does not become what the copy is written for', async () => {
+    const r: any = await showcase.execute(step({ sendPreviewLink: true, startDesign: false }))
+    expect(h.copy.mock.calls[0][0].config).toEqual({ whatTheyDo: 'Sweet shop' })
+    expect(r).toMatchObject({ kind: 'next', port: 'out', output: { ok: true, sent: true, kind: 'Sweet shop' } })
+  })
+
+  it('makes the site of a lead a person of the team took on, and sends them nothing', async () => {
+    const r = await showcase.execute(step({ sendPreviewLink: true }, { handoff_at: '2026-12-24T06:01:00.000Z' }))
+    expect(h.order).toEqual(['facts', 'preview', 'copy', 'pictures', 'design'])
+    expect(r).toMatchObject({ kind: 'next', port: 'out', output: { sent: false, reason: 'handed_off', design: 'designing' } })
+  })
+
+  it('makes nothing more for one who opted out', async () => {
+    expect(await showcase.execute(step({ sendPreviewLink: true }, { opted_out_at: '2026-12-24T06:01:00.000Z' }))).toEqual({ kind: 'end', outcome: 'opted_out' })
+    expect(h.order).toEqual(['facts', 'preview'])
+  })
+
+  it('starts pictures only when it finds pictures', async () => {
+    await showcase.execute(step({ findPictures: false, startDesign: false }))
+    await showcase.execute(step({ startDesign: false }))
+    expect(h.preview.mock.calls.map(([c]) => c.config.findPictures)).toEqual([false, true])
+    expect(h.pictures).toHaveBeenCalledTimes(1)
   })
 })
 

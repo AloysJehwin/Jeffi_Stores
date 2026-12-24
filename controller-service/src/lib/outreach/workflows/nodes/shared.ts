@@ -183,5 +183,5 @@ export function callContext(ctx: NodeContext): JobContext {
   const instruction = String(ctx.config.instruction ?? '').trim().slice(0, INSTRUCTION_CAP)
   const language = (LANGUAGES as readonly string[]).includes(ctx.config.language) ? (ctx.config.language as string) : undefined
   // A call named for another business than the lead row takes no listing numbers or place: they may be the row's.
-  return { facts: sameBusinessFacts(ctx.contact, facts), ...(instruction ? { instruction } : {}), ...(language ? { language } : {}), ...(ctx.testRecipient ? { testRecipient: true } : {}) }
+  return { facts: sameBusinessFacts(ctx.contact, facts), ...(instruction ? { instruction } : {}), ...(language ? { language } : {}), ...(ctx.testRecipient ? { testRecipient: true, testSince: ctx.run.started_at } : {}) }
 }

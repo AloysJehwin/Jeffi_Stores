@@ -23,11 +23,12 @@ import { cancelJob, completeJob, failJob, jobOfRun, liveJobOf, phoneBusy, setJob
 import { effectiveLimits, UNLIMITED_LIMITS } from './limits'
 import { getAgentModel } from './model'
 import * as runs from './runs'
+import { isPublished, siteLinkSent, siteLive, siteOf, testSince } from './site-state'
 import { callLanguage, personaNameFor, renderSystemPrompt, STORE_NAME } from './skill/render'
 import { loadJobSkill, loadRunSkill, resolveSkillForContact } from './skill/store'
 import { callSlots } from './slots'
 import { shopperConsent } from './store/consent'
-import type { AgentAttachment, AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobContext, JobRow, LlmToolSchema, RenderContext, ResolvedSkill, ToolMeta } from './types'
+import type { AgentAttachment, AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobContext, JobRow, LlmToolSchema, RenderContext, ResolvedSkill, ToolContext, ToolMeta } from './types'
 import { fallbackLine, OPT_OUT_CONFIRMATION, transcript } from './wa-lines'
 
 // The outreach agent's runtime (docs/plans/OUTREACH_AGENT_SKILLS.md §3): which skill a contact runs, the voice session
@@ -131,8 +132,14 @@ const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderConte
 const withoutPlace = (facts: Record<string, string | number | boolean>) => Object.fromEntries(Object.entries(facts).filter(([k]) => !['address', 'hours', 'opening_hours'].includes(k)))
 
 const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', 'claimed'])
-/** A draft whose link never reached them (the send failed) is not "started": the agent may send it again. */
-const previewSent = async (c: OutreachContact): Promise<boolean> => !!c.showcase_site_id && (LINK_STATES.has(c.status) || (await previewLinkSent(c.id)))
+/** Where their site stands, for the prompt. A draft whose link never reached them (the send failed) is told as such: the agent may send it again. */
+async function siteState(ctx: Pick<ToolContext, 'contact' | 'job' | 'unlimited'>): Promise<Pick<RenderContext, 'previewStarted' | 'previewSent' | 'published'>> {
+  const c = ctx.contact
+  if (!c.showcase_site_id) return { previewStarted: false, previewSent: false, published: isPublished(c) }
+  const site = await siteOf(c)
+  const sent = testSince(ctx) ? siteLinkSent(ctx, site) : LINK_STATES.has(c.status) || previewLinkSent(c.id)
+  return { previewStarted: true, previewSent: await sent, published: siteLive(ctx, site) }
+}
 
 const asSchema = (t: LlmToolSchema, m?: ToolMeta): LlmToolSchema => ({ ...t, ...(m?.timeoutS ? { timeoutS: m.timeoutS } : {}), ...(m?.filler ? { filler: m.filler } : {}), ...(typeof m?.cancelOnInterrupt === 'boolean' ? { cancelOnInterrupt: m.cancelOnInterrupt } : {}), ...(m?.background ? { background: true } : {}) })
 
@@ -162,12 +169,12 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   const shopper = (skill.skill.meta.audience === 'shopper' || skill.skill.meta.audience === 'owner') && !!job
   // An AI Agent with memory "none" starts every call fresh: no brief of earlier calls, no "continuing".
   const fresh = attached?.memory === 'none'
-  const [{ settings }, testNumbers, known, continuing, sent] = await Promise.all([
+  const [{ settings }, testNumbers, known, continuing, site] = await Promise.all([
     readVoiceSettings(),
     getProgramState(settingsProgram(contact)).then(s => s.test_numbers ?? [], () => [] as string[]),
     shopper || fresh ? {} : saidBrief(contact),
     fresh ? Promise.resolve(false) : hadAnsweredCall(contact.id, call.id),
-    shopper ? Promise.resolve(false) : previewSent(contact),
+    siteState(ctx),
   ])
   const personaName = personaNameFor(skill.skill, language)
   const consentWhatsApp = !!contact.consent_whatsapp_at
@@ -191,9 +198,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       continuing,
       called,
       consentWhatsApp,
-      previewStarted: !!contact.showcase_site_id,
-      previewSent: sent,
-      published: contact.status === 'published' || contact.status === 'claimed',
+      ...site,
       known,
       ...(shopper ? {} : { onFile: slots.onFile, missing: slots.missing }),
       tools: tools.map(t => t.name),
@@ -274,7 +279,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
   const personaName = personaNameFor(skill.skill, lang)
   const known = job ? {} : saidBrief(contact)
   const { onFile, missing } = job ? { onFile: undefined, missing: undefined } : callSlots(null, contact)
-  const [continuing, sent] = await Promise.all([hadAnsweredCall(contact.id), job ? Promise.resolve(false) : previewSent(contact)])
+  const [continuing, site] = await Promise.all([hadAnsweredCall(contact.id), siteState({ contact, job, unlimited: isTestJob(job) })])
   const system = renderSystemPrompt(skill.skill, {
     channel,
     language: lang,
@@ -287,9 +292,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
     now,
     continuing,
     consentWhatsApp: !!contact.consent_whatsapp_at,
-    previewStarted: !!contact.showcase_site_id,
-    previewSent: sent,
-    published: contact.status === 'published' || contact.status === 'claimed',
+    ...site,
     known,
     onFile,
     missing,

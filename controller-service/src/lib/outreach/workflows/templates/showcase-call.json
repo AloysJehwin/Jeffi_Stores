@@ -772,9 +772,14 @@
                 "left": "{{nodes.call.outcome}}",
                 "op": "equals",
                 "right": "published"
+              },
+              {
+                "left": "{{nodes.back.outcome}}",
+                "op": "equals",
+                "right": "published"
               }
             ],
-            "combinator": "and"
+            "combinator": "or"
           },
           "position": {
             "x": 4336,
