@@ -113,18 +113,21 @@ export async function deleteOTP(email: string): Promise<void> {
   await redis.del(`otp:verified:${normalizedEmail}`)
 }
 
+/** The shop's number checks and the owner console's share the platform's Redis: each reads only its own codes. */
+type PhoneScope = 'shop'
+
 // Phone OTP — an independent namespace ('phone:' prefix) so verifying a mobile
 // number never collides with the email-account OTP. Keyed by the E.164 phone.
-function phoneKey(phone: string): string {
-  return `phone:${phone.replace(/\D/g, '')}`
+function phoneKey(phone: string, scope?: PhoneScope): string {
+  return `phone:${scope ? `${scope}:` : ''}${phone.replace(/\D/g, '')}`
 }
 
-export async function checkSendPhoneOtpRateLimit(phone: string): Promise<{
+export async function checkSendPhoneOtpRateLimit(phone: string, scope?: PhoneScope): Promise<{
   allowed: boolean
   retryAfter: number
   nextCooldown: number
 }> {
-  const id = phoneKey(phone)
+  const id = phoneKey(phone, scope)
   const lastKey = `otp:lastSend:${id}`
   const countKey = `otp:sendCount:${id}`
 
@@ -147,28 +150,29 @@ export async function checkSendPhoneOtpRateLimit(phone: string): Promise<{
   return { allowed: true, retryAfter: 0, nextCooldown }
 }
 
-export async function recordSendPhoneOtp(phone: string): Promise<void> {
-  const id = phoneKey(phone)
+export async function recordSendPhoneOtp(phone: string, scope?: PhoneScope): Promise<void> {
+  const id = phoneKey(phone, scope)
   const now = Math.floor(Date.now() / 1000)
   await redis.set(`otp:lastSend:${id}`, String(now), 'EX', RESEND_WINDOW_SEC)
   await redis.incr(`otp:sendCount:${id}`)
   await redis.expire(`otp:sendCount:${id}`, RESEND_WINDOW_SEC)
 }
 
-export async function storePhoneOTP(phone: string, otp: string): Promise<void> {
-  const id = phoneKey(phone)
+export async function storePhoneOTP(phone: string, otp: string, scope?: PhoneScope): Promise<void> {
+  const id = phoneKey(phone, scope)
   await redis.set(`otp:${id}`, otp, 'EX', OTP_EXPIRY)
   await redis.set(`otp:attempts:${id}`, '0', 'EX', OTP_EXPIRY)
 }
 
 export async function verifyPhoneOTP(
   phone: string,
-  otp: string
+  otp: string,
+  scope?: PhoneScope
 ): Promise<{
   valid: boolean
   message: string
 }> {
-  const id = phoneKey(phone)
+  const id = phoneKey(phone, scope)
   const otpKey = `otp:${id}`
   const attemptsKey = `otp:attempts:${id}`
 

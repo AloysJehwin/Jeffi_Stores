@@ -40,7 +40,7 @@ describe.skipIf(!API_DB_ENABLED)('user profile API (real DB)', () => {
     // Reset mutated profile columns on the shared fixture.
     await db
       .query(
-        `UPDATE users SET first_name='API', last_name='Customer', phone=NULL, notification_channel='email',
+        `UPDATE users SET first_name='API', last_name='Customer', phone=NULL, phone_verified=false, phone_verified_at=NULL, notification_channel='email',
                           date_of_birth=NULL, policies_accepted_version=NULL, policies_accepted_at=NULL
          WHERE id=$1`,
         [userId]
@@ -74,6 +74,20 @@ describe.skipIf(!API_DB_ENABLED)('user profile API (real DB)', () => {
     expect(row!.first_name).toBe('Updated')
     expect(row!.phone).toBe('9876543210')
     expect(row!.notification_channel).toBe('sms')
+  })
+
+  it('PATCH keeps the verified mark with the same number and drops it with another', async () => {
+    const save = async (body: object) => updatePATCH(await apiRequest('PATCH', 'http://localhost/api/user/update', { sid, body }) as any)
+    const mark = () => db.queryOne('SELECT phone, phone_verified, phone_verified_at IS NOT NULL AS timed FROM users WHERE id = $1', [userId])
+    await db.query("UPDATE users SET phone = '9811100001', phone_verified = true, phone_verified_at = NOW() WHERE id = $1", [userId])
+
+    expect((await save({ firstName: 'Updated', phone: '9811100001' })).status).toBe(200)
+    expect(await mark()).toEqual({ phone: '9811100001', phone_verified: true, timed: true })
+    expect((await save({ lastName: 'Name' })).status).toBe(200)
+    expect(await mark()).toEqual({ phone: '9811100001', phone_verified: true, timed: true })
+
+    expect((await save({ phone: '9811100002' })).status).toBe(200)
+    expect(await mark()).toEqual({ phone: '9811100002', phone_verified: false, timed: false })
   })
 
   it('PATCH with no fields returns 400 (schema refine)', async () => {

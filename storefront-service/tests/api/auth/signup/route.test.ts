@@ -246,8 +246,8 @@ describe('POST /api/auth/signup', () => {
       vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
 
       await POST(makeRequest(VALID_BODY) as any)
-      expect(otpLib.deleteOTP).toHaveBeenCalledWith('new@example.com')
-      expect(otpLib.resetSendOtpCounter).toHaveBeenCalledWith('new@example.com')
+      expect(otpLib.deleteOTP).toHaveBeenCalledWith('shop:signup:new@example.com')
+      expect(otpLib.resetSendOtpCounter).toHaveBeenCalledWith('shop:signup:new@example.com')
     })
   })
 

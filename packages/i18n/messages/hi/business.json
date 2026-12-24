@@ -390,12 +390,10 @@
     "orEmail": "या ईमेल से जारी रखें",
     "email": {
       "label": "बिज़नेस ईमेल",
-      "sendVia": "OTP कहाँ भेजें",
       "sending": "भेजा जा रहा है…"
     },
     "channels": {
-      "email": "ईमेल",
-      "whatsapp": "बिज़नेस WhatsApp"
+      "email": "ईमेल"
     },
     "mobile": {
       "label": "मोबाइल नंबर",
@@ -403,12 +401,9 @@
     },
     "otp": {
       "sentEmail": "हमने <b>{email}</b> पर 6 अंकों का कोड भेजा है",
-      "sentSms": "हमने SMS से <b>+91 ••••• {last4}</b> पर 6 अंकों का कोड भेजा है",
-      "sentWhatsapp": "हमने बिज़नेस WhatsApp से <b>+91 ••••• {last4}</b> पर 6 अंकों का कोड भेजा है",
       "code": "सत्यापन कोड",
       "resendIn": "{seconds} सेकंड में दोबारा भेजें",
       "resend": "कोड दोबारा भेजें",
-      "changeChannel": "माध्यम बदलें",
       "changeEmail": "ईमेल बदलें",
       "signingIn": "साइन इन हो रहा है…",
       "submit": "साइन इन"

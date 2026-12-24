@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { verifyOTP } from '@/lib/auth/otp'
+import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { authMessage } from '@storefront/lib/auth-messages'
 
 export async function POST(request: NextRequest) {
@@ -13,8 +14,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: t('errors.emailOtpRequired') }, { status: 400 })
     }
 
-    // Verify OTP using Redis
-    const result = await verifyOTP(email, otp)
+    // Only the sign-up pages ask here; a sign-in code goes to its login route.
+    const result = await verifyOTP(shopCodeKey(email, 'signup'), otp)
 
     if (!result.valid) {
       return NextResponse.json({ error: authMessage(result.message, t) }, { status: 400 })

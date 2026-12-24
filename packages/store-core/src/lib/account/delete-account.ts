@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { revokeAllForPrincipal } from '@/lib/auth/auth-sessions'
 import { deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
+import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { deleteObjectKey, deleteObjectsUnder } from '@/lib/shared/s3'
 
 // Customer account erasure, as promised on /legal/account-deletion. The users row stays as an anonymised
@@ -188,7 +189,8 @@ export async function deleteCustomerAccount(
   })
   if (raced) return { ok: false, blockers: raced }
 
-  await Promise.all([deleteOTP(email), resetSendOtpCounter(email)]).catch(() => {})
+  const codeKeys = [shopCodeKey(email, 'customer'), shopCodeKey(email, 'signup')]
+  await Promise.all(codeKeys.flatMap(key => [deleteOTP(key), resetSendOtpCounter(key)])).catch(() => {})
   const files = [
     ...(user.avatar_s3_key ? [deleteObjectKey(user.avatar_s3_key)] : []),
     ...noteKeys.map(k => deleteObjectKey(k)),

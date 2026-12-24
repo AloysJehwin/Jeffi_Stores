@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { generateOTP, storeOTP, checkSendOtpRateLimit, recordSendOtp } from '@/lib/auth/otp'
+import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { sendOTPEmail } from '@/lib/email'
 import { sendOTPSMS } from '@/lib/shared/sms'
 import { sendOTPWhatsApp } from '@/lib/shared/whatsapp'
@@ -21,19 +22,18 @@ export async function POST(request: NextRequest) {
     const { identifier, isSignup, userType, phone, channel } = body
     let { email } = body
 
-    const resolvedChannel: string = channel || 'email'
+    const textChannel = channel === 'sms' || channel === 'whatsapp' ? channel : null
 
     // Login can identify an account by email OR verified mobile number. When the
     // supplied identifier is a phone (login-by-phone), resolve it to the account's
     // email so the rest of the flow (OTP store, verify, login) stays email-keyed.
-    let deliveryPhone: string | null = phone || null
     if (!isSignup && !email && identifier) {
       const asPhone = normalizeIndianPhone(String(identifier))
       if (asPhone) {
         const byPhone = await queryOne<any>(
           userType === 'business'
-            ? "SELECT email, phone FROM users WHERE phone = $1 AND phone_verified = true AND user_type = 'business' LIMIT 1"
-            : "SELECT email, phone FROM users WHERE phone = $1 AND phone_verified = true AND user_type != 'business' LIMIT 1",
+            ? "SELECT email FROM users WHERE phone = $1 AND phone_verified = true AND user_type = 'business' LIMIT 1"
+            : "SELECT email FROM users WHERE phone = $1 AND phone_verified = true AND user_type != 'business' LIMIT 1",
           [asPhone]
         )
         if (!byPhone) {
@@ -43,7 +43,6 @@ export async function POST(request: NextRequest) {
           )
         }
         email = byPhone.email
-        deliveryPhone = deliveryPhone || byPhone.phone
       } else {
         email = String(identifier).trim()
       }
@@ -53,16 +52,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: t('errors.identifierRequired') }, { status: 400 })
     }
 
-    if (['sms', 'whatsapp'].includes(resolvedChannel) && !deliveryPhone) {
-      return NextResponse.json({ error: t('errors.phoneRequired') }, { status: 400 })
-    }
-
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(email)) {
       return NextResponse.json({ error: t('errors.invalidEmailFormat') }, { status: 400 })
     }
+    email = email.toLowerCase()
 
-    const rateLimit = await checkSendOtpRateLimit(email)
+    const codeKey = shopCodeKey(email, isSignup ? 'signup' : userType === 'business' ? 'business' : 'customer')
+    const rateLimit = await checkSendOtpRateLimit(codeKey)
     if (!rateLimit.allowed) {
       return NextResponse.json(
         {
@@ -74,13 +71,16 @@ export async function POST(request: NextRequest) {
     }
 
     let requiresPolicyAcceptance = false
+    // The code signs in to this account, so it goes to the account's own email or proven mobile, never to a number
+    // from the request. A sign-up has only its email, which the code proves.
+    let ownPhone: string | null = null
 
     if (isSignup) {
       const existingUser = await queryOne(
         userType === 'business'
           ? "SELECT id FROM users WHERE email = $1 AND user_type = 'business'"
           : "SELECT id FROM users WHERE email = $1 AND user_type != 'business'",
-        [email.toLowerCase()]
+        [email]
       )
 
       if (existingUser) {
@@ -90,9 +90,9 @@ export async function POST(request: NextRequest) {
     } else {
       const existingUser = await queryOne(
         userType === 'business'
-          ? "SELECT id, first_name, policies_accepted_version FROM users WHERE email = $1 AND user_type = 'business'"
-          : "SELECT id, first_name, policies_accepted_version FROM users WHERE email = $1 AND user_type != 'business'",
-        [email.toLowerCase()]
+          ? "SELECT id, phone, phone_verified, policies_accepted_version FROM users WHERE email = $1 AND user_type = 'business'"
+          : "SELECT id, phone, phone_verified, policies_accepted_version FROM users WHERE email = $1 AND user_type != 'business'",
+        [email]
       )
 
       if (!existingUser) {
@@ -102,20 +102,27 @@ export async function POST(request: NextRequest) {
         )
       }
       requiresPolicyAcceptance = existingUser.policies_accepted_version !== POLICY_VERSION
+      if (existingUser.phone_verified === true) ownPhone = existingUser.phone || null
     }
+
+    // An older page or app would say the code went to the number it sent along, so it is asked to choose email.
+    if (textChannel && !ownPhone && phone) {
+      return NextResponse.json({ error: t('errors.mobileNotVerified') }, { status: 400 })
+    }
+    const sentVia = textChannel && ownPhone ? textChannel : 'email'
 
     const reviewCode = userType === 'business' ? null : reviewLoginCode(email)
     const otp = reviewCode ?? generateOTP()
-    await storeOTP(email, otp)
+    await storeOTP(codeKey, otp)
 
     let sendResult: { success: boolean }
     if (reviewCode) {
       sendResult = { success: true }
-    } else if (resolvedChannel === 'sms') {
-      const ok = await sendOTPSMS({ phone: deliveryPhone, otp })
+    } else if (sentVia === 'sms') {
+      const ok = await sendOTPSMS({ phone: ownPhone, otp })
       sendResult = { success: ok }
-    } else if (resolvedChannel === 'whatsapp') {
-      const ok = await sendOTPWhatsApp({ phone: deliveryPhone, otp })
+    } else if (sentVia === 'whatsapp') {
+      const ok = await sendOTPWhatsApp({ phone: ownPhone, otp })
       sendResult = { success: ok }
     } else {
       sendResult = await sendOTPEmail(email, otp)
@@ -123,20 +130,21 @@ export async function POST(request: NextRequest) {
 
     if (!sendResult.success) {
       const failure =
-        resolvedChannel === 'sms'
+        sentVia === 'sms'
           ? t('errors.sendFailedSms')
-          : resolvedChannel === 'whatsapp'
+          : sentVia === 'whatsapp'
             ? t('errors.sendFailedWhatsapp')
             : t('errors.sendFailedEmail')
       return NextResponse.json({ error: failure }, { status: 500 })
     }
 
-    await recordSendOtp(email)
+    await recordSendOtp(codeKey)
 
     return NextResponse.json({
-      message: `OTP sent successfully via ${resolvedChannel}`,
-      email: email.toLowerCase(),
-      resolvedEmail: email.toLowerCase(),
+      message: `OTP sent successfully via ${sentVia}`,
+      channel: sentVia,
+      email,
+      resolvedEmail: email,
       nextCooldown: rateLimit.nextCooldown,
       requiresPolicyAcceptance,
       policyVersion: POLICY_VERSION,
