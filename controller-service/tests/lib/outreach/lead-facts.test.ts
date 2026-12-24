@@ -27,10 +27,10 @@ describe('which value wins', () => {
 
   it('another spelling of the name is the same business, so what came with the lead stays', () => {
     const other = (was: string, now: string) => corrections(write({ ...listed, business_name: was }, { businessName: now }, 'call')).name
-    const spellings = [['Annapoorna', 'Annapurna Hotel'], ['Lakshmi Tailors', 'Laxmi Tailoring'], ['Sri Balaji Mobiles', 'Sribalaji Mobiles'], ['Sweet House', 'Kumar Sweets'], ['Annapoorna Hotel', 'அன்னபூர்ணா ஹோட்டல்']]
+    const spellings = [['Annapoorna', 'Annapurna Hotel'], ['Lakshmi Tailors', 'Laxmi Tailoring'], ['Sri Balaji Mobiles', 'Sribalaji Mobiles'], ['Sweet House', 'Kumar Sweets'], ['Annapoorna Hotel', 'அன்னபூர்ணா ஹோட்டல்'], ['Ravi Tailors', 'Rani Tailors'], ['Jaya Medicals', 'New Jay Medicals'], ['Medical Shop', 'Kumar Medicals']]
     for (const [a, b] of spellings) expect([other(a, b), other(b, a)], `${a} / ${b}`).toEqual([false, false])
     // A trade or an everyday word in common makes them no more alike.
-    for (const [a, b] of [['Kumar Tailors', 'Lakshmi Tailors'], ['New City Mobiles', 'New Star Mobiles'], ['Sweet House', 'Mobile Shop']]) expect([other(a, b), other(b, a)], `${a} / ${b}`).toEqual([true, true])
+    for (const [a, b] of [['Kumar Tailors', 'Lakshmi Tailors'], ['New City Mobiles', 'New Star Mobiles'], ['Sweet House', 'Mobile Shop'], ['Kumar Medicals', 'Selvam Medicals'], ['Royal Dry Cleaners', 'Classic Dry Cleaners'], ['குமார் மெடிக்கல்ஸ்', 'முருகன் மெடிக்கல்ஸ்']]) expect([other(a, b), other(b, a)], `${a} / ${b}`).toEqual([true, true])
   })
 
   it('the area the listed address names is the same place: address and hours stay', () => {
@@ -43,6 +43,10 @@ describe('which value wins', () => {
     const on = (address: string, city: string) => moved({ ...listed, address }, city)
     expect([on('45 Trichy Road, Madurai', 'Trichy'), on('8 Old Madras Road', 'Madras')]).toEqual([true, true])
     expect([on('12 Velachery Main Road', 'Velachery'), on('3 Anna Nagar 2nd Cross', 'Anna Nagar')]).toEqual([false, false])
+    // A city by its other name, whichever of the two the list has; another script says nothing.
+    const from = (list: string, city: string) => moved({ ...listed, city: list, address: `5 Lake View, ${list}` }, city)
+    expect([from('Tiruchirappalli', 'Trichy'), from('Trichy', 'Thillai Nagar, Tiruchirapalli'), from('Bengaluru', 'Whitefield, Bangalore'), from('Madurai', 'மதுரை')]).toEqual([false, false, false, false])
+    expect([from('Tiruchirappalli', 'Kovai'), from('Mangaluru', 'Bangalore')]).toEqual([true, true])
     // An address they gave themselves does not say where the listed one is.
     expect(moved(write(c, { address: '5 Lake Road, Kodaikanal' }, 'call'), 'Kodaikanal')).toBe(true)
   })

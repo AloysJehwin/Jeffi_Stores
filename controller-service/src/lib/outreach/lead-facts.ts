@@ -1,6 +1,7 @@
 import { nameSimilarity } from '@controller/lib/kyb/match'
 import { mergeBriefs, readBrief, type OutreachBrief, type StoredBrief } from './build/brief'
 import { deriveProfession, kindLabel, kindOf } from './build/sketch-copy'
+import { CITY_NAMES } from './city-names'
 import { flagValues, type Flags } from './flags'
 import { LISTING_FACTS, PLACE_FACTS } from './prompt'
 
@@ -106,9 +107,15 @@ const sound = (s: string) =>
 // Words many names share, like the trade they tell none apart.
 const COMMON = new Set('sri shri shree sree new old hotel hotels stores shops traders trading enterprise enterprises agency agencies centre center house mart company group india sons brothers bros'.split(' '))
 const ownWords = (s: string) => words(s).filter(w => !COMMON.has(w) && !kindOf(w)).map(sound)
+// One letter more, less or other, as a short name is misheard ("Ravi", "Rani").
+function oneLetterOff(a: string, b: string): boolean {
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i)
+}
 function sameWord(a: string, b: string): boolean {
   const short = Math.min(a.length, b.length)
-  return a === b || (short >= 4 && (a.includes(b) || b.includes(a))) || (short >= 5 && nameSimilarity(a, b) >= 0.7)
+  return a === b || (short >= 3 && oneLetterOff(a, b)) || (short >= 4 && (a.includes(b) || b.includes(a))) || (short >= 5 && nameSimilarity(a, b) >= 0.7)
 }
 const latin = (s: string) => /[a-z]/i.test(s)
 /**
@@ -119,6 +126,11 @@ export function otherName(was: string, now: string): boolean {
   if (!words(was).length || !words(now).length || latin(was) !== latin(now)) return false
   const a = ownWords(was)
   const b = ownWords(now)
+  // What both end in is the trade ("Kumar Medicals", "Selvam Medicals").
+  while (a.length > 1 && b.length > 1 && sameWord(a[a.length - 1], b[b.length - 1])) {
+    a.pop()
+    b.pop()
+  }
   if (a.length && b.length) return !a.some(x => b.some(y => sameWord(x, y)))
   const [old, kind] = [kindOf(was), kindOf(now)]
   return !!old && !!kind && old !== kind
@@ -129,7 +141,14 @@ function shortKind(account: string): string {
   const cut = first.length <= 60 ? first : first.slice(0, 60).replace(/\s+\S*$/, '')
   return kindLabel(account) || cut.replace(/[\s.,;:!?]+$/, '')
 }
-const parts = (s: string) => (s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(sound)
+const CITY = new Map(
+  CITY_NAMES.flatMap(row => {
+    const [city, ...others] = row.split(' ').map(sound)
+    return others.map(o => [o, city] as const)
+  })
+)
+/** The words of a place, a city by its official name ("Trichy" as "Tiruchirappalli"). */
+const parts = (s: string) => (s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(sound).map(w => CITY.get(w) ?? w)
 const flat = (s: string) => sound(parts(s).join(''))
 // "Trichy Road, Coimbatore" is not in Trichy: such a road is named after where it leads.
 const ROADS = new Set('road rd salai highway hwy bypass'.split(' ').map(sound))
@@ -139,11 +158,11 @@ function inAddress(address: string, place: string): boolean {
   const all = parts(address)
   return !!want && all.some((_, i) => [1, 2, 3, 4].some(n => sound(all.slice(i, i + n).join('')) === want && !ROADS.has(all[i + n])))
 }
-/** Another place than the lead came with. The area its own address names is the same place. */
+/** Another place than the lead came with. The area its own address names is the same place, and two scripts can't be compared. */
 function otherPlace(was: string, now: string, address: string): boolean {
   const a = flat(was)
   const b = flat(now)
-  return !!a && !!b && !a.includes(b) && !b.includes(a) && !inAddress(address, now)
+  return !!a && !!b && latin(was) === latin(now) && !a.includes(b) && !b.includes(a) && !inAddress(address, now)
 }
 /** The address the lead came with, also once a person gave another. */
 function listedAddress(c: FactsRow): string {

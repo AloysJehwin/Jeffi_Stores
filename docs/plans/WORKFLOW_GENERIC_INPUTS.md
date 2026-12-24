@@ -189,9 +189,10 @@ What the person says beats what the run was started with, everywhere downstream.
   so later nodes, calls and WhatsApp template variables see them.
 - Once a person says the trade or the place is another one, the input's highlights, audience, notes and address of the
   old one are dropped, and so are the sketch's photos.
-- Another spelling of the business name ("Annapoorna", "Annapurna Hotel") or an area the listed address names is not
-  another one: everything stays. After a really different name the input's trade no longer counts until they say what
-  they do.
+- Another spelling of the business name ("Annapoorna", "Annapurna Hotel"), a short name one letter off ("Ravi", "Rani"),
+  a city's other name ("Trichy" for Tiruchirappalli: `city-names.ts`) or an area the listed address names is not another
+  one: everything stays. The word both names end in is the trade, so "Selvam Medicals" is another business than "Kumar
+  Medicals". After a really different name the input's trade no longer counts until they say what they do.
 - Downstream nodes read lead facts as `{{lead.*}}`. The call's own context keeps the inputs, marked "from the lead list,
   not confirmed" until the person has said what they do and where they are.
 - On a test number a person's facts outlive the run: reset the number before testing with different inputs.

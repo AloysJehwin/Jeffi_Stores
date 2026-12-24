@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { businessWith } from '@controller/lib/outreach/build/brief'
 import { pickTheme } from '@controller/lib/outreach/build/sketch'
-import { categoryName, deriveProfession, kindPalette, kindText, offerings, parseHighlight, photoQueries, sketchCopy, statLine, stylesFor } from '@controller/lib/outreach/build/sketch-copy'
+import { categoryName, deriveProfession, kindLabel, kindPalette, kindText, offerings, parseHighlight, photoQueries, sketchCopy, statLine, stylesFor } from '@controller/lib/outreach/build/sketch-copy'
 
 // The sketch's words from the brief: no cut sentences, no repetition, nothing invented.
 
@@ -122,6 +122,8 @@ describe('the kind of business', () => {
   it('has photo searches and a palette, and none for what it does not know', () => {
     expect(photoQueries(null, CARS.whatTheyDo)).toEqual([['used car showroom', 'car dealership'], ['car interior'], ['car dealership'], ['cars parked']])
     expect(photoQueries('Dental clinic', undefined)?.[0][0]).toBe('medical clinic reception')
+    // As shops here call themselves.
+    expect(['Kumar Medicals', 'Electricals shop', 'Gents saloon', 'Blouse stitching'].map(kindLabel)).toEqual(['Healthcare', 'Home services', 'Beauty and salon', 'Fashion and clothing'])
     expect(photoQueries('Workshop', undefined)?.[0]).toEqual(['workshop shop', 'workshop'])
     expect(photoQueries(null, undefined)).toBeNull()
     expect(kindPalette('Used car dealer')).toBe('ocean')
