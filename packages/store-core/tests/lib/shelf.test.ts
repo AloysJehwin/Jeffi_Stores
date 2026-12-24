@@ -324,17 +324,16 @@ describe('adjustStock', () => {
   it('inserts new stock row when no existing stock and quantityChange > 0', async () => {
     const client = makeMockClient([
       { rows: [] }, // BEGIN
+      { rows: [] }, // lock on the stock row
       { rows: [] }, // existing stock query — empty
       { rows: [{ id: 'ss-new' }] }, // INSERT shelf_stock RETURNING *
       { rows: [] }, // INSERT shelf_stock_transactions (transaction log)
-      { rows: [{ total: 5 }] }, // syncCentralInventory — SUM query
-      { rows: [] }, // UPDATE products (syncCentralInventory)
       { rows: [] }, // COMMIT
     ])
     mockGetClient.mockResolvedValue(client as any)
 
     // also need queryOne for the final SELECT
-    mockQueryOne.mockResolvedValue({ id: 'ss-new', quantity: 5 } as any)
+    mockQueryOne.mockResolvedValue({ id: 'ss-new', quantity: '5.000' } as any)
 
     // Re-mock adjustStock's internal getClient import
     vi.doMock('@/lib/shared/db', () => ({
@@ -352,19 +351,19 @@ describe('adjustStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ id: 'ss-1', quantity: 10 }] }) // existing
+        .mockResolvedValueOnce({ rows: [] }) // lock on the stock row
+        .mockResolvedValueOnce({ rows: [{ id: 'ss-1', quantity: '10.000' }] }) // existing
         .mockResolvedValueOnce({ rows: [] }) // UPDATE shelf_stock
         .mockResolvedValueOnce({ rows: [] }) // INSERT transaction log
-        .mockResolvedValueOnce({ rows: [{ total: 15 }] }) // syncCentralInventory
-        .mockResolvedValueOnce({ rows: [] }) // UPDATE products
         .mockResolvedValueOnce({ rows: [] }), // COMMIT
       release: vi.fn(),
     }
     mockGetClient.mockResolvedValue(client as any)
-    mockQueryOne.mockResolvedValue({ id: 'ss-1', quantity: 15 } as any)
+    mockQueryOne.mockResolvedValue({ id: 'ss-1', quantity: '15.000' } as any)
 
     const result = await adjustStock('loc-1', 'prod-1', null, null, 5, 'restock')
     expect(result).toBeDefined()
+    expect(client.query.mock.calls[3][1]).toEqual([15, 'ss-1'])
   })
 
   it('deletes stock row when quantityChange brings it to 0', async () => {
@@ -372,11 +371,10 @@ describe('adjustStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ id: 'ss-1', quantity: 5 }] }) // existing
+        .mockResolvedValueOnce({ rows: [] }) // lock on the stock row
+        .mockResolvedValueOnce({ rows: [{ id: 'ss-1', quantity: '5.000' }] }) // existing
         .mockResolvedValueOnce({ rows: [] }) // DELETE shelf_stock
         .mockResolvedValueOnce({ rows: [] }) // INSERT transaction log
-        .mockResolvedValueOnce({ rows: [{ total: 0 }] }) // syncCentralInventory
-        .mockResolvedValueOnce({ rows: [] }) // UPDATE products
         .mockResolvedValueOnce({ rows: [] }), // COMMIT
       release: vi.fn(),
     }
@@ -391,6 +389,7 @@ describe('adjustStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // lock on the stock row
         .mockRejectedValueOnce(new Error('DB error')), // existing query fails
       release: vi.fn(),
     }
@@ -405,11 +404,10 @@ describe('adjustStock', () => {
       query: vi
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // lock on the stock row
         .mockResolvedValueOnce({ rows: [] }) // existing — empty
         .mockResolvedValueOnce({ rows: [{ id: 'ss-0' }] }) // insert with qty=0
         .mockResolvedValueOnce({ rows: [] }) // transaction log
-        .mockResolvedValueOnce({ rows: [{ total: 0 }] }) // syncCentralInventory
-        .mockResolvedValueOnce({ rows: [] }) // UPDATE products
         .mockResolvedValueOnce({ rows: [] }), // COMMIT
       release: vi.fn(),
     }
@@ -445,7 +443,9 @@ describe('moveStock', () => {
         .fn()
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
         .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
-        .mockResolvedValueOnce({ rows: [{ id: 'ss-1', quantity: 3 }] }) // from stock — only 3
+        .mockResolvedValueOnce({ rows: [{ perishable: false }] }) // perishable check
+        .mockResolvedValueOnce({ rows: [] }) // lock on the stock row
+        .mockResolvedValueOnce({ rows: [{ id: 'ss-1', quantity: '3.000' }] }) // from stock — only 3
         .mockResolvedValueOnce({ rows: [] }), // ROLLBACK
       release: vi.fn(),
     }
@@ -463,6 +463,7 @@ describe('moveStock', () => {
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
         .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockResolvedValueOnce({ rows: [{ perishable: false }] }) // perishable check
+        .mockResolvedValueOnce({ rows: [] }) // lock on the stock row
         .mockResolvedValueOnce({ rows: [] }), // from stock — empty
       release: vi.fn(),
     }
@@ -480,10 +481,11 @@ describe('moveStock', () => {
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
         .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockResolvedValueOnce({ rows: [{ perishable: false }] }) // perishable check
-        .mockResolvedValueOnce({ rows: [{ id: 'ss-from', quantity: 5 }] }) // from stock
+        .mockResolvedValueOnce({ rows: [] }) // lock on the stock row
+        .mockResolvedValueOnce({ rows: [{ id: 'ss-from', quantity: '5.000' }] }) // from stock
         .mockResolvedValueOnce({ rows: [] }) // DELETE from
         .mockResolvedValueOnce({ rows: [] }) // INSERT move_out log
-        .mockResolvedValueOnce({ rows: [{ id: 'ss-to', quantity: 3 }] }) // to stock — exists
+        .mockResolvedValueOnce({ rows: [{ id: 'ss-to', quantity: '3.000' }] }) // to stock — exists
         .mockResolvedValueOnce({ rows: [] }) // UPDATE to
         .mockResolvedValueOnce({ rows: [] }) // INSERT move_in log
         .mockResolvedValueOnce({ rows: [] }), // COMMIT
@@ -492,6 +494,7 @@ describe('moveStock', () => {
     mockGetClient.mockResolvedValue(client as any)
 
     await expect(moveStock('from', 'to', 'prod', null, null, 5)).resolves.toEqual({ crossWarehouse: false })
+    expect(client.query.mock.calls[8][1]).toEqual([8, 'ss-to'])
     expect(client.release).toHaveBeenCalled()
   })
 
@@ -502,7 +505,8 @@ describe('moveStock', () => {
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
         .mockResolvedValueOnce({ rows: [] }) // shelf locations (same-warehouse path)
         .mockResolvedValueOnce({ rows: [{ perishable: false }] }) // perishable check
-        .mockResolvedValueOnce({ rows: [{ id: 'ss-from', quantity: 10 }] }) // from stock
+        .mockResolvedValueOnce({ rows: [] }) // lock on the stock row
+        .mockResolvedValueOnce({ rows: [{ id: 'ss-from', quantity: '10.000' }] }) // from stock
         .mockResolvedValueOnce({ rows: [] }) // UPDATE from
         .mockResolvedValueOnce({ rows: [] }) // INSERT move_out log
         .mockResolvedValueOnce({ rows: [] }) // to stock — empty

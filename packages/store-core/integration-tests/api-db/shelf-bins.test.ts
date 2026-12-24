@@ -1,16 +1,26 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): an order takes a plain product off its bins one at a time, in packing's order, and a cancel
-// puts it back into one. Each case runs in a transaction that is rolled back.
-import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
+// puts it back into one. Shelving, taking and moving units leave the stock alone. Each case runs in a transaction that is
+// rolled back.
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
+
+// adjustStock and moveStock open a transaction of their own: here it is a savepoint in the case's.
+const nested = vi.hoisted(() => ({ client: null as PoolClient | null }))
+const SAVEPOINT: Record<string, string> = { BEGIN: 'SAVEPOINT own', COMMIT: 'RELEASE own', ROLLBACK: 'ROLLBACK TO own' }
+vi.mock('@/lib/shared/db', async importOriginal => {
+  const real = await importOriginal<typeof import('@/lib/shared/db')>()
+  return { ...real, getClient: async () => nested.client ?? real.getClient() }
+})
 
 describe.skipIf(!API_DB_ENABLED)('shelf bins of a plain product (real DB)', () => {
   let db: typeof import('@/lib/shared/db')
   let deduct: typeof import('@/lib/orders/inventory-deduct')
   let restore: typeof import('@/lib/orders/order-stock')
+  let shelf: typeof import('@/lib/catalog/shelf')
   let c: PoolClient
   let main = ''
   let north = ''
@@ -67,6 +77,7 @@ describe.skipIf(!API_DB_ENABLED)('shelf bins of a plain product (real DB)', () =
     db = await import('@/lib/shared/db')
     deduct = await import('@/lib/orders/inventory-deduct')
     restore = await import('@/lib/orders/order-stock')
+    shelf = await import('@/lib/catalog/shelf')
   })
   beforeEach(async () => {
     c = await db.getClient()
@@ -74,8 +85,13 @@ describe.skipIf(!API_DB_ENABLED)('shelf bins of a plain product (real DB)', () =
     await c.query(`UPDATE warehouses SET is_default = false WHERE is_default`)
     main = await warehouse('M', true)
     north = await warehouse('N', false)
+    nested.client = {
+      query: (sql: string, params?: unknown[]) => c.query(SAVEPOINT[sql] ?? sql, params),
+      release: () => {},
+    } as unknown as PoolClient
   })
   afterEach(async () => {
+    nested.client = null
     await c.query('ROLLBACK')
     c.release()
   })
@@ -109,5 +125,25 @@ describe.skipIf(!API_DB_ENABLED)('shelf bins of a plain product (real DB)', () =
     expect(await state(p)).toEqual({ stock: 0, bins: {} })
     await restore.restoreOrderStock(o, c)
     expect(await state(p)).toEqual({ stock: 5, bins: { A: 5 } })
+  })
+
+  it('shelves part of the stock, adds to that bin and takes from it, and the stock stays as it is', async () => {
+    const p = await product(100, [])
+    const bin = await location(main, ['A', '01', 'A', 'S'], 'S')
+    const adjust = async (change: number) => {
+      await shelf.adjustStock(bin, p, null, null, change, 'test')
+      return state(p)
+    }
+    expect(await adjust(5)).toEqual({ stock: 100, bins: { S: 5 } })
+    expect(await adjust(3)).toEqual({ stock: 100, bins: { S: 8 } })
+    expect(await adjust(-2.5)).toEqual({ stock: 100, bins: { S: 5.5 } })
+    expect(await adjust(-5.5)).toEqual({ stock: 100, bins: {} })
+  })
+
+  it('moves units into a bin that already holds the product', async () => {
+    const p = await product(12, [[main, 'A', 7], [main, 'B', 2.5]])
+    const bins = await c.query<{ id: string }>(`SELECT location_id AS id FROM shelf_stock WHERE product_id = $1 ORDER BY quantity DESC`, [p])
+    await shelf.moveStock(bins.rows[0].id, bins.rows[1].id, p, null, null, 4)
+    expect(await state(p)).toEqual({ stock: 12, bins: { A: 3, B: 6.5 } })
   })
 })

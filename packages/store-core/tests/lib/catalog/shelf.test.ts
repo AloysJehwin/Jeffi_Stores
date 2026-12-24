@@ -302,45 +302,69 @@ describe('upsertShelfStock', () => {
   })
 })
 
+// Postgres sends a bin's numeric quantity as text.
+const BIN = /SELECT id, quantity FROM shelf_stock\s+WHERE location_id/
+
 describe('adjustStock', () => {
-  it('increments an existing row, logs a transaction, syncs, and returns the row', async () => {
-    const { client, calls, release } = makeTxClient([
-      { match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id/, rows: [{ id: 's1', quantity: 5 }] },
-      { match: 'SUM(quantity)', rows: [{ total: '8' }] },
-    ])
+  it('adds to an existing row, logs a transaction, and returns the row', async () => {
+    const { client, calls, release } = makeTxClient([{ match: BIN, rows: [{ id: 's1', quantity: '5.000' }] }])
     vi.mocked(getClient).mockResolvedValue(client)
-    vi.mocked(queryOne).mockResolvedValue({ id: 's1', quantity: 8 } as any)
+    vi.mocked(queryOne).mockResolvedValue({ id: 's1', quantity: '8.000' } as any)
     const row = await adjustStock('l', 'p', null, null, 3, 'recount', 'user-1')
-    expect(row).toEqual({ id: 's1', quantity: 8 })
+    expect(row).toEqual({ id: 's1', quantity: '8.000' })
     expect(calls.some(c => c.sql === 'BEGIN')).toBe(true)
     expect(calls.some(c => c.sql === 'COMMIT')).toBe(true)
+    expect(calls.find(c => c.sql.includes('UPDATE shelf_stock'))!.params).toEqual([8, 's1'])
     const txLog = calls.find(c => c.sql.includes('INSERT INTO shelf_stock_transactions'))
     expect(txLog!.params).toEqual(['l', 'p', null, null, 3, 8, 'recount', 'user-1'])
     expect(release).toHaveBeenCalled()
   })
 
+  it('takes units out of a row, and the stock stays as it is', async () => {
+    const { client, calls } = makeTxClient([{ match: BIN, rows: [{ id: 's1', quantity: '5.000' }] }])
+    vi.mocked(getClient).mockResolvedValue(client)
+    await adjustStock('l', 'p', null, null, -1.5, 'adjustment')
+    expect(calls.find(c => c.sql.includes('UPDATE shelf_stock'))!.params).toEqual([3.5, 's1'])
+    // The log's columns are integers.
+    expect(calls.find(c => c.sql.includes('INSERT INTO shelf_stock_transactions'))!.sql).toContain(
+      'ROUND($5::numeric), ROUND($6::numeric)'
+    )
+    expect(calls.some(c => c.sql.includes('inventory_quantity'))).toBe(false)
+  })
+
+  it.each([
+    ['products', null, null, 'p'],
+    ['product_variants', 'v', null, 'v'],
+    ['product_sub_variants', 'v', 'sv', 'sv'],
+  ])('locks the row in %s that holds the stock, then the bin, as a sale does', async (table, v, sv, id) => {
+    const { client, calls } = makeTxClient([{ match: BIN, rows: [{ id: 's1', quantity: '5.000' }] }])
+    vi.mocked(getClient).mockResolvedValue(client)
+    await adjustStock('l', 'p', v, sv, 1, 'recount')
+    const locks = calls.filter(c => c.sql.includes('FOR UPDATE'))
+    expect(locks).toHaveLength(2)
+    expect(locks[0]).toEqual({ sql: `SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, params: [id] })
+    expect(locks[1].sql).toMatch(BIN)
+  })
+
   it('deletes the row and returns a zero-quantity stub when it hits 0', async () => {
-    const { client } = makeTxClient([
-      { match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id/, rows: [{ id: 's1', quantity: 2 }] },
-      { match: 'SUM(quantity)', rows: [{ total: '0' }] },
-    ])
+    const { client } = makeTxClient([{ match: BIN, rows: [{ id: 's1', quantity: '2.000' }] }])
     vi.mocked(getClient).mockResolvedValue(client)
     const row = await adjustStock('l', 'p', null, null, -5, 'sold')
     expect(row.quantity).toBe(0)
     expect(row.id).toBe('s1')
   })
 
-  it('inserts a new row when none exists', async () => {
+  it('inserts a new row when none exists, and shelving part of the stock leaves the stock as it is', async () => {
     const { client, calls } = makeTxClient([
-      { match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id/, rows: [] },
+      { match: BIN, rows: [] },
       { match: 'INSERT INTO shelf_stock ', rows: [{ id: 'new' }] },
-      { match: 'SUM(quantity)', rows: [{ total: '4' }] },
     ])
     vi.mocked(getClient).mockResolvedValue(client)
-    vi.mocked(queryOne).mockResolvedValue({ id: 'new', quantity: 4 } as any)
+    vi.mocked(queryOne).mockResolvedValue({ id: 'new', quantity: '4.000' } as any)
     const row = await adjustStock('l', 'p', null, null, 4, 'intake')
-    expect(row).toEqual({ id: 'new', quantity: 4 })
+    expect(row).toEqual({ id: 'new', quantity: '4.000' })
     expect(calls.some(c => c.sql.includes('INSERT INTO shelf_stock '))).toBe(true)
+    expect(calls.some(c => c.sql.includes('inventory_quantity'))).toBe(false)
   })
 
   it('rolls back and rethrows on error', async () => {
@@ -372,11 +396,7 @@ describe('moveStock — non-perishable', () => {
     const { client, calls } = makeTxClient([
       { match: 'SELECT perishable FROM products', rows: [{ perishable: false }] },
       // fromRow has location_id param 'from'; toRow has 'to' (empty -> insert at dest)
-      {
-        match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id = \$1/,
-        when: p => p[0] === 'from',
-        rows: [{ id: 'from', quantity: 10 }],
-      },
+      { match: BIN, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: '10.000' }] },
     ])
     vi.mocked(getClient).mockResolvedValue(client)
     await moveStock('from', 'to', 'p', null, null, 4, 'user-1')
@@ -387,6 +407,27 @@ describe('moveStock — non-perishable', () => {
     expect(calls.some(c => c.sql === 'COMMIT')).toBe(true)
   })
 
+  it('adds to a destination that already holds the product, with the stock row locked before both bins', async () => {
+    const { client, calls } = makeTxClient([
+      { match: 'SELECT perishable FROM products', rows: [{ perishable: false }] },
+      { match: BIN, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: '10.000' }] },
+      { match: BIN, when: p => p[0] === 'to', rows: [{ id: 'to', quantity: '2.500' }] },
+    ])
+    vi.mocked(getClient).mockResolvedValue(client)
+    await moveStock('from', 'to', 'p', 'v', null, 4)
+    expect(calls.filter(c => c.sql.includes('UPDATE shelf_stock')).map(c => c.params)).toEqual([
+      [6, 'from'],
+      [6.5, 'to'],
+    ])
+    const logs = calls.filter(c => c.sql.includes('INSERT INTO shelf_stock_transactions'))
+    expect(logs.map(c => c.params.slice(4, 6))).toEqual([[-4, 6], [4, 6.5]])
+    expect(logs.every(c => c.sql.includes('ROUND($5::numeric), ROUND($6::numeric)'))).toBe(true)
+    const locks = calls.filter(c => c.sql.includes('FOR UPDATE'))
+    expect(locks.map(c => c.params[0])).toEqual(['v', 'from', 'to'])
+    expect(locks[0].sql).toContain('FROM product_variants')
+    expect(calls.some(c => c.sql.includes('inventory_quantity'))).toBe(false)
+  })
+
   it('returns crossWarehouse false and leaves holdings alone within one warehouse', async () => {
     const { client, calls } = makeTxClient([
       { match: 'FROM shelf_locations sl JOIN warehouses', rows: [
@@ -394,7 +435,7 @@ describe('moveStock — non-perishable', () => {
         { id: 'to', warehouse_id: 'w1', active: true },
       ] },
       { match: 'SELECT perishable FROM products', rows: [{ perishable: false }] },
-      { match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id = \$1/, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: 10 }] },
+      { match: BIN, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: '10.000' }] },
     ])
     vi.mocked(getClient).mockResolvedValue(client)
     expect(await moveStock('from', 'to', 'p', null, null, 4)).toEqual({ crossWarehouse: false })
@@ -408,7 +449,7 @@ describe('moveStock — non-perishable', () => {
         { id: 'to', warehouse_id: 'w2', active: true },
       ] },
       { match: 'SELECT perishable FROM products', rows: [{ perishable: false }] },
-      { match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id = \$1/, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: 10 }] },
+      { match: BIN, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: '10.000' }] },
       { match: 'SELECT id, stock_quantity FROM product_warehouses', when: p => p[0] === 'w1', rows: [{ id: 'h1', stock_quantity: 10 }] },
       { match: 'SELECT id, stock_quantity FROM product_warehouses', when: p => p[0] === 'w2', rows: [{ id: 'h2', stock_quantity: 3 }] },
     ])
@@ -428,7 +469,7 @@ describe('moveStock — non-perishable', () => {
         { id: 'to', warehouse_id: 'w2', active: true },
       ] },
       { match: 'SELECT perishable FROM products', rows: [{ perishable: false }] },
-      { match: /SELECT id, quantity FROM shelf_stock\s+WHERE location_id = \$1/, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: 10 }] },
+      { match: BIN, when: p => p[0] === 'from', rows: [{ id: 'from', quantity: '10.000' }] },
       { match: 'SELECT id, stock_quantity FROM product_warehouses', when: p => p[0] === 'w1', rows: [{ id: 'h1', stock_quantity: null }] },
     ])
     vi.mocked(getClient).mockResolvedValue(client)
@@ -456,7 +497,7 @@ describe('moveStock — non-perishable', () => {
     const query = vi.fn(async (sql: string) => {
       if (sql === 'BEGIN') return { rows: [] }
       if (sql.includes('SELECT perishable')) return { rows: [{ perishable: false }] }
-      if (sql.includes('SELECT id, quantity FROM shelf_stock')) return { rows: [{ id: 'from', quantity: 1 }] }
+      if (sql.includes('SELECT id, quantity FROM shelf_stock')) return { rows: [{ id: 'from', quantity: '1.000' }] }
       return { rows: [] }
     })
     const release = vi.fn()

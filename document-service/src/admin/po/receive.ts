@@ -227,9 +227,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               [subVariantId]
             )
             stockBefore = parseFloat(row.rows[0]?.inventory_quantity ?? '0') || 0
+            // A sub-variant received onto a shelf goes back on sale, even when its status is set by hand.
             await client.query(
-              `UPDATE product_sub_variants SET inventory_quantity = COALESCE(inventory_quantity,0) + $1 WHERE id = $2`,
-              [qtyReceived, subVariantId]
+              `UPDATE product_sub_variants
+               SET inventory_quantity = COALESCE(inventory_quantity,0) + $1,
+                   stock_status = CASE WHEN $3::boolean THEN 'In Stock' ELSE stock_status END
+               WHERE id = $2`,
+              [qtyReceived, subVariantId, !!item.location_id]
             )
           } else if (variantId) {
             const row = await client.query<{ inventory_quantity: string }>(
@@ -313,6 +317,24 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const newStatus = allReceived ? 'received' : anyReceived ? 'partial' : po.status
 
       await client.query(`UPDATE purchase_orders SET status = $1, updated_at = NOW() WHERE id = $2`, [newStatus, id])
+
+      // A variant's or sub-variant's new units count in the totals above it too. For tracked items syncPerishableStock
+      // sees to that.
+      const raised = items.filter(i => i.variant_id && !batchTrackedProductIds.has(i.product_id))
+      await client.query(
+        `UPDATE product_variants pv SET inventory_quantity = s.total, updated_at = NOW()
+         FROM (SELECT variant_id, SUM(inventory_quantity) AS total FROM product_sub_variants
+               WHERE variant_id = ANY($1::uuid[]) AND is_active = true GROUP BY variant_id) s
+         WHERE pv.id = s.variant_id`,
+        [raised.filter(i => i.sub_variant_id).map(i => i.variant_id)]
+      )
+      await client.query(
+        `UPDATE products p SET inventory_quantity = v.total
+         FROM (SELECT product_id, SUM(inventory_quantity) AS total FROM product_variants
+               WHERE product_id = ANY($1::uuid[]) AND is_active = true GROUP BY product_id) v
+         WHERE p.id = v.product_id`,
+        [raised.map(i => i.product_id)]
+      )
 
       // If inventory_sync is ON, derive stock_status from the received quantities,
       // in-transaction (deduped per product). No-op when OFF. Covers the
