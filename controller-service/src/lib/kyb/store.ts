@@ -1,10 +1,8 @@
-import { countryInfo } from '@jeffi/i18n'
 import { controlPlanePool, type TenantKyc } from '@/lib/tenant-registry'
 import { isIndiaStore } from '@/lib/region/country-policy'
-import { addressFormat, type AddressField } from '@/lib/shared/address-formats'
 import type { DocAnalysis } from './extract'
 import { kycBusinessType, type EntityType } from './ids'
-import { regionName } from './intl'
+import { joinAddress, type AddressParts } from './intl'
 import { KYB_CATEGORY, type KybDoc, type KybProfile, type MessagingUse } from './requirements'
 
 // KYB lives on the store's tenant_kyc row (the profile) and in tenant_compliance_documents (category KYB). One row
@@ -62,37 +60,6 @@ const COLUMN: Partial<Record<keyof KybProfileInput, string>> = {
   gstExemptNote: 'gst_exempt_note',
   website: 'website',
   messagingUse: 'messaging_use',
-}
-
-export interface AddressParts {
-  line: string | null
-  city: string | null
-  region: string | null
-  postcode: string | null
-}
-
-/**
- * A store abroad's address on one line: its parts in the order the country writes them, then the country's English
- * name, as the onboarding writes it. The postcode goes with the city after it ('10115 Berlin'), else with the part
- * before it ('London SW1A 2AA'), and stands alone when it opens the address.
- */
-export function joinAddress(country: string, a: AddressParts): string {
-  const value: Record<AddressField, string> = {
-    line1: a.line?.trim() ?? '',
-    line2: '', // address_line holds both lines
-    city: a.city?.trim() ?? '',
-    region: regionName(country, a.region ?? ''),
-    postcode: a.postcode?.trim().toUpperCase() ?? '',
-  }
-  const fields = addressFormat(country).fields.filter(f => value[f])
-  const at = fields.indexOf('postcode')
-  const host = at < 0 ? -1 : fields[at + 1] === 'city' ? at + 1 : at - 1
-  const parts = fields.flatMap((f, i) => {
-    if (i === at) return host < 0 ? [value.postcode] : []
-    if (i !== host) return [value[f]]
-    return [host > at ? `${value.postcode} ${value[f]}` : `${value[f]} ${value.postcode}`]
-  })
-  return [...parts, countryInfo(country)?.english ?? country].join(', ')
 }
 
 /**

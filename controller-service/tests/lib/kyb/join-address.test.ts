@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const { query } = vi.hoisted(() => ({ query: vi.fn() }))
 vi.mock('@/lib/tenant-registry/shared', () => ({ controlPlanePool: () => ({ query }) }))
 
-import { joinAddress, saveKybProfile } from '@controller/lib/kyb/store'
+import { joinAddress } from '@controller/lib/kyb/intl'
+import { saveKybProfile } from '@controller/lib/kyb/store'
 
 describe('joinAddress', () => {
   it("writes the parts where the country writes them and ends with the country's name", () => {

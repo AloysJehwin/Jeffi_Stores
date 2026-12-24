@@ -59,7 +59,7 @@ describe('buildSeedSettings: the store region', () => {
     m.regionRow = { country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }
     m.profile = { address: 'Hauptstrasse 1', city: 'Berlin', pincode: '10115' }
     const s = await buildSeedSettings('t-1', 'o-1')
-    expect(s).toMatchObject({ business_address: 'Hauptstrasse 1, Berlin, 10115', business_city: 'Berlin', business_pincode: '10115' })
+    expect(s).toMatchObject({ business_address: 'Hauptstrasse 1, 10115 Berlin, Germany', business_city: 'Berlin', business_pincode: '10115' })
   })
 
   it('keeps only a six-digit PIN code from the Store step of an Indian store', async () => {

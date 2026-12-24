@@ -15,7 +15,7 @@ import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, cleanSocials, whatsappDigits 
 import { withTenantAdminPool, type TenantDbTarget } from './tenant-admin-pool'
 import { REGION_KEYS, isIndiaStore } from '@/lib/region'
 import { REGION_SETTING_KEYS, readTenantRegion, regionSettings, repriceAsEntered } from '@controller/lib/region/tenant-region'
-import { taxIdRequired } from '@controller/lib/kyb/intl'
+import { joinAddress, taxIdRequired } from '@controller/lib/kyb/intl'
 
 /**
  * Seed a store's own `site_settings` from what the owner entered at onboarding (control-plane
@@ -188,9 +188,11 @@ export async function buildSeedSettings(tenantId: string, ownerIdIn?: string | n
   // What the Store step said the site shows. Its address replaces the KYC one only with a street line.
   const p: StoreProfile = kyc?.store_profile ?? {}
   const t = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
-  const storeAddress = t(p.address)
-    ? [t(p.address), t(p.city), [t(p.state), t(p.pincode)].filter(Boolean).join(' ')].filter(Boolean).join(', ')
-    : ''
+  const storeAddress = !t(p.address)
+    ? ''
+    : india
+      ? [t(p.address), t(p.city), [t(p.state), t(p.pincode)].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+      : joinAddress(region.country, { line: t(p.address), city: t(p.city), region: t(p.state), postcode: t(p.pincode) })
   // Abroad the postcode as the application checked it against the country's format.
   const storePin = india ? (/^\d{6}$/.test(t(p.pincode)) ? t(p.pincode) : '') : t(p.pincode).toUpperCase()
   const socials = cleanSocials(p.socials)

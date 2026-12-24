@@ -72,7 +72,7 @@ describe('addresses outside India', () => {
     expect(addressIssue('DE', BERLIN)).toBeNull()
     expect(addressIssue('DE', { ...BERLIN, line1: '1' })).toBe('line1')
     expect(addressIssue('DE', { ...BERLIN, postcode: '' })).toBe('postcodeMissing')
-    expect(oneLineAddress('DE', BERLIN)).toBe('Invalidenstraße 1, Berlin, 10115, Germany')
+    expect(oneLineAddress('DE', BERLIN)).toBe('Invalidenstraße 1, 10115 Berlin, Germany')
     expect(oneLineAddress('US', { line1: '1 Main St', line2: 'Suite 2', city: 'Austin', region: 'TX', postcode: '73301' })).toContain('1 Main St, Suite 2, Austin, Texas 73301')
   })
 })
