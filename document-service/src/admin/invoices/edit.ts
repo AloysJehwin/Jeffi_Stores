@@ -4,7 +4,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
 import { isInterState } from '../../lib/gst'
-import { roundStoreMoney } from '../../lib/doc-region'
+import { dayAtNoon, roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement } from '../../lib/inventory'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
 import { invoiceReply } from '../../lib/reply-context'
@@ -71,7 +71,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // A UPI QR draft is paid only once its QR is (the finalise records it).
     const isPaid = paymentMode !== 'credit' && !(paymentMode === 'upi_qr' && order.status === 'draft')
-    const effectiveDate = invoiceDate || zonedToday(region.timeZone)
+    const invoiceDay = invoiceDate || zonedToday(region.timeZone)
+    // invoice_date is a timestamp: abroad the day is saved at noon in the store's zone, India writes the day as before.
+    const effectiveDate = region.isIndia ? invoiceDay : dayAtNoon(invoiceDay, region.timeZone)
 
     const result = await withTransaction(async client => {
       // Pieces already sold per grain (base qty, same resolution as deduction).

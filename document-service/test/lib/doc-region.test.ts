@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
-import { addressLine, amountFormat, chargesGst, columnDay, documentDay, tallyDate, withCountry } from '../../src/lib/doc-region'
+import { addressLine, amountFormat, chargesGst, columnDay, dayAtNoon, documentDay, tallyDate, withCountry } from '../../src/lib/doc-region'
 
 // 20:00 UTC on 31 Dec: still 31 Dec in Berlin, already 1 Jan in India.
 const AT = '2026-12-31T20:00:00Z'
@@ -29,6 +29,22 @@ describe('columnDay', () => {
     expect(columnDay(new Date('2026-12-24T00:00:00Z'))).toBe('2026-12-24')
     expect(columnDay(new Date('2026-12-23T18:30:00Z'))).toBe('2026-12-24')
     expect(columnDay('soon')).toBe('soon')
+  })
+})
+
+describe('dayAtNoon', () => {
+  it("is noon of the day in the store's zone, which reads back as that day there", () => {
+    const ny = dayAtNoon('2026-12-24', 'America/New_York') as Date
+    expect(ny.toISOString()).toBe('2026-12-24T17:00:00.000Z')
+    expect(documentDay(ny, 'America/New_York')).toBe('2026-12-24')
+    expect((dayAtNoon('2026-12-24', 'Europe/Berlin') as Date).toISOString()).toBe('2026-12-24T11:00:00.000Z')
+    expect((dayAtNoon('2026-12-24', 'Pacific/Kiritimati') as Date).toISOString()).toBe('2026-12-23T22:00:00.000Z')
+  })
+
+  it('leaves what is no calendar day, or has no zone to place it in, as given', () => {
+    expect(dayAtNoon('soon', 'Europe/Berlin')).toBe('soon')
+    expect(dayAtNoon('2026-02-30', 'Europe/Berlin')).toBe('2026-02-30')
+    expect(dayAtNoon('2026-12-24', 'Mars/Olympus')).toBe('2026-12-24')
   })
 })
 

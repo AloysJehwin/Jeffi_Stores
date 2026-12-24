@@ -31,6 +31,10 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn(),
   getBusinessValues: vi.fn(),
 }))
+vi.mock('../../src/lib/store-region', async importOriginal => {
+  const { INDIA_REGION } = await import('@jeffi/i18n')
+  return { ...(await importOriginal<typeof import('../../src/lib/store-region')>()), getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 import { PATCH } from '@/app/api/(admin)/admin/invoices/[id]/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -41,6 +45,8 @@ import { logStockMovement } from '@/lib/orders/inventory'
 import { syncPerishableStock, decrementNonPerishableShelfStock } from '@/lib/catalog/shelf'
 import { deleteBatchIfEmpty } from '@/lib/orders/inventory-deduct'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '../../src/lib/store-region'
+import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -495,5 +501,38 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     expect(ins.params[18]).toBeGreaterThan(0) // discount_amount
     // 6 pcs × ₹100 incl. GST less 10% = ₹540
     expect(ins.params[19]).toBe(540)
+  })
+
+  // --- the invoice day, kept on that day in the store's zone (invoice_date is a timestamp) ---
+
+  describe('the invoice day in the store zone', () => {
+    const abroad = (country: string, timeZone: string) => ({ country, isIndia: false, ...defaultsForCountry(country), timeZone })
+    const savedDay = async (body: Record<string, unknown>) => {
+      const client = useClient()
+      expect((await PATCH(patchReq(body), params)).status).toBe(200)
+      return sqlCalls(client, /UPDATE orders SET/)[0].params[13]
+    }
+
+    it('saves the typed day at noon in New York and in Berlin, and as the bare day in India', async () => {
+      vi.mocked(getStoreRegion).mockResolvedValue(abroad('US', 'America/New_York'))
+      expect((await savedDay({ ...VALID_BODY, invoiceDate: '2026-12-24' })).toISOString()).toBe('2026-12-24T17:00:00.000Z')
+      vi.mocked(getStoreRegion).mockResolvedValue(abroad('DE', 'Europe/Berlin'))
+      expect((await savedDay({ ...VALID_BODY, invoiceDate: '2026-12-24' })).toISOString()).toBe('2026-12-24T11:00:00.000Z')
+      vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
+      expect(await savedDay({ ...VALID_BODY, invoiceDate: '2026-12-24' })).toBe('2026-12-24')
+    })
+
+    it("defaults to today in the store's zone: at 03:00 UTC still the 23rd in New York, the 24th in India", async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-24T03:00:00Z'))
+      try {
+        vi.mocked(getStoreRegion).mockResolvedValue(abroad('US', 'America/New_York'))
+        expect((await savedDay({ ...VALID_BODY, invoiceDate: null })).toISOString()).toBe('2026-12-23T17:00:00.000Z')
+        vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
+        expect(await savedDay({ ...VALID_BODY, invoiceDate: null })).toBe('2026-12-24')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 })

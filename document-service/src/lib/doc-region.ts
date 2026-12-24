@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, numberTagFor, roundMoney, zonedToday, type StoreRegion } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, numberTagFor, roundMoney, startOfZonedDay, zonedToday, type StoreRegion } from '@jeffi/i18n'
 import { countryName } from './address-lines'
 import { round2 } from './gst'
 
@@ -15,6 +15,17 @@ export function documentDay(value: Date | string | null | undefined, timeZone: s
   if (typeof value === 'string' && DAY.test(value)) return value
   const at = value ? new Date(value) : new Date()
   return Number.isNaN(at.getTime()) ? String(value) : zonedToday(timeZone, at)
+}
+
+/** A typed day saved into a timestamp: twelve hours after it starts in the store's zone, so the column keeps that day
+ * there (a bare day is midnight UTC, the day before west of it). Anything that is not a calendar day stays as given. */
+export function dayAtNoon(day: string, timeZone: string): Date | string {
+  if (!DAY.test(day)) return day
+  try {
+    return new Date(startOfZonedDay(timeZone, day).getTime() + 12 * 3600_000)
+  } catch {
+    return day
+  }
 }
 
 /** A DATE column's day (node-postgres hands it over as the server's midnight); what is no date stays as it is. */
