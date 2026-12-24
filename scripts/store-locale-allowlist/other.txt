@@ -31,7 +31,6 @@ controller-service/src/lib/marketing/ecom-traffic/geo.ts time
 controller-service/src/lib/marketing/ecom-traffic/report.ts time
 controller-service/src/lib/onboarding-reminders/select.ts time
 controller-service/src/lib/owner-support/actions.ts money time
-controller-service/src/lib/provisioning/seed.ts money
 controller-service/src/lib/referrals/reward.ts time
 controller-service/src/lib/shared/messaging/delivery-status.ts money
 controller-service/src/lib/showcase-builder/generate.ts money

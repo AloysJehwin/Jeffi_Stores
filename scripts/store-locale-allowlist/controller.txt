@@ -75,6 +75,3 @@ controller-service/src/lib/overviews/ecom-insights.ts time  # Jeffi's view of th
 controller-service/src/lib/overviews/ecom-platform.ts time  # Jeffi's view of the whole fleet: days counted on Indian time
 controller-service/src/lib/overviews/profitability.ts money time  # Jeffi's own accounts: rupees, days on Indian time
 controller-service/src/lib/overviews/tenant-spend-stores.ts time  # what stores spend with Jeffi, counted by Indian days
-packages/store-core/src/lib/overviews/products.ts money time  # left until the selling-screens work merges; it rewrites these overviews
-packages/store-core/src/lib/overviews/purchase-orders.ts money time  # left until the selling-screens work merges; it rewrites these overviews
-packages/store-core/src/lib/overviews/suppliers.ts money time  # left until the selling-screens work merges; it rewrites these overviews

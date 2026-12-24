@@ -7298,7 +7298,8 @@
         "title": "{count, plural, one {{count} draft PO} other {{count} draft POs}} not sent for over {days} days"
       },
       "abroad": {
-        "payables": "{amount} of supplier bills past due"
+        "payables": "{amount} of supplier bills past due",
+        "payablesDue": "{amount} due to suppliers in the next {days} days"
       }
     },
     "agent": {

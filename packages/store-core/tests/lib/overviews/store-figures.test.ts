@@ -5,6 +5,7 @@ import { BOUNDS as SALES_BOUNDS, TODAY, inBucket, storeDay } from '@/lib/overvie
 import { BOUNDS as ORDER_BOUNDS, bucketSql } from '@/lib/overviews/orders'
 import { BOUNDS as MARKETING_BOUNDS, inBucket as marketingBucket } from '@/lib/overviews/marketing'
 import { inIst, istDay } from '@/lib/overviews/catalog'
+import { rsLine, supplierAttention } from '@/lib/overviews/suppliers'
 import { CASH_SALE_SQL } from '@/lib/overviews/cash-sale'
 import { INVOICE_SQL } from '@/lib/overviews/invoices'
 import { QUOTATION_SQL } from '@/lib/overviews/quotations'
@@ -94,5 +95,22 @@ describe('counts in the store grouping', () => {
     expect(notEnriched({ active: '150000', enriched: '0' })?.title).toBe('1,50,000 active products never enriched')
     expect(notEnriched({ active: '150000', enriched: '0', currency: 'EUR' })?.title).toBe('150,000 active products never enriched')
     expect(enrichmentState({ active: '1' })).not.toHaveProperty('currency')
+  })
+})
+
+describe('supplier bills in the store currency', () => {
+  it('writes a rupee money line as before, and an amount abroad in its own sign', () => {
+    expect(rsLine(123456.4)).toBe('Rs 1,23,456')
+    expect(rsLine(1234.6, 'EUR')).toBe('€1,235')
+  })
+
+  it('words bills due soon abroad in the store currency and keeps the rupee message', () => {
+    const pay = { overdue_amount: 0, overdue_count: 0, due_soon_amount: 1500, due_soon_count: 2 }
+    expect(supplierAttention([], pay, 0, 'EUR')).toMatchObject([
+      { key: 'payables_due', title: '€1,500 due to suppliers in the next 7 days', i18n: { title: 'suppliers.abroad.payablesDue', params: { amount: '€1,500' } } },
+    ])
+    expect(supplierAttention([], pay, 0)).toMatchObject([
+      { key: 'payables_due', title: 'Rs 1,500 due to suppliers in the next 7 days', i18n: { title: 'suppliers.payablesDue.title', params: { amount: '1,500' } } },
+    ])
   })
 })
