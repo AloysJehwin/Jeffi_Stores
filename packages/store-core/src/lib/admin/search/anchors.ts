@@ -1,3 +1,4 @@
+import { INDIA_REGION, currencySymbol } from '@jeffi/i18n'
 import type { AdminSearchEntry } from './types'
 
 // Component links: one titled section or labelled field on a page, found by scripts/component-anchors.mjs, opened at
@@ -58,6 +59,23 @@ export function queryMatches(href: string, search: URLSearchParams): boolean {
 export const normalizeLabel = (s: string) => s.replace(/\s+/g, ' ').replace(/\s*\*$/, '').trim().toLowerCase()
 
 type Text = (key: string) => string | null
+
+const RUPEE = currencySymbol(INDIA_REGION.currency)
+const INDIAN = /\bGST|\bHSN\b|\bSAC\b|\bUPI\b|\bCOD\b|Razorpay|\bIST\b|\bIFSC\b|\bpincodes?\b|\bstate code\b|\bin India\b/i
+const isIndian = (label: string) => label.includes(RUPEE) || INDIAN.test(label)
+/** India-only without saying so. */
+const INDIAN_SECTIONS = new Set(['site-controls-same-day'])
+
+/**
+ * The rows a store's pages can show: outside India those named after an Indian thing are left out with their fields, in
+ * India those with an `abroad` text. The wallet stays, as it is charged in rupees everywhere.
+ */
+export function rowsForCountry(rows: AnchorRow[], isIndia: boolean, english: Text): AnchorRow[] {
+  if (isIndia) return rows.filter(r => !r.key?.includes('.abroad.'))
+  const label = (r: AnchorRow) => (r.key ? english(r.key) : r.text) ?? ''
+  const out = new Set(rows.filter(r => r.page !== '/admin/wallet' && (INDIAN_SECTIONS.has(r.id) || isIndian(label(r)))).map(r => `${r.page}#${r.id}`))
+  return rows.filter(r => !out.has(`${r.page}#${r.id}`) && !(r.in && INDIAN_SECTIONS.has(r.in)))
+}
 
 /**
  * Search entries for the rows the visitor can open. `place` says where a row's page or tab opens (null hides it),

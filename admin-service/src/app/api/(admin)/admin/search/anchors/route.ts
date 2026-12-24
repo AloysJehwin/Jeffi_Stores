@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { adminComponentEntries } from '@/lib/admin/search/components'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +12,8 @@ export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   try {
-    const entries = await adminComponentEntries({ role: admin.role || '', scopes: admin.scopes || [], lockedScopes: admin.lockedScopes })
+    const region = await getStoreRegion().catch(() => INDIA_REGION)
+    const entries = await adminComponentEntries({ role: admin.role || '', scopes: admin.scopes || [], lockedScopes: admin.lockedScopes, region })
     // The client adds ?l=<locale>, so a language change is not served from this cache.
     return NextResponse.json({ entries }, { headers: { 'Cache-Control': 'private, max-age=300' } })
   } catch {

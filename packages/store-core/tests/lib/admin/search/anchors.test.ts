@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { anchorFromHash, anchorHref, componentEntries, normalizeLabel, placeFromIndex, queryMatches, splitHref, type AnchorRow } from '@/lib/admin/search/anchors'
+import { anchorFromHash, anchorHref, componentEntries, normalizeLabel, placeFromIndex, queryMatches, rowsForCountry, splitHref, type AnchorRow } from '@/lib/admin/search/anchors'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
 import ADMIN from '@/lib/admin/search/anchors.json'
 
@@ -81,6 +81,29 @@ describe('componentEntries', () => {
       section: 'orders',
       keywords: ['Blank = no limit'],
     })
+  })
+})
+
+describe('rowsForCountry', () => {
+  const row = (page: string, id: string, extra: Partial<AnchorRow> = {}): AnchorRow => ({ page, id, kind: 'field', key: `k.${id}`, ...extra })
+  const english: Record<string, string> = {
+    'k.cod': 'Cash on delivery (COD)', 'k.max': 'Max Discount (₹)', 'k.hours': 'By hour of day (IST)', 'k.pin': 'Pincode',
+    'k.site-controls-same-day': 'Same-day and next-day delivery', 'k.cutoff': 'Order cut-off', 'k.store': 'Store name',
+    'k.abroad.taxId': 'Tax ID', 'k.amount': 'Amount (₹)', 'k.code': 'Discount code',
+  }
+  const rows = [
+    row('/admin/x', 'cod'), row('/admin/x', 'max'), row('/admin/x', 'hours'), row('/admin/x', 'pin'), row('/admin/x', 'gst', { key: undefined, text: 'GST' }),
+    row('/admin/x', 'site-controls-same-day', { kind: 'section' }), row('/admin/x', 'cutoff', { in: 'site-controls-same-day' }),
+    row('/admin/x', 'store'), row('/admin/x', 'code'), row('/admin/x', 'taxId', { key: 'k.abroad.taxId' }), row('/admin/wallet', 'amount'),
+  ]
+  const ids = (isIndia: boolean) => rowsForCountry(rows, isIndia, k => english[k] ?? null).map(r => r.id)
+
+  it('drops the Indian fields and sections elsewhere, except the wallet’s', () => {
+    expect(ids(false)).toEqual(['store', 'code', 'taxId', 'amount'])
+  })
+
+  it('drops only the fields of stores elsewhere in India', () => {
+    expect(ids(true)).toEqual(rows.map(r => r.id).filter(id => id !== 'taxId'))
   })
 })
 

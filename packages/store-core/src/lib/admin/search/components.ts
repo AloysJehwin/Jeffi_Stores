@@ -3,7 +3,7 @@ import { localizeSearchEntries } from '@/lib/admin/nav-i18n'
 import { getScopeForPath, hasScope } from '@/lib/auth/scopes'
 import ANCHORS from './anchors.json'
 import { anchorText } from './anchor-text'
-import { componentEntries, placeFromIndex, type AnchorRow } from './anchors'
+import { componentEntries, placeFromIndex, rowsForCountry, type AnchorRow } from './anchors'
 import { buildAdminSearchIndex, type SearchIndexOptions } from './registry'
 import type { AdminSearchEntry } from './types'
 
@@ -21,5 +21,5 @@ export async function adminComponentEntries(opts: SearchIndexOptions): Promise<A
     const scope = getScopeForPath(page)
     return !scope || (hasScope(opts.role, opts.scopes, scope) && !opts.lockedScopes?.includes(scope))
   }
-  return componentEntries(ADMIN_ANCHORS, placeFromIndex(index, {}, open), text, en)
+  return componentEntries(rowsForCountry(ADMIN_ANCHORS, opts.region?.isIndia !== false, en), placeFromIndex(index, {}, open), text, en)
 }

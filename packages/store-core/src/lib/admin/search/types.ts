@@ -10,6 +10,8 @@ export interface AdminPageTab {
   scope?: string
   /** Shown when the admin holds any one of these. */
   anyScope?: string[]
+  /** A tab its page shows only to stores in India. */
+  indiaOnly?: true
   keywords?: string[]
 }
 
