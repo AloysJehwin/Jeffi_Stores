@@ -1,6 +1,7 @@
 import { cancelJob, completeJob, createJob, failJob, getJobById, setJobStatus } from '../../agent/jobs'
 import * as runs from '../../agent/runs'
 import { dialJobCall } from '../../agent/runtime'
+import { isFact, isNo } from '../../agent/outcomes'
 import { getAgent, loadJobSkill } from '../../agent/skill/store'
 import { outreachPool } from '../../db'
 import { normalizeTurns } from '../../turns'
@@ -215,12 +216,11 @@ async function callOutcomeOf(d: Record<string, unknown>): Promise<string> {
 
 /** Exits for a call's own outcome that no declared one names, nearest first. An opt-out is a no, never a reason to ring or write again. */
 const OUTCOME_FALLBACKS: Record<string, string[]> = { opted_out: ['not_interested', 'no', 'no_consent'], callback: ['later'] }
-/** Outcomes an opt-out takes back. Any other stands: a no, a wrong number, a site that is live. */
-const TAKEN_BACK = new Set(['interested', 'yes', 'happy', 'callback', 'later', 'no_consent'])
 
 /**
  * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome) unless an opt-out
  * took it back, then the call's own outcome (markOutcome, scheduleCallback, optOut) when an exit fits it, else "ended".
+ * An opt-out takes back any yes or "later", whatever its name; a no stands, and so does what has happened.
  */
 async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: string | null): Promise<string> {
   const status = String(d.status ?? '')
@@ -229,7 +229,7 @@ async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: 
   const recorded = jobId ? ((await getJobById(jobId).catch(() => null))?.outcome ?? '') : ''
   const fromEvent = await callOutcomeOf(d)
   const own = [fromEvent, ...(OUTCOME_FALLBACKS[fromEvent] ?? [])].find(o => declared.includes(o))
-  const takenBack = !!own && fromEvent === 'opted_out' && TAKEN_BACK.has(recorded)
+  const takenBack = !!own && fromEvent === 'opted_out' && !isNo(recorded) && !isFact(recorded)
   return declared.includes(recorded) && !takenBack ? recorded : own ?? 'ended'
 }
 

@@ -667,6 +667,11 @@ describe('call.place: timeout exit, call-back time, ring-back and the job key', 
       for (const set of ['published', 'wrong_number', 'not_interested']) expect(await exit(SHOWCASE, set, 'opted_out'), set).toEqual([set, set])
     })
 
+    it('an opt-out takes back a yes of any name, but nothing that has happened', async () => {
+      for (const set of ['wants_demo', 'link_sent', 'answered', 'call_back']) expect(await exit([set, 'not_interested'], set, 'opted_out'), set).toEqual(['not_interested', 'not_interested'])
+      for (const set of ['order_confirmed', 'complaint', 'ticket_opened', 'cancelled_by_customer', 'declined']) expect(await exit([set, 'not_interested'], set, 'opted_out'), set).toEqual([set, set])
+    })
+
     it('finds the no among the outcomes the workflow declared; without one, what the agent set stands', async () => {
       const first = ['yes', 'later', 'no', 'wrong_number', 'no_consent']
       const second = ['published', 'happy', 'later', 'no']

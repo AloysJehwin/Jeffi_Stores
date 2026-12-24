@@ -56,7 +56,7 @@ A wait tool must answer inside the turn: voice-service plays a filler after ~1.8
 
 - A voice run for a workflow job no longer spawns a hidden second dial or follow-up tasks (`onCallEnded`).
 - `call.ended` carries the final outcome, re-read from the call row.
-- An `opted_out` call leaves as a no (`not_interested`, `no`, else `no_consent`) instead of re-calling, also when the agent had recorded a yes before it. A no, a wrong number or a live site stands. A site step that meets someone who opted out ends the run.
+- An `opted_out` call leaves as a no (`not_interested`, `no`, else `no_consent`) instead of re-calling, also when the agent had recorded a yes before it, whatever its name. A no, a wrong number or what has happened (a live site, an order) stands. A site step that meets someone who opted out ends the run.
 - `call.last` includes the agent's outcome (job outcome) before the call row's.
 - `wait.call_event` finds events delivered while the run was not parked.
 - Background results reach the run (`backgroundResults`).
