@@ -1,5 +1,7 @@
 import path from 'path'
+import { INDIA_REGION, numberTagFor } from '@jeffi/i18n'
 import { numberToWords } from './format'
+import { amountFormat, chargesGst, columnDay, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { tenantLogoBuffer } from './store-logo'
 import PDFDocument from 'pdfkit'
 import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
@@ -22,6 +24,8 @@ export interface QuotationBusiness {
   city?: string
   /** The store's WhatsApp number: a "Chat on WhatsApp" line. */
   whatsapp?: string
+  /** The store's country, currency, zone and tax regime; India's when unset. */
+  region?: DocumentRegion
 }
 
 export interface QuotationItem {
@@ -58,25 +62,14 @@ export interface QuotationData extends LocaleFields {
   cgst_amount?: number | string | null
   sgst_amount?: number | string | null
   total_amount?: number | string | null
+  /** ISO 4217 code of every amount; the store's currency when unset. */
+  currency?: string | null
 }
 
-function fmt4(n: number): string {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
-}
-
-function fmt2(n: number): string {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function fmtQty(n: number): string {
-  if (Number.isInteger(n)) return n.toLocaleString('en-IN')
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
-}
-
-function formatDate(s: string): string {
-  const d = new Date(s)
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`
+// Quantities group as the document's amounts do (INR 1,00,000; EUR 100,000).
+function fmtQty(n: number, tag: string): string {
+  if (Number.isInteger(n)) return n.toLocaleString(tag)
+  return n.toLocaleString(tag, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 }
 
 function getStateCode(state: string): string {
@@ -144,6 +137,16 @@ export async function generateQuotationPDF(
   // Without its script's font the document's own words stay English: readable, where they would print blank.
   const text = await docText(drawableLocale(wanted, fonts))
   const { t, both, local } = text
+  // Outside Indian GST: no GSTIN, state codes, HSN or CGST/SGST; amount in words only in rupees.
+  const region = business.region ?? INDIA_REGION
+  const gst = chargesGst(region)
+  const currency = data.currency || region.currency
+  const inr = currency === INDIA_REGION.currency
+  const fmt2 = amountFormat(currency)
+  const qtyTag = numberTagFor(currency, 'en')
+  const india = region.country === INDIA_REGION.country
+  // quote_date is a DATE column: its own day, the same in every zone.
+  const quoteDay = columnDay(data.quote_date)
   return new Promise((resolve, reject) => {
     const fontsDir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'fonts')
     const F = path.join(fontsDir, 'NotoSans-Regular.ttf')
@@ -191,10 +194,13 @@ export async function generateQuotationPDF(
     let sy = topY + 4
     doc.font(FB).fontSize(10).text(business.tradeName.toUpperCase(), bizX, sy, { width: bizW })
     sy += 14
-    const addrParts = business.address
-      .split(',')
-      .map((s: string) => s.trim())
-      .filter(Boolean)
+    const addrParts = withCountry(
+      business.address
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter(Boolean),
+      region.country
+    )
     const addrLines: string[] = []
     let cur = ''
     for (const part of addrParts) {
@@ -211,20 +217,22 @@ export async function generateQuotationPDF(
       doc.font(F).fontSize(7.5).text(line, bizX, sy, { width: bizW })
       sy += 10
     }
-    doc.font(F).fontSize(7.5).text(`GSTIN/UIN: ${business.gstin}`, bizX, sy, { width: bizW })
-    sy += 10
-    doc
-      .font(F)
-      .fontSize(7.5)
-      .text(`${t('tally.stateName')} : ${business.state}, ${t('tally.code')} : ${business.stateCode}`, bizX, sy, { width: bizW })
-    sy += local ? 12 : 10
+    if (gst) {
+      doc.font(F).fontSize(7.5).text(`GSTIN/UIN: ${business.gstin}`, bizX, sy, { width: bizW })
+      sy += 10
+      doc
+        .font(F)
+        .fontSize(7.5)
+        .text(`${t('tally.stateName')} : ${business.state}, ${t('tally.code')} : ${business.stateCode}`, bizX, sy, { width: bizW })
+      sy += local ? 12 : 10
+    }
     if (business.email) {
       doc.font(F).fontSize(7.5).text(`${t('tally.email')} : ${business.email}`, bizX, sy, { width: bizW })
       sy += 10
     }
-    const digits = whatsappDigitsOf(business.whatsapp)
+    const digits = whatsappDigitsOf(business.whatsapp, india)
     if (digits) {
-      const wa = local ? `${t('tally.whatsapp')} : +${digits}` : whatsappLine(business.whatsapp)!
+      const wa = local ? `${t('tally.whatsapp')} : +${digits}` : whatsappLine(business.whatsapp, india)!
       doc.font(F).fontSize(7.5).text(wa, bizX, sy, { width: bizW, link: `https://wa.me/${digits}` })
       sy += 10
     }
@@ -241,7 +249,7 @@ export async function generateQuotationPDF(
     rect(doc, metaX + c3w + c3bw, topY, c3cw, metaRowH)
     doc.font(F).fontSize(6.5)
     doc.text(t('tally.invoiceNo'), metaX + 2, topY + 2, { width: c3w - 4 })
-    doc.text(both('tally.ewayBill'), metaX + c3w + 2, topY + 2, { width: c3bw - 4 })
+    if (gst) doc.text(both('tally.ewayBill'), metaX + c3w + 2, topY + 2, { width: c3bw - 4 })
     doc.text(t('tally.dated'), metaX + c3w + c3bw + 2, topY + 2, { width: c3cw - 4 })
 
     let qnSize = 7.5
@@ -253,7 +261,7 @@ export async function generateQuotationPDF(
     doc
       .font(FB)
       .fontSize(9)
-      .text(text.date(data.quote_date, () => formatDate(data.quote_date)), metaX + c3w + c3bw + 2, topY + (local ? 12 : 10), { width: c3cw - 4 })
+      .text(text.date(quoteDay, () => tallyDate(quoteDay, true)), metaX + c3w + c3bw + 2, topY + (local ? 12 : 10), { width: c3cw - 4 })
 
     let my = topY + metaRowH
     if (my < topY + sellerH) {
@@ -302,13 +310,16 @@ export async function generateQuotationPDF(
           .text(a2, LM + 3, ay, { width: tw })
         ay += doc.font(F).fontSize(7.5).heightOfString(a2, { width: tw }) + 1
       }
-      if (city) {
+      // Outside GST the state shares the town's line and no GSTIN or state code prints.
+      const town = gst ? city : [city, state].filter(Boolean).join(', ')
+      if (town) {
         doc
           .font(F)
           .fontSize(7.5)
-          .text(city, LM + 3, ay, { width: tw })
-        ay += doc.font(F).fontSize(7.5).heightOfString(city, { width: tw }) + 1
+          .text(town, LM + 3, ay, { width: tw })
+        ay += doc.font(F).fontSize(7.5).heightOfString(town, { width: tw }) + 1
       }
+      if (!gst) return ay - startY + 4
       if (gstin) {
         doc
           .font(F)
@@ -400,10 +411,11 @@ export async function generateQuotationPDF(
 
     y = y + addrTotalH
 
+    // HSN is GST's column: outside it the description takes its width.
     const colDefs = [
       { label: t('tally.col.slNo'), w: 20, align: 'center' as const },
-      { label: t('tally.col.description'), w: 172, align: 'left' as const },
-      { label: 'HSN/SAC', w: 44, align: 'center' as const },
+      { label: t('tally.col.description'), w: gst ? 172 : 216, align: 'left' as const },
+      ...(gst ? [{ label: 'HSN/SAC', w: 44, align: 'center' as const }] : []),
       { label: t('tally.col.quantity'), w: 50, align: 'right' as const },
       { label: t('tally.rate'), w: 54, align: 'right' as const },
       { label: t('tally.col.per'), w: 24, align: 'center' as const },
@@ -415,7 +427,8 @@ export async function generateQuotationPDF(
     const cols = colDefs.map(c => ({ ...c, w: Math.round(c.w * sc2) }))
     cols[cols.length - 1].w += pw - cols.reduce((s, c) => s + c.w, 0)
 
-    const amtW = cols[7].w
+    const amtW = cols[cols.length - 1].w
+    const qtyCol = gst ? 3 : 2
     const amtX = R - amtW
     const slW = cols[0].w
     const hdrH = local ? 30 : 26
@@ -433,14 +446,14 @@ export async function generateQuotationPDF(
     const storedTotal = num(data.total_amount)
 
     const subtotal = storedSubtotal > 0 ? storedSubtotal : items.reduce((s, i) => s + i.amount, 0)
-    const cgst = storedTotal > 0 ? storedCgst : items.reduce((s, i) => s + (i.amount * i.gst_rate) / 200, 0)
-    const sgst = storedTotal > 0 ? storedSgst : cgst
+    const cgst = !gst ? 0 : storedTotal > 0 ? storedCgst : items.reduce((s, i) => s + (i.amount * i.gst_rate) / 200, 0)
+    const sgst = !gst ? 0 : storedTotal > 0 ? storedSgst : cgst
     const rawTotal = storedTotal > 0 ? storedTotal : subtotal + cgst + sgst
     const total = storedTotal > 0 ? storedTotal : Math.round(rawTotal)
     const roundOff = total - (subtotal + cgst + sgst)
     const hasRound = Math.abs(roundOff) >= 0.005
 
-    const summaryH = rowH + rowH + rowH + rowH + (hasRound ? rowH : 0) + 20 // +1 blank row
+    const summaryH = rowH + rowH + (gst ? rowH + rowH : 0) + (hasRound ? rowH : 0) + 20 // +1 blank row
 
     let tableTop = y
 
@@ -496,8 +509,8 @@ export async function generateQuotationPDF(
       const row = [
         String(i + 1),
         item.description,
-        item.hsn_code || '',
-        `${fmtQty(item.quantity)} ${item.unit}`,
+        ...(gst ? [item.hsn_code || ''] : []),
+        `${fmtQty(item.quantity, qtyTag)} ${item.unit}`,
         fmt2(item.rate),
         item.unit,
         disc,
@@ -505,7 +518,7 @@ export async function generateQuotationPDF(
       ]
       for (let j = 0; j < cols.length; j++) {
         const col = cols[j]
-        const bold = j === 1 || j === 3 || j === 7
+        const bold = j === 1 || j === qtyCol || j === cols.length - 1
         doc.font(bold ? FB : F).fontSize(7)
         doc.text(row[j], cx + 2, y + 3, { width: col.w - 4, align: col.align, lineBreak: j === 1 })
         cx += col.w
@@ -524,27 +537,29 @@ export async function generateQuotationPDF(
 
     const labelAreaW = amtX - (LM + slW) - 10 // extra right padding to clear the divider line
     const labelDy = local ? 2 : 4
-    hline(doc, LM, R, y)
-    doc
-      .font(FBI)
-      .fontSize(7.5)
-      .text('CGST', LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
-    doc
-      .font(F)
-      .fontSize(7)
-      .text(fmt2(cgst), amtX + 2, y + 4, { width: amtW - 4, align: 'right' })
-    y += rowH
+    if (gst) {
+      hline(doc, LM, R, y)
+      doc
+        .font(FBI)
+        .fontSize(7.5)
+        .text('CGST', LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
+      doc
+        .font(F)
+        .fontSize(7)
+        .text(fmt2(cgst), amtX + 2, y + 4, { width: amtW - 4, align: 'right' })
+      y += rowH
 
-    hline(doc, LM, R, y)
-    doc
-      .font(FBI)
-      .fontSize(7.5)
-      .text('SGST', LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
-    doc
-      .font(F)
-      .fontSize(7)
-      .text(fmt2(sgst), amtX + 2, y + 4, { width: amtW - 4, align: 'right' })
-    y += rowH
+      hline(doc, LM, R, y)
+      doc
+        .font(FBI)
+        .fontSize(7.5)
+        .text('SGST', LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
+      doc
+        .font(F)
+        .fontSize(7)
+        .text(fmt2(sgst), amtX + 2, y + 4, { width: amtW - 4, align: 'right' })
+      y += rowH
+    }
 
     if (hasRound) {
       hline(doc, LM, R, y)
@@ -567,186 +582,194 @@ export async function generateQuotationPDF(
     doc
       .font(FB)
       .fontSize(8)
-      .text(`₹ ${fmt2(total)}`, amtX + 2, y + 5, { width: amtW - 4, align: 'right', lineBreak: false })
+      .text(`${inr ? '₹' : currency} ${fmt2(total)}`, amtX + 2, y + 5, { width: amtW - 4, align: 'right', lineBreak: false })
     y += 20
 
     closePageTable(y)
 
-    const wordsText = `INR ${numberToWords(total)} Only`
-    const wordsLineH = doc
-      .font(FB)
-      .fontSize(8)
-      .heightOfString(wordsText, { width: pw - 10 })
-    const wordsDy = local ? 13 : 11
-    const wordsRowH = Math.max(26, wordsDy + wordsLineH + 6)
-    const wordsY = y
-    rect(doc, LM, wordsY, pw, wordsRowH)
-    doc
-      .font(F)
-      .fontSize(6.5)
-      .text(t('tally.amountInWords'), LM + 3, wordsY + 2, { width: pw * 0.7, lineBreak: false })
-    doc
-      .font(F)
-      .fontSize(6.5)
-      .text('E. & O.E', LM + 3, wordsY + 2, { width: pw - 6, align: 'right', lineBreak: false })
-    doc
-      .font(FB)
-      .fontSize(8)
-      .text(wordsText, LM + 3, wordsY + wordsDy, { width: pw - 10 })
-    y = wordsY + wordsRowH
-
-    if (y + 55 > pageBottom) {
-      doc.addPage()
-      y = LM
-    }
-    const hsnY = y
-
-    const hsnMap = new Map<string, { taxable: number; rate: number; cgstAmt: number; sgstAmt: number }>()
-    for (const item of items) {
-      const key = (item.hsn_code || 'N/A') + '__' + item.gst_rate
-      const ex = hsnMap.get(key) || { taxable: 0, rate: item.gst_rate, cgstAmt: 0, sgstAmt: 0 }
-      ex.taxable += item.amount
-      ex.cgstAmt += (item.amount * item.gst_rate) / 200
-      ex.sgstAmt += (item.amount * item.gst_rate) / 200
-      hsnMap.set(key, ex)
+    // Amount in words is for rupees only.
+    if (inr) {
+      const wordsText = `INR ${numberToWords(total)} Only`
+      const wordsLineH = doc
+        .font(FB)
+        .fontSize(8)
+        .heightOfString(wordsText, { width: pw - 10 })
+      const wordsDy = local ? 13 : 11
+      const wordsRowH = Math.max(26, wordsDy + wordsLineH + 6)
+      const wordsY = y
+      rect(doc, LM, wordsY, pw, wordsRowH)
+      doc
+        .font(F)
+        .fontSize(6.5)
+        .text(t('tally.amountInWords'), LM + 3, wordsY + 2, { width: pw * 0.7, lineBreak: false })
+      doc
+        .font(F)
+        .fontSize(6.5)
+        .text('E. & O.E', LM + 3, wordsY + 2, { width: pw - 6, align: 'right', lineBreak: false })
+      doc
+        .font(FB)
+        .fontSize(8)
+        .text(wordsText, LM + 3, wordsY + wordsDy, { width: pw - 10 })
+      y = wordsY + wordsRowH
     }
 
-    const hDefs = [
-      { w: 130, align: 'left' as const },
-      { w: 85, align: 'right' as const },
-      { w: 35, align: 'center' as const },
-      { w: 65, align: 'right' as const },
-      { w: 35, align: 'center' as const },
-      { w: 65, align: 'right' as const },
-      { w: 65, align: 'right' as const },
-    ]
-    const hRaw = hDefs.reduce((s, c) => s + c.w, 0)
-    const hSc = pw / hRaw
-    const hc = hDefs.map(c => ({ ...c, w: Math.round(c.w * hSc) }))
-    hc[hc.length - 1].w += pw - hc.reduce((s, c) => s + c.w, 0)
-
-    const hh1 = local ? 13 : 11,
-      hh2 = local ? 13 : 11
-
-    // Two-tier HSN/SAC column header — repeated at the top of the table on every page.
-    function drawHsnHeader() {
-      let cx = LM
-      doc.font(FB).fontSize(6.5)
-
-      rect(doc, cx, y, hc[0].w, hh1 + hh2)
-      doc.text('HSN/SAC', cx + 2, y + (hh1 + hh2) / 2 - 4, { width: hc[0].w - 4, align: 'left' })
-      cx += hc[0].w
-
-      rect(doc, cx, y, hc[1].w, hh1 + hh2)
-      doc.text(t('tally.taxableValue'), cx + 2, y + 2, { width: hc[1].w - 4, align: 'right' })
-      cx += hc[1].w
-
-      const cgstSpan = hc[2].w + hc[3].w
-      rect(doc, cx, y, cgstSpan, hh1)
-      doc.text('CGST', cx + 2, y + 3, { width: cgstSpan - 4, align: 'center' })
-
-      const sgstSpan = hc[4].w + hc[5].w
-      rect(doc, cx + cgstSpan, y, sgstSpan, hh1)
-      doc.text('SGST/UTGST', cx + cgstSpan + 2, y + 3, { width: sgstSpan - 4, align: 'center' })
-
-      rect(doc, cx + cgstSpan + sgstSpan, y, hc[6].w, hh1 + hh2)
-      doc.text(t('tally.totalTaxAmount'), cx + cgstSpan + sgstSpan + 2, y + 2, { width: hc[6].w - 4, align: 'right' })
-      y += hh1
-
-      cx = LM + hc[0].w + hc[1].w
-      for (let i = 2; i <= 5; i++) {
-        rect(doc, cx, y, hc[i].w, hh2)
-        doc
-          .font(FB)
-          .fontSize(6.5)
-          .text(hDefs[i].align === 'center' ? t('tally.rate') : t('tally.col.amount'), cx + 2, y + 3, {
-            width: hc[i].w - 4,
-            align: hc[i].align,
-          })
-        cx += hc[i].w
+    // The HSN / tax summary is Indian GST's.
+    if (gst) {
+      if (y + 55 > pageBottom) {
+        doc.addPage()
+        y = LM
       }
-      y += hh2
-    }
+      const hsnY = y
 
-    let hsnSegTop = hsnY
-    drawHsnHeader()
+      const hsnMap = new Map<string, { taxable: number; rate: number; cgstAmt: number; sgstAmt: number }>()
+      for (const item of items) {
+        const key = (item.hsn_code || 'N/A') + '__' + item.gst_rate
+        const ex = hsnMap.get(key) || { taxable: 0, rate: item.gst_rate, cgstAmt: 0, sgstAmt: 0 }
+        ex.taxable += item.amount
+        ex.cgstAmt += (item.amount * item.gst_rate) / 200
+        ex.sgstAmt += (item.amount * item.gst_rate) / 200
+        hsnMap.set(key, ex)
+      }
 
-    let totTaxable = 0,
-      totCgst = 0,
-      totSgst = 0
-    doc.font(F).fontSize(7)
-    for (const [key, v] of hsnMap) {
-      // Page-break before the row so a row is never split; redraw the header on the new page.
-      if (y + 13 > pageBottom) {
+      const hDefs = [
+        { w: 130, align: 'left' as const },
+        { w: 85, align: 'right' as const },
+        { w: 35, align: 'center' as const },
+        { w: 65, align: 'right' as const },
+        { w: 35, align: 'center' as const },
+        { w: 65, align: 'right' as const },
+        { w: 65, align: 'right' as const },
+      ]
+      const hRaw = hDefs.reduce((s, c) => s + c.w, 0)
+      const hSc = pw / hRaw
+      const hc = hDefs.map(c => ({ ...c, w: Math.round(c.w * hSc) }))
+      hc[hc.length - 1].w += pw - hc.reduce((s, c) => s + c.w, 0)
+
+      const hh1 = local ? 13 : 11,
+        hh2 = local ? 13 : 11
+
+      // Two-tier HSN/SAC column header — repeated at the top of the table on every page.
+      function drawHsnHeader() {
+        let cx = LM
+        doc.font(FB).fontSize(6.5)
+
+        rect(doc, cx, y, hc[0].w, hh1 + hh2)
+        doc.text('HSN/SAC', cx + 2, y + (hh1 + hh2) / 2 - 4, { width: hc[0].w - 4, align: 'left' })
+        cx += hc[0].w
+
+        rect(doc, cx, y, hc[1].w, hh1 + hh2)
+        doc.text(t('tally.taxableValue'), cx + 2, y + 2, { width: hc[1].w - 4, align: 'right' })
+        cx += hc[1].w
+
+        const cgstSpan = hc[2].w + hc[3].w
+        rect(doc, cx, y, cgstSpan, hh1)
+        doc.text('CGST', cx + 2, y + 3, { width: cgstSpan - 4, align: 'center' })
+
+        const sgstSpan = hc[4].w + hc[5].w
+        rect(doc, cx + cgstSpan, y, sgstSpan, hh1)
+        doc.text('SGST/UTGST', cx + cgstSpan + 2, y + 3, { width: sgstSpan - 4, align: 'center' })
+
+        rect(doc, cx + cgstSpan + sgstSpan, y, hc[6].w, hh1 + hh2)
+        doc.text(t('tally.totalTaxAmount'), cx + cgstSpan + sgstSpan + 2, y + 2, { width: hc[6].w - 4, align: 'right' })
+        y += hh1
+
+        cx = LM + hc[0].w + hc[1].w
+        for (let i = 2; i <= 5; i++) {
+          rect(doc, cx, y, hc[i].w, hh2)
+          doc
+            .font(FB)
+            .fontSize(6.5)
+            .text(hDefs[i].align === 'center' ? t('tally.rate') : t('tally.col.amount'), cx + 2, y + 3, {
+              width: hc[i].w - 4,
+              align: hc[i].align,
+            })
+          cx += hc[i].w
+        }
+        y += hh2
+      }
+
+      let hsnSegTop = hsnY
+      drawHsnHeader()
+
+      let totTaxable = 0,
+        totCgst = 0,
+        totSgst = 0
+      doc.font(F).fontSize(7)
+      for (const [key, v] of hsnMap) {
+        // Page-break before the row so a row is never split; redraw the header on the new page.
+        if (y + 13 > pageBottom) {
+          rect(doc, LM, hsnSegTop, pw, y - hsnSegTop)
+          doc.addPage()
+          y = LM
+          hsnSegTop = y
+          drawHsnHeader()
+          doc.font(F).fontSize(7)
+        }
+        const hsn = key.split('__')[0]
+        const hr = v.rate / 2
+        const tot = v.cgstAmt + v.sgstAmt
+        totTaxable += v.taxable
+        totCgst += v.cgstAmt
+        totSgst += v.sgstAmt
+        let cx = LM
+        const row = [hsn, fmt2(v.taxable), `${hr}%`, fmt2(v.cgstAmt), `${hr}%`, fmt2(v.sgstAmt), fmt2(tot)]
+        for (let j = 0; j < hc.length; j++) {
+          doc.text(row[j], cx + 2, y + 2, { width: hc[j].w - 4, align: hc[j].align })
+          cx += hc[j].w
+        }
+        y += 13
+      }
+
+      // Keep the Total row attached to the segment; page-break with a redrawn header if needed.
+      if (y + 15 > pageBottom) {
         rect(doc, LM, hsnSegTop, pw, y - hsnSegTop)
         doc.addPage()
         y = LM
         hsnSegTop = y
         drawHsnHeader()
-        doc.font(F).fontSize(7)
       }
-      const hsn = key.split('__')[0]
-      const hr = v.rate / 2
-      const tot = v.cgstAmt + v.sgstAmt
-      totTaxable += v.taxable
-      totCgst += v.cgstAmt
-      totSgst += v.sgstAmt
+      hline(doc, LM, R, y)
+      y += 1
       let cx = LM
-      const row = [hsn, fmt2(v.taxable), `${hr}%`, fmt2(v.cgstAmt), `${hr}%`, fmt2(v.sgstAmt), fmt2(tot)]
-      for (let j = 0; j < hc.length; j++) {
-        doc.text(row[j], cx + 2, y + 2, { width: hc[j].w - 4, align: hc[j].align })
-        cx += hc[j].w
-      }
-      y += 13
-    }
-
-    // Keep the Total row attached to the segment; page-break with a redrawn header if needed.
-    if (y + 15 > pageBottom) {
+      doc.font(FB).fontSize(7)
+      doc.text(t('tally.total'), cx + 2, y + 2, { width: hc[0].w - 4, align: 'right' })
+      cx += hc[0].w
+      doc.text(fmt2(totTaxable), cx + 2, y + 2, { width: hc[1].w - 4, align: 'right' })
+      cx += hc[1].w
+      cx += hc[2].w
+      doc.text(fmt2(totCgst), cx + 2, y + 2, { width: hc[3].w - 4, align: 'right' })
+      cx += hc[3].w
+      cx += hc[4].w
+      doc.text(fmt2(totSgst), cx + 2, y + 2, { width: hc[5].w - 4, align: 'right' })
+      cx += hc[5].w
+      doc.text(fmt2(totCgst + totSgst), cx + 2, y + 2, { width: hc[6].w - 4, align: 'right' })
+      y += 14
       rect(doc, LM, hsnSegTop, pw, y - hsnSegTop)
-      doc.addPage()
-      y = LM
-      hsnSegTop = y
-      drawHsnHeader()
-    }
-    hline(doc, LM, R, y)
-    y += 1
-    let cx = LM
-    doc.font(FB).fontSize(7)
-    doc.text(t('tally.total'), cx + 2, y + 2, { width: hc[0].w - 4, align: 'right' })
-    cx += hc[0].w
-    doc.text(fmt2(totTaxable), cx + 2, y + 2, { width: hc[1].w - 4, align: 'right' })
-    cx += hc[1].w
-    cx += hc[2].w
-    doc.text(fmt2(totCgst), cx + 2, y + 2, { width: hc[3].w - 4, align: 'right' })
-    cx += hc[3].w
-    cx += hc[4].w
-    doc.text(fmt2(totSgst), cx + 2, y + 2, { width: hc[5].w - 4, align: 'right' })
-    cx += hc[5].w
-    doc.text(fmt2(totCgst + totSgst), cx + 2, y + 2, { width: hc[6].w - 4, align: 'right' })
-    y += 14
-    rect(doc, LM, hsnSegTop, pw, y - hsnSegTop)
 
-    const twY = y
-    const taxWordsText = `INR ${numberToWords(cgst + sgst)} Only`
-    const taxWordsLabel = `${t('tally.taxInWords')} `
-    const taxWordsFullText = taxWordsLabel + taxWordsText
-    const taxWordsH = Math.max(
-      14,
-      doc
-        .font(FB)
-        .fontSize(7)
-        .heightOfString(taxWordsFullText, { width: pw - 10 }) + 6
-    )
-    rect(doc, LM, twY, pw, taxWordsH)
-    doc
-      .font(F)
-      .fontSize(7)
-      .text(taxWordsLabel, LM + 3, twY + 3, { continued: true })
-    doc
-      .font(FB)
-      .fontSize(7)
-      .text(taxWordsText, { width: pw - 10 })
-    y = twY + taxWordsH
+      if (inr) {
+        const twY = y
+        const taxWordsText = `INR ${numberToWords(cgst + sgst)} Only`
+        const taxWordsLabel = `${t('tally.taxInWords')} `
+        const taxWordsFullText = taxWordsLabel + taxWordsText
+        const taxWordsH = Math.max(
+          14,
+          doc
+            .font(FB)
+            .fontSize(7)
+            .heightOfString(taxWordsFullText, { width: pw - 10 }) + 6
+        )
+        rect(doc, LM, twY, pw, taxWordsH)
+        doc
+          .font(F)
+          .fontSize(7)
+          .text(taxWordsLabel, LM + 3, twY + 3, { continued: true })
+        doc
+          .font(FB)
+          .fontSize(7)
+          .text(taxWordsText, { width: pw - 10 })
+        y = twY + taxWordsH
+      }
+    }
 
     const botH = local ? 66 : 52
     const sigH = 22

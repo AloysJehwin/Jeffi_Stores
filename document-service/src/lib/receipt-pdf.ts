@@ -1,4 +1,6 @@
+import { DATE_FORMAT, INDIA_REGION, formatDate } from '@jeffi/i18n'
 import { fmtQty } from './number-display'
+import { addressLine, amountFormat, chargesGst, documentDay, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
@@ -9,6 +11,8 @@ export interface ReceiptBusinessSettings {
   address: string
   phone: string
   gstin: string
+  /** The store's country, currency, zone and tax regime; India's when unset. */
+  region?: DocumentRegion
 }
 
 export interface ReceiptItem {
@@ -37,6 +41,8 @@ export interface ReceiptOrder extends LocaleFields {
   igst_amount: number
   is_igst: boolean
   total_amount: number
+  /** ISO 4217 code of every amount; the store's currency when unset. */
+  currency?: string | null
 }
 
 function toWords(n: number): string {
@@ -81,20 +87,21 @@ function toWords(n: number): string {
   return result + ' Only'
 }
 
-function fmtDate(d: string): string {
-  const dt = new Date(d)
-  return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function fmtAmt(n: number): string {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
 export async function generateReceiptPDF(
   order: ReceiptOrder,
   items: ReceiptItem[],
   business: ReceiptBusinessSettings
 ): Promise<Buffer> {
+  // Outside Indian GST: no GSTIN or tax rows; amount in words only in rupees.
+  const region = business.region ?? INDIA_REGION
+  const gst = chargesGst(region)
+  const currency = order.currency || region.currency
+  const inr = currency === INDIA_REGION.currency
+  const fmtAmt = amountFormat(currency)
+  const money = (n: number) => (inr ? `₹${fmtAmt(n)}` : `${currency} ${fmtAmt(n)}`)
+  // The sale's moment shows the day it fell on in the store's zone.
+  const saleDay = documentDay(order.invoice_date, region.timeZone)
+  const address = addressLine(business.address, region.country)
   const W = 226
   const MARGIN = 10
   const CW = W - MARGIN * 2
@@ -117,7 +124,7 @@ export async function generateReceiptPDF(
 
   const headerLines = [
     { text: business.tradeName || business.legalName, fs: 10, bold: true, gap: 2 },
-    { text: business.address, fs: 7, gap: 1 },
+    { text: address, fs: 7, gap: 1 },
     ...(business.phone ? [{ text: `Ph: ${business.phone}`, fs: 7, gap: 1 }] : []),
     ...(business.gstin ? [{ text: `GSTIN: ${business.gstin}`, fs: 7, gap: 1 }] : []),
   ]
@@ -231,9 +238,9 @@ export async function generateReceiptPDF(
 
     draw(business.tradeName || business.legalName, { align: 'center' }, 10, true)
     y += 1
-    draw(business.address, { align: 'center' }, 7)
+    draw(address, { align: 'center' }, 7)
     if (business.phone) draw(`${t('receipt.phone')}: ${business.phone}`, { align: 'center' }, 7)
-    if (business.gstin) draw(`GSTIN: ${business.gstin}`, { align: 'center' }, 7)
+    if (gst && business.gstin) draw(`GSTIN: ${business.gstin}`, { align: 'center' }, 7)
 
     ruler(false, 3)
     draw(t('receipt.title'), { align: 'center' }, 9, true)
@@ -253,7 +260,7 @@ export async function generateReceiptPDF(
     }
 
     metaRow(t('receipt.number'), order.invoice_number)
-    metaRow(t('receipt.date'), text.date(order.invoice_date, () => fmtDate(order.invoice_date)))
+    metaRow(t('receipt.date'), text.date(saleDay, () => formatDate(saleDay, 'en', DATE_FORMAT, region.timeZone)))
     const mode = order.payment_mode || 'Cash'
     metaRow(t('receipt.payment'), mode === 'Cash' ? t('receipt.cash') : mode)
     if (order.customer_name && order.customer_name.toLowerCase() !== 'walk-in customer') {
@@ -288,7 +295,7 @@ export async function generateReceiptPDF(
         doc
           .font('Helvetica')
           .fontSize(FS_SM)
-          .text(t('receipt.mrpDiscount', { mrp: `₹${fmtAmt(mrpTotal)}`, discount: `-₹${fmtAmt(item.discount_amount!)}` }), col.item, ry + nameH, {
+          .text(t('receipt.mrpDiscount', { mrp: money(mrpTotal), discount: `-${money(item.discount_amount!)}` }), col.item, ry + nameH, {
             width: colW.item,
             lineGap: 0,
           })
@@ -319,25 +326,31 @@ export async function generateReceiptPDF(
       y = ry + fs * tall + 2
     }
 
-    sumRow(t('receipt.taxableAmount'), fmtAmt(order.taxable_amount))
-    if (order.is_igst && order.igst_amount > 0) {
-      sumRow('IGST', fmtAmt(order.igst_amount))
-    } else {
-      if (order.cgst_amount > 0) sumRow('CGST', fmtAmt(order.cgst_amount))
-      if (order.sgst_amount > 0) sumRow('SGST', fmtAmt(order.sgst_amount))
+    // Without GST there is no taxable value or tax to show: the total is the price.
+    if (gst) {
+      sumRow(t('receipt.taxableAmount'), fmtAmt(order.taxable_amount))
+      if (order.is_igst && order.igst_amount > 0) {
+        sumRow('IGST', fmtAmt(order.igst_amount))
+      } else {
+        if (order.cgst_amount > 0) sumRow('CGST', fmtAmt(order.cgst_amount))
+        if (order.sgst_amount > 0) sumRow('SGST', fmtAmt(order.sgst_amount))
+      }
     }
 
     ruler(false, 1)
-    sumRow(t('receipt.total'), `Rs. ${fmtAmt(order.total_amount)}`, true)
+    sumRow(t('receipt.total'), `${inr ? 'Rs.' : currency} ${fmtAmt(order.total_amount)}`, true)
     ruler(false, 1)
 
     y += 2
-    doc
-      .font('Helvetica')
-      .fontSize(FS_SM)
-      // The words themselves stay in English: they are part of the record.
-      .text(t('receipt.amountInWords', { words: toWords(order.total_amount) }), x, y, { width: CW, lineGap: 0 })
-    y = doc.y + 3
+    // Amount in words is for rupees only.
+    if (inr) {
+      doc
+        .font('Helvetica')
+        .fontSize(FS_SM)
+        // The words themselves stay in English: they are part of the record.
+        .text(t('receipt.amountInWords', { words: toWords(order.total_amount) }), x, y, { width: CW, lineGap: 0 })
+      y = doc.y + 3
+    }
 
     if (order.notes) {
       doc.font('Helvetica').fontSize(FS_SM).text(t('receipt.notes', { notes: order.notes }), x, y, { width: CW, lineGap: 0 })

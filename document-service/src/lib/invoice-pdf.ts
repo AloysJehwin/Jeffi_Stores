@@ -1,22 +1,26 @@
+import { INDIA_REGION } from '@jeffi/i18n'
 import { numberToWords } from './format'
+import { countryName, localityLine } from './address-lines'
+import { amountFormat, chargesGst, columnDay, documentDay, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 
-/** The store's WhatsApp number as wa.me digits (a bare 10-digit number is Indian), else null. */
-export function whatsappDigitsOf(raw?: string | null): string | null {
+/** The store's WhatsApp number as wa.me digits, else null. An Indian store's bare 10-digit number is Indian; elsewhere
+ * the number needs its country code. */
+export function whatsappDigitsOf(raw?: string | null, india = true): string | null {
   const t = String(raw ?? '').trim()
   let d = (t.match(/wa\.me\/\+?(\d+)/i)?.[1] ?? t).replace(/\D/g, '')
-  if (!t.startsWith('+') && d.length === 11 && d.startsWith('0')) d = d.slice(1)
-  if (!t.startsWith('+') && d.length === 10) d = `91${d}`
+  if (india && !t.startsWith('+') && d.length === 11 && d.startsWith('0')) d = d.slice(1)
+  if (india && !t.startsWith('+') && d.length === 10) d = `91${d}`
   return d.length >= 11 && d.length <= 15 ? d : null
 }
 
 /** "Chat on WhatsApp : +919876543210", or null without a usable number. */
-export function whatsappLine(raw?: string | null): string | null {
-  const d = whatsappDigitsOf(raw)
+export function whatsappLine(raw?: string | null, india = true): string | null {
+  const d = whatsappDigitsOf(raw, india)
   return d ? `Chat on WhatsApp : +${d}` : null
 }
 
@@ -41,6 +45,8 @@ export interface InvoiceBusinessSettings {
   city?: string
   /** The store's WhatsApp number (site_settings business_whatsapp): a "Chat on WhatsApp" line. */
   whatsapp?: string
+  /** The store's country, currency, zone and tax regime; India's when unset. */
+  region?: DocumentRegion
 }
 
 async function fetchImage(url: string | undefined): Promise<Buffer | null> {
@@ -106,6 +112,8 @@ export interface InvoiceOrder extends LocaleFields {
   eway_bill_no?: string | null
   payment_transaction_id?: string | null
   estimated_delivery_date?: string | null
+  /** ISO 4217 code of every amount; the store's currency when unset. */
+  currency?: string | null
 }
 
 export interface InvoiceBuyerAddress {
@@ -116,19 +124,8 @@ export interface InvoiceBuyerAddress {
   state: string
   postal_code: string
   phone: string
-}
-
-function fmt(amount: number): string {
-  return amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function formatDate(dateStr: string): string {
-  const d = new Date(dateStr)
-  const day = d.getDate()
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  const mon = months[d.getMonth()]
-  const yr = d.getFullYear().toString().slice(-2)
-  return `${day}-${mon}-${yr}`
+  /** ISO 3166 code; the store's country when unset. */
+  country_code?: string | null
 }
 
 function getStateCode(stateName: string): string {
@@ -191,6 +188,7 @@ function drawVLine(doc: any, x: number, y1: number, y2: number) {
 const field = (text: DocText, label: string, pad: string, value: string) =>
   `${label}${text.local ? ' ' : pad}: ${value}`
 
+// Outside Indian GST the block has no GSTIN, state code or place of supply; an address abroad ends with its country.
 function renderAddressBlock(
   doc: any,
   text: DocText,
@@ -199,7 +197,9 @@ function renderAddressBlock(
   buyerGstin: string | null,
   LM: number,
   pw: number,
-  startY: number
+  startY: number,
+  gst = true,
+  home: string = INDIA_REGION.country
 ): number {
   let y = startY
   doc
@@ -208,17 +208,27 @@ function renderAddressBlock(
     .text(label, LM + 3, y + 2, { width: pw - 6 })
   y += 10
   doc.font('Helvetica-Bold').fontSize(7)
-  const fullAddr = [
-    addr.full_name,
-    addr.address_line1,
-    addr.address_line2,
-    addr.city,
-    `${addr.state} - ${addr.postal_code}, India`,
-  ]
+  const country = addr.country_code || home
+  const town =
+    country === INDIA_REGION.country
+      ? [addr.city, `${addr.state} - ${addr.postal_code}, India`]
+      : [localityLine(country, addr.city, addr.state, addr.postal_code), countryName(country)]
+  const fullAddr = [addr.full_name, addr.address_line1, addr.address_line2, ...town]
     .filter(Boolean)
     .join('\n')
   doc.text(fullAddr, LM + 3, y, { width: pw * 0.55 - 6 })
   y += doc.heightOfString(fullAddr, { width: pw * 0.55 - 6 }) + 2
+
+  if (!gst) {
+    doc.font('Helvetica').fontSize(7)
+    if (addr.phone) {
+      doc.text(field(text, text.t('tally.phone'), '            ', addr.phone), LM + 3, y, { width: pw * 0.55 - 6 })
+      y += text.local ? 11 : 9
+    }
+    y += 2
+    drawRect(doc, LM, startY, pw, y - startY)
+    return y
+  }
 
   const stateCode = getStateCode(addr.state)
   if (buyerGstin) {
@@ -274,7 +284,18 @@ export async function generateInvoicePDF(
   // Without its script's font the document's own words stay English: readable, where they would print blank.
   const text = await docText(drawableLocale(wanted, fonts))
   const { t, both, local } = text
-  const date = (value: string) => text.date(value, () => formatDate(value))
+  const region = business.region ?? INDIA_REGION
+  // A moment shows the day it fell on in the store's zone; a DATE column its own day.
+  const shown = (d: string) => text.date(d, () => tallyDate(d))
+  const date = (value: string) => shown(documentDay(value, region.timeZone))
+  const day = (value: string) => shown(columnDay(value))
+  const gst = chargesGst(region)
+  // Outside GST, as on a Bill of Supply, a line's net value is its amount and no tax summary prints.
+  const plain = taxFree || !gst
+  const currency = order.currency || region.currency
+  const inr = currency === INDIA_REGION.currency
+  const fmt = amountFormat(currency)
+  const india = region.country === INDIA_REGION.country
   // Indian scripts stand taller than Latin: rows that stack lines get more room.
   const line = local ? 11 : 9
   // "Made with Jeffi Commerce": null when the store hides it or the lookup fails or is slow.
@@ -302,7 +323,7 @@ export async function generateInvoicePDF(
     doc
       .font(FB)
       .fontSize(12)
-      .text(taxFree ? both('type.billOfSupply') : both('type.invoice'), LM, y, { width: pw, align: 'center' })
+      .text(!gst ? t('view.type.invoice') : taxFree ? both('type.billOfSupply') : both('type.invoice'), LM, y, { width: pw, align: 'center' })
     y += local ? 20 : 16
 
     const topY = y
@@ -319,14 +340,16 @@ export async function generateInvoicePDF(
       .text(business.tradeName.toUpperCase(), sellerX, sy, { width: sellerW - 6 })
     sy += 11
     doc.font(F).fontSize(7)
-    const addressLines = business.address.split(',').map(s => s.trim())
+    const addressLines = withCountry(business.address.split(',').map(s => s.trim()), region.country)
     const addrText = addressLines.join(',\n')
     doc.text(addrText, sellerX, sy, { width: sellerW - 6 })
     sy += doc.heightOfString(addrText, { width: sellerW - 6 }) + 2
-    doc.text(`GSTIN/UIN: ${business.gstin}`, sellerX, sy, { width: sellerW - 6 })
-    sy += 9
-    doc.text(`${t('tally.stateName')} : ${business.state}, ${t('tally.code')} : ${business.stateCode}`, sellerX, sy, { width: sellerW - 6 })
-    sy += line
+    if (gst) {
+      doc.text(`GSTIN/UIN: ${business.gstin}`, sellerX, sy, { width: sellerW - 6 })
+      sy += 9
+      doc.text(`${t('tally.stateName')} : ${business.state}, ${t('tally.code')} : ${business.stateCode}`, sellerX, sy, { width: sellerW - 6 })
+      sy += line
+    }
     if (business.phone || business.email) {
       if (business.phone) {
         doc.text(`${t('tally.contact')} : ${business.phone}`, sellerX, sy, { width: sellerW - 6 })
@@ -337,9 +360,9 @@ export async function generateInvoicePDF(
       doc.text(`${t('tally.email')} : ${business.email}`, sellerX, sy, { width: sellerW - 6 })
       sy += line
     }
-    const digits = whatsappDigitsOf(business.whatsapp)
+    const digits = whatsappDigitsOf(business.whatsapp, india)
     if (digits) {
-      const wa = local ? `${t('tally.whatsapp')} : +${digits}` : whatsappLine(business.whatsapp)!
+      const wa = local ? `${t('tally.whatsapp')} : +${digits}` : whatsappLine(business.whatsapp, india)!
       doc.text(wa, sellerX, sy, { width: sellerW - 6, link: `https://wa.me/${digits}` })
       sy += line
     }
@@ -397,7 +420,7 @@ export async function generateInvoicePDF(
       doc
         .font(FB)
         .fontSize(7)
-        .text(t('tally.expectedDelivery', { date: date(order.estimated_delivery_date) }), metaX + 2, my + valueDy, {
+        .text(t('tally.expectedDelivery', { date: day(order.estimated_delivery_date) }), metaX + 2, my + valueDy, {
           width: metaW - 4,
         })
     }
@@ -443,23 +466,27 @@ export async function generateInvoicePDF(
 
     // An all-digital order is never shipped, so it has no consignee — only the bill-to party.
     if (!allDigital) {
-      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y)
+      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y, gst, region.country)
     }
 
     const billAddr = billingAddress || buyerAddress
-    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y)
+    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y, gst, region.country)
 
     const pageH = 841.89
     const bottomMargin = 28
     const pageBottom = pageH - bottomMargin
 
-    const itemCols = [
-      { label: t('tally.col.slNo'), w: 22, align: 'center' as const },
-      { label: t('tally.col.description'), w: 192, align: 'left' as const },
+    // HSN and the GST rate are GST's columns: outside it the description takes their width.
+    const gstCols = [
       { label: 'HSN/SAC', w: 52, align: 'center' as const },
       { label: t('tally.col.gstRate'), w: 36, align: 'center' as const },
+    ]
+    const itemCols = [
+      { label: t('tally.col.slNo'), w: 22, align: 'center' as const },
+      { label: t('tally.col.description'), w: gst ? 192 : 280, align: 'left' as const },
+      ...(gst ? gstCols : []),
       { label: t('tally.col.quantity'), w: 52, align: 'center' as const },
-      { label: t('tally.col.rateInclTax'), w: 62, align: 'right' as const },
+      { label: gst ? t('tally.col.rateInclTax') : t('tally.rate'), w: 62, align: 'right' as const },
       { label: t('tally.col.per'), w: 30, align: 'center' as const },
       { label: t('tally.col.discPct'), w: 38, align: 'center' as const },
       { label: t('tally.col.amount'), w: 62, align: 'right' as const },
@@ -555,13 +582,12 @@ export async function generateInvoicePDF(
       // Amount column: for a tax invoice this is the ex-GST taxable value; for a
       // tax-free Bill of Supply the whole net line value is the amount (there is
       // no separate taxable split), so use the net selling total.
-      const lineAmount = taxFree ? netSellingTotal : item.taxable_amount
+      const lineAmount = plain ? netSellingTotal : item.taxable_amount
 
       const rowData = [
         String(i + 1),
         item.is_digital ? t('tally.digital', { name: item.product_name }) : item.product_name,
-        item.hsn_code || '',
-        `${item.gst_rate} %`,
+        ...(gst ? [item.hsn_code || '', `${item.gst_rate} %`] : []),
         qtyLabel,
         fmt(rateInclTax),
         perLabel,
@@ -594,11 +620,11 @@ export async function generateInvoicePDF(
     doc.font(F).fontSize(7)
     // Tax-free (Bill of Supply): the summary "taxable value" is the net line
     // total (there is no GST split), not the persisted taxable_amount (which is 0).
-    const summaryTaxable = taxFree ? itemsSubtotal - bizDiscount : order.taxable_amount
+    const summaryTaxable = plain ? itemsSubtotal - bizDiscount : order.taxable_amount
     doc.text(fmt(summaryTaxable), amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
     y += rowH
 
-    if (!taxFree && order.is_igst) {
+    if (!plain && order.is_igst) {
       checkPageBreak(rowH)
       drawHLine(doc, LM, R, y)
       doc
@@ -610,7 +636,7 @@ export async function generateInvoicePDF(
         .fontSize(7)
         .text(fmt(order.igst_amount), amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
       y += rowH
-    } else if (!taxFree) {
+    } else if (!plain) {
       checkPageBreak(rowH)
       drawHLine(doc, LM, R, y)
       doc
@@ -712,15 +738,15 @@ export async function generateInvoicePDF(
       .fontSize(7)
       .text(t('tally.total'), LM + itemCols[0].w + 2, y + 3, { width: 40, align: 'right' })
     const totalStr = fmt(order.total_amount)
-    // Check if "Rs. X" fits on one line; if not, draw Rs. + amount stacked
+    // Check if "Rs. X" fits on one line; if not, draw Rs. + amount stacked. Other currencies go by their code.
     doc.font(FB).fontSize(9)
-    const rsPrefix = 'Rs. '
-    const combinedW = doc.widthOfString(rsPrefix + totalStr)
+    const mark = inr ? 'Rs.' : currency
+    const combinedW = doc.widthOfString(`${mark} ${totalStr}`)
     if (combinedW <= amountColW - 6) {
-      doc.text(`Rs. ${totalStr}`, amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
+      doc.text(`${mark} ${totalStr}`, amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
       y += 22
     } else {
-      doc.text('Rs.', amountColX + 2, y + 1, { width: amountColW - 4, align: 'right' })
+      doc.text(mark, amountColX + 2, y + 1, { width: amountColW - 4, align: 'right' })
       doc.text(totalStr, amountColX + 2, y + 10, { width: amountColW - 4, align: 'right' })
       y += 24
     }
@@ -740,27 +766,30 @@ export async function generateInvoicePDF(
       }
     }
 
-    ensureSpace(26)
-    const wordsY = y
-    doc
-      .font(F)
-      .fontSize(7)
-      .text(t('tally.amountInWords'), LM + 3, y + 2)
-    doc
-      .font(F)
-      .fontSize(7)
-      .text('E. & O.E', R - 50, y + 2, { width: 48, align: 'right' })
-    y += local ? 13 : 11
-    // Amount in words stays in English: it is part of the legal record.
-    doc
-      .font(FB)
-      .fontSize(8)
-      .text(`INR ${numberToWords(order.total_amount)} Only`, LM + 3, y)
-    y += 13
-    drawRect(doc, LM, wordsY, pw, y - wordsY)
+    // Amount in words is for rupees only.
+    if (inr) {
+      ensureSpace(26)
+      const wordsY = y
+      doc
+        .font(F)
+        .fontSize(7)
+        .text(t('tally.amountInWords'), LM + 3, y + 2)
+      doc
+        .font(F)
+        .fontSize(7)
+        .text('E. & O.E', R - 50, y + 2, { width: 48, align: 'right' })
+      y += local ? 13 : 11
+      // Amount in words stays in English: it is part of the legal record.
+      doc
+        .font(FB)
+        .fontSize(8)
+        .text(`INR ${numberToWords(order.total_amount)} Only`, LM + 3, y)
+      y += 13
+      drawRect(doc, LM, wordsY, pw, y - wordsY)
+    }
 
-    // HSN / tax-summary table — omitted entirely for a tax-free Bill of Supply.
-    if (!taxFree) {
+    // HSN / tax-summary table — omitted entirely for a tax-free Bill of Supply and outside GST.
+    if (!plain) {
       ensureSpace(60)
       let cx = LM
       const hsnY = y
@@ -940,15 +969,17 @@ export async function generateInvoicePDF(
 
       drawRect(doc, LM, hsnY, pw, y - hsnY)
 
-      const taxWordsY = y
-      const totalTaxAmount = order.is_igst ? order.igst_amount : order.cgst_amount + order.sgst_amount
-      doc.font(F).fontSize(7)
-      doc.text(t('tally.taxInWords'), LM + 3, y + 3, { continued: true })
-      doc.font(FB).fontSize(7)
-      doc.text(`  INR ${numberToWords(totalTaxAmount)} Only`)
-      y += 14
-      drawRect(doc, LM, taxWordsY, pw, y - taxWordsY)
-    } // end if (!taxFree) — HSN/tax-summary table
+      if (inr) {
+        const taxWordsY = y
+        const totalTaxAmount = order.is_igst ? order.igst_amount : order.cgst_amount + order.sgst_amount
+        doc.font(F).fontSize(7)
+        doc.text(t('tally.taxInWords'), LM + 3, y + 3, { continued: true })
+        doc.font(FB).fontSize(7)
+        doc.text(`  INR ${numberToWords(totalTaxAmount)} Only`)
+        y += 14
+        drawRect(doc, LM, taxWordsY, pw, y - taxWordsY)
+      }
+    } // end if (!plain) — HSN/tax-summary table
 
     ensureSpace(110)
     const bottomY = y

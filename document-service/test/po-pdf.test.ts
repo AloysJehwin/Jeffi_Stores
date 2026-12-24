@@ -44,6 +44,8 @@ vi.mock('pdfkit', () => {
   return { default: vi.fn().mockImplementation(function () { return makeMockDoc() }) }
 })
 
+import PDFDocument from 'pdfkit'
+import { defaultsForCountry } from '@jeffi/i18n'
 import { generatePurchaseOrderPDF } from '../src/lib/po-pdf'
 import type { POItem, POBusinessSettings } from '../src/lib/po-pdf'
 
@@ -129,6 +131,42 @@ describe('po-pdf', () => {
       const business = { ...mockBusiness, tradeName: 'Jeffi Trade Name' }
       const result = await generatePurchaseOrderPDF(mockPO, mockItems, business)
       expect(result).toBeInstanceOf(Buffer)
+    })
+  })
+
+  describe('a store abroad, next to the same purchase order in India', () => {
+    const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const printed = () =>
+      vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+    const has = (lines: string[], re: RegExp) => lines.some(l => re.test(l))
+
+    it('prints euros abroad with no GSTIN, and the same order and expected days', async () => {
+      const dated = { ...mockPO, order_date: '2026-12-31', expected_date: '2027-01-15' }
+      await generatePurchaseOrderPDF({ ...dated, currency: 'EUR' }, mockItems, { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE })
+      const abroad = printed()
+      vi.mocked(PDFDocument).mockClear()
+      await generatePurchaseOrderPDF(dated, mockItems, mockBusiness)
+      const india = printed()
+
+      expect(has(abroad, /GSTIN/)).toBe(false)
+      expect(abroad).toContain('Phone: +91 96853 54099')
+      expect(india).toContain('GSTIN: 22AAAAA0000A1Z5  |  Phone: +91 96853 54099')
+      expect(india).toContain('GSTIN: 27AAAAA0000A1Z5')
+
+      expect(abroad).toContain('EUR 25.00')
+      expect(abroad).toContain('EUR 2,500.00')
+      expect(abroad).toContain('EUR 5,000.00')
+      expect(has(abroad, /₹/)).toBe(false)
+      expect(india).toContain('₹25.00')
+      expect(india).toContain('₹5,000.00')
+
+      for (const lines of [abroad, india]) {
+        expect(lines).toContain('31 Dec 2026')
+        expect(lines).toContain('15 Jan 2027')
+      }
+
+      expect(abroad).toContain('Hauptstraße 5, 10115 Berlin, Germany')
+      expect(india).toContain('Station Road, Raipur, CG 492001')
     })
   })
 })

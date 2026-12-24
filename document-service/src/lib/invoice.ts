@@ -108,7 +108,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
 
   const order = await queryOne(
     `
-    SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+    SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
       ${localeColumns('users.id = o.user_id')}
     FROM orders o
     LEFT JOIN addresses a ON o.shipping_address_id = a.id
@@ -258,6 +258,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     sealUrl: settings.business_seal_url || '',
     city: settings.business_city || '',
     whatsapp: settings.business_whatsapp || '',
+    region,
   }
 
   const updatedItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at', [orderId])
@@ -298,6 +299,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     eway_bill_no: order.eway_bill_no || null,
     payment_transaction_id: paymentRecord?.transaction_id || null,
     estimated_delivery_date: order.estimated_delivery_date || null,
+    currency: order.currency || null,
     recipient_locale: order.recipient_locale,
     store_locale: order.store_locale,
   }
@@ -332,12 +334,13 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     state: order.state || '',
     postal_code: order.postal_code || '',
     phone: order.address_phone || order.customer_phone || '',
+    country_code: order.country_code || null,
   }
 
   let billingAddress: InvoiceBuyerAddress | undefined
   if (order.billing_address_id && order.billing_address_id !== order.shipping_address_id) {
     const billAddr = await queryOne(
-      'SELECT full_name, address_line1, address_line2, city, state, postal_code, phone FROM addresses WHERE id = $1',
+      'SELECT full_name, address_line1, address_line2, city, state, postal_code, country_code, phone FROM addresses WHERE id = $1',
       [order.billing_address_id]
     )
     if (billAddr) {
@@ -349,6 +352,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
         state: billAddr.state || '',
         postal_code: billAddr.postal_code || '',
         phone: billAddr.phone || '',
+        country_code: billAddr.country_code || null,
       }
     }
   }
