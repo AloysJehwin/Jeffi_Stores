@@ -191,6 +191,15 @@ describe('what came with the lead', () => {
       'Remove the phone number and the address': [['address'], 'remove the phone number'],
       'Remove the address, phone number and email': [['address'], 'remove the phone number, remove the email'],
       'Remove the hours, address and phone number are fine': [['hours'], ''],
+      'Remove only the address': [['address'], ''],
+      "We work from home so please don't show the address": [['address'], ''],
+      "Don't change anything else, just remove the address": [['address'], ''],
+      "Don't change the colours. Remove the address and use a bigger logo": [['address'], 'use a bigger logo'],
+      'The photo is not nice and remove the address': [['address'], ''],
+      'Can you remove the address?': [['address'], ''],
+      "Don't show the address, only the city": [['address'], ''],
+      'Remove the hours, the address and phone number should stay': [['hours'], ''],
+      'Remove the address until we find a new shop': [['address'], ''],
     }
     for (const [text, [off, rest]] of Object.entries(asked)) {
       expect(takenOff(text), text).toEqual(off)
@@ -208,6 +217,11 @@ describe('what came with the lead', () => {
       'Remove the address and write Anna Nagar', 'Delete the address and type near the bus stand', 'Remove the address, it is wrong, it is Gandhi Road', 'Remove the hours and write open all days',
       'No address on the site, please add', 'No timings on the website. Please add.', 'No address on the site, why?', 'Should we remove the address?', 'Nobody asked you to remove the address',
       'Remove the photo, address and hours are right', 'Remove the address and hours on Sunday',
+      // "Don't" and "why" hold for what "and" or "or" joins to them.
+      "Don't change the colours or remove the address", "Don't touch the photo or remove the address", 'Why did you change the colour and remove the address?', 'You always hide the address', 'How do I remove the address?', 'You need the address?',
+      // It goes on with the new one, where it is, or that they want it after all.
+      'Remove the address, we have a new one', 'Remove the address and put the new one', 'Remove the address, we shifted to Anna Nagar', 'Remove the address, it is opposite the bus stand', 'Remove the address, no, put it back', 'Remove the address, sorry, I want it there',
+      'Remove the hours, we are open all days', 'Remove the hours, Sunday is a holiday',
     ])
       expect(takenOff(text), text).toEqual([])
   })
