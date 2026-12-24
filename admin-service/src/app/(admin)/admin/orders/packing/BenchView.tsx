@@ -18,6 +18,8 @@ import { classifyScan, saveScannedBarcode } from './bench-scan'
 import { call, moveOrder, packingUrl, printUrl, type BenchPayload, type PackageInput } from './packing-api'
 import { TONE_CLS, type Tone as ChipTone } from '@/components/admin/kit/tones'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { TrackingDialog } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 
 // i18n-keys: admin.packing.seal.problems.*
 // i18n-keys: admin.packing.status.*
@@ -45,6 +47,10 @@ type Tone = 'ok' | 'warn' | 'error'
 export default function BenchView({ warehouseId, registerScan, openOrderId, onOpened, onOrderChange, linkFor }: Props) {
   const t = useTranslations('admin.packing')
   const canWrite = useCanWrite('packing:write')
+  const india = useStoreIsIndia()
+  // Abroad nothing is booked: the order page's tracking dialog, which needs order access.
+  const canTrack = useCanWrite('orders:write')
+  const [tracking, setTracking] = useState(false)
   const [queue, setQueue] = useState<QueueRow[]>([])
   const [bins, setBins] = useState<PickBin[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -209,7 +215,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
         return await reload()
       }
       let awb: string | null = null
-      if (b.settings.autoBookOnSeal) {
+      if (b.settings.autoBookOnSeal && india) {
         const bk = await call(packingUrl.book(b.session.id), { method: 'POST' })
         if (bk.ok) awb = bk.data.awb
         else say(bk.error ?? t('errors.generic'), { tone: 'warn' })
@@ -389,7 +395,8 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
               </div>
             </div>
             <div className="shrink-0">
-              <TallyBar bench={bench} busy={busy} nextNumber={nextNumber} onHold={hold} onRelease={release} onSeal={seal} onNext={goNext} onBook={book} />
+              <TallyBar bench={bench} busy={busy} nextNumber={nextNumber} onHold={hold} onRelease={release} onSeal={seal} onNext={goNext} onBook={india ? book : canTrack ? () => setTracking(true) : undefined} />
+              {tracking && <TrackingDialog orderId={bench.order.id} shipment={null} onClose={() => setTracking(false)} onSaved={reload} />}
             </div>
           </>
         )}

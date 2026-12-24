@@ -5,6 +5,7 @@ vi.mock('@/lib/shipping/create-shipment', () => ({ createOrderShipment: vi.fn() 
 vi.mock('@/lib/packing/events', () => ({ logMilestone: vi.fn() }))
 vi.mock('@/lib/packing/session-core', async importOriginal => ({ ...(await importOriginal<object>()), getSession: vi.fn() }))
 vi.mock('@/lib/packing/sessions', () => ({ sessionPackages: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { query, queryOne } from '@/lib/shared/db'
 import { createOrderShipment } from '@/lib/shipping/create-shipment'
@@ -12,6 +13,8 @@ import { getSession } from '@/lib/packing/session-core'
 import { sessionPackages } from '@/lib/packing/sessions'
 import { logMilestone } from '@/lib/packing/events'
 import { bookPackedSession } from '@/lib/packing/booking'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 const pk = (id: string, no: number) => ({ id, packageNo: no, weightGrams: 900, lengthCm: 30, breadthCm: 20, heightCm: 10 })
 
@@ -20,6 +23,7 @@ describe('bookPackedSession', () => {
     vi.clearAllMocks()
     vi.mocked(getSession).mockResolvedValue({ id: 's1', orderId: 'o1', warehouseId: 'w1', status: 'packed' } as any)
     vi.mocked(sessionPackages).mockResolvedValue([pk('p1', 1)] as any)
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   })
 
   it('books with the warehouse pickup location and the session packages', async () => {
@@ -70,5 +74,26 @@ describe('bookPackedSession', () => {
     vi.mocked(getSession).mockResolvedValue({ id: 's1', orderId: 'o1', status: 'packed' } as any)
     vi.mocked(sessionPackages).mockResolvedValue([])
     await expect(bookPackedSession('s1')).rejects.toMatchObject({ status: 422 })
+  })
+
+  describe('a store abroad', () => {
+    beforeEach(() => {
+      vi.mocked(getStoreRegion).mockResolvedValue({ ...INDIA_REGION, country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false } as any)
+    })
+
+    it('books nothing and asks for the tracking number on the order', async () => {
+      vi.mocked(queryOne).mockResolvedValueOnce({ awb_number: null })
+      await expect(bookPackedSession('s1')).rejects.toMatchObject({ status: 422, message: expect.stringMatching(/own carrier/) })
+      expect(createOrderShipment).not.toHaveBeenCalled()
+      expect(query).not.toHaveBeenCalled()
+    })
+
+    it('answers with the tracking number typed on the order, without a courier', async () => {
+      vi.mocked(queryOne).mockResolvedValueOnce({ awb_number: 'DHL123' })
+      expect(await bookPackedSession('s1', 'a1')).toEqual({ awb: 'DHL123', awbs: ['DHL123'] })
+      expect(createOrderShipment).not.toHaveBeenCalled()
+      expect(query).not.toHaveBeenCalled()
+      expect(logMilestone).not.toHaveBeenCalled()
+    })
   })
 })

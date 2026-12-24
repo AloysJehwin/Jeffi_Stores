@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ArrowRight, Pause, Play } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { HOLD_REASONS, type HoldReason } from '@/lib/packing/types'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { gramsLabel, type BenchPayload } from './packing-api'
 
 // i18n-keys: admin.packing.hold.reasons.*
@@ -16,11 +17,13 @@ interface Props {
   onRelease: () => void
   onSeal: () => void
   onNext: () => void
-  onBook: () => void
+  /** Books in India, opens the tracking dialog abroad; left out, no button. */
+  onBook?: () => void
 }
 
 export default function TallyBar({ bench, busy, nextNumber, onHold, onRelease, onSeal, onNext, onBook }: Props) {
   const t = useTranslations('admin.packing')
+  const india = useStoreIsIndia()
   const [holdOpen, setHoldOpen] = useState(false)
   const [reason, setReason] = useState<HoldReason | null>(null)
   const [note, setNote] = useState('')
@@ -84,9 +87,9 @@ export default function TallyBar({ bench, busy, nextNumber, onHold, onRelease, o
           )}
           {!open && session.status !== 'on_hold' && (
             <>
-              {!packages.some(p => p.awbNumber) && !bench.order.awbNumber && (
+              {onBook && !packages.some(p => p.awbNumber) && !bench.order.awbNumber && (
                 <button type="button" disabled={busy} onClick={onBook} className="inline-flex h-control items-center rounded-lg border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary">
-                  {t('dispatch.book')}
+                  {india ? t('dispatch.book') : t('dispatch.abroad.addTracking')}
                 </button>
               )}
               <button type="button" onClick={onNext} className="inline-flex h-control items-center gap-2 rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800">

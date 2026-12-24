@@ -1,4 +1,6 @@
 import { query, queryOne } from '@/lib/shared/db'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { createOrderShipment } from '@/lib/shipping/create-shipment'
 import { logMilestone } from './events'
 import { getSession, requireStatus } from './session-core'
@@ -17,6 +19,11 @@ export async function bookPackedSession(sessionId: string, adminId: string | nul
   const packages = await sessionPackages(sessionId)
   if (packages.length === 0) throw new PackingError('Seal the box with a package first', 422)
   const order = await queryOne<{ awb_number: string | null }>(`SELECT awb_number FROM orders WHERE id = $1`, [s.orderId])
+  // Abroad nothing is booked: the store's own carrier, with one tracking number per order typed on the order.
+  if (!(await getStoreRegion().catch(() => INDIA_REGION)).isIndia) {
+    if (!order?.awb_number) throw new PackingError('Stores outside India ship with their own carrier: add the tracking number to the order instead of booking.', 422)
+    return { awb: order.awb_number, awbs: [order.awb_number] }
+  }
   const others = await queryOne(`SELECT 1 FROM pack_sessions WHERE order_id = $1 AND id <> $2 AND status <> 'cancelled' LIMIT 1`, [s.orderId, sessionId])
 
   if (order?.awb_number) {

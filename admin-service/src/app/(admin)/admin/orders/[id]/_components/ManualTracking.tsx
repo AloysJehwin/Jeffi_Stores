@@ -95,7 +95,8 @@ function useStatusLabel() {
   return (s: ShipmentStatus) => tc(`tracking.status.${SHIPMENT_STATUS_LABELS[s].key}`)
 }
 
-function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipment: ManualShipment | null; onClose: () => void }) {
+/** Adds or edits the own-carrier tracking; the packing station opens it too, onSaved reloading its lists. */
+export function TrackingDialog({ orderId, shipment, onClose, onSaved }: { orderId: string; shipment: ManualShipment | null; onClose: () => void; onSaved?: () => void }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const confirm = useConfirm()
@@ -127,7 +128,10 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
       trackingUrl: link.trim() || null,
       ...(shipment ? {} : { shippedAt: clock.moment(shippedAt) }),
     }
-    send(`/api/admin/orders/${orderId}/manual-tracking`, 'PUT', body, t('orders.tracking.saved'), onClose)
+    send(`/api/admin/orders/${orderId}/manual-tracking`, 'PUT', body, t('orders.tracking.saved'), () => {
+      onClose()
+      onSaved?.()
+    })
   }
 
   async function remove() {
