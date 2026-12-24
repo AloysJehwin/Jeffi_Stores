@@ -1,4 +1,5 @@
 import { DEFAULT_CURRENCY, currencyDigits } from '@jeffi/i18n'
+import type { SampleCatalog } from '@/lib/site/data'
 
 // What ₹100 of a starter product costs in each currency: round figures for made-up goods, not an exchange rate.
 // Every country open for sign-up is here (signup-countries.ts); a currency that is missing gets no starter products.
@@ -19,4 +20,11 @@ export function samplePrice(rupees: number, currency: string): number | null {
     return Math.round(v / step) * step
   }
   return (Math.max(1, Math.round(v)) * 100 - 1) / 100
+}
+
+/** A sample catalogue (rupees inside) as a shop in `currency` shows it: converted prices, and no list prices outside
+ *  India, as a filled store has none. Unchanged in rupees, or for a currency without a figure. */
+export function sampleInCurrency(catalog: SampleCatalog, currency: string): SampleCatalog {
+  if (currency === DEFAULT_CURRENCY || samplePrice(100, currency) == null) return catalog
+  return { ...catalog, products: catalog.products.map(p => ({ ...p, price: samplePrice(Number(p.price), currency) ?? p.price, mrp: null })) }
 }

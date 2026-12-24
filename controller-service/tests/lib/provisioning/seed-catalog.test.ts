@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { SEED_CATALOGS, SEED_PROFILES, catalogFor } from '@controller/lib/provisioning/seed-catalog'
-import { samplePrice } from '@controller/lib/provisioning/sample-prices'
+import { sampleInCurrency, samplePrice } from '@controller/lib/provisioning/sample-prices'
 import { SELLING_CATEGORIES } from '@controller/lib/catalog/compliance'
 import { SIGNUP_ALLOWLIST, signupCurrency } from '@controller/lib/region/signup-countries'
 
@@ -33,6 +33,15 @@ describe('samplePrice', () => {
   it('has a price for every country open for sign-up, and none for a currency it does not know', () => {
     for (const c of SIGNUP_ALLOWLIST) expect(samplePrice(999, signupCurrency(c)!), c).toBeGreaterThan(0)
     expect(samplePrice(999, 'XPF')).toBeNull()
+  })
+})
+
+describe('sampleInCurrency', () => {
+  const catalog = { store: { name: 'S', tagline: '' }, categories: [], brands: [], products: [{ price: 2499, mrp: 2999 }] } as never
+  it('shows a design\'s sample shop in the store\'s currency, without list prices abroad', () => {
+    expect(sampleInCurrency(catalog, 'EUR').products[0]).toMatchObject({ price: 26.99, mrp: null })
+    expect(sampleInCurrency(catalog, 'INR')).toBe(catalog)
+    expect(sampleInCurrency(catalog, 'XPF')).toBe(catalog)
   })
 })
 

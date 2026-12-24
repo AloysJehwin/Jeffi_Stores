@@ -22,7 +22,7 @@ import { evalValue } from '@/lib/site/code/evaluate'
 import type { CodeNode } from '@/lib/site/code/ast'
 import { makeEnv, renderNode, Resolve } from '@/components/visitor/site/code/interpret'
 import CodeSection from '@/components/visitor/site/code/CodeSection'
-import { sampleSiteData, type SampleCatalog } from '@/lib/site/data'
+import { moneyFormat, sampleSiteData, type SampleCatalog } from '@/lib/site/data'
 import { siteRegistry } from '@/lib/site/blocks'
 
 // Stand-ins for page parts owned by other modules.
@@ -66,6 +66,16 @@ async function resolve(node: ReactNode): Promise<ReactNode> {
 }
 const html = async (ast: CodeNode, page: 'home' | 'checkout' = 'home') =>
   renderToStaticMarkup(createElement('div', null, await resolve(renderNode(ast, makeEnv({ data: sampleSiteData(catalog), page, sectionId: 'cs-test' })))))
+
+describe('sample shop data', () => {
+  it('speaks of a PIN code in India only, and takes the previewed currency', async () => {
+    const read = async (d: ReturnType<typeof sampleSiteData>) => JSON.stringify([await d.category('sarees'), await d.product('kanjivaram-red')])
+    expect(await read(sampleSiteData(catalog))).toMatch(/pin code/)
+    const de = await read(sampleSiteData(catalog, moneyFormat('EUR', 'en'), false))
+    expect(de).not.toMatch(/pin code|₹/)
+    expect(de).toMatch(/€/)
+  })
+})
 
 describe('code sections: compile happy path', () => {
   it('compiles Products with a render function and Tailwind classes into an AST and scoped CSS', async () => {

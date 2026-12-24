@@ -4,13 +4,16 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { cssVarsRule, googleFontsHref, isPageKey, normalizeTheme, topBlocks, themeCssVars, type PageDoc } from '@jeffi/site-blocks'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
-import { dbSiteData, runWithSiteData, sampleSiteData, type SampleCatalog, type SiteData } from '@/lib/site/data'
+import { dbSiteData, moneyFormat, runWithSiteData, sampleSiteData, type SampleCatalog, type SiteData } from '@/lib/site/data'
 import { CARD_KEY, cardOf } from '@/lib/site/card'
 import type { CompiledSection } from '@/lib/site/code/compile'
 import CodeSection, { GUARD_CSS } from '@/components/visitor/site/code/CodeSection'
 import type { StudioPlan } from '@/lib/site/studio/types'
 import { getStudioSessionById } from '@controller/lib/site-studio/sessions'
 import { themePreviewSession } from '@controller/lib/site-studio/themes'
+import { signupRegion } from '@controller/lib/region/tenant-region'
+import { sampleInCurrency } from '@controller/lib/provisioning/sample-prices'
+import { getDraft } from '@/lib/tenant-registry'
 import ThemedSample from '@controller/app/(studio)/_preview/ThemedSample'
 import PreviewBridge from '@controller/app/(studio)/_preview/PreviewBridge'
 import ShowcasePreview from '@controller/app/(studio)/_preview/ShowcasePreview'
@@ -83,9 +86,13 @@ export default async function StudioPreviewPage({ params, searchParams }: { para
   const planned = plan?.pages.find(p => p.key === key)
   const themed = plan?.themed.find(x => `${x.audience}:${x.key}` === key)
   const theme = normalizeTheme(s.theme ?? (s.direction as { theme?: object } | null)?.theme ?? null)
+  // Sample prices are rupees inside; a store abroad previews them in its own currency, as it will be filled.
+  const region = signupRegion((await getDraft(own.owner_id).catch(() => null))?.data?.region)
+  const format = moneyFormat(region.currency)
+  const sample = (c: SampleCatalog) => sampleSiteData(sampleInCurrency(c, region.currency), format, region.isIndia)
   const catalog = (s.catalog as SampleCatalog | null) ?? { ...EMPTY, store: { name: (s.brief as { storeName?: string } | null)?.storeName ?? t('studioPreview.yourStore') } }
   // `catalog=empty` shows the site as a new store goes live (no products yet); `catalog=live` over the store's own.
-  const source = as === 'live' ? dbSiteData() : as === 'empty' ? { ...sampleSiteData({ ...EMPTY, store: catalog.store }), sample: false } : sampleSiteData(catalog)
+  const source = as === 'live' ? dbSiteData() : as === 'empty' ? { ...sample({ ...EMPTY, store: catalog.store }), sample: false } : sample(catalog)
   // Every product list draws the session's own product card (none yet: the store's card).
   const data: SiteData = { ...source, card: cardOf(s.pages?.[CARD_KEY]) }
   const css = `html{overflow-x:hidden}
@@ -115,7 +122,7 @@ ${cssVarsRule('.studio-preview.studio-preview', themeCssVars(theme))}
         {mainDoc ? (
           <Sections doc={mainDoc} pageKey={mainKey} data={data} lead />
         ) : themed ? (
-          <ThemedSample kind={themed.key} label={themed.label} audience={audience} catalog={s.catalog as SampleCatalog | null} />
+          <ThemedSample kind={themed.key} label={themed.label} audience={audience} catalog={s.catalog ? sampleInCurrency(s.catalog as SampleCatalog, region.currency) : null} format={format} country={region.isIndia ? null : region.country} />
         ) : (
           <div className="flex min-h-[60vh] items-center justify-center px-6 text-center text-sm text-foreground-muted">
             {planned ? t('studioPreview.notDesigned', { page: planned.label }) : t('studioPreview.notPart')}
