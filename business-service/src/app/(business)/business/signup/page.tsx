@@ -18,6 +18,11 @@ import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { isValidDob } from '@/lib/shared/format'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
+import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { IntlAddressFields } from '@/components/shared/AccountAddressForm'
+import { addressFormat } from '@/lib/shared/address-formats'
+import { countryLine, localityLine } from '@/lib/site/address-lines'
+import { toE164 } from '@/lib/shared/phone'
 
 // AUTH_POINTS.business, translated.
 const POINTS = ['rates', 'rfq', 'support', 'history'] as const
@@ -37,6 +42,11 @@ function BusinessSignUpPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const config = useStoreConfig()
+  const tAbroad = useTranslations('business.abroad')
+  const tAddress = useTranslations('ui.address')
+  const tFormat = useTranslations('account.addressFormat')
+  const isIndia = useStoreIsIndia()
+  const country = config.region?.country ?? 'IN'
   // Policy pages live on the store's storefront, not the business host.
   const legal = `${config.storefrontOrigin ?? ''}/legal`
   const { leaving, go } = useLeaveTo()
@@ -128,6 +138,7 @@ function BusinessSignUpPage() {
 
   // Structured address
   const [addressLine1, setAddressLine1] = useState('')
+  const [addressLine2, setAddressLine2] = useState('')
   const [pinCode, setPinCode] = useState('')
   const [pinLookupState, setPinLookupState] = useState<'idle' | 'loading' | 'found' | 'error'>('idle')
   const [localities, setLocalities] = useState<string[]>([])
@@ -178,7 +189,10 @@ function BusinessSignUpPage() {
   }
 
   const buildBusinessAddress = () =>
-    [addressLine1, locality, landmark, city, addrState, pinCode]
+    (isIndia
+      ? [addressLine1, locality, landmark, city, addrState, pinCode]
+      : [addressLine1, addressLine2, localityLine({ city, state: addrState, postal_code: pinCode, country_code: country }), countryLine({ country_code: country })]
+    )
       .map(s => s.trim())
       .filter(Boolean)
       .join(', ')
@@ -343,11 +357,11 @@ function BusinessSignUpPage() {
   const handleDetailsSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (pinCode.length !== 6) {
+    if (isIndia && pinCode.length !== 6) {
       setError(t('errors.pinCode'))
       return
     }
-    if (!city.trim() || !addrState.trim()) {
+    if (isIndia && (!city.trim() || !addrState.trim())) {
       setError(t('errors.pinLookup'))
       return
     }
@@ -355,7 +369,8 @@ function BusinessSignUpPage() {
       setError(t('errors.companyName'))
       return
     }
-    if (!gstNumber.trim()) {
+    // Outside India the tax ID is optional (sent empty when not given).
+    if (isIndia && !gstNumber.trim()) {
       setError(t('errors.gstNumber'))
       return
     }
@@ -367,8 +382,8 @@ function BusinessSignUpPage() {
       setError(t('errors.firstName'))
       return
     }
-    if (phone.length !== 10) {
-      setError(ts('errors.mobile'))
+    if (isIndia ? phone.length !== 10 : toE164(phone, country) === null) {
+      setError(isIndia ? ts('errors.mobile') : tAbroad('invalidPhone'))
       return
     }
     if (!isValidDob(dob)) {
@@ -392,7 +407,7 @@ function BusinessSignUpPage() {
             ...(oauthPending ? (oauthPending.needsEmail ? { email: email.trim() } : {}) : { accessToken: googleAccessToken }),
             firstName,
             lastName,
-            phone: `+91${phone}`,
+            phone: isIndia ? `+91${phone}` : toE164(phone, country),
             dateOfBirth: dob,
             companyName,
             gstNumber,
@@ -424,7 +439,7 @@ function BusinessSignUpPage() {
           otp,
           firstName,
           lastName,
-          phone,
+          phone: isIndia ? phone : toE164(phone, country),
           dateOfBirth: dob,
           companyName,
           gstNumber,
@@ -476,8 +491,8 @@ function BusinessSignUpPage() {
         brandName={config.identity.name}
         logoUrl={config.identity.logoUrl}
         headline={t('shell.headline')}
-        sub={t('shell.sub')}
-        points={POINTS.map(point => ts(`points.${point}`))}
+        sub={isIndia ? t('shell.sub') : tAbroad('signup.shellSub')}
+        points={POINTS.map(point => (!isIndia && point === 'history' ? tAbroad('signin.history') : ts(`points.${point}`)))}
         footnote={t('shell.footnote')}
         theme={AUTH_THEMES.business}
         corner={
@@ -718,17 +733,19 @@ function BusinessSignUpPage() {
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.mobile')}</label>
                   <div className="flex">
-                    <span className="ui-addon inline-flex items-center px-3 py-2.5 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm">
-                      +91
-                    </span>
+                    {isIndia && (
+                      <span className="ui-addon inline-flex items-center px-3 py-2.5 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm">
+                        +91
+                      </span>
+                    )}
                     <input
                       type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
+                      inputMode={isIndia ? 'numeric' : 'tel'}
+                      maxLength={isIndia ? 10 : undefined}
                       value={phone}
-                      onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                      className="ui-input w-full px-3 py-2.5 border border-border-secondary rounded-r-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                      placeholder="00000 00000"
+                      onChange={e => setPhone(isIndia ? e.target.value.replace(/\D/g, '') : e.target.value)}
+                      className={`ui-input w-full px-3 py-2.5 border border-border-secondary ${isIndia ? 'rounded-e-lg' : 'rounded-lg'} bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500`}
+                      placeholder={isIndia ? '00000 00000' : tAbroad('phoneHint')}
                     />
                   </div>
                 </div>
@@ -759,20 +776,24 @@ function BusinessSignUpPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.gstNumber')}</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                    {isIndia ? t('details.gstNumber') : tAbroad('signup.taxId')}
+                  </label>
                   <input
                     type="text"
-                    required
+                    required={isIndia}
                     value={gstNumber}
                     onChange={e => setGstNumber(e.target.value.toUpperCase())}
-                    maxLength={15}
+                    maxLength={isIndia ? 15 : 50}
                     className={`${inputCls} font-mono tracking-wider`}
                     // i18n-ignore: example GSTIN
-                    placeholder="22AAAAA0000A1Z5"
+                    placeholder={isIndia ? '22AAAAA0000A1Z5' : tAbroad('signup.taxIdPlaceholder')}
                   />
                 </div>
 
-                {/* Structured address */}
+                {/* Structured address: India's PIN lookup, else the country's own fields */}
+                {isIndia ? (
+                <>
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.pinCode')}</label>
                   <div className="relative">
@@ -880,6 +901,37 @@ function BusinessSignUpPage() {
                     />
                   </div>
                 </div>
+                </>
+                ) : (
+                  <>
+                    <div>
+                      <label htmlFor="b-signup-line1" className="block text-xs font-medium text-foreground-secondary mb-1">
+                        {tAddress('form.line1')}
+                      </label>
+                      <input
+                        id="b-signup-line1"
+                        type="text"
+                        required
+                        autoComplete="address-line1"
+                        value={addressLine1}
+                        onChange={e => setAddressLine1(e.target.value)}
+                        className={inputCls}
+                        placeholder={tFormat('line1Placeholder')}
+                      />
+                    </div>
+                    <IntlAddressFields
+                      idPrefix="b-signup-"
+                      format={addressFormat(country)}
+                      value={{ address_line2: addressLine2, city, state: addrState, postal_code: pinCode }}
+                      onChange={patch => {
+                        if (patch.address_line2 !== undefined) setAddressLine2(patch.address_line2)
+                        if (patch.city !== undefined) setCity(patch.city)
+                        if (patch.state !== undefined) setAddrState(patch.state)
+                        if (patch.postal_code !== undefined) setPinCode(patch.postal_code)
+                      }}
+                    />
+                  </>
+                )}
 
                 <div>
                   <AdminSelect

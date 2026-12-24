@@ -12,6 +12,11 @@ import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
 import { LogOut, X } from 'lucide-react'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreCurrency } from '@/components/business/store-money'
+import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { storedPhone, toE164 } from '@/lib/shared/phone'
 // BusinessAccountNavBar is rendered by layout.tsx for all /business/account/* pages
 
 interface DashboardData {
@@ -73,6 +78,10 @@ export default function AccountPage() {
         : s.charAt(0).toUpperCase() + s.slice(1)
   const { user, isLoading, logout } = useAuth()
   const router = useRouter()
+  const fmt = useStoreFormatters()
+  const { loose } = useStoreCurrency()
+  const isIndia = useStoreIsIndia()
+  const country = useStoreConfig().region?.country ?? 'IN'
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
   const [dashLoaded, setDashLoaded] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
@@ -108,7 +117,7 @@ export default function AccountPage() {
       setFormData({
         firstName: user.firstName,
         lastName: user.lastName || '',
-        phone: (user.phone || '').replace(/^\+91/, ''),
+        phone: isIndia ? (user.phone || '').replace(/^\+91/, '') : (storedPhone(user.phone, country) ?? user.phone ?? ''),
       })
       fetch('/api/user/dashboard', { credentials: 'include', headers: PH })
         .then(r => (r.ok ? r.json() : null))
@@ -118,12 +127,12 @@ export default function AccountPage() {
         .catch(() => {})
         .finally(() => setDashLoaded(true))
     }
-  }, [user, isLoading, router])
+  }, [user, isLoading, router, isIndia, country])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.phone && formData.phone.length !== 10) {
-      setMessage(t('account.home.invalidPhone'))
+    if (formData.phone && (isIndia ? formData.phone.length !== 10 : toE164(formData.phone, country) === null)) {
+      setMessage(isIndia ? t('account.home.invalidPhone') : t('abroad.invalidPhone'))
       return
     }
     setIsSaving(true)
@@ -133,7 +142,7 @@ export default function AccountPage() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', ...PH },
         credentials: 'include',
-        body: JSON.stringify(formData),
+        body: JSON.stringify(isIndia ? formData : { ...formData, phone: storedPhone(formData.phone, country) ?? '' }),
       })
       if (!response.ok) throw new Error()
       setMessage(t('account.home.profileUpdated'))
@@ -348,7 +357,7 @@ export default function AccountPage() {
               {!dashLoaded
                 ? heroSk
                 : dashboard
-                ? `₹${Number(dashboard.stats?.total_spent ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                ? fmt.money(Number(dashboard.stats?.total_spent ?? 0), { fractionDigits: 0 })
                 : '—'}
             </p>
             <p className="text-xs leading-tight text-white/70 mt-0.5">{t('account.home.totalSpent')}</p>
@@ -408,7 +417,7 @@ export default function AccountPage() {
                   {!dashLoaded
                     ? deskSk
                     : dashboard
-                    ? `₹${Number(dashboard.stats?.total_spent ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                    ? fmt.money(Number(dashboard.stats?.total_spent ?? 0), { fractionDigits: 0 })
                     : '—'}
                 </p>
                 <p className="text-xs text-foreground-muted mt-0.5">{t('account.home.totalSpent')}</p>
@@ -549,7 +558,7 @@ export default function AccountPage() {
                     <div className="flex justify-between gap-3">
                       <span className="text-xs text-foreground-muted">{t('account.home.phone')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'}
+                        {user.phone ? (isIndia ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : user.phone) : '—'}
                       </span>
                     </div>
                     <div className="flex justify-between gap-3">
@@ -586,17 +595,19 @@ export default function AccountPage() {
                   <div>
                     <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('account.home.phone')}</label>
                     <div className="flex">
-                      <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-xs font-medium">
-                        +91
-                      </span>
+                      {isIndia && (
+                        <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-xs font-medium">
+                          +91
+                        </span>
+                      )}
                       <input
                         type="tel"
-                        inputMode="numeric"
-                        maxLength={10}
+                        inputMode={isIndia ? 'numeric' : 'tel'}
+                        maxLength={isIndia ? 10 : undefined}
                         value={formData.phone}
-                        onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-r-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                        placeholder="00000 00000"
+                        onChange={e => setFormData({ ...formData, phone: isIndia ? e.target.value.replace(/\D/g, '') : e.target.value })}
+                        className={`ui-input w-full px-3 py-2 border border-border-secondary ${isIndia ? 'rounded-e-lg' : 'rounded-lg'} bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500`}
+                        placeholder={isIndia ? '00000 00000' : t('abroad.phoneHint')}
                       />
                     </div>
                   </div>
@@ -623,7 +634,7 @@ export default function AccountPage() {
                         setFormData({
                           firstName: user.firstName,
                           lastName: user.lastName || '',
-                          phone: (user.phone || '').replace(/^\+91/, ''),
+                          phone: isIndia ? (user.phone || '').replace(/^\+91/, '') : (storedPhone(user.phone, country) ?? user.phone ?? ''),
                         })
                       }}
                       className="flex-1 min-h-11 lg:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
@@ -759,7 +770,7 @@ export default function AccountPage() {
                     </div>
                     <div className="flex flex-col items-end gap-1 flex-shrink-0">
                       <span className="text-sm font-semibold text-foreground whitespace-nowrap">
-                        ₹{Number(order.total_amount).toLocaleString('en-IN')}
+                        {loose(Number(order.total_amount))}
                       </span>
                       <span
                         className={`ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${getStatusColor(order.status)}`}
