@@ -159,6 +159,9 @@ export interface ChannelCounts {
   signups: { claimed: number; transferred: number }
 }
 
+// The contact (alias k) had their site put live or claimed. Their events say it too: a workflow's lead keeps the status `new`.
+const CONVERTED = `(k.status IN ('published', 'claimed') OR EXISTS (SELECT 1 FROM outreach_events v WHERE v.contact_id = k.id AND v.kind IN ('published', 'claimed')))`
+
 const NO_MESSAGES: MessageCounts = { sent: 0, failed: 0, delivered: 0, read: 0, reached: 0, replied: 0, converted: 0 }
 
 async function messageCounts(s: KpiScope, p: Period): Promise<Pick<ChannelCounts, 'whatsapp' | 'sms'>> {
@@ -166,7 +169,7 @@ async function messageCounts(s: KpiScope, p: Period): Promise<Pick<ChannelCounts
   const where = [`m.direction = 'out'`, `m.status IS DISTINCT FROM 'captured'`, q.range('m.created_at', p), notTest('mr'), ...rowScope(q, s, 'm', 'mr', 'mw', false)]
   const r = await outreachPool().query(
     `WITH sent AS (
-       SELECT m.contact_id, m.status, COALESCE(m.template_slug, '') LIKE 'sms:%' AS sms, k.status AS contact_status,
+       SELECT m.contact_id, m.status, COALESCE(m.template_slug, '') LIKE 'sms:%' AS sms, ${CONVERTED} AS converted,
               (SELECT ml.delivery_status FROM message_logs ml WHERE ml.provider_sid = m.provider_message_id ORDER BY ml.sent_at DESC NULLS LAST LIMIT 1) AS receipt,
               EXISTS (SELECT 1 FROM outreach_messages i WHERE i.contact_id = m.contact_id AND i.direction = 'in' AND i.created_at > m.created_at) AS replied
          FROM outreach_messages m
@@ -178,7 +181,7 @@ async function messageCounts(s: KpiScope, p: Period): Promise<Pick<ChannelCounts
             count(*) FILTER (WHERE receipt IN ('delivered', 'read'))::int AS delivered, count(*) FILTER (WHERE receipt = 'read')::int AS read,
             count(DISTINCT contact_id) FILTER (WHERE status IS DISTINCT FROM 'failed')::int AS reached,
             count(DISTINCT contact_id) FILTER (WHERE status IS DISTINCT FROM 'failed' AND replied)::int AS replied,
-            count(DISTINCT contact_id) FILTER (WHERE status IS DISTINCT FROM 'failed' AND contact_status IN ('published', 'claimed'))::int AS converted
+            count(DISTINCT contact_id) FILTER (WHERE status IS DISTINCT FROM 'failed' AND converted)::int AS converted
        FROM sent GROUP BY sms`,
     q.values
   )
@@ -202,7 +205,7 @@ async function emailCounts(s: KpiScope, p: Period): Promise<ChannelCounts['email
   const r = await outreachPool().query(
     `SELECT count(*) FILTER (WHERE e.status = 'sent')::int AS sent, count(*) FILTER (WHERE e.status = 'failed')::int AS failed,
             count(DISTINCT e.entity_id) FILTER (WHERE e.status = 'sent')::int AS reached,
-            count(DISTINCT e.entity_id) FILTER (WHERE e.status = 'sent' AND k.status IN ('published', 'claimed'))::int AS converted
+            count(DISTINCT e.entity_id) FILTER (WHERE e.status = 'sent' AND ${CONVERTED})::int AS converted
        FROM email_logs e
        LEFT JOIN outreach_contacts k ON e.entity_type = 'outreach_contact' AND k.id::text = e.entity_id
        LEFT JOIN workflow_runs er ON er.id = ${runId}

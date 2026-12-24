@@ -159,4 +159,16 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect(published.data).toMatchObject({ liveUrl: r.liveUrl, first: true })
     expect(JSON.stringify(published.data)).not.toContain(r.claimUrl!.split('/claim/')[1])
   }, 60_000)
+
+  it("counts a workflow's lead whose site went live as converted, though its status stays new", async () => {
+    const { loadChannelCounts } = await import('@controller/lib/outreach/kpis/load')
+    const program = `apitest-${suffix}`
+    await cp.query(`UPDATE outreach_contacts SET status = 'new', program = $2 WHERE id = $1`, [contactId, program])
+    await cp.query(`INSERT INTO outreach_messages (contact_id, direction, body, status) VALUES ($1, 'out', 'Your preview', 'sent')`, [contactId])
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+    const whatsapp = async () => (await loadChannelCounts({ program }, { from: day, to: day })).whatsapp
+    expect(await whatsapp()).toMatchObject({ sent: 1, reached: 1, converted: 1 })
+    await cp.query(`DELETE FROM outreach_events WHERE contact_id = $1 AND kind = 'published'`, [contactId])
+    expect(await whatsapp()).toMatchObject({ sent: 1, reached: 1, converted: 0 })
+  }, 30_000)
 })
