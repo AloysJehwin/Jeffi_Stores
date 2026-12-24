@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, numberTagFor, roundMoney, startOfZonedDay, zonedToday, type StoreRegion } from '@jeffi/i18n'
+import { DATE_FORMAT, DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, formatDate, formatMoney, numberTagFor, roundMoney, startOfZonedDay, zonedToday, type StoreRegion } from '@jeffi/i18n'
 import { countryName } from './address-lines'
 import { round2 } from './gst'
 
@@ -60,6 +60,21 @@ export function amountFormat(currency: string): (n: number) => string {
   const digits = currencyDigits(currency)
   return n => n.toLocaleString(tag, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
+
+/** An amount as the online pages and the document mails print it: the currency's sign, digits and grouping (lakhs for the rupee, €123,456.00, ¥1,235). */
+export function pageMoney(currency: string): (n: unknown) => string {
+  return n => formatMoney(Number(n), { currency, locale: 'en' })
+}
+
+/** Quantities grouped as the currency's amounts are: exactly `decimals` when given, else up to three. */
+export function quantityFormat(currency: string): (n: number, decimals?: number) => string {
+  const tag = numberTagFor(currency, 'en')
+  return (n, decimals) =>
+    n.toLocaleString(tag, decimals == null ? { maximumFractionDigits: 3 } : { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+}
+
+/** A calendar day as the online pages write it in English: '15 Jan 2026'. */
+export const pageDay = (day: string, timeZone: string): string => formatDate(day, 'en', DATE_FORMAT, timeZone)
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 

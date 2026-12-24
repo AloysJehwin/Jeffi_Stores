@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { defaultsForCountry } from '@jeffi/i18n'
 import InvoiceView from '../../src/tenant/views/InvoiceView.js'
 
 // en-IN formatting matches the component's fmt()
@@ -150,5 +151,95 @@ describe('InvoiceView', () => {
     expect(html).toContain('Only Legal Ltd')
     // legal name === tradeName so the secondary legal-name line is not duplicated as a <p class text-xs>
     expect((html.match(/Only Legal Ltd/g) || []).length).toBeGreaterThanOrEqual(1)
+  })
+})
+
+// Outside India the route hands the page its store's region, as the PDFs get theirs.
+const DE = { country: 'DE', ...defaultsForCountry('DE') }
+const JP = { country: 'JP', ...defaultsForCountry('JP') }
+// GST covers GSTIN, CGST, SGST and IGST.
+const INDIAN = ['₹', 'GST', 'HSN', 'IFSC', 'Taxable Amount', 'TAX INVOICE']
+
+const deSettings: Record<string, string> = {
+  business_trade_name: 'Jeffi GmbH',
+  business_address: 'Friedrichstraße 1, 10117 Berlin',
+  business_gstin: '29ABCDE1234F1Z5',
+  bank_holder_name: 'Jeffi GmbH',
+  bank_name: 'Deutsche Bank',
+  bank_account: 'DE89370400440532013000',
+  bank_ifsc: 'DEUTDEFFXXX',
+}
+
+function renderIn(region: any, order: any, items: any[], settings = deSettings) {
+  return renderToStaticMarkup(InvoiceView({ order, items, settings, token: 'tok-1', region }) as any)
+}
+
+const amount = (s: string) => Number(s.replace(/[^\d.]/g, ''))
+
+describe('InvoiceView outside India', () => {
+  const order = {
+    invoice_number: 'INV/DE/1', order_number: 'ORD/DE/1', status: 'completed', source: 'online',
+    created_at: '2026-12-24T09:00:00.000Z', payment_status: 'paid', currency: 'EUR', country_code: 'DE',
+    full_name: 'Anna Schmidt', address_line1: 'Unter den Linden 5', city: 'Berlin', postal_code: '10115', buyer_gstin: '29ZZZZZ1234Z1Z5',
+    taxable_amount: 0, cgst_amount: 0, sgst_amount: 0, igst_amount: 0,
+    discount_amount: 10, business_discount_amount: 15, shipping_amount: 5, total_amount: 130,
+  }
+  const items = [
+    { product_name: 'Lamp', hsn_code: '9405', quantity: 2, unit: 'pcs', total_price: 100, unit_price: 50, mrp: 50, discount_amount: 0 },
+    { product_name: 'Shade', hsn_code: '9405', quantity: 1, unit: 'pcs', total_price: 50, unit_price: 50, mrp: 50, discount_amount: 0 },
+  ]
+
+  it('a German store: euros, no Indian word, the town line and country, BIC', () => {
+    const html = renderIn(DE, order, items)
+    for (const word of INDIAN) expect(html).not.toContain(word)
+    expect(html).toContain('tracking-tight">Invoice</h1>')
+    expect(html).toContain('€130.00')
+    expect(html).toContain('-€10.00')
+    expect(html).toContain('Friedrichstraße 1, 10117 Berlin, Germany')
+    expect(html).toContain('>10115 Berlin<')
+    expect(html).toContain('>Germany<')
+    expect(html).toContain('>BIC<')
+    expect(html).toContain('DEUTDEFFXXX')
+    expect(html).toContain('24 Dec 2026')
+  })
+
+  it('its rows add up to the total: the lines, less both discounts, plus shipping', () => {
+    const html = renderIn(DE, order, items)
+    const lines = [...html.matchAll(/text-gray-800 font-semibold">(€[\d,.]+)</g)].map(m => amount(m[1]))
+    const discounts = [...html.matchAll(/text-green-600 font-medium">-(€[\d,.]+)</g)].map(m => amount(m[1]))
+    const shipping = amount(html.match(/Shipping<\/span><span>(€[\d,.]+)</)![1])
+    const total = amount(html.match(/Total<\/span><span>(€[\d,.]+)</)![1])
+    expect(lines).toEqual([100, 50])
+    expect(discounts).toEqual([10, 15])
+    expect(lines[0] + lines[1] - discounts[0] - discounts[1] + shipping).toBe(total)
+    expect(total).toBe(130)
+  })
+
+  it('leaves the bank block out without an account number', () => {
+    const html = renderIn(DE, order, items, { ...deSettings, bank_account: '' })
+    expect(html).not.toContain('Bank Details')
+  })
+
+  it('yen: whole amounts, and quantities grouped as they are', () => {
+    const yen = {
+      ...order, currency: 'JPY', country_code: 'JP', city: 'Tokyo', postal_code: '100-0001',
+      discount_amount: 0, business_discount_amount: 0, shipping_amount: 0, total_amount: 1200,
+    }
+    const html = renderIn(JP, yen, [{ product_name: 'Tea', quantity: 1200, unit: 'g', total_price: 1200, unit_price: 1 }])
+    expect(html).toContain('¥1,200')
+    expect(html).not.toContain('1,200.00')
+    expect(html).toContain('1,200 g')
+  })
+
+  it('an Indian store at 02:00 on the 25th: the day in its own zone, its own words', () => {
+    // Still the 24th on a server running in UTC.
+    const html = render(
+      { invoice_number: 'INV/9', status: 'completed', source: 'online', invoice_date: '2026-12-24T20:30:00.000Z', total_amount: 10, taxable_amount: 0 },
+      oneItem
+    )
+    expect(html).toContain('25 Dec 2026')
+    expect(html).not.toContain('24 Dec 2026')
+    expect(html).toContain('TAX INVOICE')
+    expect(html).toContain(`₹${inr(10)}`)
   })
 })

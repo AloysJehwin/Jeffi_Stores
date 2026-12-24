@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolveTenantFromHost, runWithTenant, runAsPlatform, appFromHost, slugFromHost, queryOne, type TenantContext } from '@jeffi/tenancy'
 import { googleTagId, gtagHeadSnippet } from '@jeffi/api-contracts'
 import { docText, documentLocale } from '../lib/doc-text'
+import { getStoreRegion } from '../lib/store-region'
 import { loadInvoice, invoicePdf, loadQuotation, quotationPdf, loadPurchaseOrder, purchaseOrderPdf } from './loaders'
 import InvoiceView from './views/InvoiceView'
 import QuotationView from './views/QuotationView'
@@ -67,10 +68,12 @@ export async function publicRoutes(app: FastifyInstance) {
       const token = String((data.order ?? data.qt ?? data.po).view_token)
       // The page speaks the recipient's language, whoever opens the link.
       const text = await docText(documentLocale(data.order ?? data.qt ?? data.po ?? {}))
+      // Amounts, days, tax lines and addresses follow the store's region, as its PDFs do.
+      const region = await getStoreRegion()
       const el =
-        docApp === 'invoice' ? <InvoiceView order={data.order} items={data.items} settings={data.settings} token={token} text={text} />
-        : docApp === 'quotation' ? <QuotationView qt={data.qt} items={data.items} settings={data.settings} token={token} text={text} />
-        : <PurchaseOrderView po={data.po} items={data.items} settings={data.settings} token={token} grns={data.grns} text={text} />
+        docApp === 'invoice' ? <InvoiceView order={data.order} items={data.items} settings={data.settings} token={token} text={text} region={region} />
+        : docApp === 'quotation' ? <QuotationView qt={data.qt} items={data.items} settings={data.settings} token={token} text={text} region={region} />
+        : <PurchaseOrderView po={data.po} items={data.items} settings={data.settings} token={token} grns={data.grns} text={text} region={region} />
       const number = data.order?.invoice_number ?? data.qt?.quote_number ?? data.po?.po_number ?? ''
       const tagId = await storeTagId()
       const head = tagId ? gtagHeadSnippet(tagId, { contentGroup: 'documents', event: { name: 'view_document', params: { document_type: docApp } } }) : ''

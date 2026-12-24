@@ -1,5 +1,7 @@
+import { INDIA_REGION } from '@jeffi/i18n'
 import { productLabel as grainLabel } from '../../lib/product-label'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
+import { addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 
 interface Props {
   po: any
@@ -8,19 +10,23 @@ interface Props {
   token: string
   grns: any[]
   text?: DocText
+  /** The store's: India's when none is given, as on the PDFs. */
+  region?: DocumentRegion
 }
 
-function fmt(n: any, decimals = 2) {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
-}
-
-function englishDate(d: any) {
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-export default function PurchaseOrderView({ po, items, settings, token, grns, text = ENGLISH_TEXT }: Props) {
-  const fmtDate = (d: any) => text.date(d, () => englishDate(d))
+export default function PurchaseOrderView({ po, items, settings, token, grns, text = ENGLISH_TEXT, region = INDIA_REGION }: Props) {
+  // Order, expected and receipt dates are DATE columns: their own day, the same in every zone.
+  const fmtDate = (d: any) => {
+    const day = columnDay(d)
+    return text.date(day, () => pageDay(day, region.timeZone))
+  }
   const pdfHref = `/${encodeURIComponent(token)}/pdf`
+
+  const gst = chargesGst(region)
+  const india = region.country === INDIA_REGION.country
+  const currency = po.currency || region.currency
+  const money = pageMoney(currency)
+  const fmt = quantityFormat(currency)
 
   const tradeName = settings.business_trade_name || settings.business_legal_name || ''
 
@@ -91,8 +97,8 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
-              {settings.business_address && <p className="text-gray-500 mt-0.5">{settings.business_address}</p>}
-              {settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
+              {settings.business_address && <p className="text-gray-500 mt-0.5">{addressLine(settings.business_address, region.country)}</p>}
+              {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
               {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: settings.business_phone })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
             </div>
@@ -101,8 +107,9 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{text.t('page.supplier')}</p>
               <p className="font-semibold text-gray-800">{po.supplier_name}</p>
               {po.contact_name && <p className="text-gray-500 mt-0.5">{text.t('page.attention', { name: po.contact_name })}</p>}
+              {/* As typed: a supplier has no country of its own, so none is added. */}
               {po.supplier_address && <p className="text-gray-500 mt-0.5">{po.supplier_address}</p>}
-              {po.supplier_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {po.supplier_gstin}</p>}
+              {gst && po.supplier_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {po.supplier_gstin}</p>}
               {po.supplier_email && <p className="text-gray-500 mt-0.5">{po.supplier_email}</p>}
             </div>
           </div>
@@ -117,7 +124,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                   <th className="text-right px-4 py-3 font-medium">{text.t('page.purchaseQty')}</th>
                   <th className="text-right px-4 py-3 font-medium">{text.t('page.sellingUnits')}</th>
                   <th className="text-right px-4 py-3 font-medium">{text.t('page.unitCost')}</th>
-                  <th className="text-right px-4 py-3 font-medium">GST%</th>
+                  {gst && <th className="text-right px-4 py-3 font-medium">GST%</th>}
                   <th className="text-right px-4 py-3 font-medium">{text.t('page.amount')}</th>
                 </tr>
               </thead>
@@ -164,16 +171,18 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                         <span className="ml-1 text-gray-400 text-xs">{sellUnit}</span>
                       </td>
                       <td className="px-4 py-3 text-right text-gray-600">
-                        ₹{fmt(item.unit_cost)}
-                        {item.gst_inclusive && taxRate > 0 && (
+                        {money(item.unit_cost)}
+                        {gst && item.gst_inclusive && taxRate > 0 && (
                           <div className="text-xs text-gray-400 font-normal">{text.t('page.inclGst')}</div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right text-gray-500">
-                        {taxRate > 0 ? `${taxRate}%` : '—'}
-                        {item.gst_inclusive && taxRate > 0 && <div className="text-xs text-gray-400">{text.t('page.incl')}</div>}
-                      </td>
-                      <td className="px-4 py-3 text-right text-gray-800 font-semibold">₹{fmt(lineTotal)}</td>
+                      {gst && (
+                        <td className="px-4 py-3 text-right text-gray-500">
+                          {taxRate > 0 ? `${taxRate}%` : '—'}
+                          {item.gst_inclusive && taxRate > 0 && <div className="text-xs text-gray-400">{text.t('page.incl')}</div>}
+                        </td>
+                      )}
+                      <td className="px-4 py-3 text-right text-gray-800 font-semibold">{money(lineTotal)}</td>
                     </tr>
                   )
                 })}
@@ -185,19 +194,20 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
           <div className="flex justify-end">
             <div className="w-72 text-sm divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden">
               <div className="flex justify-between px-4 py-2.5 bg-gray-50">
-                <span className="text-gray-500">{text.t('page.subtotalExclGst')}</span>
-                <span className="text-gray-700 font-medium">₹{fmt(subtotal)}</span>
+                <span className="text-gray-500">{gst ? text.t('page.subtotalExclGst') : text.t('page.subtotal')}</span>
+                <span className="text-gray-700 font-medium">{money(subtotal)}</span>
               </div>
+              {/* A line's tax rate is kept outside India too, where it is plain tax: its rows keep the total adding up. */}
               {hasGst &&
-                Object.entries(gstLines).map(([rate, { gst }]) => (
+                Object.entries(gstLines).map(([rate, { gst: tax }]) => (
                   <div key={rate} className="flex justify-between px-4 py-2 text-gray-500">
-                    <span>GST @ {rate}%</span>
-                    <span>₹{fmt(gst)}</span>
+                    <span>{gst ? `GST @ ${rate}%` : text.t('page.taxAt', { rate })}</span>
+                    <span>{money(tax)}</span>
                   </div>
                 ))}
               <div className="flex justify-between px-4 py-3 bg-[#1a3a4a] text-white font-bold">
                 <span>{text.t('page.total')}</span>
-                <span>₹{fmt(total)}</span>
+                <span>{money(total)}</span>
               </div>
             </div>
           </div>
@@ -240,7 +250,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                                 </span>
                                 {costPerPu != null && (
                                   <span className="text-xs text-gray-400">
-                                    @ ₹{fmt(costPerPu)}/{puLabel}
+                                    @ {money(costPerPu)}/{puLabel}
                                   </span>
                                 )}
                               </div>
@@ -263,8 +273,8 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
             </div>
           )}
 
-          {/* Bank details */}
-          {(settings.bank_account || settings.bank_name) && (
+          {/* Bank details; outside India only with an account number */}
+          {(india ? settings.bank_account || settings.bank_name : settings.bank_account) && (
             <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm">
               <p className="font-semibold text-gray-600 mb-2">{text.t('page.bankDetails')}</p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-gray-500">
@@ -288,7 +298,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                 )}
                 {settings.bank_ifsc && (
                   <>
-                    <span className="text-gray-400">IFSC</span>
+                    <span className="text-gray-400">{india ? 'IFSC' : 'BIC'}</span>
                     <span className="font-mono">{settings.bank_ifsc}</span>
                   </>
                 )}

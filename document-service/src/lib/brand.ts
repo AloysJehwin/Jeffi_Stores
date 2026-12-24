@@ -51,10 +51,11 @@ export async function storeMailTheme(): Promise<{ accent: string }> {
   }
 }
 
-export async function storeContactLine(): Promise<string> {
+/** A mail's contact line: the store's email. Shoppers never see the store's phone; `phone` adds it for a supplier. */
+export async function storeContactLine({ phone = false } = {}): Promise<string> {
   try {
     const id = await getStoreIdentity()
-    return [id.phone?.trim(), id.email?.trim()].filter(Boolean).join(' | ')
+    return [phone ? id.phone?.trim() : '', id.email?.trim()].filter(Boolean).join(' | ')
   } catch {
     return ''
   }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { defaultsForCountry } from '@jeffi/i18n'
 import PurchaseOrderView from '../../src/tenant/views/PurchaseOrderView.js'
 
 const inr = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -123,5 +124,87 @@ describe('PurchaseOrderView', () => {
     expect(html).toContain('Bank Details')
     expect(html).toContain('Axis')
     expect(html).toContain('4455')
+  })
+})
+
+// Outside India the route hands the page its store's region, as the PDFs get theirs.
+const DE = { country: 'DE', ...defaultsForCountry('DE') }
+const JP = { country: 'JP', ...defaultsForCountry('JP') }
+// GST covers GSTIN, GST%, GST @, incl. GST and (excl. GST).
+const INDIAN = ['₹', 'GST', 'HSN', 'IFSC', '(incl.)']
+
+const deSettings: Record<string, string> = {
+  business_trade_name: 'Jeffi GmbH',
+  business_address: 'Friedrichstraße 1, 10115 Berlin',
+  business_gstin: '29ABCDE1234F1Z5',
+  bank_name: 'Deutsche Bank',
+  bank_account: 'DE89370400440532013000',
+  bank_ifsc: 'DEUTDEFFXXX',
+}
+
+function renderIn(region: any, po: any, items: any[], grns: any[] = [], settings = deSettings) {
+  return renderToStaticMarkup(PurchaseOrderView({ po, items, settings, token: 'po-1', grns, region }) as any)
+}
+
+describe('PurchaseOrderView outside India', () => {
+  const po = {
+    po_number: 'PO/DE/1', order_date: '2026-12-10', expected_date: '2026-12-20', status: 'sent', currency: 'EUR',
+    supplier_name: 'Lieferant AG', supplier_address: 'Industriestraße 9, 80331 München', supplier_gstin: '29SUPPL0000S1Z5',
+    subtotal: 3000, tax_amount: 0, total_amount: 3000,
+  }
+  const items = [
+    { id: 1, product_name: 'Screws', quantity: 1500, unit_cost: 2, total_cost: 3000, tax_rate: 0, gst_inclusive: true, base_unit: 'pc', purchase_unit_factor: 1 },
+  ]
+
+  it('a German store: euros, no Indian word, the seller address with its country, BIC', () => {
+    const html = renderIn(DE, po, items)
+    for (const word of INDIAN) expect(html).not.toContain(word)
+    expect(html).toContain('€2.00')
+    expect(html).toContain('€3,000.00')
+    expect(html).toContain('>Subtotal<')
+    expect(html).toContain('Friedrichstraße 1, 10115 Berlin, Germany')
+    // A supplier has no country column: its address prints as typed.
+    expect(html).toContain('Industriestraße 9, 80331 München<')
+    expect(html).toContain('>BIC<')
+    expect(html).toContain('10 Dec 2026')
+    expect(html).toContain('1,500')
+  })
+
+  it('a line taxed abroad keeps its tax row, in plain words, so the rows still add up', () => {
+    const taxed = { ...po, subtotal: 1000, tax_amount: 190, total_amount: 1190 }
+    const html = renderIn(DE, taxed, [
+      { id: 1, product_name: 'Lamp', quantity: 100, unit_cost: 10, total_cost: 1190, tax_rate: 19, gst_inclusive: true, base_unit: 'pc', purchase_unit_factor: 1 },
+    ])
+    expect(html).not.toContain('GST')
+    expect(html).toMatch(/Subtotal<\/span><span class="text-gray-700 font-medium">€1,000\.00</)
+    expect(html).toMatch(/Tax @ 19%<\/span><span>€190\.00</)
+    expect(html).toMatch(/Total<\/span><span>€1,190\.00</)
+  })
+
+  it('leaves the bank block out without an account number', () => {
+    expect(renderIn(DE, po, items, [], { ...deSettings, bank_account: '' })).not.toContain('Bank Details')
+  })
+
+  it('yen: whole amounts, the receipt history too', () => {
+    const yen = { ...po, currency: 'JPY', subtotal: 1200, total_amount: 1200 }
+    const lines = [{ id: 7, product_name: 'Tea', quantity: 1200, unit_cost: 1, total_cost: 1200, tax_rate: 0, gst_inclusive: true, base_unit: 'g', purchase_unit_factor: 1 }]
+    const grns = [{ id: 'g1', grn_number: 'GRN/1', received_date: '2026-12-15', grn_items: [{ po_item_id: 7, quantity_received: 1200, purchase_unit_factor: 1, unit_cost: 1, tax_rate: 0 }] }]
+    const html = renderIn(JP, yen, lines, grns)
+    expect(html).toContain('¥1,200')
+    expect(html).not.toContain('1,200.00')
+    expect(html).toContain('@ ¥1/g')
+  })
+
+  it('an Indian store: order and receipt days are the DATE columns’ own, as the driver hands them over', () => {
+    // node-postgres reads a DATE as local midnight of that day, whatever zone the server runs in.
+    const html = render(
+      { po_number: 'PO/9', order_date: new Date(2026, 11, 25), status: 'sent', supplier_name: 'Sup' },
+      [{ id: 7, product_name: 'X', quantity: 1, unit_cost: 10, total_cost: 10, tax_rate: 0, gst_inclusive: false, base_unit: 'unit' }],
+      [{ id: 'g1', grn_number: 'GRN/9', received_date: new Date(2026, 11, 26), grn_items: [] }]
+    )
+    expect(html).toContain('25 Dec 2026')
+    expect(html).toContain('26 Dec 2026')
+    expect(html).toContain(`₹${inr(10)}`)
+    expect(html).toContain('Subtotal (excl. GST)')
   })
 })

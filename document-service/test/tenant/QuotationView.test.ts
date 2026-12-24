@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { defaultsForCountry } from '@jeffi/i18n'
 import QuotationView from '../../src/tenant/views/QuotationView.js'
 
 const inr = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -115,5 +116,81 @@ describe('QuotationView', () => {
     expect(html).toContain('Bank Details')
     expect(html).toContain('SBI')
     expect(html).toContain('9988')
+  })
+})
+
+// Outside India the route hands the page its store's region, as the PDFs get theirs.
+const DE = { country: 'DE', ...defaultsForCountry('DE') }
+const JP = { country: 'JP', ...defaultsForCountry('JP') }
+// GST covers GSTIN, GST%, CGST and SGST.
+const INDIAN = ['₹', 'GST', 'HSN', 'IFSC']
+
+const deSettings: Record<string, string> = {
+  business_trade_name: 'Jeffi GmbH',
+  business_address: 'Friedrichstraße 1, 10117 Berlin',
+  business_gstin: '29ABCDE1234F1Z5',
+  bank_name: 'Deutsche Bank',
+  bank_account: 'DE89370400440532013000',
+  bank_ifsc: 'DEUTDEFFXXX',
+}
+
+function renderIn(region: any, qt: any, items: any[], settings = deSettings) {
+  return renderToStaticMarkup(QuotationView({ qt, items, settings, token: 'q-1', region }) as any)
+}
+
+describe('QuotationView outside India', () => {
+  it('a German store: euros, no Indian word, the town line and country, BIC', () => {
+    const qt = {
+      quote_number: 'Q/DE/1', quote_date: '2026-12-10', status: 'sent', currency: 'EUR',
+      subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000,
+      consignee_name: 'Muster GmbH', consignee_addr1: 'Hauptstraße 3', consignee_city: 'Berlin', consignee_pincode: '10115',
+      consignee_gstin: '27AAAAA0000A1Z5',
+    }
+    const items = [{ description: 'Service A', hsn_code: '9983', quantity: 2, unit: 'hr', rate: 500, amount: 1000, gst_rate: 0, discount_pct: 0 }]
+    const html = renderIn(DE, qt, items)
+    for (const word of INDIAN) expect(html).not.toContain(word)
+    expect(html).toContain('QUOTATION')
+    expect(html).toContain('€500.00')
+    expect(html).toContain('€1,000.00')
+    expect(html).toContain('Friedrichstraße 1, 10117 Berlin, Germany')
+    expect(html).toContain('>10115 Berlin<')
+    expect(html).toContain('>Germany<')
+    expect(html).toContain('>BIC<')
+    expect(html).toContain('10 Dec 2026')
+  })
+
+  it('without totals it works tax out from each line, and a rate of 0 gives none', () => {
+    const qt = { quote_number: 'Q/DE/2', quote_date: '2026-12-11', status: 'sent', currency: 'EUR', consignee_name: 'C' }
+    const items = [
+      { description: 'A', quantity: 1, unit: 'pc', rate: 100, amount: 100, gst_rate: 0, discount_pct: 0 },
+      { description: 'B', quantity: 1, unit: 'pc', rate: 50.5, amount: 50.5, gst_rate: '0.00', discount_pct: 0 },
+    ]
+    const html = renderIn(DE, qt, items)
+    expect(html).toMatch(/Subtotal<\/span><span class="text-gray-700 font-medium">€150\.50</)
+    expect(html).toMatch(/Total<\/span><span>€150\.50</)
+    expect(html).not.toContain('GST')
+  })
+
+  it('leaves the bank block out without an account number', () => {
+    const qt = { quote_number: 'Q/DE/3', quote_date: '2026-12-12', status: 'sent', currency: 'EUR', consignee_name: 'C' }
+    const items = [{ description: 'I', quantity: 1, unit: 'pc', rate: 10, amount: 10, gst_rate: 0, discount_pct: 0 }]
+    expect(renderIn(DE, qt, items, { ...deSettings, bank_account: '' })).not.toContain('Bank Details')
+  })
+
+  it('yen: whole amounts, and quantities grouped as they are', () => {
+    const qt = { quote_number: 'Q/JP/1', quote_date: '2026-12-12', status: 'sent', currency: 'JPY', subtotal: 1200, total_amount: 1200, consignee_name: 'C' }
+    const html = renderIn(JP, qt, [{ description: 'Tea', quantity: 1200, unit: 'g', rate: 1, amount: 1200, gst_rate: 0, discount_pct: 0 }])
+    expect(html).toContain('¥1,200')
+    expect(html).not.toContain('1,200.00')
+    expect(html).toContain('1,200 g')
+  })
+
+  it('an Indian store: the quote day is the DATE column’s own, as the driver hands it over', () => {
+    // node-postgres reads a DATE as local midnight of that day, whatever zone the server runs in.
+    const qt = { quote_number: 'Q/9', quote_date: new Date(2026, 11, 25), status: 'sent', consignee_name: 'C' }
+    const html = render(qt, [{ description: 'I', quantity: 1, unit: 'pc', rate: 10, amount: 10, gst_rate: 18, discount_pct: 0 }])
+    expect(html).toContain('25 Dec 2026')
+    expect(html).toContain(`₹${inr(10)}`)
+    expect(html).toContain('GST%')
   })
 })

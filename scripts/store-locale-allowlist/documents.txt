@@ -6,15 +6,11 @@ document-service/src/designs/model.ts money
 document-service/src/designs/sample.ts money
 document-service/src/lib/format.ts money
 document-service/src/lib/invoice-pdf.ts money
-document-service/src/lib/mail.ts money
 document-service/src/lib/po-pdf.ts money
 document-service/src/lib/qr-payment.ts money
 document-service/src/lib/quotation-pdf.ts money
 document-service/src/lib/receipt-pdf.ts money
 document-service/src/server.ts money
-document-service/src/tenant/views/InvoiceView.tsx money
-document-service/src/tenant/views/PurchaseOrderView.tsx money
-document-service/src/tenant/views/QuotationView.tsx money
 packages/api-contracts/src/index.ts money
 packages/store-core/src/lib/documents/brochure-pdf.ts money
 packages/store-core/src/lib/documents/label-layout.ts money

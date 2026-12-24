@@ -1,5 +1,8 @@
+import { INDIA_REGION } from '@jeffi/i18n'
 import { fmtQty } from '../../lib/number-display'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
+import { countryName, localityLine } from '../../lib/address-lines'
+import { addressLine, chargesGst, documentDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 
 interface Props {
   order: any
@@ -7,34 +10,50 @@ interface Props {
   settings: Record<string, string>
   token: string
   text?: DocText
+  /** The store's: India's when none is given, as on the PDFs. */
+  region?: DocumentRegion
 }
 
 const PAYMENT_STATUSES = ['paid', 'pending', 'failed', 'refunded']
 
-function fmt(n: any, decimals = 2) {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
-}
-
-function englishDate(d: any) {
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 // i18n-keys: documents.page.paymentStatus.*
-export default function InvoiceView({ order, items, settings, token, text = ENGLISH_TEXT }: Props) {
-  const fmtDate = (d: any) => text.date(d, () => englishDate(d))
+export default function InvoiceView({ order, items, settings, token, text = ENGLISH_TEXT, region = INDIA_REGION }: Props) {
+  // The day the invoice was made in the store's zone, as its PDF shows it.
+  const fmtDate = (d: any) => {
+    const day = documentDay(d, region.timeZone)
+    return text.date(day, () => pageDay(day, region.timeZone))
+  }
   const paymentStatus = (v: string) => (PAYMENT_STATUSES.includes(v) ? text.t(`page.paymentStatus.${v}`) : v)
   const pdfHref = `/${encodeURIComponent(token)}/pdf`
+
+  const gst = chargesGst(region)
+  const india = region.country === INDIA_REGION.country
+  const currency = order.currency || region.currency
+  const money = pageMoney(currency)
+  const groupQty = quantityFormat(currency)
+  // As typed in India; elsewhere grouped as the amounts are.
+  const showQty = (n: any) => {
+    const plain = fmtQty(n)
+    return india || !plain ? plain : groupQty(Number(plain))
+  }
 
   const tradeName = settings.business_trade_name || settings.business_legal_name || ''
   const isCashSale = order.source === 'cash_sale'
   const isCancelled = order.status === 'cancelled' || order.status === 'returned'
+
+  // A buyer with no country is where the store is. Outside India the town line follows the buyer's country, which then
+  // closes the address unless buyer and store are both in India.
+  const buyerCountry = order.country_code || region.country
+  const buyerInIndia = buyerCountry === INDIA_REGION.country
+  const buyerTown = buyerInIndia ? '' : localityLine(buyerCountry, order.city, order.state, order.postal_code)
+  const buyerAddressed = Boolean(order.address_line1 || order.address_line2 || order.city || order.state || order.postal_code)
 
   const taxable = Number(order.taxable_amount) || 0
   const cgst = Number(order.cgst_amount) || 0
   const sgst = Number(order.sgst_amount) || 0
   const igst = Number(order.igst_amount) || 0
   const total = Number(order.total_amount) || 0
-  const hasGst = cgst > 0 || sgst > 0 || igst > 0
+  const hasGst = gst && (cgst > 0 || sgst > 0 || igst > 0)
 
   const discount = Number(order.discount_amount) || 0
   const bizDiscount = Number(order.business_discount_amount) || 0
@@ -49,7 +68,9 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
         {/* Header */}
         <div className="bg-[#1a3a4a] text-white px-6 py-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{isCashSale ? text.t('page.cashReceiptTitle') : text.both('page.taxInvoiceTitle')}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">
+              {isCashSale ? text.t('page.cashReceiptTitle') : gst ? text.both('page.taxInvoiceTitle') : text.t('view.type.invoice')}
+            </h1>
             <p className="text-[#7ecde4] font-mono text-sm mt-0.5">#{order.invoice_number}</p>
             <div className="text-sm mt-1 space-y-0.5">
               {!isCashSale && order.order_number && (
@@ -93,8 +114,8 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
-              {settings.business_address && <p className="text-gray-500 mt-0.5">{settings.business_address}</p>}
-              {settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
+              {settings.business_address && <p className="text-gray-500 mt-0.5">{addressLine(settings.business_address, region.country)}</p>}
+              {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
               {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: settings.business_phone })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
             </div>
@@ -107,14 +128,17 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               <p className="font-semibold text-gray-800">{order.full_name || order.customer_name || '—'}</p>
               {order.address_line1 && <p className="text-gray-500 mt-0.5">{order.address_line1}</p>}
               {order.address_line2 && <p className="text-gray-500">{order.address_line2}</p>}
-              {(order.city || order.state) && (
-                <p className="text-gray-500">
-                  {[order.city, order.state].filter(Boolean).join(', ')}
-                  {order.postal_code ? ` - ${order.postal_code}` : ''}
-                </p>
-              )}
+              {buyerInIndia
+                ? (order.city || order.state) && (
+                    <p className="text-gray-500">
+                      {[order.city, order.state].filter(Boolean).join(', ')}
+                      {order.postal_code ? ` - ${order.postal_code}` : ''}
+                    </p>
+                  )
+                : buyerTown && <p className="text-gray-500">{buyerTown}</p>}
+              {buyerAddressed && !(buyerInIndia && india) && <p className="text-gray-500">{countryName(buyerCountry)}</p>}
               {order.address_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: order.address_phone })}</p>}
-              {order.buyer_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {order.buyer_gstin}</p>}
+              {gst && order.buyer_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {order.buyer_gstin}</p>}
             </div>
           </div>
 
@@ -151,7 +175,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                 <tr className="bg-[#1a3a4a] text-white">
                   <th className="text-left px-4 py-3 font-medium w-8">#</th>
                   <th className="text-left px-4 py-3 font-medium">{text.t('page.item')}</th>
-                  <th className="text-right px-4 py-3 font-medium">HSN</th>
+                  {gst && <th className="text-right px-4 py-3 font-medium">HSN</th>}
                   <th className="text-right px-4 py-3 font-medium">{text.t('page.qty')}</th>
                   <th className="text-right px-4 py-3 font-medium">{text.t('page.rate')}</th>
                   <th className="text-right px-4 py-3 font-medium">{text.t('page.discPctDot')}</th>
@@ -190,13 +214,13 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                     <tr key={i} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-gray-400 text-xs">{i + 1}</td>
                       <td className="px-4 py-3 text-gray-800 font-medium leading-snug">{item.product_name}</td>
-                      <td className="px-4 py-3 text-right text-gray-500 text-xs">{item.hsn_code || '—'}</td>
+                      {gst && <td className="px-4 py-3 text-right text-gray-500 text-xs">{item.hsn_code || '—'}</td>}
                       <td className="px-4 py-3 text-right text-gray-600">
-                        {fmtQty(item.quantity)} {item.unit || ''}
+                        {showQty(item.quantity)} {item.unit || ''}
                       </td>
-                      <td className="px-4 py-3 text-right text-gray-600">₹{fmt(unitExclGST)}</td>
+                      <td className="px-4 py-3 text-right text-gray-600">{money(unitExclGST)}</td>
                       <td className="px-4 py-3 text-right text-gray-500 text-xs">{discLabel}</td>
-                      <td className="px-4 py-3 text-right text-gray-800 font-semibold">₹{fmt(item.total_price)}</td>
+                      <td className="px-4 py-3 text-right text-gray-800 font-semibold">{money(item.total_price)}</td>
                     </tr>
                   )
                 })}
@@ -210,54 +234,54 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               {discount > 0 && (
                 <div className="flex justify-between px-4 py-2.5 bg-gray-50">
                   <span className="text-gray-500">{text.t('page.couponDiscount')}</span>
-                  <span className="text-green-600 font-medium">-₹{fmt(discount)}</span>
+                  <span className="text-green-600 font-medium">-{money(discount)}</span>
                 </div>
               )}
               {bizDiscount > 0 && (
                 <div className="flex justify-between px-4 py-2.5 bg-gray-50">
                   <span className="text-gray-500">{text.t('page.businessDiscount')}</span>
-                  <span className="text-green-600 font-medium">-₹{fmt(bizDiscount)}</span>
+                  <span className="text-green-600 font-medium">-{money(bizDiscount)}</span>
                 </div>
               )}
-              {taxable > 0 && (
+              {gst && taxable > 0 && (
                 <div className="flex justify-between px-4 py-2.5 bg-gray-50">
                   <span className="text-gray-500">{text.t('page.taxableAmount')}</span>
-                  <span className="text-gray-700 font-medium">₹{fmt(taxable)}</span>
+                  <span className="text-gray-700 font-medium">{money(taxable)}</span>
                 </div>
               )}
               {hasGst && cgst > 0 && (
                 <div className="flex justify-between px-4 py-2 text-gray-500">
                   <span>CGST</span>
-                  <span>₹{fmt(cgst)}</span>
+                  <span>{money(cgst)}</span>
                 </div>
               )}
               {hasGst && sgst > 0 && (
                 <div className="flex justify-between px-4 py-2 text-gray-500">
                   <span>SGST</span>
-                  <span>₹{fmt(sgst)}</span>
+                  <span>{money(sgst)}</span>
                 </div>
               )}
               {hasGst && igst > 0 && (
                 <div className="flex justify-between px-4 py-2 text-gray-500">
                   <span>IGST</span>
-                  <span>₹{fmt(igst)}</span>
+                  <span>{money(igst)}</span>
                 </div>
               )}
               {shipping > 0 && (
                 <div className="flex justify-between px-4 py-2 text-gray-500">
                   <span>{text.t('page.shipping')}</span>
-                  <span>₹{fmt(shipping)}</span>
+                  <span>{money(shipping)}</span>
                 </div>
               )}
               <div className="flex justify-between px-4 py-3 bg-[#1a3a4a] text-white font-bold">
                 <span>{text.t('page.total')}</span>
-                <span>₹{fmt(total)}</span>
+                <span>{money(total)}</span>
               </div>
             </div>
           </div>
 
-          {/* Bank details (non-cash) */}
-          {(settings.bank_account || settings.bank_name) && !isCashSale && (
+          {/* Bank details (non-cash); outside India only with an account number */}
+          {(india ? settings.bank_account || settings.bank_name : settings.bank_account) && !isCashSale && (
             <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm">
               <p className="font-semibold text-gray-600 mb-2">{text.t('page.bankDetails')}</p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-gray-500">
@@ -281,7 +305,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                 )}
                 {settings.bank_ifsc && (
                   <>
-                    <span className="text-gray-400">IFSC</span>
+                    <span className="text-gray-400">{india ? 'IFSC' : 'BIC'}</span>
                     <span className="font-mono">{settings.bank_ifsc}</span>
                   </>
                 )}
