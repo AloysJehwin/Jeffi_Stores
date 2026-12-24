@@ -8,6 +8,7 @@ import { withCardStock } from '@/lib/catalog/live-stock'
 import { localizedCards } from '@/lib/i18n/content/entities/catalog-read'
 import type { RenderCtx } from '@/lib/site/code/registry'
 import { money } from '@/lib/site/data/format'
+import { siteFormat } from '@/lib/site/data/site-format'
 import type { ProductView, SiteData } from '@/lib/site/data/types'
 import { productParts, type ProductPartsData } from '../product/context'
 import { currentProduct } from '../product/server'
@@ -77,7 +78,7 @@ export async function renderBundle(ctx: RenderCtx, props: Record<string, unknown
   }
   const items = await sampleBundle(ctx.data, limitOf(props))
   if (!items.length) return null
-  const t = await getTranslations('storefront.product')
+  const [t, f] = await Promise.all([getTranslations('storefront.product'), siteFormat()])
   const total = items.reduce((n, v) => n + v.price.value, 0)
   return (
     <section className={className ?? BOX}>
@@ -111,7 +112,7 @@ export async function renderBundle(ctx: RenderCtx, props: Record<string, unknown
         </div>
         <div className="ui-card lg:w-64 shrink-0 rounded-lg border border-border-default bg-surface p-4">
           <p className="text-sm text-foreground-secondary">{t('bundle.total', { count: items.length })}</p>
-          <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{money(total).formatted}</p>
+          <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{money(total, f.money).formatted}</p>
           <span role="presentation" className="ui-btn mt-3 w-full inline-flex items-center justify-center bg-primary-600 text-white px-4 py-2.5 rounded-lg text-sm font-semibold">
             {t('bundle.addSelected')}
           </span>

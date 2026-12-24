@@ -14,6 +14,8 @@ import SectionCarousel from '@/components/visitor/SectionCarousel'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { siteCard } from '@/lib/site/card'
 import { priorText } from '@/lib/site/data/prior-text'
+import { siteFormat } from '@/lib/site/data/site-format'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import type { RenderCtx } from '@/lib/site/code/registry'
 import type { ProductDetailView, ProductView, SiteData } from '@/lib/site/data/types'
 import { productParts } from './context'
@@ -28,9 +30,10 @@ const views = new WeakMap<object, ProductDetailView>()
 export async function currentProduct(ctx: RenderCtx): Promise<ProductDetailView | null> {
   const parts = productParts()
   if (parts) {
-    const [t, pt] = await Promise.all([getTranslations('storefront.siteProduct'), priorText()])
+    const [t, f] = await Promise.all([getTranslations('storefront.siteProduct'), siteFormat()])
+    const pt = await priorText(f.timeZone)
     let v = views.get(parts)
-    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary, t, pt)))
+    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary, t, pt, f.money)))
     return v
   }
   const [first] = await ctx.data.products({ sort: 'featured', limit: 1 })
@@ -242,11 +245,11 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
         </div>
       )
     case 'ProductAddons': {
-      const ta = await getTranslations('storefront.product.addons')
+      const [ta, fmt] = await Promise.all([getTranslations('storefront.product.addons'), getStoreFormatters()])
       const layout = props.layout === 'chips' || props.layout === 'list' ? props.layout : 'cards'
       const rows = [
-        { kind: 'service', title: ta('services'), name: t('preview.addonService'), price: '+₹499.00', note: ta('perUnit') },
-        { kind: 'warranty', title: ta('warranty'), name: t('preview.addonWarranty'), price: '+₹999.00', note: ta('warrantyFor', { cover: ta('coverYears', { count: 2 }) }) },
+        { kind: 'service', title: ta('services'), name: t('preview.addonService'), price: `+${fmt.money(499)}`, note: ta('perUnit') },
+        { kind: 'warranty', title: ta('warranty'), name: t('preview.addonWarranty'), price: `+${fmt.money(999)}`, note: ta('warrantyFor', { cover: ta('coverYears', { count: 2 }) }) },
       ].filter(r => !props.show || props.show === 'all' || props.show === r.kind)
       return (
         <div role="presentation" className={cx('space-y-4', className)}>
