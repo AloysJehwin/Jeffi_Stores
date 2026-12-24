@@ -36,18 +36,20 @@ export const warehouseSchema = z.object({
 export const warehousePatchSchema = warehouseSchema.partial()
 export type WarehouseInput = z.infer<typeof warehouseSchema>
 
-/** The shape for the store's country: India keeps warehouseSchema; elsewhere the country's postcode, and a phone kept
- *  in E.164 (the 10-digit rule is India's). */
-export function warehouseSchemaFor(country: string) {
-  if (isIndiaStore({ country })) return warehouseSchema
-  return warehouseSchema.extend({
+// Outside India: the country's postcode, and a phone kept in E.164 (the 10-digit rule is India's).
+const abroadSchema = (country: string) =>
+  warehouseSchema.extend({
     phone: zPhoneFor(country).nullish().or(z.literal('')),
     pincode: zPostal(country).nullish().or(z.literal('')),
   })
+
+/** The shape for the store's country: India keeps warehouseSchema. */
+export function warehouseSchemaFor(country: string) {
+  return isIndiaStore({ country }) ? warehouseSchema : abroadSchema(country)
 }
 
 export function warehousePatchSchemaFor(country: string) {
-  return isIndiaStore({ country }) ? warehousePatchSchema : warehouseSchemaFor(country).partial()
+  return isIndiaStore({ country }) ? warehousePatchSchema : abroadSchema(country).partial()
 }
 
 export const routingSettingsSchema = z.object({

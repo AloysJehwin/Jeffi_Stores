@@ -8124,5 +8124,9 @@
       "tooMany": "A store can have up to 100 zones.",
       "saveFailed": "The zones couldn't be saved. Try again."
     }
+  },
+  "warehouseAbroad": {
+    "phone": "Phone",
+    "countryCode": "Country code"
   }
 }

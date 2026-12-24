@@ -1,9 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { useTranslations } from 'next-intl'
-import { api, btnPrimary, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
+import { useLocale, useTranslations } from 'next-intl'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { api, btnPrimary, fieldInputCls, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
+import PhoneInput from '@/components/shared/PhoneInput'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { postcodeLabel } from '@/lib/shared/address-formats'
 import type { WarehouseRow } from '@/lib/warehouses/types'
 import { btnSm, Switch } from './ui'
 
@@ -33,6 +37,13 @@ function fromRow(w: WarehouseRow): Form {
 /** Add or edit a warehouse, inline under its row (or at the top of the list). */
 export default function WarehouseForm({ warehouse, onSaved, onCancel }: { warehouse?: WarehouseRow; onSaved: () => void; onCancel: () => void }) {
   const t = useTranslations('admin.warehouses')
+  const ta = useTranslations('account')
+  const tw = useTranslations('admin.commerce')
+  const locale = useLocale()
+  const region = useStoreConfig().region
+  // Abroad: the country's postcode and an international phone; the 6- and 10-digit checks and GSTIN are India's.
+  const abroad = region?.isIndia === false
+  const country = region?.country ?? 'IN'
   const toast = useActionToast()
   const [f, setF] = useState<Form>(warehouse ? fromRow(warehouse) : blank)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -43,8 +54,8 @@ export default function WarehouseForm({ warehouse, onSaved, onCancel }: { wareho
   const validate = () => {
     const e: Record<string, string> = {}
     if (!f.name.trim()) e.name = t('form.errors.name')
-    if (f.pincode && !/^\d{6}$/.test(f.pincode)) e.pincode = t('form.errors.pincode')
-    if (f.phone && !/^\d{10}$/.test(f.phone)) e.phone = t('form.errors.phone')
+    if (!abroad && f.pincode && !/^\d{6}$/.test(f.pincode)) e.pincode = t('form.errors.pincode')
+    if (!abroad && f.phone && !/^\d{10}$/.test(f.phone)) e.phone = t('form.errors.phone')
     setErrors(e)
     return !Object.keys(e).length
   }
@@ -78,10 +89,33 @@ export default function WarehouseForm({ warehouse, onSaved, onCancel }: { wareho
         {text('address_line2', t('form.addressLine2'))}
         {text('city', t('form.city'))}
         {text('state', t('form.state'))}
-        {text('pincode', t('form.pincode'), { max: 6 })}
-        {text('phone', t('form.phone'), { max: 10 })}
+        {abroad ? text('pincode', ta(`addressFormat.postcode.${postcodeLabel(country)}`)) : text('pincode', t('form.pincode'), { max: 6 })}
+        {abroad ? (
+          <FormField label={tw('warehouseAbroad.phone')} htmlFor="wh-phone" error={errors.phone}>
+            <PhoneInput
+              id="wh-phone"
+              value={f.phone}
+              onChange={phone => setF(x => ({ ...x, phone }))}
+              defaultCountry={country}
+              inputClassName={`${fieldInputCls} min-w-0 flex-1`}
+              picker={p => (
+                <AdminSelect
+                  ariaLabel={tw('warehouseAbroad.countryCode')}
+                  className="w-40 shrink-0"
+                  options={p.countries
+                    .map(c => ({ value: c.iso, label: `${p.nameOf(c)} +${c.code}` }))
+                    .sort((a, b) => a.label.localeCompare(b.label, locale))}
+                  value={p.value}
+                  onChange={p.onChange}
+                />
+              )}
+            />
+          </FormField>
+        ) : (
+          text('phone', t('form.phone'), { max: 10 })
+        )}
         {text('email', t('form.email'), { type: 'email' })}
-        {text('gstin', t('form.gstin'), { max: 20 })}
+        {!abroad && text('gstin', t('form.gstin'), { max: 20 })}
         {text('opens_at', t('form.opensAt'), { type: 'time' })}
         {text('closes_at', t('form.closesAt'), { type: 'time' })}
         {text('cutoff_time', t('form.cutoff'), { type: 'time', hint: t('form.cutoffHint') })}
