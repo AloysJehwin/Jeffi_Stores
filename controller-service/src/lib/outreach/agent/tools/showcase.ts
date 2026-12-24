@@ -301,11 +301,11 @@ const requestChangeArgs = z.object({ instruction: s(500) })
 export const requestChange: ToolDef<typeof requestChangeArgs> = {
   name: 'requestChange',
   description:
-    'Change something on their preview site, in their words: its look, its words, a section. A new or corrected detail (name, address, hours, contact, what they do) goes to addDetails instead. To take their address or opening hours off the site, pass just "Remove the address" or "Remove the opening hours"; to show them again, "Show the address".',
+    'Change something on their preview site: its look, its words, a section. A new or corrected detail (name, address, hours, contact, what they do) goes to addDetails instead. To take their address or opening hours off the site, pass just "Remove the address" or "Remove the opening hours"; to show them again, "Show the address".',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
   args: requestChangeArgs,
-  inputSchema: { type: 'object', properties: { instruction: str('the change they asked for') }, required: ['instruction'] },
+  inputSchema: { type: 'object', properties: { instruction: str('the change they asked for, in English; words to show on the site as they gave them') }, required: ['instruction'] },
   async run({ contact, language, channel, unlimited }, a) {
     const r = await build.requestChange(contact.id, a.instruction, { unlimited })
     // Only noted, or something to ask: the "done" line would not be true.

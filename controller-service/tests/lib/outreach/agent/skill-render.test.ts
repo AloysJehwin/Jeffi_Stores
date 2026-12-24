@@ -119,7 +119,7 @@ describe('the rules every call gets, whatever its skill says', () => {
       expect(p, language).toContain(`Never formal, bookish or pure ${english}`)
       expect(p, language).toContain('Good morning, Thank you, Sorry')
       expect(p, language).toContain('Write every English word in English letters')
-      expect(p, language).toContain("Fill in a tool's fields in English, with names and places in English letters")
+      expect(p, language).toContain("Fill in a tool's fields in English, with names and places in English letters, whatever they spoke, a change they ask for too")
       expect(p, language).toContain(SPOKEN[language]!.example)
       expect(SPOKEN[language]!.example, language).toMatch(/[A-Za-z]{4}/)
     }
@@ -213,7 +213,7 @@ describe('what is already on file', () => {
     // An agent that builds no website promises none.
     expect(q).toContain('treat these as known, so never ask for any of them')
     expect(q).not.toContain('Not known yet')
-    expect(q).not.toContain('call addDetails with their words')
+    expect(q).not.toContain('When they correct one, call addDetails')
   })
 
   it('tells a WhatsApp chat the same, with its own number', () => {

@@ -218,7 +218,7 @@
           "config": {
             "resource": "site",
             "operation": "update",
-            "instruction": "{{= $fromAI('instruction', 'What they want changed on the website, in their own words', 'string') }}",
+            "instruction": "{{= $fromAI('instruction', 'What they want changed on the website, in English', 'string') }}",
             "toolName": "requestChange"
           },
           "position": {

@@ -690,7 +690,7 @@
             "name": "change_requested",
             "description": "The caller wants something on their preview changed. Call once per change.",
             "params": {
-              "changes": "The change they want, in their words"
+              "changes": "The change they want, in English"
             }
           },
           "position": {

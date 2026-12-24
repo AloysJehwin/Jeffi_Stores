@@ -103,7 +103,7 @@ function naturally(language: OutreachLanguage): string {
   const s = SPOKEN[language]
   if (!s) return ''
   const { english } = LANGUAGE_NAMES[language]
-  return ` Never formal, bookish or pure ${english}: people mix English in all the time, and so do you. Good morning, Thank you, Sorry, Okay, Bye, website, link, preview, details, business, shop, address, number, team, free and ready stay in English; never use the formal words for them (${s.formal}). Write every English word in English letters and every ${english} word in its own script, like: "${s.example}" Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them. Fill in a tool's fields in English, with names and places in English letters, whatever they spoke; only a message to them or a quote of their words is in their language.`
+  return ` Never formal, bookish or pure ${english}: people mix English in all the time, and so do you. Good morning, Thank you, Sorry, Okay, Bye, website, link, preview, details, business, shop, address, number, team, free and ready stay in English; never use the formal words for them (${s.formal}). Write every English word in English letters and every ${english} word in its own script, like: "${s.example}" Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them. Fill in a tool's fields in English, with names and places in English letters, whatever they spoke, a change they ask for too; only a message to them, the quote of their yes or no and their comment on an order are in their language.`
 }
 
 /** Fills {{placeholders}}; unknown ones are left as written (validation warns). */
@@ -183,7 +183,7 @@ function onFileBlock(ctx: RenderContext, has: ReadonlySet<string>): string[] {
   const rows = ([['What they do', f.whatTheyDo], ['City', f.city], ['Address', f.address], ['Hours', f.hours]] as const).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`)
   const out = rows.length
     ? [
-        `- On file, from their listing or the lead list. Once they agree this is their business, treat these as known${has.has('addDetails') || has.has('startPreview') ? ': they go on the website as they are' : ''}, so never ask for any of them. At most check the address once, in a few words, by its area or street.${has.has('addDetails') ? ' When they correct one, call addDetails with their words.' : ''}${has.has('requestChange') ? ' When they want one left off the website, call requestChange.' : ''}`,
+        `- On file, from their listing or the lead list. Once they agree this is their business, treat these as known${has.has('addDetails') || has.has('startPreview') ? ': they go on the website as they are' : ''}, so never ask for any of them. At most check the address once, in a few words, by its area or street.${has.has('addDetails') ? ' When they correct one, call addDetails with what is right.' : ''}${has.has('requestChange') ? ' When they want one left off the website, call requestChange.' : ''}`,
         ...rows,
       ]
     : []

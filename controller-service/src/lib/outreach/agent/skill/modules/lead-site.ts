@@ -55,11 +55,11 @@ export const PREVIEW: AgentModule = {
 export const CHANGES: AgentModule = {
   name: 'changes',
   title: 'Changes',
-  summary: 'Take change requests in their words and pass each to the site.',
+  summary: 'Take change requests and pass each to the site.',
   after: ['preview'],
   text: {
     voice: [
-      '- Ask if they would like anything changed on the preview; call requestChange for each change, in their words.',
+      '- Ask if they would like anything changed on the preview; call requestChange for each change.',
       '- Never say a change is done unless the tool returned ok. When a tool reply has already been spoken, do not repeat it.',
     ].join('\n'),
     whatsapp: [
@@ -69,7 +69,7 @@ export const CHANGES: AgentModule = {
   },
   tools: { voice: ['requestChange'], whatsapp: ['requestChange'] },
   reads: ['what they ask for'],
-  records: ['requestChange (their words)'],
+  records: ['requestChange (what they want changed)'],
   done: 'They have nothing more to change.',
 }
 
