@@ -1,7 +1,9 @@
 'use client'
 
+import { useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatINR as formatINRBase, formatDate as formatDateBase } from '@/lib/shared/format'
+import { formatDate as formatDateBase } from '@/lib/shared/format'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Kpi, badgeCls, fieldInputCls, type StatusMap, type Tone } from '@/components/admin/kit'
 
 export type Tab =
@@ -33,7 +35,11 @@ export const paymentMethodOptions = (t: T) => [
   { value: 'cheque', label: t('financial.payMethod.cheque') },
 ]
 
-export const formatINR = (n: number) => formatINRBase(n, 0)
+/** Whole amounts in the store's currency (whole rupees in India, as before). */
+export function useWholeMoney() {
+  const f = useStoreFormatters()
+  return useCallback((n: number) => f.money(n, { fractionDigits: 0 }), [f])
+}
 export const formatDate = (s: string) => formatDateBase(s, '')
 
 export function agingBadge(bucket: string) {

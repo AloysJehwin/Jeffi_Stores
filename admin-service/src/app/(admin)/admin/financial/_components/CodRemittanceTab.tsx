@@ -3,8 +3,8 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Kpi, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
@@ -125,10 +125,10 @@ function Body({
   markRemitted: (ids: string[]) => void
 }) {
   const t = useTranslations('admin.commerce')
-  const locale = useLocale()
+  const f = useStoreFormatters()
   const meta = statusMeta(t)
   const fmtDate = (v: string | null) =>
-    v ? createFormatters(locale).date(v, { day: 'numeric', month: 'short' }) || '-' : '-'
+    v ? f.date(v, { day: 'numeric', month: 'short' }) || '-' : '-'
   const c = d.current
   const p = d.previous
   // Only cod_collected rows can be marked remitted (POST filter enforces this too).

@@ -34,22 +34,8 @@ admin-service/src/app/(admin)/admin/customers/_components/status-maps.ts money
 admin-service/src/app/(admin)/admin/dashboard/_components/AnalyticsDashboardClient.tsx time
 admin-service/src/app/(admin)/admin/dashboard/_components/OpsInsights.tsx money
 admin-service/src/app/(admin)/admin/dashboard/_components/PendingTasksCard.tsx time
-admin-service/src/app/(admin)/admin/financial/_components/CashflowTab.tsx money time
-admin-service/src/app/(admin)/admin/financial/_components/CodRemittanceTab.tsx money time
-admin-service/src/app/(admin)/admin/financial/_components/DisputesTab.tsx money time
-admin-service/src/app/(admin)/admin/financial/_components/MarketplaceSettlementsTab.tsx money time
-admin-service/src/app/(admin)/admin/financial/_components/PLTab.tsx money time
-admin-service/src/app/(admin)/admin/financial/_components/PayablesPayModal.tsx money
-admin-service/src/app/(admin)/admin/financial/_components/PayablesTab.tsx money time
-admin-service/src/app/(admin)/admin/financial/_components/RazorpaySettlementsTab.tsx money time
-admin-service/src/app/(admin)/admin/financial/_components/RoutePayoutsTab.tsx money time
-admin-service/src/app/(admin)/admin/financial/_components/ai-costs-insights.ts money
 admin-service/src/app/(admin)/admin/financial/_components/bank/AccountDialog.tsx money
-admin-service/src/app/(admin)/admin/financial/_components/bank/bank-ui.tsx money time
 admin-service/src/app/(admin)/admin/financial/_components/financial-insights.ts money
-admin-service/src/app/(admin)/admin/financial/_components/shared.tsx money
-admin-service/src/app/(admin)/admin/financial/payables/[id]/PayableDetailClient.tsx money time
-admin-service/src/app/(admin)/admin/financial/upi/BankProofReview.tsx money time
 admin-service/src/app/(admin)/admin/financial/upi/UpiConfirmationsClient.tsx money time  # India-only: UPI
 admin-service/src/app/(admin)/admin/google-ads/_components/AlertsPanel.tsx time
 admin-service/src/app/(admin)/admin/google-ads/_components/AudiencesView.tsx time
@@ -74,7 +60,6 @@ admin-service/src/app/(admin)/admin/settings/_components/AccountPanel.tsx money 
 admin-service/src/app/(admin)/admin/settings/_components/TranslationStatusCard.tsx money time
 admin-service/src/app/(admin)/admin/settings/site-controls/page.tsx money
 admin-service/src/app/(admin)/admin/social-posts/loading.tsx time
-admin-service/src/app/(admin)/admin/subscriptions/_status.ts money time
 admin-service/src/app/(admin)/admin/tasks/_components/dashboard/TeamGadgets.tsx time
 admin-service/src/app/(admin)/admin/tasks/_components/issue/AttachmentsSection.tsx time
 admin-service/src/app/(admin)/admin/tasks/_components/issue/CommentsTab.tsx time

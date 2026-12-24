@@ -1,8 +1,12 @@
 import { insightsLoader, weekdaySection, weeklySection, type InsightsConfig } from '@/components/admin/insights'
 import { seriesSums } from '@/components/admin/insights-pages/stats'
 import { fmtLong, nf } from '@/components/admin/dashboard/viz'
+import { currencySymbol, formatNumber } from '@jeffi/i18n'
+import { PLATFORM_CURRENCY } from '@/hooks/usePlatformMoney'
 
-const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+// AI calls are Jeffi's charge, in rupees for every store.
+const sign = currencySymbol(PLATFORM_CURRENCY)
+const rupees = (n: number) => `${sign}${formatNumber(n, { maximumFractionDigits: 2 })}`
 
 export const aiCostsInsights = (t: (key: string, values?: Record<string, number>) => string): InsightsConfig => ({
   title: t('financial.kpi.aiSpend'),
@@ -17,7 +21,7 @@ export const aiCostsInsights = (t: (key: string, values?: Record<string, number>
     return [
       { label: t('financial.aiInsights.weekSpend', { weeks: s.weeks }), value: rupees(total), accent: true },
       { label: t('financial.aiInsights.topCapability'), value: top && top.total > 0 ? top.label : '–', sub: top && top.total > 0 ? rupees(top.total) : undefined },
-      { label: t('financial.aiInsights.busiestDay'), value: b ? `₹${nf(Math.round(b.count))}` : '–', sub: b ? fmtLong(b.date) : undefined },
+      { label: t('financial.aiInsights.busiestDay'), value: b ? `${sign}${nf(Math.round(b.count))}` : '–', sub: b ? fmtLong(b.date) : undefined },
     ]
   },
   sections: [weekdaySection({ title: t('financial.aiInsights.weekday') }), weeklySection({ title: t('financial.aiInsights.weekly'), half: true })],

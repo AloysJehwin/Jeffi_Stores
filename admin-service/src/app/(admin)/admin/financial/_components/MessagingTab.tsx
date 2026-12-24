@@ -3,7 +3,8 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Banner, Kpi, Section, count, money, pct, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, pct, type Col } from '@/components/admin/channels/ui'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { MessagingTabSkeleton } from './FinanceSkeletons'
@@ -14,6 +15,9 @@ import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from
 import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+
+// Jeffi's charges, in rupees for every store.
+const money = (v: number | null | undefined, digits = 0) => (v == null || !Number.isFinite(v) ? '-' : formatPlatformMoney(v, { fractionDigits: digits }))
 
 // Finance → Messaging. Spend across SMS / WhatsApp / email with the trend + mix split, plus four
 // breakdowns (channel, direction, template, campaign) and a top-recipient list. Rows deep-link to

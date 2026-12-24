@@ -3,11 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, Check, FileText, X } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { ActionButton, Badge, CopyValue, Dialog, fetchJson, fieldInputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 type CheckResult = 'match' | 'mismatch' | 'not_found'
 
@@ -45,7 +45,7 @@ const STATUS_TONE: Record<ProofRow['status'], Tone> = { pending: 'amber', approv
 export default function BankProofReview({ proof, account, onDecided, showOrder = true }: { proof: ProofRow; account: string | null; onDecided: () => void; showOrder?: boolean }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const toast = useActionToast()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
