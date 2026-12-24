@@ -56,7 +56,7 @@ async function resolveProductIds(query: string, limit: number): Promise<string[]
   }
 
   if (productIds.length === 0) {
-    // Main-DB fallback: full-text + pg_trgm fuzzy over name/sku (tolerates typos).
+    // Main-DB fallback: full-text + pg_trgm fuzzy over name/sku (tolerates typos). No result carries the SKU: shoppers see none.
     const sc = buildProductSearchClause(query, 'p.name', 'p.sku', 'p.search_vector', 1, { idCol: 'p.id::text' })
     const rows = await queryMany<{ id: string }>(
       `SELECT p.id::text FROM products p
@@ -115,12 +115,11 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
         id: string
         name: string
         slug: string
-        sku: string
         price: string
         short_description: string | null
         stock_status: string
       }>(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
+        `SELECT p.id::text, p.name, p.slug,
                 COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
                 p.short_description, p.stock_status
            FROM products p
@@ -148,7 +147,7 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
       const productIds = await resolveProductIds(String(q), lim)
       if (productIds.length === 0) return { products: [], note: 'No matches found.' }
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
+        `SELECT p.id::text, p.name, p.slug,
                 COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
                 p.short_description, p.stock_status
            FROM products p
@@ -170,7 +169,7 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
     handler: async ({ id, slug }) => {
       if (!id && !slug) throw new Error('Provide id or slug')
       const row = await queryOne<Record<string, unknown>>(
-        `SELECT p.id::text, p.name, p.slug, p.sku, p.short_description, p.description,
+        `SELECT p.id::text, p.name, p.slug, p.short_description, p.description,
                 COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
                 p.stock_status, b.name AS brand, c.name AS category,
                 p.ai_features AS features, p.ai_use_cases AS use_cases, p.color, p.material, p.size,
@@ -224,7 +223,7 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
       const productIds = resolved.filter(id => id !== String(productId)).slice(0, lim)
       if (productIds.length === 0) return { products: [] }
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
+        `SELECT p.id::text, p.name, p.slug,
                 COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
                 p.stock_status
            FROM products p
@@ -244,7 +243,7 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
     handler: async ({ limit }) => {
       const lim = clamp(typeof limit === 'number' ? limit : 5, 1, 10)
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
+        `SELECT p.id::text, p.name, p.slug,
                 COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
                 p.short_description
            FROM products p
@@ -266,7 +265,7 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
     handler: async ({ limit }) => {
       const lim = clamp(typeof limit === 'number' ? limit : 5, 1, 10)
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
+        `SELECT p.id::text, p.name, p.slug,
                 COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
                 p.short_description
            FROM products p
@@ -340,7 +339,7 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
       )
       if (!order) return { error: 'Order not found in your account.' }
       const items = await queryMany(
-        `SELECT product_name, product_sku, variant_name, quantity::text, unit_price::text, total_price::text
+        `SELECT product_name, variant_name, quantity::text, unit_price::text, total_price::text
            FROM order_items WHERE order_id = $1::uuid ORDER BY id`,
         [order.id]
       )
@@ -385,7 +384,7 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
       }
       if (productIds.length === 0) return { products: [] }
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
+        `SELECT p.id::text, p.name, p.slug,
                 COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
                 p.short_description
            FROM products p
