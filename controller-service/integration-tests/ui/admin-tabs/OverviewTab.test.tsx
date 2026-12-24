@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => () => Promise.resolve(true) }))
 vi.mock('@controller/components/admin/ecom/detail/RunningNow', () => ({ default: () => <div data-testid="running" /> }))
 vi.mock('@controller/components/admin/ecom/detail/CostSummary', () => ({ default: () => <div data-testid="cost" /> }))
 

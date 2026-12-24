@@ -23,7 +23,9 @@ describe('joinAddress', () => {
 })
 
 describe('saveKybProfile', () => {
-  beforeEach(() => query.mockReset())
+  beforeEach(() => {
+    query.mockReset()
+  })
   const kycRow = (row: object) => query.mockImplementation(async (sql: string) => ({ rows: sql.startsWith('SELECT t.country') ? [row] : [] }))
 
   it("rebuilds a store abroad's business address the way its country writes one", async () => {
