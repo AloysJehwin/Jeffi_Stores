@@ -230,6 +230,8 @@ export const Party = z.object({
   city: z.string().optional(),
   state: z.string().optional(),
   pincode: z.string().optional(),
+  country: z.string().regex(/^[A-Z]{2}$/, 'Use an ISO 3166 country code, e.g. DE').optional()
+    .describe("ISO 3166 code; omitted: a seller is in your store's country, any other party where the seller is"),
   gstin: z.string().length(15).optional(),
   email: Email.optional(),
   phone: z.string().optional(),
@@ -240,8 +242,8 @@ export const LineItem = z.object({
   quantity: z.number().positive(),
   unit: z.string().optional(),
   unit_price: Money,
-  gst_rate: z.number().min(0).max(28).default(18),
-  discount: Money.default(0).describe('Discount on this line, in rupees'),
+  gst_rate: z.number().min(0).max(40).default(18),
+  discount: Money.default(0).describe('Discount on this line, in the document currency'),
   discount_pct: z.number().min(0).max(100).optional().describe('Discount on this line as a percentage (instead of `discount`)'),
 }).refine(i => !(i.discount > 0 && i.discount_pct != null), { message: 'Use discount or discount_pct, not both', path: ['discount_pct'] })
   .refine(i => i.discount <= i.unit_price * i.quantity, { message: 'discount is more than the line amount', path: ['discount'] })
@@ -255,9 +257,11 @@ export const DocumentDiscount = z.object({
 export const DocumentCharge = z.object({
   label: z.string().min(1).max(60),
   amount: Money,
-  gst_rate: z.number().min(0).max(28).default(18),
+  gst_rate: z.number().min(0).max(40).default(18),
   hsn: z.string().optional(),
 })
+// in_gst: Indian GST (CGST/SGST or IGST, HSN, GSTIN); simple and none print no tax lines. Indian GST needs a seller in India.
+export const DocumentTaxRegime = z.enum(['in_gst', 'simple', 'none'])
 export const DocumentFont = z.enum(['modern', 'geometric', 'classic', 'editorial', 'technical', 'system'])
 const HexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a #rrggbb colour')
 // Per-call branding; each field overrides the workspace's saved document settings.
@@ -274,12 +278,14 @@ export const RenderDocumentRequest = z.object({
   items: z.array(LineItem).min(1).max(200),
   discount: DocumentDiscount.optional(),
   charges: z.array(DocumentCharge).max(10).optional(),
-  round_off: z.boolean().optional().describe('Round the total to the nearest rupee'),
+  round_off: z.boolean().optional().describe('Round the total to a whole amount of the currency'),
   amount_paid: Money.optional().describe('Already paid; the document shows the balance due'),
   prices_include_gst: z.boolean().default(true),
   notes: z.string().max(2000).optional(),
   terms: z.string().max(4000).optional(),
-  currency: z.literal('INR').default('INR'),
+  currency: z.string().regex(/^[A-Z]{3}$/, 'Use an ISO 4217 currency code, e.g. EUR').default('INR').describe('ISO 4217 code of every amount'),
+  tax_regime: DocumentTaxRegime.optional()
+    .describe("Omitted: your store's regime for a seller in its country, else in_gst for a seller in India and none elsewhere"),
   reference: z.string().max(120).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
   locale: z.string().max(10).optional().describe('Language of the recipient (en, hi, ta, te, kn, ml, mr, bn, gu); omitted = English'),

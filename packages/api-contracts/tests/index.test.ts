@@ -122,4 +122,26 @@ describe('TemplateQuery + RenderDocumentRequest defaults', () => {
     expect(ok.currency).toBe('INR')
     expect(ok.prices_include_gst).toBe(true)
   })
+  it('RenderDocumentRequest takes any ISO currency, a party country and a tax regime', () => {
+    const item = { description: 'X', quantity: 1, unit_price: 10 }
+    const india = RenderDocumentRequest.parse({ seller: { name: 'S' }, buyer: { name: 'B' }, items: [item] })
+    expect(india.tax_regime).toBeUndefined()
+    expect(india.seller.country).toBeUndefined()
+    const de = RenderDocumentRequest.parse({
+      seller: { name: 'S', country: 'DE' }, buyer: { name: 'B', country: 'FR' }, items: [item], currency: 'EUR', tax_regime: 'none',
+    })
+    expect([de.currency, de.tax_regime, de.seller.country, de.buyer.country]).toEqual(['EUR', 'none', 'DE', 'FR'])
+    for (const currency of ['eur', 'EURO', '€']) {
+      expect(RenderDocumentRequest.safeParse({ seller: { name: 'S' }, buyer: { name: 'B' }, items: [item], currency }).success).toBe(false)
+    }
+    expect(RenderDocumentRequest.safeParse({ seller: { name: 'S', country: 'Germany' }, buyer: { name: 'B' }, items: [item] }).success).toBe(false)
+    expect(RenderDocumentRequest.safeParse({ seller: { name: 'S' }, buyer: { name: 'B' }, items: [item], tax_regime: 'vat' }).success).toBe(false)
+  })
+  it('allows GST rates up to 40% on lines and charges', () => {
+    const base = { seller: { name: 'S' }, buyer: { name: 'B' } }
+    const line = (gst_rate: number) => ({ description: 'X', quantity: 1, unit_price: 10, gst_rate })
+    expect(RenderDocumentRequest.safeParse({ ...base, items: [line(40)], charges: [{ label: 'Packing', amount: 5, gst_rate: 40 }] }).success).toBe(true)
+    expect(RenderDocumentRequest.safeParse({ ...base, items: [line(41)] }).success).toBe(false)
+    expect(RenderDocumentRequest.safeParse({ ...base, items: [line(18)], charges: [{ label: 'Packing', amount: 5, gst_rate: 41 }] }).success).toBe(false)
+  })
 })
