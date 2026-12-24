@@ -440,7 +440,7 @@ export default async function CustomerDetailPage({
           }
           actions={<ShareMenu record={{ kind: 'customer', id: customer.id }} title={fullName} />}
           subtitle={customer.email}
-          identifiers={customer.phone ? [{ label: t('customers.field.phone'), value: `+91 ${customer.phone}`, copy: true }] : undefined}
+          identifiers={customer.phone ? [{ label: t('customers.field.phone'), value: india ? `+91 ${customer.phone}` : customer.phone, copy: true }] : undefined}
         />
       }
       notices={

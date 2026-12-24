@@ -50,7 +50,8 @@ interface Category {
 export default function BusinessCustomerDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.customers')
   // Abroad a buyer's tax ID is not a GST number.
-  const taxLabel = useStoreIsIndia() ? t('business.gstNumber') : t('business.abroad.taxId')
+  const india = useStoreIsIndia()
+  const taxLabel = india ? t('business.gstNumber') : t('business.abroad.taxId')
   const sf = useStoreFormatters()
   const canWrite = useCanWrite('business_customers:write')
   const confirm = useConfirm()
@@ -228,7 +229,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
           status={<StatusBadge status={customer.approval_status} map={approvalStatus(t)} />}
           subtitle={customer.email}
           identifiers={[
-            ...(customer.phone ? [{ label: t('business.col.phone'), value: `+91 ${customer.phone}` }] : []),
+            ...(customer.phone ? [{ label: t('business.col.phone'), value: india ? `+91 ${customer.phone}` : customer.phone }] : []),
             { label: t('business.col.joined'), value: fmtDay(customer.created_at, sf) },
           ]}
 
@@ -250,7 +251,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
               <Field label={t('business.customers.detail.companyName')} value={customer.company_name} />
               <Field label={taxLabel} value={customer.gst_number} mono copy={customer.gst_number || undefined} />
               <Field label={t('business.col.industry')} value={customer.industry} />
-              <Field label={t('business.col.phone')} value={customer.phone ? `+91 ${customer.phone}` : null} />
+              <Field label={t('business.col.phone')} value={customer.phone ? (india ? `+91 ${customer.phone}` : customer.phone) : null} />
               <Field label={t('business.col.email')} value={customer.email} />
               <Field label={t('business.customers.detail.contactPerson')} value={contact} />
               <Field span={2} label={t('business.customers.detail.businessAddress')} value={customer.business_address} />

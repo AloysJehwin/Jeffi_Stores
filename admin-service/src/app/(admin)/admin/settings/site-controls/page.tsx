@@ -267,7 +267,7 @@ export default async function SiteControlsPage({
                         label={t('siteControls.social.whatsapp')}
                         hint={t('siteControls.social.whatsappHint')}
                         initial={c.identity.whatsapp ? `+${c.identity.whatsapp}` : ''}
-                        placeholder="+91 98765 43210"
+                        placeholder={india ? '+91 98765 43210' : `+${phoneExample.code} ${phoneExample.example ?? ''}`.trim()}
                       />
                       <TextControl settingKey="social_instagram" label="Instagram" initial={c.identity.socials.instagram ?? ''} placeholder="@yourstore" /> {/* i18n-ignore */}
                       <TextControl settingKey="social_facebook" label="Facebook" initial={c.identity.socials.facebook ?? ''} placeholder="facebook.com/yourstore" /> {/* i18n-ignore */}

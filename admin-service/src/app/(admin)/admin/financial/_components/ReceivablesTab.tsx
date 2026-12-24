@@ -31,6 +31,7 @@ import {
 } from './finance'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
 // each row deep-links into orders/customers and the mark-paid button hits the existing write route.
@@ -94,6 +95,7 @@ export function ReceivablesTab() {
 
 function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const agingLabel = agingLabels(t)
   const canWrite = useCanWrite('financial:write')
   const toast = useActionToast()
@@ -128,7 +130,12 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       render: r => (
         <Link href={customerHref(r)} className="font-medium text-foreground hover:text-accent-500 hover:underline">
           {r.customer_name || t('financial.receivables.guest')}
-          {r.customer_phone && <span className="ml-2 text-xs text-foreground-muted">+91 {r.customer_phone}</span>}
+          {r.customer_phone &&
+            (india ? (
+              <span className="ml-2 text-xs text-foreground-muted">+91 {r.customer_phone}</span>
+            ) : (
+              <span className="ms-2 text-xs text-foreground-muted">{r.customer_phone}</span>
+            ))}
         </Link>
       ),
     },

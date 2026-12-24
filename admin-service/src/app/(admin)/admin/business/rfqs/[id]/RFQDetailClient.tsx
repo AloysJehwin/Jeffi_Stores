@@ -1032,7 +1032,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
               <Field label={t('business.col.company')} value={rfq.company_name} />
               <Field label={t('business.col.contact')} value={`${rfq.first_name} ${rfq.last_name || ''}`.trim()} />
               <Field label={t('business.col.email')} value={rfq.email} />
-              <Field label={t('business.col.phone')} value={rfq.phone ? `+91 ${rfq.phone}` : null} />
+              <Field label={t('business.col.phone')} value={rfq.phone ? (india ? `+91 ${rfq.phone}` : rfq.phone) : null} />
               <Field label={india ? t('business.col.gst') : t('business.abroad.taxId')} value={rfq.gst_number} mono copy={rfq.gst_number || undefined} />
             </Fields>
             <div className="mt-4 border-t border-border-default pt-4">
