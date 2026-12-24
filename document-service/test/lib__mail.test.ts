@@ -32,7 +32,7 @@ import { currentTenant } from '@jeffi/tenancy'
 import { recordEmailSend } from '../src/lib/reply-context'
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
 import { mailShell } from '../src/lib/mail-template'
-import { storeContactLine } from '../src/lib/brand'
+import { currentBrandNameAsync, storeContactLine } from '../src/lib/brand'
 import { getStoreRegion } from '../src/lib/store-region'
 
 const okFetch = (body: object = { id: 'msg-1', status: 'sent', provider_ref: '<ref@ses>' }) =>
@@ -247,5 +247,28 @@ describe("mails in the store's currency, with the phone for suppliers only", () 
     expect(shellArgs().content).toContain('Total Amount:</strong> ₹3,000.00</p>')
     expect(shellArgs().content).toContain('>Wire / Red</td>')
     expect(shellArgs().content).toContain('>₹1,500.00</td>')
+  })
+})
+
+describe('names in the mail HTML', () => {
+  const shellArgs = () => vi.mocked(mailShell).mock.calls.at(-1)![0]
+
+  beforeEach(() => {
+    globalThis.fetch = okFetch()
+  })
+
+  it('escapes the names a visitor or the store typed, and leaves the subject as typed', async () => {
+    await sendRfqConvertedToQuotationEmail('c@x.test', 'Smith & Sons <b>', 'RFQ/1', 'Q/9', 10, 'https://v')
+    expect(shellArgs().content).toContain('<p>Dear Smith &amp; Sons &lt;b&gt;,</p>')
+
+    await sendPurchaseOrderEmail('s@x.test', '', 'A & B', 'PO/1', 10, [{ product_name: 'Nut <M6>', variant_name: 'Zinc & Steel', quantity: 1, unit_cost: 10 }])
+    expect(shellArgs().content).toContain('<p>Dear A &amp; B,</p>')
+    expect(shellArgs().content).toContain('>Nut &lt;M6&gt; / Zinc &amp; Steel</td>')
+    expect(shellArgs().content).not.toContain('<M6>')
+
+    vi.mocked(currentBrandNameAsync).mockResolvedValueOnce('Smith & Co').mockResolvedValueOnce('Smith & Co')
+    await sendQuotationFinalizedEmail('c@x.test', 'Jo', 'Q/1', 10, 'https://v')
+    expect(shellArgs().content).toContain('Please find your quotation from Smith &amp; Co.')
+    expect(lastFetchBody().body.subject).toBe('Quotation Q/1 from Smith & Co')
   })
 })
