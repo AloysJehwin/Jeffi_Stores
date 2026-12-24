@@ -18,7 +18,8 @@ export function EcomHero({
 }: {
   label: string
   value: string
-  tiles: { value: string | number; label: string }[]
+  /** A tile's hint is a small line under its label, e.g. the sales in other currencies beside a rupee total. */
+  tiles: { value: string | number; label: string; hint?: string }[]
   /** Small muted line under the value (e.g. why a figure is unavailable). */
   note?: string
   /** Drawn between the headline and the tiles. */
@@ -37,6 +38,7 @@ export function EcomHero({
           <div key={i} className="rounded-lg bg-surface-secondary px-2.5 py-2 sm:px-3 sm:py-2.5 min-w-0">
             <p className="text-base sm:text-xl font-bold leading-tight tabular-nums text-foreground truncate" title={String(t.value)}>{t.value}</p>
             <p className="text-[11px] sm:text-xs text-foreground-muted mt-1 truncate" title={t.label}>{t.label}</p>
+            {t.hint && <p className="text-[11px] text-foreground-muted mt-0.5 truncate" title={t.hint}>{t.hint}</p>}
           </div>
         ))}
       </div>

@@ -1817,7 +1817,8 @@
       "provisioning": "Provisioning",
       "kyc": "KYC",
       "domain": "Domain",
-      "updated": "Updated"
+      "updated": "Updated",
+      "country": "Country"
     },
     "needsReview": "Needs review",
     "apiWorkspace": "API workspace",
@@ -3830,7 +3831,8 @@
       "noPaying": "No paying stores",
       "renewalsTitle": "Renewals in the next 7 days",
       "noRenewals": "No renewals due in the next 7 days"
-    }
+    },
+    "otherCurrency": "{amount} from {count, plural, one {{count} store} other {{count} stores}}"
   },
   "walletAdmin": {
     "credit": {

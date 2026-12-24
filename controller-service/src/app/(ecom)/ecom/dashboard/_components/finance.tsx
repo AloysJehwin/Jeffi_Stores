@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { intlTag } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, formatMoney, intlTag } from '@jeffi/i18n'
 import type { TenantTransaction, LedgerEntry, LinkedPayout } from '@/lib/tenant-registry'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import type { CodeTranslator } from '@/lib/i18n/code-label'
@@ -30,6 +30,11 @@ const LEDGER_COLORS: Record<string, string> = {
 
 export function fmt(n: number) {
   return '₹' + Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+/** fmt in a store's currency: rupees read exactly as fmt. */
+export function fmtIn(n: number, currency?: string | null, locale?: string) {
+  const c = currency?.trim().toUpperCase() || DEFAULT_CURRENCY
+  return c === DEFAULT_CURRENCY ? fmt(n) : formatMoney(Math.abs(n), { currency: c, locale })
 }
 /** Like fmt, without ".00" on whole rupees (₹1,180; ₹1,234.12 keeps its paise). */
 export function fmtWhole(n: number) {
@@ -132,8 +137,10 @@ const TH = 'px-4 py-3 text-xs font-semibold text-foreground-muted uppercase trac
 const TR = 'border-t border-border-default/60 ecom-hover transition-colors'
 const WRAP = 'rounded-2xl border border-border-default bg-surface-elevated overflow-x-auto'
 
-/** `fmt`, counting up. */
-export function Money({ value }: { value: number }) {
+/** `fmt`, counting up; another currency than rupees is printed as it is. */
+export function Money({ value, currency }: { value: number; currency?: string | null }) {
+  const c = currency?.trim().toUpperCase() || DEFAULT_CURRENCY
+  if (c !== DEFAULT_CURRENCY) return <span className="tabular-nums">{fmtIn(value, c)}</span>
   return <CountUp format="inr" decimals={2} value={Math.abs(value)} />
 }
 
@@ -144,22 +151,25 @@ export function Money({ value }: { value: number }) {
 export function MoneyTiles({
   balance,
   totals,
+  currency,
 }: {
   balance: { label: string; value: number }
   totals: { gross: number; tenantShare: number; commission: number; fees: number }
+  /** The totals' currency, the store's; the balance stays in rupees. */
+  currency?: string | null
 }) {
   const t = useTranslations('controller.ecom')
   const tiles = [
     { label: balance.label, value: balance.value, accent: true },
-    { label: t('transactions.tiles.gross'), value: totals.gross },
-    { label: t('transactions.tiles.earnings'), value: totals.tenantShare },
-    { label: t('transactions.tiles.fees'), value: totals.commission + totals.fees },
+    { label: t('transactions.tiles.gross'), value: totals.gross, currency },
+    { label: t('transactions.tiles.earnings'), value: totals.tenantShare, currency },
+    { label: t('transactions.tiles.fees'), value: totals.commission + totals.fees, currency },
   ]
   return (
     <Stagger className="grid grid-cols-2 xl:grid-cols-4 gap-4">
       {tiles.map(tile => (
         <StaggerItem key={tile.label} className="min-w-0">
-          <StatTile className="h-full" label={tile.label} value={<Money value={tile.value} />} accent={tile.accent} />
+          <StatTile className="h-full" label={tile.label} value={<Money value={tile.value} currency={tile.currency} />} accent={tile.accent} />
         </StaggerItem>
       ))}
     </Stagger>
@@ -169,10 +179,13 @@ export function MoneyTiles({
 export function TransactionsTable({
   transactions,
   totals,
+  currency,
   empty,
 }: {
   transactions: TenantTransaction[]
   totals: { gross: number; tenantShare: number; commission: number; fees: number }
+  /** The totals' currency, the store's; each row prints its own. */
+  currency?: string | null
   /** Shown when there are no rows (an EmptyState with the next step). */
   empty: ReactNode
 }) {
@@ -198,10 +211,10 @@ export function TransactionsTable({
                 {tx.order_ref ?? <span className="text-foreground-secondary font-mono text-xs">{tx.id.slice(0, 8)}</span>}
               </td>
               <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">{fmtDate(tx.occurred_at, locale)}</td>
-              <td className="px-4 py-3 font-medium">{fmt(Number(tx.gross_amount))}</td>
-              <td className="px-4 py-3 font-semibold org-sage-text">{fmt(Number(tx.tenant_share))}</td>
-              <td className="px-4 py-3 text-foreground-secondary">{fmt(Number(tx.platform_commission))}</td>
-              <td className="px-4 py-3 text-foreground-secondary">{fmt(Number(tx.gateway_fee))}</td>
+              <td className="px-4 py-3 font-medium">{fmtIn(Number(tx.gross_amount), tx.currency, locale)}</td>
+              <td className="px-4 py-3 font-semibold org-sage-text">{fmtIn(Number(tx.tenant_share), tx.currency, locale)}</td>
+              <td className="px-4 py-3 text-foreground-secondary">{fmtIn(Number(tx.platform_commission), tx.currency, locale)}</td>
+              <td className="px-4 py-3 text-foreground-secondary">{fmtIn(Number(tx.gateway_fee), tx.currency, locale)}</td>
               <td className="px-4 py-3 text-foreground-secondary">{tx.is_cod ? 'COD' : tx.gateway ? (GATEWAY_LABEL[tx.gateway] ?? humanize(tx.gateway)) : '-'}</td>
               <td className="px-4 py-3">
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${STATUS_PILL[tx.status] ?? 'bg-surface-secondary text-foreground-muted'}`}>
@@ -224,10 +237,10 @@ export function TransactionsTable({
         <tfoot className="border-t-2 border-border-default bg-surface-secondary">
           <tr>
             <td className="px-4 py-3 font-semibold text-foreground-secondary" colSpan={2}>{t('transactions.totals')}</td>
-            <td className="px-4 py-3 font-bold">{fmt(totals.gross)}</td>
-            <td className="px-4 py-3 font-bold org-sage-text">{fmt(totals.tenantShare)}</td>
-            <td className="px-4 py-3 font-bold text-foreground-secondary">{fmt(totals.commission)}</td>
-            <td className="px-4 py-3 font-bold text-foreground-secondary">{fmt(totals.fees)}</td>
+            <td className="px-4 py-3 font-bold">{fmtIn(totals.gross, currency, locale)}</td>
+            <td className="px-4 py-3 font-bold org-sage-text">{fmtIn(totals.tenantShare, currency, locale)}</td>
+            <td className="px-4 py-3 font-bold text-foreground-secondary">{fmtIn(totals.commission, currency, locale)}</td>
+            <td className="px-4 py-3 font-bold text-foreground-secondary">{fmtIn(totals.fees, currency, locale)}</td>
             <td colSpan={3} />
           </tr>
         </tfoot>

@@ -10,6 +10,7 @@ import { queryOne, query } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { settleDelhiveryCostToWallet, correctWalletDebitForAwb, ownsCarrier } from '@/lib/payments/wallet'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { moneyText } from '@/lib/orders/store-money'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,8 +51,9 @@ export async function POST(
       order_number: string | null
       shipping_amount: string | null
       delhivery_billed_at: string | null
+      currency: string | null
     }>(
-      `SELECT awb_number, shipping_provider, order_number, shipping_amount, delhivery_billed_at
+      `SELECT awb_number, shipping_provider, order_number, shipping_amount, delhivery_billed_at, currency
          FROM orders WHERE id = $1`,
       [orderId]
     )
@@ -102,6 +104,7 @@ export async function POST(
     return {
       status: 200 as const,
       quoted: Number(order.shipping_amount ?? 0),
+      currency: order.currency,
       awb: order.awb_number,
       isCorrection,
     }
@@ -116,7 +119,8 @@ export async function POST(
     action: 'update',
     entityType: 'order',
     entityId: orderId,
-    summary: `Delivery charge ${result.isCorrection ? 'corrected' : 'set'} to ₹${chargedAmount} (quoted ₹${result.quoted}) for tenant ${tenant.slug}`,
+    // The carrier's charge is Jeffi's, in rupees; the quote is the order's shipping, in its currency.
+    summary: `Delivery charge ${result.isCorrection ? 'corrected' : 'set'} to ${moneyText(chargedAmount, null)} (quoted ${moneyText(result.quoted, result.currency)}) for tenant ${tenant.slug}`,
     diff: { delhivery_billed_amount: { from: null, to: chargedAmount } },
     metadata: { tenantId, awb: result.awb, source: 'platform-admin', correction: result.isCorrection, proofNote },
     request,

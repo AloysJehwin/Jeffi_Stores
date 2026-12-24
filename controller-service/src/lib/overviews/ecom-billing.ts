@@ -177,7 +177,7 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
       `SELECT ${inIst('occurred_at', 1, 2)} AS cur, currency, SUM(gross_amount)::numeric AS gross, count(DISTINCT tenant_id)::int AS stores
        FROM tenant_transactions
        WHERE status <> 'failed' AND NOT ${inRupees()} AND (${inIst('occurred_at', 1, 2)} OR ${inIst('occurred_at', 3, 4)})
-       GROUP BY 1, 2 ORDER BY 3 DESC`,
+       GROUP BY 1, 2 ORDER BY 2`,
       params
     ),
   ])
@@ -199,7 +199,7 @@ export async function getEcomBillingOverview(pool: Pool, cur: Period, margin = 0
       refunds: round2(num(row?.refunds)),
       orders: num(row?.orders),
       failed: num(row?.failed),
-      /** Sales in other currencies than rupees, biggest first: not in gmv. */
+      /** Sales in currencies other than rupees, by currency code: never in gmv. */
       gmv_other: otherTxns.rows
         .filter(x => x.cur === cur)
         .map(x => ({ currency: String(x.currency), amount: round2(num(x.gross)), stores: num(x.stores) })),

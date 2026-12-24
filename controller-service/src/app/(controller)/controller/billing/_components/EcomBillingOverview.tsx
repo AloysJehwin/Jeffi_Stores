@@ -8,6 +8,7 @@ import { Kpi, KpiGrid, Section, Table, money, count, pct, type Col } from '@/com
 import { TrendChart, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import type { EcomBillingOverview as Data } from '@controller/lib/overviews/ecom-billing'
 import { lineKindText } from '@controller/components/admin/ecom/detail/BillingTables'
+import { otherSalesText } from '@controller/components/admin/ecom/cells'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
 import { attentionItems } from '../../_components/console-text'
 import { ECOM_BILLING_INSIGHTS } from '../../_components/ecom-insights'
@@ -139,7 +140,7 @@ export default function EcomBillingOverview() {
                 label={t('billing.overview.series.gmv')}
                 value={money(d.current.gmv)}
                 delta={d.deltas.gmv}
-                sub={t('billing.overview.kpi.payments', { count: count(d.current.orders) })}
+                sub={[t('billing.overview.kpi.payments', { count: count(d.current.orders) }), otherSalesText(t, d.current.gmv_other, locale)].filter(Boolean).join(' · ')}
               />
               <Kpi
                 label={t('billing.overview.series.commission')}
