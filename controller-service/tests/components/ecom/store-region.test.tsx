@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { afterEach, describe, it, expect } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
 import { INDIA_REGION } from '@jeffi/i18n'
 import { StoreRegionProvider, useStoreCurrency, useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { showcaseDay } from '@controller/app/(ecom)/ecom/dashboard/showcase/hosting-text'
@@ -11,11 +11,13 @@ const Region = () => (
   </>
 )
 
+afterEach(cleanup)
+
 describe('StoreRegion', () => {
   it("reads India's zone and currency outside a provider", () => {
     render(<Region />)
-    expect(screen.getByTestId('zone')).toHaveTextContent(INDIA_REGION.timeZone)
-    expect(screen.getByTestId('currency')).toHaveTextContent(INDIA_REGION.currency)
+    expect(screen.getByTestId('zone').textContent).toBe(INDIA_REGION.timeZone)
+    expect(screen.getByTestId('currency').textContent).toBe(INDIA_REGION.currency)
   })
 
   it("gives the store's zone and currency, and India's for a store that names none", () => {
@@ -24,16 +26,16 @@ describe('StoreRegion', () => {
         <Region />
       </StoreRegionProvider>,
     )
-    expect(screen.getByTestId('zone')).toHaveTextContent('Europe/Berlin')
-    expect(screen.getByTestId('currency')).toHaveTextContent('EUR')
+    expect(screen.getByTestId('zone').textContent).toBe('Europe/Berlin')
+    expect(screen.getByTestId('currency').textContent).toBe('EUR')
     unmount()
     render(
       <StoreRegionProvider zone=" " currency={null}>
         <Region />
       </StoreRegionProvider>,
     )
-    expect(screen.getByTestId('zone')).toHaveTextContent(INDIA_REGION.timeZone)
-    expect(screen.getByTestId('currency')).toHaveTextContent(INDIA_REGION.currency)
+    expect(screen.getByTestId('zone').textContent).toBe(INDIA_REGION.timeZone)
+    expect(screen.getByTestId('currency').textContent).toBe(INDIA_REGION.currency)
   })
 })
 

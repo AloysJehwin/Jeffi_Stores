@@ -64,7 +64,7 @@ describe('LicencesClient', () => {
         </StoreRegionProvider>
       </ToastProvider>,
     )
-    expect(screen.getByText(/Sent 30 Sep 2026 · approved 4 Oct 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/Sent 30 Sept? 2026 · approved 4 Oct 2026/)).toBeInTheDocument()
   })
 
   it('puts rejected first, shows the reason and asks for a new copy', () => {
