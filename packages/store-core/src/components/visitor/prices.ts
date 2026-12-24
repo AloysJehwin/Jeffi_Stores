@@ -46,7 +46,7 @@ function nicePrice(x: number): number {
 
 /**
  * Where the price filters split: rupees keep India's fixed bands; any other currency gets up to three round prices
- * spread over the store's own range (D22). Empty when the range is too narrow or unknown.
+ * spread over the store's own range. Empty when the range is too narrow or unknown.
  */
 export function priceCuts(min: number, max: number, currency: string | null | undefined): number[] {
   if (isRupees(currency)) return [...RUPEE_CUTS]

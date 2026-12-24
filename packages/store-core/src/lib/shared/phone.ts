@@ -1,4 +1,4 @@
-// Phone numbers in any country, from W01's calling codes. An Indian store keeps today's rules: a customer's 10 digits are
+// Phone numbers in any country, from the i18n package's calling codes. An Indian store keeps today's rules: a customer's 10 digits are
 // what is saved and compared, and India's code goes on only for sending. Elsewhere a number is E.164, and one without
 // '+' or '00' is a national number of the store's country. Client-safe.
 import { COUNTRIES, countryInfo } from '@jeffi/i18n'
@@ -68,7 +68,7 @@ export function storedPhone(raw: string | null | undefined, storeCountry: string
 }
 
 // The calling codes each channel reaches. In R1 SMS goes by India's DLT route and WhatsApp from the platform's Indian
-// senders, so only Indian numbers (D11). A code added here opens that channel to its country.
+// senders, so only Indian numbers. A code added here opens that channel to its country.
 const REACH: Readonly<Record<'sms' | 'whatsapp', readonly string[]>> = { sms: [INDIA_CODE], whatsapp: [INDIA_CODE] }
 
 export function isReachableBy(channel: 'sms' | 'whatsapp', e164: string): boolean {
@@ -82,7 +82,7 @@ export function isReachableBy(channel: 'sms' | 'whatsapp', e164: string): boolea
 
 export interface PhoneCountry {
   iso: string
-  /** English name (W01); a picker shows the reader's own. */
+  /** English name; a picker shows the reader's own. */
   name: string
   /** Calling code, digits only. */
   code: string
@@ -120,7 +120,7 @@ const HINTS: Readonly<Record<string, Pick<PhoneCountry, 'len' | 'example'>>> = {
   IT: { len: [9, 10], example: '312 345 6789' },
 }
 
-/** Every country (W01) with its calling code, by ISO code. */
+/** Every country with its calling code, by ISO code. */
 export const PHONE_COUNTRIES: readonly PhoneCountry[] = Object.freeze(
   Object.values(COUNTRIES).map(c => Object.freeze({ iso: c.code, name: c.english, code: c.callingCode, ...HINTS[c.code] }))
 )

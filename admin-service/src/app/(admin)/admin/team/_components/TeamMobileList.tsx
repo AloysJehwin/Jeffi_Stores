@@ -25,7 +25,7 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels, ce
   const [selected, setSelected] = useState<any>(null)
   const t = useTranslations('admin.core')
   const sf = useStoreFormatters()
-  // No mobile number abroad: its WhatsApp or SMS code reaches Indian numbers only (D11).
+  // No mobile number abroad: its WhatsApp or SMS code reaches Indian numbers only.
   const india = useStoreIsIndia()
   const tc = useTranslations('common')
   // Keyed by what certStatus() returns.

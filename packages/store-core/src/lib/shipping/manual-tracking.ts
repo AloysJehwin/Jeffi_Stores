@@ -20,7 +20,7 @@ export interface TrackingUpdate {
   note: string | null
   happenedAt: string
   source: TrackingSource
-  /** An exception the merchant has to act on (D13): staff only, never in the shopper's tracking. */
+  /** An exception the merchant has to act on: staff only, never in the shopper's tracking. */
   needsAttention: boolean
 }
 

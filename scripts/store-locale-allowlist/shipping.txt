@@ -1,4 +1,4 @@
-# Store-locale allowlist, shipping (W15): files that still hold rupee or India-time literals.
+# Store-locale allowlist, shipping: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 

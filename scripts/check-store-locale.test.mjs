@@ -186,13 +186,13 @@ test('entries for clean, deleted or unscanned files are stale', () => {
 
 test('prune drops only the stale check, keeps reasons and comments, never adds', () => {
   const texts = {
-    other: '# head\npackages/store-core/src/lib/clean.ts money time  # W25 decides\npackages/store-core/src/lib/a.ts money\n',
+    other: '# head\npackages/store-core/src/lib/clean.ts money time  # decided later\npackages/store-core/src/lib/a.ts money\n',
     storefront: '# untouched\n',
   }
   const { stale } = run('money', texts)
   assert.deepEqual(stale.map(s => s.path), ['packages/store-core/src/lib/clean.ts'])
   const next = prune({ kind: 'money', stale, texts })
-  assert.equal(next.other, '# head\npackages/store-core/src/lib/clean.ts time  # W25 decides\npackages/store-core/src/lib/a.ts money\n')
+  assert.equal(next.other, '# head\npackages/store-core/src/lib/clean.ts time  # decided later\npackages/store-core/src/lib/a.ts money\n')
   assert.equal(next.storefront, texts.storefront)
   const timeStale = run('time', next).stale
   assert.equal(prune({ kind: 'time', stale: timeStale, texts: next }).other, '# head\npackages/store-core/src/lib/a.ts money\n')

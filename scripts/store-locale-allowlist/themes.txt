@@ -1,5 +1,5 @@
-# Store-locale allowlist, store themes (W11): files that still hold rupee or India-time literals.
+# Store-locale allowlist, store themes: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-packages/store-core/src/lib/site/packs.ts money  # Indian sample copy: a style pack's default announcement, copied once into a store and edited there (regional copy: W26)
+packages/store-core/src/lib/site/packs.ts money  # Indian sample copy: a style pack's default announcement, copied once into a store and edited there

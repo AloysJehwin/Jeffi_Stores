@@ -1,4 +1,4 @@
-# Store-locale allowlist, ecom site (W20): files that still hold rupee or India-time literals.
+# Store-locale allowlist, ecom site: files that still hold rupee or India-time literals.
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
@@ -11,11 +11,11 @@ controller-service/src/app/(ecom)/ecom/apps/_demos/MailerDemo.tsx time  # sample
 controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx money time  # sample Indian store
 controller-service/src/app/(ecom)/ecom/dashboard/_components/PlayDialog.tsx money  # a store's order amounts: need the store's currency
 controller-service/src/app/(ecom)/ecom/dashboard/_components/finance.tsx money  # fmt shows Jeffi charges and a store's own sales and payouts; the store side needs its currency
-controller-service/src/app/(ecom)/ecom/dashboard/billing/AdFreeCard.tsx money time  # Jeffi's billing (W28)
-controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money time  # Jeffi's billing (W28)
-controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time  # Jeffi's billing (W28)
-controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time  # Jeffi's billing (W28)
-controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time  # Jeffi's billing (W28)
+controller-service/src/app/(ecom)/ecom/dashboard/billing/AdFreeCard.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
+controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
 controller-service/src/app/(ecom)/ecom/dashboard/business/BusinessClient.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/business/DocCard.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/documents/BulkDocuments.tsx money  # a store's invoice amounts: need the store's currency

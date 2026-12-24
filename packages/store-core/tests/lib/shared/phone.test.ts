@@ -122,7 +122,7 @@ describe('isReachableBy', () => {
 })
 
 describe('PHONE_COUNTRIES', () => {
-  it('has every W01 country with its calling code', () => {
+  it('has every country with its calling code', () => {
     expect(PHONE_COUNTRIES).toHaveLength(Object.keys(COUNTRIES).length)
     expect(PHONE_COUNTRIES.find(c => c.iso === 'DE')).toMatchObject({ code: '49', len: [10, 11] })
     expect(phoneCountry('PL')).toMatchObject({ code: '48' })

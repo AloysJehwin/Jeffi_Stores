@@ -44,7 +44,7 @@ export default function TeamTable({
     return t.has(key) ? t(key) : role.replace('_', ' ')
   }
   const sf = useStoreFormatters()
-  // A mobile number is verified by a WhatsApp or SMS code, which reach Indian numbers only (D11): no column abroad.
+  // A mobile number is verified by a WhatsApp or SMS code, which reach Indian numbers only: no column abroad.
   const india = useStoreIsIndia()
   const cols: DataCol<any>[] = [
     {
