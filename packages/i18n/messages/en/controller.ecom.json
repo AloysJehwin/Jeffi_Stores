@@ -2906,7 +2906,9 @@
       "failed": "Something went wrong",
       "ready": "Your workspace is ready. Sending starts once your business is verified: add your documents here.",
       "creating": "Creating…",
-      "create": "Create workspace"
+      "create": "Create workspace",
+      "abroadNote": "Outside India, Messaging and Documents aren’t offered on their own yet. You can open a store instead.",
+      "openStore": "Open a store"
     },
     "business": {
       "yourBusiness": "Your business",
