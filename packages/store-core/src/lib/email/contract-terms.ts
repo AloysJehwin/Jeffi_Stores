@@ -4,13 +4,15 @@
 import 'server-only'
 import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { isEuropeanStore, LEGAL_NOTICE } from '@/lib/legals/europe'
-import type { Section } from '@/lib/legals/policies'
+import type { Policy, Section } from '@/lib/legals/policies'
+import type { StoreRegion } from '@/lib/region/store-region'
 import { queryOne } from '@/lib/shared/db'
 import type { Mail } from './recipient'
 import { escapeHtml } from './shared'
 
 const RETURNS = 'return-refund-policy'
 const TERMS = 'terms-and-conditions'
+const PARTS = [LEGAL_NOTICE, RETURNS, TERMS]
 
 export interface OrderContract {
   /** The day the goods are expected, 'YYYY-MM-DD'; null when nothing is shipped. */
@@ -19,21 +21,32 @@ export interface OrderContract {
   html: string
 }
 
-async function contractSections(locale: string): Promise<Section[]> {
-  const [{ getStorePolicies }, { WITHDRAWAL }, { localizePolicies }, { contentLocaleFor }] = await Promise.all([
+const lines = (s: Section | undefined) => [s?.body ?? []].flat()
+
+/** The seller, the right of withdrawal and the terms as the store's legal pages print them, less its phone number: only
+ *  those pages show it. A translation of a line that names the number names it too, so that line stays in the original. */
+async function contractSections(locale: string, region: StoreRegion): Promise<Section[]> {
+  const [{ getStoreLegalContext }, { buildTenantPolicies }, { WITHDRAWAL }, { localizePolicies }, { contentLocaleFor }] = await Promise.all([
     import('@/lib/legals/store-policies'),
+    import('@/lib/legals/template'),
     import('@/lib/legals/international'),
     import('@/lib/i18n/content/site-content'),
     import('@/lib/i18n/content/overlay'),
   ])
-  const own = (await getStorePolicies()).filter(p => [LEGAL_NOTICE, RETURNS, TERMS].includes(p.slug))
-  // Only a store in Europe's own policies have the notice; without it these are the flagship's Indian terms.
-  if (!own.some(p => p.slug === LEGAL_NOTICE)) return []
-  const shown = await localizePolicies(own, await contentLocaleFor(locale))
-  const sections = (slug: string) => shown.find(p => p.slug === slug)?.sections ?? []
-  // By its place: a translation changes the heading.
-  const withdrawal = own.find(p => p.slug === RETURNS)?.sections.findIndex(s => s.heading === WITHDRAWAL.heading) ?? -1
-  return [...sections(LEGAL_NOTICE), ...sections(RETURNS).filter((_, i) => i === withdrawal), ...sections(TERMS)]
+  const { info } = await getStoreLegalContext()
+  // Without a store of its own these would be the flagship's Indian terms.
+  if (!info) return []
+  const [printed, plain] = [info, { ...info, phone: undefined }].map(i => buildTenantPolicies(i, region).filter(p => PARTS.includes(p.slug)))
+  const shown = await localizePolicies(printed, await contentLocaleFor(locale))
+  const bySlug = (list: Policy[], slug: string) => list.find(p => p.slug === slug)?.sections ?? []
+  return PARTS.flatMap(slug => {
+    const [page, translated] = [bySlug(printed, slug), bySlug(shown, slug)]
+    return bySlug(plain, slug).flatMap((s, i) => {
+      if (slug === RETURNS && s.heading !== WITHDRAWAL.heading) return []
+      const body = lines(s).map(line => lines(translated[i])[lines(page[i]).indexOf(line)] ?? line)
+      return [{ heading: translated[i]?.heading ?? s.heading, body }]
+    })
+  })
 }
 
 const sectionHtml = (s: Section) =>
@@ -42,7 +55,7 @@ const sectionHtml = (s: Section) =>
 /** null outside Europe and for a business buyer, whom these rules do not cover. Never throws: the mail goes out anyway. */
 export async function orderContract(order: { id?: string | null } | null, m: Mail): Promise<OrderContract | null> {
   const region = await getAppRegion().catch(() => null)
-  if (!isEuropeanStore(region?.country)) return null
+  if (!region || !isEuropeanStore(region.country)) return null
   const row = order?.id
     ? await queryOne<{ due: string | null; user_type: string | null }>(
         `SELECT o.estimated_delivery_date::text AS due, u.user_type
@@ -51,7 +64,7 @@ export async function orderContract(order: { id?: string | null } | null, m: Mai
       ).catch(() => null)
     : null
   if (row?.user_type === 'business') return null
-  const sections = await contractSections(m.locale).catch(err => {
+  const sections = await contractSections(m.locale, region).catch(err => {
     console.error('[order-confirmation] no contract terms:', (err as Error).message)
     return [] as Section[]
   })

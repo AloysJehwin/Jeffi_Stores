@@ -1,8 +1,7 @@
 import 'server-only'
-import type { Policy, Section } from '@/lib/legals/policies'
+import type { Policy } from '@/lib/legals/policies'
 import { policies } from '@/lib/legals/policies'
 import { buildTenantPolicies, type TenantLegalInfo } from '@/lib/legals/template'
-import { WITHDRAWAL } from '@/lib/legals/international'
 
 // The policies for whichever store the request belongs to: the flagship's static set, or on a
 // tenant host the same text templated with that store's own identity at request time, in its
@@ -87,12 +86,6 @@ export async function getStorePolicies(): Promise<Policy[]> {
 
 export async function getStorePolicyBySlug(slug: string): Promise<Policy | undefined> {
   return (await load()).value.find(p => p.slug === slug)
-}
-
-/** A store in Europe's withdrawal information as its policies print it, for the order confirmation; null elsewhere. */
-export async function getStoreWithdrawalSection(): Promise<Section | null> {
-  const returns = (await load()).value.find(p => p.slug === 'return-refund-policy')
-  return returns?.sections.find(s => s.heading === WITHDRAWAL.heading) ?? null
 }
 
 export async function getStoreLegalContext(): Promise<StoreLegalContext> {

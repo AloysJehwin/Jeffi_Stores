@@ -126,12 +126,12 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
     return order
   }
 
-  /** The mail about an order or a withdrawal, sent after the answer. */
+  /** The mail about an order or a withdrawal, sent after the answer; without that number, whose letters are random. */
   async function mailed(templateName: string, about: string): Promise<string> {
     return vi.waitFor(() => {
       const mail = mails.find(m => m.templateName === templateName && `${m.subject} ${m.html}`.includes(about))
       if (!mail) throw new Error(`no ${templateName} mail about ${about}`)
-      return mail.html ?? ''
+      return (mail.html ?? '').replaceAll(about, '')
     }, { timeout: 15_000 })
   }
 
@@ -213,7 +213,8 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
 
       const shopper = await mailed('order_confirmation', number)
       for (const text of ['€87.40', 'Shipping: €7.50', 'PayPal', 'Your Right of Withdrawal (14 Days)', 'Brezel Haus, Invalidenstrasse 1, 10115 Berlin']) expect(shopper).toContain(text)
-      expect(shopper).not.toMatch(/₹|GST/)
+      // Its own phone number is for the store's legal pages only.
+      expect(shopper).not.toMatch(/₹|GST|355501234/)
       const staff = await mailed('new_order_admin', number)
       expect(staff).toContain('€87.40')
       expect(staff).not.toMatch(/₹|GST/)
@@ -287,8 +288,7 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
 
       const shopper = await mailed('order_confirmation', placed.body.order.orderNumber)
       expect(shopper).toContain(`¥${order.total.toLocaleString('en-US')}`)
-      // No contract part, and never the store's phone number.
-      expect(shopper).not.toMatch(/₹|GST|Right of Withdrawal|5550/)
+      expect(shopper).not.toMatch(/₹|GST|355501234|Right of Withdrawal/)
       expect((await post(store, 'withdraw', { name: 'Lena Vogel', order: placed.body.order.orderNumber, email })).status).toBe(404)
     }, 30_000)
   })
