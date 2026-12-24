@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale, useTimeZone, useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 import { BookOpen, Clock, File, Film, Headphones, Infinity as InfinityIcon, Repeat, SearchX, Store } from 'lucide-react'
 import { useVaultSearch } from './VaultShell'
@@ -116,6 +116,8 @@ export default function LibraryGrid({
 function LibraryCard({ item }: { item: LibraryItem }) {
   const t = useTranslations('account')
   const locale = useLocale()
+  // The vault has no store config; next-intl carries the store's zone (IntlProvider).
+  const timeZone = useTimeZone()
   const kind = primaryKind(item.kinds)
   const Icon = KIND_ICON[kind]
   const wide = kind === 'video'
@@ -164,7 +166,7 @@ function LibraryCard({ item }: { item: LibraryItem }) {
           <p className="line-clamp-2 text-sm font-medium leading-snug text-neutral-100 group-hover:text-white">{item.title}</p>
           <p className={`mt-1.5 flex items-center gap-1 text-xs ${lifetime ? 'text-neutral-500' : 'text-amber-300/90'}`}>
             {lifetime ? <InfinityIcon className="h-3.5 w-3.5" aria-hidden /> : <Clock className="h-3.5 w-3.5" aria-hidden />}
-            {accessText(t, locale, item.access_expires_at)}
+            {accessText(t, locale, item.access_expires_at, timeZone)}
             {item.file_count > 1 ? <span className="text-neutral-500"> · {t('vault.fileCount', { count: item.file_count })}</span> : null}
           </p>
         </div>
