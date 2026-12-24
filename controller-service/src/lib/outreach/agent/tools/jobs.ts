@@ -1,8 +1,11 @@
 import { z } from 'zod'
 import { shopperBye } from '../../prompt'
 import { maskPhone } from '../guards'
+import { isNo, isNotNow } from '../outcomes'
+import * as runs from '../runs'
 import type { InputSpec, ToolContext, ToolDef, ToolResult } from '../types'
 import { ALL, setCall, str } from './common'
+import { askTheTeam, wantsCall } from './team'
 
 // Task-agent core tools (docs/plans/OUTREACH_AGENTS.md §4): read the job, and close it with an outcome.
 
@@ -71,7 +74,8 @@ export const setOutcome: ToolDef<typeof setOutcomeArgs> = {
     description:
       'Record how this call ended, using one of its outcomes, and close it. It thanks them, says goodbye and hangs up for you, so never say goodbye yourself. Only when the call is done or they want to go; never because they asked something you cannot answer. If they speak over the goodbye and you talk on, record it again at the end: the same outcome, unless they changed their mind.',
   },
-  async run({ job, call, language, actor, channel, now }, a): Promise<ToolResult> {
+  async run(ctx, a): Promise<ToolResult> {
+    const { job, call, language, actor, channel, now } = ctx
     if (!job) return { ok: false, error: 'no_job' }
     const outcomes = attachedOutcomes(job) ?? (await metaOf(job))?.outcomes ?? []
     if (outcomes.length && !outcomes.includes(a.outcome)) return { ok: false, error: 'unknown_outcome', data: { allowed: outcomes } }
@@ -79,11 +83,21 @@ export const setOutcome: ToolDef<typeof setOutcomeArgs> = {
     const bye = voice ? { say: shopperBye(language), end: true } : {}
     const data = { outcome: a.outcome }
     if (job.status === 'completed' && job.outcome === a.outcome && !(voice && a.note)) return { ok: true, ...bye, data }
+    // They were promised a call and this settles nothing: the job stays open for that call. A workflow step rings again by itself.
+    const promised = !job.ended_at && !call?.workflow_run_id && isNotNow(a.outcome) ? await runs.bookedCallAt([job.id]) : null
+    if (promised) {
+      if (call) await setCall(call.id, { summary: a.note ?? a.outcome })
+      return { ok: true, ...bye, data: { ...data, open: true, callAt: promised.toISOString(), next: 'You promised them a call, so the job stays open. Record how it ends on that call.' } }
+    }
     const { changeOutcome, completeJob } = await import('../jobs')
     const opts = { note: a.note, actor, now }
     // A call goes on when they speak over the goodbye: the last outcome counts, and the call ends again.
-    const done = (await completeJob(job.id, a.outcome, opts)) ?? (voice ? await changeOutcome(job.id, a.outcome, opts) : null)
+    const closed = await completeJob(job.id, a.outcome, opts)
+    const done = closed ?? (voice ? await changeOutcome(job.id, a.outcome, opts) : null)
     if (!done) return { ok: false, error: 'job_closed', ...bye }
+    // Closing the job dropped the call it had promised them. Unless they said no, the team rings instead.
+    const dropped = closed && !isNo(a.outcome) ? await runs.droppedCallAt(job.id) : null
+    if (dropped) await askTheTeam(ctx, wantsCall(dropped))
     if (call) await setCall(call.id, { summary: a.note ?? a.outcome })
     return { ok: true, ...bye, data }
   },

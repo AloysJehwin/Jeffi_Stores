@@ -57,7 +57,7 @@ reads `addDetails` events) and the E2E harnesses keep working.
 | `sendWhatsAppText` | whatsapp, follow_up | send | `sendOutreachText` | free text, only inside the 24 h window. On a WhatsApp turn the final reply is sent automatically; this is for follow-ups. |
 | `readMessages` | all | read | `outreach_messages` | the last N messages (in/out), claim links masked. |
 | `placeCall` | whatsapp, follow_up | call | agent task `call`, due now (clamped to the window) | "call me now" on WhatsApp; the scheduler dials within a minute. |
-| `scheduleCallback` | voice, whatsapp, follow_up | call | before interest: today's status `callback` + `next_attempt_at`; engaged contact, or an agent's job: an agent task `call` (a new time replaces the one booked before), and a workflow step that waits for that agent waits on until a day after it; a workflow's call step: the time on the call, and the workflow rings | ends a call. |
+| `scheduleCallback` | voice, whatsapp, follow_up | call | before interest: today's status `callback` + `next_attempt_at`; engaged contact, or an agent's job: an agent task `call` (a new time replaces the one booked before), and a workflow step that waits for that agent waits on until a day after it; a workflow's call step: the time on the call, and the workflow rings; the team has taken them over, or the job has ended: a question for the team | ends a call, unless the team rings. |
 | `scheduleFollowUp` | all | write | agent task `whatsapp_turn` | the agent wakes at that time on the follow_up channel with the instruction it left itself. |
 | `endCall` | voice | write | call outcome | the agent says goodbye first, then ends the call. |
 | `switchLanguage` | voice | write | today's handler | ends the call and rings back in that language. |

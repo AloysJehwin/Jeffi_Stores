@@ -394,6 +394,21 @@ export async function jobOfCall(callId: string): Promise<JobRow | null> {
   return r.rows[0] ? toJob(r.rows[0]) : null
 }
 
+/**
+ * A workflow step waits for this job's call to end, and rings again by itself: that call names its run. A job the workflow handed to
+ * an agent has no such call, so its agent does the ringing.
+ */
+export async function isStepJob(job: Pick<JobRow, 'id' | 'contact_id' | 'source_ref'>, call: { workflow_run_id?: string | null } | null): Promise<boolean> {
+  if (!job.source_ref?.startsWith('workflow:')) return false
+  if (call) return !!call.workflow_run_id
+  const r = await outreachPool().query(
+    `SELECT 1 FROM outreach_events e JOIN outreach_calls c ON c.id = e.call_id
+      WHERE e.contact_id = $1 AND e.kind IN ('job_call', 'agent_call', 'inbound_call_answered') AND e.data->>'jobId' = $2 AND c.workflow_run_id IS NOT NULL LIMIT 1`,
+    [job.contact_id, job.id]
+  )
+  return !!r.rows[0]
+}
+
 /** The job the contact is in the middle of (active or waiting), if any. */
 export async function liveJobOf(contactId: string): Promise<JobRow | null> {
   const r = await outreachPool().query(`SELECT * FROM outreach_jobs WHERE contact_id = $1 AND status = ANY($2) ORDER BY updated_at DESC LIMIT 1`, [contactId, LIVE_JOB_STATUSES])

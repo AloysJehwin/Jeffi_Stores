@@ -161,3 +161,13 @@ export async function bookedCallAt(jobIds: string[], since: string | null = null
   )
   return r.rows[0]?.due ? new Date(r.rows[0].due) : null
 }
+
+/** The call a job's agent had still booked when its outcome closed the job, and the booking with it. Null when there was none. */
+export async function droppedCallAt(jobId: string): Promise<Date | null> {
+  const r = await outreachPool().query(
+    `SELECT max(t.due_at) AS due FROM outreach_agent_tasks t JOIN outreach_agent_runs r ON r.id = t.run_id
+      WHERE r.job_id = $1 AND t.kind = 'call' AND t.status = 'cancelled' AND t.result->>'reason' = 'job_completed'`,
+    [jobId]
+  )
+  return r.rows[0]?.due ? new Date(r.rows[0].due) : null
+}

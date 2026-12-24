@@ -112,7 +112,7 @@ build. Effects: read / write / send / call. Every send and call goes through the
 | `getContact`, `updateContact` | read, write | today's `getLead` / `updateLead`, for any contact (aliases kept) | v1 |
 | `recordConsent` | write | WhatsApp consent and the recording notice | exists |
 | `optOut`, `handOff`, `askTeam` (calls) | write | mandatory | exist |
-| `setOutcome` | write | one of the agent's outcomes; closes the job | v1 |
+| `setOutcome` | write | one of the agent's outcomes; closes the job. With a call booked, a "not now" leaves it open for that call; any other outcome drops the call, and unless it is a no the team is told | v1 |
 | `logNote` | write | today's `logOutcome` | exists |
 | `scheduleCallback`, `scheduleFollowUp`, `placeCall`, `endCall`, `switchLanguage`, `readMessages` | call, write, read | | exist |
 

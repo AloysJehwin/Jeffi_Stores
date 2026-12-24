@@ -1,58 +1,13 @@
-import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { recordEvent } from '../../events'
-import { nameOf } from '../../lead-facts'
-import { istStamp, LINES, spokenTime } from '../../prompt'
+import { LINES, spokenTime } from '../../prompt'
 import { nextWindowTime } from '../../worker'
-import { agentCallQuota, maskPhone, taskQuota, taskTime } from '../guards'
+import { agentCallQuota, taskQuota, taskTime } from '../guards'
 import * as runs from '../runs'
-import type { ToolContext, ToolDef, ToolResult } from '../types'
+import type { ToolDef } from '../types'
 import { outreachPool } from '../../db'
 import { ALL, applyOptOut, callbackTime, callsAnyHour, isEngaged, moveOrAlready, nv, refusal, s, setCall, str, tryMove } from './common'
 import { attachedOutcomes } from './jobs'
-
-/**
- * Puts a hand-off or a question in front of the team: a store owner's in the owner inbox, where staff answer owners, anyone
- * else's in the bell. Never fails the call it came from.
- */
-async function tellTeam({ contact, call }: Pick<ToolContext, 'contact' | 'call'>, kind: 'handoff' | 'question', text: string): Promise<void> {
-  const question = kind === 'question'
-  try {
-    if (contact.kind === 'owner') {
-      const [{ ownerRefOf }, { raiseOwnerTicket }] = await Promise.all([import('../../owners/ref'), import('../../owners/state')])
-      const ref = ownerRefOf(contact)
-      if (!ref) return
-      await raiseOwnerTicket({ ...ref, phone: contact.phone, name: contact.owner_name, summary: `${question ? 'Asked on a call' : 'Handed off by the outreach agent'}: ${text}` })
-      return
-    }
-    const { createAdminNotification } = await import('@/lib/shared/admin-notify')
-    const who = nameOf(contact) || contact.owner_name || maskPhone(contact.phone)
-    // One unread bell per contact for a hand-off, one per question.
-    const id = question ? `${call?.id ?? contact.id}:${createHash('sha256').update(text.toLowerCase()).digest('hex').slice(0, 12)}` : contact.id
-    await createAdminNotification({
-      type: question ? 'outreach_question' : 'outreach_handoff',
-      category: 'support',
-      title: question ? `Question on a call: ${who}` : `Handed to the team: ${who}`,
-      message: question ? `${text} They are waiting for our answer.` : text,
-      link: call && !question ? `/outreach/calls/${call.id}` : `/workflows/contacts/${contact.id}`,
-      entityType: question ? 'outreach_question' : 'outreach_contact',
-      entityId: id,
-      severity: 'warning',
-    })
-  } catch (e) {
-    console.error(`[outreach] telling the team about a ${kind} failed for contact ${contact.id}:`, (e as Error)?.message)
-  }
-}
-
-const CARRY_ON = 'The team has the question. If you have not said so yet, tell them in a few words that our team will check and get back to them. Then carry on where you were; do not end the call.'
-
-/** A question the agent cannot answer: kept on the contact, shown to the team, and the call goes on. */
-async function leaveQuestion(ctx: ToolContext, question: string): Promise<ToolResult> {
-  const { contact, call, run, channel, actor } = ctx
-  await recordEvent(contact.id, 'team_question', { callId: call?.id ?? null, actor, data: { question, channel, runId: run?.id ?? null } })
-  await tellTeam(ctx, 'question', question)
-  return { ok: true, data: { recorded: true, next: CARRY_ON } }
-}
+import { leaveQuestion, teamHasIt, tellTeam, wantsCall } from './team'
 
 const optOutArgs = z.object({})
 export const optOut: ToolDef<typeof optOutArgs> = {
@@ -142,22 +97,22 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
   async run(ctx, a) {
     const { call, contact, job, language, now, limits, actor, run, channel } = ctx
     const L = LINES[language]
-    // The job of a workflow step that waits for this call. One handed to an agent has no such step, so its agent rings again.
-    const step = job?.source_ref?.startsWith('workflow:') && (!call || call.workflow_run_id) ? job : null
-    // The team took them over, or the job is closed and they asked over its goodbye: no agent rings them again, so the team does.
-    if (contact.handoff_at || (job?.ended_at && !step)) {
-      const at = callbackTime(a.when, now, true)
-      return leaveQuestion(ctx, `They want a call back: ${at ? istStamp(at) : a.when}.`)
-    }
+    const jobs = () => import('../jobs')
+    const time = async () => callbackTime(a.when, now, !!ctx.unlimited || (await callsAnyHour(contact)))
+    // A workflow step waits for this job's call. A job handed to an agent has no such step, so its agent rings again.
+    const step = job && (await (await jobs()).isStepJob(job, call)) ? job : null
+    // Nobody rings them again but the team: it took them over, the job closed before they asked, or the step's workflow was stopped.
+    const over = !!job?.ended_at && !(step && call && job.status === 'completed')
+    if (contact.handoff_at || over) return leaveQuestion(ctx, wantsCall(callbackTime(a.when, now, true) ?? a.when))
     // A workflow re-dials by itself from the call's callback time: no dialler retry and no task, or the lead gets two calls.
     if (step) {
       if (!call) return { ok: false, error: 'no_call' }
-      const at = callbackTime(a.when, now, await callsAnyHour(contact))
+      const at = await time()
       if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
       await setCall(call.id, { outcome: 'callback', callback_at: at })
       // Asked for over the goodbye, after an outcome: the call back replaces it, unless the call has no exit for one.
       const exits = attachedOutcomes(step)
-      if (step.status === 'completed' && (!exits || exits.includes('callback') || exits.includes('later'))) await (await import('../jobs')).changeOutcome(step.id, 'callback', { actor, now })
+      if (step.status === 'completed' && (!exits || exits.includes('callback') || exits.includes('later'))) await (await jobs()).changeOutcome(step.id, 'callback', { actor, now })
       return { ok: true, say: L.callback(spokenTime(at)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString(), workflow: true } }
     }
     if (!isEngaged(contact) && !job) {
@@ -166,7 +121,7 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
         await tryMove(contact.id, 'failed', call?.id ?? null, { data: { reason: 'callback_after_max_attempts' } }, actor)
         return { ok: false, say: L.callbackCapped, end: true, error: 'max_attempts', detail: { reason: 'max_attempts' } }
       }
-      const at = callbackTime(a.when, now, await callsAnyHour(contact))
+      const at = await time()
       if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
       if (!(await moveOrAlready(contact.id, 'callback', call?.id ?? null, { set: { next_attempt_at: at }, data: { callbackAt: at.toISOString() } }, actor))) {
         return { ok: false, error: 'not_allowed', detail: { reason: 'transition_refused', from: contact.status, to: 'callback' } }
@@ -179,14 +134,16 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
     // An engaged contact, or an agent's job: a task of its run, counted against the agent's own call and task limits.
     const q = (await agentCallQuota(contact.id, limits, now)) ?? (await taskQuota(contact.id, limits))
     if (q) return { ...refusal(q, ctx, L.callbackCapped), ...(channel === 'voice' ? { end: true } : {}) }
-    const at = callbackTime(a.when, now, await callsAnyHour(contact))
+    const at = await time()
     if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
     if (!run) return { ok: false, error: 'no_run' }
     // "No, make it six": one call, at the time they said last.
     await runs.cancelTasks(contact.id, 'rebooked', 'call')
     await runs.scheduleTask({ runId: run.id, contactId: contact.id, kind: 'call', dueAt: at, reason: 'callback', createdBy: actor })
+    // An outcome recorded in the same breath closed the job. Whichever side drops the booking tells the team, so once.
+    if (job && (await (await jobs()).getJobById(job.id))?.ended_at) return (await runs.cancelJobTasks(job.id, 'job_closed')) ? leaveQuestion(ctx, wantsCall(at)) : teamHasIt()
     // As a step's call does: its page and the KPIs read the promise there.
-    if (call && job?.source_ref?.startsWith('workflow:')) await setCall(call.id, { outcome: 'callback', callback_at: at })
+    if (call && job) await setCall(call.id, { outcome: 'callback', callback_at: at })
     return { ok: true, say: L.callback(spokenTime(at)), end: true, data: { callbackAt: at.toISOString() }, detail: { callbackAt: at.toISOString() } }
   },
 }

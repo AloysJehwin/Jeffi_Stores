@@ -6,7 +6,8 @@
 // direct calls to the session builder, the tools runner and the events handler (what voice-service's internal routes
 // wrap). voice-service's placeCall is mocked; WhatsApp stays in capture mode; nothing is dialled or sent.
 // Scenario 1: a delivered prepaid order, rating 5, consent, review link (feedback/request), outcome review_link_sent.
-// Scenario 2: another order, rating 2 with a comment -> a staff task, a call back at the time they said last, outcome complaint.
+// Scenario 2: another order, rating 2 with a comment -> a staff task, a call back at the time they said last, outcome complaint, which
+// drops one more call back they asked for, so the team is told.
 // Each call goes on once after its outcome, as when they speak over the goodbye: it keeps its closed job, also in the
 // ring-back of a language switch.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
@@ -122,6 +123,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
 
   afterAll(async () => {
     if (cp) {
+      await cp.query(`DELETE FROM admin_notifications WHERE link IN (SELECT '/workflows/contacts/' || id FROM outreach_contacts WHERE phone = $1)`, [phone]).catch(() => {})
       // The contact cascades its jobs, runs, calls, messages, events and agent tasks; the skill cascades its versions.
       await cp.query(`DELETE FROM outreach_contacts WHERE phone = $1`, [phone]).catch(() => {})
       if (skillId) await cp.query(`DELETE FROM outreach_skills WHERE id = $1`, [skillId]).catch(() => {})
@@ -343,11 +345,15 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     expect((await runtime.buildVoiceSession(call2, later(3)))!.systemPrompt).toContain(order2.number)
     await events.handleCallEvent(call2, { type: 'answered' }, later(3))
 
+    // They ask for one more call, and the agent records the outcome all the same: that closes the job and drops the call.
+    expect((await tool(call2, 'scheduleCallback', { when: later(5).toISOString() })).body).toMatchObject({ ok: true, end: true })
     const done = await tool(call2, 'setOutcome', { outcome: 'complaint', note: 'arrived broken' })
     expect(done.body.ok).toBe(true)
     expect(done.body.end).toBe(true)
     expect(await job(job2)).toMatchObject({ status: 'completed', outcome: 'complaint' })
     expect((await cp.query(`SELECT status FROM outreach_agent_runs WHERE job_id = $1`, [job2])).rows).toEqual([{ status: 'completed' }])
+    expect(await agentRuns.pendingTaskCount(contactId)).toBe(0)
+    expect(await agentRuns.droppedCallAt(job2)).toEqual(later(5))
     // the complaint sent no second review link (the contact still holds only the first job's)
     expect((await cp.query(`SELECT 1 FROM outreach_messages m JOIN outreach_jobs j ON j.contact_id = m.contact_id WHERE j.id = $1 AND m.template_slug = 'feedback/request'`, [job2])).rows).toHaveLength(1)
 
@@ -370,6 +376,10 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     expect((await toolsMod.runTool(call3, 'setOutcome', { outcome: 'complaint' }, later(4))).body).toMatchObject({ ok: true, end: true })
     expect(await job(job2)).toMatchObject({ status: 'completed', outcome: 'complaint', result: null, ended_at: later(4) })
     await events.handleCallEvent(call3, { type: 'ended', data: { durationS: 20 } }, noonTomorrow)
+
+    // The team was told once of the call it dropped, whatever was recorded afterwards.
+    const asked = (await cp.query(`SELECT call_id, data->>'question' AS question FROM outreach_events WHERE contact_id = $1 AND kind = 'team_question'`, [contactId])).rows
+    expect(asked).toEqual([{ call_id: call2, question: expect.stringMatching(/^They want a call back: /) }])
 
     // One run per job, and none left open to hold the phone.
     const runs = (await cp.query(`SELECT job_id, status FROM outreach_agent_runs WHERE contact_id = $1 ORDER BY started_at`, [contactId])).rows

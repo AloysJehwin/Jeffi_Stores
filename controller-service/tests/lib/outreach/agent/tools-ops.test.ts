@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ ticket: vi.fn(), notify: vi.fn(), query: vi.fn(), transition: vi.fn(), scheduleTask: vi.fn(), cancelTasks: vi.fn(), handOff: vi.fn(), agentCallQuota: vi.fn(), taskQuota: vi.fn() }))
+const h = vi.hoisted(() => ({ ticket: vi.fn(), notify: vi.fn(), query: vi.fn(), transition: vi.fn(), scheduleTask: vi.fn(), cancelTasks: vi.fn(), handOff: vi.fn(), agentCallQuota: vi.fn(), taskQuota: vi.fn(), bookedCallAt: vi.fn(), droppedCallAt: vi.fn(), cancelJobTasks: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -14,7 +14,7 @@ vi.mock('@controller/lib/outreach/session', () => ({ knownBrief: vi.fn(), readVo
 vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {} }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: vi.fn() }))
-vi.mock('@controller/lib/outreach/agent/runs', () => ({ scheduleTask: h.scheduleTask, cancelTasks: h.cancelTasks, handOff: h.handOff, pendingTaskCount: vi.fn() }))
+vi.mock('@controller/lib/outreach/agent/runs', () => ({ scheduleTask: h.scheduleTask, cancelTasks: h.cancelTasks, cancelJobTasks: h.cancelJobTasks, bookedCallAt: h.bookedCallAt, droppedCallAt: h.droppedCallAt, handOff: h.handOff, pendingTaskCount: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/guards', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/agent/guards')>()), agentCallQuota: h.agentCallQuota, taskQuota: h.taskQuota }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: vi.fn(), loadJobSkill: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({ resolveRefs: vi.fn() }))
@@ -46,6 +46,9 @@ beforeEach(() => {
   h.transition.mockResolvedValue({})
   h.agentCallQuota.mockResolvedValue(null)
   h.taskQuota.mockResolvedValue(null)
+  h.bookedCallAt.mockResolvedValue(null)
+  h.droppedCallAt.mockResolvedValue(null)
+  h.cancelJobTasks.mockResolvedValue(0)
 })
 
 describe('optOut / handOff', () => {
@@ -212,6 +215,9 @@ describe('scheduleCallback in a workflow job and on a refused move', () => {
   const when = '2026-11-27T17:00:00+05:30'
   /** A call its workflow waits for names the run; one placed for a job handed to an agent does not (plain `voice()`). */
   const stepCall = (contact: Record<string, unknown> = {}, job: Record<string, unknown> = {}) => ({ ...voice(contact), call: { id: 'c1', transcript: [], workflow_run_id: 'r1' }, job: { ...wfJob, ...job } })
+  const five = new Date('2026-11-27T11:30:00Z')
+  const callMarks = () => h.query.mock.calls.filter(c => String(c[0]).startsWith('UPDATE outreach_calls')).map(c => c[1])
+  const teamHasIt = { ok: true, data: { recorded: true, next: expect.stringContaining('get back to them') } }
 
   it("a workflow's call only records the time on it: no task, no dialler retry, no state move", async () => {
     const r = await scheduleCallback.run(stepCall({ status: 'new' }), { when })
@@ -242,8 +248,32 @@ describe('scheduleCallback in a workflow job and on a refused move', () => {
     expect(h.scheduleTask).toHaveBeenLastCalledWith(expect.objectContaining({ runId: 'r1', kind: 'call', dueAt: new Date('2026-11-27T11:30:00Z'), reason: 'callback' }))
     expect(h.transition).not.toHaveBeenCalled()
     // The promise shows on the call, as it does on a step's.
-    const mark = ['c1', 'callback', new Date('2026-11-27T11:30:00Z')]
-    expect(h.query.mock.calls.filter(c => String(c[0]).startsWith('UPDATE outreach_calls')).map(c => c[1])).toEqual([mark, mark])
+    expect(callMarks()).toEqual([['c1', 'callback', five], ['c1', 'callback', five]])
+  })
+
+  it('that agent books the call on WhatsApp too, where no call says whose job it is', async () => {
+    expect(await scheduleCallback.run(ctx({ job: wfJob }), { when })).toMatchObject({ ok: true, end: true })
+    expect(h.scheduleTask).toHaveBeenCalledWith(expect.objectContaining({ runId: 'r1', kind: 'call', dueAt: five }))
+  })
+
+  it("a workflow's test number is booked for the time they said, at any hour", async () => {
+    const late = { when: '2026-11-27T22:30:00+05:30' }
+    await scheduleCallback.run({ ...voice(), job: wfJob }, late)
+    await scheduleCallback.run({ ...voice(), job: wfJob, unlimited: true }, late)
+    expect(h.scheduleTask.mock.calls.map(c => c[0].dueAt.toISOString())).toEqual(['2026-11-28T04:00:00.000Z', '2026-11-27T17:00:00.000Z'])
+  })
+
+  it('an outcome recorded in the same breath closes the job: the team is told of the call, once', async () => {
+    h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).startsWith('SELECT * FROM outreach_jobs') ? [{ ...wfJob, ...closed }] : [], rowCount: 1 }))
+    const both = () => scheduleCallback.run({ ...voice(), job: wfJob }, { when })
+    // Booked after the outcome closed the job, so nobody else has dropped it.
+    h.cancelJobTasks.mockResolvedValueOnce(1)
+    expect(await both()).toEqual(teamHasIt)
+    expect(events()).toEqual([{ kind: 'team_question', callId: 'c1', data: expect.objectContaining({ question: expect.stringMatching(/^They want a call back: .*5:00/) }) }])
+    // Dropped by the outcome, which tells them.
+    expect(await both()).toEqual(teamHasIt)
+    expect(events()).toHaveLength(1)
+    expect(callMarks()).toEqual([])
   })
 
   it('goes to the team when no agent will ring them again: the job is closed, or a person took over', async () => {
@@ -252,6 +282,7 @@ describe('scheduleCallback in a workflow job and on a refused move', () => {
       'a closed job': { ...voice({ status: 'queued' }), job: { id: 'j2', source_ref: null, ...closed } },
       'a closed job handed to an agent': { ...voice(), job: { ...wfJob, ...closed } },
       'a job the team cancelled': { ...voice(), job: { id: 'j2', source_ref: null, ...closed, status: 'cancelled' } },
+      "a workflow's call after its run was stopped": stepCall({}, { ...closed, status: 'cancelled' }),
       "a workflow's call after a hand-off": stepCall(handed, { status: 'handed_off' }),
       'a lead after a hand-off': voice(handed),
     }
@@ -264,15 +295,18 @@ describe('scheduleCallback in a workflow job and on a refused move', () => {
     expect(h.transition).not.toHaveBeenCalled()
   })
 
-  it('a workflow job with no call to record it on, or a time it cannot read, answers not ok', async () => {
-    expect(await scheduleCallback.run({ ...ctx({}, { status: 'interested' }), job: wfJob }, { when })).toEqual({ ok: false, error: 'no_call' })
+  it("a step's job with no call to record it on, or a time it cannot read, answers not ok", async () => {
+    // Its call names the run, though they write to us by now.
+    h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).includes('workflow_run_id IS NOT NULL') ? [{}] : [], rowCount: 1 }))
+    expect(await scheduleCallback.run(ctx({ job: wfJob }), { when })).toEqual({ ok: false, error: 'no_call' })
     expect(await scheduleCallback.run(stepCall(), { when: 'soonish' })).toMatchObject({ ok: false, error: 'bad_time' })
+    expect(h.scheduleTask).not.toHaveBeenCalled()
   })
 
-  it('another job keeps the task path even with a job attached', async () => {
+  it('a job outside a workflow gets its call as a task as well, and the promise shows on the call', async () => {
     await scheduleCallback.run({ ...voice(), job: { id: 'j2', source_ref: null } }, { when })
     expect(h.scheduleTask).toHaveBeenCalled()
-    expect(h.query.mock.calls.some(c => String(c[0]).startsWith('UPDATE outreach_calls'))).toBe(false)
+    expect(callMarks()).toEqual([['c1', 'callback', five]])
   })
 
   it('never answers ok after the state machine refuses the move', async () => {
@@ -313,6 +347,50 @@ describe('setOutcome on a call that goes on after its outcome', () => {
     expect(await setOutcome.run({ ...voice(), job: closed({ status: 'cancelled', outcome: null }) }, { outcome: 'callback' })).toEqual({ ok: false, error: 'job_closed', ...bye })
     expect(await setOutcome.run(ctx({ job: closed() }), { outcome: 'callback' })).toEqual({ ok: false, error: 'job_closed' })
     expect(await setOutcome.run(ctx({ job: closed() }), { outcome: 'interested' })).toEqual({ ok: true, data: { outcome: 'interested' } })
+  })
+})
+
+describe('setOutcome when the agent has promised them a call', () => {
+  const at = new Date('2026-11-27T11:30:00Z')
+  const OUTCOMES = ['interested', 'callback', 'not_now', 'unreachable', 'not_interested']
+  const open = { id: 'j1', contact_id: 'k1', status: 'active', outcome: null, source_ref: 'workflow:r1:n:3', ended_at: null, context: { agent: { outcomes: OUTCOMES } } }
+  const bye = { say: shopperBye('en'), end: true }
+  const closes = () => h.query.mock.calls.filter(c => String(c[0]).startsWith('UPDATE outreach_jobs SET status')).map(c => c[1].slice(1, 3))
+
+  beforeEach(() => {
+    h.query.mockImplementation(async (sql: string, p: unknown[] = []) => ({ rows: String(sql).startsWith('UPDATE outreach_jobs SET status') ? [{ ...open, status: 'completed', outcome: p[2] }] : [], rowCount: 1 }))
+  })
+
+  it('an outcome that settles nothing leaves the job open for that call, and still says goodbye', async () => {
+    h.bookedCallAt.mockResolvedValue(at)
+    for (const outcome of ['callback', 'not_now', 'unreachable']) {
+      const r = await setOutcome.run({ ...voice(), job: open }, { outcome, note: 'ring at five' })
+      expect(r, outcome).toEqual({ ok: true, ...bye, data: { outcome, open: true, callAt: at.toISOString(), next: expect.stringContaining('the job stays open') } })
+    }
+    expect(h.bookedCallAt).toHaveBeenLastCalledWith(['j1'])
+    expect(closes()).toEqual([])
+    expect(h.query.mock.calls.find(c => String(c[0]).startsWith('UPDATE outreach_calls'))![1]).toEqual(['c1', 'ring at five'])
+    expect(events()).toEqual([])
+  })
+
+  it("closes the job when no call is booked, and always on a workflow step's call: that step rings again by itself", async () => {
+    await setOutcome.run({ ...voice(), job: open }, { outcome: 'callback' })
+    h.bookedCallAt.mockResolvedValue(at)
+    await setOutcome.run({ ...voice(), call: { id: 'c1', transcript: [], workflow_run_id: 'r1' }, job: open }, { outcome: 'callback' })
+    expect(closes()).toEqual([['completed', 'callback'], ['completed', 'callback']])
+    expect(h.bookedCallAt).toHaveBeenCalledTimes(1)
+  })
+
+  it('any other outcome drops the call with the job, so the team is told to ring; after a no, nobody rings', async () => {
+    h.bookedCallAt.mockResolvedValue(at)
+    h.droppedCallAt.mockResolvedValue(at)
+    expect(await setOutcome.run({ ...voice(), job: open }, { outcome: 'interested' })).toEqual({ ok: true, ...bye, data: { outcome: 'interested' } })
+    const asked = () => events().filter(e => e.kind === 'team_question')
+    expect(asked()).toEqual([{ kind: 'team_question', callId: 'c1', data: expect.objectContaining({ question: expect.stringMatching(/^They want a call back: .*5:00/) }) }])
+    expect(h.notify).toHaveBeenCalledTimes(1)
+    await setOutcome.run({ ...voice(), job: open }, { outcome: 'not_interested' })
+    expect(asked()).toHaveLength(1)
+    expect(closes()).toEqual([['completed', 'interested'], ['completed', 'not_interested']])
   })
 })
 
