@@ -29,14 +29,18 @@ async function bufferedEvent(ctx: NodeContext, since: string): Promise<Record<st
   }
 }
 
-/** A call of this run that ended since the wait began, unless a ring-back goes on for it: its call.ended may have come while a step of this branch ran. */
-async function endedSince(runId: string, since: string): Promise<string | null> {
+/**
+ * The end of this run's call with them, when it was told while a step of this branch ran. Read from the inbox, as the wait would have
+ * heard it: a call that is rung back never tells one, and an end still being settled reaches the wait itself.
+ */
+async function endedSince(ctx: NodeContext, since: string): Promise<string | null> {
   try {
     const r = await outreachPool().query(
-      `SELECT id FROM outreach_calls WHERE workflow_run_id = $1 AND ended_at >= $2
-          AND NOT EXISTS (SELECT 1 FROM outreach_calls o WHERE o.workflow_run_id = $1 AND o.ended_at IS NULL)
-        ORDER BY ended_at DESC LIMIT 1`,
-      [runId, since]
+      `SELECT data->>'callId' AS id FROM workflow_events
+        WHERE kind = 'call.ended' AND subject_type = 'contact' AND subject_id = $1::text AND data->>'runId' = $2::text AND created_at >= $3
+          AND NOT EXISTS (SELECT 1 FROM outreach_calls o WHERE o.workflow_run_id = $2::uuid AND o.contact_id::text = $1::text AND o.ended_at IS NULL)
+        ORDER BY id DESC LIMIT 1`,
+      [ctx.contact.id, ctx.run.id, since]
     )
     return r?.rows?.[0]?.id ? String(r.rows[0].id) : null
   } catch {
@@ -53,7 +57,7 @@ export const waitCallEvent: NodeExecutor = {
     const since = startedAt(ctx)
     const early = await bufferedEvent(ctx, since)
     if (early) return { kind: 'next', port: 'event', output: { name: str(early.name), data: record(early.data), callId: str(early.callId) || null, startedAt: since } }
-    const ended = await endedSince(ctx.run.id, since)
+    const ended = await endedSince(ctx, since)
     if (ended) return { kind: 'next', port: 'ended', output: { callId: ended, ended: true, startedAt: since } }
     return {
       kind: 'wait',

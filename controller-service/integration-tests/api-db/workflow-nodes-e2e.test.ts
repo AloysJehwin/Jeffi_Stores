@@ -441,30 +441,37 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
   })
 
   describe('a call in a parallel branch', () => {
-    it('a language change rings back as a new call: its branch follows that one, and the branch beside it goes on hearing what is said on it', async () => {
+    /** A run with a call in one branch and, in the other, the step `s` for every change they ask for on it. */
+    async function beside(name: string, s: ReturnType<typeof node>) {
       const phone = nextPhone()
       const c = await leadContact(phone)
-      const wf = await publish('branch ring-back', {
+      const wf = await publish(name, {
         nodes: [
           node('t', 'trigger.manual', { subject: 'phone', inputs: INPUTS }),
           node('p', 'flow.parallel', { branches: ['call', 'live'] }),
           node('n', 'phone_call', { operation: 'place', to: '{{input.phone}}', skillId: agents.a }),
           node('w', 'call_flow', { operation: 'wait_event', name: 'change_requested', timeoutMinutes: 60 }),
-          node('s', 'set', { values: { change: '1' } }),
+          s,
           node('m', 'flow.merge', { mode: 'all' }),
           endNode('e', 'joined'),
         ],
-        edges: [edge('t', 'out', 'p'), edge('p', 'call', 'n'), edge('p', 'live', 'w'), edge('n', 'out', 'm'), edge('w', 'event', 's'), edge('s', 'out', 'w'), edge('w', 'ended', 'm'), edge('w', 'timeout', 'm'), edge('m', 'out', 'e')],
+        edges: [edge('t', 'out', 'p'), edge('p', 'call', 'n'), edge('p', 'live', 'w'), edge('n', 'out', 'm'), edge('w', 'event', 's'), ...nodePorts(s).map(p => edge('s', p, 'w')), edge('w', 'ended', 'm'), edge('w', 'timeout', 'm'), edge('m', 'out', 'e')],
       })
       const { runId } = await startTest(wf.id, phone)
       const callOf = async () => (await runOf(runId)).context.nodes.n.callId as string
+      const change = async () => engine.emitWorkflowEvent({ ...ev('call.event', { runId, callId: await callOf(), name: 'change_requested', data: {} }), subjectId: c.id })
+      const callEnds = async () => engine.emitWorkflowEvent({ ...ev('call.ended', { runId, callId: await callOf(), answered: true, status: 'completed' }), subjectId: c.id })
+      return { c, runId, callOf, change, callEnds }
+    }
+
+    it('a language change rings back as a new call: its branch follows that one, and the branch beside it goes on hearing what is said on it', async () => {
+      const { runId, callOf, change } = await beside('branch ring-back', node('s', 'set', { values: { change: '1' } }))
       const { handleCallEvent } = await import('@controller/lib/outreach/call-events')
       const first = await callOf()
       await handleCallEvent(first, { type: 'answered' })
       await handleCallEvent(first, { type: 'ended', data: { durationS: 20, redialLanguage: 'hi' } })
       const second = await callOf()
       expect(second).not.toBe(first)
-      const change = () => engine.emitWorkflowEvent({ ...ev('call.event', { runId, callId: second, name: 'change_requested', data: {} }), subjectId: c.id })
       expect((await change()).resumed).toBe(1)
       expect((await change()).resumed).toBe(1)
       await handleCallEvent(second, { type: 'answered' })
@@ -472,6 +479,25 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       // call.ended reaches the engine fire-and-forget.
       await vi.waitFor(async () => expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'joined' }), { timeout: 15_000, interval: 100 })
       expect((await stepsOf(runId)).filter(s => s.node_id === 's')).toHaveLength(2)
+    }, 60_000)
+
+    it('the call ends while the branch beside it is busy: back at its wait it leaves by the end, once that end is told', async () => {
+      const { c, runId, callOf, change, callEnds } = await beside('branch busy', node('s', 'wait.event', { event: 'webhook', timeoutMinutes: 60 }))
+      const made = () => engine.emitWorkflowEvent({ ...ev('webhook', { x: 1 }), subjectId: c.id })
+      // The run is also on the phone with somebody else, whose call says nothing about this one.
+      const other = await leadContact(nextPhone())
+      await q(`INSERT INTO outreach_calls (contact_id, language, status, workflow_run_id) VALUES ($1, 'en', 'in_progress', $2)`, [other.id, runId])
+      expect((await change()).resumed).toBe(1)
+      // Over, but it may still ring back.
+      await q(`UPDATE outreach_calls SET ended_at = now() WHERE id = $1`, [await callOf()])
+      expect((await made()).resumed).toBe(1)
+      expect((await stepsOf(runId)).at(-1)).toMatchObject({ node_id: 'w', status: 'waiting' })
+      expect((await change()).resumed).toBe(1)
+      await callEnds()
+      expect((await runOf(runId)).status).toBe('waiting')
+      expect((await made()).resumed).toBe(1)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'joined' })
+      expect((await stepsOf(runId)).filter(s => s.node_id === 'w').at(-1)).toMatchObject({ status: 'ok', port: 'ended' })
     }, 60_000)
   })
 

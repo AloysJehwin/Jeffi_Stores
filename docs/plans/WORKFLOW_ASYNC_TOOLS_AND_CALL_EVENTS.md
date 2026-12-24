@@ -21,7 +21,7 @@ A tool sub-node (`tool.<builtin>`, `tool.http`, `tool.workflow`) gets `runtime`:
 ## 2. Call events: start main-graph nodes mid-call
 
 - `tool.event` (sub-node under an agent): a tool the model calls to raise a named event, with parameters it fills (same schema field as `tool.http`). It returns at once. The controller emits `call.event` `{callId, runId, name, data}` on the contact.
-- `wait.call_event` (main graph, "When the call raises an event"): parks on `{event: 'call.event', events: ['call.ended'], match: {runId}}`. Exits `event` (name matched; output `{name, data, callId}`), `ended` (the run's call ended first), `timeout`. Another name keeps waiting. Re-entered in a loop after the call it watched has ended, it exits `ended` at once.
+- `wait.call_event` (main graph, "When the call raises an event"): parks on `{event: 'call.event', events: ['call.ended'], match: {runId}}`. Exits `event` (name matched; output `{name, data, callId}`), `ended` (the run's call ended first), `timeout`. Another name keeps waiting. Re-entered in a loop after the call it watched has ended, it exits `ended` at once: it reads the `call.ended` the inbox kept, so a call that is rung back, or one with somebody else, is no end.
 - Canvas pattern, reusing the parallel machinery (no second scheduler):
 
   ```
