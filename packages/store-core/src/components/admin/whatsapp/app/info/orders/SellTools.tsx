@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus, Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { inr } from '@/components/admin/support/ops-api'
+import { useMoneyText } from '@/components/admin/support/ops-api'
 import { Pill, stockText, stockTone } from '@/components/admin/support/ops-ui'
 import type { CatalogMatch, OpsContext } from '@/lib/support/inbox-types'
 import type { SupportSession } from '@/lib/support/types'
@@ -41,6 +41,7 @@ const MODES: Mode[] = ['reorder', 'new', 'cash', 'qr']
 
 /** Product search inside the field: results hang under it; picking one adds it to the cart. */
 function Picker({ onPick }: { onPick: (m: CatalogMatch) => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const [q, setQ] = useState('')
   const [found, setFound] = useState<CatalogMatch[] | null>(null)
@@ -85,7 +86,7 @@ function Picker({ onPick }: { onPick: (m: CatalogMatch) => void }) {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-foreground">{m.name}</span>
-                  <span className="block text-[11px] text-foreground-muted">{inr(m.price)}</span>
+                  <span className="block text-[11px] text-foreground-muted">{money(m.price)}</span>
                 </span>
                 <span className="shrink-0">
                   <Pill tone={stockTone(m.stockStatus)}>{stockText(m.stockStatus, m.stockQty)}</Pill>
@@ -100,6 +101,7 @@ function Picker({ onPick }: { onPick: (m: CatalogMatch) => void }) {
 }
 
 function CartEditor({ lines, onChange }: { lines: Line[]; onChange: (l: Line[]) => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const set = (i: number, qty: number) => onChange(lines.map((l, j) => (j === i ? { ...l, qty: Math.max(1, qty) } : l)))
   return (
@@ -108,7 +110,7 @@ function CartEditor({ lines, onChange }: { lines: Line[]; onChange: (l: Line[]) 
         <li key={`${l.productId}:${l.variantId ?? ''}`} className="flex items-center gap-1.5">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-medium text-foreground">{l.name}</span>
-            <span className="block text-[11px] text-foreground-muted">{t('waApp.sell.each', { price: inr(l.price) })}</span>
+            <span className="block text-[11px] text-foreground-muted">{t('waApp.sell.each', { price: money(l.price) })}</span>
           </span>
           <button type="button" aria-label={t('waApp.sell.fewer', { name: l.name })} onClick={() => set(i, l.qty - 1)} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-default text-foreground-secondary"><Minus className="h-3 w-3" /></button>
           <input type="number" min={1} value={l.qty} aria-label={t('waApp.sell.quantity', { name: l.name })} onChange={e => set(i, Math.floor(Number(e.target.value)) || 1)} className="h-7 w-12 shrink-0 rounded-lg border border-border-default bg-surface px-1 text-center text-xs" />
@@ -122,6 +124,7 @@ function CartEditor({ lines, onChange }: { lines: Line[]; onChange: (l: Line[]) 
 
 /** Sell from the chat: reorder, a new order, a cash sale, a QR-first sale. Nothing is created before the confirm step. */
 export default function SellTools({ chat, ctx, reload }: { chat: SupportSession; ctx: OpsContext | null; reload: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const toast = useActionToast()
   const [mode, setMode] = useState<Mode | null>(null)
@@ -231,17 +234,17 @@ export default function SellTools({ chat, ctx, reload }: { chat: SupportSession;
                 {review.lines.map(l => (
                   <li key={`${l.productId}:${l.variantId ?? ''}`} className="flex items-baseline gap-2 text-xs">
                     <span className="min-w-0 flex-1 text-foreground [overflow-wrap:anywhere]">{l.name} × {l.qty}</span>
-                    <span className="shrink-0 text-foreground-secondary">{inr(l.lineTotal)}</span>
+                    <span className="shrink-0 text-foreground-secondary">{money(l.lineTotal)}</span>
                   </li>
                 ))}
               </ul>
               {review.skipped.length > 0 && <Note tone="warn">{t('waApp.sell.leftOut', { items: review.skipped.map(s => `${s.name} (${s.reason})`).join('; ') })}</Note>}
               {!review.lines.length && <Note tone="warn">{t('waApp.sell.nothing')}</Note>}
-              <p className="flex items-baseline justify-between text-xs font-semibold text-foreground"><span>{t('waApp.sell.total')}</span><span>{inr(review.total)}</span></p>
+              <p className="flex items-baseline justify-between text-xs font-semibold text-foreground"><span>{t('waApp.sell.total')}</span><span>{money(review.total)}</span></p>
               {mode === 'cash' && (
                 <label className="flex items-start gap-2 text-xs text-foreground">
                   <input type="checkbox" className="mt-0.5 h-4 w-4" checked={cash} onChange={e => setCash(e.target.checked)} />
-                  <span className="min-w-0">{t('waApp.sell.cashReceived', { amount: inr(review.total) })}</span>
+                  <span className="min-w-0">{t('waApp.sell.cashReceived', { amount: money(review.total) })}</span>
                 </label>
               )}
               <Note>
@@ -250,7 +253,7 @@ export default function SellTools({ chat, ctx, reload }: { chat: SupportSession;
               {windowNote && <Note tone="warn">{t('waApp.windowClosed')}</Note>}
               <div className="flex flex-wrap items-center gap-2">
                 <ActBtn tone="primary" busy={busy} disabled={!review.lines.length || cashShort || (mode === 'qr' && !windowOpen)} onClick={create}>
-                  {mode === 'cash' ? t('waApp.sell.recordCash', { amount: inr(review.total) }) : mode === 'qr' ? t('waApp.sell.sendQrAmount', { amount: inr(review.total) }) : t('waApp.sell.createUnpaid', { amount: inr(review.total) })}
+                  {mode === 'cash' ? t('waApp.sell.recordCash', { amount: money(review.total) }) : mode === 'qr' ? t('waApp.sell.sendQrAmount', { amount: money(review.total) }) : t('waApp.sell.createUnpaid', { amount: money(review.total) })}
                 </ActBtn>
                 {mode !== 'reorder' && <ActBtn onClick={() => setReview(null)}>{t('waApp.sell.edit')}</ActBtn>}
                 <ActBtn onClick={reset}>{t('waApp.cancel')}</ActBtn>
@@ -261,7 +264,7 @@ export default function SellTools({ chat, ctx, reload }: { chat: SupportSession;
       )}
 
       {done && (
-        <Panel title={done.kind === 'qr' ? t('waApp.sell.qrDone', { amount: inr(done.total) }) : t('waApp.sell.orderCreated', { number: done.orderNumber ?? '', amount: inr(done.total) })}>
+        <Panel title={done.kind === 'qr' ? t('waApp.sell.qrDone', { amount: money(done.total) }) : t('waApp.sell.orderCreated', { number: done.orderNumber ?? '', amount: money(done.total) })}>
           {done.kind === 'qr' && <Note tone="ok">{t('waApp.sell.documentsFollow')}</Note>}
           {done.kind === 'cash' && (
             <Note tone={done.documents?.invoice || done.documents?.receipt ? 'ok' : 'warn'}>

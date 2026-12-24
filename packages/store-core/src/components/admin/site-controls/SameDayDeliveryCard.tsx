@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import AdminSelect from '@/components/admin/AdminSelect'
 import TimeSelect from '@/components/admin/TimeSelect'
 import Toggle from '@/components/ui/Toggle'
@@ -18,11 +19,17 @@ type Warehouse = { id: string; name: string; pincode: string | null; is_default:
 const DEFAULT = '__default'
 const EXAMPLE_RATE = 100
 
+/** Faster delivery is booked with Delhivery to Indian PIN codes, so a store abroad has no card (and loads nothing). */
 export default function SameDayDeliveryCard() {
+  return useStoreIsIndia() ? <SameDayDeliveryForm /> : null
+}
+
+function SameDayDeliveryForm() {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
+  const formatters = useStoreFormatters()
   const [settings, setSettings] = useState<SameDaySettings | null>(null)
   const [defaults, setDefaults] = useState<SameDaySettings | null>(null)
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
@@ -158,8 +165,8 @@ export default function SameDayDeliveryCard() {
           <FullSpan>
             <p className="text-xs text-foreground-muted">
               {t('siteControls.sameDay.example', {
-                rate: formatMoney(EXAMPLE_RATE, { fractionDigits: 0 }),
-                price: formatMoney(sameDayPrice(EXAMPLE_RATE, settings), { fractionDigits: 0 }),
+                rate: formatters.money(EXAMPLE_RATE, { fractionDigits: 0 }),
+                price: formatters.money(sameDayPrice(EXAMPLE_RATE, settings), { fractionDigits: 0 }),
               })}
             </p>
           </FullSpan>

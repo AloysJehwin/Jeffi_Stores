@@ -1,4 +1,4 @@
-import { defineFields, type FilterAlias, type FilterOption } from '../client'
+import { MONEY_UNIT, defineFields, type FilterAlias, type FilterOption } from '../client'
 
 // Invoices list filters (client-safe; the SQL is in ./invoices.ts). Orders and cash sales together.
 
@@ -43,8 +43,8 @@ export const INVOICE_FIELDS = defineFields({
   invoiced: { name: ['from', 'to'], label: 'Invoice date', type: 'date-range', section: 'Invoice' },
   voided: { label: 'Voided (cancelled)', type: 'toggle', options: YES_NO, section: 'Invoice' },
   overdue: { label: 'Unpaid over 30 days', type: 'boolean', section: 'Invoice' },
-  amount: { label: 'Invoice total', type: 'range', unit: '₹', section: 'Amounts' },
-  tax: { label: 'GST', type: 'range', unit: '₹', section: 'Amounts' },
+  amount: { label: 'Invoice total', type: 'range', unit: MONEY_UNIT, section: 'Amounts' },
+  tax: { label: 'GST', type: 'range', unit: MONEY_UNIT, section: 'Amounts' },
   irn_status: {
     label: 'E-invoice (IRN)',
     type: 'value-help',

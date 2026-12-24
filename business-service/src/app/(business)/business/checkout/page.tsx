@@ -27,7 +27,7 @@ import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/Delivery
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreCurrency } from '@/components/business/store-money'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }

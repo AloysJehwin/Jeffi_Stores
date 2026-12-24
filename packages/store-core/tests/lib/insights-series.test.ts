@@ -48,13 +48,13 @@ describe('getInsightsSeries', () => {
     expect((await getInsightsSeries({ table: 'orders', dateColumn: 'created_at' })).weeks).toBe(26)
   })
 
-  it('buckets timestamptz into Asia/Kolkata days and puts the date bounds after the caller params', async () => {
+  it("buckets timestamptz into the store's days and puts the date bounds after the caller params", async () => {
     setup('2026-11-25')
     await getInsightsSeries({ table: 'return_requests', alias: 'rr', dateColumn: 'created_at', where: 'rr.type = $1 AND rr.status <> $2', params: ['refund', 'rejected'], weeks: 4 })
     const [sql, args] = daySql()
-    expect(sql).toContain("(rr.created_at AT TIME ZONE 'Asia/Kolkata')::date")
-    expect(sql).toContain("rr.created_at >= ($3::date)::timestamp AT TIME ZONE 'Asia/Kolkata'")
-    expect(sql).toContain("rr.created_at < ($4::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'")
+    expect(sql).toContain('(rr.created_at AT TIME ZONE (SELECT public.store_tz()))::date')
+    expect(sql).toContain('rr.created_at >= ($3::date)::timestamp AT TIME ZONE (SELECT public.store_tz())')
+    expect(sql).toContain('rr.created_at < ($4::date + 1)::timestamp AT TIME ZONE (SELECT public.store_tz())')
     expect(sql).toContain('FROM return_requests rr')
     expect(sql).toContain('AND (rr.type = $1 AND rr.status <> $2)')
     expect(args).toEqual(['refund', 'rejected', '2026-11-02', '2026-11-29'])

@@ -1,5 +1,6 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { AGENT_LOG_DEFAULT_DAYS, AGENT_LOG_FIELDS } from '../fields/agent'
+import { localTime } from './shared'
 
 // Agent tool log: assistant responses in admin_agent_messages that called tools. The actions a
 // response proposed are admin_agent_actions rows whose ids it lists in proposed_actions
@@ -7,7 +8,6 @@ import { AGENT_LOG_DEFAULT_DAYS, AGENT_LOG_FIELDS } from '../fields/agent'
 
 type AgentKey = FieldKeys<typeof AGENT_LOG_FIELDS>
 
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI:SS')`
 const ADMIN_NAME = "COALESCE(NULLIF(btrim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email)"
 const CALLS = 'jsonb_array_elements(am.tool_calls) t'
 const PROPOSED = 'jsonb_array_elements(am.proposed_actions) pa'
@@ -44,7 +44,7 @@ export const AGENT_LOG_ENTITY: FilterEntity<AgentKey> = {
   defaultWindowDays: AGENT_LOG_DEFAULT_DAYS,
   export: {
     columns: [
-      { key: 'date', label: 'Date', sql: IST('am.created_at') },
+      { key: 'date', label: 'Date', sql: localTime('am.created_at', 'second') },
       {
         key: 'member',
         label: 'Member',

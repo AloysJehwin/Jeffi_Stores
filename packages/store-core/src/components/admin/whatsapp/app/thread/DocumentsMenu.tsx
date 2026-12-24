@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Check, Loader2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { inr, type SendBody } from '@/components/admin/support/ops-api'
+import { useMoneyText, type SendBody } from '@/components/admin/support/ops-api'
 import type { OpsContext } from '@/lib/support/inbox-types'
 import type { ChatDocItem, ChatDocKind, ChatDocList } from '@/lib/whatsapp/documents'
 import type { SupportMessage } from '@/lib/support/types'
@@ -39,6 +39,7 @@ const Row = ({ label, sub, busy, done, onSend }: { label: string; sub?: string; 
 
 /** Inline menu above the composer: this customer's quotations, invoices, order confirmations, payment requests and order status. */
 export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: Props) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const toast = useActionToast()
   const [ctx, setCtx] = useState<OpsContext | null>(null)
@@ -121,7 +122,7 @@ export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: P
           <Head>{t('waThread.docs.quotations')}</Head>
           <ul>
             {quotes.map(q => (
-              <Row key={q.id} label={t('waThread.docs.quotation', { number: q.number })} sub={t('waThread.docs.totalStatus', { total: inr(q.total), status: statusLabel(q.status) })} busy={busy === `q:${q.id}`} done={!!done[`q:${q.id}`]} onSend={() => send(`q:${q.id}`, { kind: 'document', doc: 'quotation', id: q.id })} />
+              <Row key={q.id} label={t('waThread.docs.quotation', { number: q.number })} sub={t('waThread.docs.totalStatus', { total: money(q.total), status: statusLabel(q.status) })} busy={busy === `q:${q.id}`} done={!!done[`q:${q.id}`]} onSend={() => send(`q:${q.id}`, { kind: 'document', doc: 'quotation', id: q.id })} />
             ))}
           </ul>
         </>
@@ -131,7 +132,7 @@ export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: P
           <Head>{t('waThread.docs.invoices')}</Head>
           <ul>
             {invoices.map(o => (
-              <Row key={o.id} label={t('waThread.docs.invoice', { number: String(o.invoiceNumber) })} sub={t('waThread.docs.orderTotal', { number: o.number, total: inr(o.total) })} busy={busy === `i:${o.id}`} done={!!done[`i:${o.id}`]} onSend={() => send(`i:${o.id}`, { kind: 'document', doc: 'invoice', id: o.id })} />
+              <Row key={o.id} label={t('waThread.docs.invoice', { number: String(o.invoiceNumber) })} sub={t('waThread.docs.orderTotal', { number: o.number, total: money(o.total) })} busy={busy === `i:${o.id}`} done={!!done[`i:${o.id}`]} onSend={() => send(`i:${o.id}`, { kind: 'document', doc: 'invoice', id: o.id })} />
             ))}
           </ul>
         </>
@@ -143,7 +144,7 @@ export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: P
             {orders.map(o => (
               <li key={o.id} className="border-b border-border-default last:border-0">
                 <ul>
-                  <Row label={t('waThread.docs.orderConfirmation', { number: o.number })} sub={t('waThread.docs.totalStatus', { total: inr(o.total), status: statusLabel(o.status) })} busy={busy === `o:${o.id}`} done={!!done[`o:${o.id}`]} onSend={() => send(`o:${o.id}`, { kind: 'document', doc: 'order', id: o.id })} />
+                  <Row label={t('waThread.docs.orderConfirmation', { number: o.number })} sub={t('waThread.docs.totalStatus', { total: money(o.total), status: statusLabel(o.status) })} busy={busy === `o:${o.id}`} done={!!done[`o:${o.id}`]} onSend={() => send(`o:${o.id}`, { kind: 'document', doc: 'order', id: o.id })} />
                   <Row label={t('waThread.docs.orderStatus', { number: o.number })} sub={o.items ?? undefined} busy={busy === `s:${o.id}`} done={!!done[`s:${o.id}`]} onSend={() => send(`s:${o.id}`, { kind: 'order_status', orderId: o.id })} />
                 </ul>
               </li>
@@ -158,8 +159,8 @@ export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: P
             {unpaid.map(o => (
               <li key={o.id}>
                 <ul>
-                  {cap?.paymentLink && <Row label={t('waThread.docs.paymentLink', { number: o.number })} sub={t('waThread.docs.due', { amount: inr(o.due) })} busy={busy === `p:${o.id}`} done={!!done[`p:${o.id}`]} onSend={() => send(`p:${o.id}`, { kind: 'payment_link', orderId: o.id })} />}
-                  {cap?.upiQr && <Row label={t('waThread.docs.upiQr', { number: o.number })} sub={t('waThread.docs.due', { amount: inr(o.due) })} busy={busy === `u:${o.id}`} done={!!done[`u:${o.id}`]} onSend={() => send(`u:${o.id}`, { kind: 'upi_qr', orderId: o.id })} />}
+                  {cap?.paymentLink && <Row label={t('waThread.docs.paymentLink', { number: o.number })} sub={t('waThread.docs.due', { amount: money(o.due) })} busy={busy === `p:${o.id}`} done={!!done[`p:${o.id}`]} onSend={() => send(`p:${o.id}`, { kind: 'payment_link', orderId: o.id })} />}
+                  {cap?.upiQr && <Row label={t('waThread.docs.upiQr', { number: o.number })} sub={t('waThread.docs.due', { amount: money(o.due) })} busy={busy === `u:${o.id}`} done={!!done[`u:${o.id}`]} onSend={() => send(`u:${o.id}`, { kind: 'upi_qr', orderId: o.id })} />}
                 </ul>
               </li>
             ))}

@@ -5,8 +5,11 @@ vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
   queryMany: vi.fn(),
 }))
+const store = vi.hoisted(() => ({ region: null as unknown }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => store.region) }))
 
 import { queryMany } from '@/lib/shared/db'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 import { SUGGEST_HANDLERS, SUGGEST_TYPE_SCOPES, canSuggest, suggestCoupons, suggestOrderCustomers } from '@/lib/admin/suggest-queries'
 
 describe('suggest scope map', () => {
@@ -61,7 +64,14 @@ describe('suggest sublabels', () => {
       { id: '1', code: 'TEN', discount_type: 'percentage', discount_value: '10' },
       { id: '2', code: 'FLAT', discount_type: 'fixed', discount_value: '50' },
     ] as never)
+    store.region = INDIA_REGION
     const items = await suggestCoupons('c')
     expect(items.map(i => i.sublabel)).toEqual(['10% off', '₹50 off'])
+  })
+
+  it("signs a coupon's amount in the store's currency abroad", async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([{ id: '2', code: 'FLAT', discount_type: 'fixed', discount_value: '50' }] as never)
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    expect((await suggestCoupons('c')).map(i => i.sublabel)).toEqual(['€50 off'])
   })
 })

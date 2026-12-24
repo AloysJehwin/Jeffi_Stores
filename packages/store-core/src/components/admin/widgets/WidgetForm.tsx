@@ -2,6 +2,7 @@
 
 import { Plus, X } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { FormField, FormGrid, NumberInput, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
@@ -53,6 +54,7 @@ export function WidgetForm({
 }) {
   const text = useWidgetText()
   const { t } = text
+  const timeZone = useStoreConfig().region?.timeZone
   const set = (patch: Partial<WidgetConfig>) => onChange({ ...cfg, ...patch })
   const series = cfg.series ?? []
   const dims = sharedDims(catalog, cfg)
@@ -102,7 +104,7 @@ export function WidgetForm({
   const range: RangeSpec = cfg.range ?? { kind: 'page' }
   const rangeValue = range.kind === 'preset' ? range.preset : range.kind
   const rangeOptions = [{ value: 'page', label: t(`range.${pageRange}`) }, ...RANGE_PRESETS.map((p) => ({ value: p, label: t(`presets.${p}`) })), { value: 'custom', label: t('range.custom') }]
-  const today = istToday()
+  const today = istToday(new Date(), timeZone)
   const showCompare = !cfg.split && !isDimChart(cfg.type) && cfg.type !== 'table' && cfg.type !== 'funnel'
   const groupBy = isDimChart(cfg.type) || cfg.type === 'table' || (time && series.length === 1)
   const setSeries = (i: number, patch: Partial<(typeof series)[number]>) => set({ series: series.map((s, j) => (j === i ? { ...s, ...patch } : s)) })

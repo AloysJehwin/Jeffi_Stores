@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rs, rsCompact, numStr, pctStr, hoursStr, daysStr, delta } from '@/components/admin/kit/format'
+import { rs, rsCompact, numStr, pctStr, hoursStr, daysStr, delta, signOf, signed } from '@/components/admin/kit/format'
 
 // Plain formatters (en-IN). Pure functions — no DOM, just the exact strings the dashboard shows.
 
@@ -51,5 +51,19 @@ describe('delta', () => {
   it('returns the whole-percent change', () => {
     expect(delta(150, 100)).toBe(50)
     expect(delta(80, 100)).toBe(-20)
+  })
+})
+
+describe('signOf / signed', () => {
+  it('reads as rupees with no currency, as before', () => {
+    expect(signOf()).toBe('₹')
+    expect(signed(1234567.5)).toBe('₹12,34,567.5')
+  })
+
+  it("uses another currency's sign and grouping; a letter sign keeps its space", () => {
+    expect(signOf('EUR')).toBe('€')
+    expect(signed(1234567.5, 'EUR')).toBe('€1,234,567.5')
+    expect(signed(12.5, 'EUR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).toBe('€12.50')
+    expect(signed(99, 'CHF')).toBe('CHF 99')
   })
 })

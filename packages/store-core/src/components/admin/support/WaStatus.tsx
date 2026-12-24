@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { leftLabel, waStatus } from './window'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
@@ -15,7 +16,8 @@ function useWaStatus(expiresAt: string | null | undefined, t: T) {
     const timer = setInterval(() => setNow(Date.now()), 15_000)
     return () => clearInterval(timer)
   }, [])
-  return waStatus(expiresAt, now, t)
+  const timeZone = useStoreConfig().region?.timeZone
+  return waStatus(expiresAt, now, t, timeZone)
 }
 
 /** The avatar dot, only while they have just written. */

@@ -2,6 +2,9 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Trash2, Plus, Star } from 'lucide-react'
 
@@ -22,7 +25,7 @@ interface Props {
   note?: string
 }
 
-export function emptySupplierRow(): SupplierRow {
+export function emptySupplierRow(currency: string = DEFAULT_CURRENCY): SupplierRow {
   return {
     supplier_id: '',
     unit_cost: '',
@@ -30,12 +33,13 @@ export function emptySupplierRow(): SupplierRow {
     moq: '',
     lead_time_days: '',
     notes: '',
-    currency: 'INR',
+    currency,
   }
 }
 
 export default function ProductSupplierList({ suppliers, value, onChange, note }: Props) {
   const t = useTranslations('admin.commerce')
+  const currency = useStoreConfig().region?.currency ?? DEFAULT_CURRENCY
   const rows = value
 
   // Index of the cheapest row with a valid price → highlighted as "best price".
@@ -62,7 +66,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
   }
 
   const remove = (i: number) => onChange(rows.filter((_, idx) => idx !== i))
-  const add = () => onChange([...rows, emptySupplierRow()])
+  const add = () => onChange([...rows, emptySupplierRow(currency)])
 
   // Suppliers already chosen (to disable duplicates in each row's dropdown).
   const chosen = new Set(rows.map(r => r.supplier_id).filter(Boolean))
@@ -103,7 +107,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                   </div>
                   <div className="w-28">
                     <div className="relative">
-                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">₹</span>
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{signOf(currency)}</span>
                       <input
                         type="number"
                         step="0.01"

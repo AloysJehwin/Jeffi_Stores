@@ -10,7 +10,7 @@ import DateTimePicker from '@/components/ui/DateTimePicker'
 import { Badge, Dialog, FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit'
 import { phoneIcon, phonePair } from '@/components/admin/kit/phone-icon'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import {

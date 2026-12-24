@@ -18,21 +18,6 @@ const GOOGLE_ADS: GuideLink = { label: 'Google Ads', url: 'https://ads.google.co
 const META_BUSINESS: GuideLink = { label: 'Meta Business Suite', url: 'https://business.facebook.com/' }
 const SOCIAL_ACCOUNTS = 'In the admin, open Social Posts → Accounts'
 
-/** The walkthrough a store outside India sees for a step with an abroad variant (registry). */
-export const HOW_TO_ABROAD: Record<string, HowTo> = {
-  'shipping-rates': {
-    steps: [
-      'Open Settings → Shipping zones and select Add zone.',
-      'Name the zone and add the countries it delivers to (Add a country, or Add EU countries). Leave Postcodes empty for the whole country, or list the postcodes it covers.',
-      'Under Price by, choose Flat price for one price per order, or Weight to price parcels by weight bands. A parcel heavier than the last band can’t be shipped to that zone.',
-      'Optional: set Free from (orders at or above it ship free) and Days in transit for the delivery estimate.',
-      'Add a zone for each other area you deliver to. The first zone in the list that takes an address prices it; Every other country takes the rest.',
-      'Select Save zones, then check the delivery price at checkout with an address in each zone.',
-    ],
-    notes: ['Checkout refuses an address that no active zone takes.'],
-  },
-}
-
 export const HOW_TO: Record<string, HowTo> = {
   // ── Store basics ───────────────────────────────────────────────────────
   'store-identity': {

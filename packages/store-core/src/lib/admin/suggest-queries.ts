@@ -1,4 +1,6 @@
+import { DEFAULT_LOCALE, currencySymbol, numberTagFor } from '@jeffi/i18n'
 import { productLabel } from '@/lib/catalog/product-label'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { queryMany } from '@/lib/shared/db'
 import {
   buildProductSearchClause,
@@ -73,6 +75,13 @@ function lineSearch(q: string, o: SuggestOpts) {
   return { product: `${sc.clause}${where}`, variant: `${variant}${where}`, sub: `${sub}${where}`, rank: rk.rank, params }
 }
 
+/** The store's currency sign and number grouping for picker sublabels; a sign ending in a letter gets a space. */
+async function storeMoney(): Promise<{ sign: string; tag: string; isIndia: boolean }> {
+  const { currency, isIndia } = await getStoreRegion()
+  const sign = currencySymbol(currency)
+  return { sign: /\p{L}$/u.test(sign) ? `${sign} ` : sign, tag: numberTagFor(currency, DEFAULT_LOCALE), isIndia }
+}
+
 export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const ls = lineSearch(q, o)
 
@@ -131,6 +140,7 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
      ${page(o)}`,
     ls.params
   )
+  const { sign } = await storeMoney()
   return (rows || []).map(r => {
     const displayName = productLabel(
       { product_name: r.name, variant_name: r.variant_name, sub_variant_name: r.sub_variant_name },
@@ -149,7 +159,7 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
       r.variant_name ?? '',
       r.sub_variant_name ?? '',
     ].join('|')
-    const priceStr = r.base_price != null ? ` · ₹${r.base_price}` : ''
+    const priceStr = r.base_price != null ? ` · ${sign}${r.base_price}` : ''
     return { id: encoded, label: displayName, sublabel: `${r.sku}${priceStr}` }
   })
 }
@@ -212,6 +222,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
      ${page(o)}`,
     ls.params
   )
+  const { sign } = await storeMoney()
   return (rows || []).map(r => {
     const displayName = productLabel(
       { product_name: r.name, variant_name: r.variant_name, sub_variant_name: r.sub_variant_name },
@@ -227,7 +238,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
       r.sell_unit_label ?? '',
       r.sell_unit_dimension ?? '',
     ].join('|')
-    const priceStr = r.base_price != null ? ` · ₹${r.base_price}` : ''
+    const priceStr = r.base_price != null ? ` · ${sign}${r.base_price}` : ''
     return { id: encoded, label: displayName, sublabel: `${r.sku}${priceStr}` }
   })
 }
@@ -356,10 +367,15 @@ export async function suggestCoupons(q: string, o: SuggestOpts = DEFAULT_OPTS): 
     sc.params
   )
   const t = await getTranslations('admin.core')
+  const { sign, isIndia } = await storeMoney()
+  // An Indian store keeps the message every language already has; abroad the amount carries the store's sign.
   return (rows || []).map(r => ({
     id: r.id,
     label: r.code,
-    sublabel: t('suggest.couponOff', { kind: r.discount_type === 'percentage' ? 'percentage' : 'amount', value: r.discount_value }),
+    sublabel:
+      r.discount_type === 'percentage' || isIndia
+        ? t('suggest.couponOff', { kind: r.discount_type === 'percentage' ? 'percentage' : 'amount', value: r.discount_value })
+        : t('suggest.couponAmountOff', { amount: `${sign}${r.discount_value}` }),
   }))
 }
 
@@ -396,10 +412,11 @@ export async function suggestFinancialReceivables(q: string, o: SuggestOpts = DE
      ORDER BY o.created_at DESC ${page(o)}`,
     sc.params
   )
+  const { sign, tag } = await storeMoney()
   return (rows || []).map(r => ({
     id: r.id,
     label: r.customer_name,
-    sublabel: `${r.order_number} · ₹${Number(r.total_amount).toLocaleString('en-IN')}`,
+    sublabel: `${r.order_number} · ${sign}${Number(r.total_amount).toLocaleString(tag)}`,
   }))
 }
 
@@ -412,10 +429,11 @@ export async function suggestPurchaseOrders(q: string, o: SuggestOpts = DEFAULT_
      ORDER BY po.order_date DESC ${page(o)}`,
     sc.params
   )
+  const { sign, tag } = await storeMoney()
   return (rows || []).map(r => ({
     id: r.id,
     label: r.po_number,
-    sublabel: `${r.supplier_name} · ₹${Number(r.total_amount).toLocaleString('en-IN')}`,
+    sublabel: `${r.supplier_name} · ${sign}${Number(r.total_amount).toLocaleString(tag)}`,
   }))
 }
 
@@ -613,10 +631,11 @@ export async function suggestPayables(q: string, o: SuggestOpts = DEFAULT_OPTS):
      WHERE e.status != 'paid' AND ${sc.clause} ORDER BY e.expense_date DESC ${page(o)}`,
     sc.params
   )
+  const { sign, tag } = await storeMoney()
   return (rows || []).map(r => ({
     id: r.id,
     label: r.supplier_name,
-    sublabel: `${r.expense_number} · ₹${Number(r.total_amount).toLocaleString('en-IN')}`,
+    sublabel: `${r.expense_number} · ${sign}${Number(r.total_amount).toLocaleString(tag)}`,
   }))
 }
 

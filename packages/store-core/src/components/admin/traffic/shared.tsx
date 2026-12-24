@@ -39,7 +39,8 @@ export const rateText = (a: number, b: number, d = 1) => pct(ratio(a, b), d)
 
 /** English unless `words` is given; `useBucketLabel` supplies it. */
 export function bucketLabel(bucket: string, kind: 'day' | 'week', words?: { locale: string; week: (date: string) => string }) {
-  const s = formatDate(`${bucket}T00:00:00+05:30`, words?.locale, { day: 'numeric', month: 'short' })
+  // A calendar day, the same in every zone.
+  const s = formatDate(bucket.slice(0, 10), words?.locale, { day: 'numeric', month: 'short' }, 'UTC')
   if (kind !== 'week') return s
   return words ? words.week(s) : `wk ${s}`
 }

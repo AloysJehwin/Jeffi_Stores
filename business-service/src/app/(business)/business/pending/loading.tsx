@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
-import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export default function Loading() {
   const t = useTranslations('business.pending')

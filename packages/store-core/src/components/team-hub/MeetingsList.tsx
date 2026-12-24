@@ -1,7 +1,9 @@
 'use client'
 
 import { CalendarDays, Video } from 'lucide-react'
+import { formatDate } from '@jeffi/i18n'
 import { timeLabel } from '@/components/chat/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import GoogleConnectCard from './GoogleConnectCard'
 import type { CalendarRow, GoogleStatus, MeetingRow } from './hooks'
 import { meetingDay, meetingWhen } from './shared'
@@ -19,15 +21,12 @@ export interface MeetingsListProps {
   onReload: () => void
 }
 
-const IST = 'Asia/Kolkata'
-
 /** A small calendar leaf: month over day. */
-function DateTile({ iso, live }: { iso: string; live?: boolean }) {
-  const d = new Date(iso)
+function DateTile({ iso, live, timeZone }: { iso: string; live?: boolean; timeZone?: string }) {
   return (
     <span aria-hidden className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border ${live ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-border-default bg-surface text-foreground'}`}>
-      <span className="text-[9px] font-semibold uppercase leading-none tracking-wide text-primary-600 dark:text-primary-400">{d.toLocaleDateString('en-IN', { month: 'short', timeZone: IST })}</span>
-      <span className="mt-0.5 text-base font-semibold leading-none tabular-nums">{d.toLocaleDateString('en-IN', { day: 'numeric', timeZone: IST })}</span>
+      <span className="text-[9px] font-semibold uppercase leading-none tracking-wide text-primary-600 dark:text-primary-400">{formatDate(iso, 'en', { month: 'short' }, timeZone)}</span>
+      <span className="mt-0.5 text-base font-semibold leading-none tabular-nums">{formatDate(iso, 'en', { day: 'numeric' }, timeZone)}</span>
     </span>
   )
 }
@@ -36,6 +35,7 @@ export const isLive = (m: Pick<MeetingRow, 'startsAt' | 'endsAt'>, now = Date.no
 
 /** The Meetings view of the list pane: the Google link, upcoming meetings, then the member's own calendar. */
 export default function MeetingsList({ apiBase, meetings, calendar, google, configured, loaded, activeId, onSelect, onReload }: MeetingsListProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const now = Date.now()
   const upcoming = meetings.filter(m => +new Date(m.endsAt) > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
   const past = meetings.filter(m => +new Date(m.endsAt) <= now).sort((a, b) => b.startsAt.localeCompare(a.startsAt))
@@ -55,14 +55,14 @@ export default function MeetingsList({ apiBase, meetings, calendar, google, conf
             return (
               <li key={m.id} className={`border-b border-border-default/40 ${active ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'} ${done ? 'opacity-60' : ''}`}>
                 <button type="button" aria-current={active ? 'true' : undefined} onClick={() => onSelect(m.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
-                  <DateTile iso={m.startsAt} live={live} />
+                  <DateTile timeZone={timeZone} iso={m.startsAt} live={live} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
                       <span className="min-w-0 truncate text-[15px] font-medium text-foreground">{m.title}</span>
                       {live && <span className="ml-auto shrink-0 rounded-full bg-emerald-500 px-1.5 text-[10px] font-semibold text-white">Now</span>}
                     </span>
                     <span className="mt-0.5 block truncate text-[13px] text-foreground-muted">
-                      {meetingWhen(m.startsAt, m.endsAt)} · {m.attendees.length} invited
+                      {meetingWhen(m.startsAt, m.endsAt, timeZone)} · {m.attendees.length} invited
                     </span>
                   </span>
                   {m.meetUrl && !done && <Video className="h-4 w-4 shrink-0 text-primary-500" aria-label="Has a Meet link" />}
@@ -85,7 +85,7 @@ export default function MeetingsList({ apiBase, meetings, calendar, google, conf
                 <li key={e.id} className="flex items-center gap-3 border-b border-border-default/40 px-3 py-2">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-foreground">{e.title}</span>
-                    {e.start && <span className="block text-xs text-foreground-muted">{`${meetingDay(e.start)}, ${timeLabel(e.start)}`}</span>}
+                    {e.start && <span className="block text-xs text-foreground-muted">{`${meetingDay(e.start, undefined, timeZone)}, ${timeLabel(e.start, 'en', timeZone)}`}</span>}
                   </span>
                   {e.meetUrl && (
                     <a href={e.meetUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-7 items-center rounded-lg px-2 text-xs font-semibold text-primary-600 hover:bg-primary-500/10 dark:text-primary-400">

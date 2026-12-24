@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Timer, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
 import DateTimePicker from '@/components/ui/DateTimePicker'
@@ -22,7 +23,8 @@ export function countdown(iso: string, now = Date.now()): string | null {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
 }
 
-const untilLabel = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
+const untilLabel = (iso: string, locale: string, timeZone?: string) =>
+  formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }, timeZone)
 
 interface Props {
   chat: SupportSession
@@ -38,6 +40,7 @@ interface Props {
 export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'right' }: Props) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const toast = useActionToast()
   const timer = chat.aiTimer
   const [open, setOpen] = useState(false)
@@ -69,7 +72,7 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange, align = 'rig
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-300 pl-2 pr-1 py-0.5 text-[11px] font-medium">
         <Bot className="w-3 h-3" />
-        <span data-testid="timer-chip">{timer.until ? t('waThread.timer.until', { status, time: untilLabel(timer.until, locale) }) : status}</span>
+        <span data-testid="timer-chip">{timer.until ? t('waThread.timer.until', { status, time: untilLabel(timer.until, locale, timeZone) }) : status}</span>
         {canWrite && (
           <button type="button" disabled={busy} onClick={() => put({ minutes: null })} aria-label={t('waThread.timer.cancel')} title={t('waThread.timer.cancelTitle')} className="h-4 w-4 rounded-full flex items-center justify-center hover:bg-violet-100 dark:hover:bg-violet-900/40">
             <X className="w-3 h-3" />

@@ -6,6 +6,7 @@ import { api, useActionToast } from '@/components/admin/kit'
 import { useTeamFeatures, type ChannelRow } from './hooks'
 import { Marked } from './SearchPane'
 import { ChannelAvatar, MemberAvatar } from './TeamAvatar'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { chipCls, firstName, rowTime, seenLabel, softField, type DirectoryMember } from './shared'
 import { ChannelListSkeleton } from './TeamHubSkeletons'
 
@@ -51,6 +52,7 @@ function preview(c: ChannelRow, myName: string) {
 
 /** Starts a DM, or gathers teammates for a group. Inline under the search, not a modal. */
 function ComposePanel({ apiBase, mode, me, people, onCompose, onCreated }: Pick<ChannelListProps, 'apiBase' | 'me' | 'people' | 'onCompose' | 'onCreated'> & { mode: 'dm' | 'group' }) {
+  const timeZone = useStoreConfig().region?.timeZone
   const toast = useActionToast()
   const [q, setQ] = useState('')
   const [hi, setHi] = useState(0)
@@ -148,7 +150,7 @@ function ComposePanel({ apiBase, mode, me, people, onCompose, onCreated }: Pick<
               <MemberAvatar name={p.name} id={p.adminId} online={p.online} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
-                <span className="block truncate text-[11px] text-foreground-muted">{seenLabel(p)}</span>
+                <span className="block truncate text-[11px] text-foreground-muted">{seenLabel(p, timeZone)}</span>
               </span>
             </button>
           </li>
@@ -166,6 +168,7 @@ function ComposePanel({ apiBase, mode, me, people, onCompose, onCreated }: Pick<
 
 /** The Chats list: search, filters, the inline new-chat picker and the conversation rows. */
 export default function ChannelList(props: ChannelListProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const { rows, loaded, activeId, me, people, compose, onSelect } = props
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
@@ -236,7 +239,7 @@ export default function ChannelList(props: ChannelListProps) {
                     <span className="flex items-baseline gap-2">
                       <span className={`min-w-0 truncate text-[15px] text-foreground ${c.unread ? 'font-semibold' : 'font-medium'}`}>{c.name}</span>
                       {c.muted && <BellOff className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label="Muted" />}
-                      {at && <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${c.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at)}</span>}
+                      {at && <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${c.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at, timeZone)}</span>}
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
                       <span className={`min-w-0 flex-1 truncate text-[13px] ${c.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{preview(c, myName)}</span>
@@ -268,7 +271,7 @@ export default function ChannelList(props: ChannelListProps) {
                   <button type="button" onClick={() => props.onOpenMessage?.(h.channelId, h.message.id)} className="block w-full px-3 py-2 text-left">
                     <span className="flex items-baseline gap-2">
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{h.channelName}</span>
-                      <span className="shrink-0 whitespace-nowrap text-xs text-foreground-muted">{rowTime(h.message.createdAt)}</span>
+                      <span className="shrink-0 whitespace-nowrap text-xs text-foreground-muted">{rowTime(h.message.createdAt, timeZone)}</span>
                     </span>
                     <span className="line-clamp-2 break-words text-[13px] text-foreground-muted">
                       {`${firstName(h.message.authorName)}: `}

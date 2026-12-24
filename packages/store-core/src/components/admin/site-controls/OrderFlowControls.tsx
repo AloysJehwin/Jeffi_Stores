@@ -9,6 +9,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Site Controls › Orders: where a placed order starts, stock validation and the automatic AWB. Orders that go
 // straight to processing with stock validation on need every product's storefront stock to follow its units
@@ -51,6 +52,8 @@ export default function OrderFlowControls({
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('settings:write')
+  // Automatic AWBs come from the Indian couriers; a store abroad books its own tracking numbers.
+  const isIndia = useStoreIsIndia()
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const statusOptions: { value: Status; label: string }[] = [
@@ -161,13 +164,15 @@ export default function OrderFlowControls({
         <Toggle checked={validation} onChange={onValidation} disabled={!!busy || validationLocked || !canWrite} />
       </div>
 
-      <div className={row}>
-        <div className="min-w-0">
-          <p className={title}>{t('siteControls.orderFlow.autoAwb')}</p>
-          <p className={hint}>{t('siteControls.orderFlow.autoAwbHint')}</p>
+      {isIndia && (
+        <div className={row}>
+          <div className="min-w-0">
+            <p className={title}>{t('siteControls.orderFlow.autoAwb')}</p>
+            <p className={hint}>{t('siteControls.orderFlow.autoAwbHint')}</p>
+          </div>
+          <Toggle checked={autoAwb} onChange={onAutoAwb} disabled={!!busy || !canWrite} />
         </div>
-        <Toggle checked={autoAwb} onChange={onAutoAwb} disabled={!!busy || !canWrite} />
-      </div>
+      )}
 
       {!strict && restorable > 0 && canWrite && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-default bg-surface-elevated p-4">

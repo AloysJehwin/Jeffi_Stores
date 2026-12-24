@@ -1,6 +1,7 @@
-import { createContext, useContext, useMemo } from 'react'
-import { formatNumber } from '@jeffi/i18n'
+import { createContext, useCallback, useContext, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signed } from '@/components/admin/kit/format'
 
 type Translator = ReturnType<typeof useTranslations<'admin.customers'>>
 
@@ -75,4 +76,11 @@ function windowAware(r: ApiResult, t?: Translator) {
   return { ok: r.ok, windowClosed, error: windowClosed ? (t ? t('support.errors.windowClosed') : 'The 24-hour window is closed. Send a template first, or wait for the customer to reply.') : r.error }
 }
 
-export const inr = (n: number | null | undefined) => `₹${formatNumber(Number(n ?? 0), { maximumFractionDigits: 2 })}`
+/** An amount in `currency` (rupees by default), up to two decimals. */
+export const moneyText = (n: number | null | undefined, currency?: string) => signed(Number(n ?? 0), currency)
+
+/** moneyText in this store's currency. */
+export function useMoneyText() {
+  const currency = useStoreConfig().region?.currency
+  return useCallback((n: number | null | undefined) => moneyText(n, currency), [currency])
+}

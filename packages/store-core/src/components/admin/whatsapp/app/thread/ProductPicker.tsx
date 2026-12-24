@@ -7,7 +7,7 @@ import { formatNumber } from '@jeffi/i18n'
 import Popover from '@/components/ui/Popover'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { inr } from '@/components/admin/support/ops-api'
+import { useMoneyText } from '@/components/admin/support/ops-api'
 import { Pill, stockText, stockTone } from '@/components/admin/support/ops-ui'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
 import type { SupportMessage } from '@/lib/support/types'
@@ -47,6 +47,7 @@ export function useProductSearch(q: string, delay = 250) {
 }
 
 export function ProductRow({ m, selected, onToggle, disabled }: { m: PickerMatch; selected?: boolean; onToggle: () => void; disabled?: boolean }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const out = m.inStock === false
   return (
@@ -66,7 +67,7 @@ export function ProductRow({ m, selected, onToggle, disabled }: { m: PickerMatch
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-medium text-foreground truncate">{m.name}</span>
           <span className="flex flex-wrap items-center gap-1.5 mt-0.5">
-            <span className="text-[11px] tabular-nums text-foreground-secondary">{inr(m.price)}</span>
+            <span className="text-[11px] tabular-nums text-foreground-secondary">{money(m.price)}</span>
             <Pill tone={out ? 'red' : stockTone(m.stockStatus)}>{out ? t('waThread.picker.outOfStock') : stockText(m.stockStatus, m.stockQty)}</Pill>
           </span>
         </span>

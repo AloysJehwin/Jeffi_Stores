@@ -3,17 +3,18 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Copy } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { badgeCls, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import type { RazorpayAccountInfo } from '@/lib/payments/rzp-account'
 
-const fmtAgo = (iso: string, t: ReturnType<typeof useTranslations>, locale: string) => {
+const fmtAgo = (iso: string, t: ReturnType<typeof useTranslations>, locale: string, timeZone?: string) => {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
   if (mins < 60) return t('integrations.razorpay.minutesAgo', { count: Math.max(mins, 1) })
   if (mins < 48 * 60) return t('integrations.razorpay.hoursAgo', { count: Math.round(mins / 60) })
-  return formatDate(iso, locale, { dateStyle: 'medium' })
+  return formatDate(iso, locale, { dateStyle: 'medium' }, timeZone)
 }
 
 /** The Razorpay account this store collects on: keys, webhook URL and events, and whether webhooks arrive. */
@@ -21,6 +22,7 @@ export default function RazorpayAccountCard() {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const { data, error, reload } = useOverviewData<RazorpayAccountInfo>('/api/admin/integrations/razorpay')
   const canWrite = useCanWrite('financial:write')
   const toast = useActionToast()
@@ -78,7 +80,7 @@ export default function RazorpayAccountCard() {
           {noKeys ? (
             <span className={badgeCls('red')}>{t('integrations.razorpay.keysNotSet')}</span>
           ) : (
-            <span className={badgeCls(stale ? 'amber' : 'green')}>{data.lastWebhookAt ? t('integrations.razorpay.webhookAgo', { ago: fmtAgo(data.lastWebhookAt, t, locale) }) : t('integrations.razorpay.noWebhook')}</span>
+            <span className={badgeCls(stale ? 'amber' : 'green')}>{data.lastWebhookAt ? t('integrations.razorpay.webhookAgo', { ago: fmtAgo(data.lastWebhookAt, t, locale, timeZone) }) : t('integrations.razorpay.noWebhook')}</span>
           )}
         </span>
       </button>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Search } from 'lucide-react'
 import { formatDate, formatNumber, formatPercent } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -86,6 +87,7 @@ function Loading() {
 export default function CatalogBarcodesPanel() {
   const t = useTranslations('admin.commerce')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const canWrite = useCanWrite('products:write')
   const toast = useActionToast()
   const [data, setData] = useState<Payload | null>(null)
@@ -200,7 +202,7 @@ export default function CatalogBarcodesPanel() {
                 <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
                   <Badge tone={TONE[run.status]}>{t(`barcodes.run.status.${run.status}`)}</Badge>
                   <Badge tone={run.mode === 'dry_run' ? 'muted' : 'blue'}>{t(run.mode === 'dry_run' ? 'barcodes.run.modeDry' : 'barcodes.run.modeApply')}</Badge>
-                  <span>{formatDate(run.finishedAt ?? run.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  <span>{formatDate(run.finishedAt ?? run.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' }, timeZone)}</span>
                 </div>
               )}
             </div>

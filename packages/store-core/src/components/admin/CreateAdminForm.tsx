@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { assignableScopes, roleMayHold } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
@@ -17,6 +18,7 @@ export default function CreateAdminForm({
 }) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -153,7 +155,7 @@ export default function CreateAdminForm({
             <div>
               <p className="text-sm text-green-700 dark:text-green-400">{t('team.create.expires')}</p>
               <p className="text-green-800 dark:text-green-300">
-                {formatDate(certInfo.expiresAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric' })}
+                {formatDate(certInfo.expiresAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }, timeZone)}
               </p>
             </div>
           )}

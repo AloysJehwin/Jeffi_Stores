@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { Badge, Empty, Section, api, btnGhost } from '@/components/admin/channels/ui'
@@ -27,6 +28,7 @@ function monthGrid(month: Date): Date[] {
 export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAdd?: (at: string) => void }) {
   const t = useTranslations('admin.marketing')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const phone = useIsMobile()
   const [view, setView] = useState<'month' | 'list'>('month')
   const [month, setMonth] = useState(() => {
@@ -145,7 +147,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
                     <span className={`text-xs ${k === todayKey ? 'font-bold text-accent-500' : ''}`}>{c.getDate()}</span>
                     <span className="flex min-w-0 flex-row flex-wrap gap-1 sm:flex-col">
                       {items.slice(0, 3).map(g => {
-                        const time = formatDate(g[0].scheduled_at, locale, { hour: '2-digit', minute: '2-digit' })
+                        const time = formatDate(g[0].scheduled_at, locale, { hour: '2-digit', minute: '2-digit' }, timeZone)
                         const platforms = g.map(p => label(p.platform)).join(', ')
                         return (
                           <span key={g[0].group_id ?? g[0].id} className="block min-w-0 text-[11px] leading-tight sm:truncate" title={`${time} ${platforms}`}>

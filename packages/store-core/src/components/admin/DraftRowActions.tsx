@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -52,6 +53,7 @@ export default function DraftRowActions({
   const router = useRouter()
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const confirm = useConfirm()
   const [publishing, setPublishing] = useState(false)
   const [discarding, setDiscarding] = useState(false)
@@ -123,7 +125,7 @@ export default function DraftRowActions({
       <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0">
         <DraftLockBadge lock={lock} mine={lock?.mine} />
         <p className="text-xs text-amber-600 dark:text-amber-400 mr-2">
-          {formatDate(updatedAt, locale, { day: 'numeric', month: 'short' })}
+          {formatDate(updatedAt, locale, { day: 'numeric', month: 'short' }, timeZone)}
         </p>
         <RequireWrite scope={writeScope}>
           {!lockedByOther && (

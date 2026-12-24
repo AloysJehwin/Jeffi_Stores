@@ -1,3 +1,4 @@
+import { TIME_ZONE, formatDate, intlTag } from '@jeffi/i18n'
 import { inputCls } from '@/components/admin/kit'
 import { dayLabel, sameDay, timeLabel } from '@/components/chat/format'
 
@@ -53,35 +54,40 @@ export const initials = (name: string) =>
     .map(w => w[0]!.toUpperCase())
     .join('') || '?'
 
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-export const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+// The hub's words are English. Times read on `timeZone`, the store's clock; the controller has no store, so India's.
+const TAG = intlTag('en')
+export const clock = (iso: string, timeZone = TIME_ZONE) => new Date(iso).toLocaleTimeString(TAG, { hour: '2-digit', minute: '2-digit', timeZone })
+// A record's date may be a calendar day ('2026-12-28'), which formatDate reads the same in every zone.
+export const day = (iso: string, timeZone = TIME_ZONE) => formatDate(iso, 'en', { day: 'numeric', month: 'short' }, timeZone)
 
 /** List time: the clock today, else Yesterday, a weekday or the date. */
-export const rowTime = (iso: string) => (sameDay(iso, new Date().toISOString()) ? timeLabel(iso) : dayLabel(iso))
+export const rowTime = (iso: string, timeZone = TIME_ZONE) =>
+  sameDay(iso, new Date().toISOString(), timeZone) ? timeLabel(iso, 'en', timeZone) : dayLabel(iso, undefined, 'en', undefined, timeZone)
 
-export function seenLabel(m: { online?: boolean; lastSeenAt?: string | null } | null | undefined): string {
+export function seenLabel(m: { online?: boolean; lastSeenAt?: string | null } | null | undefined, timeZone = TIME_ZONE): string {
   if (!m) return ''
   if (m.online) return 'Online'
   if (!m.lastSeenAt) return 'Offline'
-  if (sameDay(m.lastSeenAt, new Date().toISOString())) return `Last seen today at ${timeLabel(m.lastSeenAt)}`
-  const d = dayLabel(m.lastSeenAt)
+  if (sameDay(m.lastSeenAt, new Date().toISOString(), timeZone)) return `Last seen today at ${timeLabel(m.lastSeenAt, 'en', timeZone)}`
+  const d = dayLabel(m.lastSeenAt, undefined, 'en', undefined, timeZone)
   return `Last seen ${d === 'Yesterday' ? 'yesterday' : d}`
 }
 
 export const firstName = (name: string) => name.split(/\s+/)[0] || name
 
-const IST = 'Asia/Kolkata'
-const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: IST })
+const dayKey = (d: Date, timeZone: string) => d.toLocaleDateString('en-CA', { timeZone })
 
 /** A meeting's day, looking both ways: Today, Tomorrow, a weekday this week, else the date. */
-export function meetingDay(iso: string, now = new Date()): string {
+export function meetingDay(iso: string, now = new Date(), timeZone = TIME_ZONE): string {
   const d = new Date(iso)
-  if (dayKey(d) === dayKey(now)) return 'Today'
-  if (dayKey(d) === dayKey(new Date(+now + 86_400_000))) return 'Tomorrow'
-  if (dayKey(d) === dayKey(new Date(+now - 86_400_000))) return 'Yesterday'
+  const key = dayKey(d, timeZone)
+  if (key === dayKey(now, timeZone)) return 'Today'
+  if (key === dayKey(new Date(+now + 86_400_000), timeZone)) return 'Tomorrow'
+  if (key === dayKey(new Date(+now - 86_400_000), timeZone)) return 'Yesterday'
   const ahead = +d - +now
-  if (ahead > 0 && ahead < 6 * 86_400_000) return d.toLocaleDateString('en-IN', { weekday: 'long', timeZone: IST })
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', timeZone: IST })
+  if (ahead > 0 && ahead < 6 * 86_400_000) return d.toLocaleDateString(TAG, { weekday: 'long', timeZone })
+  return d.toLocaleDateString(TAG, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', timeZone })
 }
 
-export const meetingWhen = (start: string, end?: string | null) => `${meetingDay(start)}, ${timeLabel(start)}${end ? ` – ${timeLabel(end)}` : ''}`
+export const meetingWhen = (start: string, end?: string | null, timeZone = TIME_ZONE) =>
+  `${meetingDay(start, undefined, timeZone)}, ${timeLabel(start, 'en', timeZone)}${end ? ` – ${timeLabel(end, 'en', timeZone)}` : ''}`

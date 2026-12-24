@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bucketFor, delta, parsePeriod, presetRange, previousPeriod, ratio, spanDays, istRangeSql } from '@/lib/overview/period'
+import { bucketFor, delta, parsePeriod, presetRange, previousPeriod, ratio, spanDays, istRangeSql, istToday, storeRangeSql } from '@/lib/overview/period'
 
 const today = '2026-10-16'
 
@@ -32,5 +32,20 @@ describe('overview period', () => {
     expect(r.sql).toContain('$3::date')
     expect(r.sql).toContain('$4::date + 1')
     expect(r.params).toEqual(['2026-10-01', '2026-10-16'])
+  })
+  it("renders a range predicate on the store's clock, India's for the platform", () => {
+    expect(istRangeSql('o.created_at', { from: '2026-10-01', to: '2026-10-16' }, 3).sql).toBe(
+      "o.created_at >= ($3::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AND o.created_at < ($4::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'"
+    )
+    expect(storeRangeSql('o.created_at', { from: '2026-10-01', to: '2026-10-16' }, 1).sql).toBe(
+      'o.created_at >= ($1::date)::timestamp AT TIME ZONE (SELECT public.store_tz()) AND o.created_at < ($2::date + 1)::timestamp AT TIME ZONE (SELECT public.store_tz())'
+    )
+  })
+  it("counts today and the financial year by the store's clock and year", () => {
+    const evening = new Date('2026-12-24T20:00:00Z')
+    expect(istToday(evening)).toBe('2026-12-25')
+    expect(istToday(evening, 'Europe/Berlin')).toBe('2026-12-24')
+    expect(presetRange('fy', '2026-02-10', 1)).toEqual({ from: '2026-01-01', to: '2026-02-10' })
+    expect(presetRange('fy', '2026-02-10', 7)).toEqual({ from: '2025-07-01', to: '2026-02-10' })
   })
 })

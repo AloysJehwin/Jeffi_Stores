@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { ap } from '@/lib/shared/admin-path'
@@ -16,6 +17,7 @@ export default function TwoFactorCard() {
   const confirm = useConfirm()
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const [status, setStatus] = useState<MfaStatus | null>(null)
   const [loading, setLoading] = useState(false)
   const [newCodes, setNewCodes] = useState<string[] | null>(null)
@@ -74,7 +76,7 @@ export default function TwoFactorCard() {
           </p>
           {status.mfa_enrolled_at && (
             <p className="text-xs text-foreground-muted mt-0.5">
-              {t('account.twoFactor.enrolledOn', { date: formatDate(status.mfa_enrolled_at, locale, { day: 'numeric', month: 'short', year: 'numeric' }) })}
+              {t('account.twoFactor.enrolledOn', { date: formatDate(status.mfa_enrolled_at, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone) })}
             </p>
           )}
           <p className="text-xs text-foreground-muted mt-0.5">

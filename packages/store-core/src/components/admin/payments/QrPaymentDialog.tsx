@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Dialog, FormButton } from '@/components/admin/kit'
 
 export type QrIntentKind = 'invoice' | 'quotation_convert' | 'invoice_draft_finalise' | 'cash_sale'
@@ -61,7 +63,8 @@ export default function QrPaymentDialog({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const sign = signOf(useStoreConfig().region?.currency)
   const [status, setStatus] = useState<IntentStatus>('pending')
   const [error, setError] = useState('')
   const [secs, setSecs] = useState(0)
@@ -128,7 +131,7 @@ export default function QrPaymentDialog({
   return (
     <Dialog open onClose={onClose} title={t('qrPayment.title')} size="sm" zIndex="z-[500]" dismissible={false} hideClose>
       <div className="flex flex-col items-center gap-3 text-center">
-        <p className="text-2xl font-bold tabular-nums text-foreground">₹{f.number(intent.amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+        <p className="text-2xl font-bold tabular-nums text-foreground">{sign}{f.number(intent.amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
         {(status === 'pending' || status === 'expired') && (
           <img
             src={intent.qrImageUrl}

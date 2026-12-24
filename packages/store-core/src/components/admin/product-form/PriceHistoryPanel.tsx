@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { Badge, FormField, Table, money, type Col } from '@/components/admin/kit'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { priorKey } from '@/lib/catalog/prior-price-shared'
@@ -13,6 +14,7 @@ import type { PriceHistory, PriceHistoryChange, PriceHistoryLevel } from '@/lib/
 export default function PriceHistoryPanel({ productId, active }: { productId: string; active: boolean }) {
   const t = useTranslations('admin.commerce.productForm.priceHistory')
   const locale = useLocale()
+  const region = useStoreConfig().region
   const [data, setData] = useState<PriceHistory | null>(null)
   const [failed, setFailed] = useState(false)
   const [level, setLevel] = useState('')
@@ -36,7 +38,7 @@ export default function PriceHistoryPanel({ productId, active }: { productId: st
       .catch(() => {})
   })
 
-  const day = (iso: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+  const day = (iso: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }, region?.timeZone)
   const names = useMemo(() => {
     const m = new Map<string, string>()
     for (const l of data?.levels ?? []) {
@@ -65,7 +67,7 @@ export default function PriceHistoryPanel({ productId, active }: { productId: st
         </span>
       ),
     },
-    { key: 'price', label: t('current'), num: true, sort: r => r.price, render: r => money(r.price, 2) },
+    { key: 'price', label: t('current'), num: true, sort: r => r.price, render: r => money(r.price, 2, region?.currency) },
     { key: 'since', label: t('since'), hideUnder: 'sm', sort: r => r.since, render: r => day(r.since) },
     {
       key: 'lowest',
@@ -74,7 +76,7 @@ export default function PriceHistoryPanel({ productId, active }: { productId: st
       sort: r => r.prior?.price ?? r.price,
       render: r => (
         <span>
-          {money(r.prior?.price ?? r.price, 2)}
+          {money(r.prior?.price ?? r.price, 2, region?.currency)}
           {r.prior?.since && <span className="block text-xs text-foreground-muted">{t('lowestSince', { date: day(r.prior.since) })}</span>}
         </span>
       ),
@@ -83,8 +85,8 @@ export default function PriceHistoryPanel({ productId, active }: { productId: st
   const changeCols: Col<PriceHistoryChange>[] = [
     { key: 'at', label: t('recordedAt'), sort: r => r.recordedAt, render: r => day(r.recordedAt) },
     ...(level ? [] : [{ key: 'item', label: t('item'), wrap: true, render: (r: PriceHistoryChange) => nameOf(r) }]),
-    { key: 'price', label: t('price'), num: true, sort: r => r.price, render: r => money(r.price, 2) },
-    { key: 'mrp', label: t('mrp'), num: true, hideUnder: 'sm', render: r => money(r.mrp, 2) },
+    { key: 'price', label: t('price'), num: true, sort: r => r.price, render: r => money(r.price, 2, region?.currency) },
+    { key: 'mrp', label: t('mrp'), num: true, hideUnder: 'sm', render: r => money(r.mrp, 2, region?.currency) },
   ]
   const changes = (data?.changes ?? []).filter(c => !level || priorKey(c.variantId, c.subVariantId) === level)
 

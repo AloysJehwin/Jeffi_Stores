@@ -8,6 +8,7 @@ import {
   MESSAGE_LOG_ALIASES,
   MESSAGE_LOG_FIELDS,
 } from '../fields/audit'
+import { localTime } from './shared'
 
 // Audit page lists: admin_audit_log, email_logs and message_logs (one entity per channel). Logs
 // hold recipients, emails and numbers, so exports need audit:write. No facets: value help counts
@@ -17,7 +18,6 @@ type AuditKey = FieldKeys<typeof AUDIT_FIELDS>
 type EmailKey = FieldKeys<typeof EMAIL_LOG_FIELDS>
 type MessageKey = FieldKeys<typeof MESSAGE_LOG_FIELDS>
 
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI:SS')`
 const ADMIN_NAME = "COALESCE(NULLIF(btrim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email)"
 const LOG_EXPORT_CAP = 100_000
 const quoted = (xs: readonly string[]) => xs.map(x => `'${x}'`).join(', ')
@@ -61,7 +61,7 @@ export const AUDIT_ENTITY: FilterEntity<AuditKey> = {
   defaultWindowDays: LOG_DEFAULT_DAYS,
   export: {
     columns: [
-      { key: 'date', label: 'Date', sql: IST('l.created_at') },
+      { key: 'date', label: 'Date', sql: localTime('l.created_at', 'second') },
       {
         key: 'member',
         label: 'Member',
@@ -108,7 +108,7 @@ export const EMAIL_LOG_ENTITY: FilterEntity<EmailKey> = {
   defaultWindowDays: LOG_DEFAULT_DAYS,
   export: {
     columns: [
-      { key: 'sent', label: 'Sent', sql: IST('e.sent_at') },
+      { key: 'sent', label: 'Sent', sql: localTime('e.sent_at', 'second') },
       { key: 'to', label: 'To', sql: 'e.email' },
       { key: 'cc', label: 'CC', sql: 'e.cc' },
       { key: 'bcc', label: 'BCC', sql: 'e.bcc' },
@@ -157,7 +157,7 @@ export function messageLogEntity(channel?: 'sms' | 'whatsapp'): FilterEntity<Mes
     defaultWindowDays: LOG_DEFAULT_DAYS,
     export: {
       columns: [
-        { key: 'sent', label: 'Sent', sql: IST('m.sent_at') },
+        { key: 'sent', label: 'Sent', sql: localTime('m.sent_at', 'second') },
         { key: 'direction', label: 'Direction', sql: 'm.direction' },
         { key: 'to', label: 'To', sql: 'm.to_number' },
         { key: 'from', label: 'From', sql: 'm.from_number' },

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, intlTag, numberTagFor } from '@jeffi/i18n'
 import { AlertCircle, CheckCircle2, MoreHorizontal, TrendingDown, TrendingUp } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
@@ -591,8 +592,9 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
   )
 }
 
-export const when = (v: string | null | undefined) =>
-  v ? new Date(v).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '-'
+/** A moment on `timeZone`, the store's clock (India's by default, as for the platform). */
+export const when = (v: string | null | undefined, timeZone: string = TIME_ZONE) =>
+  v ? new Date(v).toLocaleString(intlTag('en'), { timeZone, dateStyle: 'medium', timeStyle: 'short' }) : '-'
 
 export async function api<T = any>(url: string, init?: RequestInit & { json?: unknown }): Promise<{ ok: boolean; data: T & { error?: string } }> {
   const { json, ...rest } = init ?? {}
@@ -650,10 +652,12 @@ export function RangePresets({ value, onChange, presets = [7, 14, 30, 90], endOf
   )
 }
 
-export const money = (v: number | null | undefined, digits = 0) =>
+/** An amount in `currency` (rupees by default), grouped as that currency's amounts are. */
+export const money = (v: number | null | undefined, digits = 0, currency: string = DEFAULT_CURRENCY) =>
   v == null || !Number.isFinite(v)
     ? '-'
-    : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v)
-export const count = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '-' : Math.round(v).toLocaleString('en-IN'))
+    : new Intl.NumberFormat(numberTagFor(currency, DEFAULT_LOCALE), { style: 'currency', currency, maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v)
+export const count = (v: number | null | undefined, currency: string = DEFAULT_CURRENCY) =>
+  v == null || !Number.isFinite(v) ? '-' : Math.round(v).toLocaleString(numberTagFor(currency, DEFAULT_LOCALE))
 export const pct = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? '-' : `${(v * 100).toFixed(d)}%`)
 export const change = (cur: number, prev: number) => (prev ? (cur - prev) / Math.abs(prev) : null)

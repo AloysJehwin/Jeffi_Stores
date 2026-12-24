@@ -3,7 +3,7 @@
 import { Fragment, useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, numberTagFor } from '@jeffi/i18n'
 import { ScanBarcode, SlidersHorizontal } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -17,6 +17,7 @@ import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pr
 import { round2 } from '@/lib/catalog/gst'
 import { round3 } from '@/lib/shared/number-display'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import { useToast } from '@/contexts/ToastContext'
 import { productLabel, variantLabel } from '@/lib/catalog/product-label'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
@@ -379,8 +380,8 @@ function calcLine(it: LineItem, gstEnabled: boolean = true) {
   return lineItemInclGst(effectiveQty, mrpEx, discPct, gstEnabled ? gstRate : 0)
 }
 
-function fmt(n: number) {
-  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+function fmt(n: number, currency: string = DEFAULT_CURRENCY) {
+  return n.toLocaleString(numberTagFor(currency, DEFAULT_LOCALE), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 function decodeLineItemId(encoded: string) {
@@ -490,6 +491,9 @@ export default function LineItemsSection({
   // assignment to the parent via onSerialScanned, keyed to the surviving line.
   const lastScannedSerialRef = useRef<ScannedSerial | null>(null)
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  const currency = useStoreConfig().region?.currency ?? DEFAULT_CURRENCY
+  const sign = signOf(currency)
+  const money = (n: number) => `${sign}${fmt(n, currency)}`
   const [searchModes, setSearchModes] = useState<Record<string, SearchMode>>({})
   const [nameInputs, setNameInputs] = useState<Record<string, string>>({})
   const [skuInputs, setSkuInputs] = useState<Record<string, string>>({})
@@ -1801,16 +1805,16 @@ export default function LineItemsSection({
                       const perPiece = pack ? calcLine({ ...item, quantity: 1 / pack.factor }, gstEnabled) : calcLine({ ...item, quantity: 1 }, gstEnabled)
                       return (
                         <span>
-                          MRP: <span className="line-through text-foreground-muted">₹{fmt(Number(item.unit_price))}</span>
+                          MRP: <span className="line-through text-foreground-muted">{money(Number(item.unit_price))}</span>
                           {pack ? t('lineItems.perPiece') : ''}
                           {' · '}{t('lineItems.disc')}{' '}
                           <span className="text-green-700 dark:text-green-400 font-medium">{item.discount_pct}%</span>
                           {' · '}{t('lineItems.net')}{' '}
-                          <span className="font-medium text-foreground">₹{fmt(perPiece)}</span>
+                          <span className="font-medium text-foreground">{money(perPiece)}</span>
                           {pack ? (
                             <>
                               {t('lineItems.perPiece')}{' · '}
-                              <span className="font-medium text-foreground">₹{fmt(calcLine({ ...item, quantity: 1 }, gstEnabled))}</span>/
+                              <span className="font-medium text-foreground">{money(calcLine({ ...item, quantity: 1 }, gstEnabled))}</span>/
                               {pack.display_label}
                             </>
                           ) : null}
@@ -1822,7 +1826,7 @@ export default function LineItemsSection({
                   )}
                   <span className="ml-auto">
                     {t('lineItems.lineTotal')}{' '}
-                    <span className="font-semibold text-foreground">₹{fmt(calcLine(item, gstEnabled))}</span>
+                    <span className="font-semibold text-foreground">{money(calcLine(item, gstEnabled))}</span>
                   </span>
                 </div>
               )}
@@ -1916,27 +1920,27 @@ export default function LineItemsSection({
         <div className="text-right space-y-1 min-w-[220px] tabular-nums">
           <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
             <span>{gstEnabled ? t('lineItems.taxableValue') : t('lineItems.subtotal')}</span>
-            <span>₹{fmt(taxableValue)}</span>
+            <span>{money(taxableValue)}</span>
           </div>
           {gstEnabled && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
               {/* i18n-ignore */}
               <span>CGST</span>
-              <span>₹{fmt(cgst)}</span>
+              <span>{money(cgst)}</span>
             </div>
           )}
           {gstEnabled && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
               {/* i18n-ignore */}
               <span>SGST</span>
-              <span>₹{fmt(sgst)}</span>
+              <span>{money(sgst)}</span>
             </div>
           )}
           {Math.abs(roundOff) >= 0.005 && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
               <span>{t('lineItems.roundOff')}</span>
               <span>
-                {roundOff >= 0 ? '+' : ''}₹{fmt(roundOff)}
+                {roundOff >= 0 ? '+' : ''}{money(roundOff)}
               </span>
             </div>
           )}
@@ -1944,7 +1948,7 @@ export default function LineItemsSection({
             <span className="text-xs text-foreground-secondary font-medium">
               {gstEnabled ? t('lineItems.totalInclGst') : t('lineItems.total')}
             </span>
-            <span className="text-xl font-bold text-foreground">₹{fmt(total)}</span>
+            <span className="text-xl font-bold text-foreground">{money(total)}</span>
           </div>
         </div>
       </div>
@@ -2094,7 +2098,7 @@ export default function LineItemsSection({
                                     </span>
                                   </td>
                                   <td className="px-4 py-2.5 text-right tabular-nums text-foreground font-medium">
-                                    {s.base_price != null ? `₹${s.base_price}` : '—'}
+                                    {s.base_price != null ? `${sign}${s.base_price}` : '—'}
                                   </td>
                                 </tr>
                               ))}

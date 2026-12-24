@@ -4,11 +4,15 @@ import React, { startTransition, useState, useEffect, useRef, useCallback, useMe
 import { Badge, Dialog, DraftLockBanner, FormFooter, LockedFieldset, Tabs, stickyAboveFooter } from '@/components/admin/kit'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { ChevronUp, Pencil, ScanBarcode, Star, Trash2 } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signedAmount } from '@/components/visitor/prices'
 import { parseLabelUrl } from '@/lib/admin/scan-code'
 import IconButton from '@/components/ui/IconButton'
 import ImageUpload from './ImageUpload'
@@ -118,15 +122,15 @@ interface VariantRow {
 }
 
 // Convert a raw product_suppliers row (from getProduct / DB) into a form SupplierRow.
-function toSupplierRow(s: any): SupplierRow {
+function toSupplierRow(s: any, storeCurrency: string): SupplierRow {
   return {
     supplier_id: s.supplier_id || '',
-    unit_cost: paiseString(s.unit_cost),
+    unit_cost: paiseString(s.unit_cost, storeCurrency),
     is_preferred: !!s.is_preferred,
     moq: s.moq != null ? String(s.moq) : '',
     lead_time_days: s.lead_time_days != null ? String(s.lead_time_days) : '',
     notes: s.notes || '',
-    currency: s.currency || 'INR',
+    currency: s.currency || storeCurrency,
   }
 }
 
@@ -499,7 +503,11 @@ export default function ProductForm({
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const fmt = createFormatters(locale)
+  const fmt = useStoreFormatters()
+  // Outside India a product has one price and one list price: no GST rate, HSN or ex-GST fields (price_as_entered()).
+  const isIndia = useStoreIsIndia()
+  const storeCurrency = useStoreConfig().region?.currency || DEFAULT_CURRENCY
+  const tk = useTranslations('admin.kit')
   const packageTypeLabel = useCallback(
     (v: string) =>
       // i18n-keys: admin.commerce.productForm.packageTypes.*
@@ -626,7 +634,7 @@ export default function ProductForm({
                     s.sub_variant_name === sv.sub_variant_name &&
                     (!s.variant_sku || s.variant_sku === v.sku))
               )
-              .map(toSupplierRow),
+              .map((s: any) => toSupplierRow(s, storeCurrency)),
           }))
         }
       }
@@ -643,19 +651,26 @@ export default function ProductForm({
   const [weightGrams, setWeightGrams] = useState<string>(
     product?.weight_grams != null ? String(product.weight_grams) : ''
   )
-  const [gstRate, setGstRate] = useState<number>(
-    product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
-  )
+  // Outside India the rate stays 0 whatever the product, a category default or an old draft says, so the form's own
+  // sums keep the price as typed.
+  const initialRate = !isIndia ? 0 : product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
+  const [gstRate, setGstRateState] = useState<number>(initialRate)
+  const setGstRate = (rate: number) => setGstRateState(isIndia ? rate : 0)
+  useEffect(() => {
+    if (!isIndia) setGstRateState(0)
+  }, [isIndia])
 
   const [basePrice, setBasePrice] = useState(() => {
-    if (product?.base_price != null) return paiseString(product.base_price)
+    // Outside India the ex side is the typed price; the other may still hold GST added before.
+    if (!isIndia && product?.price_ex_gst != null) return paiseString(product.price_ex_gst, storeCurrency)
+    if (product?.base_price != null) return paiseString(product.base_price, storeCurrency)
     if (product?.price_ex_gst != null) {
-      const r = product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
+      const r = initialRate
       return String(Math.round(Number(product.price_ex_gst) * (1 + r / 100) * 100) / 100)
     }
     return ''
   })
-  const [costPrice, setCostPrice] = useState(paiseString(product?.cost_price))
+  const [costPrice, setCostPrice] = useState(paiseString(product?.cost_price, storeCurrency))
   const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([])
   const [productSuppliers, setProductSuppliers] = useState<SupplierRow[]>(
     Array.isArray(product?.product_suppliers)
@@ -663,12 +678,12 @@ export default function ProductForm({
           .filter((s: any) => !s.variant_id && !s.sub_variant_id && !s.variant_sku && !s.sub_variant_sku)
           .map((s: any) => ({
             supplier_id: s.supplier_id || '',
-            unit_cost: paiseString(s.unit_cost),
+            unit_cost: paiseString(s.unit_cost, storeCurrency),
             is_preferred: !!s.is_preferred,
             moq: s.moq != null ? String(s.moq) : '',
             lead_time_days: s.lead_time_days != null ? String(s.lead_time_days) : '',
             notes: s.notes || '',
-            currency: s.currency || 'INR',
+            currency: s.currency || storeCurrency,
           }))
       : []
   )
@@ -786,7 +801,7 @@ export default function ProductForm({
     }
     setIsDigital(next)
   }
-  const [subscriptionPrice, setSubscriptionPrice] = useState(paiseString(product?.subscription_price))
+  const [subscriptionPrice, setSubscriptionPrice] = useState(paiseString(product?.subscription_price, storeCurrency))
   const [subscriptionPrices, setSubscriptionPrices] = useState<Record<string, string>>(() =>
     priceInputs(product?.subscription_prices)
   )
@@ -836,12 +851,12 @@ export default function ProductForm({
     if (product || !categoryId) return
     const d = categoryDefaults
     const filled: string[] = []
-    if (d.default_hsn_code && hsnRef.current && !hsnRef.current.value.trim()) {
+    if (isIndia && d.default_hsn_code && hsnRef.current && !hsnRef.current.value.trim()) {
       hsnRef.current.value = d.default_hsn_code
       setHsnValue(d.default_hsn_code)
       filled.push(`HSN ${d.default_hsn_code}`)
     }
-    if (d.default_gst_rate != null) {
+    if (isIndia && d.default_gst_rate != null) {
       setGstRate(Number(d.default_gst_rate))
       filled.push(`GST ${Number(d.default_gst_rate)}%`)
     }
@@ -870,12 +885,12 @@ export default function ProductForm({
     Array.isArray(product?.target_audience) ? product.target_audience.join(', ') : ''
   )
 
-  const [mrp, setMrp] = useState(paiseString(product?.mrp))
+  const [mrp, setMrp] = useState(paiseString(!isIndia && product?.mrp_ex_gst != null ? product.mrp_ex_gst : product?.mrp, storeCurrency))
   const [mrpExGst, setMrpExGst] = useState(() => {
-    if (product?.mrp_ex_gst != null) return paiseString(product.mrp_ex_gst)
+    if (product?.mrp_ex_gst != null) return paiseString(product.mrp_ex_gst, storeCurrency)
     if (product?.mrp != null) {
-      const r = product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
-      return r > 0 ? String(Math.round((Number(product.mrp) / (1 + r / 100)) * 100) / 100) : paiseString(product.mrp)
+      const r = initialRate
+      return r > 0 ? String(Math.round((Number(product.mrp) / (1 + r / 100)) * 100) / 100) : paiseString(product.mrp, storeCurrency)
     }
     return ''
   })
@@ -883,9 +898,9 @@ export default function ProductForm({
     product?.mrp != null ? 'excl' : product?.mrp_ex_gst != null ? 'incl' : null
   )
   const [salePrice, setSalePrice] = useState(() => {
-    if (product?.price_ex_gst != null) return paiseString(product.price_ex_gst)
+    if (product?.price_ex_gst != null) return paiseString(product.price_ex_gst, storeCurrency)
     if (product?.base_price != null) {
-      const r = product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
+      const r = initialRate
       return String(Math.round((Number(product.base_price) / (1 + r / 100)) * 100) / 100)
     }
     return ''
@@ -915,7 +930,7 @@ export default function ProductForm({
 
   const [variants, setVariants] = useState<VariantRow[]>(() => {
     if (product?.product_variants && product.product_variants.length > 0) {
-      const rate = product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
+      const rate = initialRate
       const deriveExGst = (priceVal: any) =>
         priceVal != null ? String(Math.round((Number(priceVal) / (1 + rate / 100)) * 100) / 100) : ''
       const deriveIncl = (exVal: any) =>
@@ -943,17 +958,17 @@ export default function ProductForm({
           priceEx = String(derived)
           price = String(Math.round(derived * (1 + rate / 100) * 100) / 100)
         } else {
-          priceEx = v.price_ex_gst != null ? paiseString(v.price_ex_gst) : deriveExGst(v.price)
-          price = v.price != null ? paiseString(v.price) : deriveIncl(v.price_ex_gst)
+          priceEx = v.price_ex_gst != null ? paiseString(v.price_ex_gst, storeCurrency) : deriveExGst(v.price)
+          price = v.price != null ? paiseString(v.price, storeCurrency) : deriveIncl(v.price_ex_gst)
         }
-        const mrpInclStr = v.mrp != null ? paiseString(v.mrp) : mrpEx != null ? deriveIncl(mrpEx) : ''
+        const mrpInclStr = v.mrp != null ? paiseString(v.mrp, storeCurrency) : mrpEx != null ? deriveIncl(mrpEx) : ''
         const mrpExStr = mrpEx != null ? String(mrpEx) : ''
         return {
           id: v.id,
           sku: v.sku || '',
           variant_name: v.variant_name,
-          price,
-          mrp: mrpInclStr,
+          price: isIndia ? price : priceEx || price,
+          mrp: isIndia ? mrpInclStr : mrpExStr || mrpInclStr,
           mrp_ex_gst: mrpExStr,
           price_ex_gst: priceEx,
           discount_pct: ownDisc != null ? String(ownDisc) : '0',
@@ -982,10 +997,10 @@ export default function ProductForm({
           variant_type: v.variant_type || '',
           use_own_images:
             v.use_own_images != null ? !!v.use_own_images : !!(v.variant_images && v.variant_images.length > 0),
-          subscription_price: paiseString(v.subscription_price),
+          subscription_price: paiseString(v.subscription_price, storeCurrency),
           subscription_prices: priceInputs(v.subscription_prices),
           extra_delivery_days: v.extra_delivery_days != null ? String(v.extra_delivery_days) : '',
-          extra_delivery_charge: paiseString(v.extra_delivery_charge),
+          extra_delivery_charge: paiseString(v.extra_delivery_charge, storeCurrency),
           product_suppliers: allSuppliers
             .filter(
               (s: any) =>
@@ -993,7 +1008,7 @@ export default function ProductForm({
                 !s.sub_variant_id &&
                 !s.sub_variant_sku
             )
-            .map(toSupplierRow),
+            .map((s: any) => toSupplierRow(s, storeCurrency)),
         }
       })
     }
@@ -1615,23 +1630,25 @@ export default function ProductForm({
           if (el && 'value' in el) el.value = v
         }
       }
+      // Outside India the ex side is the typed price; a draft saved before may hold GST on the other.
+      const entered = (incl: any, ex: any) => paiseString(!isIndia && ex != null && ex !== '' ? ex : incl, storeCurrency)
       if (snap.hasVariants !== undefined) setHasVariants(snap.hasVariants)
       if (snap.variants)
         setVariants(
           snap.variants.map((v: VariantRow) => ({
             ...v,
-            price: paiseString(v.price),
-            mrp: paiseString(v.mrp),
-            price_ex_gst: paiseString(v.price_ex_gst),
-            mrp_ex_gst: paiseString(v.mrp_ex_gst),
+            price: entered(v.price, v.price_ex_gst),
+            mrp: entered(v.mrp, v.mrp_ex_gst),
+            price_ex_gst: paiseString(v.price_ex_gst, storeCurrency),
+            mrp_ex_gst: paiseString(v.mrp_ex_gst, storeCurrency),
           }))
         )
       if (snap.groups) setGroups(snap.groups)
-      if (snap.basePrice !== undefined) setBasePrice(paiseString(snap.basePrice))
-      if (snap.mrp !== undefined) setMrp(paiseString(snap.mrp))
-      if (snap.mrpExGst !== undefined) setMrpExGst(paiseString(snap.mrpExGst))
-      if (snap.salePrice !== undefined) setSalePrice(paiseString(snap.salePrice))
-      if (snap.costPrice !== undefined) setCostPrice(paiseString(snap.costPrice))
+      if (snap.basePrice !== undefined) setBasePrice(entered(snap.basePrice, snap.salePrice))
+      if (snap.mrp !== undefined) setMrp(entered(snap.mrp, snap.mrpExGst))
+      if (snap.mrpExGst !== undefined) setMrpExGst(paiseString(snap.mrpExGst, storeCurrency))
+      if (snap.salePrice !== undefined) setSalePrice(paiseString(snap.salePrice, storeCurrency))
+      if (snap.costPrice !== undefined) setCostPrice(paiseString(snap.costPrice, storeCurrency))
       if (snap.discountPct !== undefined) setDiscountPct(snap.discountPct)
       if (snap.topPriceLockSide !== undefined) setTopPriceLockSide(snap.topPriceLockSide)
       if (snap.topMrpLockSide !== undefined) setTopMrpLockSide(snap.topMrpLockSide)
@@ -1845,7 +1862,7 @@ export default function ProductForm({
       moq: s.moq || null,
       lead_time_days: s.lead_time_days || null,
       notes: s.notes || null,
-      currency: s.currency || 'INR',
+      currency: s.currency || storeCurrency,
     })
     const valid = (s: SupplierRow) => s.supplier_id && s.unit_cost !== ''
     const out: any[] = []
@@ -1930,7 +1947,7 @@ export default function ProductForm({
                         s.sub_variant_name === sv.sub_variant_name &&
                         (!s.variant_sku || s.variant_sku === parentSku))
                   )
-                  .map(toSupplierRow)
+                  .map((s: any) => toSupplierRow(s, storeCurrency))
             const subscription_price =
               existing?.subscription_price !== undefined ? existing.subscription_price : sv.subscription_price
             const subscription_prices =
@@ -2277,10 +2294,10 @@ export default function ProductForm({
     setSubVariantEditId(sv.id)
     setSubVariantEditDraft({
       name: sv.sub_variant_name || '',
-      price: paiseString(sv.price),
-      mrp: paiseString(sv.mrp),
-      price_ex_gst: paiseString(sv.price_ex_gst),
-      mrp_ex_gst: paiseString(sv.mrp_ex_gst),
+      price: paiseString(sv.price, storeCurrency),
+      mrp: paiseString(sv.mrp, storeCurrency),
+      price_ex_gst: paiseString(sv.price_ex_gst, storeCurrency),
+      mrp_ex_gst: paiseString(sv.mrp_ex_gst, storeCurrency),
       discount_pct: str(sv.discount_pct),
       stock: sv.stock_status || 'In Stock',
       sku: sv.sku || '',
@@ -2292,7 +2309,7 @@ export default function ProductForm({
       gtin: sv.gtin || '',
       mpn: sv.mpn || '',
       extra_delivery_days: str(sv.extra_delivery_days),
-      extra_delivery_charge: paiseString(sv.extra_delivery_charge),
+      extra_delivery_charge: paiseString(sv.extra_delivery_charge, storeCurrency),
     })
   }
 
@@ -2576,11 +2593,11 @@ export default function ProductForm({
           ...priceMsgs(
             productScope.pricing(),
             { price: basePrice, mrp, priceExGst: salePrice, mrpExGst, cost: costPrice, discountPct },
-            { requirePrice: isPublishIntent }
+            { requirePrice: isPublishIntent, currency: storeCurrency }
           ).map(m => msgText(t, m))
         )
       } else {
-        errs.push(...priceMsgs(productScope.pricing(), { cost: costPrice, discountPct }).map(m => msgText(t, m)))
+        errs.push(...priceMsgs(productScope.pricing(), { cost: costPrice, discountPct }, { currency: storeCurrency }).map(m => msgText(t, m)))
         for (const v of sellableVariants) {
           if (!v.variant_name?.trim()) {
             if (isPublishIntent) errs.push(hinted(t('productForm.errors.variantNames'), 'variants'))
@@ -2594,6 +2611,7 @@ export default function ProductForm({
                 requirePrice: isPublishIntent && !v.sub_variant_type_on,
                 // Prices as loaded are not re-judged; the server checks against the live row.
                 skipMrpCheck: samePrices(v, loadedVariantPrices.current?.get(v.id || '')),
+                currency: storeCurrency,
               }
             ).map(m => msgText(t, m))
           )
@@ -3054,10 +3072,10 @@ export default function ProductForm({
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 items-end gap-3">
-            {/* MRP (Ex. GST) — primary input from price catalog */}
+            {/* MRP (Ex. GST) — primary input from price catalog; the list price outside India */}
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
-                {t('productForm.fields.mrpExGstRequired')}
+                {isIndia ? t('productForm.fields.mrpExGstRequired') : tk('abroad.listPriceRequired')}
               </label>
               <input
                 type="number"
@@ -3103,7 +3121,8 @@ export default function ProductForm({
                 className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed"
               />
             </div>
-            {/* MRP (incl. GST) — locked */}
+            {/* MRP (incl. GST) — locked; India only */}
+            {isIndia && (
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
                 {t('productForm.fields.mrpInclGst')}
@@ -3118,10 +3137,11 @@ export default function ProductForm({
                 placeholder={t('productForm.fields.autoCalculated')}
               />
             </div>
+            )}
             {/* Selling Price (incl. GST) — locked */}
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
-                {t('productForm.fields.priceInclGst')}
+                {isIndia ? t('productForm.fields.priceInclGst') : tk('abroad.price')}
               </label>
               <input
                 type="number"
@@ -3133,7 +3153,8 @@ export default function ProductForm({
                 placeholder={t('productForm.fields.autoCalculated')}
               />
             </div>
-            {/* Selling Price (Ex. GST) — locked */}
+            {/* Selling Price (Ex. GST) — locked; India only */}
+            {isIndia && (
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
                 {t('productForm.fields.priceExGst')}
@@ -3148,6 +3169,7 @@ export default function ProductForm({
                 placeholder={t('productForm.fields.autoCalculated')}
               />
             </div>
+            )}
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                 {popupVariant.sku && popupVariant.sku !== variantAutoSku(popupVariant)
@@ -3670,11 +3692,11 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpExGst')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{isIndia ? t('productForm.fields.mrpExGst') : tk('abroad.listPrice')}</label>
                             <input
                               type="text"
                               readOnly
-                              value={sv.mrp_ex_gst != null ? paiseString(sv.mrp_ex_gst) : ''}
+                              value={sv.mrp_ex_gst != null ? paiseString(sv.mrp_ex_gst, storeCurrency) : ''}
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                               placeholder="—"
                             />
@@ -3688,36 +3710,40 @@ export default function ProductForm({
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                             />
                           </div>
+                          {isIndia && (
                           <div>
                             <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpIncl')}</label>
                             <input
                               type="text"
                               readOnly
-                              value={sv.mrp != null ? paiseString(sv.mrp) : ''}
+                              value={sv.mrp != null ? paiseString(sv.mrp, storeCurrency) : ''}
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                               placeholder="—"
                             />
                           </div>
+                          )}
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceIncl')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{isIndia ? t('productForm.fields.priceIncl') : tk('abroad.price')}</label>
                             <input
                               type="text"
                               readOnly
-                              value={sv.price != null ? paiseString(sv.price) : ''}
+                              value={sv.price != null ? paiseString(sv.price, storeCurrency) : ''}
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                               placeholder="—"
                             />
                           </div>
+                          {isIndia && (
                           <div>
                             <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceEx')}</label>
                             <input
                               type="text"
                               readOnly
-                              value={sv.price_ex_gst != null ? paiseString(sv.price_ex_gst) : ''}
+                              value={sv.price_ex_gst != null ? paiseString(sv.price_ex_gst, storeCurrency) : ''}
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                               placeholder="—"
                             />
                           </div>
+                          )}
                           <div>
                             <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.stockStatus')}</label>
                             <input
@@ -3985,7 +4011,9 @@ export default function ProductForm({
                   </p>
                 </div>
 
-                {/* HSN/SAC Code */}
+                {/* HSN/SAC Code: India only; elsewhere the stored code is sent back as it is. */}
+                {!isIndia && <input type="hidden" name="hsn_code" defaultValue={product?.hsn_code ?? ''} />}
+                {isIndia && (
                 <div>
                   <label htmlFor="hsn_code" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                     {t('productForm.basics.hsnLabel')}
@@ -4016,6 +4044,7 @@ export default function ProductForm({
                     </p>
                   )}
                 </div>
+                )}
 
                 {/* MPN — hidden when has variants */}
                 {!hasVariants && (
@@ -4172,10 +4201,10 @@ export default function ProductForm({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 {/* MRP — hidden when has variants */}
                 {!hasVariants && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className={`grid ${isIndia ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
                     <div>
                       <label htmlFor="mrp_ex_gst" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                        {t('productForm.fields.mrpExGstRequired')}
+                        {isIndia ? t('productForm.fields.mrpExGstRequired') : tk('abroad.listPriceRequired')}
                       </label>
                       <div className="relative">
                         <input
@@ -4207,6 +4236,7 @@ export default function ProductForm({
                         />
                       </div>
                     </div>
+                    {isIndia && (
                     <div>
                       <label htmlFor="mrp" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                         {t('productForm.fields.mrpInclGst')}
@@ -4223,6 +4253,7 @@ export default function ProductForm({
                         placeholder={t('productForm.fields.autoCalculated')}
                       />
                     </div>
+                    )}
                   </div>
                 )}
 
@@ -4230,7 +4261,7 @@ export default function ProductForm({
                 {!hasVariants && (
                   <div>
                     <label htmlFor="base_price" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                      {t('productForm.fields.sellingPriceInclGst')}
+                      {isIndia ? t('productForm.fields.sellingPriceInclGst') : tk('abroad.price')}
                     </label>
                     <input
                       type="number"
@@ -4244,14 +4275,14 @@ export default function ProductForm({
                       className="w-full field-md bg-surface-secondary text-foreground-muted cursor-not-allowed border border-border-secondary"
                       placeholder={t('productForm.fields.autoCalculated')}
                     />
-                    <p className="text-xs text-foreground-muted mt-1">{t('productForm.pricing.formula')}</p>
+                    <p className="text-xs text-foreground-muted mt-1">{isIndia ? t('productForm.pricing.formula') : tk('abroad.priceFormula')}</p>
                   </div>
                 )}
 
                 {/* Discount % — product-level, applies to all variants */}
                 <div>
                   <label htmlFor="discount_pct" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    {t('productForm.pricing.discountOffMrp')}
+                    {isIndia ? t('productForm.pricing.discountOffMrp') : tk('abroad.discountOffList')}
                   </label>
                   <input
                     type="number"
@@ -4294,13 +4325,13 @@ export default function ProductForm({
                     placeholder="0.00"
                   />
                   <p className="text-xs text-foreground-muted mt-1">
-                    {t('productForm.pricing.discountHint')}
+                    {isIndia ? t('productForm.pricing.discountHint') : tk('abroad.discountHint')}
                   </p>
                 </div>
 
                 <div>
                   <label htmlFor="cost_price" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    {t('productForm.pricing.costPrice')}
+                    {isIndia ? t('productForm.pricing.costPrice') : tk('abroad.costPrice', { currency: currencySymbol(storeCurrency, locale) })}
                   </label>
                   <input
                     type="number"
@@ -4324,6 +4355,8 @@ export default function ProductForm({
                   </div>
                 )}
 
+                {!isIndia && <input type="hidden" name="gst_percentage" value="0" />}
+                {isIndia && (
                 <div>
                   <label htmlFor="gst_percentage" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                     {t('productForm.pricing.gstRate')}
@@ -4342,6 +4375,7 @@ export default function ProductForm({
                     ]}
                   />
                 </div>
+                )}
 
                 <div>
                   <label htmlFor="extra_delivery_days" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
@@ -4361,8 +4395,8 @@ export default function ProductForm({
                   <p className="text-xs text-foreground-muted mt-1">{t('productForm.pricing.extraDeliveryDaysHint')}</p>
                 </div>
 
-                {/* Ex-GST Price — hidden when has variants */}
-                {!hasVariants && (
+                {/* Ex-GST Price — hidden when has variants, and outside India */}
+                {isIndia && !hasVariants && (
                   <div>
                     <label htmlFor="price_ex_gst" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                       {t('productForm.fields.sellingPriceExGst')}
@@ -5189,12 +5223,14 @@ export default function ProductForm({
                           />
                         </div>
                       </div>
+                      {isIndia && (
                       <Toggle
                         id="inclusive_tax"
                         checked={inclusiveTax}
                         onChange={setInclusiveTax}
                         label={t('productForm.commercial.inclusiveTax')}
                       />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -5721,7 +5757,7 @@ export default function ProductForm({
                                           {item.sku && <div className="text-foreground-muted">{item.sku}</div>}
                                         </td>
                                         <td className="px-3 py-2 text-right tabular-nums text-foreground-secondary whitespace-nowrap">
-                                          {item.oneTimePrice != null ? `₹${item.oneTimePrice.toFixed(2)}` : '—'}
+                                          {item.oneTimePrice != null ? signedAmount(item.oneTimePrice, storeCurrency, 2) : '—'}
                                         </td>
                                         {offeredIntervals.map(o => {
                                           const raw = item.subscriptionPrices[o.value] ?? ''
@@ -5780,7 +5816,9 @@ export default function ProductForm({
                               <p className="text-xs text-red-600 dark:text-red-400 mt-1 [overflow-wrap:anywhere]">{subscriptionPricesError}</p>
                             )}
                             <p className="text-xs text-foreground-muted mt-1">
-                              {t('productForm.subscription.pricesHint', { max: fmt.number(MAX_CYCLE_AMOUNT_INR) })}
+                              {isIndia
+                                ? t('productForm.subscription.pricesHint', { max: fmt.number(MAX_CYCLE_AMOUNT_INR) })
+                                : tk('abroad.subscriptionPricesHint', { max: fmt.money(MAX_CYCLE_AMOUNT_INR, { fractionDigits: 0 }) })}
                             </p>
                           </div>
                         </div>
@@ -6083,7 +6121,7 @@ export default function ProductForm({
                                     <>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          {t('productForm.fields.mrpExGstRequired')}
+                                          {isIndia ? t('productForm.fields.mrpExGstRequired') : tk('abroad.listPriceRequired')}
                                         </label>
                                         <input
                                           type="number"
@@ -6132,7 +6170,7 @@ export default function ProductForm({
                                       </div>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          {t('productForm.fields.sellingPriceInclGstRequired')}
+                                          {isIndia ? t('productForm.fields.sellingPriceInclGstRequired') : tk('abroad.priceRequired')}
                                         </label>
                                         <input
                                           type="number"
@@ -6150,6 +6188,8 @@ export default function ProductForm({
                                           </p>
                                         )}
                                       </div>
+                                      {isIndia && (
+                                      <>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                                           {t('productForm.fields.mrpInclGst')}
@@ -6178,6 +6218,8 @@ export default function ProductForm({
                                           placeholder={t('productForm.fields.autoCalculated')}
                                         />
                                       </div>
+                                      </>
+                                      )}
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                                           {variant.sub_variant_type_on
@@ -6478,7 +6520,7 @@ export default function ProductForm({
                                   ) : (
                                     <>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpExGstRequired')}</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{isIndia ? t('productForm.fields.mrpExGstRequired') : tk('abroad.listPriceRequired')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6522,6 +6564,7 @@ export default function ProductForm({
                                           className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                                         />
                                       </div>
+                                      {isIndia && (
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpIncl')}</label>
                                         <input
@@ -6534,8 +6577,9 @@ export default function ProductForm({
                                           placeholder={t('productForm.fields.auto')}
                                         />
                                       </div>
+                                      )}
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceInclRequired')}</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{isIndia ? t('productForm.fields.priceInclRequired') : tk('abroad.priceRequired')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6547,6 +6591,7 @@ export default function ProductForm({
                                           required
                                         />
                                       </div>
+                                      {isIndia && (
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceEx')}</label>
                                         <input
@@ -6559,6 +6604,7 @@ export default function ProductForm({
                                           placeholder={t('productForm.fields.auto')}
                                         />
                                       </div>
+                                      )}
                                     </>
                                   )}
                                   <div>

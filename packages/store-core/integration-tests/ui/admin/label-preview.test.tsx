@@ -34,6 +34,13 @@ describe('fmtPrice', () => {
     expect(fmtPrice(null)).toBe('')
     expect(fmtPrice(undefined)).toBe('')
   })
+
+  it("prints another currency's sign and decimals, and keeps rupees as they were", () => {
+    expect(fmtPrice(1299.6, 'EUR')).toBe('€1299.60')
+    expect(fmtPrice(1299.6, 'CHF')).toBe('CHF 1299.60')
+    expect(fmtPrice(1299.6, 'INR')).toBe('Rs. 1300')
+    expect(fmtPrice(0, 'EUR')).toBe('')
+  })
 })
 
 describe('previewActionUrl', () => {

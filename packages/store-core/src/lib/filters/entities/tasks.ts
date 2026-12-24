@@ -1,6 +1,6 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity, type Sql } from '@jeffi/list-filters'
 import { TASK_FIELDS, TASK_KIND_SEGMENTS } from '../fields/tasks'
-import { col, ist } from './shared'
+import { col, localTime, STORE_TZ } from './shared'
 
 type TaskKey = FieldKeys<typeof TASK_FIELDS>
 
@@ -10,7 +10,7 @@ const KEY = "((SELECT tp.key FROM task_projects tp WHERE tp.id = ct.project_id) 
 // Issues in no sprint read as 'backlog'.
 const SPRINT = "COALESCE((SELECT sp.name FROM task_sprints sp WHERE sp.id = ct.sprint_id), 'backlog')"
 const segment = (kinds: string[]): Sql => (_ctx, bind) => `ct.source_kind = ANY(${bind(kinds)}::text[])`
-const TODAY = "(now() AT TIME ZONE 'Asia/Kolkata')::date"
+const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 // Workflow status name; built-in statuses have none of their own, so their English name.
 const STATUS_NAME = `(SELECT COALESCE(st.name, CASE st.key WHEN 'todo' THEN 'To do' WHEN 'in_progress' THEN 'In progress' WHEN 'review' THEN 'In review' WHEN 'done' THEN 'Done' ELSE st.key END)
   FROM task_statuses st WHERE st.id = ct.status_id)`
@@ -107,7 +107,7 @@ export const TASKS_ENTITY: FilterEntity<TaskKey> = {
       col('due', 'Due', "to_char(ct.due_date, 'YYYY-MM-DD')"),
       col('sprint', 'Sprint', '(SELECT sp.name FROM task_sprints sp WHERE sp.id = ct.sprint_id)'),
       col('labels', 'Labels', "array_to_string(ct.labels, ', ')"),
-      col('updated', 'Updated', ist('ct.updated_at')),
+      col('updated', 'Updated', localTime('ct.updated_at')),
       col('project', 'Project', '(SELECT tp.key FROM task_projects tp WHERE tp.id = ct.project_id)'),
       col(
         'customer',
@@ -117,8 +117,8 @@ export const TASKS_ENTITY: FilterEntity<TaskKey> = {
       col('customer_email', 'Customer email', '(SELECT cu.email FROM users cu WHERE cu.id = ct.user_id)'),
       col('source', 'Created by rule', 'ct.source_kind'),
       col('auto', 'Automatic', "CASE WHEN ct.auto_created THEN 'Yes' ELSE 'No' END"),
-      col('created', 'Created', ist('ct.created_at')),
-      col('completed', 'Completed', ist('ct.completed_at')),
+      col('created', 'Created', localTime('ct.created_at')),
+      col('completed', 'Completed', localTime('ct.completed_at')),
       col('description', 'Description', 'ct.description'),
     ],
     keyset: ['ct.created_at', 'ct.id'],

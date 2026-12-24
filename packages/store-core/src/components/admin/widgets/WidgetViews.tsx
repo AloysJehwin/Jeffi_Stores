@@ -4,13 +4,20 @@ import type { ReactNode } from 'react'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { Kpi } from '@/components/admin/kit/core'
 import { DonutSplit, RankedBars, TrendChart, type ChartPoint, type SeriesDef } from '@/components/admin/kit/charts'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { chartValue, colorOf, formatValue, seriesDelta } from '@/lib/dashboards/format'
-import type { ResultSeries, WidgetConfig, WidgetResult } from '@/lib/dashboards/types'
+import type { Format, ResultSeries, WidgetConfig, WidgetResult } from '@/lib/dashboards/types'
 import { useWidgetText } from './stores'
 
 // How each widget type draws a query result. Tiles are the kit's Kpi card; the rest sit in a WidgetCard.
 
 const HEIGHT = { 1: 160, 2: 240, 3: 340 } as const
+
+/** Widget values in the store's currency. */
+function useValueText() {
+  const currency = useStoreConfig().region?.currency
+  return (v: number | null | undefined, format: Format) => formatValue(v, format, currency)
+}
 const WEEKDAYS = ['1', '2', '3', '4', '5', '6', '7']
 
 export function WidgetCard({ title, hint, action, children }: { title: string; hint?: string; action?: ReactNode; children: ReactNode }) {
@@ -30,11 +37,12 @@ export function WidgetCard({ title, hint, action, children }: { title: string; h
 
 export function Delta({ s }: { s: ResultSeries }) {
   const { t } = useWidgetText()
+  const valueText = useValueText()
   const d = seriesDelta(s)
   if (d == null) return null
   const good = s.better === 'down' ? d < 0 : d > 0
   return (
-    <span className={`inline-flex items-center gap-1 text-xs ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`} title={t('vsCompare', { value: formatValue(s.compareTotal, s.format) })}>
+    <span className={`inline-flex items-center gap-1 text-xs ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`} title={t('vsCompare', { value: valueText(s.compareTotal, s.format) })}>
       {d >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
       {(d * 100).toFixed(1)}%
     </span>
@@ -48,19 +56,21 @@ export function useSeriesName() {
 
 export function TileView({ cfg, result }: { cfg: WidgetConfig; result: WidgetResult }) {
   const name = useSeriesName()
+  const valueText = useValueText()
   const s = result.series[0]
-  return <Kpi label={cfg.title ?? name(s)} value={formatValue(s.total, s.format)} delta={seriesDelta(s)} invert={s.better === 'down'} sub={cfg.sub} />
+  return <Kpi label={cfg.title ?? name(s)} value={valueText(s.total, s.format)} delta={seriesDelta(s)} invert={s.better === 'down'} sub={cfg.sub} />
 }
 
 export function NumberView({ cfg, result }: { cfg: WidgetConfig; result: WidgetResult }) {
   const name = useSeriesName()
+  const valueText = useValueText()
   return (
     <div className="space-y-3">
       {result.series.map((s) => (
         <div key={s.key} className="min-w-0">
           {result.series.length > 1 && <p className="text-xs text-foreground-muted truncate">{name(s)}</p>}
           <p className="text-3xl font-bold tabular-nums text-foreground [overflow-wrap:anywhere]" style={cfg.color ? { color: colorOf(cfg.color, 0) } : undefined}>
-            {formatValue(s.total, s.format)}
+            {valueText(s.total, s.format)}
           </p>
           <Delta s={s} />
         </div>
@@ -71,17 +81,18 @@ export function NumberView({ cfg, result }: { cfg: WidgetConfig; result: WidgetR
 
 export function ProgressView({ cfg, result }: { cfg: WidgetConfig; result: WidgetResult }) {
   const { t } = useWidgetText()
+  const valueText = useValueText()
   const s = result.series[0]
   const target = cfg.target ?? 0
   const share = target > 0 && s.total != null ? s.total / target : null
   return (
     <div>
-      <p className="text-2xl font-bold tabular-nums text-foreground">{formatValue(s.total, s.format)}</p>
+      <p className="text-2xl font-bold tabular-nums text-foreground">{valueText(s.total, s.format)}</p>
       <div className="mt-3 h-2.5 rounded-full bg-surface-secondary overflow-hidden">
         <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, (share ?? 0) * 100))}%`, background: colorOf(cfg.color, 0) }} />
       </div>
       <p className="mt-1.5 text-xs text-foreground-muted">
-        {target > 0 ? t('ofTarget', { pct: Math.round((share ?? 0) * 100), target: formatValue(target, s.format) }) : t('noTarget')}
+        {target > 0 ? t('ofTarget', { pct: Math.round((share ?? 0) * 100), target: valueText(target, s.format) }) : t('noTarget')}
       </p>
     </div>
   )
@@ -90,6 +101,7 @@ export function ProgressView({ cfg, result }: { cfg: WidgetConfig; result: Widge
 /** Each series as a step; the first is 100%. */
 export function FunnelView({ result }: { result: WidgetResult }) {
   const name = useSeriesName()
+  const valueText = useValueText()
   const first = result.series[0]?.total ?? 0
   return (
     <div className="space-y-2.5">
@@ -102,7 +114,7 @@ export function FunnelView({ result }: { result: WidgetResult }) {
             <div className="flex items-baseline justify-between gap-2 text-xs">
               <span className="min-w-0 truncate text-foreground-secondary">{name(s)}</span>
               <span className="shrink-0 tabular-nums font-semibold text-foreground">
-                {formatValue(s.total, s.format)}
+                {valueText(s.total, s.format)}
                 {step != null && <span className="ml-1.5 font-normal text-foreground-muted">{(step * 100).toFixed(0)}%</span>}
               </span>
             </div>
@@ -123,18 +135,20 @@ function useKeyName(result: WidgetResult, dimLabel: string | undefined) {
 
 export function DimView({ cfg, result, dimLabel }: { cfg: WidgetConfig; result: WidgetResult; dimLabel?: string }) {
   const keyName = useKeyName(result, dimLabel)
+  const valueText = useValueText()
   const s = result.series[0]
   const { t } = useWidgetText()
   if (!result.labels.length) return <p className="text-xs text-foreground-muted py-8 text-center">{t('noData')}</p>
   if (cfg.type === 'pie' || cfg.type === 'donut') {
     const segments = result.labels.map((k, i) => ({ label: keyName(k), value: Math.max(0, s.values[i] ?? 0), color: colorOf(undefined, i) }))
-    return <DonutSplit pie={cfg.type === 'pie'} segments={segments} centerValue={cfg.type === 'donut' ? formatValue(s.total, s.format) : undefined} />
+    return <DonutSplit pie={cfg.type === 'pie'} segments={segments} centerValue={cfg.type === 'donut' ? valueText(s.total, s.format) : undefined} />
   }
-  return <RankedBars items={result.labels.map((k, i) => ({ name: keyName(k), value: Math.max(0, s.values[i] ?? 0), sub: formatValue(s.values[i], s.format) }))} />
+  return <RankedBars items={result.labels.map((k, i) => ({ name: keyName(k), value: Math.max(0, s.values[i] ?? 0), sub: valueText(s.values[i], s.format) }))} />
 }
 
 export function TableView({ result, dimLabel, dimName }: { result: WidgetResult; dimLabel?: string; dimName: string }) {
   const name = useSeriesName()
+  const valueText = useValueText()
   const keyName = useKeyName(result, dimLabel)
   const { t } = useWidgetText()
   const rows = result.kind === 'total' ? [''] : result.labels
@@ -158,7 +172,7 @@ export function TableView({ result, dimLabel, dimName }: { result: WidgetResult;
               {result.kind !== 'total' && <td className="py-2 pr-3 text-foreground-secondary max-w-[16rem] truncate">{result.kind === 'time' ? k : keyName(k)}</td>}
               {result.series.map((s) => (
                 <td key={s.key} className="py-2 pl-3 text-right tabular-nums text-foreground">
-                  {formatValue(result.kind === 'total' ? s.total : s.values[i], s.format)}
+                  {valueText(result.kind === 'total' ? s.total : s.values[i], s.format)}
                 </td>
               ))}
             </tr>
@@ -171,13 +185,14 @@ export function TableView({ result, dimLabel, dimName }: { result: WidgetResult;
 
 export function TimeView({ cfg, result }: { cfg: WidgetConfig; result: WidgetResult }) {
   const name = useSeriesName()
+  const valueText = useValueText()
   const { t } = useWidgetText()
   const height = HEIGHT[cfg.h]
   // Weekday and hour-of-day buckets are categories, not dates.
   if (result.grain === 'weekday' || result.grain === 'hour_of_day') {
     const s = result.series[0]
     const label = (k: string) => (result.grain === 'weekday' ? t(`weekdays.${WEEKDAYS.indexOf(k) + 1}`) : `${k.padStart(2, '0')}:00`)
-    return <RankedBars items={result.labels.map((k, i) => ({ name: label(k), value: Math.max(0, s.values[i] ?? 0), sub: formatValue(s.values[i], s.format) }))} />
+    return <RankedBars items={result.labels.map((k, i) => ({ name: label(k), value: Math.max(0, s.values[i] ?? 0), sub: valueText(s.values[i], s.format) }))} />
   }
   const kind = cfg.type === 'bar' ? 'bar' : 'line'
   const defs: SeriesDef[] = result.series.map((s, i) => ({

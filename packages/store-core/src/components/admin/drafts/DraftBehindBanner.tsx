@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { GitMerge } from 'lucide-react'
 
@@ -11,8 +12,9 @@ interface Behind {
 export default function DraftBehindBanner({ info, siblings = 0, noun }: { info: Behind | null; siblings?: number; noun?: string }) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   if (!info?.behind && !siblings) return null
-  const when = info?.last ? formatDate(info.last.at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''
+  const when = info?.last ? formatDate(info.last.at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, timeZone) : ''
   const liveChanged = () => {
     const count = info?.behind ?? 0
     const last = info?.last

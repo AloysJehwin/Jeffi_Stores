@@ -1,8 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Check, X } from 'lucide-react'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
@@ -309,7 +309,7 @@ export function StockRow({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const canWrite = useCanWrite('shelving')
   const factor = Number(row.unit_factor) || 1
   const isContinuous = ['length', 'weight', 'area', 'volume'].includes(row.unit_dimension ?? '')

@@ -10,16 +10,20 @@ vi.mock('@/lib/queries/catalog', () => ({
   ]),
   getAllBrands: vi.fn(async () => [{ id: 'b1', name: 'TVS' }]),
 }))
+const store = vi.hoisted(() => ({ region: null as unknown }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => store.region) }))
 vi.mock('@/lib/catalog/product-attribute-filters', () => ({ getSpecFilterFields: vi.fn(async () => []) }))
 
 import { GET } from '@admin/app/api/(admin)/admin/filters/[entity]/fields/route'
 import { getAllCategories } from '@/lib/queries/catalog'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const get = (entity: string) =>
   GET(new NextRequest(`http://localhost/api/admin/filters/${entity}/fields`), { params: Promise.resolve({ entity }) })
 
 beforeEach(() => {
   vi.clearAllMocks()
+  store.region = INDIA_REGION
   auth.admin = { adminId: 'a1', role: 'manager', scopes: ['invoices:read'] }
 })
 
@@ -41,5 +45,15 @@ describe('GET /api/admin/filters/[entity]/fields', () => {
     auth.admin.scopes = ['customers:read']
     expect((await get('products')).status).toBe(403)
     expect(getAllCategories).not.toHaveBeenCalled()
+  })
+
+  it('signs the price ranges in the store currency and leaves the GST rate out abroad', async () => {
+    let { fields } = await (await get('products')).json()
+    expect(fields.find((f: any) => f.label === 'Price Range').unit).toBe('₹')
+    expect(fields.some((f: any) => f.label === 'GST %')).toBe(true)
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    ;({ fields } = await (await get('products')).json())
+    expect(fields.find((f: any) => f.label === 'Price Range').unit).toBe('€')
+    expect(fields.some((f: any) => /\bGST\b/.test(f.label))).toBe(false)
   })
 })

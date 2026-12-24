@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { DashboardActivity } from '../../../lib/dashboard/activity-types'
 import { acc, dec1, nf } from './viz'
 
@@ -24,6 +25,7 @@ function MiniBars({ values }: { values: number[] }) {
 
 /** Top products shipped: shipped, on-time %, average days and the last 8 weeks as mini bars. */
 export function ProductShippedTable({ products, className = '' }: ProductShippedTableProps) {
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('admin.kit')
   if (products.length === 0) return <p className={`py-6 text-center text-xs text-foreground-muted ${className}`}>{t('dashboard.products.empty')}</p>
   const head = { shipped: t('dashboard.products.shipped'), onTime: t('dashboard.products.onTime'), avgDays: t('dashboard.products.avgDays'), weeks: t('dashboard.products.lastWeeks') }
@@ -43,7 +45,7 @@ export function ProductShippedTable({ products, className = '' }: ProductShipped
           {products.map(p => (
             <tr key={p.id}>
               <td className="max-w-[10rem] truncate py-2 pr-2 font-medium text-foreground" title={p.name}>{p.name}</td>
-              <td data-label={head.shipped} className="px-2 py-2 text-right tabular-nums text-foreground">{nf(p.shipped)}</td>
+              <td data-label={head.shipped} className="px-2 py-2 text-right tabular-nums text-foreground">{nf(p.shipped, currency)}</td>
               <td data-label={head.onTime} className="px-2 py-2 text-right tabular-nums text-foreground-secondary">{p.onTimePct == null ? '–' : `${Math.round(p.onTimePct)}%`}</td>
               <td data-label={head.avgDays} className="px-2 py-2 text-right tabular-nums text-foreground-secondary">{p.avgDays == null ? '–' : t('dashboard.daysShort', { days: dec1(p.avgDays) })}</td>
               <td data-label={head.weeks} className="py-2 pl-2 text-right">

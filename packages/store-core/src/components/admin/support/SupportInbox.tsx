@@ -10,6 +10,8 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin/chat-app/ChatAppShell'
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import { dayLabel, previewOf, sameDay, timeLabel } from '@/components/chat/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { withLiveWindow, type SupportChannel, type SupportEvent, type SupportSession } from '@/lib/support/types'
 import SupportConversation, { CHANNEL_ICON, CHANNEL_LABEL } from './SupportConversation'
 import NewChatPanel from './NewChatPanel'
@@ -23,6 +25,7 @@ type Filter = 'needs_human' | 'approval' | 'mine' | 'ai' | 'open' | 'closed'
 // i18n-keys: admin.customers.support.filter.*
 // i18n-keys: admin.customers.support.channel.*
 const TABS: Filter[] = ['needs_human', 'approval', 'mine', 'ai', 'open', 'closed']
+const CHANNELS = ['', 'web', 'app', 'whatsapp', 'email'] as const
 
 const needsHuman = (s: SupportSession) => s.status === 'open' && s.handler === 'human' && !s.assignedAdminId
 const order = (a: SupportSession, b: SupportSession) =>
@@ -38,7 +41,8 @@ function fits(s: SupportSession, f: Filter, me: string | null) {
   return true
 }
 
-const rowTime = (iso: string) => (sameDay(iso, new Date().toISOString()) ? timeLabel(iso) : dayLabel(iso))
+const rowTime = (iso: string, timeZone?: string) =>
+  sameDay(iso, new Date().toISOString(), timeZone) ? timeLabel(iso, 'en', timeZone) : dayLabel(iso, undefined, 'en', undefined, timeZone)
 const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
 const WIDE = '(min-width: 1400px)'
@@ -75,6 +79,9 @@ function WhatsAppPageLink() {
 
 /** The support inbox: every conversation, the ones needing a person first, and the open one beside it. */
 export default function SupportInbox({ initialId, initialFilter, me }: { initialId?: string | null; initialFilter?: Filter | null; me: string | null }) {
+  const timeZone = useStoreConfig().region?.timeZone
+  // WhatsApp is off outside India: no link to it, no new chat by number, no WhatsApp channel.
+  const isIndia = useStoreIsIndia()
   const t = useTranslations('admin.customers')
   const [filter, setFilter] = useState<Filter>(initialFilter ?? 'open')
   const [channel, setChannel] = useState<SupportChannel | ''>('')
@@ -224,8 +231,8 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
         subtitle={(counts.open ?? 0) > 0 ? t('support.inbox.openCount', { count: counts.open!, n: counts.open! }) : t('support.inbox.subtitle')}
         actions={
           <>
-            <WhatsAppPageLink />
-            {canWrite && (
+            {isIndia && <WhatsAppPageLink />}
+            {canWrite && isIndia && (
               <button
                 type="button"
                 onClick={() => setNewChat(v => !v)}
@@ -270,7 +277,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
             ))}
           </div>
           <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterByChannel')}>
-            {(['', 'web', 'app', 'whatsapp', 'email'] as const).map(c => (
+            {(isIndia ? CHANNELS : CHANNELS.filter(c => c !== 'whatsapp')).map(c => (
               <button key={c || 'all'} type="button" aria-pressed={channel === c} onClick={() => setChannel(c)} className={chip(channel === c)}>
                 {t(`support.channel.${c || 'all'}`)}
               </button>
@@ -322,7 +329,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                     <span className="flex items-baseline gap-2">
                       <span title={s.customer.name} className={`min-w-0 truncate text-[15px] ${s.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{s.customer.name}</span>
                       <Icon className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label={t(`support.channel.${s.channel}`)} />
-                      <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${s.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at)}</span>
+                      <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${s.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at, timeZone)}</span>
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
                       <span title={last ?? undefined} className={`min-w-0 flex-1 truncate text-[13px] ${s.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{last ?? t('support.noMessages')}</span>

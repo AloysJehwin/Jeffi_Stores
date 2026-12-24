@@ -5,7 +5,9 @@ const showToast = vi.fn()
 const confirmFn = vi.fn()
 const refresh = vi.fn()
 let canWrite = true
+let isIndia = true
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
+vi.mock('@/hooks/useStoreIsIndia', () => ({ useStoreIsIndia: () => isIndia }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirmFn }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
@@ -29,6 +31,7 @@ const props = { initialStatus: 'confirmed' as const, initialValidation: true, va
 beforeEach(() => {
   vi.clearAllMocks()
   canWrite = true
+  isIndia = true
   fetchMock.mockResolvedValue({ ok: true, json: async () => ({ stockSync: { switched: 3 } }) })
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -80,5 +83,15 @@ describe('OrderFlowControls', () => {
     render(<OrderFlowControls {...props} initialStatus="processing" />)
     expect(screen.getByLabelText('Status of a new order')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Switch on for every product' })).not.toBeInTheDocument()
+  })
+
+  it('offers the automatic shipment only to an Indian store', () => {
+    const { unmount } = render(<OrderFlowControls {...props} />)
+    expect(screen.getByText('Create the shipment automatically')).toBeInTheDocument()
+    unmount()
+    isIndia = false
+    render(<OrderFlowControls {...props} />)
+    expect(screen.queryByText('Create the shipment automatically')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Status of a new order')).toBeInTheDocument()
   })
 })

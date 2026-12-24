@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, Download, FileSpreadsheet, FileText, FileType2, GripVertical, Loader2, Presentation, RotateCcw, Save, Trash2 } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import DatePicker from '@/components/ui/DatePicker'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -12,6 +13,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import {
   BRANDING_BY_FORMAT,
   BRANDING_LABELS,
+  BRANDING_LABELS_ABROAD,
   FORMAT_LABELS,
   SCOPE_LABELS,
   defaultColumns,
@@ -71,7 +73,8 @@ function filenameOf(res: Response, fallback: string) {
 export function ExportDialog({ open, onClose, exportKey, query = '', range, filters, rows: clientRows }: ExportDialogProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
+  const isIndia = useStoreIsIndia()
   const toast = useActionToast()
   const confirm = useConfirm()
   const rows = useExportRowsSnapshot(exportKey)
@@ -501,7 +504,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                       onChange={e => set({ branding: { ...opts.branding, [k]: e.target.checked } as BrandingOptions })}
                       className={chk}
                     />
-                    {k === 'header' ? (opts.format === 'pptx' ? t('shared.export.titleSlide') : opts.format === 'pdf' ? t('shared.export.letterhead') : t('shared.export.headerBlock')) : BRANDING_LABELS[k]}
+                    {k === 'header' ? (opts.format === 'pptx' ? t('shared.export.titleSlide') : opts.format === 'pdf' ? t('shared.export.letterhead') : t('shared.export.headerBlock')) : ((!isIndia && BRANDING_LABELS_ABROAD[k]) || BRANDING_LABELS[k])}
                   </label>
                 )
               })}

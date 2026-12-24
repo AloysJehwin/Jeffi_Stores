@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate, formatNumber } from '@jeffi/i18n'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -35,6 +36,7 @@ export default function CustomerNotes({
   const router = useRouter()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   // i18n-keys: admin.customers.notes.tags.*
   const tagLabel = (tag: string) => (t.has(`notes.tags.${tag}`) ? t(`notes.tags.${tag}`) : tag)
   const confirm = useConfirm()
@@ -292,7 +294,7 @@ export default function CustomerNotes({
               <NoteAttachments attachments={n.attachments} size="sm" />
               <p className="text-[11px] text-foreground-muted mt-2">
                 {n.adminUsername ? `${n.adminUsername} · ` : ''}
-                {formatDate(n.createdAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })}
+                {formatDate(n.createdAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }, timeZone)}
               </p>
             </li>
           ))}

@@ -1,6 +1,7 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { LEDGER_ALIASES, LEDGER_DEFAULT_DAYS, LEDGER_FIELDS, VALUATION_ALIASES, VALUATION_FIELDS } from '../fields/inventory'
+import { localTime } from './shared'
 
 // Inventory tabs: the stock ledger (inventory_transactions, high volume: default window, capped
 // count) and the valuation (one row per active product; its leaves carry the stock).
@@ -8,7 +9,6 @@ import { LEDGER_ALIASES, LEDGER_DEFAULT_DAYS, LEDGER_FIELDS, VALUATION_ALIASES, 
 type LedgerKey = FieldKeys<typeof LEDGER_FIELDS>
 type ValuationKey = FieldKeys<typeof VALUATION_FIELDS>
 
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 const LEAF_SKU = `COALESCE((SELECT sv.sku FROM product_sub_variants sv WHERE sv.id = it.sub_variant_id),
   (SELECT pv.sku FROM product_variants pv WHERE pv.id = it.variant_id),
   (SELECT p.sku FROM products p WHERE p.id = it.product_id))`
@@ -59,7 +59,7 @@ export const LEDGER_ENTITY: FilterEntity<LedgerKey> = {
   defaultWindowDays: LEDGER_DEFAULT_DAYS,
   export: {
     columns: [
-      { key: 'date', label: 'Date', sql: IST('it.created_at') },
+      { key: 'date', label: 'Date', sql: localTime('it.created_at') },
       { key: 'type', label: 'Type', sql: 'it.transaction_type' },
       { key: 'product', label: 'Product', sql: '(SELECT p.name FROM products p WHERE p.id = it.product_id)' },
       {

@@ -1,12 +1,12 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { MESSAGING_FIELDS } from '../fields/messaging'
+import { localTime } from './shared'
 
 // Messaging broadcasts (email_campaigns c). Template campaigns are email-only; library ones list
 // their channels (email / sms / whatsapp / push) as keys of c.channels.
 
 type MessagingKey = FieldKeys<typeof MESSAGING_FIELDS>
 
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 const CHANNELS = `(CASE WHEN jsonb_typeof(c.channels) = 'object' THEN c.channels ELSE '{}'::jsonb END)`
 const has = (ch: string) => `jsonb_exists(${CHANNELS}, '${ch}')`
 
@@ -61,9 +61,9 @@ export const MESSAGING_ENTITY: FilterEntity<MessagingKey> = {
       { key: 'audience', label: 'Audience', sql: 'c.audience_type' },
       { key: 'recipients', label: 'Recipients', sql: 'c.recipient_count' },
       { key: 'status', label: 'Status', sql: 'c.status' },
-      { key: 'scheduled_at', label: 'Scheduled for', sql: IST('c.scheduled_at') },
-      { key: 'sent_at', label: 'Sent on', sql: IST('c.sent_at') },
-      { key: 'created_at', label: 'Created on', sql: IST('c.created_at') },
+      { key: 'scheduled_at', label: 'Scheduled for', sql: localTime('c.scheduled_at') },
+      { key: 'sent_at', label: 'Sent on', sql: localTime('c.sent_at') },
+      { key: 'created_at', label: 'Created on', sql: localTime('c.created_at') },
     ],
     keyset: ['c.created_at', 'c.id'],
   },

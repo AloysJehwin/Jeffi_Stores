@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Hash, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
 import VideoUrlInput from '@/components/admin/media/VideoUrlInput'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -60,6 +61,7 @@ export default function Composer({
   /** Local 'YYYY-MM-DDTHH:mm' to schedule for, when opened from a calendar day. */
   initialAt?: string
 }) {
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
@@ -164,7 +166,7 @@ export default function Composer({
     const tpl = templates.find(x => x.id === id)
     if (!tpl) return
     const fill = product ? { name: product.name, price: product.base_price, url: productUrl(product.slug) } : service ? { name: service.name, price: null, url: service.url } : null
-    setCaption(fillTemplate(tpl.caption, fill))
+    setCaption(fillTemplate(tpl.caption, fill, currency))
     setHashtags(tpl.hashtags ?? '')
   }
 

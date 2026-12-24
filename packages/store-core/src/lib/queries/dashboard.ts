@@ -5,6 +5,12 @@ import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { fulfilledSql } from '@/lib/orders/fulfilled-status'
 import type { DashboardSeries } from '@/lib/dashboard/activity-types'
 
+// "Today" and "this month" start on the store's clock ('Asia/Kolkata' for an Indian store), read once a query.
+const TZ = '(SELECT public.store_tz())'
+/** The start of the store's current day or month, moved back by `back` (e.g. "1 month"), as a timestamptz. */
+const localStart = (unit: 'day' | 'month', back?: string) =>
+  `((date_trunc('${unit}', NOW() AT TIME ZONE ${TZ})${back ? ` - INTERVAL '${back}'` : ''}) AT TIME ZONE ${TZ})`
+
 export async function getDashboardStats(): Promise<DashboardStats> {
   try {
     const [
@@ -32,7 +38,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       queryCount("SELECT COUNT(*) FROM products WHERE stock_status = 'Low Stock' AND is_digital = false"),
       queryCount('SELECT COUNT(*) FROM orders WHERE status = $1', ['pending']),
       queryCount(
-        "SELECT COUNT(*) FROM users WHERE is_active = TRUE AND is_guest = FALSE AND created_at >= date_trunc('month', NOW())"
+        `SELECT COUNT(*) FROM users WHERE is_active = TRUE AND is_guest = FALSE AND created_at >= ${localStart('month')}`
       ),
     ])
 
@@ -87,12 +93,12 @@ export async function getDashboardMetrics() {
       marketplace_revenue: string
     }>(`
       SELECT
-        COALESCE(SUM(CASE WHEN created_at >= date_trunc('month', NOW()) AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS this_month_revenue,
-        COALESCE(SUM(CASE WHEN created_at >= date_trunc('month', NOW() - INTERVAL '1 month') AND created_at < date_trunc('month', NOW()) AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS last_month_revenue,
-        COUNT(CASE WHEN created_at >= date_trunc('month', NOW()) THEN 1 END) AS this_month_orders,
-        COUNT(CASE WHEN created_at >= date_trunc('month', NOW() - INTERVAL '1 month') AND created_at < date_trunc('month', NOW()) THEN 1 END) AS last_month_orders,
-        COALESCE(SUM(CASE WHEN created_at >= date_trunc('day', NOW()) AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS today_revenue,
-        COALESCE(SUM(CASE WHEN created_at >= date_trunc('day', NOW() - INTERVAL '1 day') AND created_at < date_trunc('day', NOW()) AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS yesterday_revenue,
+        COALESCE(SUM(CASE WHEN created_at >= ${localStart('month')} AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS this_month_revenue,
+        COALESCE(SUM(CASE WHEN created_at >= ${localStart('month', '1 month')} AND created_at < ${localStart('month')} AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS last_month_revenue,
+        COUNT(CASE WHEN created_at >= ${localStart('month')} THEN 1 END) AS this_month_orders,
+        COUNT(CASE WHEN created_at >= ${localStart('month', '1 month')} AND created_at < ${localStart('month')} THEN 1 END) AS last_month_orders,
+        COALESCE(SUM(CASE WHEN created_at >= ${localStart('day')} AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS today_revenue,
+        COALESCE(SUM(CASE WHEN created_at >= ${localStart('day', '1 day')} AND created_at < ${localStart('day')} AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS yesterday_revenue,
         COALESCE(SUM(CASE WHEN payment_status = 'paid' AND NOT is_test AND source = 'online' THEN total_amount ELSE 0 END), 0) AS online_revenue,
         COALESCE(SUM(CASE WHEN payment_status = 'paid' AND NOT is_test AND source = 'offline' THEN total_amount ELSE 0 END), 0) AS offline_revenue,
         COALESCE(SUM(CASE WHEN payment_status = 'paid' AND NOT is_test AND source IN ${MARKETPLACE_SOURCES_SQL} THEN total_amount ELSE 0 END), 0) AS marketplace_revenue
@@ -124,7 +130,7 @@ export async function getDashboardMetrics() {
       FROM order_items oi
       JOIN products p ON oi.product_id = p.id
       JOIN orders o ON oi.order_id = o.id
-      WHERE o.created_at >= date_trunc('month', NOW())
+      WHERE o.created_at >= ${localStart('month')}
       GROUP BY oi.product_id, p.name
       ORDER BY total_qty DESC
       LIMIT 5
@@ -225,17 +231,17 @@ export function dashboardWindow(range: AnalyticsRange): { startExpr: string; pre
   // For 'month'/'year' anchor to calendar boundaries; else rolling window.
   const startExpr =
     range === 'month'
-      ? `date_trunc('month', NOW())`
+      ? localStart('month')
       : range === 'year'
-        ? `date_trunc('month', NOW()) - INTERVAL '11 months'`
+        ? localStart('month', '11 months')
         : `NOW() - INTERVAL '${interval}'`
   const prevStartExpr =
     range === 'month'
-      ? `date_trunc('month', NOW() - INTERVAL '1 month')`
+      ? localStart('month', '1 month')
       : range === 'year'
-        ? `date_trunc('month', NOW()) - INTERVAL '23 months'`
+        ? localStart('month', '23 months')
         : `NOW() - INTERVAL '${interval}' - INTERVAL '${interval}'`
-  const prevEndExpr = range === 'month' ? `date_trunc('month', NOW())` : `NOW() - INTERVAL '${interval}'`
+  const prevEndExpr = range === 'month' ? localStart('month') : `NOW() - INTERVAL '${interval}'`
   return { startExpr, prevStartExpr, prevEndExpr }
 }
 

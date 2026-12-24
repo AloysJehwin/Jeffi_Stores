@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Copy, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ActionButton, badgeCls, fieldInputCls, useActionToast, useOverviewData } from '@/components/admin/kit'
@@ -51,8 +52,8 @@ const FIELDS: Array<{ k: Exclude<keyof typeof EMPTY, 'env'>; id: string; secret?
 ]
 
 const VPA_RE = /^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,63}$/
-const when = (locale: string, iso?: string | null) =>
-  iso ? formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null
+const when = (locale: string, iso?: string | null, timeZone?: string) =>
+  iso ? formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }, timeZone) : null
 
 /** Only Google's own confirmation links are made clickable. */
 function googleLink(link?: string | null): string | null {
@@ -71,6 +72,7 @@ export default function UpiCollectionCard() {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const { data, error, reload } = useOverviewData<UpiCollectionInfo>('/api/admin/integrations/upi')
   const canWrite = useCanWrite('financial:write')
   const toast = useActionToast()
@@ -99,7 +101,7 @@ export default function UpiCollectionCard() {
   const summary = prov.label + (data.provider === 'phonepe' ? (pp.clientId ? ` · ${pp.clientId}` : '') : data.vpa ? ` · ${data.vpa}` : '')
 
   const copy = (v: string) => navigator.clipboard?.writeText(v).then(() => toast.success(t('integrations.shared.copied')))
-  const received = when(locale, confirmation?.at)
+  const received = when(locale, confirmation?.at, timeZone)
   const trusted = typeof alerts?.trustedCount30d === 'number' && alerts.trustedCount30d > 0 ? alerts.trustedCount30d : 0
 
   async function call(method: 'POST' | 'PUT' | 'DELETE', body?: unknown, qs = '') {
@@ -252,7 +254,7 @@ export default function UpiCollectionCard() {
               </div>
               <p className="text-xs text-foreground-muted">
                 {t('integrations.upi.forwardIntro')}{' '}
-                {alerts.lastAlertAt ? t('integrations.upi.lastAlert', { when: when(locale, alerts.lastAlertAt) ?? '' }) : t('integrations.upi.noAlertYet')}
+                {alerts.lastAlertAt ? t('integrations.upi.lastAlert', { when: when(locale, alerts.lastAlertAt, timeZone) ?? '' }) : t('integrations.upi.noAlertYet')}
                 {trusted ? ` ${t('integrations.upi.verifiedCount', { count: trusted })}` : ''}
               </p>
               <div className="flex items-center gap-2">

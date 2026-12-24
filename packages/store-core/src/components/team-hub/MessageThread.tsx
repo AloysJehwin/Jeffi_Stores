@@ -12,6 +12,7 @@ import DropZone from './DropZone'
 import { useTeamFeatures, type ChannelRow } from './hooks'
 import MessageBubble, { mergeById, type ThreadMessage } from './MessageBubble'
 import { ChannelAvatar } from './TeamAvatar'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { iconBtn, seenLabel, type MemberLite, type TeamBase } from './shared'
 import { MessageRowsSkeleton } from './TeamHubSkeletons'
 
@@ -42,17 +43,18 @@ export interface MessageThreadProps extends TeamBase {
 const RUN_MS = 5 * 60_000
 
 /** Who's in it: presence for a DM, the member names for a group. */
-function subtitle(channel: ChannelRow | null | undefined, me: string, members: MemberLite[]) {
+function subtitle(channel: ChannelRow | null | undefined, me: string, members: MemberLite[], timeZone?: string) {
   if (!channel) return ''
   if (channel.kind === 'dm') {
     const other = channel.members?.find(m => m.adminId !== me)
-    return seenLabel(members.find(m => m.adminId === other?.adminId)) || 'Direct message'
+    return seenLabel(members.find(m => m.adminId === other?.adminId), timeZone) || 'Direct message'
   }
   const names = (channel.members ?? []).map(m => (m.adminId === me ? 'You' : m.name.split(/\s+/)[0]))
   return names.length ? names.sort((a, b) => (a === 'You' ? 1 : b === 'You' ? -1 : 0)).join(', ') : 'Group'
 }
 
 export default function MessageThread({ apiBase, events, channelId, channel, me, members, title, infoOpen = false, onBack, onPanel, onToggleInfo, onOpenThread, onForward, onTask, focusId, onFocused, onSent }: MessageThreadProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const toast = useActionToast()
   const features = useTeamFeatures()
   const [messages, setMessages] = useState<ThreadMessage[]>([])
@@ -257,7 +259,7 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
           {channel ? <ChannelAvatar channel={channel} me={me} online={id => !!members.find(m => m.adminId === id)?.online} size="sm" /> : <span className="h-8 w-8 shrink-0 rounded-full bg-surface-secondary" aria-hidden />}
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold text-foreground">{name}</span>
-            <span className="block truncate text-[11px] text-foreground-muted">{subtitle(channel, me, members)}</span>
+            <span className="block truncate text-[11px] text-foreground-muted">{subtitle(channel, me, members, timeZone)}</span>
           </span>
         </button>
         <div className="flex shrink-0 items-center gap-0.5">
@@ -282,13 +284,13 @@ export default function MessageThread({ apiBase, events, channelId, channel, me,
         {!loaded && <MessageRowsSkeleton />}
         {messages.map((m, i) => {
           const prev = messages[i - 1]
-          const newDay = !prev || !sameDay(prev.createdAt, m.createdAt)
+          const newDay = !prev || !sameDay(prev.createdAt, m.createdAt, timeZone)
           const first = newDay || prev.authorId !== m.authorId || !!prev.deletedAt !== !!m.deletedAt || +new Date(m.createdAt) - +new Date(prev.createdAt) > RUN_MS
           return (
             <div key={m.id}>
               {newDay && (
                 <div className="flex justify-center py-2">
-                  <span className="rounded-full border border-border-default bg-surface-elevated px-3 py-0.5 text-[11px] text-foreground-secondary shadow-sm">{dayLabel(m.createdAt)}</span>
+                  <span className="rounded-full border border-border-default bg-surface-elevated px-3 py-0.5 text-[11px] text-foreground-secondary shadow-sm">{dayLabel(m.createdAt, undefined, 'en', undefined, timeZone)}</span>
                 </div>
               )}
               <MessageBubble m={m} me={me} members={members} first={first} showName={isGroup && first} onReact={(id, e) => void react(id, e)} onThread={onOpenThread} onEdit={edit} onDelete={id => void remove(id)} onPin={pin} onForward={onForward} onTask={onTask} highlight={hl === m.id} />

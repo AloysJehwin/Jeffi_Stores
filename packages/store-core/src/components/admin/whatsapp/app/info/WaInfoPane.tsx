@@ -3,7 +3,8 @@
 import { useCallback, useState } from 'react'
 import { ArrowLeft, Bell, BellOff, ExternalLink, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { TIME_ZONE, addZonedDays, formatDate, startOfZonedDay, zonedHour, zonedToday } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -29,19 +30,23 @@ import WaMediaTab from './WaMediaTab'
 import WaOrderTools from './WaOrderTools'
 import WaQuoteDraftPanel from './WaQuoteDraftPanel'
 
-const IST_MS = 19_800_000
-const fmt = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })
+const fmt = (iso: string, locale: string, timeZone?: string) =>
+  formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }, timeZone)
 
-/** Tomorrow 10:00 India time, as an ISO instant. */
-export function tomorrowTenIst(now = new Date()): string {
-  const ist = new Date(now.getTime() + IST_MS)
-  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + 1, 10, 0, 0) - IST_MS).toISOString()
+/** Tomorrow 10:00 on `timeZone`, the store's clock (India's by default), as an ISO instant. */
+export function tomorrowTen(now = new Date(), timeZone = TIME_ZONE): string {
+  const ten = +startOfZonedDay(timeZone, addZonedDays(timeZone, zonedToday(timeZone, now), 1)) + 10 * 3_600_000
+  // A clock change that night moves it off 10:00 by the hour gained or lost.
+  return new Date(ten + (10 - zonedHour(timeZone, new Date(ten))) * 3_600_000).toISOString()
 }
+/** Tomorrow 10:00 India time. */
+export const tomorrowTenIst = (now = new Date()) => tomorrowTen(now, TIME_ZONE)
 
 function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSession; canWrite: boolean; onChatChange: (c: SupportSession) => void }) {
   const toast = useActionToast()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const [custom, setCustom] = useState(false)
   const [when, setWhen] = useState('')
   const [note, setNote] = useState('')
@@ -70,7 +75,7 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
         <p className={`flex items-start gap-1.5 text-xs ${due ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-foreground-secondary'}`}>
           <Bell className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${due ? 'fill-amber-400' : ''}`} />
           <span className="min-w-0">
-            {due ? t('waApp.reminder.due', { when: fmt(r.at, locale) }) : fmt(r.at, locale)}
+            {due ? t('waApp.reminder.due', { when: fmt(r.at, locale, timeZone) }) : fmt(r.at, locale, timeZone)}
             {r.note ? ` · ${r.note}` : ''}
           </span>
         </p>
@@ -82,7 +87,7 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
           <div className="flex flex-wrap gap-1.5">
             <button type="button" className={opt} disabled={busy} onClick={() => quick(1)}>{t('waApp.reminder.in1')}</button>
             <button type="button" className={opt} disabled={busy} onClick={() => quick(3)}>{t('waApp.reminder.in3')}</button>
-            <button type="button" className={opt} disabled={busy} onClick={() => put(tomorrowTenIst())}>{t('waApp.reminder.tomorrow')}</button>
+            <button type="button" className={opt} disabled={busy} onClick={() => put(tomorrowTen(undefined, timeZone))}>{t('waApp.reminder.tomorrow')}</button>
             <button type="button" className={opt} aria-expanded={custom} onClick={() => setCustom(v => !v)}>{t('waApp.reminder.custom')}</button>
             {r && (
               <button type="button" className={`${opt} inline-flex items-center gap-1`} disabled={busy} onClick={() => put(null)}>

@@ -1,8 +1,10 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import Toggle from '@/components/ui/Toggle'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -19,7 +21,8 @@ const SAMPLE_SUBTOTALS = [500, 2000, 6000]
 export default function DeliverySettingsForm({ initial }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const sign = signOf(useStoreConfig().region?.currency)
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const [settings, setSettings] = useState<DeliverySettings>(initial)
@@ -83,7 +86,7 @@ export default function DeliverySettingsForm({ initial }: Props) {
         <Field
           label={t('shared.deliverySettings.thresholdLabel')}
           hint={t('shared.deliverySettings.thresholdHint')}
-          prefix="₹"
+          prefix={sign}
           value={settings.freeThreshold}
           onChange={v => bump('freeThreshold', v)}
           onBlur={() => save('delivery_free_threshold', settings.freeThreshold)}
@@ -103,7 +106,7 @@ export default function DeliverySettingsForm({ initial }: Props) {
                 {r.charge === 0 ? (
                   <span className="text-green-600 dark:text-green-400">{t('shared.deliverySettings.free')}</span>
                 ) : (
-                  <>₹{r.charge.toFixed(2)}</>
+                  <>{sign}{r.charge.toFixed(2)}</>
                 )}
               </span>
               <span className="text-xs text-foreground-muted self-center">

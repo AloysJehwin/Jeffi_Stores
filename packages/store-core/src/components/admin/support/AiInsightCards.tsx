@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { INBOX_INTENT_LABEL, type AiInsight, type CatalogMatch, type ExtractedItem, type OpsContext } from '@/lib/support/inbox-types'
-import { inr, useOpsApi } from './ops-api'
+import { useMoneyText, useOpsApi } from './ops-api'
 import { Btn, Pill, statusWord, stockText, stockTone } from './ops-ui'
 
 interface Gates {
@@ -22,6 +22,7 @@ type T = ReturnType<typeof useTranslations<'admin.customers'>>
 const intentText = (i: NonNullable<AiInsight['intent']>, t: T) => (t.has(`support.intent.${i}`) ? t(`support.intent.${i}`) : INBOX_INTENT_LABEL[i])
 
 function MatchRow({ m, picked, onPick, canSend, onSendCard }: { m: CatalogMatch; picked?: boolean; onPick?: () => void; canSend: boolean; onSendCard: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   return (
     <li className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${picked ? 'border-primary-400 bg-primary-50/50 dark:bg-primary-900/10' : 'border-border-default'}`}>
@@ -36,7 +37,7 @@ function MatchRow({ m, picked, onPick, canSend, onSendCard }: { m: CatalogMatch;
           )}
         </span>
         <span className="flex flex-wrap items-center gap-1.5 mt-0.5">
-          <span className="text-[11px] tabular-nums text-foreground-secondary">{inr(m.price)}</span>
+          <span className="text-[11px] tabular-nums text-foreground-secondary">{money(m.price)}</span>
           <Pill tone={stockTone(m.stockStatus)}>{stockText(m.stockStatus, m.stockQty, t)}</Pill>
         </span>
       </span>
@@ -71,6 +72,7 @@ function ItemBlock({ item, chosen, onChoose, canSend, sendCard }: { item: Extrac
 
 /** One insight: what the AI read, what it matched, and a reply for the agent to edit and send. */
 export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }: { insight: AiInsight; sessionId: string; gates: Gates; onInsight: (i: AiInsight) => void; onChanged: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
@@ -197,7 +199,7 @@ export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }:
         <div className="rounded-lg bg-surface-secondary px-2.5 py-2 text-xs space-y-1.5">
           <p className="text-foreground [overflow-wrap:anywhere]">
             {pay.utr ? `UTR ${pay.utr}` : t('support.insight.paymentScreenshot')}
-            {pay.amount != null && `, ${inr(pay.amount)}`}
+            {pay.amount != null && `, ${money(pay.amount)}`}
             {pay.intent ? <span className="text-emerald-700 dark:text-emerald-400">, {t('support.insight.matchesOrder', { number: String(pay.intent.orderNumber ?? pay.intent.orderId ?? '') })}</span> : <span className="text-foreground-muted">, {t('support.insight.noOpenPayment')}</span>}
           </p>
           {pay.intent && (
@@ -251,6 +253,7 @@ export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }:
 
 /** A quotation the customer accepted: convert it to an order, then send the payment link. */
 export function AcceptedQuotations({ sessionId, ctx, gates, onChanged }: { sessionId: string; ctx: OpsContext; gates: Gates; onChanged: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
@@ -284,7 +287,7 @@ export function AcceptedQuotations({ sessionId, ctx, gates, onChanged }: { sessi
               {t.rich(d ? 'support.insight.becameOrder' : 'support.insight.wasAccepted', {
                 number: q.number,
                 order: String(d?.orderNumber ?? ''),
-                total: inr(q.total),
+                total: money(q.total),
                 b: chunks => <span className="font-semibold">{chunks}</span>,
               })}
             </p>

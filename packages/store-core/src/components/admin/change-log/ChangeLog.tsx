@@ -6,13 +6,20 @@ import { Bot, ChevronDown, Clock, CreditCard, History, Settings2, Truck, User } 
 import { Card } from '@/components/admin/kit/layout'
 import { Sheet } from '@/components/admin/kit/dialog'
 import { StatusBadge } from '@/components/admin/kit/status'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { statusMap } from './status'
-import { KIND_NOUN, VERB, fieldLabel, formatWhen, headline, showValue, textOf, timeAgo, type ShownValue } from '@/lib/admin/change-log-format'
+import { KIND_NOUN, VERB, fieldLabel, formatWhen, headline, showValue, textOf, timeAgo, type ShowFormat, type ShownValue } from '@/lib/admin/change-log-format'
 import type { ChangeActor, ChangeItem, ChangePart, FieldChange } from '@/lib/admin/change-log'
 import { useChangeLog, type ChangeLogState } from './useChangeLog'
 import { auditSummaryText } from '@/lib/admin/audit-summary'
 
 type Translator = ReturnType<typeof useTranslations>
+
+/** Amounts and times in the store's currency and clock. */
+function useShowFormat(): ShowFormat {
+  const region = useStoreConfig().region
+  return { currency: region?.currency, timeZone: region?.timeZone }
+}
 
 // A record's change log: who changed what, and when. One component in four shapes, so each view page
 // can place it to fit: a card in the main column, a compact card in the aside, a collapsible section,
@@ -87,12 +94,13 @@ function Value({ v, strike }: { v: ShownValue; strike?: boolean }) {
 }
 
 function FieldRow({ entityType, c }: { entityType: string; c: FieldChange }) {
+  const fmt = useShowFormat()
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs leading-relaxed">
       <span className="text-foreground-muted">{fieldLabel(c.field)}:</span>
-      <Value v={showValue(entityType, c.field, c.from, c.fromLabel)} strike />
+      <Value v={showValue(entityType, c.field, c.from, c.fromLabel, fmt)} strike />
       <span className="text-foreground-muted">→</span>
-      <Value v={showValue(entityType, c.field, c.to, c.toLabel)} />
+      <Value v={showValue(entityType, c.field, c.to, c.toLabel, fmt)} />
     </span>
   )
 }
@@ -104,12 +112,12 @@ function lineOf(t: Translator, item: ChangeItem, noun: string): string {
   return auditSummaryText(t, { action: parent?.action ?? 'update', entity_type: parent?.entityType ?? '', summary: item.summary, metadata: item.i18n ? { i18n: item.i18n } : null })
 }
 
-function oneLine(t: Translator, item: ChangeItem, noun: string): string {
+function oneLine(t: Translator, item: ChangeItem, noun: string, fmt: ShowFormat): string {
   const parent = item.parts.find(p => !p.child)
   if (!item.summary && parent?.action === 'update' && parent.changes.length) {
     const c = parent.changes[0]
     const more = parent.changes.length - 1 + item.parts.length - 1
-    const to = showValue(parent.entityType, c.field, c.to, c.toLabel)
+    const to = showValue(parent.entityType, c.field, c.to, c.toLabel, fmt)
     const text = to.kind === 'status' ? (statusMap(to.domain)?.[to.status]?.label ?? textOf(to)) : textOf(to)
     return `${fieldLabel(c.field)} → ${text}${more > 0 ? ` +${more}` : ''}`
   }
@@ -122,6 +130,7 @@ const SHOW_FIELDS = 6
 // One row per change, spreadsheet-style: who · when · what, with the field changes inline.
 export function ChangeEntry({ item, noun }: { item: ChangeItem; noun: string; last?: boolean }) {
   const t = useTranslations('admin.core')
+  const fmt = useShowFormat()
   const [all, setAll] = useState(false)
   const parent = item.parts.find(p => !p.child)
   const children = item.parts.filter(p => p.child)
@@ -149,8 +158,8 @@ export function ChangeEntry({ item, noun }: { item: ChangeItem; noun: string; la
         <ActorIcon actor={item.actor} size="sm" />
         <span title={item.actor.name} className="text-xs font-medium text-foreground truncate">{item.actor.name}</span>
       </span>
-      <span className="text-xs text-foreground-muted whitespace-nowrap sm:pt-0.5" title={`${formatWhen(item.at)}${item.ip ? ` · ${item.ip}` : ''}`}>
-        {timeAgo(item.at)}
+      <span className="text-xs text-foreground-muted whitespace-nowrap sm:pt-0.5" title={`${formatWhen(item.at, false, fmt.timeZone)}${item.ip ? ` · ${item.ip}` : ''}`}>
+        {timeAgo(item.at, fmt.timeZone)}
       </span>
       <div className="basis-full sm:basis-auto min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
         {rows.length === 0 || !parent || parent.action !== 'update' ? (
@@ -266,6 +275,7 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
   const [sheet, setSheet] = useState(false)
   const log = useChangeLog(kind, id, { version, enabled: (variant !== 'collapsible' && variant !== 'card') || open })
   const noun = KIND_NOUN[kind] ?? 'record'
+  const fmt = useShowFormat()
 
   if (variant === 'plain') return <ChangeList log={log} noun={noun} preset={preset} />
 
@@ -314,9 +324,9 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
               <li key={i.id} className="flex items-start gap-2 min-w-0">
                 <ActorIcon actor={i.actor} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-foreground break-words">{oneLine(t, i, noun)}</p>
-                  <p className="text-[11px] text-foreground-muted truncate" title={`${i.actor.name} · ${formatWhen(i.at)}`}>
-                    {i.actor.name} · {timeAgo(i.at)}
+                  <p className="text-xs text-foreground break-words">{oneLine(t, i, noun, fmt)}</p>
+                  <p className="text-[11px] text-foreground-muted truncate" title={`${i.actor.name} · ${formatWhen(i.at, false, fmt.timeZone)}`}>
+                    {i.actor.name} · {timeAgo(i.at, fmt.timeZone)}
                   </p>
                 </div>
               </li>

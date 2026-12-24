@@ -8,8 +8,9 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
-import { numStr, rsCompact } from './format'
+import { numStr, rs, rsCompact } from './format'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 export type OutflowSegment = { label: string; value: number; color: string }
 export type RankedItem = { name: string; value: number; sub?: string }
@@ -73,6 +74,7 @@ export function TrendLines({
 }) {
   const tk = useTranslations('admin.kit')
   const words: BucketWords = { locale: useLocale(), weekOf: day => tk('charts.weekOf', { day }) }
+  const currency = useStoreConfig().region?.currency
   const uid = useId()
   const [hover, setHover] = useState<number | null>(null)
   const active = lines.filter(l => l.points.some(p => p !== 0))
@@ -120,7 +122,7 @@ export function TrendLines({
                   className="fill-foreground-muted"
                   fontSize={9}
                 >
-                  {rsCompact(t).replace('Rs ', '')}
+                  {rsCompact(t, currency).replace(/^Rs /, '')}
                 </text>
               </g>
             ))}
@@ -193,7 +195,7 @@ export function TrendLines({
                   <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: l.color }} />
                   <span className="text-foreground-muted">{l.label}</span>
                   <span className="ml-auto font-semibold tabular-nums text-foreground">
-                    {rsCompact(l.points[hover])}
+                    {rsCompact(l.points[hover], currency)}
                   </span>
                 </div>
               ))}
@@ -392,6 +394,7 @@ export function TrendChart({
 }) {
   const tk = useTranslations('admin.kit')
   const words: BucketWords = { locale: useLocale(), weekOf: day => tk('charts.weekOf', { day }) }
+  const currency = useStoreConfig().region?.currency
   // i18n-keys: admin.kit.charts.series.*
   const SERIES_DEFS = series ?? SERIES.map(s => ({ ...s, label: tk(`charts.series.${s.key}`) }))
   const [active, setActive] = useState<Record<SeriesKey, boolean>>(() =>
@@ -443,7 +446,7 @@ export function TrendChart({
   const fmtTick = (iso: string) => formatBucket(iso, gran, false, words)
   const fmtFull = (iso: string) => formatBucket(iso, gran, true, words)
   const fmtVal = (v: number, axis: Axis) =>
-    axis === 'money' ? `Rs ${Math.round(v).toLocaleString('en-IN')}` : Math.round(v).toLocaleString('en-IN')
+    axis === 'money' ? rs(v, currency) : numStr(Math.round(v), currency)
 
   const GRID = 4
   const xTickCount = Math.min(n, 7)
@@ -850,6 +853,7 @@ export function RankedBars({
   barClass?: string
 }) {
   const tk = useTranslations('admin.kit')
+  const currency = useStoreConfig().region?.currency
   if (!items.length) return <p className="text-xs text-foreground-muted">{tk('charts.noData')}</p>
   const unitWord = unit ?? tk('charts.units')
   const max = Math.max(1, ...items.map(i => i.value))
@@ -869,7 +873,7 @@ export function RankedBars({
           </div>
           <div className="text-right shrink-0">
             <p className="text-xs font-semibold text-foreground tabular-nums">
-              {it.sub || tk('charts.valueUnit', { value: it.value.toLocaleString('en-IN'), unit: unitWord })}
+              {it.sub || tk('charts.valueUnit', { value: numStr(it.value, currency), unit: unitWord })}
             </p>
           </div>
         </div>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, ExternalLink, RefreshCw, Sparkles, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanUseAi, useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { Btn, Pill, Section } from '@/components/admin/support/ops-ui'
@@ -10,7 +11,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { CustomerNote } from '@/lib/shared/customer-notes-shared'
 import type { ConversationItem } from '@/lib/shared/customer-conversations-shared'
 import type { HealthBreakdown } from '@/lib/shared/customer-health'
-import { cust, field, istDate, istTime } from './api'
+import { cust, field, storeDate, storeTime } from './api'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface Tag { id: string; tag: string }
@@ -24,6 +25,7 @@ const TIMELINE = 15
 export default function CustomerRecord({ customerId }: { customerId: string }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const toast = useActionToast()
   const canWrite = useCanWrite('customers')
   const canRead = useHasScope('customers:read')
@@ -137,7 +139,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
         {summary.summary ? (
           <p className="whitespace-pre-wrap text-xs text-foreground-secondary [overflow-wrap:anywhere]">
             {summary.summary}
-            {summary.generatedAt && <span className="text-foreground-muted"> · {istDate(summary.generatedAt, locale)}</span>}
+            {summary.generatedAt && <span className="text-foreground-muted"> · {storeDate(summary.generatedAt, locale, timeZone)}</span>}
           </p>
         ) : (
           <p className="text-xs text-foreground-muted">{t('waApp.record.noSummary')}</p>
@@ -178,7 +180,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
               </button>
             )}
             <span className="min-w-0 flex-1 text-foreground-secondary [overflow-wrap:anywhere]">{task.title}</span>
-            {task.due_date && <span className="shrink-0 whitespace-nowrap text-foreground-muted">{istDate(task.due_date, locale)}</span>}
+            {task.due_date && <span className="shrink-0 whitespace-nowrap text-foreground-muted">{storeDate(task.due_date, locale, timeZone)}</span>}
             {PRIORITY_TONE[task.priority] && <Pill tone={PRIORITY_TONE[task.priority]}>{word('priority', task.priority)}</Pill>}
           </div>
         ))}
@@ -197,7 +199,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
           <div key={n.id} className="rounded-lg bg-surface-secondary px-2 py-1.5 text-xs">
             {n.title && <p className="font-medium text-foreground-secondary [overflow-wrap:anywhere]">{n.title}</p>}
             <p className="whitespace-pre-wrap text-foreground-secondary [overflow-wrap:anywhere]">{n.body}</p>
-            <p className="text-[10px] text-foreground-muted">{[n.adminUsername, istTime(n.createdAt, locale)].filter(Boolean).join(' · ')}</p>
+            <p className="text-[10px] text-foreground-muted">{[n.adminUsername, storeTime(n.createdAt, locale, timeZone)].filter(Boolean).join(' · ')}</p>
           </div>
         ))}
         {canWrite && (
@@ -217,7 +219,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
             <span className="min-w-0 flex-1 text-foreground-secondary [overflow-wrap:anywhere]">
               {entry(i)}
             </span>
-            <span className="shrink-0 whitespace-nowrap text-[10px] text-foreground-muted">{istTime(i.at, locale)}</span>
+            <span className="shrink-0 whitespace-nowrap text-[10px] text-foreground-muted">{storeTime(i.at, locale, timeZone)}</span>
           </div>
         ))}
       </div>

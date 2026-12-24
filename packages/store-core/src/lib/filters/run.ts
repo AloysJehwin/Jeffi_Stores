@@ -12,6 +12,8 @@ import {
   type FilterQuery,
   type FilterValue,
 } from '@jeffi/list-filters'
+import { regionColumns } from '@/lib/export/region'
+import type { StoreRegion } from '@/lib/region/store-region'
 import { withTransaction } from '@/lib/shared/db'
 import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
 
@@ -111,10 +113,12 @@ export async function listRows(
 export async function streamCsv(
   entity: FilterEntity,
   q: FilterQuery,
-  opts: { cap: number; ctx?: FilterCtx; onDone?: (rows: number, completed: boolean) => unknown }
+  opts: { cap: number; ctx?: FilterCtx; region?: StoreRegion; onDone?: (rows: number, completed: boolean) => unknown }
 ): Promise<ReadableStream<Uint8Array>> {
   const ex = entity.export
   if (!ex) throw new Error(`${entity.key} has no export`)
+  // A store abroad: no Indian tax columns, the rest headed in its words.
+  const columns = opts.region ? regionColumns(ex.columns, opts.region) : ex.columns
   const ctx = opts.ctx ?? (await filterContext(entity, q))
   const tenant = await resolveTenant()
   const inTenant = <T>(fn: () => Promise<T>) => (tenant ? runWithTenantContext(tenant, fn) : fn())
@@ -130,7 +134,7 @@ export async function streamCsv(
 
   return new ReadableStream<Uint8Array>({
     start(c) {
-      c.enqueue(enc.encode(CSV_BOM + csvRow(ex.columns.map(col => col.label))))
+      c.enqueue(enc.encode(CSV_BOM + csvRow(columns.map(col => col.label))))
     },
     async pull(c) {
       try {
@@ -144,7 +148,7 @@ export async function streamCsv(
             )
           : []
         if (batch.length) {
-          c.enqueue(enc.encode(batch.map(r => csvRow(ex.columns.map(col => r[col.key]))).join('')))
+          c.enqueue(enc.encode(batch.map(r => csvRow(columns.map(col => r[col.key]))).join('')))
           rows += batch.length
           const last = batch[batch.length - 1]
           after = ex.keyset.map((_, i) => last[`__k${i}`])
