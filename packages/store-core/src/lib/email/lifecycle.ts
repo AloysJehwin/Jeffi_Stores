@@ -17,6 +17,7 @@ import {
 } from './shared'
 import { customerBaseUrlForOrder, orderUrlById, orderUrlByNumber } from '@/lib/shared/customer-links'
 import { mailFor, sendStaffMail } from './recipient'
+import { moneyText } from '@/lib/orders/store-money'
 
 export async function sendOrderAutoCancelledEmail(
   customerEmail: string,
@@ -249,7 +250,7 @@ export async function sendProductAnnouncementEmail(args: {
         <td style="padding:14px 16px 14px ${p.primary_image_url ? '0' : '16px'};vertical-align:top;">
           <a href="${productUrl(escapeHtml(p.slug))}" style="text-decoration:none;color:#1a3a4a;font-weight:600;font-size:15px;">${escapeHtml(p.name)}</a>
           ${p.short_description ? `<p style="margin:4px 0 6px;color:#475569;font-size:13px;line-height:1.4;">${escapeHtml(p.short_description.slice(0, 140))}</p>` : ''}
-          <p style="margin:6px 0 0;font-weight:600;color:#0f172a;font-size:14px;">₹${escapeHtml(p.price)}</p>
+          <p style="margin:6px 0 0;font-weight:600;color:#0f172a;font-size:14px;">${escapeHtml(moneyText(p.price, m.region?.currency))}</p>
         </td>
       </tr>
     </table>`
@@ -271,7 +272,7 @@ export async function sendProductAnnouncementEmail(args: {
     footerLines: [t('optOut', { store: escapeHtml(brand) })],
   })
 
-  const textProducts = products.map(p => `• ${p.name} — ₹${p.price}\n  ${productUrl(p.slug)}`).join('\n\n')
+  const textProducts = products.map(p => `• ${p.name} — ${moneyText(p.price, m.region?.currency)}\n  ${productUrl(p.slug)}`).join('\n\n')
   const text = `${greeting(v => v)}\n\n${cleanIntro}\n\n${textProducts}\n\n${t('textCatalogue', { url: homeUrl })}\n\n— ${brand}`
 
   try {

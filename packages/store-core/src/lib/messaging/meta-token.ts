@@ -1,5 +1,8 @@
 import 'server-only'
+import { createFormatters } from '@jeffi/i18n'
 import { queryMany } from '@/lib/shared/db'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { MetaGraphError } from './meta-graph'
@@ -48,7 +51,11 @@ export const isMetaAuthError = (e: unknown): boolean => e instanceof MetaGraphEr
 
 const tenantOf = (): Promise<string> => billingTenantId()
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+// The expiry day as the store's owners read it: in its own time zone.
+async function day(iso: string): Promise<string> {
+  const { timeZone } = await getStoreRegion().catch(() => INDIA_REGION)
+  return createFormatters('en', { timeZone }).date(iso, { day: 'numeric', month: 'short', year: 'numeric' })
+}
 
 async function notifyOwners(kind: 'soon' | 'expired', message: string): Promise<void> {
   const owners = await queryMany<{ id: string }>(`SELECT id::text FROM admins WHERE role = 'super_admin' AND is_active IS NOT FALSE`).catch(() => [])
@@ -102,7 +109,7 @@ export async function sweepTokenExpiry(now = Date.now()): Promise<'none' | 'soon
   }
   if (s.expiringSoon && !meta.token_alert_soon && s.expiresAt) {
     await updateSenderMeta(tenantId, 'whatsapp', 'inbox', { token_alert_soon: stamp })
-    await notifyOwners('soon', `Your WhatsApp link expires on ${day(s.expiresAt)} (Meta renews it every ${TOKEN_DAYS} days). Open WhatsApp and press Reconnect before then so messages keep flowing.`)
+    await notifyOwners('soon', `Your WhatsApp link expires on ${await day(s.expiresAt)} (Meta renews it every ${TOKEN_DAYS} days). Open WhatsApp and press Reconnect before then so messages keep flowing.`)
     return 'soon'
   }
   return 'none'
