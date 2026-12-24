@@ -7,6 +7,11 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
 const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
 import { resetTemplateCache } from '@/components/admin/support/templates'
@@ -31,6 +36,7 @@ let posted: { body: unknown; status: number }
 
 beforeEach(() => {
   canWrite = true
+  region = undefined
   current = info()
   posted = { body: { sessionId: 's-1', href: '/admin/whatsapp?c=s-1', sent: 'text' }, status: 200 }
   resetTemplateCache()
@@ -54,6 +60,12 @@ const openPanel = async () => {
 const postBody = () => JSON.parse(fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body)
 
 describe('TextOnWhatsAppButton', () => {
+  it('is not offered in a store abroad', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    const { container } = render(<TextOnWhatsAppButton orderId="o-1" />)
+    expect(container.innerHTML).toBe('')
+  })
+
   it('drafts the order summary and sends the edited text into the open chat, then opens it', async () => {
     render(<TextOnWhatsAppButton orderId="o-1" />)
     const box = await openPanel()

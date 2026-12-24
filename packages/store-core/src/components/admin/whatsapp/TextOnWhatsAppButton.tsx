@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Loader2, MessageCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -42,6 +43,7 @@ export function orderDraft(i: OrderChatInfo, t: T, currency?: string): string {
 export default function TextOnWhatsAppButton({ orderId, className = DEFAULT_CLS }: { orderId: string; className?: string }) {
   const t = useTranslations('admin.customers')
   const currency = useStoreConfig().region?.currency
+  const india = useStoreIsIndia()
   const toast = useActionToast()
   const router = useRouter()
   const canWrite = useCanWrite('whatsapp')
@@ -72,7 +74,8 @@ export default function TextOnWhatsAppButton({ orderId, className = DEFAULT_CLS 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, orderId])
 
-  if (!canWrite || !canOrders) return null
+  // WhatsApp reaches Indian numbers only: a store abroad writes by email.
+  if (!india || !canWrite || !canOrders) return null
 
   const post = async (body: { text?: string; template?: { slug: string; variables: Record<string, string> } }) => {
     setBusy(true)
