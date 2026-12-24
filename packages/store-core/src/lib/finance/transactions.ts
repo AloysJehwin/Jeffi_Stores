@@ -5,7 +5,7 @@ import { bucketFor, parsePeriod, previousPeriod, type Bucket, type Period } from
 // Finance → Transactions overview. All inflows and outflows unioned from paid orders, paid cash
 // sales and expense payments, aggregated for the period (and the equal-length previous one for
 // KPI deltas). Returns the FinanceOverviewContract<Totals> shape. `filter` (export only) leaves
-// directions or payment methods out of every figure.
+// directions or payment methods out of every figure. Days are the store's, in its own zone.
 
 
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
@@ -30,7 +30,7 @@ const UNION_CTE = `
 
   SELECT
     'inflow'::text AS direction,
-    (o.updated_at AT TIME ZONE 'UTC')::date::text AS txn_date,
+    (o.updated_at AT TIME ZONE public.store_tz())::date::text AS txn_date,
     o.total_amount::numeric AS amount,
     COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), o.customer_name, 'Customer') AS party,
     COALESCE(NULLIF(o.payment_mode, ''), 'online') AS method,
@@ -46,7 +46,7 @@ const UNION_CTE = `
 
   SELECT
     'inflow'::text AS direction,
-    (cs.created_at AT TIME ZONE 'UTC')::date::text AS txn_date,
+    (cs.created_at AT TIME ZONE public.store_tz())::date::text AS txn_date,
     cs.total_amount::numeric AS amount,
     COALESCE(cs.customer_name, 'Walk-in') AS party,
     COALESCE(NULLIF(cs.payment_mode, ''), 'cash') AS method,

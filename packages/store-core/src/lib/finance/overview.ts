@@ -15,16 +15,17 @@ import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 
 // Finance overview in SQL. Revenue, refunds and COGS follow getPLReport; cash in/out follow
 // getCashflow; receivables and payables follow getReceivablesAging / getPayables, with failed,
-// reversed or cancelled supplier payouts not counted as paid. Days are IST business days.
+// reversed or cancelled supplier payouts not counted as paid. Days are the store's business days, in its own zone.
 
 export const COD_STALE_DAYS = 7
 
-const IST = `'Asia/Kolkata'`
-const TODAY = `(now() AT TIME ZONE 'Asia/Kolkata')::date`
-/** Timestamp `expr` within IST days [$a, $b]. */
+// The store's own zone, read in SQL from its settings (India's when unset).
+const STORE_TZ = 'public.store_tz()'
+const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
+/** Timestamp `expr` within the store's days [$a, $b]. */
 const inIst = (expr: string, a: number, b: number) =>
-  `${expr} >= ($${a}::date::timestamp AT TIME ZONE ${IST}) AND ${expr} < (($${b}::date + 1)::timestamp AT TIME ZONE ${IST})`
-const istDay = (expr: string) => `(${expr} AT TIME ZONE ${IST})::date`
+  `${expr} >= ($${a}::date::timestamp AT TIME ZONE ${STORE_TZ}) AND ${expr} < (($${b}::date + 1)::timestamp AT TIME ZONE ${STORE_TZ})`
+const istDay = (expr: string) => `(${expr} AT TIME ZONE ${STORE_TZ})::date`
 const LIVE_PAYOUT = `COALESCE(ep.payout_status, '') NOT IN ('failed', 'reversed', 'cancelled')`
 const INACTIVE = `('cancelled', 'returned', 'draft', 'cancel_rejected')`
 

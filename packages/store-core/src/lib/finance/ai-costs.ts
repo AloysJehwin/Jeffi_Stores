@@ -6,8 +6,9 @@ import { fillSeries } from './overview-period'
 // AI usage for Finance (tenant DB ai_usage, written by lib/ai/billing). The headline amount is what was
 // charged to the wallet, Jeffi Stores included.
 
-const IST = `'Asia/Kolkata'`
-const inPeriod = `created_at >= ($1::date::timestamp AT TIME ZONE ${IST}) AND created_at < (($2::date + 1)::timestamp AT TIME ZONE ${IST})`
+// The store's own zone, read in SQL from its settings (India's when unset).
+const STORE_TZ = 'public.store_tz()'
+const inPeriod = `created_at >= ($1::date::timestamp AT TIME ZONE ${STORE_TZ}) AND created_at < (($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ})`
 // Charged to the wallet: calls the platform paid for (wallet_ref platform:<label>, a free site build) keep their list
 // price_inr for the platform's books but cost the owner nothing. Provider cost (cost_inr) is never selected here.
 const charged = `status IN ('ok', 'pending') AND COALESCE(wallet_ref, '') NOT LIKE 'platform:%'`
@@ -53,7 +54,7 @@ export async function getAiCosts(p: Period) {
     groupBy('provider', p),
     groupBy('feature', p),
     queryMany<{ b: string; k: string; v: string }>(
-      `SELECT date_trunc($3::text, (created_at AT TIME ZONE ${IST})::date)::date::text AS b, provider AS k, SUM(${amount}) AS v
+      `SELECT date_trunc($3::text, (created_at AT TIME ZONE ${STORE_TZ})::date)::date::text AS b, provider AS k, SUM(${amount}) AS v
        FROM ai_usage WHERE ${inPeriod} GROUP BY 1, 2`,
       [p.from, p.to, bucket]
     ).catch(() => []),

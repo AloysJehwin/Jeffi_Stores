@@ -6,7 +6,8 @@ import type { FinanceOverviewContract } from './overview-contract'
 // Same shape as the kit chart's TrendPoint (lib code may not import components).
 type TrendPoint = { label: string } & Record<string, number | string>
 
-const IST = `'Asia/Kolkata'`
+// The store's own zone, read in SQL from its settings (India's when unset).
+const STORE_TZ = 'public.store_tz()'
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 export type CodStatus = 'cod_pending' | 'cod_collected' | 'paid'
@@ -44,7 +45,7 @@ export type CodOverview = Omit<FinanceOverviewContract<CodTotals, CodByStatus>, 
 }
 
 const inRange = (col: string) =>
-  `${col} >= ($1::date)::timestamp AT TIME ZONE ${IST} AND ${col} < ($2::date + 1)::timestamp AT TIME ZONE ${IST}`
+  `${col} >= ($1::date)::timestamp AT TIME ZONE ${STORE_TZ} AND ${col} < ($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ}`
 
 export async function codTotals(p: Period): Promise<CodTotals> {
   const row = await queryOne<Record<string, string>>(
@@ -75,13 +76,13 @@ export async function codOverview(p: Period, status: CodStatus | 'all'): Promise
     codTotals(p),
     codTotals(prev),
     queryMany<{ b: string; k: string; v: string }>(
-      `SELECT date_trunc($3::text, (delivered_at AT TIME ZONE ${IST})::date)::date::text AS b,
+      `SELECT date_trunc($3::text, (delivered_at AT TIME ZONE ${STORE_TZ})::date)::date::text AS b,
               'collected' AS k, COALESCE(SUM(total_amount), 0) AS v
          FROM orders
          WHERE payment_mode = 'cod' AND payment_status IN ('cod_collected', 'paid') AND ${inRange('delivered_at')}
          GROUP BY 1
        UNION ALL
-       SELECT date_trunc($3::text, (cod_remitted_at AT TIME ZONE ${IST})::date)::date::text AS b,
+       SELECT date_trunc($3::text, (cod_remitted_at AT TIME ZONE ${STORE_TZ})::date)::date::text AS b,
               'remitted' AS k, COALESCE(SUM(total_amount), 0) AS v
          FROM orders
          WHERE payment_mode = 'cod' AND payment_status = 'paid' AND ${inRange('cod_remitted_at')}
@@ -93,8 +94,8 @@ export async function codOverview(p: Period, status: CodStatus | 'all'): Promise
        FROM orders
        WHERE payment_mode = 'cod'
          AND ($3 = 'all' OR payment_status = $3)
-         AND COALESCE(cod_remitted_at, delivered_at, created_at) >= ($1::date)::timestamp AT TIME ZONE ${IST}
-         AND COALESCE(cod_remitted_at, delivered_at, created_at) < ($2::date + 1)::timestamp AT TIME ZONE ${IST}
+         AND COALESCE(cod_remitted_at, delivered_at, created_at) >= ($1::date)::timestamp AT TIME ZONE ${STORE_TZ}
+         AND COALESCE(cod_remitted_at, delivered_at, created_at) < ($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ}
        ORDER BY COALESCE(cod_remitted_at, delivered_at, created_at) DESC
        LIMIT 50`,
       [p.from, p.to, status]
