@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from '@/components/i18n/LocaleLink'
 import { useAuth } from '@/contexts/AuthContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
 import { MAX_RECENT_IDS, RECENT_KEY } from './recent-ids'
@@ -63,6 +64,8 @@ export default function RecentlyViewed({
   const t = useTranslations('storefront')
   const locale = useLocale()
   const prices = useShopperPrices()
+  // Abroad we don't know whether a store's prices include tax, so no tax note there.
+  const india = useStoreConfig().region?.isIndia !== false
   const [products, setProducts] = useState<RecentProduct[]>([])
   const [quickView, setQuickView] = useState<RecentProduct | null>(null)
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -272,7 +275,7 @@ export default function RecentlyViewed({
             </div>
             {!!quickView.mrp && quickView.mrp > quickView.price && <PriorPriceNote prior={quickView.prior} className="-mt-3 mb-4" />}
 
-            <p className="text-xs text-foreground-muted mb-5">{t('card.inclTaxesShort')}</p>
+            {india && <p className="text-xs text-foreground-muted mb-5">{t('card.inclTaxesShort')}</p>}
 
             <Link
               href={`${basePath}/${quickView.slug}`}

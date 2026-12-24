@@ -1052,10 +1052,12 @@
       "title": "Buying for a business?",
       "subtitle": "Bulk discounts, GSTIN invoicing, and a dedicated account manager. Trusted by 500+ businesses across India.",
       "tenantSubtitle": "Business prices, GST invoices and quotes for bulk orders.",
+      "tenantSubtitleAbroad": "Business prices, tax invoices and quotes for bulk orders.",
       "cta": "Register Now",
       "tenantCta": "Register now",
       "tieredPricing": "Tiered bulk pricing",
       "gstInvoices": "GST-compliant invoices",
+      "taxInvoices": "Tax invoices",
       "rfq": "24h RFQ turnaround",
       "quotes": "Quotes on request"
     },
@@ -1201,6 +1203,7 @@
         "viewQuotes": "View quotes",
         "company": "Your business",
         "gstin": "GSTIN {number}",
+        "taxId": "Tax ID {number}",
         "contact": "Your sales contact"
       }
     },

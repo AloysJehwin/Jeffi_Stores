@@ -210,6 +210,8 @@ export default function QuickAddPicker({
   const { addToCart, cartItems } = useCart()
   const { showToast } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  // Abroad we don't know whether a store's prices include tax, so no tax note there.
+  const india = useStoreConfig().region?.isIndia !== false
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -477,7 +479,7 @@ export default function QuickAddPicker({
                 <span className={`w-1.5 h-1.5 rounded-full ${inStock ? 'bg-green-500' : 'bg-foreground-muted'}`} />
                 {inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
-              <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>
+              {india && <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>}
             </div>
           )}
         </div>

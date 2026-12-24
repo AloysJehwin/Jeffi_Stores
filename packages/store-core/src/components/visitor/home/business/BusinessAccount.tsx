@@ -6,6 +6,7 @@ import { businessSectionPublic, type BusinessAccountTile } from '@/lib/catalog/h
 import { humanizeLabel } from '@/lib/shared/format'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useBusinessHome } from './BusinessHomeProvider'
 import { SectionHeading, SignInPrompt, SkeletonBlocks } from './parts'
 import type { BusinessSection } from './business-home'
@@ -18,6 +19,8 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
   const t = useTranslations('storefront.home.business')
   const ta = useTranslations('account')
   const prices = useShopperPrices()
+  // GSTIN is the Indian name; stores abroad keep the number under a plain tax ID label.
+  const india = useStoreConfig().region?.isIndia !== false
   const fmt = useStoreFormatters()
   // i18n-keys: account.orders.status.*
   const statusLabel = (s: string) => {
@@ -124,7 +127,7 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
             <div className="ui-card bg-surface-elevated rounded-2xl border border-border-default p-5 flex flex-wrap items-center gap-x-4 gap-y-1">
               <p className="text-lg font-bold text-foreground">{data?.company.name || t('account.company')}</p>
               {data?.company.gstNumber && (
-                <p className="text-sm text-foreground-secondary">{t('account.gstin', { number: data.company.gstNumber })}</p>
+                <p className="text-sm text-foreground-secondary">{t(india ? 'account.gstin' : 'account.taxId', { number: data.company.gstNumber })}</p>
               )}
             </div>
 

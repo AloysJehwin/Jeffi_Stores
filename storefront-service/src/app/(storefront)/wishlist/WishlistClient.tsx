@@ -78,6 +78,8 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   const t = useTranslations('storefront')
   const tc = useTranslations('common')
   const { gstEnabled } = useStoreConfig().flags
+  // Abroad we don't know whether a store's prices include tax, so no tax note there.
+  const india = useStoreConfig().region?.isIndia !== false
   const [addingToCart, setAddingToCart] = useState<Set<string>>(new Set())
   const [filterStock, setFilterStock] = useState<'all' | 'in' | 'out'>('all')
   // An AI-designed wishlist shows the products as the site's product cards, drawn on the server by product id.
@@ -473,7 +475,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                       </p>
                     )}
                     {((mrp && mrp > price) || mrpDiscount > 0 || badges.priceDrop) && <PriorPriceNote prior={priorOf(item.products)} className="mb-1" />}
-                    <p className="text-[11px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
+                    {india && <p className="text-[11px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>}
 
                     <div className="flex items-center justify-between mb-3">
                       <span className={`text-xs font-medium ${isInStock ? 'text-green-600' : 'text-red-600'}`}>

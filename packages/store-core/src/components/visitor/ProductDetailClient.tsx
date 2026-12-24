@@ -7,6 +7,7 @@ import Link from '@/components/i18n/LocaleLink'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatList } from '@jeffi/i18n'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import ProductImageGallery from './ProductImageGallery'
 import { ownerRibbon } from '@/lib/catalog/ribbon'
 import dynamic from 'next/dynamic'
@@ -329,6 +330,9 @@ export const PincodeChecker = ({
   pincodeRef,
 }: PincodeCheckerProps) => {
   const t = useTranslations('storefront.product.delivery')
+  // The check asks the courier about an Indian PIN code; stores abroad show none.
+  const abroad = useStoreConfig().region?.isIndia === false
+  if (abroad) return null
   return (
     <div className="ui-card mt-3 p-3 rounded-xl border border-border-default bg-surface-elevated">
       <p className="ui-heading text-xs font-semibold text-foreground-secondary mb-2 uppercase tracking-wide">{t('checkTitle')}</p>

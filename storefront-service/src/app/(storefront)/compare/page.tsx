@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import { formatMoney } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
@@ -24,6 +24,7 @@ import { publicProducts } from '@/lib/catalog/public-product'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { cardNodes, type CardNodes } from '@/components/visitor/site/code/parts/utility/cards'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { localizeProductCards } from '@/lib/i18n/content/entities/catalog-read'
 
 export const dynamic = 'force-dynamic'
@@ -174,7 +175,7 @@ export default async function ComparePage({
     )
   }
 
-  const { gstEnabled } = await getFeatureFlags()
+  const [{ gstEnabled }, region] = await Promise.all([getFeatureFlags(), getStoreRegion()])
   const rawProducts = await localizeProductCards(await getProductsByIds(ids, gstEnabled), await contentLocaleForRequest())
   // Preserve order from URL
   const products = ids.map(id => rawProducts.find((p: any) => p.id === id)).filter(Boolean) as any[]
@@ -185,7 +186,7 @@ export default async function ComparePage({
 
   // An AI-designed compare page places the table itself (<CompareTable />), its products drawn as the site's product
   // cards; a Site Builder compare page holds it in its `compare_main` block; otherwise it is the page.
-  const view = { products, ids, gstEnabled }
+  const view = { products, ids, gstEnabled, currency: region.currency, india: region.isIndia }
   const site = await renderUtilityPage({ audience: 'store', page: 'compare' }, { preview, layout }, {
     part: 'CompareTable',
     core: <CompareCards {...view} />,
@@ -194,7 +195,7 @@ export default async function ComparePage({
   return site ?? <CompareView {...view} />
 }
 
-type CompareProps = { products: any[]; ids: string[]; gstEnabled: boolean }
+type CompareProps = { products: any[]; ids: string[]; gstEnabled: boolean; currency: string; india: boolean }
 
 /** The table with its products as the site's product cards (the store's ProductCard when it has none). */
 async function CompareCards(props: CompareProps) {
@@ -202,8 +203,10 @@ async function CompareCards(props: CompareProps) {
 }
 
 /** The comparison under its heading; with `cards` (an AI design, which writes the heading) the table alone. */
-function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { cards?: CardNodes }) {
+function CompareView({ products, ids, gstEnabled, currency, india, cards }: CompareProps & { cards?: CardNodes }) {
   const t = useTranslations('storefront')
+  const locale = useLocale()
+  const money = (amount: number) => formatMoney(amount, { currency, locale })
   return (
     <div className={cards ? 'bg-surface' : 'bg-surface min-h-screen'}>
       {/* Breadcrumb */}
@@ -319,11 +322,11 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                         {/* Price */}
                         <div>
                           <span className="text-base font-bold text-primary-600 dark:text-primary-400">
-                            {p.has_variants ? t('search.fromPrice', { price: formatMoney(price) }) : formatMoney(price)}
+                            {p.has_variants ? t('search.fromPrice', { price: money(price) }) : money(price)}
                           </span>
                           {mrp && mrp > price && (
                             <span className="ml-1.5 text-xs text-foreground-muted line-through">
-                              {formatMoney(mrp)}
+                              {money(mrp)}
                             </span>
                           )}
                           {mrp && mrp > price && <PriorPriceNote compact prior={rowPrior(p, gstEnabled, price)} className="mt-0.5 font-normal" />}
@@ -344,7 +347,8 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
               </tr>
             </thead>
             <tbody>
-              {specRows(t).map(({ id, label, key }, rowIdx) => {
+              {/* GST is Indian; abroad every rate is 0, so that row is left out. */}
+              {specRows(t).filter(row => india || row.id !== 'gst').map(({ id, label, key }, rowIdx) => {
                 const values = products.map((p: any) => key(p))
                 if (values.every(v => v == null)) return null
                 const base = values[0]
