@@ -374,11 +374,7 @@ async def test_an_interruption_leaves_a_line_that_may_not_be_cut_in_the_making(i
     assert tts.did[-1] == "stopped"
 
 
-@pytest.mark.parametrize(
-    ("interruptible", "audio", "kept"),
-    [(False, False, True), (True, False, False), (False, True, False)],
-    ids=["no audio yet", "one that may be cut", "went quiet"],
-)
+@pytest.mark.parametrize(("interruptible", "audio", "kept"), [(False, False, True), (True, False, False), (False, True, False)])
 async def test_a_line_given_up_before_its_audio_came_still_may_not_be_cut(interruptible: bool, audio: bool, kept: bool) -> None:
     class Plays(AzureTts):
         async def _end_audio_context(self, context_id: str, _playback: Any) -> None:
