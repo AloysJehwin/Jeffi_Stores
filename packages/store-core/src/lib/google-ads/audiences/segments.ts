@@ -131,12 +131,13 @@ export interface AudienceMember {
   fingerprint: string
 }
 
-/** Consented customers with at least one usable identifier, hashed per Google's rules. */
-export function toMembers(rows: SegmentRow[]): AudienceMember[] {
+/** Consented customers with at least one usable identifier, hashed per Google's rules (phones without a calling code
+ *  read in `phoneCountry`, the store's). */
+export function toMembers(rows: SegmentRow[], phoneCountry?: string): AudienceMember[] {
   const out: AudienceMember[] = []
   for (const r of rows) {
     if (!r.consented) continue
-    const identifiers = dmUserIdentifiers(r.email, r.phone)
+    const identifiers = dmUserIdentifiers(r.email, r.phone, phoneCountry)
     if (!identifiers.length) continue
     out.push({ userId: r.user_id, identifiers, fingerprint: fingerprintOf(identifiers) })
   }

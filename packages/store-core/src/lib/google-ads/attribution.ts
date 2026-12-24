@@ -1,6 +1,7 @@
 import { queryOne } from '@/lib/shared/db'
 import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
 import type { DateRange } from './queries'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 // Our side of the ROAS: orders that arrived from a Google Ads click (orders.gclid / gbraid / wbraid,
 // captured at checkout). Revenue is what the customer actually paid on non-cancelled orders,
@@ -61,7 +62,8 @@ export function computeReturnMetrics(spend: number, s: Pick<AdsOrderStats, 'reve
   }
 }
 
-export async function googleAdsOrderStats(range: DateRange, timeZone = 'Asia/Kolkata'): Promise<AdsOrderStats> {
+/** `timeZone` is the account's reporting zone, which callers pass; India's when not given. */
+export async function googleAdsOrderStats(range: DateRange, timeZone: string = INDIA_REGION.timeZone): Promise<AdsOrderStats> {
   if (!(await hasAttributionColumns())) return { available: false, orders: 0, revenue: 0, refunds: 0, tax: 0, cogs: 0 }
   const row = await queryOne<{ orders: number; revenue: string; tax: string; cogs: string; refunds: string }>(
     `WITH ads_orders AS (

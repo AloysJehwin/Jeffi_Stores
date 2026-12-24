@@ -8,7 +8,7 @@ export interface Db {
   query: (text: string, params?: any[]) => Promise<{ rows: any[]; rowCount?: number | null }>
 }
 
-const STATE_SQL = `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount,
+const STATE_SQL = `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount, o.currency,
     o.gclid, o.gbraid, o.wbraid, o.attributed_at, o.created_at, o.delivered_at,
     rr.type AS return_type, rr.returned_value, rr.returned_items
   FROM orders o
@@ -36,8 +36,8 @@ export type QueueResult =
 async function insertPlanned(db: Db, o: OrderConversionState, p: PlannedRow): Promise<boolean> {
   const r = await db.query(
     `INSERT INTO ads_conversion_uploads (order_id, order_number, kind, version, gclid, gbraid, wbraid, value,
-       click_at, conversion_at, adjustment_at, next_attempt_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+       click_at, conversion_at, adjustment_at, next_attempt_at, currency_code)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, COALESCE($13, public.store_currency()))
      ON CONFLICT (order_id, kind, version) DO NOTHING
      RETURNING id`,
     [
@@ -53,6 +53,7 @@ async function insertPlanned(db: Db, o: OrderConversionState, p: PlannedRow): Pr
       p.conversionAt,
       p.adjustmentAt,
       p.nextAttemptAt,
+      o.currency || null,
     ]
   )
   return (r.rowCount ?? r.rows.length) > 0

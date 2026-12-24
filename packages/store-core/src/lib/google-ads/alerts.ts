@@ -5,6 +5,8 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { escapeHtml, mailShell } from '@/lib/shared/mail-template'
 import { computeReturnMetrics, googleAdsOrderStats, hasAttributionColumns } from './attribution'
 import { dateInZone } from './sync'
+import { accountCurrency, accountZone } from './account-region'
+import { moneyText } from '@/lib/orders/store-money'
 import { SETTING, adsConsoleUrl, adsRecipients, flag, readSetting, writeSettings } from './notify'
 import { staffByLocale, writeMail, type Mail } from '@/lib/email/recipient'
 
@@ -137,7 +139,8 @@ export interface AlertSnapshot {
   account: { status: string | null; testAccount?: boolean; budgetStatus: string | null; budgetLimit: number | null; budgetServed: number | null } | null
 }
 
-const money = (v: number, c: string) => `${c === 'INR' ? '₹' : `${c} `}${Math.round(v).toLocaleString('en-IN')}`
+// Whole amounts in the account's currency: rupees as they always read, others in their own symbol and digits.
+const money = (v: number, c: string) => moneyText(Math.round(v), c, { maximumFractionDigits: 0 })
 
 /** Days strictly before `today`, `n` of them, as [first, last]. */
 export function completeDays(today: string, n: number): [string, string] {
@@ -324,7 +327,7 @@ const OFFER_ID_SQL = (col: string) => `lower(regexp_replace(${col}, '[^a-zA-Z0-9
 
 export async function loadSnapshot(cfg: AlertConfig, now = new Date()): Promise<AlertSnapshot> {
   const acc = await queryOne<any>(`SELECT * FROM ads_account WHERE id = 1`).catch(() => null)
-  const tz = acc?.time_zone || 'Asia/Kolkata'
+  const tz = await accountZone(acc)
   const today = dateInZone(now, tz)
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(now)) || 0
   const [zFrom, zTo] = completeDays(today, cfg.zero_conversions.days)
@@ -409,7 +412,7 @@ export async function loadSnapshot(cfg: AlertConfig, now = new Date()): Promise<
   return {
     today,
     hour,
-    currency: acc?.currency_code || 'INR',
+    currency: await accountCurrency(acc),
     campaigns: campaigns.map((r: any) => ({
       campaignId: r.campaign_id,
       name: r.name,
