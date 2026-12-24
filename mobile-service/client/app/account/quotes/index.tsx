@@ -7,9 +7,9 @@ import { listRfqs, type Rfq, type RfqStatus } from '../../../src/api/business'
 import { useInfiniteList } from '../../../src/components/account/hooks'
 import { InfiniteFooter } from '../../../src/components/account/ui'
 import { invoiceUrl } from '../../../src/components/orders/shared'
-import { paymentLabel, paymentTone, quotationUrl, rfqStatusShort, RFQ_STATUSES, rfqTone, rupees0, useRequireBusiness } from '../../../src/components/business/rfq'
+import { paymentLabel, paymentTone, quotationUrl, rfqStatusShort, RFQ_STATUSES, rfqTone, useRequireBusiness } from '../../../src/components/business/rfq'
 import { useStoreConfig } from '../../../src/hooks/useStoreConfig'
-import { dateFormat } from '../../../src/lib/format'
+import { dateFormat, money } from '../../../src/lib/format'
 import { Badge, BodySmall, Button, Caption, Card, Chip, ChipGroup, EmptyState, IconButton, Screen, ScreenHeader, Skeleton, Text, useBottomInset } from '../../../src/ui'
 
 // Mirror of controller-service app/(business)/business/quotes/page.tsx.
@@ -82,7 +82,7 @@ const RfqCard = memo(function RfqCard({ rfq, slug }: { rfq: Rfq; slug: string | 
         {amount && (
           <View className="items-end">
             <Caption>{amount.label}</Caption>
-            <Text className="text-base font-bold text-foreground">₹{rupees0(amount.value)}</Text>
+            <Text className="text-base font-bold text-foreground">{money(amount.value, 'whole')}</Text>
           </View>
         )}
       </View>

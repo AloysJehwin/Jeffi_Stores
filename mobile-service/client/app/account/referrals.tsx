@@ -13,7 +13,7 @@ import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { SITE_URL } from '../../src/lib/links'
 import { showToast } from '../../src/stores/toastStore'
 import { getTranslations } from '../../src/i18n'
-import { fmtDate } from '../../src/lib/format'
+import { fmtDate, num } from '../../src/lib/format'
 import { accent, useTokens } from '../../src/theme'
 import {
   Badge, BodySmall, Button, Caption, Card, CardSegment, cn, Divider, elevationClass, EmptyState, Heading, List, Overline, Screen, Skeleton, Text, TextButton,
@@ -29,7 +29,7 @@ function statusChip(f: ReferralFriend): { label: string; tone: Tone } {
   const tr = getTranslations('mobile.referrals')
   switch (f.status) {
     case 'rewarded':
-      return { label: tr('status.rewarded', { points: (f.points ?? 0).toLocaleString('en-IN') }), tone: 'success' }
+      return { label: tr('status.rewarded', { points: num(f.points ?? 0) }), tone: 'success' }
     case 'reversed':
       return { label: tr('status.returned'), tone: 'warning' }
     case 'capped':
@@ -48,7 +48,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
   const tr = useTranslations('mobile.referrals')
   const link = `${SITE_URL}/r/${data.code}`
   const message = tr('share.message', { store: storeName, link })
-  const points = data.program.rewardPoints.toLocaleString('en-IN')
+  const points = num(data.program.rewardPoints)
 
   // No clipboard module in the app: the share sheet offers Copy.
   const copy = () => Share.share({ message: link }).catch(() => showToast(tr('share.copyFailed'), 'error'))
@@ -102,7 +102,7 @@ function Stats({ data }: { data: ReferralsData }) {
       {tiles.map(tile => (
         <View key={tile.id} className="bg-surface-elevated px-4 py-3" style={{ width: '49.8%', flexGrow: 1 }}>
           <Text className="font-display text-xl font-extrabold text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
-            {tile.value.toLocaleString('en-IN')}
+            {num(tile.value)}
           </Text>
           <Caption>{tile.label}</Caption>
         </View>
@@ -114,7 +114,7 @@ function Stats({ data }: { data: ReferralsData }) {
 function HowItWorks({ program }: { program: ReferralsData['program'] }) {
   const router = useRouter()
   const tr = useTranslations('mobile.referrals')
-  const points = program.rewardPoints.toLocaleString('en-IN')
+  const points = num(program.rewardPoints)
   const steps = [
     tr('how.step1'),
     tr('how.step2'),

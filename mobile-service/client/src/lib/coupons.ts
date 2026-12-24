@@ -1,5 +1,5 @@
 import { getTranslations } from '../i18n'
-import { fmtDate, inr } from './format'
+import { fmtDate, money } from './format'
 
 // Mirror of controller-service components/visitor/coupons/terms.ts.
 
@@ -11,7 +11,7 @@ export interface CouponTermsInput {
   validUntil?: string | null
 }
 
-export const rupees = (n: number) => `₹${inr(n).replace(/\.00$/, '')}`
+export const rupees = (n: number) => money(n, 'trim')
 
 export const formatExpiry = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 

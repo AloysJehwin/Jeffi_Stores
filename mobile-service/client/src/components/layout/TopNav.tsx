@@ -11,7 +11,7 @@ import { ChevronRight, Clock, ImageIcon, Layers, Search, Sparkles, X } from 'luc
 import { api } from '../../api/client'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useAuthStore } from '../../stores/authStore'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { pickUnitPrice } from '../cart/lines'
 import { accent, useTokens } from '../../theme'
 import { Button, Card, EmptyState, IconButton, Overline, Overlay, Skeleton, Text, TextButton, TextField, useElevation, type FieldRef } from '../../ui'
@@ -321,7 +321,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                               key={product.id}
                               accessibilityRole="button"
                               accessibilityLabel={
-                                product.has_variants ? tr('search.productFromLabel', { name: product.name, price: `₹${inr(price)}` }) : `${product.name}, ₹${inr(price)}`
+                                product.has_variants ? tr('search.productFromLabel', { name: product.name, price: money(price) }) : `${product.name}, ${money(price)}`
                               }
                               onPress={() => {
                                 saveHistory(query)
@@ -342,7 +342,7 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                                   <Highlight text={product.name} query={query} />
                                 </Text>
                                 <Text className="mt-0.5 text-xs font-semibold text-accent-600 dark:text-accent-400">
-                                  {product.has_variants ? home('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
+                                  {product.has_variants ? home('fromPrice', { price: money(price) }) : money(price)}
                                 </Text>
                               </View>
                               <ChevronRight size={16} color={t.foregroundMuted} />

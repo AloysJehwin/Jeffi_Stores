@@ -4,6 +4,7 @@ import { TriangleAlert } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Button, Notice, Text } from '../../ui'
 import type { Order } from './shared'
+import { money } from '../../lib/format'
 
 const bold = (chunks: ReactNode) => <Text className="font-bold">{chunks}</Text>
 const struck = (chunks: ReactNode) => <Text className="line-through">{chunks}</Text>
@@ -46,7 +47,7 @@ function Actions({ confirmLabel, busy, onConfirm, onDecline }: { confirmLabel: s
 export function AdjustmentNotice({ order, busy, onConfirm, onDecline }: { order: Order; busy: boolean; onConfirm: () => void; onDecline: () => void }) {
   const tr = useTranslations('mobile.orders')
   const a = order.pendingAdjustment!
-  const amt = `₹${Math.abs(Number(a.net_diff)).toFixed(2)}`
+  const amt = money(Math.abs(Number(a.net_diff)), 'bare')
   const q = (n: number, u: string | null) => `${n}${u ? ` ${u}` : ''}`
   return (
     <Notice tone="warning" icon={TriangleAlert} title={a.status === 'awaiting_payment' ? tr('changes.awaitingTitle') : tr('changes.approvalTitle')}>
@@ -73,7 +74,7 @@ export function AdjustmentNotice({ order, busy, onConfirm, onDecline }: { order:
           : a.settlement_type === 'collect'
             ? tr.rich('changes.collect', { amount: amt, b: bold })
             : a.settlement_type === 'cod_adjust'
-              ? tr.rich('changes.codTotal', { amount: `₹${Number(a.new_total).toFixed(2)}`, b: bold })
+              ? tr.rich('changes.codTotal', { amount: money(a.new_total, 'bare'), b: bold })
               : tr('changes.noPayChange')}
       </Text>
       <Actions confirmLabel={a.settlement_type === 'collect' ? tr('changes.confirmPay', { amount: amt }) : tr('changes.confirmAll')} busy={busy} onConfirm={onConfirm} onDecline={onDecline} />
@@ -92,9 +93,9 @@ export function VariantChangeNotice({ order, busy, onConfirm, onDecline }: { ord
       </Text>
       <Text className="mt-1 text-sm text-foreground">
         {vc.settlementType === 'refund'
-          ? tr.rich('changes.refund', { amount: `₹${Math.abs(vc.priceDiff).toFixed(2)}`, b: bold })
+          ? tr.rich('changes.refund', { amount: money(Math.abs(vc.priceDiff), 'bare'), b: bold })
           : vc.settlementType === 'collect'
-            ? tr.rich('changes.collect', { amount: `₹${Math.abs(vc.priceDiff).toFixed(2)}`, b: bold })
+            ? tr.rich('changes.collect', { amount: money(Math.abs(vc.priceDiff), 'bare'), b: bold })
             : vc.settlementType === 'cod_adjust'
               ? tr('changes.variantCod')
               : tr('changes.noTotalChange')}

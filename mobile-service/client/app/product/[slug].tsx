@@ -49,6 +49,8 @@ import FeaturedForYou from '../../src/components/pdp/FeaturedForYou'
 import { RequestQuoteSheet } from '../../src/components/business/RequestQuoteSheet'
 import { useBusiness } from '../../src/components/account/hooks'
 import { resolveReturnPolicy } from '../../src/lib/return-policy'
+import { minReturnDays } from '../../src/lib/europe'
+import { useStoreRegion } from '../../src/stores/regionStore'
 import { ownerRibbon } from '../../src/lib/ribbon'
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 
@@ -208,6 +210,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
   const { data: reviews } = useReviews(product.id)
   const summary = reviewSummary(reviews)
   const { data: freeThreshold } = useQuery({ queryKey: ['pdp-free-threshold'], queryFn: getFreeDeliveryThreshold, staleTime: 300_000 })
+  const region = useStoreRegion()
   const categorySlug = product.categories?.slug ?? null
   const { data: categoryRows = [] } = useQuery({
     queryKey: ['pdp-related', product.id, categorySlug],
@@ -281,6 +284,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
     productReturnWindowDays: product.return_window_days,
     brand: product.brands,
     category: product.categories,
+    minReturnDays: minReturnDays(region.country),
   })
 
   const primaryImage = primaryOf(product)
@@ -385,7 +389,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
                     replacementAllowed={replacementAllowed}
                     replacementDays={replacementDays}
                     isCodAllowed={!!product.is_cod_allowed}
-                    freeShippingThreshold={freeThreshold && freeThreshold > 0 ? freeThreshold : 500}
+                    freeShippingThreshold={freeThreshold && freeThreshold > 0 ? freeThreshold : region.isIndia ? 500 : 0}
                   />
                   <PincodeChecker />
                 </View>

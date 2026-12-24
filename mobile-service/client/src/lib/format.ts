@@ -1,9 +1,11 @@
-import { intlTag, TIME_ZONE } from '@jeffi/i18n'
+import { intlTag, numberTagFor } from '@jeffi/i18n'
 import { currentLocale, getTranslations } from '../i18n'
+import { currentRegion } from '../stores/regionStore'
+import { formatAmount, moneySignOf, numberFormatFor, type MoneyStyle } from './money'
 
-// Money and numbers read the same in every language (Indian grouping, Latin digits); dates follow the app's language.
-// Same output as createFormatters(locale), with the Intl formatters cached.
-// toLocaleString builds a new Intl formatter on every call (slow on Hermes); list rows share these.
+// Money and numbers follow the store: rupees and Indian grouping in an Indian store, the currency's own form elsewhere,
+// Latin digits in every language. Dates follow the app's language and the store's time zone.
+// toLocaleString builds a new Intl formatter on every call (slow on Hermes); list rows share these cached ones.
 const formatter = <T>(make: () => T): T | null => {
   try {
     return typeof Intl === 'undefined' ? null : make()
@@ -11,8 +13,6 @@ const formatter = <T>(make: () => T): T | null => {
     return null
   }
 }
-const INR = formatter(() => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
-const NUM = formatter(() => new Intl.NumberFormat('en-IN'))
 const dates = new Map<string, Intl.DateTimeFormat | null>()
 
 function dated(d: Date, options: Intl.DateTimeFormatOptions): string {
@@ -26,21 +26,41 @@ function dated(d: Date, options: Intl.DateTimeFormatOptions): string {
   return f ? f.format(d) : d.toLocaleString(tag, options)
 }
 
-/** "1,504.50" — the web's toLocaleString('en-IN', 2 decimals). */
+/** The Intl tag the store's amounts and counts are written in. */
+const numberTag = () => numberTagFor(currentRegion().currency, currentLocale())
+
+function plain(v: number, options: Intl.NumberFormatOptions): string {
+  const tag = numberTag()
+  const f = numberFormatFor(tag, options)
+  return f ? f.format(v) : v.toLocaleString(tag, options)
+}
+
+/** "₹1,504.50" in an Indian store, "€1,504.50" in a German one; `style` as lib/money describes. */
+export function money(n: number | string | null | undefined, style?: MoneyStyle): string {
+  return formatAmount(n, currentRegion().currency, currentLocale(), style)
+}
+
+/** An amount in a given currency (an order's own), else in the store's. */
+export function moneyIn(n: number | string | null | undefined, currency?: string | null, style?: MoneyStyle): string {
+  return formatAmount(n, currency || currentRegion().currency, currentLocale(), style)
+}
+
+/** The store currency's sign, for the box in front of a price field: "₹", "€", or the code. */
+export const moneySign = (): string => moneySignOf(currentRegion().currency, currentLocale())
+
+/** "1,504.50": two decimals in the store's number style, no sign. */
 export function inr(n: number | string | null | undefined): string {
-  const v = Number(n ?? 0)
-  return INR ? INR.format(v) : v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return plain(Number(n ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-/** "1,504.5" — toLocaleString('en-IN') with its defaults. */
+/** "1,504.5": the store's number style with Intl's defaults. */
 export function num(n: number | string | null | undefined): string {
-  const v = Number(n ?? 0)
-  return NUM ? NUM.format(v) : v.toLocaleString('en-IN')
+  return plain(Number(n ?? 0), {})
 }
 
-/** A moment in time, in the app's language and Indian time (unless `options.timeZone` says otherwise). */
+/** A moment in time, in the app's language and the store's time zone (unless `options.timeZone` says otherwise). */
 export function dateFormat(options: Intl.DateTimeFormatOptions): (d: Date) => string {
-  return d => dated(d, { timeZone: TIME_ZONE, ...options })
+  return d => dated(d, { timeZone: currentRegion().timeZone, ...options })
 }
 
 /** `dateFormat` for one value; empty for a value that is not a date. */
@@ -51,12 +71,6 @@ export function fmtDate(value: Date | string | number, options: Intl.DateTimeFor
 
 /** A calendar day built from local year, month and day (date pickers): no time zone shift. */
 export const calendarDate = (d: Date, options: Intl.DateTimeFormatOptions) => dated(d, options)
-
-/** A cached Intl.NumberFormat('en-IN', options). */
-export function numberFormat(options: Intl.NumberFormatOptions): (n: number) => string {
-  const f = formatter(() => new Intl.NumberFormat('en-IN', options))
-  return n => (f ? f.format(n) : n.toLocaleString('en-IN', options))
-}
 
 /** "29 Oct" from a YYYY-MM-DD date. */
 export function shortDate(ymd: string): string {

@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { useRouter } from 'expo-router'
 import type { RfqStatus } from '../../api/business'
 import { useAuthStore } from '../../stores/authStore'
-import { numberFormat } from '../../lib/format'
 import { getTranslations } from '../../i18n'
 import { invoiceUrl } from '../orders/shared'
 import { useAccountUser, useBusiness } from '../account/hooks'
@@ -85,9 +84,6 @@ export function unitOptions(unit?: string | null): SelectOption[] {
   const units = RFQ_UNITS.map(([value, label]) => ({ value, label: tr.has(`units.${value}`) ? tr(`units.${value}`) : label }))
   return unit && !RFQ_UNITS.some(([value]) => value === unit) ? [{ value: unit, label: unit }, ...units] : units
 }
-
-/** Whole rupees, as the web's toLocaleString('en-IN', { maximumFractionDigits: 0 }). */
-export const rupees0 = numberFormat({ maximumFractionDigits: 0 })
 
 /** A typed decimal (blank or not a number → null). */
 export function parseAmount(raw: string): number | null {

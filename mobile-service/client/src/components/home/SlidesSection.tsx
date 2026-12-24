@@ -29,7 +29,7 @@ import { SHADOW_ROOM, SectionHeading, SlideBadge, SlideCta } from './layout'
 import { useOnScreen } from './scroll-context'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { productLabel } from '../../lib/a11y'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { absUrl, openHref, type RemoteImage } from '../../lib/links'
 import { useImageSource } from '../../hooks/useImageSource'
 import { openQuickAdd } from '../../stores/quickAddStore'
@@ -263,9 +263,9 @@ function ProductFoot({ slide, product, inStock }: { slide: SlideCard; product: C
     <View pointerEvents="box-none" className="mt-3 flex-row items-center justify-between gap-3">
       <View className="shrink flex-row flex-wrap items-baseline gap-x-2">
         <Text className="text-lg font-black text-white">
-          {product.hasVariants ? tr('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
+          {product.hasVariants ? tr('fromPrice', { price: money(price) }) : money(price)}
         </Text>
-        {mrp != null && mrp > price ? <Text className="text-xs text-white/60 line-through">₹{inr(mrp)}</Text> : null}
+        {mrp != null && mrp > price ? <Text className="text-xs text-white/60 line-through">{money(mrp)}</Text> : null}
         {slide.price == null && announcesReduction(price, mrp, product.discountPct) ? <PriorPriceText compact prior={product.priorPrice} className="w-full text-white/70" /> : null}
       </View>
       <QuickAddButton product={product} inStock={inStock} />

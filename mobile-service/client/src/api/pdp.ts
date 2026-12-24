@@ -241,9 +241,11 @@ export async function notifyBackInStock(productId: string, email: string): Promi
   await api('/api/notify-back-in-stock', { method: 'POST', body: JSON.stringify({ productId, email }) })
 }
 
-export async function getEddForPin(pin: string, handlingDays: number, extraDays: number): Promise<string | null> {
+/** `country`: a store abroad dates the address by its country's zone. */
+export async function getEddForPin(pin: string, handlingDays: number, extraDays: number, country?: string | null): Promise<string | null> {
   const extra = extraDays > 0 ? `&extraDays=${extraDays}` : ''
-  const d = await api<{ edd?: string }>(`/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${extra}`).catch(() => null)
+  const where = country ? `pin=${encodeURIComponent(pin)}&country=${country}` : `pin=${pin}`
+  const d = await api<{ edd?: string }>(`/api/products/edd?${where}&handlingDays=${handlingDays}${extra}`).catch(() => null)
   return d?.edd ?? null
 }
 

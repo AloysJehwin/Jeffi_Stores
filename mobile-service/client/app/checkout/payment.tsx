@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl'
 import { useCheckoutStore, type PlaceOrderRequest } from '../../src/components/checkout/checkoutStore'
 import { createDraftForRequest } from '../../src/components/checkout/draft'
 import { placeUnpaidOrder } from '../../src/api/orders'
+import { manualMethodIdOf } from '../../src/api/manualPay'
 import { checkPendingPayment, createRazorpayOrder, razorpayDisplayConfig, verifyPayment } from '../../src/api/razorpay'
 import { useAuthStore } from '../../src/stores/authStore'
 import { useCartStore } from '../../src/stores/cartStore'
@@ -79,7 +80,7 @@ export default function CheckoutPaymentScreen() {
     }
   }, [])
 
-  const finish = (orderId: string, toast?: string, next: '/checkout/confirmation' | '/checkout/bank-transfer' = '/checkout/confirmation') => {
+  const finish = (orderId: string, toast?: string, next: '/checkout/confirmation' | '/checkout/bank-transfer' | '/checkout/manual-pay' = '/checkout/confirmation') => {
     if (done.current) return
     done.current = true
     if (pollTimer.current) clearTimeout(pollTimer.current)
@@ -187,6 +188,7 @@ export default function CheckoutPaymentScreen() {
 
   const payOnDelivery = async (r: PlaceOrderRequest) => {
     const a = r.address
+    const manualId = manualMethodIdOf(r.method)
     const res = await placeUnpaidOrder(r.mode, {
       shippingAddress: {
         fullName: a.full_name,
@@ -200,7 +202,8 @@ export default function CheckoutPaymentScreen() {
         phone: a.phone,
       },
       notes: r.notes,
-      paymentMethod: r.method === 'manual' || r.method === 'bank_transfer' ? r.method : 'cod',
+      paymentMethod: manualId ? 'manual_method' : r.method === 'manual' || r.method === 'bank_transfer' ? r.method : 'cod',
+      ...(manualId ? { manualMethodId: manualId } : {}),
       couponId: r.couponId,
       discountAmount: r.discountAmount,
       shippingAmount: r.shippingAmount,
@@ -214,8 +217,8 @@ export default function CheckoutPaymentScreen() {
       })
     }
     if (!res.ok || !res.data.order?.id) return abort(res.data.error || tr('orderFailed'))
-    // A bank transfer order goes straight to the account details and the proof.
-    finish(res.data.order.id, undefined, r.method === 'bank_transfer' ? '/checkout/bank-transfer' : undefined)
+    // A bank transfer or manual method order goes straight to where to pay and the record of it.
+    finish(res.data.order.id, undefined, r.method === 'bank_transfer' ? '/checkout/bank-transfer' : manualId ? '/checkout/manual-pay' : undefined)
   }
 
   useEffect(() => {

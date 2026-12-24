@@ -4,8 +4,10 @@ import { Image } from 'expo-image'
 import { CircleAlert, CircleCheck, Info, QrCode } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Button, Notice, Text } from '../../ui'
+import { money } from '../../lib/format'
 import { PaymentSections } from '../checkout/PaymentSections'
 import { BankTransferNotice } from './BankTransferNotice'
+import { ManualPayNotice } from './ManualPayNotice'
 import type { PayMethod } from '../checkout/checkoutStore'
 import type { Order } from './shared'
 
@@ -48,12 +50,14 @@ export function PaymentNotices({
   if (order.paymentMode === 'bank_transfer' || (order.paymentMode === 'razorpay' && order.paymentStatus === 'pending')) {
     return <BankTransferNotice orderId={order.id} />
   }
+  // PayPal, Wise and the like: the pay screen has the payee and takes the payment details.
+  if (order.paymentMode === 'manual_method') return <ManualPayNotice orderId={order.id} />
   const expired = tr('payment.expired')
   if (order.paymentStatus !== 'paid' && order.paymentMode === 'upi_qr' && order.razorpayQrImageUrl) {
     return (
       <Notice icon={QrCode}>
         <Text className="text-sm leading-5 text-accent-800 dark:text-accent-200">
-          {tr('payment.scanQr', { amount: order.totalAmount.toLocaleString('en-IN') })}
+          {tr('payment.scanQr', { amount: money(order.totalAmount, 'loose') })}
         </Text>
         <View className="mt-3 self-center rounded-xl bg-white p-2">
           <Image source={{ uri: order.razorpayQrImageUrl }} style={{ width: 220, height: 220 }} contentFit="contain" accessibilityLabel={tr('payment.qrA11y')} />
@@ -76,7 +80,7 @@ export function PaymentNotices({
           <>
             {sections}
             <View className="mt-3">
-              <Button label={tr('payment.pay', { amount: order.totalAmount.toLocaleString('en-IN') })} loadingLabel={tr('payment.processing')} loading={paying} size="md" block={false} onPress={() => onPay(chosen)} />
+              <Button label={tr('payment.pay', { amount: money(order.totalAmount, 'loose') })} loadingLabel={tr('payment.processing')} loading={paying} size="md" block={false} onPress={() => onPay(chosen)} />
             </View>
           </>
         )}

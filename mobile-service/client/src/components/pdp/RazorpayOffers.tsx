@@ -5,6 +5,7 @@ import { Gradient, Overline, Text, useEntering, useMotion } from '../../ui'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { getRazorpayOffers } from '../../api/pdp'
 import { openHref } from '../../lib/links'
@@ -20,7 +21,9 @@ const GRADIENTS = ['bg-blue-700', 'bg-indigo-700', 'bg-orange-600', 'bg-purple-7
 export default function RazorpayOffers() {
   const router = useRouter()
   const tr = useTranslations('mobile.product')
-  const { data: offers = [] } = useQuery({ queryKey: ['pdp-razorpay-offers'], queryFn: getRazorpayOffers, staleTime: 300_000 })
+  // Razorpay's bank offers are Indian: abroad neither the strip nor its request runs.
+  const isIndia = useStoreIsIndia()
+  const { data: offers = [] } = useQuery({ queryKey: ['pdp-razorpay-offers'], queryFn: getRazorpayOffers, staleTime: 300_000, enabled: isIndia })
   const [active, setActive] = useState(0)
   const t = useTokens()
   const fadeIn = useEntering(FadeIn.duration(500))

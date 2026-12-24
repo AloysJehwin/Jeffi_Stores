@@ -158,7 +158,7 @@ function History({ open, scans, onClose }: { open: boolean; scans: TrackingScan[
         {scans.map((scan, i) => (
           <View key={i} className="pb-4 pl-4">
             <View className={`absolute h-2 w-2 rounded-full ${i === 0 ? 'bg-accent-500' : 'bg-border-default'}`} style={{ left: -5, top: 6 }} />
-            <Caption>{scan.date ? fmtDate(scan.date, { ...DATE_TIME, timeZone: 'Asia/Kolkata' }) : '—'}</Caption>
+            <Caption>{scan.date ? fmtDate(scan.date, DATE_TIME) : '—'}</Caption>
             <Text className="text-sm font-medium text-foreground">{scan.activity || '—'}</Text>
             {!!scan.location && <Text className="text-xs text-foreground-secondary">{scan.location}</Text>}
             {!!scan.instructions && <Text className="text-xs italic text-foreground-muted">{scan.instructions}</Text>}

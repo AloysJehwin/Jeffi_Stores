@@ -1,4 +1,5 @@
 import type { CardProduct } from '../../types/home'
+import { calendarDay, zonedToday } from '@jeffi/i18n'
 import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
 
 // Mirrors controller-service components/visitor/pdp/pdp.ts plus the pricing helpers the PDP uses.
@@ -22,12 +23,11 @@ export function canAddDirectly(p: Pick<CardProduct, 'hasVariants' | 'effectiveSt
   return !p.hasVariants && !p.isDigital && Number(p.effectiveStock) > 0
 }
 
-/** Mirrors the cart API: not before launch_date, not on or after discontinue_date. */
-export function purchasableNow(launchDate?: string | null, discontinueDate?: string | null, now: Date = new Date()): boolean {
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
-  if (launchDate && new Date(launchDate) > today) return false
-  if (discontinueDate && new Date(discontinueDate) <= today) return false
+/** Mirrors the cart API: not before launch_date, not on or after discontinue_date, both days in the store's zone. */
+export function purchasableNow(launchDate: string | null | undefined, discontinueDate: string | null | undefined, timeZone: string, now: Date = new Date()): boolean {
+  const today = zonedToday(timeZone, now)
+  if (launchDate && calendarDay(launchDate) > today) return false
+  if (discontinueDate && calendarDay(discontinueDate) <= today) return false
   return true
 }
 

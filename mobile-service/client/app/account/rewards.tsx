@@ -12,7 +12,7 @@ import { InfiniteFooter } from '../../src/components/account/ui'
 import { showToast } from '../../src/stores/toastStore'
 import { couponTerms, formatExpiry } from '../../src/lib/coupons'
 import { getTranslations } from '../../src/i18n'
-import { fmtDate } from '../../src/lib/format'
+import { fmtDate, money, num } from '../../src/lib/format'
 import {
   Badge, BodySmall, Button, Caption, Card, CardSegment, cn, Divider, elevationClass, EmptyState, Heading, Overline, Screen, SectionedList, Skeleton, Text, TextField, useElevation, type Tone,
 } from '../../src/ui'
@@ -36,8 +36,8 @@ const TIER_BADGE: Record<string, { bg: string; text: string }> = {
 
 const TABULAR = { fontVariant: ['tabular-nums' as const] }
 
-const formatMoney = (amount: number) =>
-  amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })
+// Whole amounts without decimals; only positive values come here.
+const formatMoney = (amount: number) => money(amount, Number.isInteger(amount) ? 'whole' : 'fixed')
 const formatDate = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** A built-in tier name (the key, capitalised) in the app's language; one the store renamed stays as written. */
@@ -90,7 +90,7 @@ function TierCard({ data }: { data: RewardsData }) {
           {data.tier.multiplier > 1 && <Text className={`text-xs font-medium opacity-80 ${tier.text}`}>{tr('tier.multiplier', { multiplier: data.tier.multiplier })}</Text>}
         </View>
         <Text className={`mt-4 font-display text-4xl font-extrabold ${tier.text}`} style={TABULAR}>
-          {Math.max(0, data.points).toLocaleString('en-IN')}
+          {num(Math.max(0, data.points))}
         </Text>
         <Text className={`text-sm opacity-80 ${tier.text}`}>{tr('tier.available', { amount: formatMoney(Math.max(0, data.points) * data.program.pointValue) })}</Text>
         <View className="mt-5">
@@ -98,15 +98,15 @@ function TierCard({ data }: { data: RewardsData }) {
             <View className={`h-full rounded-full opacity-70 ${tier.bar}`} style={{ width: `${progress}%` }} />
           </View>
           <Text className={`mt-2 text-sm opacity-80 ${tier.text}`}>
-            {data.nextTier ? tr('tier.toNext', { count: data.nextTier.pointsToGo, points: data.nextTier.pointsToGo.toLocaleString('en-IN'), tier: tierLabel(data.nextTier) }) : tr('tier.highest')}
+            {data.nextTier ? tr('tier.toNext', { count: data.nextTier.pointsToGo, points: num(data.nextTier.pointsToGo), tier: tierLabel(data.nextTier) }) : tr('tier.highest')}
           </Text>
         </View>
         {data.pending.points > 0 && (
           <View className="mt-4 border-t border-black/10 dark:border-white/20 pt-3">
             <Text className={`text-sm opacity-80 ${tier.text}`}>
               {data.pending.nextCreditAt
-                ? tr('tier.pendingNext', { count: data.pending.points, points: data.pending.points.toLocaleString('en-IN'), date: formatDate(data.pending.nextCreditAt) })
-                : tr('tier.pending', { count: data.pending.points, points: data.pending.points.toLocaleString('en-IN') })}
+                ? tr('tier.pendingNext', { count: data.pending.points, points: num(data.pending.points), date: formatDate(data.pending.nextCreditAt) })
+                : tr('tier.pending', { count: data.pending.points, points: num(data.pending.points) })}
             </Text>
           </View>
         )}
@@ -144,7 +144,7 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
     <Card>
       <Heading>{tr('redeem.title')}</Heading>
       <BodySmall className="mt-1">
-        {tr('redeem.intro', { value: formatMoney(pointValue), count: minRedeemPoints, points: minRedeemPoints.toLocaleString('en-IN') })}
+        {tr('redeem.intro', { value: formatMoney(pointValue), count: minRedeemPoints, points: num(minRedeemPoints) })}
       </BodySmall>
       {canRedeem ? (
         <View className="mt-4 gap-3">
@@ -154,7 +154,7 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
             value={input}
             onChangeText={v => setInput(v.replace(/\D/g, '').slice(0, 7))}
             placeholder={String(minRedeemPoints)}
-            error={input !== '' && !valid ? (points > data.points ? tr('redeem.tooMany') : tr('redeem.atLeast', { count: minRedeemPoints, points: minRedeemPoints.toLocaleString('en-IN') })) : null}
+            error={input !== '' && !valid ? (points > data.points ? tr('redeem.tooMany') : tr('redeem.atLeast', { count: minRedeemPoints, points: num(minRedeemPoints) })) : null}
           />
           <Button
             label={valid ? tr('redeem.getAmount', { amount: formatMoney(points * pointValue) }) : tr('redeem.get')}
@@ -167,7 +167,7 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
           />
         </View>
       ) : (
-        <Text className="mt-4 text-sm text-foreground-muted">{tr('redeem.need', { count: minRedeemPoints - Math.max(0, data.points), points: (minRedeemPoints - Math.max(0, data.points)).toLocaleString('en-IN') })}</Text>
+        <Text className="mt-4 text-sm text-foreground-muted">{tr('redeem.need', { count: minRedeemPoints - Math.max(0, data.points), points: num(minRedeemPoints - Math.max(0, data.points)) })}</Text>
       )}
     </Card>
   )
@@ -243,7 +243,7 @@ function HistoryRow({ e }: { e: RewardsHistoryEntry }) {
       </View>
       <Text className={`text-sm font-semibold ${e.delta > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-secondary'}`} style={TABULAR}>
         {e.delta > 0 ? '+' : ''}
-        {e.delta.toLocaleString('en-IN')}
+        {num(e.delta)}
       </Text>
     </View>
   )
@@ -314,7 +314,7 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
                   <Text className={`text-xs font-medium ${b.text}`}>{tierLabel(tier)}</Text>
                 </View>
               </View>
-              <Text className="flex-1 pr-4 text-sm text-foreground-secondary">{tier.minPoints.toLocaleString('en-IN')}</Text>
+              <Text className="flex-1 pr-4 text-sm text-foreground-secondary">{num(tier.minPoints)}</Text>
               <Text className="w-24 text-sm text-foreground-secondary">{tier.multiplier}x</Text>
             </View>
           )

@@ -10,9 +10,10 @@ import { useTranslations } from 'use-intl'
 import { Button, Card, Checkbox, Text } from '../../ui'
 import { canAddDirectly, purchasableNow, sumPrices } from './pdp'
 import { addPdpToCart, getAffinity } from '../../api/pdp'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { useAuthStore } from '../../stores/authStore'
 import { showToast } from '../../stores/toastStore'
+import { useStoreRegion } from '../../stores/regionStore'
 import { useTokens } from '../../theme'
 import type { CardProduct } from '../../types/home'
 
@@ -59,10 +60,11 @@ export default function FrequentlyBoughtTogether({
   const { data: others = [] } = useQuery({ queryKey: ['pdp-affinity', 'bought', current.id], queryFn: () => getAffinity('bought', current.id, 3) })
   const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set())
   const [adding, setAdding] = useState(false)
+  const { timeZone } = useStoreRegion()
 
   if (others.length === 0) return null
 
-  const currentAddable = canAddDirectly(current) && purchasableNow(launchDate, discontinueDate)
+  const currentAddable = canAddDirectly(current) && purchasableNow(launchDate, discontinueDate, timeZone)
   const isAddable = (p: CardProduct) => (p.id === current.id ? currentAddable : canAddDirectly(p))
   const items = [current, ...others]
   const picked = items.filter(p => isAddable(p) && !unchecked.has(p.id))
@@ -141,10 +143,10 @@ export default function FrequentlyBoughtTogether({
                   )}
                   <View className="mt-0.5 flex-row flex-wrap items-baseline gap-x-2">
                     <Text className="text-sm font-semibold text-foreground">
-                      {p.hasVariants ? tr('price.from', { price: inr(p.displayPrice) }) : `₹${inr(p.displayPrice)}`}
+                      {p.hasVariants ? tr('price.from', { price: money(p.displayPrice) }) : money(p.displayPrice)}
                     </Text>
                     {p.mrp != null && p.mrp > p.displayPrice ? (
-                      <Text className="text-xs text-foreground-muted line-through">₹{inr(p.mrp)}</Text>
+                      <Text className="text-xs text-foreground-muted line-through">{money(p.mrp)}</Text>
                     ) : null}
                     {announcesReduction(p.displayPrice, p.mrp, p.discountPct) ? <PriorPriceText compact prior={p.priorPrice} className="w-full" /> : null}
                     {p.hasVariants ? (
@@ -176,7 +178,7 @@ export default function FrequentlyBoughtTogether({
         {showBuyBox ? (
           <View className="rounded-field border border-border-default bg-surface p-4">
             <Text className="text-sm text-foreground-secondary">{tr('bought.totalFor', { count: picked.length })}</Text>
-            <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">₹{inr(total)}</Text>
+            <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">{money(total)}</Text>
             {gstEnabled ? <Text className="text-[11px] text-foreground-muted">{tr('price.inclTaxes')}</Text> : null}
             <Button
               label={tr('bought.addSelected')}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { create } from 'zustand'
-import { Pressable, View } from 'react-native'
+import { Linking, Pressable, View } from 'react-native'
 import { Image } from 'expo-image'
 import { usePathname, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -8,14 +8,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
 import {
   Bell, BellRing, Briefcase, Building2, CircleUser, FilePlus2, FileText, GitCompareArrows, Heart, House, Info, LayoutGrid, LifeBuoy,
-  LogIn, LogOut, Mail, MonitorSmartphone, Moon, Package, RotateCcw, ShoppingBag, ShoppingCart, Smartphone, Sun, Tag, UserPlus, X,
+  LogIn, LogOut, Mail, MonitorSmartphone, Moon, Package, RotateCcw, Scale, ShoppingBag, ShoppingCart, Smartphone, Sun, Tag, Undo2, UserPlus, X,
 } from 'lucide-react-native'
 import { logout } from '../../api/auth'
 import { getWishlist } from '../../api/wishlist'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useUnreadCount } from '../../hooks/useNotifications'
+import { sitePageUrl } from '../../lib/links'
 import { useCartStore } from '../../stores/cartStore'
 import { useAuthStore } from '../../stores/authStore'
+import { useIsEuropeanStore } from '../../stores/regionStore'
 import { useThemeStore, type ThemePreference } from '../../stores/themeStore'
 import { useBusiness } from '../account/hooks'
 import { useTokens } from '../../theme'
@@ -96,6 +98,7 @@ export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const { data: wishlist } = useQuery({ queryKey: ['wishlist'], queryFn: getWishlist, enabled: !!user, staleTime: 60_000 })
   const wishlistCount = user ? wishlist?.length ?? 0 : 0
   const unread = useUnreadCount().count
+  const europe = useIsEuropeanStore()
 
   // Navigation waits until the sheet is gone, so modal routes (sign in) never open under it.
   const pending = useRef<(() => void) | null>(null)
@@ -225,6 +228,9 @@ export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => voi
           {row(tr('support'), LifeBuoy, '/info/support', () => router.push('/info/support'))}
           {row(tr('returnPolicy'), RotateCcw, '/info/return-policy', () => router.push('/info/return-policy'))}
           {row(tr('legal'), FileText, '/legal', () => router.push('/legal'))}
+          {/* A store in Europe: the withdrawal button (the web's form) and the legal notice, as at the foot of the web shop. */}
+          {europe ? row(tr('withdrawal'), Undo2, '/withdrawal', () => void Linking.openURL(sitePageUrl('/withdrawal'))) : null}
+          {europe ? row(tr('legalNotice'), Scale, '/legal/legal-notice', () => router.push('/legal/legal-notice')) : null}
         </ListGroup>
 
         <ListGroup title={common('theme.label')}>

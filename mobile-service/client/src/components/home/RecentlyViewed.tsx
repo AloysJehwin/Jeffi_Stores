@@ -5,10 +5,11 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ImageIcon } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import { Badge, Button, Card, ModalSheet, Pill, Text, usePressScale } from '../../ui'
 import { Grid, SectionHeading, useColumnWidth } from './layout'
 import { useImageSource } from '../../hooks/useImageSource'
-import { inr, num } from '../../lib/format'
+import { money } from '../../lib/format'
 import { useTokens } from '../../theme'
 import { useRecentlyViewedStore, type RecentProduct } from '../../stores/recentlyViewedStore'
 import type { HomeSection, SectionProps } from '../../types/home'
@@ -128,10 +129,10 @@ function Tile({ product, onPress, onLongPress }: { product: RecentProduct; onPre
               {product.name}
             </Text>
             <View className="mt-0.5 flex-row items-baseline gap-1">
-              <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">₹{inr(product.price)}</Text>
+              <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">{money(product.price)}</Text>
               {product.mrp && product.mrp > product.price ? (
                 <Text className="text-xs text-foreground-muted line-through" style={{ lineHeight: 12 }}>
-                  ₹{inr(product.mrp)}
+                  {money(product.mrp)}
                 </Text>
               ) : null}
             </View>
@@ -145,6 +146,7 @@ function Tile({ product, onPress, onLongPress }: { product: RecentProduct; onPre
 function QuickView({ product }: { product: RecentProduct }) {
   const t = useTokens()
   const tr = useTranslations('mobile.home')
+  const isIndia = useStoreIsIndia()
   const image = useImageSource()(product.image, 72)
   const off = product.mrp && product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0
   return (
@@ -168,16 +170,16 @@ function QuickView({ product }: { product: RecentProduct }) {
       </View>
 
       <View className="mb-4 flex-row items-center gap-3">
-        <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">₹{inr(product.price)}</Text>
+        <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">{money(product.price)}</Text>
         {product.mrp && product.mrp > product.price ? (
           <>
-            <Text className="text-sm text-foreground-muted line-through">₹{inr(product.mrp)}</Text>
+            <Text className="text-sm text-foreground-muted line-through">{money(product.mrp)}</Text>
             {off > 0 ? <Badge label={tr('percentOff', { percent: off })} tone="accent" solid /> : null}
           </>
         ) : null}
       </View>
 
-      <Text className="text-xs text-foreground-muted">{tr('recent.inclTaxes')}</Text>
+      {isIndia ? <Text className="text-xs text-foreground-muted">{tr('recent.inclTaxes')}</Text> : null}
     </View>
   )
 }

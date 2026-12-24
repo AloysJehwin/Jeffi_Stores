@@ -4,6 +4,7 @@ import { Redirect } from 'expo-router'
 import { useColorScheme } from 'nativewind'
 import { Bell, Heart, Mail, MapPin, Package, Search, Share2, ShoppingBag, Trash2, User } from 'lucide-react-native'
 import { useThemeStore } from '../../src/stores/themeStore'
+import { money } from '../../src/lib/format'
 import {
   Badge, Body, BodySmall, Button, Caption, Card, Checkbox, Chip, ChipGroup, confirm, DateField, Display, Divider,
   EmptyState, ErrorState, formatDate, Heading, IconButton, ListGroup, ListRow, ModalSheet, Notice, OtpField, Overline,
@@ -57,7 +58,7 @@ function Gallery() {
 
       <Section title="Buttons" gutter={false}>
         <View className="gap-3">
-          <Button label="Add item · ₹1,249" icon={ShoppingBag} haptics onPress={() => toast.success('Added to cart')} />
+          <Button label={`Add item · ${money(1249, 'trim')}`} icon={ShoppingBag} haptics onPress={() => toast.success('Added to cart')} />
           <Button label="Secondary" variant="secondary" onPress={() => toast.info('Secondary')} />
           <Button label="Outline" variant="outline" size="md" onPress={() => {}} />
           <Button label="Delete address" variant="destructive" size="md" icon={Trash2} onPress={async () => (await confirm({ title: 'Delete this address?', message: 'This can’t be undone.', destructive: true })) && toast.error('Deleted')} />
@@ -167,7 +168,7 @@ function Gallery() {
       <Section title="Sheets" gutter={false}>
         <View className="gap-3">
           <Button label="Open a sheet" variant="secondary" onPress={() => setSheet(true)} />
-          <Button label="Confirm" variant="outline" onPress={async () => toast.info((await confirm({ title: 'Place this order?', message: '₹1,249 by UPI', confirmLabel: 'Place order' })) ? 'Confirmed' : 'Cancelled')} />
+          <Button label="Confirm" variant="outline" onPress={async () => toast.info((await confirm({ title: 'Place this order?', message: `${money(1249, 'trim')} by UPI`, confirmLabel: 'Place order' })) ? 'Confirmed' : 'Cancelled')} />
         </View>
         <ModalSheet open={sheet} onClose={() => setSheet(false)} title="Choose a size" subtitle="Prices include GST" footer={<Button label="Done" onPress={() => setSheet(false)} />}>
           <ChipGroup>

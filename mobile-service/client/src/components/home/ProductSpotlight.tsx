@@ -12,7 +12,7 @@ import { useTranslations } from 'use-intl'
 import { Eyebrow } from './layout'
 import { useHomeScrollY } from './scroll-context'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { useImageSource } from '../../hooks/useImageSource'
 import { openQuickAdd } from '../../stores/quickAddStore'
 import { useTokens } from '../../theme'
@@ -118,9 +118,9 @@ function Card({ spot, copy }: { spot: SpotlightData; copy: SectionCopy }) {
           ) : null}
           <View className="mt-3 flex-row flex-wrap items-center gap-x-2 gap-y-1">
             <Text className="text-3xl font-black text-primary-600 dark:text-primary-400">
-              {product.hasVariants ? tr('fromPrice', { price: `₹${inr(product.displayPrice)}` }) : `₹${inr(product.displayPrice)}`}
+              {product.hasVariants ? tr('fromPrice', { price: money(product.displayPrice) }) : money(product.displayPrice)}
             </Text>
-            {showMrp ? <Text className="text-base text-foreground-muted line-through">₹{inr(product.mrp)}</Text> : null}
+            {showMrp ? <Text className="text-base text-foreground-muted line-through">{money(product.mrp)}</Text> : null}
             {product.mrpDiscount > 0 ? <Badge label={tr('percentOff', { percent: product.mrpDiscount })} tone="accent" solid /> : null}
           </View>
           {announcesReduction(product.displayPrice, product.mrp, product.discountPct) ? <PriorPriceText prior={product.priorPrice} className="mt-1" /> : null}

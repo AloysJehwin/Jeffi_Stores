@@ -8,7 +8,7 @@ import { useTranslations } from 'use-intl'
 import { getSubscriptions, subscriptionAction, type SubscriptionItem } from '../../src/api/account'
 import { listAddresses } from '../../src/api/addresses'
 import { useRequireAuth } from '../../src/components/account/hooks'
-import { fmtDate } from '../../src/lib/format'
+import { fmtDate, money } from '../../src/lib/format'
 import { absUrl } from '../../src/lib/links'
 import { showToast } from '../../src/stores/toastStore'
 import { useTokens } from '../../src/theme'
@@ -28,7 +28,6 @@ const STATUS_TONE: Record<string, Tone> = {
 }
 const ENDED = new Set(['cancelled', 'completed', 'expired'])
 
-const formatInr = (n: number) => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const dayOf = (d: string | null) => (d ? fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 
 // Subscription cards: image, name + status, plan lines, action buttons.
@@ -133,7 +132,7 @@ export default function SubscriptionsScreen() {
               {s.cancelAtCycleEnd && !ended && <Caption>{tr('ends', { date: dayOf(s.currentEnd) })}</Caption>}
             </View>
             <BodySmall className="mt-0.5">
-              {formatInr(s.amount)} · {intervalText(s)}
+              {money(s.amount)} · {intervalText(s)}
               {!s.isDigital && ` · ${tr('qty', { quantity: s.quantity })}`}
               {s.totalCycles ? ` · ${tr('cycleOf', { paid, total: s.totalCycles })}` : ''}
             </BodySmall>
@@ -207,7 +206,7 @@ export default function SubscriptionsScreen() {
                   <View key={o.id} className="flex-row items-center justify-between gap-2">
                     <TextButton label={tr('cycleOrder', { cycle: o.cycle, order: o.orderNumber })} onPress={() => router.push(`/orders/${o.id}`)} />
                     <Text className="text-[13px] text-foreground-secondary">
-                      {dayOf(o.createdAt)} · {formatInr(o.total)}
+                      {dayOf(o.createdAt)} · {money(o.total)}
                     </Text>
                   </View>
                 ))}

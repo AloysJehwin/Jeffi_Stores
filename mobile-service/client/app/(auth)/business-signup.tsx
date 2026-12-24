@@ -10,7 +10,12 @@ import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { showToast } from '../../src/stores/toastStore'
 import { useAuthStore } from '../../src/stores/authStore'
 import { AuthScreen, GoogleRow, TermsNote } from '../../src/components/account/AuthScreen'
-import { DobInput, isValidDob, PolicyConsent } from '../../src/components/account/ui'
+import { DobInput, dobAccepted, isValidDob, PolicyConsent, useDobOptional } from '../../src/components/account/ui'
+import { IntlAddressFields, intlAddressReady } from '../../src/components/account/AddressSheet'
+import { addressFormat } from '../../../../packages/store-core/src/lib/shared/address-formats'
+import { countryLine, localityLine } from '../../src/lib/addressLines'
+import { e164, phoneErrorKey, phoneOk } from '../../src/lib/storePhone'
+import { useStoreRegion } from '../../src/stores/regionStore'
 import { useLeaveIfSignedIn } from '../../src/components/account/hooks'
 import { finishSignIn, getPendingGoogle, setPendingGoogle } from '../../src/components/account/authFlow'
 import PhoneVerifyModal from '../../src/components/account/PhoneVerifyModal'
@@ -47,6 +52,10 @@ export default function BusinessSignupScreen() {
   useLeaveIfSignedIn('business')
   const params = useLocalSearchParams<{ email?: string; google?: string }>()
   const storeName = useStoreConfig().identity.name || 'Jeffi Stores'
+  // Abroad: an optional tax ID for the GSTIN, the country's own address fields, a whole number; Europe may skip the birth date.
+  const { country, isIndia } = useStoreRegion()
+  const ti = useTranslations('mobile.addresses.intl')
+  const dobOptional = useDobOptional()
 
   const [step, setStep] = useState<Step>('email')
   const [email, setEmail] = useState(params.email || '')
@@ -70,6 +79,7 @@ export default function BusinessSignupScreen() {
   const [gstNumber, setGstNumber] = useState('')
   const [industry, setIndustry] = useState('')
   const [addressLine1, setAddressLine1] = useState('')
+  const [addressLine2, setAddressLine2] = useState('')
   const [landmark, setLandmark] = useState('')
   const [pinCode, setPinCode] = useState('')
   const [pinState, setPinState] = useState<'idle' | 'loading' | 'found' | 'error'>('idle')
@@ -241,24 +251,33 @@ export default function BusinessSignupScreen() {
     setError('')
     const gst = gstNumber.trim().toUpperCase()
     if (!firstName.trim()) return setError(shared('errors.firstNameRequired'))
-    if (phone.length !== 10) return setError(shared('errors.invalidMobile'))
-    if (!isValidDob(dob)) return setError(shared('errors.invalidDob'))
+    if (!phoneOk(phone)) return setError(shared(phoneErrorKey()))
+    if (!dobAccepted(dob)) return setError(shared('errors.invalidDob'))
     if (!companyName.trim()) return setError(tr('business.errors.companyRequired'))
-    if (!GSTIN.test(gst)) return setError(tr('business.errors.gstRequired'))
+    if (isIndia && !GSTIN.test(gst)) return setError(tr('business.errors.gstRequired'))
     if (!industry) return setError(tr('business.errors.industryRequired'))
     if (!addressLine1.trim()) return setError(tr('business.errors.addressRequired'))
-    if (pinCode.length !== 6) return setError(tr('business.errors.pinInvalid'))
-    if (!city.trim() || !addrState.trim()) return setError(tr('business.errors.cityState'))
+    if (isIndia && pinCode.length !== 6) return setError(tr('business.errors.pinInvalid'))
+    if (isIndia && (!city.trim() || !addrState.trim())) return setError(tr('business.errors.cityState'))
+    if (!isIndia && !intlAddressReady({ address_line1: addressLine1, address_line2: addressLine2, city, state: addrState, postal_code: pinCode }, country)) {
+      return setError(tr('business.errors.addressRequired'))
+    }
     if (googleIdToken && !policyAccepted) return setError(shared('errors.acceptPolicies'))
 
     const details: BusinessDetails = {
       firstName: firstName.trim(),
       lastName: lastName.trim() || undefined,
-      phone: googleIdToken ? `+91${phone}` : phone,
+      phone: isIndia ? (googleIdToken ? `+91${phone}` : phone) : e164(phone),
       dateOfBirth: dob,
       companyName: companyName.trim(),
       gstNumber: gst,
-      businessAddress: [addressLine1, locality, landmark, city, addrState, pinCode].map(s => s.trim()).filter(Boolean).join(', '),
+      businessAddress: (isIndia
+        ? [addressLine1, locality, landmark, city, addrState, pinCode]
+        : [addressLine1, addressLine2, localityLine({ city, state: addrState, postal_code: pinCode }, country), countryLine(country)]
+      )
+        .map(s => s.trim())
+        .filter(Boolean)
+        .join(', '),
       industry,
     }
     setIsLoading(true)
@@ -399,17 +418,18 @@ export default function BusinessSignupScreen() {
             onChange={setPhone}
             placeholder={tr('mobileNumber')}
             keyboardType="number-pad"
-            error={phone.length > 0 && phone.length !== 10 ? shared('errors.invalidMobile') : null}
+            error={phone.length > 0 && !phoneOk(phone) ? shared(phoneErrorKey()) : null}
           />
           <DobInput
-            label={tr('dateOfBirth')}
-            required
+            label={dobOptional ? tr('dateOfBirthOptional') : tr('dateOfBirth')}
+            required={!dobOptional}
             value={dob}
             onChange={setDob}
             placeholder={tr('selectDob')}
             error={dob.length > 0 && !isValidDob(dob) ? shared('errors.invalidDob') : null}
           />
           <TextField label={tr('business.companyName')} required value={companyName} onChangeText={setCompanyName} autoCapitalize="words" autoComplete="organization" />
+          {isIndia ? (
           <TextField
             label={tr('business.gstNumber')}
             required
@@ -421,8 +441,28 @@ export default function BusinessSignupScreen() {
             placeholder="22AAAAA0000A1Z5"
             error={gstNumber.length === 15 && !GSTIN.test(gstNumber) ? tr('business.gstInvalid') : null}
           />
+          ) : (
+            <TextField
+              label={tr('business.taxId')}
+              value={gstNumber}
+              onChangeText={setGstNumber}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={50}
+              placeholder={tr('business.taxIdPlaceholder')}
+            />
+          )}
           <SelectField label={tr('business.industry')} required value={industry} options={industries} onChange={setIndustry} placeholder={tr('business.selectIndustry')} sheetTitle={tr('business.industry')} />
-          <TextField label={tr('business.address')} required value={addressLine1} onChangeText={setAddressLine1} placeholder={tr('business.addressPlaceholder')} autoComplete="street-address" />
+          <TextField
+            label={tr('business.address')}
+            required
+            value={addressLine1}
+            onChangeText={setAddressLine1}
+            placeholder={isIndia ? tr('business.addressPlaceholder') : ti('line1Placeholder')}
+            autoComplete="street-address"
+          />
+          {isIndia ? (
+            <>
           <View className="flex-row gap-3">
             <TextField
               label={tr('business.pinCode')}
@@ -444,6 +484,19 @@ export default function BusinessSignupScreen() {
             <TextField label={tr('business.city')} required containerClassName="flex-1" value={city} onChangeText={setCity} editable={pinState !== 'found' || !city} />
             <TextField label={tr('business.state')} required containerClassName="flex-1" value={addrState} onChangeText={setAddrState} editable={pinState !== 'found' || !addrState} />
           </View>
+            </>
+          ) : (
+            <IntlAddressFields
+              format={addressFormat(country)}
+              value={{ address_line2: addressLine2, city, state: addrState, postal_code: pinCode }}
+              onChange={patch => {
+                if (patch.address_line2 !== undefined) setAddressLine2(patch.address_line2)
+                if (patch.city !== undefined) setCity(patch.city)
+                if (patch.state !== undefined) setAddrState(patch.state)
+                if (patch.postal_code !== undefined) setPinCode(patch.postal_code)
+              }}
+            />
+          )}
           {!!googleIdToken && <PolicyConsent checked={policyAccepted} onChange={setPolicyAccepted} />}
           <FieldError message={error} />
           <Button label={tr('business.submit')} loadingLabel={tr('business.submitting')} loading={isLoading} onPress={handleDetails} />
