@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { DashboardSeries } from '../../../lib/dashboard/activity-types'
 import { acc, nf, usePrefersReducedMotion, useMounted } from './viz'
 
@@ -16,6 +17,7 @@ const MAXH = 96
 
 /** Placed → Paid → Shipped → Delivered bands sized by count, with cancelled/returned shown as leaks. */
 export function FlowStream({ flow, className = '' }: FlowStreamProps) {
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('admin.kit')
   const reduced = usePrefersReducedMotion()
   const mounted = useMounted(reduced)
@@ -50,7 +52,7 @@ export function FlowStream({ flow, className = '' }: FlowStreamProps) {
         </svg>
         {stages.map((s, i) => (
           <span key={s.key} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface-elevated px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground shadow-[0_0_0_1px_rgba(0,0,0,.08),0_1px_3px_rgba(0,0,0,.08)] dark:shadow-[0_0_0_1px_rgba(255,255,255,.14)]" style={{ left: `${(xs[i] / W) * 100}%`, top: '50%' }}>
-            {nf(s.n)}
+            {nf(s.n, currency)}
           </span>
         ))}
       </div>
@@ -68,8 +70,8 @@ export function FlowStream({ flow, className = '' }: FlowStreamProps) {
         ))}
       </div>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-foreground-muted">
-        <span>{t.rich('dashboard.flow.cancelled', { b: count, count: nf(flow.cancelled) })}</span>
-        <span>{t.rich('dashboard.flow.returned', { b: count, count: nf(flow.returned) })}</span>
+        <span>{t.rich('dashboard.flow.cancelled', { b: count, count: nf(flow.cancelled, currency) })}</span>
+        <span>{t.rich('dashboard.flow.returned', { b: count, count: nf(flow.returned, currency) })}</span>
       </p>
     </div>
   )

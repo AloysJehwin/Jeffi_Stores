@@ -6,6 +6,7 @@
 
 import { memo, useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { acc, dec1, dotFill, easeOut, fmtLong, GRID_LINE, NEUTRAL_FILL, nf, TIP_CLASS, usePrefersReducedMotion, useTween } from './viz'
 import { ActivityLegend } from './DotCalendar'
 
@@ -93,6 +94,7 @@ const Prism = memo(function Prism({ i, cell, count, H, rise, m, hot, onHover }: 
 
 /** Isometric weeks x weekdays chart; `mode` morphs the columns into the DotCalendar's dots and back. */
 export function IsoColumns({ days, mode, today, subject: subjectProp, unit: unitProp, emptyText: emptyProp, className = '' }: IsoColumnsProps) {
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('admin.kit')
   const locale = useLocale()
   const subject = subjectProp ?? t('dashboard.iso.subject')
@@ -207,7 +209,7 @@ export function IsoColumns({ days, mode, today, subject: subjectProp, unit: unit
 
   const showPrisms = m < 1
   const showDots = m > 0
-  const totals = { subject, weeks: W, total: nf(total) }
+  const totals = { subject, weeks: W, total: nf(total, currency) }
   const summary = busiest >= 0 ? t('dashboard.iso.summaryBusiest', { ...totals, date: fmtLong(days[busiest].date, locale), value: days[busiest].value }) : t('dashboard.iso.summary', totals)
   const empty = days.length === 0
   const shownParts = hotDay?.parts?.slice(0, 3) ?? []
@@ -252,7 +254,7 @@ export function IsoColumns({ days, mode, today, subject: subjectProp, unit: unit
                   data-cell={mode === 'grid' ? i : undefined}
                   role={mode === 'grid' ? 'button' : undefined}
                   tabIndex={mode === 'grid' ? (cellFocus === i ? 0 : -1) : undefined}
-                  aria-label={mode === 'grid' ? t('dashboard.iso.cell', { date: fmtLong(d.date, locale), value: nf(d.value), unit }) : undefined}
+                  aria-label={mode === 'grid' ? t('dashboard.iso.cell', { date: fmtLong(d.date, locale), value: nf(d.value, currency), unit }) : undefined}
                   opacity={clamp01((m - 0.45) / 0.55)}
                   onPointerEnter={() => setHot(i)}
                   onPointerLeave={() => setHot(null)}
@@ -275,7 +277,7 @@ export function IsoColumns({ days, mode, today, subject: subjectProp, unit: unit
               <span className="font-medium opacity-80">{fmtLong(hotDay.date, locale)}</span>
               {hot === busiest && <span className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white" style={{ background: acc(600) }}>{t('dashboard.iso.busiest')}</span>}
             </div>
-            <div className="mt-1 text-lg font-semibold tabular-nums leading-none">{nf(hotDay.value)}</div>
+            <div className="mt-1 text-lg font-semibold tabular-nums leading-none">{nf(hotDay.value, currency)}</div>
             <div className="mb-1.5 mt-0.5 opacity-70">
               {dailyAvg > 0 ? t('dashboard.iso.vsAverage', { unit, ratio: dec1(hotDay.value / dailyAvg) }) : unit}
             </div>
@@ -287,7 +289,7 @@ export function IsoColumns({ days, mode, today, subject: subjectProp, unit: unit
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: acc(TIP_SHADES[k]) }} />
                       <span className="min-w-0 break-words">{part.name}</span>
                     </span>
-                    <span className="shrink-0 tabular-nums">{nf(part.count)}</span>
+                    <span className="shrink-0 tabular-nums">{nf(part.count, currency)}</span>
                   </li>
                 ))}
                 {others > 0 && (
@@ -296,7 +298,7 @@ export function IsoColumns({ days, mode, today, subject: subjectProp, unit: unit
                       <span className="h-2 w-2 shrink-0 rounded-full bg-surface opacity-50" />
                       {t('dashboard.iso.others')}
                     </span>
-                    <span className="tabular-nums">{nf(others)}</span>
+                    <span className="tabular-nums">{nf(others, currency)}</span>
                   </li>
                 )}
               </ul>
