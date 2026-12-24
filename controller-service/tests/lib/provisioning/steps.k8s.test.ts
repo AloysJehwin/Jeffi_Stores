@@ -342,7 +342,7 @@ describe('build_site (k8s)', () => {
     studios.studioSiteForTenant.mockResolvedValue({ ...session, direction: { id: 'd-1', name: 'Warm Studio' }, catalog })
     seed.seedStudioCatalog.mockResolvedValue({ products: 1, images: 0, categories: 0, brands: 0 })
     await advanceProvisioningJob({ ...(await siteJob()), created_resources: { ...res, seedWithDesign: true } } as any, null as any)
-    expect(seed.seedStudioCatalog).toHaveBeenCalledWith('ep', expect.any(String), catalog, 'general')
+    expect(seed.seedStudioCatalog).toHaveBeenCalledWith('ep', expect.any(String), catalog, 'general', 'INR')
     expect(http.internalRequest).toHaveBeenCalledTimes(1)
     expect(lastResources().seedWithDesign).toBeUndefined()
     expect(seed.seedTenantData).not.toHaveBeenCalled()
@@ -350,7 +350,7 @@ describe('build_site (k8s)', () => {
     studios.studioSiteForTenant.mockResolvedValue(null)
     setup.savedDesign.mockResolvedValue({ id: 's-2', status: 'failed', progress: null, pages: {} })
     await advanceProvisioningJob({ ...(await siteJob()), created_resources: { ...res, seedWithDesign: true, designRuns: 3 } } as any, null as any)
-    expect(seed.seedTenantData).toHaveBeenCalledWith('ep', expect.any(String), 'general')
+    expect(seed.seedTenantData).toHaveBeenCalledWith('ep', expect.any(String), 'general', 'INR')
   })
 
   it('the owner designing it themselves: nothing applied or sent, even with a studio site', async () => {

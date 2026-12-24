@@ -12,6 +12,7 @@ import { seedDefaultWarehouse } from '@controller/lib/provisioning/seed-warehous
 import { nodeDbHost, NODE_DB_USER, TENANT_DB_NAME, tenantDbSecretRef, withTenantAdminPool } from '@controller/lib/provisioning/tenant-admin-pool'
 import { buildTenantSchemaSql, buildTenantSeedSql } from '@controller/lib/tenant-migrations-schema'
 import { migrationFiles } from '@controller/lib/db-files'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import path from 'node:path'
 import { testStore } from './stores'
 
@@ -40,7 +41,7 @@ async function storeDatabase() {
   await ensureStoreAppRole(slug)
   const products = await withTenantAdminPool(target, async pool => Number((await pool.query('SELECT count(*) AS n FROM products')).rows[0].n))
   if (!products) {
-    await seedTenantData(target.endpoint, TENANT_DB_NAME, store.business.product_categories!, auth)
+    await seedTenantData(target.endpoint, TENANT_DB_NAME, store.business.product_categories!, store.region?.currency ?? DEFAULT_CURRENCY, auth)
     console.log('store database: starter catalogue added')
   }
   await withTenantAdminPool(target, async pool => {
