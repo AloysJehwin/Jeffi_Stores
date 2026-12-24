@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { runInNewContext } from 'node:vm'
-import { CALLBACK_SCRIPT } from '@/lib/auth/google-callback-html'
+import { CALLBACK_HTML, CALLBACK_SCRIPT } from '@/lib/auth/google-callback-html'
 
 function run(hash: string, opener: any = null) {
   const replace = vi.fn(), close = vi.fn(), el = { textContent: '' }, timers: (() => void)[] = []
@@ -26,6 +26,10 @@ describe('Google callback page', () => {
     expect(opener.postMessage).toHaveBeenCalledWith({ source: 'jeffi-google-oauth', accessToken: 'tok', error: null }, '*')
     expect(r.close).toHaveBeenCalled(); expect(r.replace).not.toHaveBeenCalled()
     r.flush(); expect(r.replace).toHaveBeenCalled()
+  })
+  it('has the text in place before the script runs', () => {
+    const text = CALLBACK_HTML.indexOf('<p id="m">')
+    expect(text).toBeGreaterThan(0); expect(CALLBACK_HTML.indexOf('<script>')).toBeGreaterThan(text)
   })
   it('never redirects to a foreign host', () => {
     const r = run(st(`n3|${encodeURIComponent('https://evil.example/login')}`))

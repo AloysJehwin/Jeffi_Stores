@@ -52,8 +52,9 @@ export const CALLBACK_SCRIPT = `
 })();
 `
 
+// The script follows the text line: it can write there straight away.
 export const CALLBACK_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Signing you in…</title>
 <style>html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;font:14px system-ui,-apple-system,Segoe UI,sans-serif;color:#57534e;background:#fafaf9}
 @media (prefers-color-scheme:dark){body{background:#1c1917;color:#d6d3d1}}</style>
-<script>${CALLBACK_SCRIPT}</script></head><body><p id="m">Signing you in…</p></body></html>`
+</head><body><p id="m">Signing you in…</p><script>${CALLBACK_SCRIPT}</script></body></html>`
