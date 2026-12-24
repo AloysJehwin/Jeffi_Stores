@@ -450,12 +450,17 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const zoneRefusal = (reason?: ShippingRefusal) =>
     reason === 'weight' ? tzone('tooHeavy') : reason === 'area' ? tzone('areaNotServed') : tzone('countryNotServed')
 
+  // Every change asks again, and only the latest request's answer is kept.
+  const rateSeq = useRef(0)
   useEffect(() => {
+    const seq = ++rateSeq.current
+    const latest = () => seq === rateSeq.current
     const pin = selectedAddress?.postal_code
     if ((!pin && !rateCountry) || cartSubtotal === 0) {
       setShippingCharge(null)
       setShippingMeta(null)
       setShippingError('')
+      setIsLoadingShipping(false)
       return
     }
     if (!isBuyNow && allDigital) {
@@ -463,10 +468,16 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       setShippingMeta(null)
       setShippingError('')
       setServiceable(true)
+      setIsLoadingShipping(false)
       return
     }
     setIsLoadingShipping(true)
     setShippingError('')
+    // Abroad the order is stored at this address's zone price: the last address's price never stays on screen.
+    if (abroad) {
+      setShippingCharge(null)
+      setShippingMeta(null)
+    }
     const items =
       isBuyNow && buyNowItem
         ? [
@@ -505,6 +516,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     })
       .then(r => r.json())
       .then(data => {
+        if (!latest()) return
         if (isBuyNow) setRateDigital({ hasDigital: !!data.hasDigital, digitalOnly: !!data.digitalOnly })
         setServiceable(data.serviceable !== false)
         if (data.serviceable === false) {
@@ -516,8 +528,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           setShippingMeta({ source: data.source, freeShippingThreshold: data.freeShippingThreshold })
         } else setShippingError(data.error || 'Unavailable')
       })
-      .catch(() => setShippingError('Could not fetch rate'))
-      .finally(() => setIsLoadingShipping(false))
+      .catch(() => {
+        if (latest()) setShippingError('Could not fetch rate')
+      })
+      .finally(() => {
+        if (latest()) setIsLoadingShipping(false)
+      })
   }, [selectedAddress?.postal_code, rateCountry, cartSubtotal, physicalSubtotal, allDigital, paymentMethod])
   // Abroad the refusal names the reason, never a pincode.
   const notServiceableText = rateCountry ? shippingError || tzone('countryNotServed') : t('notServiceable')
@@ -1914,6 +1930,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       (chosenManualId != null && !chosenManual) ||
                       (paymentMethod === 'upi' && !upiEnabled) ||
                       (shippingCharge === null && !shippingError) ||
+                      // Abroad the order is stored at the zone price: never without one for this address.
+                      (abroad && !allDigital && shippingCharge === null) ||
                       isSubmitting ||
                       (paymentMethod === 'razorpay' && isRazorpayEnabled && !razorpayLoaded)
                     }

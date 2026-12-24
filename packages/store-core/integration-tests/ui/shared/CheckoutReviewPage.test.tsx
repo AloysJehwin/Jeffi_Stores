@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...r }: any) => (
@@ -185,5 +185,50 @@ describe('CheckoutReviewPage', () => {
     expect(screen.queryByText(/Berlin,/)).toBeNull()
     expect(screen.getByText('Order Summary')).toBeInTheDocument()
     expect(screen.queryByText('Price inclusive of all taxes')).toBeNull()
+  })
+
+  it("clears the last address's price abroad and keeps the order button off while the new address has none", async () => {
+    region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    flags = { codEnabled: true, razorpayEnabled: false, gstEnabled: false, upiEnabled: false }
+    const berlin = { ...address, id: 'a2', full_name: 'Lena Vogel', address_line1: 'Invalidenstraße 12', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE', phone: '' }
+    const paris = { ...berlin, id: 'a3', full_name: 'Marie Curie', address_line1: '1 Rue de Rivoli', city: 'Paris', postal_code: '75001', country: 'France', country_code: 'FR', is_default: false }
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (url === '/api/user/addresses') return ok({ addresses: [berlin, paris] })
+      if (url === '/api/shipping/rate') {
+        if (JSON.parse(init.body).country === 'FR') throw new Error('offline')
+        return ok({ charge: 4.9, serviceable: true, source: 'zone' })
+      }
+      return base(url, init)
+    })
+    render(<CheckoutReviewPage />)
+    const place = await screen.findByRole('button', { name: /Place Order — Pay on Delivery/ })
+    await waitFor(() => expect(place).toBeEnabled())
+    fireEvent.click(screen.getByText('Marie Curie').closest('label')!.querySelector('input')!)
+    expect(await screen.findByText('Unavailable')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Place Order — Pay on Delivery/ })).toBeDisabled()
+  })
+
+  it('keeps the price of the address picked last when an older answer arrives late', async () => {
+    const chennai = { ...address, id: 'a4', full_name: 'Arun Kumar', address_line1: '5 Mount Road', city: 'Chennai', state: 'TN', postal_code: '600001', is_default: false }
+    let answerPune!: (r: unknown) => void
+    const pune = new Promise(r => (answerPune = r))
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (url === '/api/user/addresses') return ok({ addresses: [address, chennai] })
+      if (url === '/api/shipping/rate') return JSON.parse(init.body).destinationPin === '411001' ? pune : ok({ charge: 80, serviceable: true, source: 'delhivery' })
+      return base(url, init)
+    })
+    render(<CheckoutReviewPage />)
+    await screen.findByText('Priya Shah')
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/shipping/rate')).toBe(true))
+    fireEvent.click(screen.getByText('Arun Kumar').closest('label')!.querySelector('input')!)
+    await waitFor(() => expect(screen.getByText(/2,080\.00/)).toBeInTheDocument())
+    await act(async () => {
+      answerPune(ok({ charge: 50, serviceable: true, source: 'delhivery' }))
+      await new Promise(r => setTimeout(r, 0))
+    })
+    expect(screen.getByText(/2,080\.00/)).toBeInTheDocument()
+    expect(screen.queryByText(/2,050\.00/)).toBeNull()
   })
 })
