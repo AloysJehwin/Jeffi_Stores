@@ -1,26 +1,32 @@
-import { intlTag } from '@jeffi/i18n'
+import { TIME_ZONE, intlTag } from '@jeffi/i18n'
 import { SUPPORT_LANGUAGES, languageLabel, type SupportMessage } from '@/lib/support/types'
 
-const IST = 'Asia/Kolkata'
-
-const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: IST })
+// Labels read on `timeZone`, the store's clock; callers that pass none keep the default zone.
+const dayKey = (d: Date, timeZone: string) => d.toLocaleDateString('en-CA', { timeZone })
 
 /** "Today", "Yesterday", a weekday within the week, else the date. */
-export function dayLabel(iso: string, now = new Date(), locale = 'en', words = { today: 'Today', yesterday: 'Yesterday' }): string {
+export function dayLabel(
+  iso: string,
+  now = new Date(),
+  locale = 'en',
+  words = { today: 'Today', yesterday: 'Yesterday' },
+  timeZone = TIME_ZONE,
+): string {
   const d = new Date(iso)
-  const k = dayKey(d)
-  if (k === dayKey(now)) return words.today
-  if (k === dayKey(new Date(now.getTime() - 86_400_000))) return words.yesterday
-  if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleDateString(intlTag(locale), { weekday: 'long', timeZone: IST })
-  return d.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', timeZone: IST })
+  const k = dayKey(d, timeZone)
+  if (k === dayKey(now, timeZone)) return words.today
+  if (k === dayKey(new Date(now.getTime() - 86_400_000), timeZone)) return words.yesterday
+  if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleDateString(intlTag(locale), { weekday: 'long', timeZone })
+  return d.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', timeZone })
 }
 
-export const sameDay = (a: string, b: string) => dayKey(new Date(a)) === dayKey(new Date(b))
+export const sameDay = (a: string, b: string, timeZone = TIME_ZONE) => dayKey(new Date(a), timeZone) === dayKey(new Date(b), timeZone)
 
-export const timeLabel = (iso: string, locale = 'en') => new Date(iso).toLocaleTimeString(intlTag(locale), { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
+export const timeLabel = (iso: string, locale = 'en', timeZone = TIME_ZONE) =>
+  new Date(iso).toLocaleTimeString(intlTag(locale), { hour: 'numeric', minute: '2-digit', hour12: true, timeZone })
 
-export const fullTimeLabel = (iso: string, locale = 'en') =>
-  new Date(iso).toLocaleString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
+export const fullTimeLabel = (iso: string, locale = 'en', timeZone = TIME_ZONE) =>
+  new Date(iso).toLocaleString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone })
 
 /** A chat language's name in the page's language; English keeps the list's own label. */
 export function languageName(code: string, locale = 'en'): string {

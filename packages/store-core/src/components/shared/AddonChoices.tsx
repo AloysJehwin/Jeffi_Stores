@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { addonQuantity, coverText, type PricedOffer } from '@/lib/catalog/product-addons-shared'
 import {
   ADDON_CHECK_CLS,
@@ -15,7 +16,6 @@ import {
   type AddonShow,
 } from './addon-choice-styles'
 
-const rs = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** Paid services and warranty plans for one chosen variant, ticked to go with the item. */
 export default function AddonChoices({
@@ -41,6 +41,7 @@ export default function AddonChoices({
   className?: string
 }) {
   const t = useTranslations('storefront.product.addons')
+  const fmt = useStoreFormatters()
   const shown = show === 'all' ? offers : offers.filter(o => o.kind === show)
   if (shown.length === 0) return null
   const groups = [
@@ -67,7 +68,7 @@ export default function AddonChoices({
                 return (
                   <button key={o.id} type="button" aria-pressed={on} title={o.description ?? undefined} onClick={() => onToggle(o.id)} className={addonChipCls(on)}>
                     <span>{o.name}</span>
-                    <span className={on ? 'opacity-90' : 'text-foreground'}>+₹{rs(o.charged_price)}</span>
+                    <span className={on ? 'opacity-90' : 'text-foreground'}>+{fmt.money(o.charged_price)}</span>
                   </button>
                 )
               })}
@@ -87,7 +88,7 @@ export default function AddonChoices({
                           {c && <span className={`ml-1 ${ADDON_NOTE_CLS}`}>{c}</span>}
                         </span>
                         <span className={ADDON_PRICE_CLS}>
-                          +₹{rs(o.charged_price)}
+                          +{fmt.money(o.charged_price)}
                           <span className={`ml-1 ${ADDON_NOTE_CLS}`}>{per(o)}</span>
                         </span>
                       </span>
@@ -100,7 +101,7 @@ export default function AddonChoices({
           )}
         </fieldset>
       ))}
-      {showTotal && total > 0 && <p className="text-sm text-foreground-secondary">{t('addedTotal', { amount: `₹${rs(Math.round(total * 100) / 100)}` })}</p>}
+      {showTotal && total > 0 && <p className="text-sm text-foreground-secondary">{t('addedTotal', { amount: fmt.money(Math.round(total * 100) / 100) })}</p>}
     </div>
   )
 }

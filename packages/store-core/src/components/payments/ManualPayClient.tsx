@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Check, CheckCircle2, Clock, Copy, ExternalLink, Loader2, Paperclip, Wallet, X, XCircle } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { METHOD_FIELDS, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { BankTransferLoading } from './BankTransferClient'
@@ -63,6 +64,7 @@ export function useManualPay(orderId: string, headers?: Record<string, string>) 
 /** Where to send the money: the payee details the owner typed, a payment link, a QR code and instructions. */
 export function ManualMethodDetails({ method, amount, orderNumber }: { method: PublicManualMethod; amount?: { text: string; raw: string }; orderNumber?: string }) {
   const t = useTranslations('checkout')
+  const prices = useShopperPrices()
   const [copied, setCopied] = useState<string | null>(null)
   const copy = async (key: string, value: string) => {
     try {
@@ -92,6 +94,8 @@ export function ManualMethodDetails({ method, amount, orderNumber }: { method: P
   const fieldLabel = (f: string) => (f === 'account' ? t(`manualPay.fields.account.${method.type}`) : t(`manualPay.fields.${f}`))
   const rows = METHOD_FIELDS[method.type].map(f => row(f, fieldLabel(f), method.payee[f]))
   if (amount) rows.push(row('amount', t('manualPay.amountLabel'), amount.text, amount.raw))
+  // Outside India the payer may hold several currencies: name the one to send.
+  if (amount && !prices.rupees) rows.push(row('currency', t('manualPay.currencyLabel'), prices.currency))
   if (orderNumber) rows.push(row('order', t('bankTransfer.remarkLabel'), orderNumber))
   return (
     <div className="space-y-3">
@@ -120,7 +124,7 @@ export function ManualMethodDetails({ method, amount, orderNumber }: { method: P
 export default function ManualPayClient({ orderId, orderHref, headers }: { orderId: string; orderHref: string; headers?: Record<string, string> }) {
   const t = useTranslations('checkout')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const { view, error, reload, url } = useManualPay(orderId, headers)
   const uid = useId()
   const [files, setFiles] = useState<File[]>([])

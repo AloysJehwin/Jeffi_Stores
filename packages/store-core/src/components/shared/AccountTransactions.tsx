@@ -3,8 +3,8 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { bp } from '@/lib/shared/business-path'
@@ -66,7 +66,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
   const { user, isLoading: authLoading } = useAuth()
   const router = useRouter()
   const localize = useLocalizedHref()
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const tt = useTranslations('ui.transactions')
   const tm = useTranslations('checkout.manualPay')
   // i18n-keys: ui.transactions.status.*
@@ -221,7 +221,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
 
                       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                         <span className="text-lg font-bold text-foreground">
-                          {txn.amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                          {fmt.money(txn.amount)}
                         </span>
                         <LocaleLink
                           href={orderPath(txn.orderId)}
@@ -240,8 +240,8 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
 
                     {/* Right side */}
                     <div className="text-sm text-foreground-muted sm:text-right flex-shrink-0">
-                      <p>{formatDate(txn.createdAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                      <p className="text-xs">{formatDate(txn.createdAt, locale, { hour: '2-digit', minute: '2-digit' })}</p>
+                      <p>{fmt.date(txn.createdAt, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                      <p className="text-xs">{fmt.date(txn.createdAt, { hour: '2-digit', minute: '2-digit' })}</p>
                     </div>
                   </div>
                 </div>

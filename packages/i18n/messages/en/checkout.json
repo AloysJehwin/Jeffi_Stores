@@ -835,6 +835,7 @@
     "rowHint": "Pay the store directly, then send us the payment details",
     "title": "Pay with {method}",
     "amountLabel": "Amount to pay",
+    "currencyLabel": "Currency",
     "orderRef": "If you can add a note to the payment, write {number}.",
     "qrAlt": "QR code to pay with {method}",
     "openLink": "Open payment link",

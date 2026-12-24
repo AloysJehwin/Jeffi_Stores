@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { ORDER_STATUSES } from '@/lib/orders/status-flow'
 import type { ConfirmPayload, SupportPayload } from '@/lib/support/types'
 
@@ -15,7 +16,6 @@ const STATUS_TONE: Record<string, string> = {
 
 const SETTLED = ['done', 'confirmed', 'declined', 'failed', 'expired']
 
-const inr = (n: number) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
 function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId: string, d: 'confirm' | 'decline') => Promise<void> }) {
   const t = useTranslations('ui.chat.confirm')
@@ -78,7 +78,8 @@ interface Props {
 /** Rich parts of a message: confirm cards, order cards, reply chips, links. */
 export default function PayloadView({ payloads, onDecide, onChip, orderHref }: Props) {
   const tStatus = useTranslations('ui.chat.orderStatus')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
+  const prices = useShopperPrices()
   if (!payloads.length) return null
   return (
     <div className="space-y-2 mt-1.5">
@@ -99,8 +100,8 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                     </div>
                     {o.items && <p className="text-xs text-foreground-secondary truncate mt-0.5">{o.items}</p>}
                     <div className="flex items-center justify-between gap-2 mt-0.5 text-[11px] text-foreground-muted">
-                      <span>{formatDate(o.placedAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                      <span className="font-semibold text-foreground">{inr(o.total)}</span>
+                      <span>{fmt.date(o.placedAt, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                      <span className="font-semibold text-foreground">{prices.plain(Number(o.total), 2)}</span>
                     </div>
                   </>
                 )

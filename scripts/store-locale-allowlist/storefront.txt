@@ -2,13 +2,7 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-packages/store-core/src/components/chat/PayloadView.tsx money
-packages/store-core/src/components/chat/format.ts time
-packages/store-core/src/components/payments/BankTransferClient.tsx time
-packages/store-core/src/components/shared/AccountTransactions.tsx money
-packages/store-core/src/components/shared/AddonChoices.tsx money
 packages/store-core/src/components/shared/CheckoutReviewPage.tsx money
-packages/store-core/src/components/shared/DeliverySpeed.tsx time
 packages/store-core/src/components/subscriptions/SubscribeCheckout.tsx money
 packages/store-core/src/components/subscriptions/SubscribeOption.tsx money
 storefront-service/src/app/(portal)/staff/notes/_components/StaffVoiceMemo.tsx money
