@@ -105,3 +105,29 @@ describe('GET /api/certportal/certs', () => {
     expect((await (await call()).json()).certs[0].adminHost).toBe('controller.custom.test')
   })
 })
+
+describe('the mobile step by the store\'s country', () => {
+  const store = (country: string) => ({
+    store: 't-1',
+    storeName: 'Acme',
+    admin: { id: 'a-1', mobile: null, mobile_verified_at: null },
+    region: { country },
+    asksMobile: country === 'IN',
+  })
+  const inStore = (country: string) => async (_t: unknown, _s: unknown, _e: unknown, fn: (c: unknown) => unknown) => fn(store(country))
+
+  beforeEach(() => {
+    cm.certNeedsMobileCheck.mockReturnValue(true)
+    query.mockResolvedValueOnce({ rows: [row({})] }).mockResolvedValueOnce({ rows: [{ id: 't-1', slug: 'acme', admin_domain: null }] })
+  })
+
+  it('offers the download straight away to the admin of a German store, whose number no code reaches', async () => {
+    cm.inCertStore.mockImplementation(inStore('DE'))
+    expect((await (await call()).json()).certs[0]).toMatchObject({ status: 'available', needsMobile: false, mobileHint: null })
+  })
+
+  it('still asks the admin of an Indian store to verify a mobile first', async () => {
+    cm.inCertStore.mockImplementation(inStore('IN'))
+    expect((await (await call()).json()).certs[0]).toMatchObject({ status: 'available', needsMobile: true, mobileHint: null })
+  })
+})

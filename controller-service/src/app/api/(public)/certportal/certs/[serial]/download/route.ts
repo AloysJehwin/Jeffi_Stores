@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { verifyPortalToken, PORTAL_COOKIE } from '@/lib/auth/portal-session'
 import { decryptPortalSecret } from '@/lib/tenancy/portal-certs'
-import { certNeedsMobileCheck, controllerCertRefusal, downloadableCert, inCertStore, isControllerCert } from '@controller/lib/auth/cert-mobile'
+import { certNeedsMobileCheck, controllerCertRefusal, downloadableCert, inCertStore, isControllerCert, mailCertDownloaded } from '@controller/lib/auth/cert-mobile'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -22,13 +22,24 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // A controller certificate needs a member who may sign in (or an open invitation) instead of a mobile number. Both
   // checks run before the claim so the one download isn't used up.
   const cert = await downloadableCert(serial, session.email)
+  const abroad = { store: false }
   if (isControllerCert(cert)) {
     const refusal = await controllerCertRefusal(session.email)
     if (refusal) return NextResponse.json({ error: refusal }, { status: 403 })
-  } else if (cert && certNeedsMobileCheck()) {
-    // A verified mobile number comes first for an admin certificate.
-    const verified = await inCertStore(cert.tenant_id, cert.store_name, session.email, async ({ admin }) => !!admin?.mobile_verified_at)
-    if (!verified)
+  } else if (cert) {
+    // A verified mobile number comes first for an admin certificate, where a code can reach it: outside India the
+    // admin is told of the download by email instead.
+    const check = certNeedsMobileCheck()
+    let verified: boolean | null = null
+    try {
+      verified = await inCertStore(cert.tenant_id, cert.store_name, session.email, async ({ admin, asksMobile }) => {
+        abroad.store = !asksMobile
+        return !asksMobile || !!admin?.mobile_verified_at
+      })
+    } catch (e) {
+      if (check) throw e
+    }
+    if (check && !verified)
       return NextResponse.json({ error: 'Verify your mobile number before downloading.', needsMobile: true }, { status: 409 })
   }
 
@@ -72,6 +83,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   } catch {
     return NextResponse.json({ error: 'Certificate could not be decrypted. Contact support.' }, { status: 500 })
   }
+
+  // A failed notice never stops the download.
+  if (abroad.store && cert) await mailCertDownloaded(cert.tenant_id, cert.store_name, session.email).catch(() => {})
 
   const cn = String(claim.rows[0].common_name || 'admin').replace(/[^a-zA-Z0-9._@-]/g, '_')
   return new NextResponse(new Uint8Array(p12), {

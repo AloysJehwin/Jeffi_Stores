@@ -23,15 +23,16 @@ export async function GET(request: NextRequest) {
     [session.email]
   )
 
-  // A certificate that can still be downloaded first needs the admin's mobile number verified in its store.
+  // A certificate that can still be downloaded first needs the admin's mobile number verified in its store, where a code
+  // can reach it: not outside India.
   const mobiles = new Map<string, { needsMobile: boolean; mobileHint: string | null }>()
   if (certNeedsMobileCheck())
     for (const r of rows as any[]) {
       if (r.role === 'controller') continue
       const key = r.tenant_id ?? 'platform'
       if (r.downloaded_at || r.revoked_at || mobiles.has(key)) continue
-      const m = await inCertStore(r.tenant_id, r.store_name, session.email, async ({ admin }) => ({
-        needsMobile: !admin?.mobile_verified_at,
+      const m = await inCertStore(r.tenant_id, r.store_name, session.email, async ({ admin, asksMobile }) => ({
+        needsMobile: asksMobile && !admin?.mobile_verified_at,
         mobileHint: admin?.mobile_verified_at ? maskMobile(admin.mobile) : null,
       })).catch(() => null)
       mobiles.set(key, m ?? { needsMobile: true, mobileHint: null })

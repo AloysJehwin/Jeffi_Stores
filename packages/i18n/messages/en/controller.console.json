@@ -821,6 +821,16 @@
       "chrome": "Settings > Privacy and security > Security > Manage certificates > Your certificates > Import, then choose the .p12 and enter the password.",
       "troubleTitle": "Certificate not working?",
       "trouble": "Make sure you imported into the same browser/profile you use for the admin panel, restart the browser, and confirm the certificate is not expired or revoked above. If it still fails, ask the store owner to re-issue it."
+    },
+    "downloadMail": {
+      "subject": "Your admin certificate for {store} was downloaded",
+      "kicker": "Admin access",
+      "title": "Your certificate was downloaded",
+      "preheader": "Your admin certificate for {store} was downloaded on {time}.",
+      "body": "Your admin certificate for {store} was downloaded from the certificate portal on {time}.",
+      "notYouTitle": "Wasn't you?",
+      "notYou": "Ask the store's owner to revoke the certificate under Team in the admin and to issue you a new one, then tell {brand} support.",
+      "footer": "{brand}. This is an automated security message. Do not reply."
     }
   },
   "studioPreview": {
