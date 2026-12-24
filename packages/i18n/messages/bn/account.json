@@ -213,6 +213,7 @@
     "totals": {
       "subtotal": "সাবটোটাল",
       "inclGst": "GST সহ",
+      "inclTax": "কর সহ",
       "discount": "ছাড়",
       "delivery": "ডেলিভারি",
       "codFee": "COD হ্যান্ডলিং ফি",
@@ -560,6 +561,7 @@
     "phoneNotVerified": "মোবাইল নম্বর যাচাই হয়নি। আপনার নাম সেভ হয়েছে।",
     "errors": {
       "phone": "সঠিক 10 সংখ্যার মোবাইল নম্বর লিখুন",
+      "phoneIntl": "সঠিক ফোন নম্বর লিখুন",
       "dob": "সঠিক জন্মতারিখ লিখুন",
       "photoSize": "ছবি 10 MB-এর কম হতে হবে",
       "canvas": "ছবি তৈরি করা যায়নি",
@@ -915,6 +917,7 @@
     "optional": "{label} (ঐচ্ছিক)",
     "example": "যেমন {example}",
     "postcodeInvalid": "এই কোডের ফরম্যাট দেখে নিন",
-    "postcodeInvalidExample": "ফরম্যাট দেখে নিন, যেমন {example}"
+    "postcodeInvalidExample": "ফরম্যাট দেখে নিন, যেমন {example}",
+    "phoneInvalid": "সঠিক ফোন নম্বর লিখুন"
   }
 }

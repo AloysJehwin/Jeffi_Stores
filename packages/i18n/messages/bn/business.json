@@ -39,7 +39,7 @@
     "subVariantFallback": "সাব-ভ্যারিয়েন্ট",
     "delivery": {
       "freeTitle": "বিনামূল্যে ডেলিভারি",
-      "freeSub": "₹{amount}-এর বেশি অর্ডারে",
+      "freeSub": "{amount}-এর বেশি অর্ডারে",
       "freeAllSub": "প্রতিটি অর্ডারে",
       "returnsTitle": "সহজ রিটার্ন",
       "nonReturnableTitle": "ফেরতযোগ্য নয়",
@@ -74,7 +74,7 @@
     "showAll": "{count, plural, one {{count}টি বিকল্প দেখুন} other {সব {count}টি বিকল্প দেখুন}}",
     "total": "মোট",
     "percentOff": "{percent}% ছাড়",
-    "youSave": "আপনার সাশ্রয় ₹{amount}",
+    "youSave": "আপনার সাশ্রয় {amount}",
     "discountBreakdown": "({mrp}% MRP ছাড় + {business}% বিজনেস ছাড়)",
     "inclusiveTaxes": "সব কর সহ",
     "inclusiveTaxesGst": "সব কর সহ ({percent}% GST)",
@@ -119,8 +119,8 @@
     "yourTarget": "আপনার লক্ষ্য",
     "discount": "ছাড়",
     "percentOff": "{percent}% ছাড়",
-    "maxDiscount": "সর্বোচ্চ ছাড় {percent}% — ন্যূনতম লক্ষ্য দাম ₹{amount}",
-    "saving": "অনুমোদিত হলে প্রতি {unit}-এ ₹{amount} সাশ্রয় হতে পারে",
+    "maxDiscount": "সর্বোচ্চ ছাড় {percent}% — ন্যূনতম লক্ষ্য দাম {amount}",
+    "saving": "অনুমোদিত হলে প্রতি {unit}-এ {amount} সাশ্রয় হতে পারে",
     "unit": "ইউনিট",
     "atOrAbove": "লক্ষ্য দাম বর্তমান দামের সমান বা বেশি",
     "submitFailed": "কোটেশন অনুরোধ জমা দেওয়া যায়নি",
@@ -138,7 +138,7 @@
     "pieces": "= {count} পিস",
     "targetPrice": "লক্ষ্য দাম",
     "targetPriceHint": "— ঐচ্ছিক, যেকোনো একটি দিন",
-    "perUnit": "প্রতি {unit}-এ ₹",
+    "perUnit": "প্রতি {unit}-এ {currency}",
     "example": "যেমন {amount}",
     "percentDiscount": "% ছাড়",
     "itemNotes": "পণ্যের নোট",
@@ -233,7 +233,7 @@
       "removed": "পণ্যটি কার্ট থেকে সরানো হয়েছে",
       "saved": "পরে কেনার জন্য সেভ হয়েছে",
       "moved": "কার্টে সরানো হয়েছে",
-      "couponApplied": "\"{code}\" কুপন প্রয়োগ হয়েছে — ₹{amount} সাশ্রয়"
+      "couponApplied": "\"{code}\" কুপন প্রয়োগ হয়েছে — {amount} সাশ্রয়"
     },
     "confirmRemove": {
       "title": "কার্ট থেকে সরান",
@@ -266,7 +266,7 @@
       "inclGst": "GST সহ",
       "coupon": "কুপন ({code})",
       "total": "মোট",
-      "youSave": "এই কুপনে আপনার ₹{amount} সাশ্রয় হচ্ছে",
+      "youSave": "এই কুপনে আপনার {amount} সাশ্রয় হচ্ছে",
       "taxNote": "দামে সব কর অন্তর্ভুক্ত",
       "starting": "শুরু হচ্ছে…",
       "proceed": "চেকআউটে এগিয়ে যান",
@@ -311,7 +311,7 @@
     "items": {
       "title": "অর্ডারের পণ্য",
       "percentOff": "{percent}% ছাড়",
-      "inclGst": "₹{amount} GST সহ @ {percent}%"
+      "inclGst": "{amount} GST সহ @ {percent}%"
     },
     "address": {
       "title": "ডেলিভারি ঠিকানা",
@@ -354,7 +354,7 @@
       "contact": "আমাদের সঙ্গে যোগাযোগ করুন",
       "placing": "অর্ডার করা হচ্ছে...",
       "processing": "প্রক্রিয়া চলছে...",
-      "pay": "₹{amount} পেমেন্ট করুন",
+      "pay": "{amount} পেমেন্ট করুন",
       "placeOrder": "অর্ডার করুন",
       "backToReview": "← পর্যালোচনায় ফিরে যান"
     }
@@ -675,7 +675,7 @@
       "description": "বিবরণ *",
       "descriptionPlaceholder": "পণ্যের নাম বা বিবরণ",
       "quantity": "পরিমাণ *",
-      "targetPrice": "লক্ষ্য দাম (₹) <hint>ঐচ্ছিক</hint>",
+      "targetPrice": "লক্ষ্য দাম ({currency}) <hint>ঐচ্ছিক</hint>",
       "targetPlaceholder": "প্রতি ইউনিটে আপনার লক্ষ্য দাম",
       "maxDiscount": "সর্বোচ্চ ছাড়: তালিকার দামের উপর 30%",
       "notes": "নোট <hint>ঐচ্ছিক</hint>",
@@ -718,19 +718,19 @@
     "item": {
       "offerReceived": "অফার পাওয়া গেছে",
       "ourPrice": "আমাদের দাম",
-      "mrp": "MRP ₹{price}",
+      "mrp": "MRP {price}",
       "percentOff": "{percent}% ছাড়",
       "yourTarget": "আপনার লক্ষ্য",
       "percentDiscount": "{percent}% ডিসকাউন্ট",
       "quotedPrice": "কোট করা দাম",
       "offered": "অফার করা দাম",
       "lineTotal": "লাইন মোট",
-      "target": "লক্ষ্য: ₹{amount}"
+      "target": "লক্ষ্য: {amount}"
     },
     "totalTarget": "মোট লক্ষ্য মূল্য",
     "edit": {
       "quantity": "পরিমাণ <hint>({unit})</hint>",
-      "targetPrice": "লক্ষ্য দাম (₹)",
+      "targetPrice": "লক্ষ্য দাম ({currency})",
       "optional": "ঐচ্ছিক",
       "maxDiscount": "তালিকাভুক্ত দামে সর্বোচ্চ 30% ছাড়",
       "itemNotes": "আইটেম নোট"
@@ -746,7 +746,7 @@
       "accept": "অফার গ্রহণ করুন",
       "negotiate": "দরদাম / পাল্টা অফার",
       "counterPrices": "আপনার পাল্টা দাম",
-      "adminOffered": "অ্যাডমিনের অফার ₹{price}",
+      "adminOffered": "অ্যাডমিনের অফার {price}",
       "counterPlaceholder": "আপনার পাল্টা অফার বুঝিয়ে বলুন বা প্রশ্ন করুন…",
       "sendCounter": "পাল্টা অফার পাঠান",
       "awaiting": "আমাদের টিমের উত্তরের অপেক্ষায়।"
@@ -936,10 +936,48 @@
       "timeRemaining": "বাকি সময়: {time}",
       "expired": "সময় শেষ। অর্ডার বাতিল হচ্ছে...",
       "processing": "প্রক্রিয়া চলছে...",
-      "payAmount": "₹{amount} পেমেন্ট করুন",
+      "payAmount": "{amount} পেমেন্ট করুন",
       "contact": "আপনার অর্ডার নিশ্চিত করতে ও পেমেন্টের বিবরণ জানাতে আমাদের টিম আপনার সঙ্গে যোগাযোগ করবে।",
       "failed": "পেমেন্ট ব্যর্থ হয়েছে। কেনাকাটা সম্পূর্ণ করতে আবার চেষ্টা করুন।",
       "retry": "আবার পেমেন্ট করুন"
+    }
+  },
+  "abroad": {
+    "phoneHint": "দেশের কোডসহ ফোন নম্বর",
+    "invalidPhone": "সঠিক ফোন নম্বর লিখুন",
+    "home": {
+      "metaDescription": "ক্রয় দলের জন্য পাইকারি দাম, ট্যাক্স ইনভয়েস, RFQ প্রক্রিয়া এবং নিবেদিত সহায়তা।"
+    },
+    "landing": {
+      "heroBody": "স্তরভিত্তিক ছাড়, ট্যাক্স ইনভয়েস, কাস্টম কোটেশন এবং নিবেদিত কেনাকাটার অভিজ্ঞতা।",
+      "invoices": "ট্যাক্স ইনভয়েস",
+      "advantagesSubtitle": "বারবার কেনাকাটা, ইনভয়েসিং এবং পাইকারি দরকষাকষির জন্য তৈরি আলাদা পোর্টাল।",
+      "invoicesBody": "প্রতিটি ইনভয়েস আপনার কোম্পানির তথ্য, ট্যাক্স আইডি এবং করের সঠিক বিবরণসহ তৈরি হয়। যেকোনো সময় ডাউনলোড করুন।",
+      "registerBody": "আপনার বিজনেস ইমেল, ট্যাক্স আইডি (থাকলে) ও শিপিং ঠিকানা দিয়ে সাইন আপ করুন।",
+      "approvalA": "আপনার ব্যবসার বিবরণ পাওয়া ও ব্যবসার ঠিকানা যাচাইয়ের পর সাধারণত 1 কর্মদিবস। অ্যাকাউন্ট অনুমোদিত হলে ইমেল পাবেন।",
+      "catalogA": "হ্যাঁ — একই SKU, একই স্টক। বিজনেস পোর্টালে এর সঙ্গে বিভাগ ছাড়, আপনার কোম্পানির নামে ইনভয়েস ও কোটেশন অনুরোধের ব্যবস্থা যোগ হয়।"
+    },
+    "signin": {
+      "history": "সম্পূর্ণ অর্ডার ইতিহাস ও ইনভয়েস",
+      "sentSms": "আমরা SMS-এ <b>{last4}</b> দিয়ে শেষ হওয়া নম্বরে 6 সংখ্যার একটি কোড পাঠিয়েছি",
+      "sentWhatsapp": "আমরা বিজনেস WhatsApp-এ <b>{last4}</b> দিয়ে শেষ হওয়া নম্বরে 6 সংখ্যার একটি কোড পাঠিয়েছি"
+    },
+    "signup": {
+      "shellSub": "ট্রেড দাম, বাল্ক কোটেশন এবং আপনার কোম্পানির নামে ইনভয়েসের জন্য একবারই আবেদন করুন।",
+      "taxId": "ট্যাক্স আইডি (ঐচ্ছিক)",
+      "taxIdPlaceholder": "VAT বা কোম্পানির ট্যাক্স নম্বর"
+    },
+    "pending": {
+      "review": "আমাদের টিম আপনার ব্যবসার বিবরণ ও ট্যাক্স আইডি যাচাই করে।"
+    },
+    "checkout": {
+      "notServiceable": "এই ঠিকানায় ডেলিভারি করা সম্ভব নয়। অনুগ্রহ করে অন্য ঠিকানা ব্যবহার করুন।"
+    },
+    "product": {
+      "discountBreakdown": "({mrp}% তালিকা মূল্য ছাড় + {business}% বিজনেস ছাড়)"
+    },
+    "quote": {
+      "listPrice": "তালিকা মূল্য {price}"
     }
   }
 }

@@ -213,6 +213,7 @@
     "totals": {
       "subtotal": "उप-योग",
       "inclGst": "GST सहित",
+      "inclTax": "टैक्स सहित",
       "discount": "छूट",
       "delivery": "डिलीवरी",
       "codFee": "COD हैंडलिंग शुल्क",
@@ -560,6 +561,7 @@
     "phoneNotVerified": "मोबाइल नंबर वेरिफ़ाई नहीं हुआ। आपका नाम सेव हो गया है।",
     "errors": {
       "phone": "10 अंकों का सही मोबाइल नंबर दर्ज करें",
+      "phoneIntl": "सही फ़ोन नंबर दर्ज करें",
       "dob": "सही जन्म तारीख दर्ज करें",
       "photoSize": "फ़ोटो 10 MB से कम होनी चाहिए",
       "canvas": "फ़ोटो तैयार नहीं हो सकी",
@@ -915,6 +917,7 @@
     "optional": "{label} (वैकल्पिक)",
     "example": "जैसे {example}",
     "postcodeInvalid": "इस कोड का फ़ॉर्मैट जाँचें",
-    "postcodeInvalidExample": "फ़ॉर्मैट जाँचें, जैसे {example}"
+    "postcodeInvalidExample": "फ़ॉर्मैट जाँचें, जैसे {example}",
+    "phoneInvalid": "सही फ़ोन नंबर दर्ज करें"
   }
 }

@@ -323,7 +323,7 @@
       "enterCharge": "Delhivery ચાર્જ દાખલ કરો",
       "repriceHelp": "Delhivery ના શિપમેન્ટ પેજ પરથી લો. વજન દાખલ કરો તો Delhivery ના દરે ખર્ચ ગણાશે, અથવા રકમ ખબર હોય તો સીધી દાખલ કરો — રકમને પ્રાથમિકતા મળશે.",
       "weightLabel": "ચાર્જ થયેલું વજન (kg)",
-      "amountLabel": "ચાર્જ થયેલી રકમ (₹)",
+      "amountLabel": "ચાર્જ થયેલી રકમ ({currency})",
       "pricing": "ભાવ ગણાઈ રહ્યો છે…"
     },
     "manual": {
@@ -482,7 +482,7 @@
       "unavailable": "UPI ચુકવણી ઉપલબ્ધ નથી",
       "startFailed": "UPI ચુકવણી શરૂ કરી શકાઈ નહીં",
       "unavailableForStore": "આ સ્ટોર પર UPI ચુકવણી ઉપલબ્ધ નથી",
-      "minimum": "UPI ચુકવણી માટે ઓછામાં ઓછા ₹1 જોઈએ",
+      "minimum": "UPI ચુકવણી માટે ઓછામાં ઓછા {amount} જોઈએ",
       "noUpiId": "ચુકવણી માટે આ સ્ટોરની કોઈ UPI ID નથી",
       "notSetUp": "UPI સેટ અપ કરેલું નથી",
       "notFound": "ચુકવણી મળી નથી",
@@ -828,6 +828,7 @@
     "rowHint": "સ્ટોરને સીધી ચુકવણી કરો, પછી અમને ચુકવણીની વિગતો મોકલો",
     "title": "{method} થી ચૂકવો",
     "amountLabel": "ચૂકવવાની રકમ",
+    "currencyLabel": "કરન્સી",
     "orderRef": "જો ચુકવણીમાં નોંધ ઉમેરી શકો, તો તેમાં {number} લખો.",
     "qrAlt": "{method} થી ચૂકવવા QR કોડ",
     "openLink": "ચુકવણી લિંક ખોલો",
@@ -883,5 +884,11 @@
       "routing": "રાઉટિંગ નંબર / સૉર્ટ કોડ",
       "bankAddress": "બેંકનું સરનામું"
     }
+  },
+  "reviewAmounts": {
+    "minOrderToast": "ન્યૂનતમ ઑર્ડર રકમ {min} છે. આગળ વધવા વધુ {more}ની ખરીદી ઉમેરો.",
+    "minOrderNote": "ન્યૂનતમ ઑર્ડર {min} — આગળ વધવા વધુ {more}ની ખરીદી ઉમેરો.",
+    "inclGst": "{amount} GST સહિત @ {rate}%",
+    "freeAbove": "{amount} થી વધુના ઑર્ડર પર મફત ડિલિવરી"
   }
 }

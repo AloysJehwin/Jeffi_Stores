@@ -39,7 +39,7 @@
     "subVariantFallback": "સબ-વેરિઅન્ટ",
     "delivery": {
       "freeTitle": "મફત ડિલિવરી",
-      "freeSub": "₹{amount} થી વધુના ઑર્ડર પર",
+      "freeSub": "{amount} થી વધુના ઑર્ડર પર",
       "freeAllSub": "દરેક ઑર્ડર પર",
       "returnsTitle": "સરળ રિટર્ન",
       "nonReturnableTitle": "પરત ન કરી શકાય",
@@ -74,7 +74,7 @@
     "showAll": "{count, plural, one {{count} વિકલ્પ બતાવો} other {બધા {count} વિકલ્પો બતાવો}}",
     "total": "કુલ",
     "percentOff": "{percent}% છૂટ",
-    "youSave": "તમારી બચત ₹{amount}",
+    "youSave": "તમારી બચત {amount}",
     "discountBreakdown": "({mrp}% MRP છૂટ + {business}% બિઝનેસ છૂટ)",
     "inclusiveTaxes": "બધા કર સહિત",
     "inclusiveTaxesGst": "બધા કર સહિત ({percent}% GST)",
@@ -119,8 +119,8 @@
     "yourTarget": "તમારું લક્ષ્ય",
     "discount": "છૂટ",
     "percentOff": "{percent}% છૂટ",
-    "maxDiscount": "મહત્તમ છૂટ {percent}% છે — લઘુત્તમ લક્ષ્ય કિંમત ₹{amount} છે",
-    "saving": "મંજૂર થાય તો પ્રતિ {unit} ₹{amount} ની સંભવિત બચત",
+    "maxDiscount": "મહત્તમ છૂટ {percent}% છે — લઘુત્તમ લક્ષ્ય કિંમત {amount} છે",
+    "saving": "મંજૂર થાય તો પ્રતિ {unit} {amount} ની સંભવિત બચત",
     "unit": "યુનિટ",
     "atOrAbove": "લક્ષ્ય કિંમત હાલની કિંમત જેટલી કે તેથી વધુ છે",
     "submitFailed": "ક્વોટેશન વિનંતી સબમિટ થઈ શકી નહીં",
@@ -138,7 +138,7 @@
     "pieces": "= {count} નંગ",
     "targetPrice": "લક્ષ્ય કિંમત",
     "targetPriceHint": "— વૈકલ્પિક, કોઈ એક દાખલ કરો",
-    "perUnit": "પ્રતિ {unit} ₹",
+    "perUnit": "પ્રતિ {unit} {currency}",
     "example": "દા.ત. {amount}",
     "percentDiscount": "% છૂટ",
     "itemNotes": "આઇટમ નોંધ",
@@ -233,7 +233,7 @@
       "removed": "આઇટમ કાર્ટમાંથી દૂર કરી",
       "saved": "પછી માટે સાચવ્યું",
       "moved": "કાર્ટમાં ખસેડ્યું",
-      "couponApplied": "\"{code}\" કૂપન લાગુ થયું — ₹{amount} ની બચત"
+      "couponApplied": "\"{code}\" કૂપન લાગુ થયું — {amount} ની બચત"
     },
     "confirmRemove": {
       "title": "કાર્ટમાંથી દૂર કરો",
@@ -266,7 +266,7 @@
       "inclGst": "GST સહિત",
       "coupon": "કૂપન ({code})",
       "total": "કુલ",
-      "youSave": "આ કૂપનથી તમે ₹{amount} બચાવો છો",
+      "youSave": "આ કૂપનથી તમે {amount} બચાવો છો",
       "taxNote": "કિંમતમાં બધા કર સામેલ છે",
       "starting": "શરૂ થઈ રહ્યું છે…",
       "proceed": "ચેકઆઉટ પર આગળ વધો",
@@ -311,7 +311,7 @@
     "items": {
       "title": "ઑર્ડરની આઇટમ",
       "percentOff": "{percent}% છૂટ",
-      "inclGst": "₹{amount} GST સહિત @ {percent}%"
+      "inclGst": "{amount} GST સહિત @ {percent}%"
     },
     "address": {
       "title": "ડિલિવરી સરનામું",
@@ -354,7 +354,7 @@
       "contact": "અમારો સંપર્ક કરો",
       "placing": "ઑર્ડર થઈ રહ્યો છે...",
       "processing": "પ્રક્રિયા ચાલુ છે...",
-      "pay": "₹{amount} ચૂકવો",
+      "pay": "{amount} ચૂકવો",
       "placeOrder": "ઑર્ડર કરો",
       "backToReview": "← સમીક્ષા પર પાછા જાઓ"
     }
@@ -675,7 +675,7 @@
       "description": "વર્ણન *",
       "descriptionPlaceholder": "પ્રોડક્ટનું નામ અથવા વર્ણન",
       "quantity": "જથ્થો *",
-      "targetPrice": "લક્ષ્ય કિંમત (₹) <hint>વૈકલ્પિક</hint>",
+      "targetPrice": "લક્ષ્ય કિંમત ({currency}) <hint>વૈકલ્પિક</hint>",
       "targetPlaceholder": "પ્રતિ યુનિટ તમારી લક્ષ્ય કિંમત",
       "maxDiscount": "મહત્તમ છૂટ: લિસ્ટેડ કિંમત પર 30%",
       "notes": "નોંધ <hint>વૈકલ્પિક</hint>",
@@ -718,19 +718,19 @@
     "item": {
       "offerReceived": "ઑફર મળી",
       "ourPrice": "અમારી કિંમત",
-      "mrp": "MRP ₹{price}",
+      "mrp": "MRP {price}",
       "percentOff": "{percent}% છૂટ",
       "yourTarget": "તમારો લક્ષ્ય ભાવ",
       "percentDiscount": "{percent}% ડિસ્કાઉન્ટ",
       "quotedPrice": "ક્વોટ કરેલી કિંમત",
       "offered": "ઑફર કરેલી",
       "lineTotal": "લાઇન કુલ",
-      "target": "લક્ષ્ય: ₹{amount}"
+      "target": "લક્ષ્ય: {amount}"
     },
     "totalTarget": "કુલ લક્ષ્ય મૂલ્ય",
     "edit": {
       "quantity": "જથ્થો <hint>({unit})</hint>",
-      "targetPrice": "લક્ષ્ય કિંમત (₹)",
+      "targetPrice": "લક્ષ્ય કિંમત ({currency})",
       "optional": "વૈકલ્પિક",
       "maxDiscount": "સૂચિબદ્ધ કિંમત પર વધુમાં વધુ 30% છૂટ",
       "itemNotes": "આઇટમ નોંધ"
@@ -746,7 +746,7 @@
       "accept": "ઑફર સ્વીકારો",
       "negotiate": "ભાવતાલ / સામી ઑફર",
       "counterPrices": "તમારી સામી કિંમતો",
-      "adminOffered": "એડમિનની ઑફર ₹{price}",
+      "adminOffered": "એડમિનની ઑફર {price}",
       "counterPlaceholder": "તમારી સામી ઑફર સમજાવો અથવા પ્રશ્ન પૂછો…",
       "sendCounter": "સામી ઑફર મોકલો",
       "awaiting": "અમારી ટીમના જવાબની રાહ છે."
@@ -936,10 +936,48 @@
       "timeRemaining": "બાકી સમય: {time}",
       "expired": "સમય પૂરો થયો. ઑર્ડર રદ થઈ રહ્યો છે...",
       "processing": "પ્રક્રિયા ચાલુ છે...",
-      "payAmount": "₹{amount} ચૂકવો",
+      "payAmount": "{amount} ચૂકવો",
       "contact": "તમારો ઑર્ડર કન્ફર્મ કરવા અને પેમેન્ટની વિગતો આપવા અમારી ટીમ તમારો સંપર્ક કરશે.",
       "failed": "પેમેન્ટ નિષ્ફળ રહ્યું. ખરીદી પૂરી કરવા ફરી પ્રયાસ કરો.",
       "retry": "ફરી પેમેન્ટ કરો"
+    }
+  },
+  "abroad": {
+    "phoneHint": "દેશના કોડ સાથે ફોન નંબર",
+    "invalidPhone": "સાચો ફોન નંબર દાખલ કરો",
+    "home": {
+      "metaDescription": "ખરીદી ટીમો માટે જથ્થાબંધ ભાવ, ટેક્સ ઇન્વૉઇસ, RFQ પ્રક્રિયા અને સમર્પિત સહાય."
+    },
+    "landing": {
+      "heroBody": "સ્તરવાર છૂટ, ટેક્સ ઇન્વૉઇસિંગ, કસ્ટમ ક્વોટેશન અને સમર્પિત ખરીદી અનુભવ.",
+      "invoices": "ટેક્સ ઇન્વૉઇસ",
+      "advantagesSubtitle": "વારંવાર થતી ખરીદી, ઇન્વૉઇસિંગ અને જથ્થાબંધ વાટાઘાટો માટે બનાવેલું અલગ પોર્ટલ.",
+      "invoicesBody": "દરેક ઇન્વૉઇસ તમારી કંપનીની વિગતો, ટેક્સ આઈડી અને યોગ્ય કર વિગત સાથે બને છે. ગમે ત્યારે ડાઉનલોડ કરો.",
+      "registerBody": "તમારા બિઝનેસ ઇમેઇલ, ટેક્સ આઈડી (હોય તો) અને શિપિંગ સરનામા સાથે સાઇન અપ કરો.",
+      "approvalA": "તમારા વ્યવસાયની વિગતો મળ્યા અને વ્યવસાયનું સરનામું ચકાસ્યા પછી સામાન્ય રીતે 1 કામકાજનો દિવસ. એકાઉન્ટ મંજૂર થાય ત્યારે તમને ઇમેઇલ મળશે.",
+      "catalogA": "હા — એ જ SKU, એ જ સ્ટૉક. બિઝનેસ પોર્ટલમાં તે ઉપરાંત શ્રેણી છૂટ, તમારી કંપનીના નામે ઇન્વૉઇસિંગ અને ક્વોટેશન વિનંતી પ્રક્રિયા મળે છે."
+    },
+    "signin": {
+      "history": "સંપૂર્ણ ઑર્ડર ઇતિહાસ અને ઇન્વૉઇસ",
+      "sentSms": "અમે SMS દ્વારા <b>{last4}</b> થી પૂરા થતા નંબર પર 6 અંકનો કોડ મોકલ્યો છે",
+      "sentWhatsapp": "અમે બિઝનેસ WhatsApp દ્વારા <b>{last4}</b> થી પૂરા થતા નંબર પર 6 અંકનો કોડ મોકલ્યો છે"
+    },
+    "signup": {
+      "shellSub": "ટ્રેડ કિંમતો, બલ્ક ક્વોટેશન અને તમારી કંપનીના નામે ઇન્વૉઇસ માટે એક જ વાર અરજી કરો.",
+      "taxId": "ટેક્સ આઈડી (વૈકલ્પિક)",
+      "taxIdPlaceholder": "VAT અથવા કંપનીનો ટેક્સ નંબર"
+    },
+    "pending": {
+      "review": "અમારી ટીમ તમારી બિઝનેસ વિગતો અને ટેક્સ આઈડી ચકાસે છે."
+    },
+    "checkout": {
+      "notServiceable": "આ સરનામે ડિલિવરી થઈ શકતી નથી. કૃપા કરીને બીજું સરનામું વાપરો."
+    },
+    "product": {
+      "discountBreakdown": "({mrp}% યાદી કિંમત છૂટ + {business}% બિઝનેસ છૂટ)"
+    },
+    "quote": {
+      "listPrice": "યાદી કિંમત {price}"
     }
   }
 }

@@ -213,6 +213,7 @@
     "totals": {
       "subtotal": "પેટા કુલ",
       "inclGst": "GST સહિત",
+      "inclTax": "કર સહિત",
       "discount": "ડિસ્કાઉન્ટ",
       "delivery": "ડિલિવરી",
       "codFee": "COD હેન્ડલિંગ ફી",
@@ -560,6 +561,7 @@
     "phoneNotVerified": "મોબાઇલ નંબર ચકાસાયો નથી. તમારું નામ સાચવ્યું છે.",
     "errors": {
       "phone": "સાચો 10 અંકનો મોબાઇલ નંબર દાખલ કરો",
+      "phoneIntl": "સાચો ફોન નંબર દાખલ કરો",
       "dob": "સાચી જન્મ તારીખ દાખલ કરો",
       "photoSize": "ફોટો 10 MB થી ઓછો હોવો જોઈએ",
       "canvas": "ફોટો તૈયાર કરી શકાયો નહીં",
@@ -915,6 +917,7 @@
     "optional": "{label} (વૈકલ્પિક)",
     "example": "દા.ત. {example}",
     "postcodeInvalid": "આ કોડનું ફોર્મેટ તપાસો",
-    "postcodeInvalidExample": "ફોર્મેટ તપાસો, દા.ત. {example}"
+    "postcodeInvalidExample": "ફોર્મેટ તપાસો, દા.ત. {example}",
+    "phoneInvalid": "સાચો ફોન નંબર દાખલ કરો"
   }
 }

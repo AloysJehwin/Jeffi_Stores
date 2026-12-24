@@ -213,6 +213,7 @@
     "totals": {
       "subtotal": "उपएकूण",
       "inclGst": "GST सह",
+      "inclTax": "करासह",
       "discount": "सूट",
       "delivery": "डिलिव्हरी",
       "codFee": "COD हाताळणी शुल्क",
@@ -560,6 +561,7 @@
     "phoneNotVerified": "मोबाइल नंबर पडताळला गेला नाही. तुमचे नाव सेव्ह झाले आहे.",
     "errors": {
       "phone": "योग्य 10 अंकी मोबाइल नंबर टाका",
+      "phoneIntl": "योग्य फोन नंबर टाका",
       "dob": "योग्य जन्मतारीख टाका",
       "photoSize": "फोटो 10 MB पेक्षा कमी असावा",
       "canvas": "फोटो तयार करता आला नाही",
@@ -915,6 +917,7 @@
     "optional": "{label} (ऐच्छिक)",
     "example": "उदा. {example}",
     "postcodeInvalid": "या कोडचा फॉरमॅट तपासा",
-    "postcodeInvalidExample": "फॉरमॅट तपासा, उदा. {example}"
+    "postcodeInvalidExample": "फॉरमॅट तपासा, उदा. {example}",
+    "phoneInvalid": "योग्य फोन नंबर टाका"
   }
 }

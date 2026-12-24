@@ -39,7 +39,7 @@
     "subVariantFallback": "सब-वेरिएंट",
     "delivery": {
       "freeTitle": "मुफ़्त डिलीवरी",
-      "freeSub": "₹{amount} से ऊपर के ऑर्डर पर",
+      "freeSub": "{amount} से ऊपर के ऑर्डर पर",
       "freeAllSub": "हर ऑर्डर पर",
       "returnsTitle": "आसान वापसी",
       "nonReturnableTitle": "वापसी योग्य नहीं",
@@ -74,7 +74,7 @@
     "showAll": "{count, plural, one {सभी {count} विकल्प दिखाएँ} other {सभी {count} विकल्प दिखाएँ}}",
     "total": "कुल",
     "percentOff": "{percent}% छूट",
-    "youSave": "आपकी बचत ₹{amount}",
+    "youSave": "आपकी बचत {amount}",
     "discountBreakdown": "({mrp}% MRP छूट + {business}% बिज़नेस छूट)",
     "inclusiveTaxes": "सभी करों सहित",
     "inclusiveTaxesGst": "सभी करों सहित ({percent}% GST)",
@@ -119,8 +119,8 @@
     "yourTarget": "आपका लक्ष्य",
     "discount": "छूट",
     "percentOff": "{percent}% छूट",
-    "maxDiscount": "अधिकतम छूट {percent}% है — न्यूनतम लक्ष्य मूल्य ₹{amount} है",
-    "saving": "मंज़ूरी मिलने पर प्रति {unit} ₹{amount} की संभावित बचत",
+    "maxDiscount": "अधिकतम छूट {percent}% है — न्यूनतम लक्ष्य मूल्य {amount} है",
+    "saving": "मंज़ूरी मिलने पर प्रति {unit} {amount} की संभावित बचत",
     "unit": "यूनिट",
     "atOrAbove": "लक्ष्य मूल्य मौजूदा मूल्य के बराबर या उससे अधिक है",
     "submitFailed": "कोटेशन अनुरोध भेजा नहीं जा सका",
@@ -138,7 +138,7 @@
     "pieces": "= {count} पीस",
     "targetPrice": "लक्ष्य मूल्य",
     "targetPriceHint": "— वैकल्पिक, कोई एक भरें",
-    "perUnit": "₹ प्रति {unit}",
+    "perUnit": "{currency} प्रति {unit}",
     "example": "जैसे {amount}",
     "percentDiscount": "% छूट",
     "itemNotes": "आइटम नोट",
@@ -233,7 +233,7 @@
       "removed": "आइटम कार्ट से हटाया गया",
       "saved": "बाद के लिए सहेजा गया",
       "moved": "कार्ट में डाला गया",
-      "couponApplied": "कूपन \"{code}\" लागू हुआ — ₹{amount} की बचत"
+      "couponApplied": "कूपन \"{code}\" लागू हुआ — {amount} की बचत"
     },
     "confirmRemove": {
       "title": "कार्ट से हटाएँ",
@@ -266,7 +266,7 @@
       "inclGst": "GST सहित",
       "coupon": "कूपन ({code})",
       "total": "कुल",
-      "youSave": "इस कूपन से आप ₹{amount} बचाते हैं",
+      "youSave": "इस कूपन से आप {amount} बचाते हैं",
       "taxNote": "कीमत में सभी टैक्स शामिल हैं",
       "starting": "शुरू हो रहा है…",
       "proceed": "चेकआउट पर जाएँ",
@@ -311,7 +311,7 @@
     "items": {
       "title": "ऑर्डर के आइटम",
       "percentOff": "{percent}% छूट",
-      "inclGst": "₹{amount} GST सहित @ {percent}%"
+      "inclGst": "{amount} GST सहित @ {percent}%"
     },
     "address": {
       "title": "डिलीवरी का पता",
@@ -354,7 +354,7 @@
       "contact": "हमसे संपर्क करें",
       "placing": "ऑर्डर हो रहा है...",
       "processing": "प्रोसेस हो रहा है...",
-      "pay": "₹{amount} भुगतान करें",
+      "pay": "{amount} भुगतान करें",
       "placeOrder": "ऑर्डर करें",
       "backToReview": "← समीक्षा पर वापस जाएँ"
     }
@@ -675,7 +675,7 @@
       "description": "विवरण *",
       "descriptionPlaceholder": "प्रोडक्ट का नाम या विवरण",
       "quantity": "मात्रा *",
-      "targetPrice": "लक्ष्य मूल्य (₹) <hint>वैकल्पिक</hint>",
+      "targetPrice": "लक्ष्य मूल्य ({currency}) <hint>वैकल्पिक</hint>",
       "targetPlaceholder": "प्रति यूनिट आपका लक्ष्य मूल्य",
       "maxDiscount": "अधिकतम छूट: सूचीबद्ध मूल्य पर 30%",
       "notes": "नोट <hint>वैकल्पिक</hint>",
@@ -718,19 +718,19 @@
     "item": {
       "offerReceived": "ऑफ़र मिला",
       "ourPrice": "हमारी कीमत",
-      "mrp": "MRP ₹{price}",
+      "mrp": "MRP {price}",
       "percentOff": "{percent}% की छूट",
       "yourTarget": "आपका लक्ष्य",
       "percentDiscount": "{percent}% डिस्काउंट",
       "quotedPrice": "कोट की गई कीमत",
       "offered": "ऑफ़र की गई",
       "lineTotal": "पंक्ति का कुल",
-      "target": "लक्ष्य: ₹{amount}"
+      "target": "लक्ष्य: {amount}"
     },
     "totalTarget": "कुल लक्ष्य मूल्य",
     "edit": {
       "quantity": "मात्रा <hint>({unit})</hint>",
-      "targetPrice": "लक्ष्य कीमत (₹)",
+      "targetPrice": "लक्ष्य कीमत ({currency})",
       "optional": "वैकल्पिक",
       "maxDiscount": "सूचीबद्ध कीमत पर अधिकतम 30% छूट",
       "itemNotes": "आइटम नोट"
@@ -746,7 +746,7 @@
       "accept": "ऑफ़र स्वीकार करें",
       "negotiate": "मोलभाव / जवाबी ऑफ़र",
       "counterPrices": "आपकी जवाबी कीमतें",
-      "adminOffered": "एडमिन का ऑफ़र ₹{price}",
+      "adminOffered": "एडमिन का ऑफ़र {price}",
       "counterPlaceholder": "अपना जवाबी ऑफ़र समझाएँ या सवाल पूछें…",
       "sendCounter": "जवाबी ऑफ़र भेजें",
       "awaiting": "हमारी टीम के जवाब का इंतज़ार है।"
@@ -936,10 +936,48 @@
       "timeRemaining": "बचा हुआ समय: {time}",
       "expired": "समय खत्म। ऑर्डर रद्द हो रहा है...",
       "processing": "प्रोसेस हो रहा है...",
-      "payAmount": "₹{amount} का भुगतान करें",
+      "payAmount": "{amount} का भुगतान करें",
       "contact": "आपका ऑर्डर पक्का करने और भुगतान की जानकारी देने के लिए हमारी टीम आपसे संपर्क करेगी।",
       "failed": "भुगतान विफल रहा। खरीदारी पूरी करने के लिए फिर कोशिश करें।",
       "retry": "फिर से भुगतान करें"
+    }
+  },
+  "abroad": {
+    "phoneHint": "देश कोड के साथ फ़ोन नंबर",
+    "invalidPhone": "सही फ़ोन नंबर दर्ज करें",
+    "home": {
+      "metaDescription": "खरीद टीमों के लिए थोक मूल्य, टैक्स इनवॉइस, RFQ प्रक्रिया और समर्पित सहायता।"
+    },
+    "landing": {
+      "heroBody": "स्तरीय छूट, टैक्स इनवॉइस, कस्टम कोटेशन और खरीद का समर्पित अनुभव।",
+      "invoices": "टैक्स इनवॉइस",
+      "advantagesSubtitle": "बार-बार होने वाली खरीद, इनवॉइसिंग और थोक मोल-भाव के लिए बना अलग पोर्टल।",
+      "invoicesBody": "हर इनवॉइस आपकी कंपनी की जानकारी, टैक्स आईडी और कर के सही ब्योरे के साथ बनता है। कभी भी डाउनलोड करें।",
+      "registerBody": "अपने बिज़नेस ईमेल, टैक्स आईडी (अगर हो) और शिपिंग पते से साइन अप करें।",
+      "approvalA": "आपके बिज़नेस का विवरण मिलने और बिज़नेस पते की जाँच के बाद आम तौर पर 1 कार्य दिवस। खाता अनुमोदित होने पर आपको ईमेल मिलेगा।",
+      "catalogA": "हाँ — वही SKU, वही स्टॉक। बिज़नेस पोर्टल में इसके साथ श्रेणी की छूट, आपकी कंपनी के नाम पर इनवॉइस और कोटेशन अनुरोध की प्रक्रिया जुड़ती है।"
+    },
+    "signin": {
+      "history": "पूरा ऑर्डर इतिहास और इनवॉइस",
+      "sentSms": "हमने SMS से <b>{last4}</b> पर खत्म होने वाले नंबर पर 6 अंकों का कोड भेजा है",
+      "sentWhatsapp": "हमने बिज़नेस WhatsApp से <b>{last4}</b> पर खत्म होने वाले नंबर पर 6 अंकों का कोड भेजा है"
+    },
+    "signup": {
+      "shellSub": "थोक कीमतों, बल्क कोटेशन और अपनी कंपनी के नाम पर इनवॉइस के लिए बस एक बार आवेदन करें।",
+      "taxId": "टैक्स आईडी (वैकल्पिक)",
+      "taxIdPlaceholder": "VAT या कंपनी का टैक्स नंबर"
+    },
+    "pending": {
+      "review": "हमारी टीम आपके बिज़नेस विवरण और टैक्स आईडी की जाँच करती है।"
+    },
+    "checkout": {
+      "notServiceable": "हम इस पते पर डिलीवरी नहीं कर सकते। कृपया कोई दूसरा पता इस्तेमाल करें।"
+    },
+    "product": {
+      "discountBreakdown": "({mrp}% सूची मूल्य छूट + {business}% बिज़नेस छूट)"
+    },
+    "quote": {
+      "listPrice": "सूची मूल्य {price}"
     }
   }
 }
