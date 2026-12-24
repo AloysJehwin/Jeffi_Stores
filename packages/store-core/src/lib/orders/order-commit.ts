@@ -20,6 +20,8 @@ import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import type { Attribution } from '@/lib/shared/attribution'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons, type ResolvedAddon } from '@/lib/catalog/product-addons'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { roundStoreMoney } from '@/lib/orders/store-money'
 
 export interface CartLine {
   product_id: string
@@ -275,6 +277,7 @@ export async function resolveBuyNowItem(input: {
       ? toInclGst(Number(rawPriceExGst))
       : Number(rawPrice ?? 0)
   if (!variant && !subVariant) price = ownUnitPrice(product, gstEnabled)
+  const { currency } = await getStoreRegion()
   // Apply unit factor if buyMode is a real unit key (not 'unit')
   if (buyMode && buyMode !== 'unit') {
     const effectiveVariantId = input.variantId || null
@@ -287,11 +290,11 @@ export async function resolveBuyNowItem(input: {
       [input.productId, buyMode, effectiveVariantId, effectiveSubVariantId]
     )
     if (unitRow) {
-      price = round2(price * Number(unitRow.factor))
+      price = roundStoreMoney(price * Number(unitRow.factor), currency)
     }
   }
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: 'Could not resolve price for this product' }
-  price = round2(price)
+  price = roundStoreMoney(price, currency)
 
   if (input.checkStock && !isDigital) {
     const stockError = await checkoutStockError([
@@ -406,7 +409,8 @@ export async function validateCouponForUser(params: {
     appliedDiscount = Number(coupon.discount_value)
   }
   appliedDiscount = Math.min(appliedDiscount, params.subtotal)
-  return { appliedDiscount: round2(appliedDiscount), ok: true }
+  const { currency } = await getStoreRegion()
+  return { appliedDiscount: roundStoreMoney(appliedDiscount, currency), ok: true }
 }
 
 export async function loadAddress(userId: string, addressId: string) {
@@ -453,9 +457,10 @@ export async function quoteShipping(input: {
     })
     const charge = Number(data.charge)
     const codFee = Number(data.codFee)
+    const { currency } = await getStoreRegion()
     return {
-      shipping: Number.isFinite(charge) && charge >= 0 ? round2(charge) : 0,
-      codFee: Number.isFinite(codFee) && codFee >= 0 ? round2(codFee) : 0,
+      shipping: Number.isFinite(charge) && charge >= 0 ? roundStoreMoney(charge, currency) : 0,
+      codFee: Number.isFinite(codFee) && codFee >= 0 ? roundStoreMoney(codFee, currency) : 0,
     }
   } catch {
     return { shipping: 0, codFee: 0 }
@@ -539,6 +544,7 @@ interface InsertedOrder {
   order_number: string
   total_amount: string
   status: string
+  currency?: string | null
 }
 
 async function ensureAddressOnOrder(client: PoolClient, userId: string, addressId: string) {
@@ -559,6 +565,8 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
   )
   // A paid order starts where Site Controls says: pending, or confirmed (processing follows after the commit).
   const placed = await placedOrderStatus()
+  // The store's currency names the order and rounds its money; GST maths keeps round2.
+  const { currency } = await getStoreRegion()
 
   const order = await withTransaction(async client => {
     const address = await ensureAddressOnOrder(client, input.userId, input.addressId)
@@ -746,6 +754,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
       state: address.state,
       postal_code: address.postal_code,
       country: address.country,
+      country_code: address.country_code,
     })
 
     const paymentStatus = input.paymentRecord ? 'paid' : 'unpaid'
@@ -770,11 +779,11 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
         taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
         order_type, shipping_address_snapshot, billing_address_snapshot,
         estimated_delivery_date, cod_fee_amount,
-        confirmed_at, delivered_at, granted_at
+        confirmed_at, delivered_at, granted_at, currency
       )
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26,
-        CASE WHEN $27::boolean THEN NOW() END, CASE WHEN $27::boolean THEN NOW() END, CASE WHEN $27::boolean THEN NOW() END)
-      RETURNING id, order_number, total_amount, status`,
+        CASE WHEN $27::boolean THEN NOW() END, CASE WHEN $27::boolean THEN NOW() END, CASE WHEN $27::boolean THEN NOW() END, $28)
+      RETURNING id, order_number, total_amount, status, currency`,
       [
         orderNumber,
         input.userId,
@@ -784,8 +793,8 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
         orderStatus,
         paymentStatus,
         input.subtotal,
-        round2(input.appliedDiscount),
-        round2(input.businessDiscountAmount),
+        roundStoreMoney(input.appliedDiscount, currency),
+        roundStoreMoney(input.businessDiscountAmount, currency),
         round2(input.taxAmount),
         input.shippingAmount,
         total,
@@ -801,8 +810,9 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
         addressSnapshot,
         addressSnapshot,
         estimatedDeliveryDate,
-        round2(input.codFeeAmount),
+        roundStoreMoney(input.codFeeAmount, currency),
         isGranted,
+        currency,
       ]
     )
     const created = orderResult.rows[0]
@@ -869,7 +879,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
     const addonLines =
       input.mode === 'cart' ? await cartLineAddons(input.cartItems, isGSTEnabled) : [await buyNowAddons(input.item, isGSTEnabled)]
     const added = await insertOrderAddons(client, { orderId: created.id, orderItemIds, lines: addonLines, gstEnabled: isGSTEnabled, isIgst: isIGST })
-    if (added.amount > 0) created.total_amount = String(round2(Number(created.total_amount) + added.amount))
+    if (added.amount > 0) created.total_amount = String(roundStoreMoney(Number(created.total_amount) + added.amount, currency))
 
     if (input.mode === 'cart') {
       await client.query(`DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`, [
@@ -880,15 +890,15 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
     if (input.couponId && input.appliedDiscount > 0) {
       await client.query(
         `INSERT INTO coupon_usage (coupon_id, user_id, order_id, discount_amount) VALUES ($1, $2, $3, $4)`,
-        [input.couponId, input.userId, created.id, round2(input.appliedDiscount)]
+        [input.couponId, input.userId, created.id, roundStoreMoney(input.appliedDiscount, currency)]
       )
       await client.query(`UPDATE coupons SET times_used = times_used + 1 WHERE id = $1`, [input.couponId])
     }
 
     if (input.paymentRecord) {
       await client.query(
-        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, vpa)
-         VALUES ($1, $5, $6, $2, $3, 'completed', $4, $7)`,
+        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, vpa, currency)
+         VALUES ($1, $5, $6, $2, $3, 'completed', $4, $7, $8)`,
         [
           created.id,
           input.paymentRecord.paymentId,
@@ -903,6 +913,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
           input.paymentRecord.method ?? 'razorpay',
           input.paymentRecord.gateway ?? 'razorpay',
           input.paymentRecord.vpa ?? null,
+          currency,
         ]
       )
 

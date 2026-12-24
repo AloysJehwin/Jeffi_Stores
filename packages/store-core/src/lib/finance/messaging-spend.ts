@@ -10,7 +10,8 @@ import { loadMessagePricing } from '@/lib/billing/message-pricing'
 // nothing. Email has no delivery callback so it is always the live charged price. The rates are bound parameters:
 // $3/$4 = sms/whatsapp for message_logs queries, $3 = email for email_logs queries.
 
-const IST = `'Asia/Kolkata'`
+// The store's own zone, read in SQL from its settings (India's when unset).
+const STORE_TZ = 'public.store_tz()'
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 const SMS_WA_COST = `COALESCE(price,
@@ -28,7 +29,7 @@ async function rates() {
 }
 
 const inRange = (col: string) =>
-  `${col} >= ($1::date::timestamp AT TIME ZONE ${IST}) AND ${col} < (($2::date + 1)::timestamp AT TIME ZONE ${IST})`
+  `${col} >= ($1::date::timestamp AT TIME ZONE ${STORE_TZ}) AND ${col} < (($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ})`
 
 // Direction classifier: campaigns → marketing, coupon/offer kinds → promo, else transactional.
 const DIR_EXPR = (kindCol: string, entityCol: string) =>
@@ -257,14 +258,14 @@ async function trend(p: Period, bucket: 'day' | 'week' | 'month') {
   const r = await rates()
   const [smsWa, email] = await Promise.all([
     queryMany<{ b: string; k: string; v: string }>(
-      `SELECT date_trunc($5::text, (sent_at AT TIME ZONE ${IST}))::date::text AS b, channel AS k, SUM(${SMS_WA_COST}) AS v
+      `SELECT date_trunc($5::text, (sent_at AT TIME ZONE ${STORE_TZ}))::date::text AS b, channel AS k, SUM(${SMS_WA_COST}) AS v
        FROM message_logs
        WHERE direction = 'outbound' AND channel IN ('sms','whatsapp') AND ${inRange('sent_at')}
        GROUP BY 1, 2`,
       [p.from, p.to, r.sms, r.whatsapp, bucket]
     ).catch(() => []),
     queryMany<{ b: string; k: string; v: string }>(
-      `SELECT date_trunc($4::text, (sent_at AT TIME ZONE ${IST}))::date::text AS b, 'email'::text AS k, SUM(${EMAIL_COST}) AS v
+      `SELECT date_trunc($4::text, (sent_at AT TIME ZONE ${STORE_TZ}))::date::text AS b, 'email'::text AS k, SUM(${EMAIL_COST}) AS v
        FROM email_logs WHERE ${inRange('sent_at')} GROUP BY 1, 2`,
       [p.from, p.to, r.email, bucket]
     ).catch(() => []),

@@ -1,6 +1,7 @@
 import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { loadMargins, withPlatformMargin } from '@/lib/billing/margins'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 
 // Prepaid shipping wallet for tenants on the PLATFORM Delhivery account.
 //
@@ -80,7 +81,7 @@ export async function getTenantWallet(tenantId: string, ledgerLimit = 50): Promi
   return {
     balance: row ? Number(row.balance) : 0,
     minBalance: row ? Number(row.min_balance) : 0,
-    currency: row ? row.currency.trim() : 'INR',
+    currency: row ? row.currency.trim() : DEFAULT_CURRENCY,
     unlimited: row?.unlimited === true,
     ledger: ledger.rows,
   }
@@ -543,7 +544,7 @@ export async function getWalletBalance(
   return {
     balance: row ? Number(row.balance) : 0,
     minBalance: row ? Number(row.min_balance) : 0,
-    currency: row ? String(row.currency).trim() : 'INR',
+    currency: row ? String(row.currency).trim() : DEFAULT_CURRENCY,
     unlimited: row?.unlimited === true,
   }
 }

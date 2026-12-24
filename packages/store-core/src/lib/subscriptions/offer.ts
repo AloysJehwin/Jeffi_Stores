@@ -15,6 +15,8 @@ import {
   type SubscriptionInterval,
 } from './intervals'
 import { pickSubscriptionPrice } from './sellable'
+import { moneyText } from '@/lib/orders/store-money'
+import { RAZORPAY_CURRENCY } from '@/lib/payments/razorpay-currency'
 import { SubscriptionError } from './types'
 
 export const MAX_SUBSCRIPTION_QTY = 10
@@ -196,7 +198,7 @@ export async function deriveSubscriptionOffer(input: OfferInput): Promise<Subscr
 
   const amount = round2(subtotal + shipping)
   if (amount > MAX_CYCLE_AMOUNT_INR) {
-    throw new SubscriptionError('Subscriptions are limited to ₹15,000 per cycle')
+    throw new SubscriptionError(`Subscriptions are limited to ${moneyText(MAX_CYCLE_AMOUNT_INR, RAZORPAY_CURRENCY, {})} per cycle`)
   }
 
   const tenantId = await resolveTenantId()

@@ -344,6 +344,20 @@ CREATE TRIGGER trg_price_history_sub_variants_del AFTER DELETE ON public.product
 
 
 --
+-- Prices as entered outside India (price_as_entered): no GST is worked out of a price the owner typed. WHEN keeps
+-- them off in an Indian store.
+--
+
+CREATE TRIGGER trg_price_as_entered_products BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW WHEN ((public.store_country() <> 'IN'::text)) EXECUTE FUNCTION public.price_as_entered();
+
+CREATE TRIGGER trg_price_as_entered_variants BEFORE INSERT OR UPDATE ON public.product_variants FOR EACH ROW WHEN ((public.store_country() <> 'IN'::text)) EXECUTE FUNCTION public.price_as_entered();
+
+CREATE TRIGGER trg_price_as_entered_sub_variants BEFORE INSERT OR UPDATE ON public.product_sub_variants FOR EACH ROW WHEN ((public.store_country() <> 'IN'::text)) EXECUTE FUNCTION public.price_as_entered();
+
+CREATE TRIGGER trg_price_as_entered_addons BEFORE INSERT OR UPDATE ON public.product_addons FOR EACH ROW WHEN ((public.store_country() <> 'IN'::text)) EXECUTE FUNCTION public.price_as_entered();
+
+
+--
 -- Name: tasks tasks_before_write; Type: TRIGGER; Schema: public; Owner: -
 --
 

@@ -5,6 +5,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveBuyNowItem } from '@/lib/orders/order-commit'
 import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
 import { logActivity } from '@/lib/shared/activity'
+import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store-money'
 
 // ── Product adjustments ─────────────────────────────────────────────────────
 // On a CONFIRMED, not-yet-shipped order the admin changes several lines at once: switch a line to another
@@ -94,7 +95,7 @@ export interface AdjustmentPreview {
 }
 
 const ORDER_COLS = `id, order_number, user_id, status, payment_status, payment_mode, awb_number, is_igst,
-  subtotal, discount_amount, business_discount_amount, shipping_amount, cod_fee_amount, total_amount`
+  subtotal, discount_amount, business_discount_amount, shipping_amount, cod_fee_amount, total_amount, currency`
 
 const ITEM_COLS = `id, product_id, variant_id, sub_variant_id, product_name, product_sku, variant_name, sub_variant_name,
   quantity, unit_price, total_price, mrp, gst_rate, hsn_code, buy_mode, buy_unit, sold_unit, sold_unit_factor, is_digital`
@@ -138,6 +139,8 @@ export async function previewAdjustment(
   const { gstEnabled } = await getFeatureFlags()
   const order = await queryOne<any>(`SELECT ${ORDER_COLS} FROM orders WHERE id = $1`, [orderId])
   if (!order) throw new AdjustmentError('Order not found', 404)
+  // Order money rounds at the order's own minor unit; GST figures keep round2.
+  const money = (n: number) => roundStoreMoney(n, order.currency)
   if (!eligible(order)) throw new AdjustmentError('Only confirmed orders that have not shipped can be adjusted.')
   const items = await queryMany<ItemRow>(`SELECT ${ITEM_COLS} FROM order_items WHERE order_id = $1`, [orderId])
   const byId = new Map(items.map(i => [i.id, i]))
@@ -178,7 +181,7 @@ export async function previewAdjustment(
     newLines.set(l.orderItemId, {
       productId: l.productId!, variantId: l.variantId || null, subVariantId: l.subVariantId || null,
       productName: name, sku: t.sku ?? null, variantName: t.variant_name ?? null, subVariantName: t.sub_variant_name ?? null,
-      unit: u.unit, factor: u.factor, quantity: qty, unitPrice: priced.item.price, total: round2(priced.item.price * qty),
+      unit: u.unit, factor: u.factor, quantity: qty, unitPrice: priced.item.price, total: money(priced.item.price * qty),
       mrp: num(t.mrp), gstRate: gstEnabled ? Number(t.gst_percentage ?? 0) : null, hsn: t.hsn_code ?? null,
       weightGrams: num(t.weight_grams), packageType: t.package_type ?? null,
       lengthCm: num(t.length_cm), breadthCm: num(t.breadth_cm), heightCm: num(t.height_cm),
@@ -190,34 +193,34 @@ export async function previewAdjustment(
     newLines.set(l.orderItemId, {
       productId: it.product_id, variantId: it.variant_id, subVariantId: it.sub_variant_id, productName: it.product_name,
       sku: it.product_sku, variantName: it.variant_name, subVariantName: it.sub_variant_name, unit: it.sold_unit,
-      factor: Number(it.sold_unit_factor) || 1, quantity: qty, unitPrice: Number(it.unit_price), total: round2(Number(it.unit_price) * qty),
+      factor: Number(it.sold_unit_factor) || 1, quantity: qty, unitPrice: Number(it.unit_price), total: money(Number(it.unit_price) * qty),
       mrp: num(it.mrp), gstRate: num(it.gst_rate), hsn: it.hsn_code, weightGrams: null, packageType: null,
       lengthCm: null, breadthCm: null, heightCm: null,
     })
   }
 
-  const oldSubtotal = round2(items.reduce((s, i) => s + Number(i.total_price), 0))
+  const oldSubtotal = money(items.reduce((s, i) => s + Number(i.total_price), 0))
   const changed = new Set(input.map(l => l.orderItemId))
-  const newSubtotal = round2(
+  const newSubtotal = money(
     items.filter(i => !changed.has(i.id)).reduce((s, i) => s + Number(i.total_price), 0) +
       [...newLines.values()].reduce((s, n) => s + n.total, 0)
   )
   const coupon = Number(order.discount_amount || 0)
   const biz = Number(order.business_discount_amount || 0)
-  const oldDiscount = round2(coupon + biz)
+  const oldDiscount = money(coupon + biz)
   const rate = oldSubtotal > 0 ? oldDiscount / oldSubtotal : 0
   // Settled: the discount rate carries over, capped at the original amount. Waived: the customer pays exactly
   // what they paid before, so the discount absorbs the difference.
   const newDiscount = settlePayment
-    ? round2(Math.min(oldDiscount, rate * newSubtotal))
-    : round2(Math.max(0, newSubtotal - (oldSubtotal - oldDiscount)))
+    ? money(Math.min(oldDiscount, rate * newSubtotal))
+    : money(Math.max(0, newSubtotal - (oldSubtotal - oldDiscount)))
   const couponShare = oldDiscount > 0 ? coupon / oldDiscount : 1
-  const newCouponDiscount = round2(newDiscount * couponShare)
-  const newBusinessDiscount = round2(newDiscount - newCouponDiscount)
+  const newCouponDiscount = money(newDiscount * couponShare)
+  const newBusinessDiscount = money(newDiscount - newCouponDiscount)
   const extras = Number(order.shipping_amount || 0) + Number(order.cod_fee_amount || 0)
-  const oldTotal = round2(Number(order.total_amount))
-  const newTotal = round2(Math.max(0, newSubtotal - newDiscount + extras))
-  const netDiff = round2(newSubtotal - newDiscount - (oldSubtotal - oldDiscount))
+  const oldTotal = money(Number(order.total_amount))
+  const newTotal = money(Math.max(0, newSubtotal - newDiscount + extras))
+  const netDiff = money(newSubtotal - newDiscount - (oldSubtotal - oldDiscount))
 
   const isCod = order.payment_mode === 'cod' && order.payment_status !== 'paid'
   const settlementType: Settlement =
@@ -229,15 +232,15 @@ export async function previewAdjustment(
   const lines: PreviewLine[] = input.map(l => {
     const it = byId.get(l.orderItemId)!
     const oldTotalLine = Number(it.total_price)
-    const oldPaid = round2(oldTotalLine * (1 - rate))
+    const oldPaid = money(oldTotalLine * (1 - rate))
     const n = newLines.get(l.orderItemId) ?? null
-    const newPaid = n ? round2(n.total * (1 - newRate)) : 0
+    const newPaid = n ? money(n.total * (1 - newRate)) : 0
     return {
       orderItemId: l.orderItemId,
       action: l.action,
       old: { name: it.product_name, unit: it.sold_unit, quantity: Number(it.quantity), unitPrice: Number(it.unit_price), total: oldTotalLine, paid: oldPaid },
       new: n ? { ...n, paid: newPaid } : null,
-      diff: round2(newPaid - oldPaid),
+      diff: money(newPaid - oldPaid),
     }
   })
   return {
@@ -308,14 +311,15 @@ export async function recalcOrderTotals(
   ).rows[0]
   const cur = (
     await client.query(
-      `SELECT discount_amount, business_discount_amount, shipping_amount, cod_fee_amount FROM orders WHERE id = $1`,
+      `SELECT discount_amount, business_discount_amount, shipping_amount, cod_fee_amount, currency FROM orders WHERE id = $1`,
       [orderId]
     )
   ).rows[0]
-  const subtotal = round2(Number(s.subtotal))
-  const coupon = round2(discounts ? discounts.coupon : Number(cur.discount_amount || 0))
-  const business = round2(discounts ? discounts.business : Number(cur.business_discount_amount || 0))
-  const total = round2(Math.max(0, subtotal - coupon - business + Number(cur.shipping_amount || 0) + Number(cur.cod_fee_amount || 0)))
+  const money = (n: number) => roundStoreMoney(n, cur.currency)
+  const subtotal = money(Number(s.subtotal))
+  const coupon = money(discounts ? discounts.coupon : Number(cur.discount_amount || 0))
+  const business = money(discounts ? discounts.business : Number(cur.business_discount_amount || 0))
+  const total = money(Math.max(0, subtotal - coupon - business + Number(cur.shipping_amount || 0) + Number(cur.cod_fee_amount || 0)))
   const g = (v: unknown) => (gstEnabled ? round2(Number(v)) : 0)
   await client.query(
     `UPDATE orders SET subtotal = $1, taxable_amount = $2, cgst_amount = $3, sgst_amount = $4, igst_amount = $5,
@@ -377,13 +381,14 @@ export async function applyAdjustment(adjId: string, actorAdminId?: string | nul
     })
     await client.query(`UPDATE order_adjustments SET status = 'applied', applied_at = NOW(), updated_at = NOW() WHERE id = $1`, [adjId])
     if (order.user_id) {
+      const diff = Math.abs(Number(adj.net_diff))
       logActivity({
         userId: order.user_id,
         actorId: actorAdminId ?? null,
         kind: 'order_adjustment',
         referenceId: adj.order_id,
         referenceType: 'orders',
-        summary: `Order #${order.order_number} adjusted (${lines.length} line${lines.length === 1 ? '' : 's'}, ${adj.settlement_type} ₹${Math.abs(Number(adj.net_diff)).toFixed(2)})`,
+        summary: `Order #${order.order_number} adjusted (${lines.length} line${lines.length === 1 ? '' : 's'}, ${adj.settlement_type} ${moneyText(diff, order.currency, diff.toFixed(2))})`,
         metadata: { adjId, settlement: adj.settlement_type, netDiff: Number(adj.net_diff), newTotal: total },
       }).catch(() => {})
     }
@@ -411,8 +416,8 @@ export async function settleAdjustmentPayment(params: {
   if (adj.status === 'applied') return { applied: false, reason: 'already_applied' }
   const amount = params.amountPaise > 0 ? params.amountPaise / 100 : Math.abs(Number(adj.net_diff))
   const inserted = await queryOne(
-    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)
-     VALUES ($1, $5, $6, $2, $3, 'completed', $4)
+    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, currency)
+     VALUES ($1, $5, $6, $2, $3, 'completed', $4, ${orderCurrencySql('$1')})
      ON CONFLICT (transaction_id) DO NOTHING RETURNING id`,
     [adj.order_id, params.razorpayPaymentId, amount.toFixed(2),
       JSON.stringify({ purpose: 'order_adjustment', adjustmentId: adj.id, razorpay_order_id: params.razorpayOrderId, razorpay_payment_id: params.razorpayPaymentId }),

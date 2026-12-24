@@ -5,6 +5,7 @@ import { logActivity } from '@/lib/shared/activity'
 import { upiPaymentOpen } from '@/lib/payments/upi/intents'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { cartItemKey, fitToCart, type CartFit } from '@/lib/orders/cart-limit'
+import { moneyText } from '@/lib/orders/store-money'
 
 export const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 
@@ -24,7 +25,7 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
   const order = await queryOne<any>(
     `
     SELECT o.id, o.order_number, o.status, o.payment_status, o.user_id, o.order_type, o.source,
-      o.customer_name, o.customer_email, o.total_amount,
+      o.customer_name, o.customer_email, o.total_amount, o.currency,
       json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
     FROM orders o
     LEFT JOIN users u ON o.user_id = u.id
@@ -153,7 +154,7 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
           sourceKind: 'abandoned_checkout',
           sourceRefId: orderId,
           title: `Reach out about abandoned checkout #${order.order_number}`,
-          description: `Order auto-cancelled (10-min payment window). Total ₹${order.total_amount}. Worth a follow-up.`,
+          description: `Order auto-cancelled (10-min payment window). Total ${moneyText(order.total_amount, order.currency)}. Worth a follow-up.`,
           priority: 'medium',
           dueInDays: 1,
         }).catch(() => {})

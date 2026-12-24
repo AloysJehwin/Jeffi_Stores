@@ -2,7 +2,8 @@
 // an executor (pool helper or a transaction client).
 
 import { STORED_DIMS_REQUIRED } from '@/lib/shipping/shipping'
-import { round2 } from '@/lib/catalog/gst'
+import { currencyDigits } from '@jeffi/i18n'
+import { moneyCurrency, moneyText, roundStoreMoney } from '@/lib/orders/store-money'
 import { distinctMsgs, msgEnglish, msgText, type ProductMsg, productScope } from '@/lib/catalog/product-msg'
 
 export { distinctMsgs, msgEnglish, msgText, productScope, type ProductMsg }
@@ -86,22 +87,23 @@ export const MONEY_KEYS = [
   'price_override',
 ]
 
-/** Display string for a loaded money value, rounded to paise. A number (or float-noise string like
- *  "999.9999679999") is rounded; anything else (typed "10.", "") passes through untouched. */
-export function paiseString(v: unknown): string {
+/** Display string for a loaded money value, rounded to the currency's minor unit (paise without one). A number (or
+ *  float-noise string like "999.9999679999") is rounded; anything else (typed "10.", "") passes through untouched. */
+export function paiseString(v: unknown, currency?: string | null): string {
   if (v == null) return ''
-  if (typeof v === 'number') return Number.isFinite(v) ? String(round2(v)) : ''
+  if (typeof v === 'number') return Number.isFinite(v) ? String(roundStoreMoney(v, currency)) : ''
   const s = String(v)
-  return /^-?\d*\.\d{3,}$/.test(s.trim()) ? String(round2(Number(s))) : s
+  const extra = new RegExp(`^-?\\d*\\.\\d{${currencyDigits(moneyCurrency(currency)) + 1},}$`)
+  return extra.test(s.trim()) ? String(roundStoreMoney(Number(s), currency)) : s
 }
 
-/** Copy of `row` with its money fields rounded to paise (blank / non-numeric left alone). */
-export function roundMoneyFields<T extends Record<string, any>>(row: T, keys: string[] = MONEY_KEYS): T {
+/** Copy of `row` with its money fields rounded to the currency's minor unit (blank / non-numeric left alone). */
+export function roundMoneyFields<T extends Record<string, any>>(row: T, keys: string[] = MONEY_KEYS, currency?: string | null): T {
   if (!row || typeof row !== 'object') return row
   const out: Record<string, any> = { ...row }
   for (const k of keys) {
     const n = toAmount(out[k])
-    if (n != null && !Number.isNaN(n)) out[k] = round2(n)
+    if (n != null && !Number.isNaN(n)) out[k] = roundStoreMoney(n, currency)
   }
   return out as T
 }
@@ -145,8 +147,8 @@ const PRICE_FIELD_NAMES: Record<keyof PriceSet, string> = {
   discountPct: 'discount',
 }
 
-/** The English sentence for one issue, without the label prefix. */
-export function priceIssueText(i: PriceIssue): string {
+/** The English sentence for one issue, without the label prefix; amounts in the store's currency (INR without one). */
+export function priceIssueText(i: PriceIssue, currency?: string | null): string {
   switch (i.code) {
     case 'notNumber':
       return `${PRICE_FIELD_NAMES[i.field]} must be a number.`
@@ -159,9 +161,9 @@ export function priceIssueText(i: PriceIssue): string {
     case 'priceRequired':
       return 'selling price is required to publish.'
     case 'aboveMrp':
-      return `selling price (₹${i.price}) cannot be higher than MRP (₹${i.mrp}).`
+      return `selling price (${moneyText(i.price, currency)}) cannot be higher than MRP (${moneyText(i.mrp, currency)}).`
     case 'exGstAboveMrp':
-      return `selling price ex. GST (₹${i.price}) cannot be higher than MRP ex. GST (₹${i.mrp}).`
+      return `selling price ex. GST (${moneyText(i.price, currency)}) cannot be higher than MRP ex. GST (${moneyText(i.mrp, currency)}).`
   }
 }
 
@@ -195,7 +197,11 @@ export function priceIssues(p: PriceSet, opts: { requirePrice?: boolean; skipMrp
 }
 
 /** The price problems as messages; `scope` leads each (productScope.pricing(), .variant(name), .subVariant(name, variant)). */
-export function priceMsgs(scope: ProductMsg | undefined, p: PriceSet, opts: { requirePrice?: boolean; skipMrpCheck?: boolean } = {}): ProductMsg[] {
+export function priceMsgs(
+  scope: ProductMsg | undefined,
+  p: PriceSet,
+  opts: { requirePrice?: boolean; skipMrpCheck?: boolean; currency?: string | null } = {}
+): ProductMsg[] {
   return priceIssues(p, opts).map(i => {
     const values: Record<string, string | number> = {}
     if ('field' in i) values.field = i.field
@@ -203,7 +209,7 @@ export function priceMsgs(scope: ProductMsg | undefined, p: PriceSet, opts: { re
       values.price = String(i.price)
       values.mrp = String(i.mrp)
     }
-    return { key: `${PV}price.${i.code}`, values, text: priceIssueText(i), scope }
+    return { key: `${PV}price.${i.code}`, values, text: priceIssueText(i, opts.currency), scope }
   })
 }
 
@@ -211,10 +217,10 @@ export function priceMsgs(scope: ProductMsg | undefined, p: PriceSet, opts: { re
 export function priceErrors(
   label: string,
   p: PriceSet,
-  opts: { requirePrice?: boolean; skipMrpCheck?: boolean } = {}
+  opts: { requirePrice?: boolean; skipMrpCheck?: boolean; currency?: string | null } = {}
 ): string[] {
   const prefix = label ? `${label}: ` : ''
-  return priceIssues(p, opts).map(i => `${prefix}${priceIssueText(i)}`)
+  return priceIssues(p, opts).map(i => `${prefix}${priceIssueText(i, opts.currency)}`)
 }
 
 type StoredPrices = { price?: AmountInput; mrp?: AmountInput; price_ex_gst?: AmountInput; mrp_ex_gst?: AmountInput }

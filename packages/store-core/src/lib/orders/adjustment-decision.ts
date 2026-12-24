@@ -3,6 +3,8 @@ import { query, queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { closeReplyContexts } from '@/lib/replies/context'
 import { applyAdjustment } from './adjustments'
+import { toMinorUnits } from '@jeffi/i18n'
+import { RAZORPAY_CURRENCY, isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 
 // The customer's answer to proposed order changes, from the order page or a WhatsApp/email reply.
 //   refund      → apply; the refund is issued by an admin from the order page
@@ -11,12 +13,12 @@ import { applyAdjustment } from './adjustments'
 
 export type AdjustmentDecision =
   | { ok: true; settlement: 'refund_pending' | 'cod_adjust' | 'none' }
-  | { ok: true; settlement: 'collect'; razorpayOrderId: string; amount: number; currency: 'INR'; keyId: string }
+  | { ok: true; settlement: 'collect'; razorpayOrderId: string; amount: number; currency: typeof RAZORPAY_CURRENCY; keyId: string }
   | { ok: false; status: number; error: string }
 
 export async function loadOpenAdjustment(adjId: string, orderId: string) {
   return queryOne<any>(
-    `SELECT a.*, o.order_number, o.user_id, o.status AS order_status, o.awb_number, o.original_order_id
+    `SELECT a.*, o.order_number, o.user_id, o.status AS order_status, o.awb_number, o.original_order_id, o.currency AS order_currency
        FROM order_adjustments a JOIN orders o ON o.id = a.order_id
       WHERE a.id = $1 AND a.order_id = $2`,
     [adjId, orderId]
@@ -44,20 +46,21 @@ export async function confirmAdjustment(adjId: string, orderId: string, userId: 
 
   if (adj.settlement_type === 'collect') {
     if (!(await isRazorpayEnabled())) return { ok: false, status: 400, error: 'Payment gateway not configured.' }
+    if (!isRazorpayCurrency(adj.order_currency)) return { ok: false, status: 400, error: 'This order cannot be paid online here.' }
     const tenant = await resolveRequestTenant()
     const { instance, creds } = await getRazorpayInstanceFor(tenant?.tenantId)
     let rzpOrderId = adj.razorpay_order_id as string | null
     if (!rzpOrderId) {
       const o = await instance.orders.create({
-        amount: Math.round(amount * 100),
-        currency: 'INR',
+        amount: toMinorUnits(amount, RAZORPAY_CURRENCY),
+        currency: RAZORPAY_CURRENCY,
         receipt: `adj-${String(adjId).slice(0, 30)}`,
         notes: { purpose: 'order_adjustment', adjustmentId: adjId, orderId, tenant_id: tenant?.tenantId ?? '', tenant_slug: tenant?.slug ?? '' },
       })
       rzpOrderId = o.id
       await query(`UPDATE order_adjustments SET status = 'awaiting_payment', razorpay_order_id = $1, updated_at = NOW() WHERE id = $2`, [rzpOrderId, adjId])
     }
-    return { ok: true, settlement: 'collect', razorpayOrderId: rzpOrderId!, amount: Math.round(amount * 100), currency: 'INR', keyId: creds.key_id }
+    return { ok: true, settlement: 'collect', razorpayOrderId: rzpOrderId!, amount: toMinorUnits(amount, RAZORPAY_CURRENCY), currency: RAZORPAY_CURRENCY, keyId: creds.key_id }
   }
 
   const r = await applyAdjustment(adjId)

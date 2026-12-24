@@ -4,6 +4,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { applyRouteRefundFailed } from '@/lib/payments/route-settlement'
 import { isCentralAccount } from '@/lib/payments/account-kind'
+import { paymentCurrencySql } from '@/lib/orders/store-money'
 
 /**
  * payment_refunds: one row per Razorpay refund, made in the app or on the dashboard. Status only moves
@@ -30,8 +31,8 @@ export async function recordRefund(opts: {
   if (!r?.id) return
   await query(
     `INSERT INTO payment_refunds (razorpay_refund_id, razorpay_payment_id, payment_id, order_id, amount, status,
-                                  speed_requested, speed_processed, arn, acquirer_data, purpose, initiated_by, retry_of, processed_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CASE WHEN $6 = 'processed' THEN NOW() END)
+                                  speed_requested, speed_processed, arn, acquirer_data, purpose, initiated_by, retry_of, processed_at, currency)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CASE WHEN $6 = 'processed' THEN NOW() END, ${paymentCurrencySql('$3', '$4')})
      ON CONFLICT (razorpay_refund_id) DO NOTHING`,
     [
       r.id,
@@ -74,9 +75,9 @@ export async function applyRefundEvent(type: string, refund: any, store: { tenan
      up AS (
        INSERT INTO payment_refunds (razorpay_refund_id, razorpay_payment_id, payment_id, order_id, amount, status,
                                     speed_requested, speed_processed, arn, acquirer_data, purpose, initiated_by,
-                                    failure_reason, processed_at, failed_at)
+                                    failure_reason, processed_at, failed_at, currency)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-               CASE WHEN $6 = 'processed' THEN NOW() END, CASE WHEN $6 = 'failed' THEN NOW() END)
+               CASE WHEN $6 = 'processed' THEN NOW() END, CASE WHEN $6 = 'failed' THEN NOW() END, ${paymentCurrencySql('$3', '$4')})
        ON CONFLICT (razorpay_refund_id) DO UPDATE SET
          status = CASE WHEN payment_refunds.status = 'pending' THEN EXCLUDED.status ELSE payment_refunds.status END,
          processed_at = CASE WHEN payment_refunds.status = 'pending' AND EXCLUDED.status = 'processed' THEN NOW() ELSE payment_refunds.processed_at END,

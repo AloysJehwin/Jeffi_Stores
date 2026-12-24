@@ -5,12 +5,13 @@ import { fillSeries } from './overview-period'
 
 // Receivables overview backing the Finance → Receivables tab. An order is a receivable while
 // payment_status is unpaid or partial and status is live. Aging runs off COALESCE(invoice_date,
-// created_at) against IST today. Period filters the invoice/created day; aging is still as-of now.
+// created_at) against the store's today. Period filters the invoice/created day; aging is still as-of now.
 
-const IST = `'Asia/Kolkata'`
-const TODAY = `(NOW() AT TIME ZONE ${IST})::date`
+// The store's own zone, read in SQL from its settings (India's when unset).
+const STORE_TZ = 'public.store_tz()'
+const TODAY = `(NOW() AT TIME ZONE ${STORE_TZ})::date`
 const INV = `COALESCE(o.invoice_date, o.created_at)`
-const IN_PERIOD = `${INV} >= ($1::date::timestamp AT TIME ZONE ${IST}) AND ${INV} < (($2::date + 1)::timestamp AT TIME ZONE ${IST})`
+const IN_PERIOD = `${INV} >= ($1::date::timestamp AT TIME ZONE ${STORE_TZ}) AND ${INV} < (($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ})`
 const OPEN = `o.payment_status IN ('unpaid','partial') AND o.status NOT IN ('draft','cancelled','cancel_rejected','returned')`
 const DAYS = `(${TODAY} - ${INV}::date)`
 const AGE_CASE = `CASE WHEN ${DAYS} <= 30 THEN 'd0_30' WHEN ${DAYS} <= 60 THEN 'd31_60' ELSE 'd60_plus' END`

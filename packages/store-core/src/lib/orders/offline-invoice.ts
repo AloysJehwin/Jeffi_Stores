@@ -11,6 +11,8 @@ import { sendInvoiceFinalizedEmail } from '@/lib/email'
 import { z } from 'zod'
 import { zNonEmpty } from '@/lib/shared/validate'
 import { lockNewDraft, type DraftActor } from '@/lib/admin/draft-locks'
+import { moneyText, orderCurrencySql } from '@/lib/orders/store-money'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 /** POST /api/admin/orders/create: an offline invoice typed in the admin. */
 export const createOrderSchema = z.object({
@@ -100,7 +102,11 @@ export async function createOfflineInvoice(
   const processedItems = priced.lines
   const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
   if (qr && Math.round(totalAmount * 100) !== qr.amountPaise)
-    throw new OfflineInvoiceError(`The invoice total is ₹${round2(totalAmount)} but ₹${qr.amountPaise / 100} was paid`, 409)
+    // A Razorpay QR is always rupees.
+    throw new OfflineInvoiceError(
+      `The invoice total is ${moneyText(round2(totalAmount), INDIA_REGION.currency)} but ${moneyText(qr.amountPaise / 100, INDIA_REGION.currency)} was paid`,
+      409
+    )
 
   let result: OfflineInvoiceResult
   try {
@@ -159,14 +165,14 @@ export async function createOfflineInvoice(
           taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
           buyer_gstin, payment_status, status, source,
           shipping_address_id, billing_address_id,
-          notes
+          notes, currency
         ) VALUES (
           $1, $2, $3, $4,
           $5, $6, $7, 0, 0,
           $8, $9, $10, $11, $12,
           $13, $14, $15, 'offline',
           $16, $16,
-          $17
+          $17, public.store_currency()
         ) RETURNING id, order_number`,
         [
           orderNumber,
@@ -303,8 +309,8 @@ export async function recordQrPayment(client: { query: (sql: string, params?: an
     qr.razorpayQrId,
   ])
   await client.query(
-    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)
-     VALUES ($1, 'upi', 'razorpay_qr', $2, $3, 'completed', $4)`,
+    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, currency)
+     VALUES ($1, 'upi', 'razorpay_qr', $2, $3, 'completed', $4, ${orderCurrencySql('$1')})`,
     [
       orderId,
       qr.razorpayPaymentId,

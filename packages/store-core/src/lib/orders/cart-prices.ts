@@ -1,5 +1,5 @@
 import { query, queryMany } from '@/lib/shared/db'
-import { round2 } from '@/lib/catalog/gst'
+import { roundStoreMoney } from '@/lib/orders/store-money'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
 
 interface PricedLine {
@@ -23,17 +23,20 @@ async function ownLinePrices(userId: string, gstEnabled: boolean) {
     price_ex_gst: string | number | null
     gst_percentage: string | number | null
     factor: string | number | null
+    currency?: string | null
   }>(
     `SELECT ci.id, ci.product_id, ci.buy_mode, p.base_price, p.price_ex_gst, p.gst_percentage,
             (SELECT pu.factor FROM product_units pu
               WHERE pu.product_id = ci.product_id AND pu.unit = ci.buy_mode AND ci.buy_mode <> 'unit'
-                AND pu.variant_id IS NULL AND pu.sub_variant_id IS NULL LIMIT 1) AS factor
+                AND pu.variant_id IS NULL AND pu.sub_variant_id IS NULL LIMIT 1) AS factor,
+            public.store_currency() AS currency
        FROM cart_items ci JOIN products p ON p.id = ci.product_id
       WHERE ci.user_id = $1 AND ci.variant_id IS NULL AND ci.sub_variant_id IS NULL`,
     [userId]
   )
   return rows
-    .map(r => ({ id: r.id, key: keyOf(r), price: round2(ownUnitPrice(r, gstEnabled) * Number(r.factor ?? 1)) }))
+    // A pack or weight multiple rounds at the store currency's minor unit, as resolveBuyNowItem does.
+    .map(r => ({ id: r.id, key: keyOf(r), price: roundStoreMoney(ownUnitPrice(r, gstEnabled) * Number(r.factor ?? 1), r.currency) }))
     .filter(r => r.price > 0)
 }
 
