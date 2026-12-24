@@ -10,6 +10,8 @@ export interface ProductLabelData {
   price_ex_gst?: number | null
   base_price?: number | null
   gst_percentage?: number | null
+  /** ISO 4217 code of the prices; rupees when unset. */
+  currency?: string | null
   fragile?: boolean | null
   hazardous?: boolean | null
   flammable?: boolean | null
@@ -43,12 +45,14 @@ interface StockPriceData {
   basePrice?: number | null
   priceExGst?: number | null
   gstPercentage?: number | null
+  /** ISO 4217 code of the prices; rupees when unset. */
+  currency?: string | null
   showPrice?: boolean
 }
 
 const stockPrice = (d: StockPriceData) =>
   d.showPrice
-    ? labelPrice({ mrp: d.mrp, base_price: d.basePrice, price_ex_gst: d.priceExGst, gst_percentage: d.gstPercentage })
+    ? labelPrice({ mrp: d.mrp, base_price: d.basePrice, price_ex_gst: d.priceExGst, gst_percentage: d.gstPercentage, currency: d.currency })
     : null
 
 export interface BatchLabelData extends StockPriceData {

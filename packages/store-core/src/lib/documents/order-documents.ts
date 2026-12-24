@@ -11,6 +11,8 @@ import { buildLabelPDF, type LabelItem } from '@/lib/documents/shipping-label-pd
 import { fetchDelhiveryA4Label, fetchDelhiveryPackages } from '@/lib/documents/delhivery-label'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 import { localeColumns } from '@jeffi/i18n/documents'
+import { zonedToday } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 /** Page order within one order's set. */
 export const ORDER_DOCS = ['invoice', 'packing_slip', 'label'] as const
@@ -51,7 +53,7 @@ async function loadOrders(ids: string[]): Promise<DocOrder[]> {
   const rows = await queryMany<any>(
     `SELECT o.id, o.order_number, o.created_at, o.customer_name, o.customer_phone,
             o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount,
-            o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst,
+            o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst, o.currency,
             o.awb_number, o.invoice_number, o.payment_mode, o.payment_status,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
             ${localeColumns('users.id = o.user_id')},
@@ -224,11 +226,10 @@ function nothingMessage(docs: OrderDoc[], count: number) {
 
 const DOC_FILE: Record<OrderDoc, string> = { invoice: 'invoice', packing_slip: 'packing-slip', label: 'shipping-label' }
 
-export function documentsFilename(docs: OrderDoc[], orderNumbers: string[]): string {
+/** `timeZone`: the store's, so a set saved after midnight there is named for that day. */
+export function documentsFilename(docs: OrderDoc[], orderNumbers: string[], timeZone: string = INDIA_REGION.timeZone): string {
   const what = docs.length === 1 ? DOC_FILE[docs[0]] : 'documents'
-  return orderNumbers.length === 1
-    ? `${what}-${orderNumbers[0]}.pdf`
-    : `order-${what}-${new Date().toISOString().slice(0, 10)}.pdf`
+  return orderNumbers.length === 1 ? `${what}-${orderNumbers[0]}.pdf` : `order-${what}-${zonedToday(timeZone)}.pdf`
 }
 
 /** The PDF, with what was left out in `X-Documents-Skipped` (ASCII JSON) for the page's toast. */

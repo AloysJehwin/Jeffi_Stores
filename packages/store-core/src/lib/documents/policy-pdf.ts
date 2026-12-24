@@ -1,8 +1,10 @@
 import 'server-only'
 import path from 'path'
 import type { Policy, Section } from '@/lib/legals/policies'
+import { DATE_FORMAT, formatDate, zonedToday } from '@jeffi/i18n'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { storeAddressLine } from '@/lib/catalog/brand'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
 import { assetPath } from '@/lib/shared/paths'
 import { docText, type DocText } from '@jeffi/i18n/documents'
@@ -48,7 +50,7 @@ function drawHeader(doc: any, store: StoreHeading, logo?: string | Buffer) {
   })
 }
 
-function drawFooter(doc: any, store: StoreHeading, pageNum: number, totalPages: number, text: DocText) {
+function drawFooter(doc: any, store: StoreHeading, pageNum: number, totalPages: number, text: DocText, today: string) {
   const y = PAGE_H - 36
   doc
     .moveTo(ML, y)
@@ -57,12 +59,12 @@ function drawFooter(doc: any, store: StoreHeading, pageNum: number, totalPages: 
     .strokeColor(COLOR_RULE)
     .stroke()
   doc.font('Helvetica').fontSize(8).fillColor(COLOR_MUTED)
-  doc.text(`© ${new Date().getFullYear()} ${store.name} · ${store.web}`, ML, y + 8, { lineBreak: false })
+  doc.text(`© ${today.slice(0, 4)} ${store.name} · ${store.web}`, ML, y + 8, { lineBreak: false })
   doc.text(text.t('design.pageOf', { page: pageNum, total: totalPages }), PAGE_W - MR - 80, y + 8, { width: 80, align: 'right', lineBreak: false })
 }
 
 // undefined → the flagship's own seal; null → no seal (a tenant that has uploaded none).
-function drawSeal(doc: any, text: DocText, seal?: string | Buffer | null) {
+function drawSeal(doc: any, text: DocText, seal: string | Buffer | null | undefined, today: string, timeZone: string) {
   if (seal === null) return
   const sealSrc = seal ?? assetPath('images', 'jeffi-seal.png')
   const SEAL_SIZE = 110
@@ -77,9 +79,8 @@ function drawSeal(doc: any, text: DocText, seal?: string | Buffer | null) {
   const cx = x + SEAL_SIZE / 2
   const cy = y + SEAL_SIZE / 2
   doc.font('Helvetica-Bold').fontSize(8).fillColor('#5b21b6')
-  const now = new Date()
-  const today = text.date(now, () => now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))
-  doc.text(today, cx - 30, cy - 4, { width: 60, align: 'center', lineBreak: false })
+  const shown = text.date(today, () => formatDate(today, 'en', DATE_FORMAT, timeZone))
+  doc.text(shown, cx - 30, cy - 4, { width: 60, align: 'center', lineBreak: false })
 }
 
 function ensureRoom(doc: any, neededHeight: number, currentY: number, drawHeaderFn: () => void): number {
@@ -140,6 +141,9 @@ export async function generatePolicyPDF(
     web: identity.web,
     address: await storeAddressLine(),
   }
+  // The seal's date and the footer's year are today in the store's zone.
+  const { timeZone } = await getStoreRegion()
+  const today = zonedToday(timeZone)
   const wanted = locale || 'en'
   const fonts = await scriptFonts(scriptsIn(wanted, [policy, store]))
   // Without its script's font the document's own words stay English: readable, where they would print blank.
@@ -205,8 +209,8 @@ export async function generatePolicyPDF(
     const total = range.count
     for (let i = 0; i < total; i++) {
       doc.switchToPage(range.start + i)
-      drawSeal(doc, text, branding?.seal)
-      drawFooter(doc, store, i + 1, total, text)
+      drawSeal(doc, text, branding?.seal, today, timeZone)
+      drawFooter(doc, store, i + 1, total, text, today)
     }
 
     doc.end()
