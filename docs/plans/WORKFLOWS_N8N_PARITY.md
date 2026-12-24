@@ -503,7 +503,8 @@ Paths below are relative to `controller-service/src/lib/outreach/workflows/` (**
     in flight need no migration. `flow.parallel` has 2 to 5 named exits and starts one branch per connected exit.
     `flow.merge` joins the branches of the parallel it closes: wait for all (default), for the first (the others are
     cancelled, their open waits closed) or for N; optional time limit with a `timeout` exit. Its output is
-    `{ branches: { <exit>: <last output of that branch> } }`.
+    `{ branches: { <exit>: <last output of that branch> } }`. A branch that ends by itself (a message to somebody who
+    opted out) is not waited for; when every branch did, the run ends.
   - Structured only: every path leaving a parallel reaches its merge or ends (`end`, `flow.stop`); no edge crosses
     from one branch to another; parallels may nest. `validate.ts` enforces it, so there is never n8n's question of
     whether a Merge waits for a branch that did not run.

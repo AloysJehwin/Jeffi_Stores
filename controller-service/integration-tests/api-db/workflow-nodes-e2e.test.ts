@@ -499,6 +499,16 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'joined' })
       expect((await stepsOf(runId)).filter(s => s.node_id === 'w').at(-1)).toMatchObject({ status: 'ok', port: 'ended' })
     }, 60_000)
+
+    it('they opt out during the call: the branch that would write to them ends there, and the run goes on after the call', async () => {
+      const { c, runId, change, callEnds } = await beside('branch opted out', node('s', 'whatsapp', TEXT('Changed')))
+      await q(`UPDATE outreach_contacts SET opted_out_at = now() WHERE id = $1`, [c.id])
+      expect((await change()).resumed).toBe(1)
+      expect(await outMessages(c.id)).toEqual([])
+      expect((await runOf(runId)).status).toBe('waiting')
+      await callEnds()
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'joined' })
+    }, 60_000)
   })
 
   // What createWorkflow and the n8n import give: the items engine runs these, the app nodes through its adapter.
