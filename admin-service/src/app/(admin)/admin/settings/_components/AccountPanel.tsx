@@ -3,12 +3,15 @@ import TwoFactorCard from '@/components/admin/TwoFactorCard'
 import MobileNumberCard from '@/components/admin/MobileNumberCard'
 import ExtensionTokenCard from '@/components/admin/ExtensionTokenCard'
 import { headers } from 'next/headers'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { ADMIN_SCOPES, hasScope, roleMayHold } from '@/lib/auth/scopes'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import SettingsHub from '@/components/admin/SettingsHub'
 import { Card } from '@/components/admin/kit/layout'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
+import { regionFormatters } from '@/lib/i18n/store-formatters'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 async function getAdminInfo(adminId: string) {
   return queryOne(
@@ -36,6 +39,9 @@ export default async function AccountPanel() {
 
   const t = await getTranslations('admin.core')
   const tc = await getTranslations('common')
+  // Abroad the dates and the login time are on the store's clock; India's lines read as before.
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  const sf = regionFormatters(await getLocale(), region)
   const scopeLabels: Record<string, string> = {}
   // i18n-keys: admin.core.scopes.*
   ADMIN_SCOPES.forEach(s => {
@@ -86,14 +92,16 @@ export default async function AccountPanel() {
                 <div>
                   <p className="text-foreground-muted text-xs mb-0.5">{t('account.joined')}</p>
                   <p className="font-medium text-foreground">
-                    {new Date(adminInfo.created_at).toLocaleDateString('en-IN')}
+                    {region.isIndia ? new Date(adminInfo.created_at).toLocaleDateString('en-IN') : sf.date(adminInfo.created_at)}
                   </p>
                 </div>
                 <div>
                   <p className="text-foreground-muted text-xs mb-0.5">{t('account.lastLogin')}</p>
                   <p className="font-medium text-foreground">
                     {adminInfo.last_login
-                      ? `${new Date(adminInfo.last_login).toLocaleDateString('en-IN')} · ${new Date(adminInfo.last_login).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}`
+                      ? region.isIndia
+                        ? `${new Date(adminInfo.last_login).toLocaleDateString('en-IN')} · ${new Date(adminInfo.last_login).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}`
+                        : `${sf.date(adminInfo.last_login)} · ${sf.time(adminInfo.last_login)}`
                       : t('account.never')}
                   </p>
                 </div>

@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { canonicalQuery, normalizeParams } from '@jeffi/list-filters/client'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -19,6 +18,7 @@ import { REVIEW_ALIASES, REVIEW_FIELDS, REVIEW_LIST_PRESET, REVIEW_SEARCH } from
 import ReviewsOverview from './_components/ReviewsOverview'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useExportRows } from '@/components/admin/export/export-rows'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface Review {
   id: string
@@ -138,7 +138,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
   const confirm = useConfirm()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
 
   const PAGE_SIZE = 25
   const list = useInfiniteList<Review>({
