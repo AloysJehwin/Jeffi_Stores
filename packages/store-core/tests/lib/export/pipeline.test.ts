@@ -318,6 +318,21 @@ describe('a store outside India', () => {
     expect(s.columns.find(c => c.key === 'added')?.label).toBe('Added (Berlin time)')
   })
 
+  it('leaves the payments and marketplaces of India out of the choices, ticked or not', async () => {
+    store.region = GERMANY
+    const filters = [
+      { key: 'methods', label: 'Payment methods', kind: 'multi' as const, options: [{ value: 'cash', label: 'Cash' }, { value: 'upi', label: 'UPI' }, { value: 'cod', label: 'Cash on delivery' }] },
+      { key: 'channels', label: 'Sales channels', kind: 'multi' as const, options: [{ value: 'website', label: 'Website' }, { value: 'amazon', label: 'Amazon' }], default: ['website', 'amazon'] },
+    ]
+    const sold = defineExport({ ...def, filters, columns: [...def.columns, { key: 'supplier_ifsc', label: 'IFSC' }, { key: 'order', label: 'Marketplace order ID' }] })
+    const s = await exportSchema(sold, admin, new URLSearchParams())
+    expect(s.filters.map(f => f.options?.map(o => o.value))).toEqual([['cash'], ['website']])
+    expect(s.defaults.filters).toMatchObject({ methods: ['cash'], channels: ['website'] })
+    expect(s.columns.map(c => c.key)).toEqual(def.columns.map(c => c.key))
+    store.region = INDIA_REGION
+    expect((await exportSchema(sold, admin, new URLSearchParams())).filters.map(f => f.options?.length)).toEqual([3, 2])
+  })
+
   it('refuses an export only an Indian store has', async () => {
     store.region = GERMANY
     const gst = defineExport({ ...def, key: 'test.gst', scope: 'gst:read' })
