@@ -4,6 +4,11 @@
 import { COUNTRIES, countryInfo, INDIA_REGION } from '@jeffi/i18n'
 
 const INDIA_CODE = countryInfo(INDIA_REGION.country)?.callingCode ?? ''
+// An empty or unknown store country is India's, as in store-core lib/region/country-policy.ts.
+const indiaStore = (country: string | null | undefined): boolean => {
+  const code = String(country ?? '').trim().toUpperCase()
+  return code === INDIA_REGION.country || !countryInfo(code)
+}
 const CODES = new Set(Object.values(COUNTRIES).map(c => c.callingCode))
 const LONGEST_CODE = Math.max(...Array.from(CODES, c => c.length))
 // No trunk prefix: the leading 0 is part of the number.
@@ -41,7 +46,7 @@ function indianE164(phone: string): string | null {
 /** E.164, or null when it isn't a number. */
 export function toE164(raw: string | null | undefined, defaultCountry: string): string | null {
   if (!raw) return null
-  if (defaultCountry.trim().toUpperCase() === INDIA_REGION.country) return indianE164(raw)
+  if (indiaStore(defaultCountry)) return indianE164(raw)
   // The '(0)' in '+44 (0)20 …' is the trunk prefix, written for callers at home.
   const text = raw.replace(/\(0\)/g, '').trim()
   const digits = text.replace(/\D/g, '')
@@ -145,13 +150,13 @@ export function typedNational(text: string, c: PhoneCountry): string {
 
 /** The forms' own check before the server's: an Indian store's 10 digits, elsewhere a number its country takes. */
 export function phoneLooksValid(phone: string, storeCountry: string): boolean {
-  if (storeCountry === INDIA_REGION.country) return phone.length === 10
+  if (indiaStore(storeCountry)) return phone.length === 10
   return toE164(phone, storeCountry) !== null
 }
 
 /** The digits after India's code, as Indian forms hold a saved number; any other number as saved. */
 export function formPhone(saved: string | null | undefined, storeCountry: string): string {
   const value = saved || ''
-  if (storeCountry !== INDIA_REGION.country) return value
+  if (!indiaStore(storeCountry)) return value
   return value.startsWith(`+${INDIA_CODE}`) ? value.slice(INDIA_CODE.length + 1) : value
 }
