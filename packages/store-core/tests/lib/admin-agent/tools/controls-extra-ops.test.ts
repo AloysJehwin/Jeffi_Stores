@@ -6,10 +6,16 @@ const placement = vi.hoisted(() => ({ stockFollowsInventory: vi.fn(async () => f
 vi.mock('@/lib/orders/placement', () => placement)
 vi.mock('@/lib/catalog/product-attribute-filters', () => ({ buildAttributeFilterClauses: () => ({ conditions: [], params: [] }) }))
 vi.mock('@/lib/catalog/search', () => ({ buildProductSearchClause: () => ({ clause: 'TRUE', params: [] }) }))
+// Undefined reads as India; a test abroad sets a region once.
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { EXTRA_OPERATIONS, EXTRA_KEYS, describeLogged, extraOperation } from '@/lib/admin-agent/tools/controls-extra-ops'
 import { CONTROLS_TOOLS } from '@/lib/admin-agent/tools/controls'
 import { TOOL_SCOPES } from '@/lib/admin-agent/permissions'
+import { toolFor } from '@/lib/admin-agent/region'
+import { countryLocale } from '@/lib/ai/prompt-locale'
+import { INDIA_REGION } from '@jeffi/i18n'
 
 const P1 = '11111111-1111-4111-8111-111111111111'
 const parse = async (op: string, input: Record<string, unknown>) => EXTRA_OPERATIONS[op].parse(input)
@@ -18,7 +24,10 @@ const propose = CONTROLS_TOOLS.find(t => t.name === 'propose_bulk_update_product
 beforeEach(() => {
   vi.clearAllMocks()
   placement.stockFollowsInventory.mockResolvedValue(false)
+  region.getStoreRegion.mockResolvedValue(undefined)
 })
+
+const GERMANY = { ...INDIA_REGION, country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'eu_vat', fyStartMonth: 1, isIndia: false }
 
 describe('extra Controls operations: value rules', () => {
   it('stock sync reads per-level status and defaults to computed when on', async () => {
@@ -109,5 +118,43 @@ describe('extra Controls operations: wiring', () => {
     const r = (await propose.handler({ operation: 'set_gst_percentage', value: 18, product_ids: [P1] })) as any
     expect(r.proposed).toBe(true)
     expect(JSON.stringify(r.ui_blocks)).toContain('Subscription prices stay')
+  })
+})
+
+describe('India-only Controls operations abroad', () => {
+  const find = CONTROLS_TOOLS.find(t => t.name === 'find_products_for_bulk_update')!
+  const ops = (t: typeof propose | null) => (t!.inputSchema.properties as any).operation.enum as string[]
+
+  it('a store in India keeps every operation and the same words', () => {
+    expect(toolFor(propose, countryLocale('IN'))).toBe(propose)
+    expect(toolFor(find, countryLocale('IN'))).toBe(find)
+  })
+
+  it('a store abroad is not offered GST, HSN, ex-GST MRP or COD changes', () => {
+    for (const t of [propose, find]) {
+      const abroad = toolFor(t, countryLocale('DE'))
+      for (const k of ['set_mrp_ex_gst', 'set_hsn_code', 'set_gst_percentage', 'set_cod_allowed']) expect(ops(abroad)).not.toContain(k)
+      expect(ops(abroad)).toContain('set_discount')
+      expect(ops(abroad)).toContain('set_fragile')
+    }
+    const words = toolFor(propose, countryLocale('DE'))!.description
+    expect(words).not.toMatch(/GST|HSN|rupee|set_cod_allowed/)
+    expect(words).toContain('set_fragile')
+  })
+
+  it('refuses a GST rate change abroad before reading any product', async () => {
+    region.getStoreRegion.mockResolvedValueOnce(GERMANY)
+    await expect(propose.handler({ operation: 'set_gst_percentage', value: 18, product_ids: [P1] })).rejects.toThrow(/only for stores in India/)
+    expect(db.queryMany).not.toHaveBeenCalled()
+  })
+
+  it('still runs the other operations abroad', async () => {
+    region.getStoreRegion.mockResolvedValue(GERMANY)
+    db.queryMany.mockResolvedValueOnce([{ id: P1 }]).mockResolvedValueOnce([
+      { id: P1, name: 'Bolt', sku: 'B1', inventory_sync: false, stock_status: 'In Stock', is_digital: false, low_stock_threshold: null, total: 1 },
+    ])
+    const r = (await propose.handler({ operation: 'set_stock_sync', value: true, product_ids: [P1] })) as any
+    expect(r.proposed).toBe(true)
+    expect(region.getStoreRegion).not.toHaveBeenCalled()
   })
 })

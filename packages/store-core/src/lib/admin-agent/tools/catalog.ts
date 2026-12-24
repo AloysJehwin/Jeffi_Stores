@@ -2,6 +2,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { VARIANT_MIN_PRICE_SQL, EFFECTIVE_STOCK_SQL } from '@/lib/queries'
 import type { ToolDef } from '../tools'
 import { ok } from '../tool-envelope'
+import { describeProp } from '../region'
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
@@ -296,6 +297,7 @@ export const CATALOG_TOOLS: ToolDef[] = [
       required: ['name', 'sku', 'basePrice'],
     },
     mutating: true,
+    abroad: (loc, t) => ({ inputSchema: describeProp(t.inputSchema, 'basePrice', `Base price (${loc.currency}). Must be ≥ 0.`) }),
     handler: async input => {
       const name = String(input.name || '').trim()
       const sku = String(input.sku || '').trim()

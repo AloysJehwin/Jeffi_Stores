@@ -328,6 +328,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       },
     },
     mutating: false,
+    abroad: null, // GST returns: an Indian store's only
     handler: async ({ month }) => {
       const { from, to, label } = monthBounds(typeof month === 'string' ? month : undefined)
       const out = await queryOne<{ taxable: string; cgst: string; sgst: string; igst: string; invoices: number }>(
@@ -668,6 +669,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       },
     },
     mutating: true,
+    abroad: null,
     handler: async ({ month, format }) => {
       let monthStr = typeof month === 'string' && /^\d{4}-\d{2}$/.test(month) ? month : ''
       if (!monthStr) {

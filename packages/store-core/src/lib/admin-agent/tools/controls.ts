@@ -5,7 +5,8 @@ import { buildProductSearchClause } from '@/lib/catalog/search'
 import { ALL_DIMENSIONS, UNITS, type Dimension } from '@/lib/catalog/units'
 import type { ToolDef, ToolInputSchema } from '../tools'
 import { ok } from '../tool-envelope'
-import { EXTRA_KEYS, EXTRA_VALUE_HELP, describeLogged, extraOperation, resolveRef } from './controls-extra-ops'
+import { INDIA_ONLY_OPERATIONS, storeRegion } from '../region'
+import { EXTRA_KEYS, EXTRA_VALUE_HELP, EXTRA_VALUE_HELP_ABROAD, describeLogged, extraOperation, resolveRef } from './controls-extra-ops'
 
 // Bulk product changes as the admin Controls page makes them: its filters, operations and value rules.
 // On approval they run through /api/admin/controls, so each lands in Controls → History with its
@@ -75,6 +76,18 @@ export const BULK_OPERATIONS: Record<string, BulkOp> = {
 }
 
 const OPERATION_KEYS = [...Object.keys(BULK_OPERATIONS), ...EXTRA_KEYS]
+
+// Abroad: the operations a store outside India has, as on the Controls page, and their help without the others.
+const ABROAD_KEYS = OPERATION_KEYS.filter(k => !INDIA_ONLY_OPERATIONS.has(k))
+const abroadOperations: NonNullable<ToolDef['abroad']> = (_loc, t) => ({
+  inputSchema: { ...t.inputSchema, properties: { ...t.inputSchema.properties, operation: { ...t.inputSchema.properties.operation, enum: ABROAD_KEYS } } },
+})
+const abroadBulkHelp = (d: string) =>
+  d
+    .replace(' (raises MRP ex-GST)', ' (raises the list price)')
+    .replace(' set_mrp_ex_gst rupees > 0;', '')
+    .replace(' set_hsn_code text;', '')
+    .replace(EXTRA_VALUE_HELP, EXTRA_VALUE_HELP_ABROAD)
 
 type Row = Record<string, any>
 type SellingUnit = {
@@ -662,6 +675,7 @@ export const CONTROLS_TOOLS: ToolDef[] = [
       },
     },
     mutating: false,
+    abroad: abroadOperations,
     handler: async input => {
       const operation = text(input.operation) || null
       if (operation && !knownOperation(operation)) throw new Error(unknownOperation(operation))
@@ -730,8 +744,10 @@ export const CONTROLS_TOOLS: ToolDef[] = [
       required: ['operation'],
     },
     mutating: true,
+    abroad: (loc, t) => ({ ...abroadOperations(loc, t), description: abroadBulkHelp(t.description) }),
     handler: async input => {
       const operation = text(input.operation)
+      if (INDIA_ONLY_OPERATIONS.has(operation) && !(await storeRegion()).isIndia) throw new Error(`${operationLabel(operation)} is only for stores in India.`)
       const extra = extraOperation(operation)
       if (extra) return proposeExtra(input, operation, extra)
       const op = operationOf(operation)

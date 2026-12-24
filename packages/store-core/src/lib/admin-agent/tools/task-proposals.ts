@@ -5,6 +5,7 @@ import { getProject } from '@/lib/tasks/projects'
 import { listSprints } from '@/lib/tasks/sprints'
 import { BULK_ACTIONS, ISSUE_TYPES, LINK_KINDS, PRIORITIES, RESOLUTIONS } from '@/lib/tasks/types'
 import type { ToolDef } from '../tools'
+import { onStoreClock, storeRegion } from '../region'
 import { RECORD_KIND_LIST, brief, dateOnly, minutesOf, oneOf, resolvePerson, run, statusLabel, statusOf, str, viewerOf, withMentions } from './task-helpers'
 
 // Task changes the agent proposes; each approved action calls the tracker's API (actions/tasks.ts).
@@ -328,11 +329,17 @@ export const TASK_PROPOSAL_TOOLS: ToolDef[] = [
       required: ['ref'],
     },
     mutating: true,
+    abroad: loc => ({
+      description: `Propose a "remind me" on a task for the admin chatting: remindAt (ISO time, the store's ${loc.timeZone} clock if no zone) and an optional note. Also watch or unwatch it with watch true/false.`,
+    }),
     handler: async ({ ref, remindAt, note, watch }, actor) =>
       run(async () => {
         const issue = await getIssue(str(ref), viewerOf(actor))
         let at = str(remindAt)
-        if (at && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(at)) at = `${at.length === 10 ? `${at}T09:00:00` : at}+05:30`
+        if (at && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(at)) {
+          const region = await storeRegion()
+          at = region.isIndia ? `${at.length === 10 ? `${at}T09:00:00` : at}+05:30` : onStoreClock(at, region.timeZone)
+        }
         if (at && (Number.isNaN(Date.parse(at)) || Date.parse(at) < Date.now())) throw new Error('remindAt must be a future time')
         if (!at && typeof watch !== 'boolean') throw new Error('Give remindAt, watch, or both')
         return {

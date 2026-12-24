@@ -1,4 +1,6 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
+import type { KitTool } from '../kit'
+import { describeProp } from '../region'
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
@@ -19,6 +21,7 @@ interface ToolDef {
   inputSchema: ToolInputSchema
   mutating: boolean
   handler: (input: Record<string, unknown>) => Promise<unknown>
+  abroad?: KitTool['abroad']
 }
 
 const COUPON_CODE_RE = /^[A-Z0-9][A-Z0-9-]{2,28}[A-Z0-9]$/
@@ -41,6 +44,11 @@ function validateDiscount(type: string, value: number): { type: string; value: n
   if (t === 'fixed' && value > 1_000_000) throw new Error('Fixed discount unreasonably large')
   return { type: t, value }
 }
+
+// A fixed discount abroad is in the store's currency.
+const abroadDiscount: NonNullable<ToolDef['abroad']> = (loc, t) => ({
+  inputSchema: describeProp(t.inputSchema, 'discountValue', `Percent (1-100) or an amount in ${loc.currency}.`),
+})
 
 export const MARKETING_TOOLS: ToolDef[] = [
   {
@@ -200,6 +208,7 @@ export const MARKETING_TOOLS: ToolDef[] = [
       required: ['code', 'discountType', 'discountValue'],
     },
     mutating: true,
+    abroad: abroadDiscount,
     handler: async ({ code, discountType, discountValue, validUntil, minPurchaseAmount, usageLimit, description }) => {
       const cleanCode = validateCouponCode(String(code))
       const dv = validateDiscount(String(discountType), Number(discountValue))
@@ -426,6 +435,7 @@ export const MARKETING_TOOLS: ToolDef[] = [
       required: ['userId', 'discountType', 'discountValue'],
     },
     mutating: true,
+    abroad: abroadDiscount,
     handler: async ({ userId, discountType, discountValue, daysValid, campaign }) => {
       const uid = String(userId || '').trim()
       if (!uid) throw new Error('userId is required')
