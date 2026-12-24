@@ -43,8 +43,8 @@ export function serverLabel(t: T, value: string) {
   return key ? t(`showcase.analytics.${key}`) : value
 }
 
-/** Date and time in IST, as the admin tables show it. */
-export const whenText = (iso: string, locale: string) => formatDate(iso, locale, { dateStyle: 'medium', timeStyle: 'short' }) || '-'
+/** Date and time on the store's clock (`zone`), as the admin tables show it. */
+export const whenText = (iso: string, locale: string, zone: string) => formatDate(iso, locale, { dateStyle: 'medium', timeStyle: 'short' }, zone) || '-'
 
 /** "1m 05s", "42s". */
 export function duration(t: T, ms: number | null) {

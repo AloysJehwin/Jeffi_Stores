@@ -6,6 +6,7 @@ import { CHART_MUTED, chartColor } from '@/components/admin/traffic/charts'
 import { GrowBars, GrowHBars } from './charts'
 import type { ShowcaseRealtime } from '@/lib/traffic/showcase-types'
 import { Note, countryName, serverLabel, targetLabel, whenText, type T } from './shared'
+import { useStoreZone } from '@controller/components/ecom/StoreZone'
 
 type Sess = ShowcaseRealtime['sessions'][number]
 type Ev = ShowcaseRealtime['events'][number]
@@ -22,6 +23,7 @@ const EVENT_KEYS: Record<string, string> = { click: 'tapped', form_start: 'formS
 export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const enquiries = t('showcase.analytics.cols.enquiries')
   const cameFrom = t('showcase.analytics.cols.cameFrom')
   const contactTaps = t('showcase.analytics.cols.contactTaps')
@@ -70,7 +72,7 @@ export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
   const leadCols: Col<Lead>[] = [
     { key: 'name', label: t('showcase.analytics.cols.from'), render: r => r.name },
     { key: 'channel', label: cameFrom, render: r => (r.channel ? serverLabel(t, r.channel) : <span className="text-foreground-muted">{t('showcase.analytics.notLinked')}</span>) },
-    { key: 'at', label: t('showcase.analytics.cols.received'), render: r => whenText(r.createdAt, locale) },
+    { key: 'at', label: t('showcase.analytics.cols.received'), render: r => whenText(r.createdAt, locale, zone) },
   ]
   return (
     <div className="space-y-5">
@@ -101,7 +103,7 @@ export default function RealtimeTab({ data }: { data: ShowcaseRealtime }) {
       <Section title={t('showcase.analytics.realtime.enquiries24')}>
         <Table rows={data.leads} cols={leadCols} rowKey={r => r.id} empty={t('showcase.analytics.realtime.noEnquiries24')} />
       </Section>
-      <Note>{t('showcase.analytics.realtime.refreshNote', { time: whenText(data.at, locale) })}</Note>
+      <Note>{t('showcase.analytics.realtime.refreshNote', { time: whenText(data.at, locale, zone) })}</Note>
     </div>
   )
 }

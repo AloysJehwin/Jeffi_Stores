@@ -23,6 +23,7 @@ import {
   type KybService,
 } from '@controller/lib/kyb/requirements'
 import type { KybView } from '@controller/lib/kyb/view'
+import { useStoreZone } from '@controller/components/ecom/StoreZone'
 import { ChoiceCards, ChoiceChips } from '../../_ui'
 import { PhoneInput, isValidPhone } from '../../_ui/phone'
 import { Badge, fieldInput, fieldLabel, noteCls } from '../../onboard/ui'
@@ -86,6 +87,7 @@ const usageKey = (u: Usage) => JSON.stringify([[...u.purposes].sort(), u.volume,
 export default function BusinessClient({ initial, focus, slug, hasStore, today }: { initial: KybView; focus: KybService | null; slug: string; hasStore: boolean; today: string }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const { showToast } = useToast()
   const { kyb, apply, stalled } = useLiveKyb(initial)
   const [details, setDetails] = useState(() => detailsFrom(initial.profile))
@@ -593,7 +595,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
                 {savedUsage.accept && p.messagingUse?.acceptedAt && (
                   <span className="text-foreground-muted">
                     {' '}
-                    {t('business.messaging.acceptedOn', { date: formatDate(p.messagingUse.acceptedAt, locale, { day: 'numeric', month: 'short', year: 'numeric' }) })}
+                    {t('business.messaging.acceptedOn', { date: formatDate(p.messagingUse.acceptedAt, locale, { day: 'numeric', month: 'short', year: 'numeric' }, zone) })}
                   </span>
                 )}
               </span>

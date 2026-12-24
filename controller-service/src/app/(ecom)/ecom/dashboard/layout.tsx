@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { AlertTriangle, Clock, CreditCard, type LucideIcon } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import ConsoleShell from './ConsoleShell'
 import OwnerHelpChat from '@controller/components/ecom/OwnerHelpChat'
+import { StoreZoneProvider } from '@controller/components/ecom/StoreZone'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { hasService, listServiceApprovals } from '@/lib/tenant-registry'
 import { computeSpecEnabled } from '@controller/lib/compute/catalog'
 import { complianceAttention } from '@controller/lib/catalog/compliance-docs'
@@ -32,6 +34,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const locale = await getLocale()
   const billingLines = listLines(tenant.id).catch(() => [])
   const isPartner = (await partnerForOwner(owner.id)) !== null
+  // The pages' dates read on the store's clock; a failed read leaves them on India's.
+  const zone = (await readTenantRegion(tenant.id).catch(() => null))?.timeZone
   const review = (await listServiceApprovals(tenant.id).catch(() => [])).filter(a => a.status !== 'approved')
   // Jeffi can't approve a service until its business verification is complete.
   const unverified = await kybUnready(tenant, owner.id, review.map(r => r.service))
@@ -49,6 +53,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Wallet-paid items still to move onto the subscription (/dashboard/billing/subscribe), and the earliest deadline.
   const legacy = (await billingLines).filter(l => l.status === 'legacy_wallet')
   const deadline = legacy.map(l => l.graceUntil).filter((d): d is string => !!d).sort()[0]
+  // Jeffi bills on Indian time: the deadline reads as the billing page shows it.
+  const deadlineDay = deadline ? formatDate(deadline, locale, { day: 'numeric', month: 'short', year: 'numeric' }, TIME_ZONE) : null
   // i18n-keys: controller.ecom.shared.serviceName.*
   const label = (s: string) => t(`shared.serviceName.${s === 'messaging' ? 'messaging' : 'documents'}`)
   const lite = (w: typeof tenant) => ({ slug: w.slug, display_name: w.display_name, status: w.status, service_types: w.service_types ?? ['store'] })
@@ -74,13 +80,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Banner icon={CreditCard} tone="org-gold-soft">
             <strong>{t('console.banners.chargesMoving')}</strong> —{' '}
             <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenant.slug)}`} className="font-semibold underline underline-offset-2">
-              {deadline
-                ? t('console.banners.setItUpBy', { date: formatDate(deadline, locale, { day: 'numeric', month: 'short', year: 'numeric' }) })
-                : t('console.banners.setItUp')}
+              {deadlineDay ? t('console.banners.setItUpBy', { date: deadlineDay }) : t('console.banners.setItUp')}
             </Link>
           </Banner>
         )}
-        {children}
+        <StoreZoneProvider zone={zone}>{children}</StoreZoneProvider>
       </ConsoleShell>
       <OwnerHelpChat storeName={tenant.display_name} />
     </div>

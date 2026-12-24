@@ -9,6 +9,7 @@ import { GrowBars, GrowHBars } from './charts'
 import type { LeadRow, ShowcaseLeads } from '@/lib/traffic/showcase-types'
 import { Note, bucketLabel, countryName, rateText, serverLabel, whenText } from './shared'
 import Truncate from '../../../Truncate'
+import { useStoreZone } from '@controller/components/ecom/StoreZone'
 
 /** The report's key for leads with no matched visit. */
 const UNLINKED = 'Not linked to a visit'
@@ -27,13 +28,14 @@ function Breakdown({ title, rows, color, empty, asIs }: { title: string; rows: {
 export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseLeads; csvHref: string; inboxHref: string }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const totals = data.totals
   const enquiries = t('showcase.analytics.cols.enquiries')
   const device = t('showcase.analytics.cols.device')
   const cameFrom = t('showcase.analytics.cols.cameFrom')
   const noneInPeriod = t('showcase.analytics.leads.empty')
   const cols: Col<LeadRow>[] = [
-    { key: 'at', label: t('showcase.analytics.cols.received'), sort: r => r.createdAt, render: r => whenText(r.createdAt, locale) },
+    { key: 'at', label: t('showcase.analytics.cols.received'), sort: r => r.createdAt, render: r => whenText(r.createdAt, locale, zone) },
     {
       key: 'who',
       wrap: true,

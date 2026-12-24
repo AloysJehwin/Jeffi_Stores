@@ -1,5 +1,5 @@
 import type { useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { HostingKind } from '@controller/lib/showcase/hosting'
 import type { ShowcaseConsoleState } from '@controller/lib/showcase/state'
@@ -9,7 +9,9 @@ import { SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 
 type T = ReturnType<typeof useTranslations>
 
-export const showcaseDay = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+/** A day. Hosting dates are Jeffi's billing and read on Indian time, like the billing page; a site's own dates pass the store's zone. */
+export const showcaseDay = (iso: string, locale: string, zone: string = TIME_ZONE) =>
+  formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }, zone)
 
 export const showcasePrice = (inr: number = SHOWCASE_PRICE_INR) => formatPlatformMoney(inr, { fractionDigits: Number.isInteger(inr) ? 0 : 2 })
 

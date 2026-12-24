@@ -16,16 +16,7 @@ controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money
 controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time  # Jeffi's own billing, always in rupees and on Indian time
 controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
 controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time  # Jeffi's own billing, always in rupees and on Indian time
-controller-service/src/app/(ecom)/ecom/dashboard/business/BusinessClient.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/business/DocCard.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/documents/BulkDocuments.tsx money  # a store's invoice amounts: need the store's currency
-controller-service/src/app/(ecom)/ecom/dashboard/layout.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/licences/LicencesClient.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/page.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/MultilingualCard.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/analytics/_components/shared.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/leads/LeadCard.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/hosting-text.ts time
 controller-service/src/app/(ecom)/ecom/onboard/OnboardWizard.tsx money time
 controller-service/src/app/(ecom)/ecom/onboard/ServicePicker.tsx money
 controller-service/src/app/(ecom)/ecom/onboard/StoreStep.tsx money

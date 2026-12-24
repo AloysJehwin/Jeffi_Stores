@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server'
-import { intlTag } from '@jeffi/i18n'
+import { INDIA_REGION, intlTag } from '@jeffi/i18n'
 import { priceList } from '@jeffi/pricing'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { hasService } from '@/lib/tenant-registry'
@@ -7,6 +7,7 @@ import { getTenantWallet } from '@/lib/payments/wallet'
 import { StatusPill } from '@controller/components/admin/ecom/EcomUI'
 import { TENANT_STATUS } from '@controller/components/admin/ecom/cells'
 import { serviceStates } from '@controller/lib/ecom/service-states'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import SiteReachabilityBadge from './SiteReachabilityBadge'
 import ServicesClient from './services/ServicesClient'
 import Hero, { type HeroAction } from './_components/overview/Hero'
@@ -31,8 +32,9 @@ const TENANT_KEY: Record<string, string> = {
   suspended: 'suspended', rejected: 'rejected', terminated: 'terminated',
 }
 
-function dayPart(now: Date) {
-  const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(now))
+/** Morning, afternoon or evening on the store's clock. */
+function dayPart(now: Date, timeZone: string) {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(now))
   return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'
 }
 
@@ -42,12 +44,14 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const isLive = tenant.status === 'active' && tenant.store_request !== 'provisioning'
   const isStore = hasService(tenant, 'store')
 
-  const [services, wallet, data, showcase] = await Promise.all([
+  const [services, wallet, data, showcase, region] = await Promise.all([
     serviceStates(tenant),
     // The prepaid wallet, as the Wallet page reads it (the settlement ledger's balance is a different figure).
     getTenantWallet(tenant.id, 0).catch(() => null),
     isStore ? loadStore(tenant, owner.id, tenants, isLive) : loadWorkspace(tenant, owner.id),
     loadShowcase(owner.id),
+    // The greeting and the date follow the store's clock.
+    readTenantRegion(tenant.id).catch(() => INDIA_REGION),
   ])
   // A store reads its API use only once an API service is on.
   const usage = data.kind === 'workspace' ? data.usage : API_SERVICES.some(s => services[s].status === 'live') ? await loadUsage(tenant.id) : null
@@ -111,13 +115,14 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   }
 
   const now = new Date()
-  const part = dayPart(now)
+  const zone = region.timeZone
+  const part = dayPart(now, zone)
   const firstName = owner.name?.trim().split(/\s+/)[0]
 
   return (
     <>
       <Hero
-        eyebrow={`${t('overview.eyebrow')} · ${now.toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' })}`}
+        eyebrow={`${t('overview.eyebrow')} · ${now.toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', timeZone: zone })}`}
         greeting={firstName ? t(`overview.hero.greetingName.${part}`, { name: firstName }) : t(`overview.hero.greeting.${part}`)}
         title={tenant.display_name}
         line={line}
