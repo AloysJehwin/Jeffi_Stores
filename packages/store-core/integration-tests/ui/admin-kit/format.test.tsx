@@ -18,6 +18,7 @@ describe('rs / rsCompact / numStr', () => {
   it('puts the store\'s sign into a label written with the rupee sign', () => {
     expect(signLabel('Minimum order (₹)')).toBe('Minimum order (₹)')
     expect(signLabel('Minimum order (₹)', 'EUR')).toBe('Minimum order (€)')
+    expect(signLabel('₹500 to ₹999', 'EUR')).toBe('€500 to €999')
     expect(signLabel('Weight (kg)', 'EUR')).toBe('Weight (kg)')
   })
 

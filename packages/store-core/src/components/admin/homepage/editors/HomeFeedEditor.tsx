@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import {
   FEED_AUTO_LOADS_MAX,
   FEED_LOADINGS,
@@ -37,6 +38,7 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
 /** The endless homepage feed: which rows it shows and in what order, how they rotate and how they load. */
 export default function HomeFeedEditor(props: EditorProps) {
   const t = useTranslations('admin.core')
+  const region = useStoreConfig().region
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const c = homeFeedConfig(section)
@@ -126,7 +128,7 @@ export default function HomeFeedEditor(props: EditorProps) {
             value={c.bands.join(', ')}
             disabled={off}
             ai={false}
-            hint={t('homepage.editors.homeFeed.bandsHint', { max: FEED_MAX_BANDS })}
+            hint={region && !region.isIndia ? t('homepage.abroad.bandsHint', { currency: region.currency, max: FEED_MAX_BANDS }) : t('homepage.editors.homeFeed.bandsHint', { max: FEED_MAX_BANDS })}
             onCommit={v => b.saveConfig({ bands: feedBands(v) })}
           />
         )}

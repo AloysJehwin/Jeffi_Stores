@@ -288,6 +288,11 @@ export const STEPS: SetupStep[] = [
     planScope: 'orders:read',
     href: '/admin/wallet',
     tenantOnly: true,
+    abroad: {
+      textId: 'wallet-abroad',
+      title: 'Wallet balance',
+      why: 'AI and messages are paid from your wallet; a low balance pauses them.',
+    },
   },
 
   // ── Catalogue ────────────────────────────────────────────────────────────
@@ -306,6 +311,11 @@ export const STEPS: SetupStep[] = [
     why: 'Brand pages and filters, and Google and Amazon listings need a brand.',
     scope: 'brands:read',
     href: '/admin/brands',
+    abroad: {
+      textId: 'brands-abroad',
+      title: 'At least one brand',
+      why: 'Brand pages and filters, and Google listings need a brand.',
+    },
   },
   {
     id: 'products',

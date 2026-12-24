@@ -162,13 +162,15 @@ function Body({ d, filters }: { d: Data; filters: string }) {
           delta={delta(c.onTimeRate, p.onTimeRate)}
           sub={t('orders.overview.kpi.byPromisedDate')}
         />
-        <Kpi
-          label={t('orders.overview.kpi.rtoRate')}
-          value={pct(c.rtoRate)}
-          delta={delta(c.rtoRate, p.rtoRate)}
-          invert
-          sub={t('orders.overview.kpi.returnedToOrigin', { count: count(c.rto, cur) })}
-        />
+        {india && (
+          <Kpi
+            label={t('orders.overview.kpi.rtoRate')}
+            value={pct(c.rtoRate)}
+            delta={delta(c.rtoRate, p.rtoRate)}
+            invert
+            sub={t('orders.overview.kpi.returnedToOrigin', { count: count(c.rto, cur) })}
+          />
+        )}
       </WidgetArea>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

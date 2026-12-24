@@ -12,9 +12,15 @@ vi.mock('@/components/admin/kit/layout', () => ({
     </header>
   ),
 }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import AnalyticsClient from '@admin/app/(admin)/admin/analytics/_components/AnalyticsClient'
 import type { DashboardDoc } from '@/lib/dashboards/types'
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 const doc = (over: Partial<DashboardDoc> = {}): DashboardDoc => ({
   id: '11111111-1111-4111-8111-111111111111',
@@ -53,6 +59,7 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
 })
 
 beforeEach(() => {
+  region = undefined
   vi.stubGlobal('fetch', fetchMock)
   localStorage.clear()
 })
@@ -70,6 +77,23 @@ describe('AnalyticsClient', () => {
     const post = fetchMock.mock.calls.find(([u, i]) => u === '/api/admin/analytics/dashboards' && i?.method === 'POST')!
     expect(JSON.parse(String(post[1]?.body))).toEqual({ name: 'Fulfilment', template: 'fulfilment' })
     expect(await screen.findByText('This dashboard is empty. Use Customise dashboard to add widgets.')).toBeTruthy()
+  })
+
+  it('describes the templates without courier returns and GST for a store abroad', async () => {
+    dashboards = []
+    const about = async (name: RegExp) => {
+      render(<AnalyticsClient />)
+      expect(await screen.findByText('No dashboards yet')).toBeTruthy()
+      fireEvent.click(screen.getAllByRole('button', { name: 'New dashboard' })[0])
+      const text = screen.getByRole('radio', { name }).textContent
+      cleanup()
+      return text
+    }
+    expect(await about(/Fulfilment/)).toContain('RTO')
+    expect(await about(/Finance/)).toContain('GST')
+    region = GERMANY
+    expect(await about(/Fulfilment/)).toBe('FulfilmentOrders to ship, dispatch time and delivery.')
+    expect(await about(/Finance/)).toBe('FinancePayments, refunds and expenses.')
   })
 
   it('shows a dashboard, saves its dates, and deletes it', async () => {

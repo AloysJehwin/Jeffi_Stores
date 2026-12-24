@@ -104,12 +104,14 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
               href={ap('/admin/returns', host)}
             />
           )}
-          <MiniStat
-            label={t('dashboard.ops.rtoInTransit')}
-            value={numStr(data.returns.rtoInTransit)}
-            tone={data.returns.rtoInTransit ? 'text-amber-600 dark:text-amber-400' : undefined}
-            href={canReturns ? ap('/admin/returns', host) : undefined}
-          />
+          {india && (
+            <MiniStat
+              label={t('dashboard.ops.rtoInTransit')}
+              value={numStr(data.returns.rtoInTransit)}
+              tone={data.returns.rtoInTransit ? 'text-amber-600 dark:text-amber-400' : undefined}
+              href={canReturns ? ap('/admin/returns', host) : undefined}
+            />
+          )}
           <MiniStat
             label={t('dashboard.ops.unpaidOnline')}
             value={numStr(a.unpaidOnline)}

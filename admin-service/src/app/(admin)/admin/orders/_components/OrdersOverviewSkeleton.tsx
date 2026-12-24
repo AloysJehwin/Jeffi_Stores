@@ -19,7 +19,7 @@ export default function OrdersOverviewSkeleton({ india = true }: { india?: boole
     t('orders.overview.kpi.delivered'),
     t('orders.overview.kpi.timeInTransit'),
     t('orders.overview.kpi.onTime'),
-    t('orders.overview.kpi.rtoRate'),
+    ...(india ? [t('orders.overview.kpi.rtoRate')] : []),
   ]
   return (
     <>

@@ -3,6 +3,8 @@
 import { useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import { api } from '@/components/admin/kit/core'
+import { signLabel } from '@/components/admin/kit/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { AreaLayout, CatalogMeta, WidgetQuery, WidgetResult } from '@/lib/dashboards/types'
 
 // Client stores for custom dashboards: the saved layouts (fetched once per tab, cached in localStorage so a
@@ -160,6 +162,8 @@ export function runQuery(q: WidgetQuery): Promise<{ result?: WidgetResult; error
 /** Names of measures, dimensions and dimension values; ids nobody translated show as written. */
 export function useWidgetText() {
   const t = useTranslations('admin.analytics')
+  // The order value bands are the same figures in the store's own money.
+  const currency = useStoreConfig().region?.currency
   const has = (k: string) => t.has(k)
   return {
     t,
@@ -167,6 +171,6 @@ export function useWidgetText() {
     group: (g: string) => (has(`groups.${g}`) ? t(`groups.${g}`) : g),
     dim: (label: string) => (has(`dims.${label}`) ? t(`dims.${label}`) : label),
     value: (label: string, v: string) =>
-      has(`values.${label}.${v}`) ? t(`values.${label}.${v}`) : v === 'true' ? t('yes') : v === 'false' ? t('no') : v,
+      has(`values.${label}.${v}`) ? signLabel(t(`values.${label}.${v}`), currency) : v === 'true' ? t('yes') : v === 'false' ? t('no') : v,
   }
 }

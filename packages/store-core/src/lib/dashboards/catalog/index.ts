@@ -1,4 +1,5 @@
 import { hasScope } from '@/lib/auth/scopes'
+import { choicesAbroad } from '@/lib/export/region'
 import type { CatalogMeta } from '../types'
 import type { Catalog, Cube, Dim, Measure } from './types'
 import { lineMeasures, linesCube, marketplaceCube, marketplaceMeasures, orderMeasures, ordersCube } from './sales'
@@ -207,9 +208,19 @@ export const CATALOG: Catalog = {
 
 export const measureScope = (m: Measure) => m.scope ?? CATALOG.cubes[m.cube].scope
 
-export function canUseMeasure(role: string, scopes: string[], id: string): boolean {
+// What only a store in India has to count: cash on delivery, GST and its split, the marketplaces, Razorpay's settlements and
+// disputes, the courier's returns to origin and its bill, texts.
+const INDIA_GROUPS = new Set(['cod', 'gst', 'marketplaces', 'settlements'])
+const INDIA_CUBES = new Set(['disputes', 'texts'])
+const INDIA_MEASURES = new Set(['orders.rto', 'orders.rto_rate', 'orders.courier_cost', 'payments.fee_tax'])
+const INDIA_DIMS = new Set(['b2b', 'interstate', 'gst_rate'])
+const indiaOnly = (m: Measure) => INDIA_GROUPS.has(m.group) || INDIA_CUBES.has(m.cube) || INDIA_MEASURES.has(m.id)
+const dimValues = (id: string, values: string[], india: boolean) => (india ? values : choicesAbroad(id, values.map((value) => ({ value, label: value }))).map((o) => o.value))
+
+/** `india`: whether the store is in India; abroad the measures only an Indian store has are not offered. */
+export function canUseMeasure(role: string, scopes: string[], id: string, india = true): boolean {
   const m = CATALOG.measures[id]
-  return !!m && hasScope(role, scopes, measureScope(m))
+  return !!m && (india || !indiaOnly(m)) && hasScope(role, scopes, measureScope(m))
 }
 
 export function canUseDim(role: string, scopes: string[], cube: string, dim: string): boolean {
@@ -218,8 +229,8 @@ export function canUseDim(role: string, scopes: string[], cube: string, dim: str
 }
 
 /** What the caller may pick: measures their scopes allow, and the dimensions of those measures' cubes. */
-export function catalogMeta(role: string, scopes: string[]): CatalogMeta {
-  const allowed = measures.filter((m) => hasScope(role, scopes, measureScope(m)))
+export function catalogMeta(role: string, scopes: string[], india = true): CatalogMeta {
+  const allowed = measures.filter((m) => canUseMeasure(role, scopes, m.id, india))
   const cubeIds = new Set(allowed.map((m) => m.cube))
   const used = new Set(allowed.map((m) => m.group))
   const groups = [...GROUPS.filter((g) => used.has(g)), ...[...used].filter((g) => !GROUPS.includes(g))]
@@ -238,8 +249,8 @@ export function catalogMeta(role: string, scopes: string[]): CatalogMeta {
       .map((c) => ({
         id: c.id,
         dims: Object.entries(c.dims)
-          .filter(([, d]) => !d.scope || hasScope(role, scopes, d.scope))
-          .map(([id, d]) => ({ id, kind: d.kind, label: d.label, ...(d.values ? { values: d.values } : {}) })),
+          .filter(([id, d]) => (india || !INDIA_DIMS.has(id)) && (!d.scope || hasScope(role, scopes, d.scope)))
+          .map(([id, d]) => ({ id, kind: d.kind, label: d.label, ...(d.values ? { values: dimValues(id, d.values, india) } : {}) })),
       })),
   }
 }

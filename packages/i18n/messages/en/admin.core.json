@@ -2739,6 +2739,14 @@
       "cli": {
         "title": "Command-line tool (CLI)",
         "why": "Manage products, orders and more from your terminal with `jeffi login`."
+      },
+      "wallet-abroad": {
+        "title": "Wallet balance",
+        "why": "AI and messages are paid from your wallet; a low balance pauses them."
+      },
+      "brands-abroad": {
+        "title": "At least one brand",
+        "why": "Brand pages and filters, and Google listings need a brand."
       }
     }
   },
@@ -6173,7 +6181,8 @@
         "Receipt": "Receipt (invoice)",
         "Banknote": "Banknote (cash)",
         "MapPin": "Map pin (location)"
-      }
+      },
+      "bandsHint": "Amounts in {currency} with commas between them, such as 299, 499, 999. Up to {max}; clear it for the built-in ones."
     }
   },
   "images": {

@@ -42862,5 +42862,14 @@
   "controller.console.tenantTabs.storeRegion.leavingIndia": "claude (session translation)",
   "controller.console.tenantTabs.storeRegion.backToIndia": "claude (session translation)",
   "controller.console.tenantTabs.storeRegion.moveTitle": "claude (session translation)",
-  "controller.console.billing.otherCurrency": "claude (session translation)"
+  "controller.console.billing.otherCurrency": "claude (session translation)",
+  "admin.core.setup.steps.wallet-abroad.title": "claude (session translation)",
+  "admin.core.setup.steps.wallet-abroad.why": "claude (session translation)",
+  "admin.core.setup.steps.brands-abroad.title": "claude (session translation)",
+  "admin.core.setup.steps.brands-abroad.why": "claude (session translation)",
+  "admin.core.homepage.abroad.bandsHint": "claude (session translation)",
+  "admin.analytics.templates.fulfilment.abroad": "claude (session translation)",
+  "admin.analytics.templates.finance.abroad": "claude (session translation)",
+  "admin.commerce.orders.mail.abroad.total": "claude (session translation)",
+  "admin.commerce.orders.mail.abroad.paymentUrl": "claude (session translation)"
 }

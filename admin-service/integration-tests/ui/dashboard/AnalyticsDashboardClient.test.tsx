@@ -6,8 +6,14 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a hre
 vi.mock('@admin/app/(admin)/admin/dashboard/_components/OpsInsights', () => ({ default: () => <div>ops-insights</div> }))
 vi.mock('@admin/app/(admin)/admin/dashboard/_components/ProductInsights', () => ({ default: () => <div>product-insights</div> }))
 vi.mock('@admin/app/(admin)/admin/dashboard/_components/GrowthInsights', () => ({ default: () => <div>growth-insights</div> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import AnalyticsDashboardClient from '@admin/app/(admin)/admin/dashboard/_components/AnalyticsDashboardClient'
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 const analytics = (over: Record<string, unknown> = {}): any => ({
   range: '30d',
@@ -69,6 +75,7 @@ const renderIt = (scopes: string[], over?: any, act: any = activity()) =>
 
 describe('AnalyticsDashboardClient', () => {
   beforeEach(() => {
+    region = undefined
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
   })
@@ -95,6 +102,14 @@ describe('AnalyticsDashboardClient', () => {
   it('computes the repeat rate from new vs returning buyers', () => {
     renderIt([])
     expect(screen.getByText(/30 returning of 40 buyers/)).toBeInTheDocument()
+  })
+
+  it('counts returns, not the courier\'s returns to origin, in a store abroad', () => {
+    region = GERMANY
+    renderIt(['returns:read'])
+    expect(screen.getAllByText('Returns').length).toBeGreaterThan(0)
+    expect(screen.getByText('Return requests')).toBeInTheDocument()
+    expect(screen.queryByText(/RTO/)).not.toBeInTheDocument()
   })
 
   it('hides finance, stock and returns blocks without scopes and shows Paid Orders', () => {

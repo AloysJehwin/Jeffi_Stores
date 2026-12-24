@@ -258,18 +258,29 @@ describe('setup guide: stores abroad', () => {
     })
   })
 
+  it('names neither shipments nor marketplaces to a store abroad on the wallet and brand steps', () => {
+    const why = (india: boolean, id: string) => visibleSteps(T, null, { isIndia: india }).find(s => s.id === id)
+    expect(why(true, 'wallet')?.textId).toBeUndefined()
+    expect(why(false, 'wallet')).toMatchObject({ title: 'Wallet balance', textId: 'wallet-abroad' })
+    expect(why(false, 'wallet')?.why).not.toMatch(/shipment|courier/i)
+    expect(why(true, 'brands')?.textId).toBeUndefined()
+    expect(why(false, 'brands')).toMatchObject({ title: 'At least one brand', textId: 'brands-abroad' })
+    expect(why(false, 'brands')?.why).not.toMatch(/marketplace/i)
+  })
+
   it('walks a store abroad through without Indian forms, numbers or ways to pay', () => {
     const indian = /\b(GST|GSTIN|PAN|IFSC|UPI|INR|MRP|HSN|Razorpay|India)\b|[Pp]incode|net banking|₹/
     const words = (id: string) => {
       const h = HOW_TO_ABROAD[id]
       return [...(h.before ?? []), ...h.steps, ...(h.notes ?? []), h.wait ?? '', ...(h.links ?? []).map(l => l.label)].join('\n')
     }
-    for (const id of ['legal-details', 'invoice-setup', 'google-tag', 'kyc-bank', 'wallet', 'products']) {
+    for (const id of ['legal-details', 'invoice-setup', 'google-tag', 'kyc-bank', 'wallet', 'products', 'brands']) {
       expect(HOW_TO_ABROAD[id]).not.toEqual(HOW_TO[id])
       expect(words(id)).not.toMatch(indian)
     }
     expect(HOW_TO_ABROAD['kyc-bank'].steps[0]).toContain('Other ways to pay')
     expect(words('wallet')).not.toMatch(/\b(card|add money)\b/i)
+    expect(words('brands')).not.toMatch(/Amazon|marketplace/i)
     expect(Object.keys(HOW_TO_ABROAD).filter(id => !STEPS.some(s => s.id === id))).toEqual([])
     expect(STEPS.filter(s => s.abroad && !HOW_TO_ABROAD[s.id]).map(s => s.id)).toEqual([])
   })
