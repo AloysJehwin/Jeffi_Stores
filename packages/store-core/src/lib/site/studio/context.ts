@@ -2,8 +2,10 @@ import { normalizeTheme, type PageKey, type SiteAudience } from '@jeffi/site-blo
 import { queryOne } from '@/lib/shared/db'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getPublishedTheme } from '../store'
 import type { DesignDirection, PlannedPage, StudioBrief, StudioCtx, StudioPlan } from './types'
+import { placeOf, withCountry } from './place'
 
 // The AI Site Studio's brief, plan and design direction, installed with the site so Site Builder can change its code
 // sections the way the studio does (tweakSection). Stored in the store DB as one JSON row of site_settings, key
@@ -45,14 +47,14 @@ export async function getStudioContext(): Promise<StoredStudioContext | null> {
   }
 }
 
-async function fallbackBrief(): Promise<StudioBrief> {
+async function fallbackBrief(country: string): Promise<StudioBrief> {
   const [identity, summary] = await Promise.all([getStoreIdentity().catch(() => null), storeDescriptorForPrompt().catch(() => '')])
   return {
     storeName: identity?.name || 'The store',
     summary,
     category: '',
     vocabulary: [],
-    audience: 'shoppers in India',
+    audience: `shoppers in ${placeOf({ country }).country}`,
     priceTier: 'mid',
     voice: 'warm, clear and specific',
     mood: 'as the rest of the site',
@@ -85,11 +87,11 @@ export async function studioCtxFor(
   ref: { audience: SiteAudience; page: PageKey },
   draftCtx?: Pick<StoredStudioContext, 'brief' | 'plan' | 'direction'> | null
 ): Promise<{ ctx: StudioCtx; key: string }> {
-  const stored = draftCtx ?? (await getStudioContext())
-  const [brief, direction] = await Promise.all([stored?.brief ?? fallbackBrief(), stored?.direction ?? fallbackDirection(ref.audience)])
+  const [stored, region] = await Promise.all([draftCtx ?? getStudioContext(), getStoreRegion()])
+  const [brief, direction] = await Promise.all([stored?.brief ?? fallbackBrief(region.country), stored?.direction ?? fallbackDirection(ref.audience)])
   const plan: StudioPlan = stored?.plan ?? { approach: { id: 'store', name: 'Store', description: '' }, pages: [], themed: [] }
   const key = `${ref.audience}:${ref.page}`
   const own: PlannedPage = { key, audience: ref.audience, page: ref.page, label: ref.page, optional: false, enabled: true, approach: '', sections: [], required: [] }
   const pages = plan.pages.some(p => p.key === key) ? plan.pages : [own, ...plan.pages]
-  return { ctx: { brief, plan: { ...plan, pages }, direction }, key }
+  return { ctx: { brief: withCountry(brief, region.country), plan: { ...plan, pages }, direction }, key }
 }

@@ -1,4 +1,6 @@
 import { pictureFor, searchTerms, type Picture, type StockShape } from '@/lib/ai/stock'
+import { countryLocale } from '@/lib/ai/prompt-locale'
+import { storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { chat } from './ai'
 import type { Language } from './languages'
 
@@ -16,6 +18,9 @@ const ASK: Record<TextAction, (language?: string) => string> = {
   translate: l => `Translate it into ${l ?? 'Hindi'}, in the script that language is written in, natural for shoppers. Keep brand and product names as they are.`,
 }
 
+// The site's country: as the caller names it (a studio brief's), else the store the request runs in.
+const placeFor = (country?: string) => (country === undefined ? storeLocaleForPrompt() : Promise.resolve(countryLocale(country)))
+
 /** The model's words as plain text: no quotes, labels or fences around them, within a sane length. */
 export function cleanWords(raw: string, original: string): string {
   let s = raw.trim().replace(/^```[a-z]*\s*|\s*```$/g, '').trim()
@@ -25,14 +30,15 @@ export function cleanWords(raw: string, original: string): string {
 }
 
 /** One element's words reworked as asked. Throws when the model gives nothing back. */
-export async function reworkText(p: { text: string; action: TextAction; language?: Language; context?: string }): Promise<string> {
+export async function reworkText(p: { text: string; action: TextAction; language?: Language; context?: string; country?: string }): Promise<string> {
   const text = p.text.trim().slice(0, 1500)
   if (!text) throw new Error('There are no words to work on')
+  const where = await placeFor(p.country)
   const raw = await chat(
     [
       {
         role: 'system',
-        content: 'You edit the words on an Indian business website. Reply with the new words only: no quotes, no notes, no markdown, nothing else.',
+        content: `You edit the words on ${where.isIndia ? 'an Indian business website' : `a business website in ${where.country}`}. Reply with the new words only: no quotes, no notes, no markdown, nothing else.`,
       },
       { role: 'user', content: `${p.context ? `They are on: ${p.context.slice(0, 200)}\n` : ''}${ASK[p.action](p.language)}\n\n${text}` },
     ],
@@ -68,14 +74,15 @@ export const SIZE: Record<StockShape, [number, number]> = { hero: [1600, 900], w
  * A picture for an image slot: stock first (credited; `skipGallery` for a Showcase, whose credits travel with its
  * page), else generated at draft quality while `aiAllowed` says so. Null when neither made one.
  */
-export async function slotPicture(p: { subject: string; category?: string; aspect?: string | null; seed: number; skipGallery?: boolean; ref: string; aiAllowed?: () => boolean }): Promise<Picture | null> {
+export async function slotPicture(p: { subject: string; category?: string; aspect?: string | null; seed: number; skipGallery?: boolean; ref: string; aiAllowed?: () => boolean; country?: string }): Promise<Picture | null> {
   const shape = shapeOf(p.aspect)
+  const where = p.category ? await placeFor(p.country) : null
   const subject = p.subject.trim().slice(0, 200) || p.category || 'shop'
   const [width, height] = SIZE[shape]
   return pictureFor({
     stock: { queries: [searchTerms(subject), ...(p.category ? [searchTerms(p.category, 3)] : [])], shape, seed: p.seed, used: new Set(), skipGallery: p.skipGallery },
     ai: {
-      prompt: `${subject}${p.category ? `. For a ${p.category} business in India` : ''}. Photographic, natural light, no text, no logos, no watermarks.`,
+      prompt: `${subject}${where ? `. For a ${p.category} business in ${where.country}` : ''}. Photographic, natural light, no text, no logos, no watermarks.`,
       negativePrompt: 'text, letters, watermark, logo, distorted hands',
       width,
       height,

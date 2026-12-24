@@ -1,9 +1,11 @@
 import { randomUUID } from 'crypto'
 import { googleFontsHref, normalizeTheme, type PageDoc, type PageKey, type SiteAudience, type SiteSurface, type ThemeTokens } from '@jeffi/site-blocks'
+import { currencySymbol } from '@jeffi/i18n'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { metered, runMetered } from '@/lib/ai/cost-meter'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
 import { getBusinessValues, getStorefrontContent, getStoreIdentity } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { CARD_PAGE } from '../code/ast'
 import { CARD_KEY } from '../card'
 import { createSiteDraft, getPublishedTheme, saveDraftPage, saveDraftTheme } from '../store'
@@ -18,6 +20,7 @@ import { buildOrder } from './order'
 import { APPROACHES, plan as planSite, specPage } from './plan'
 import { UI_STYLES, uiStyle, type UiStyle, type UiStyleId } from './ui-styles'
 import type { DesignDirection, PlannedPage, StudioBrief, StudioCtx, StudioPlan, StudioTheme } from './types'
+import { majorCurrency, placeOf, withCountry } from './place'
 
 // Site Builder's "Redesign my whole site with AI" and "Design this page again": the AI Site Studio's pipeline for a
 // live store. The brief is the studio's (kept with the site at install, refreshed with today's details) or one written
@@ -248,10 +251,11 @@ export async function resumableRedesign(draftId: string): Promise<{ draftId: str
 
 /** What the store says about itself today (name, tagline, about, logo, contacts, socials), cleaned like the studio's answers. */
 async function storeDetails() {
-  const [identity, content, business] = await Promise.all([
+  const [identity, content, business, region] = await Promise.all([
     getStoreIdentity().catch(() => null),
     getStorefrontContent().catch(() => null),
     getBusinessValues().catch(() => null),
+    getStoreRegion(),
   ])
   return cleanAnswers({
     sell: '',
@@ -261,19 +265,21 @@ async function storeDetails() {
     logoUrl: identity?.logoUrl ?? '',
     contact: { phone: identity?.phone, whatsapp: identity?.whatsapp, email: identity?.email, address: business?.sellerAddress },
     socials: identity?.socials ?? {},
+    country: region.country,
   })
 }
 
 /** The catalogue in brief: top categories, brands, a few products, how many and a typical price. */
 async function catalogue() {
-  const [cats, brands, products, stats] = await Promise.all([
+  const [cats, brands, products, stats, region] = await Promise.all([
     queryMany<{ name: string }>(`SELECT name FROM categories WHERE is_active = true AND parent_category_id IS NULL ORDER BY display_order NULLS LAST, name LIMIT 12`).catch(() => []),
     queryMany<{ name: string }>(`SELECT name FROM brands WHERE is_active = true ORDER BY name LIMIT 10`).catch(() => []),
     queryMany<{ name: string }>(`SELECT name FROM products WHERE is_active = true ORDER BY is_featured DESC NULLS LAST, created_at DESC LIMIT 12`).catch(() => []),
     queryOne<{ n: string; median: string | null }>(`SELECT count(*) AS n, percentile_cont(0.5) WITHIN GROUP (ORDER BY base_price) AS median FROM products WHERE is_active = true`).catch(() => null),
+    getStoreRegion(),
   ])
   const median = stats?.median != null ? Number(stats.median) : null
-  return { categories: cats.map(c => c.name), brands: brands.map(b => b.name), products: products.map(p => p.name), count: Number(stats?.n ?? 0), medianInr: Number.isFinite(median) ? median : null }
+  return { categories: cats.map(c => c.name), brands: brands.map(b => b.name), products: products.map(p => p.name), count: Number(stats?.n ?? 0), median: Number.isFinite(median) ? median : null, currency: region.currency }
 }
 
 type Catalogue = Awaited<ReturnType<typeof catalogue>>
@@ -283,13 +289,16 @@ const sellLine = (c: Catalogue) =>
     c.categories.length ? `Categories: ${c.categories.join(', ')}.` : '',
     c.brands.length ? `Brands: ${c.brands.join(', ')}.` : '',
     c.products.length ? `Products such as ${c.products.join('; ')}.` : '',
-    c.count ? `${c.count} products${c.medianInr ? `, typically about ₹${Math.round(c.medianInr)}` : ''}.` : '',
+    c.count ? `${c.count} products${c.median ? `, typically about ${currencySymbol(c.currency)}${Math.round(c.median)}` : ''}.` : '',
   ]
     .filter(Boolean)
     .join(' ')
     .slice(0, 1200)
 
-const tierOf = (median: number | null): StudioBrief['priceTier'] => (median == null ? 'mid' : median < 500 ? 'value' : median < 3000 ? 'mid' : median < 15000 ? 'premium' : 'luxury')
+const tierOf = (median: number | null, currency: string): StudioBrief['priceTier'] => {
+  const k = majorCurrency(currency) ? 0.01 : 1
+  return median == null ? 'mid' : median < 500 * k ? 'value' : median < 3000 * k ? 'mid' : median < 15000 * k ? 'premium' : 'luxury'
+}
 
 /**
  * The redesign's brief: the studio's, with today's name, tagline, about, logo and contacts and a new seed (a different
@@ -309,6 +318,7 @@ async function redesignBrief(stored: StoredStudioContext | null, input: Redesign
       contact: details.contact ?? b.contact,
       socials: details.socials ?? b.socials,
       logoUrl: details.logoUrl ?? b.logoUrl ?? null,
+      ...(details.country ? { country: details.country } : {}),
       uiStyle: st ? st.id : (b.uiStyle ?? null),
       // A new style starts from its own look: the sites they liked before go unless they give one now.
       references: st ? await readRefs(reference) : (b.references ?? []),
@@ -328,8 +338,8 @@ async function localBrief(): Promise<StudioBrief> {
     summary: summary || `${name}, an online store.`,
     category: c.categories.slice(0, 4).join(', ') || 'what its catalogue shows',
     vocabulary: [...c.categories, ...c.brands].slice(0, 12),
-    audience: 'shoppers in India',
-    priceTier: tierOf(c.medianInr),
+    audience: `shoppers in ${placeOf(d).country}`,
+    priceTier: tierOf(c.median, c.currency),
     voice: 'warm, clear and specific',
     mood: 'in keeping with the rest of the site',
     artDirection: 'Natural light, clean backgrounds, true-to-life colour',
@@ -340,6 +350,7 @@ async function localBrief(): Promise<StudioBrief> {
     about: d.about,
     contact: d.contact,
     socials: d.socials,
+    ...(d.country ? { country: d.country } : {}),
     seed: newSeed(),
   }
 }
@@ -614,7 +625,8 @@ async function redoPage(
   let last = 0
   const write = (patch: Partial<PageRedoJob> = {}) => putState(redoKey(draftId), draftId, JSON.stringify(Object.assign(job, patch, { at: now() })))
   try {
-    const base = own ? { ...own, direction: withTheme(own.direction, draftTheme) } : await siteCtx(draftTheme)
+    const found = own ? { ...own, direction: withTheme(own.direction, draftTheme) } : await siteCtx(draftTheme)
+    const base = { ...found, brief: withCountry(found.brief, (await getStoreRegion()).country) }
     // "Keep my words": what the owner wrote on the page goes to the AI with the brief.
     const ctx = keepWords.length ? { ...base, brief: { ...base.brief, keepWords } } : base
     let doc: PageDoc
