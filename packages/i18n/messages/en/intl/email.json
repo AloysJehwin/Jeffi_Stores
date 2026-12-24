@@ -1,0 +1,6 @@
+{
+  "phoneOtp": {
+    "enterCode": "Enter this code to verify your mobile number <strong>{phone}</strong>.",
+    "textLead": "Your {brand} code to verify {phone} is {otp}."
+  }
+}

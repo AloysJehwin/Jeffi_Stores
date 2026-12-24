@@ -1,0 +1,15 @@
+{
+  "home": {
+    "whyUs": {
+      "fastDelivery": { "desc": "Prompt dispatch and reliable delivery to your doorstep." },
+      "checkout": { "desc": "Pay safely by card or another payment method." }
+    },
+    "benefits": {
+      "gst": {
+        "title": "Tax invoices for businesses",
+        "sub": "Claim back the tax on every purchase with a valid tax invoice."
+      }
+    }
+  },
+  "siteProduct": { "preview": { "enterPincode": "Enter postcode" } }
+}

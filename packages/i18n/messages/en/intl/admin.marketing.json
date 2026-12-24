@@ -1,0 +1,7 @@
+{
+  "traffic": {
+    "funnel": {
+      "note": "A step counts sessions that reached it or any later step (Buy now goes straight to checkout). Ordered means the shopper reached the order confirmation page; paid means the order is paid. \"Before\" is the previous period of the same length."
+    }
+  }
+}
