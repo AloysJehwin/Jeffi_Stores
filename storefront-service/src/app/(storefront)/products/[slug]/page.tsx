@@ -37,6 +37,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { requestLocalePath, storeAlternates } from '@/lib/i18n/alternates'
 import { translatedLocalesOf } from '@/lib/i18n/content/translated-locales'
 import { breadcrumbJsonLd, ldJson } from '@/lib/catalog/listing-seo'
+import { siteOrigin } from '@/app-shell/site-origin'
 import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrls, resolveMedia } from '@/lib/catalog/product-media'
 import { loadProductAddons } from '@/lib/catalog/product-addons'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
@@ -428,8 +429,7 @@ export default async function ProductDetailPage({
     getStoreRegion(),
   ])
   const freeShippingThreshold = deliverySettings.freeThreshold
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistoress.com'
-  const jsonLd = buildProductJsonLd(product, baseUrl, region.currency, region.country)
+  const jsonLd = buildProductJsonLd(product, await siteOrigin(), region.currency, region.country)
   const faqLd = faqJsonLd(product.faqs ?? [])
   const cat = product.categories?.id ? product.categories : null
   // Breadcrumb links use each category's slug in the visitor's language; the row keeps the store's (a filter value).

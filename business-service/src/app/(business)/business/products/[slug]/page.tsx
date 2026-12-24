@@ -31,6 +31,7 @@ import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrl
 import { loadProductAddons } from '@/lib/catalog/product-addons'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
 import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
+import { siteOrigin } from '@/app-shell/site-origin'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
 import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
@@ -136,7 +137,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     product.has_variants && product.variant_min_price
       ? product.variant_min_price
       : pickUnitPrice({ inclusive: product.base_price, exGst: product.price_ex_gst }, gstEnabled)
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistoress.com'
+  const baseUrl = await siteOrigin()
   const storeName = (await getStoreIdentity()).name
   const fallbackDescription = t('metaDescription', { name: product.name, store: storeName })
   const { currency } = await getAppRegion()
@@ -392,9 +393,8 @@ export default async function ProductDetailPage({
     (await import('@/lib/shipping/delivery-settings')).getDeliverySettings(),
   ])
   const freeShippingThreshold = deliverySettings.freeThreshold
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistoress.com'
   const appRegion = await getAppRegion()
-  const jsonLd = buildProductJsonLd(product, baseUrl, appRegion.currency, appRegion.country)
+  const jsonLd = buildProductJsonLd(product, await siteOrigin(), appRegion.currency, appRegion.country)
   const faqLd = faqJsonLd(product.faqs ?? [])
   const skuParam = typeof resolvedSearchParams.sku === 'string' ? resolvedSearchParams.sku : undefined
 
