@@ -242,7 +242,7 @@ export async function sweepPlacesCache(db: Queryable = outreachPool()): Promise<
   const listed = `COALESCE(extra->'provenance'->'address'->>'source', 'input') = 'input'`
   const cleared = await db.query(
     `UPDATE outreach_contacts SET address = ${unlessSaid('outreach_contacts', 'address', 'address', 'NULL')},
-            extra = (CASE WHEN ${listed} THEN extra #- '{facts,address}' #- '{brief,address}' ELSE extra END) #- '{facts,mapsUrl}' - 'google_maps_url',
+            extra = ((CASE WHEN ${listed} THEN extra #- '{facts,address}' #- '{brief,address}' ELSE extra END) #- '{facts,mapsUrl}') - 'google_maps_url',
             place_fetched_at = NULL, updated_at = now()
       WHERE ${stale('outreach_contacts')} RETURNING id, CASE WHEN ${listed} THEN showcase_site_id END AS site_id`,
     [PLACES_CACHE_DAYS]

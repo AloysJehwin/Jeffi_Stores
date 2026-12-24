@@ -196,6 +196,18 @@ describe('dropSketchPhotos', () => {
     expect(h.stored).toEqual([])
   })
 
+  it('stops the search under way here: one begun after an earlier correction finds the same empty list', async () => {
+    const late = later()
+    h.stock.mockReturnValue(late.p)
+    h.stored = []
+    const s = startPictures(site('s-9'), {}, LEAD)!
+    await dropSketchPhotos('s-9')
+    late.done(stockPic('bread'))
+    await s.done
+    expect(h.saves).toEqual([])
+    expect(h.stored).toEqual([])
+  })
+
   it("keeps a design's or the owner's pictures", async () => {
     h.stored = [{ image: 'https://owner/1.jpg' }]
     await dropSketchPhotos('site-1')

@@ -92,6 +92,8 @@ export interface PictureSearch {
   done: Promise<void>
   /** How many places are still empty. */
   empty: () => number
+  /** From here on it saves and makes nothing. */
+  stop: () => void
 }
 
 /** Fills the sketch's picture places side by side, each on its own time limits, saving every picture as it lands. */
@@ -106,7 +108,7 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
   let saves = storedPictures(siteId)
     .then(p => {
       prior = p
-      taken = !!p?.length
+      if (p?.length) taken = true
     })
     .catch(warn('pictures not read'))
   const save = (last = false) =>
@@ -114,7 +116,7 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
       .then(async () => {
         const next = placed(got, last)
         if (taken || !next.length || JSON.stringify(next) === JSON.stringify(prior)) return
-        taken = !(await savePictures(siteId, prior, next))
+        if (!(await savePictures(siteId, prior, next))) taken = true
         prior = next
       })
       .catch(warn('pictures not saved')))
@@ -167,6 +169,9 @@ export function searchPictures(siteId: string, plan: string[][], ctx: { contactI
     stock: Promise.all(first).then(() => saves),
     done: rest.catch(warn('pictures not found')).then(() => save(true)),
     empty: () => got.filter(p => !p).length,
+    stop: () => {
+      taken = true
+    },
   }
 }
 
@@ -178,6 +183,7 @@ const searches = new Map<string, { key: string; tries: number; at: number; now: 
  * empty list is left behind even where there was none: a search still under way for the old trade then saves nothing.
  */
 export async function dropSketchPhotos(siteId: string): Promise<void> {
+  searches.get(siteId)?.now?.stop()
   searches.delete(siteId)
   await controlPlanePool().query(
     `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || '{"pictures": []}'::jsonb, updated_at = now()

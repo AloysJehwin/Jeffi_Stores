@@ -93,6 +93,33 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect((await cp.query(`SELECT count(*)::int AS n FROM showcase_sites WHERE owner_id = $1 AND business->>'name' = $2`, [s.owner_id, name])).rows[0].n).toBe(1)
   }, 60_000)
 
+  it("takes the listing's address and map off the lead and its draft once Google's cache limit has passed", async () => {
+    const { sweepPlacesCache } = await import('@controller/lib/outreach/places/leads')
+    const mapsUrl = 'https://maps.google.com/?cid=1'
+    const said = (await contact()).extra.provenance ?? {}
+    const stale = (address: string, extra: object) =>
+      cp.query(
+        `UPDATE outreach_contacts SET address = $2, place_id = $3, place_fetched_at = now() - interval '31 days', extra = COALESCE(extra, '{}'::jsonb) || $4::jsonb WHERE id = $1`,
+        [contactId, address, `apitest-${suffix}`, JSON.stringify({ google_maps_url: mapsUrl, facts: { address, mapsUrl }, ...extra })]
+      )
+    const onSite = (address: string) => cp.query(`UPDATE showcase_sites SET business = business || $2::jsonb WHERE id = $1`, [siteId, JSON.stringify({ address, mapUrl: mapsUrl })])
+
+    // An address a person gave is not Google's: only the map link goes.
+    await stale('9 MG Road, Pune', { provenance: { ...said, address: { source: 'call' } } })
+    await onSite('9 MG Road, Pune')
+    await sweepPlacesCache()
+    let c = await contact()
+    expect([c.address, c.place_fetched_at, c.extra.google_maps_url, c.extra.facts]).toEqual(['9 MG Road, Pune', null, undefined, { address: '9 MG Road, Pune' }])
+    expect((await site()).business.address).toBe('9 MG Road, Pune')
+
+    await stale('4 FC Road, Pune', { provenance: said })
+    await onSite('4 FC Road, Pune')
+    await sweepPlacesCache()
+    c = await contact()
+    expect([c.address, c.place_fetched_at, c.extra.google_maps_url, c.extra.facts]).toEqual([null, null, undefined, {}])
+    expect((await site()).business).toMatchObject({ name, city: 'Pune', address: '', mapUrl: '' })
+  }, 30_000)
+
   it('fills the site from the brief at once and starts one generation as soon as it knows what they do', async () => {
     const first = await build.mergeBrief(contactId, { whatTheyDo: 'Eggless cakes and fresh breads, baked every morning.', hours: 'Tue-Sun 8am-9pm', contact: { phone: '9822012345' } })
     expect(first).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'], design: 'designing', aiDown: false, owned: false })

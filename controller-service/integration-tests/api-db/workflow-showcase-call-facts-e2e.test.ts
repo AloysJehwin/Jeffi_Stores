@@ -31,7 +31,11 @@ vi.mock('@controller/lib/outreach/build/run', async orig => ({ ...(await orig<ty
 vi.mock('@/lib/shared/ai-client', async orig => ({ ...(await orig<typeof import('@/lib/shared/ai-client')>()), aiChat: async () => ({ content: 'ok' }) }))
 vi.mock('@/lib/ai/stock', async orig => ({
   ...(await orig<typeof import('@/lib/ai/stock')>()),
-  stockPicture: async (r: { queries: string[] }) => (h.searched.push(...r.queries), null),
+  // Stock has a photo for the first place only; the others are made.
+  stockPicture: async (r: { queries: string[]; shape: string }) => {
+    h.searched.push(...r.queries)
+    return r.shape === 'hero' ? { url: 'https://img.invalid/hero.jpg', width: 1600, height: 900, alt: 'Shop', credit: { name: 'P', source: 'pexels' } } : null
+  },
   pictureFor: async (r: { ai?: { prompt: string } | null }) => (r.ai && h.prompts.push(r.ai.prompt), null),
 }))
 
@@ -128,7 +132,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     }, 'the run to finish', 60_000)
     const steps = (await q(`SELECT node_id, status, port, output FROM workflow_steps WHERE run_id = $1 AND status NOT IN ('waiting', 'blocked') ORDER BY id`, [runId])).rows
     const contact = (await q(`SELECT * FROM outreach_contacts WHERE program = $1 AND phone = $2`, [PROGRAM, `+91${row.phone}`])).rows[0]
-    const site = (await q(`SELECT id, business FROM showcase_sites WHERE id = $1`, [contact.showcase_site_id])).rows[0]
+    const site = (await q(`SELECT id, business, content->'pictures' AS pictures FROM showcase_sites WHERE id = $1`, [contact.showcase_site_id])).rows[0]
     const call = sim.all()[0]
     sites.push(site.id)
     callIds.push(call.callId)
@@ -224,6 +228,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     expect(h.prompts.length).toBeGreaterThan(0)
     expect([...h.searched, ...h.prompts].join(' ')).not.toMatch(/sweet|madurai/i)
     for (const p of h.prompts) expect(p).toContain('Whitefield, Bangalore')
+    expect(site.pictures).toEqual([expect.objectContaining({ image: 'https://img.invalid/hero.jpg', sketch: true })])
 
     // The preview link went out on WhatsApp once, as the utility template, to the business as named: the call sent it, so
     // neither the link step nor the last one sent another.
