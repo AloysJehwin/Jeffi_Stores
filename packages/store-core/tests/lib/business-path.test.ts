@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from 'vitest'
-import { bp, businessBaseUrl } from '@/lib/shared/business-path'
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { bp, businessBaseUrl, businessReturnPath } from '@/lib/shared/business-path'
 
 describe('bp (business-path)', () => {
   it('returns path unchanged when host does not start with business.', () => {
@@ -44,6 +44,22 @@ describe('bp (business-path)', () => {
 
   it('returns non-business path unchanged when host is omitted in SSR environment', () => {
     expect(bp('/signin')).toBe('/signin')
+  })
+})
+
+describe('businessReturnPath', () => {
+  const onBusinessHost = () => vi.stubGlobal('location', { hostname: 'business.jeffistores.in' })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("maps a path to this host's portal paths", () => {
+    expect(businessReturnPath('/business/checkout?step=2')).toBe('/business/checkout?step=2')
+    onBusinessHost()
+    expect(businessReturnPath('/business/checkout?step=2')).toBe('/checkout?step=2')
+  })
+
+  it.each(['https://evil.example', '//evil.example', '/\t/evil.example', '/business//evil.example', null])('goes to the portal home for %j', raw => {
+    onBusinessHost()
+    expect(businessReturnPath(raw)).toBe('/')
   })
 })
 
