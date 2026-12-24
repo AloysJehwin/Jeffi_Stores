@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Download, RefreshCw, UploadCloud } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -22,7 +21,6 @@ const TAB_KEYS: Tab[] = ['overview', 'import', 'google_sheet', 'history']
 
 export default function DataSourceClient({ initialGsheet }: { initialGsheet?: GsheetStatus }) {
   const t = useTranslations('admin.core')
-  const india = useStoreIsIndia()
   const canWrite = useCanWrite('products')
   const { showToast } = useToast()
   const router = useRouter()
@@ -124,7 +122,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
   const actions = (
     <>
       <a
-        href={india ? '/api/admin/data-source/template' : '/api/admin/data-source/template?abroad=1'}
+        href="/api/admin/data-source/template"
         data-tour="dataSource.template"
         aria-label={t('dataSource.toolbar.downloadTemplate')}
         title={t('dataSource.toolbar.downloadTemplate')}

@@ -160,7 +160,7 @@ describe('message twins', () => {
 
 describe('productValidation catalog', () => {
   it('has exactly the keys the helpers raise, in all nine languages', async () => {
-    // Raised by the admin app for a store abroad, where the MRP is a list price (products/_lib/price-msgs.ts and its test).
+    // Raised for a store abroad, where the MRP is a list price (store-price-msg.ts and its test).
     const abroad = ['aboveListPrice', 'negativeListPrice', 'notNumberListPrice', 'tooLargeListPrice'].map(k => `productValidation.price.${k}`)
     const used = new Set([...(await everyMessage()).map(m => m.key).filter(k => k.startsWith('productValidation.')), ...abroad])
     for (const locale of LOCALES) {

@@ -3,7 +3,6 @@
 import { useRef, useState } from 'react'
 import { Download, FileSpreadsheet, UploadCloud } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { Banner, Section, btnGhost, when } from '@/components/admin/kit/core'
@@ -37,7 +36,6 @@ interface UploadResult {
 export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number; onQueued: () => void }) {
   const tz = useStoreConfig().region?.timeZone
   const t = useTranslations('admin.core')
-  const india = useStoreIsIndia()
   const canWrite = useCanWrite('products')
   const inputRef = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
@@ -153,10 +151,10 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
       <div className="hidden md:col-span-2 md:block space-y-4 lg:self-start admin-sticky-pane">
         <Section title={t('dataSource.import.template')}>
           <div className="flex flex-wrap gap-2">
-            <a href={india ? '/api/admin/data-source/template' : '/api/admin/data-source/template?abroad=1'} className={btnGhost}>
+            <a href="/api/admin/data-source/template" className={btnGhost}>
               <FileSpreadsheet className="w-4 h-4" /> {t('dataSource.import.excelTemplate')}
             </a>
-            <a href={`/api/admin/data-source/template?format=csv${india ? '' : '&abroad=1'}`} className={btnGhost}>
+            <a href="/api/admin/data-source/template?format=csv" className={btnGhost}>
               <Download className="w-4 h-4" /> {t('dataSource.import.csvTemplate')}
             </a>
           </div>

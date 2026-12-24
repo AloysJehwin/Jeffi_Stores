@@ -9,6 +9,8 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import SacField from '@/components/admin/tax/SacField'
 import Toggle from '@/components/ui/Toggle'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signLabel } from '@/components/admin/kit/format'
 import {
   ADDON_DEFAULT_GST,
   ADDON_DEFAULT_SAC,
@@ -146,6 +148,7 @@ function AddonCard({
   disabled?: boolean
 }) {
   const t = useTranslations('admin.commerce')
+  const currency = useStoreConfig().region?.currency
   // Outside India an add-on has no GST rate or SAC: its price is charged as entered.
   const isIndia = useStoreIsIndia()
   const { leaves } = state
@@ -319,7 +322,7 @@ function AddonCard({
                   <th className="px-3 py-2 text-left font-medium">{t('productAddons.variant')}</th>
                   <th className="px-3 py-2 text-left font-medium">{t('productAddons.sku')}</th>
                   <th className="px-3 py-2 text-left font-medium">{t('productAddons.offered')}</th>
-                  <th className="px-3 py-2 text-left font-medium">{t('productAddons.priceOverride')}</th>
+                  <th className="px-3 py-2 text-left font-medium">{signLabel(t('productAddons.priceOverride'), currency)}</th>
                 </tr>
               </thead>
               <tbody>

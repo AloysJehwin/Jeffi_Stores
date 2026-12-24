@@ -276,16 +276,20 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                       <p className="text-foreground font-medium">{p.stock_status ? stockText(p.stock_status) : '—'}</p>
                     </div>
                   )}
-                  <div>
-                    <p className="text-xs text-foreground-muted">{t('shared.productPreview.hsnCode')}</p>
-                    <p className="text-foreground font-medium">{p.hsn_code || '—'}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-foreground-muted">{t('shared.productPreview.gstRate')}</p>
-                    <p className="text-foreground font-medium">
-                      {p.gst_percentage != null ? `${p.gst_percentage}%` : '—'}
-                    </p>
-                  </div>
+                  {!abroad && (
+                    <>
+                      <div>
+                        <p className="text-xs text-foreground-muted">{t('shared.productPreview.hsnCode')}</p>
+                        <p className="text-foreground font-medium">{p.hsn_code || '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-foreground-muted">{t('shared.productPreview.gstRate')}</p>
+                        <p className="text-foreground font-medium">
+                          {p.gst_percentage != null ? `${p.gst_percentage}%` : '—'}
+                        </p>
+                      </div>
+                    </>
+                  )}
                   <div>
                     <p className="text-xs text-foreground-muted">{t('shared.productPreview.basePrice')}</p>
                     <p className="text-foreground font-medium">

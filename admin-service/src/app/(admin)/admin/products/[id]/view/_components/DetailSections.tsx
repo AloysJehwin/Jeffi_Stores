@@ -95,20 +95,21 @@ function ribbonText(t: ReturnType<typeof useTranslations<'admin.commerce'>>, p: 
 
 function PricingFinance({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const f = useStoreFormatters()
   return (
     <CollapsibleCard title={t('products.view.sections.pricingFinance')}>
       <FieldGrid>
-        <Row label={t('products.view.fields.mrpInclGst')} value={money(f, p.mrp)} />
-        <Row label={t('products.view.fields.mrpExGst')} value={money(f, p.mrp_ex_gst)} />
+        <Row label={india ? t('products.view.fields.mrpInclGst') : t('products.abroad.listPrice')} value={money(f, p.mrp)} />
+        {india && <Row label={t('products.view.fields.mrpExGst')} value={money(f, p.mrp_ex_gst)} />}
         <Row label={t('products.view.fields.sellingPrice')} value={money(f, p.base_price)} />
-        <Row label={t('products.view.fields.priceExGst')} value={money(f, p.price_ex_gst)} />
+        {india && <Row label={t('products.view.fields.priceExGst')} value={money(f, p.price_ex_gst)} />}
         <Row label={t('products.view.fields.costPrice')} value={money(f, p.cost_price)} />
         <Row label={t('products.view.fields.discountPct')} value={p.discount_pct != null ? `${p.discount_pct}%` : null} />
         <Row label={t('productForm.ribbon.title')} value={ribbonText(t, p)} />
         <Row label={t('products.view.fields.taxClass')} value={p.tax_class} />
         <Row label={t('products.view.fields.inclusiveTax')} value={p.inclusive_tax ? t('products.view.yes') : t('products.view.no')} />
-        <Row label={t('products.view.fields.codAllowed')} value={p.is_cod_allowed ? t('products.view.yes') : t('products.view.no')} />
+        {india && <Row label={t('products.view.fields.codAllowed')} value={p.is_cod_allowed ? t('products.view.yes') : t('products.view.no')} />}
         {p.is_subscription && <Row label={t('products.view.sections.subscription')} value={t('products.view.yes')} />}
       </FieldGrid>
     </CollapsibleCard>

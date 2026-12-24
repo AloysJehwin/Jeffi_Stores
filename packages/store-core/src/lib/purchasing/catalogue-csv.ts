@@ -15,13 +15,14 @@ const cell = (v: unknown) => {
 }
 const yesNo = (b: boolean) => (b ? 'yes' : 'no')
 
-export function catalogueCsv(rows: CatalogueRow[]): string {
-  const out: string[] = [CSV_COLUMNS.join(',')]
+/** Outside India a cost has no GST side, so the file leaves gst_inclusive out. */
+export function catalogueCsv(rows: CatalogueRow[], india = true): string {
+  const out: string[] = [CSV_COLUMNS.filter(c => india || c !== 'gst_inclusive').join(',')]
   for (const r of rows) {
     const leaf = [r.variant_name, r.sub_variant_name].filter(Boolean).join(' / ')
     out.push(
       [
-        r.sku, r.supplier_sku, r.product_name, leaf, r.unit_cost.toFixed(2), yesNo(r.gst_inclusive), r.purchase_unit,
+        r.sku, r.supplier_sku, r.product_name, leaf, r.unit_cost.toFixed(2), ...(india ? [yesNo(r.gst_inclusive)] : []), r.purchase_unit,
         r.purchase_unit_factor, r.moq, r.lead_time_days, yesNo(r.is_preferred), r.notes,
       ].map(cell).join(',')
     )

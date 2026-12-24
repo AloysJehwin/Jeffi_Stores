@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { Badge } from '@/components/admin/kit/core'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
@@ -18,6 +19,7 @@ type Purchase = { po_id: string; po_number: string; order_date: string | null; s
 export default function CatalogueHistoryDialog({ supplierId, link, onClose }: { supplierId: string; link: CatalogueLink | null; onClose: () => void }) {
   const t = useTranslations('admin.commerce')
   const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
   // effective_date and order_date are DATE columns: India's zone keeps their day in any store.
   const day = createFormatters(useLocale())
   const [data, setData] = useState<{ prices: Price[]; purchases: Purchase[] } | null>(null)
@@ -51,7 +53,7 @@ export default function CatalogueHistoryDialog({ supplierId, link, onClose }: { 
       render: p => (
         <span className="tabular-nums">
           {price(p.unit_cost)}
-          <span className="ml-1 text-xs text-foreground-muted">{p.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')}</span>
+          {india && <span className="ml-1 text-xs text-foreground-muted">{p.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')}</span>}
         </span>
       ),
     },

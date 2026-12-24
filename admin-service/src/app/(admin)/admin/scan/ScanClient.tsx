@@ -484,7 +484,7 @@ export default function ScanClient() {
                   <span className="text-xs text-foreground-muted">{t('scan.product.sellingPrice')}</span>
                   <span className="text-base font-bold text-secondary-400">{price(incGst)}</span>
                 </div>
-                {product.gst_percentage > 0 && (
+                {india && product.gst_percentage > 0 && (
                   <div className="flex justify-between items-center border-t border-border-default pt-1.5">
                     <span className="text-xs text-foreground-muted">{t('scan.product.exGst', { rate: product.gst_percentage })}</span>
                     <span className="text-xs text-foreground-muted">{price(product.base_price)}</span>

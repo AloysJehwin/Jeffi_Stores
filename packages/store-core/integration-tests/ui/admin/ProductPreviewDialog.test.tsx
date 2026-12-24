@@ -12,6 +12,16 @@ vi.mock('@/contexts/AdminHostContext', () => ({ useAdminHost: () => null }))
 
 import ProductPreviewDialog from '@/components/admin/product-preview/ProductPreviewDialog'
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
+
 const json = (body: unknown, ok = true) => Promise.resolve({ ok, json: async () => body } as Response)
 
 beforeEach(() => {
@@ -43,5 +53,15 @@ describe('ProductPreviewDialog', () => {
   it('renders nothing without a product', () => {
     const { container } = render(<ProductPreviewDialog product={null} onClose={() => {}} />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows the HSN code and GST rate in an Indian store only', async () => {
+    const { unmount } = render(<ProductPreviewDialog product={{ id: 'p1', name: 'Mug' }} onClose={() => {}} />)
+    expect(await screen.findByText(/^HSN/)).toBeInTheDocument()
+    unmount()
+    region = GERMANY
+    render(<ProductPreviewDialog product={{ id: 'p1', name: 'Mug' }} onClose={() => {}} />)
+    expect((await screen.findAllByText('Steel mug')).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/HSN|GST/)).toBeNull()
   })
 })

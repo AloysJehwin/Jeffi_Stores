@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { buildTemplateWorkbook, buildTemplateCsv } from '@/lib/import/template'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -13,8 +14,8 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const csv = request.nextUrl.searchParams.get('format') === 'csv'
-  // A store abroad asks with ?abroad=1 for the notes in tax words; the column keys are the same.
-  const india = request.nextUrl.searchParams.get('abroad') !== '1'
+  // Abroad the notes speak of tax, not GST; the column keys are the same.
+  const india = (await getStoreRegion()).isIndia
 
   await logAdminAudit({
     adminId: admin.adminId,

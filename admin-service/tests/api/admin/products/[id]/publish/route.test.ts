@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/i18n/content/save', () => ({ trackTranslations: vi.fn(async () => vi.fn(async () => {})) }))
@@ -28,6 +29,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { queryOne, query } from '@/lib/shared/db'
 import { publishProductDraft, UnitChangeBlockedError } from '@/lib/catalog/product-draft'
 import { ProductValidationError } from '@/lib/catalog/product-validation'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const ID = 'p1'
 const call = () =>
@@ -49,6 +52,7 @@ const product = {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(authenticateAdmin).mockResolvedValue({ adminId: 'a', role: 'admin', scopes: [] } as any)
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
 })
 
 describe('POST /api/admin/products/[id]/publish — create-draft', () => {
@@ -68,6 +72,16 @@ describe('POST /api/admin/products/[id]/publish — create-draft', () => {
     expect(body.error).toMatch(/^Cannot publish yet: Category is required\./)
     expect(body.details).toContain('Shipping weight is required and must be greater than 0.')
     expect(vi.mocked(query).mock.calls.some(c => String(c[0]).startsWith('UPDATE products'))).toBe(false)
+  })
+
+  it('names the prices in the store\'s words', async () => {
+    vi.mocked(query).mockImplementation((async (sql: string) =>
+      String(sql).includes('FROM products') ? { rows: [{ ...product, base_price: '200' }] } : { rows: [] }) as any)
+    expect((await (await call()).json()).details.join(' ')).toContain('cannot be higher than MRP (₹120)')
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    const abroad = (await (await call()).json()).details.join(' ')
+    expect(abroad).toContain('cannot be higher than the list price (€120.00)')
+    expect(abroad).not.toContain('cannot be higher than MRP (₹120)')
   })
 
   it('publishes a complete draft: is_draft=false, is_active=true', async () => {

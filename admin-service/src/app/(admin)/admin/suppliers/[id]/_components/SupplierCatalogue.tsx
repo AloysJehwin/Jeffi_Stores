@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Download, History, Plus, Upload } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import RowActions from '@/components/admin/RowActions'
 import { Card } from '@/components/admin/kit/layout'
@@ -31,6 +32,7 @@ export default function SupplierCatalogue({
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
   const toast = useActionToast()
   const [editing, setEditing] = useState<CatalogueLink | null>(null)
   const [adding, setAdding] = useState(false)
@@ -103,8 +105,10 @@ export default function SupplierCatalogue({
         <div>
           {money(r.unit_cost)}
           <div className="text-xs text-foreground-muted">
-            {r.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')}
-            {r.purchase_unit && ` · ${t('suppliers.catalogue.pack', { unit: r.purchase_unit, qty: num(r.purchase_unit_factor) })}`}
+            {[
+              india && (r.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')),
+              r.purchase_unit && t('suppliers.catalogue.pack', { unit: r.purchase_unit, qty: num(r.purchase_unit_factor) }),
+            ].filter(Boolean).join(' · ')}
           </div>
         </div>
       ),

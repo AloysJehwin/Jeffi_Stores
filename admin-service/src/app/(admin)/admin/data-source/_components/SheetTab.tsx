@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink, FilePlus2, Link2, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { Badge, Banner, Section, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
@@ -42,7 +41,6 @@ export async function runSheetSync(sheet: string | undefined, dropped: string) {
 export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; reload: () => Promise<void> }) {
   const tz = useStoreConfig().region?.timeZone
   const t = useTranslations('admin.core')
-  const india = useStoreIsIndia()
   const tc = useTranslations('common')
   const canWrite = useCanWrite('products')
   const { showToast, showConfirm } = useToast()
@@ -78,7 +76,7 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
 
   const createSheet = async () => {
     setBusy('create')
-    const r = await post(india ? '/api/admin/data-source/google/create' : '/api/admin/data-source/google/create?abroad=1', t('dataSource.sync.dropped'))
+    const r = await post('/api/admin/data-source/google/create', t('dataSource.sync.dropped'))
     if (r.ok && r.data.spreadsheetId) setSheetInput(r.data.spreadsheetId)
     await finish(r.ok, r.ok ? t('dataSource.sheet.created') : r.data.error || t('dataSource.sheet.createFailed', { status: r.status }))
     setBusy(null)

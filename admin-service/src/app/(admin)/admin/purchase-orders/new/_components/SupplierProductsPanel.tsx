@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, ListPlus, Plus } from 'lucide-react'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Card } from '@/components/admin/kit/layout'
 import { Badge } from '@/components/admin/kit/core'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
@@ -33,6 +34,7 @@ export default function SupplierProductsPanel({
 }) {
   const t = useTranslations('admin.commerce')
   const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
   const [rows, setRows] = useState<CatalogueRow[]>([])
   const [days, setDays] = useState(30)
   const [loading, setLoading] = useState(true)
@@ -111,8 +113,10 @@ export default function SupplierProductsPanel({
             <span className="ml-1 text-xs text-foreground-muted">{t('purchaseOrders.supplierProducts.perUnit', { unit: baseUnit(r) })}</span>
           </div>
           <div className="text-xs text-foreground-muted">
-            {r.gst_inclusive ? t('purchaseOrders.supplierProducts.inclGst') : t('purchaseOrders.supplierProducts.exclGst')}
-            {r.purchase_unit && ` · ${t('purchaseOrders.supplierProducts.pack', { unit: r.purchase_unit, qty: fmt.number(r.purchase_unit_factor), base: baseUnit(r) })}`}
+            {[
+              india && (r.gst_inclusive ? t('purchaseOrders.supplierProducts.inclGst') : t('purchaseOrders.supplierProducts.exclGst')),
+              r.purchase_unit && t('purchaseOrders.supplierProducts.pack', { unit: r.purchase_unit, qty: fmt.number(r.purchase_unit_factor), base: baseUnit(r) }),
+            ].filter(Boolean).join(' · ')}
           </div>
         </div>
       ),

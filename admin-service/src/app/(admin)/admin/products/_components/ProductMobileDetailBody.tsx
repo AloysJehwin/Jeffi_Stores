@@ -98,7 +98,7 @@ export default function ProductMobileDetailBody({ product: p }: Props) {
         />
         <Field label={t('products.detail.onlineStatus')} value={p.stock_status || '—'} />
         <Field label={t('products.columns.sku')} value={p.sku || '—'} />
-        <Field label={t('products.detail.hsnCode')} value={p.hsn_code || '—'} />
+        {india && <Field label={t('products.detail.hsnCode')} value={p.hsn_code || '—'} />}
       </div>
 
       {p.description && (

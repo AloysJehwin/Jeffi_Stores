@@ -32,7 +32,7 @@ import {
 import { actionActor, lockNewDraft } from '@/lib/admin/draft-locks'
 import { trackTranslations } from '@/lib/i18n/content/save'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { storePriceMsg } from '../_lib/price-msgs'
+import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

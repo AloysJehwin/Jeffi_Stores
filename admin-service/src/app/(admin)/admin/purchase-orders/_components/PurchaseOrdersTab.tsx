@@ -28,6 +28,8 @@ import { poDaysLate, poReceivedShare } from '@/lib/purchasing/po-status'
 import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
 import { Ban, CheckCircle2, ChevronLeft, Clock, Copy, FilePen, FileText, PackageCheck, RotateCcw, ScanBarcode, X } from 'lucide-react'
 import { Kpi } from '@/components/admin/kit/core'
+import { signLabel } from '@/components/admin/kit/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -206,6 +208,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   // order_date and expected_date are DATE columns: India's zone keeps their day in any store.
   const fmt = createFormatters(useLocale())
   const sf = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency
   const money0 = (n: number) => sf.money(n, { fractionDigits: 0 })
   const india = useStoreIsIndia()
   // India keeps its whole rupees; abroad a unit price keeps its cents.
@@ -871,13 +874,13 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                     {t('purchaseOrders.receive.receiveNow')}
                   </th>
                   <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    {t('purchaseOrders.receive.unitCost')}
+                    {signLabel(t('purchaseOrders.receive.unitCost'), currency)}
                   </th>
                   <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     {t('purchaseOrders.detail.taxPct')}
                   </th>
                   <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    {t('purchaseOrders.receive.lineTotal')}
+                    {signLabel(t('purchaseOrders.receive.lineTotal'), currency)}
                   </th>
                 </tr>
               </thead>
@@ -956,7 +959,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             )}
                           </div>
                         </td>
-                        <td data-label={t('purchaseOrders.receive.unitCost')} className="px-2 md:px-4 py-3 text-right align-middle">
+                        <td data-label={signLabel(t('purchaseOrders.receive.unitCost'), currency)} className="px-2 md:px-4 py-3 text-right align-middle">
                           <input
                             type="number"
                             min="0"
@@ -973,7 +976,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                         <td data-label={t('purchaseOrders.detail.taxPct')} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary align-middle">
                           {parseFloat(it.tax_rate || '0') > 0 ? `${it.tax_rate}%` : '—'}
                         </td>
-                        <td data-label={t('purchaseOrders.receive.lineTotal')} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground align-middle">
+                        <td data-label={signLabel(t('purchaseOrders.receive.lineTotal'), currency)} className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground align-middle">
                           {(() => {
                             const qty = parseFloat(it.receive_qty) || 0
                             const cost = parseFloat(it.receive_cost) || 0

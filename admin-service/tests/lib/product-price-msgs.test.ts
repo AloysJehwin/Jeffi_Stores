@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { priceMsgs, type PriceSet } from '@/lib/catalog/product-validation'
 import { msgEnglish, productScope } from '@/lib/catalog/product-msg'
 import { INDIA_REGION } from '@/lib/region/store-region'
-import { storePriceMsg } from '@admin/app/(admin)/admin/products/_lib/price-msgs'
+import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 
 const GERMANY = { isIndia: false, currency: 'EUR' }
 const msgs = (p: PriceSet, region: { isIndia: boolean; currency: string }) =>

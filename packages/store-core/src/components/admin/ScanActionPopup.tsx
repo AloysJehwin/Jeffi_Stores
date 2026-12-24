@@ -5,6 +5,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { hasScope } from '@/lib/auth/scopes'
 import { ap } from '@/lib/shared/admin-path'
 
@@ -22,6 +23,7 @@ interface ScannedProduct {
 
 export default function ScanActionPopup({ role, scopes, host }: { role: string; scopes: string[]; host: string }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const tc = useTranslations('common')
   const f = useStoreFormatters()
   const money = (n: number | null) => (n == null ? '—' : f.money(Number(n)))
@@ -177,7 +179,7 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
                   <p className="text-sm font-semibold text-foreground">{money(product.base_price)}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-foreground-muted">MRP</p>{/* i18n-ignore */}
+                  <p className="text-[11px] text-foreground-muted">{india ? 'MRP' : t('scan.abroad.listPrice')}</p>
                   <p className="text-sm font-semibold text-foreground">{money(product.mrp)}</p>
                 </div>
                 <div>
