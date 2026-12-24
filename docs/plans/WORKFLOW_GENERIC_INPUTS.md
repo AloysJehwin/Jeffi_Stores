@@ -529,6 +529,9 @@ Screens covered:
     { "name": "review_count", "label": "Google reviews", "type": "number", "example": "312" },
     { "name": "years_running", "label": "Years running", "type": "number", "example": "12" },
     { "name": "city", "label": "City", "type": "text", "example": "Madurai" },
+    { "name": "address", "label": "Address", "type": "text", "example": "12 West Masi Street, Madurai" },
+    { "name": "hours", "label": "Opening hours", "type": "text", "example": "9 am to 9 pm, closed on Sundays" },
+    { "name": "google_maps_url", "label": "Google Maps link", "type": "url" },
     { "name": "owner_name", "label": "Owner name", "type": "text" },
     { "name": "language", "label": "Language", "type": "select", "options": ["en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu"] },
     { "name": "notes", "label": "Notes for the caller", "type": "long_text" } ] }
@@ -648,7 +651,7 @@ Order and rules: run the checks one at a time; agents never build; no local `nex
    - The local DB has real customer data: use only program test numbers and mask PII in any screenshot.
 5. **Browser** on `npm run dev` (controller on `controller.localhost:3000`):
    - Log in with a minted `controller_users` + `controller_sessions` row and the `controller_sid` cookie, then delete both afterwards.
-   - Create "Showcase reach on call" from the template, then open the trigger and check that the 11 inputs and the "Run is about: phone" mapping show.
+   - Create "Showcase reach on call" from the template, then open the trigger and check that the 14 inputs and the "Run is about: phone" mapping show.
    - Test: confirm there is no store/owner picker; type a new business; keep Dry run on; start. Open the run and check that the call step shows `context` with the typed values. Simulate `answered` and see the run finish.
    - Pin test data and reload: the form is prefilled.
    - Toggle a call parameter to Expression and insert `{{input.google_rating}}` from the `{ }` picker: the preview shows 4.6.
