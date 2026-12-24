@@ -38,16 +38,6 @@ admin-service/src/app/(admin)/admin/reviews/ReviewsClient.tsx money time
 admin-service/src/app/(admin)/admin/settings/_components/AccountPanel.tsx money time
 admin-service/src/app/(admin)/admin/settings/_components/TranslationStatusCard.tsx money time
 admin-service/src/app/(admin)/admin/social-posts/loading.tsx time
-admin-service/src/app/(admin)/admin/tasks/_components/dashboard/TeamGadgets.tsx time
-admin-service/src/app/(admin)/admin/tasks/_components/issue/AttachmentsSection.tsx time
-admin-service/src/app/(admin)/admin/tasks/_components/issue/CommentsTab.tsx time
-admin-service/src/app/(admin)/admin/tasks/_components/issue/HistoryTab.tsx time
-admin-service/src/app/(admin)/admin/tasks/_components/issue/IssueFields.tsx time
-admin-service/src/app/(admin)/admin/tasks/_components/issue/WatchersReminders.tsx time
-admin-service/src/app/(admin)/admin/tasks/_components/issue/WorklogTab.tsx time
-admin-service/src/app/(admin)/admin/tasks/_components/list/IssueTable.tsx time
-admin-service/src/app/(admin)/admin/team/_components/TeamMobileList.tsx time
-admin-service/src/app/(admin)/admin/team/_components/TeamTable.tsx time
 admin-service/src/app/api/(admin)/admin/google-ads/manage/campaign-options/route.ts money
 admin-service/src/app/api/(admin)/admin/google-ads/manage/campaigns/route.ts money
 admin-service/src/app/api/(admin)/admin/gst/gstr1/route.ts money  # India-only: GST

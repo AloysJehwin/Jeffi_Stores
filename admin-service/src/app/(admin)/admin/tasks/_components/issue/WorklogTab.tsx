@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { api, FormButton, FormField, TextInput, useActionToast } from '@/components/admin/kit'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import type { Worklog } from '@/lib/tasks/types'
@@ -11,13 +10,14 @@ import { Avatar, minutesLabel, parseDuration } from '../ui'
 import { fromLocalInput, toLocalInput } from './issue-logic'
 import { Muted, RemoveButton } from './parts'
 import type { IssueControl } from './use-issue'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Time logged on the issue: "Log time" (2h 30m, started, note, time left) and the entries, newest first.
 
 export default function WorklogTab({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const toast = useActionToast()
   const { issue, me, reload } = ctl
   const canWrite = useCanWrite('tasks')
@@ -127,7 +127,7 @@ export default function WorklogTab({ ctl }: { ctl: IssueControl }) {
                 <p className="text-foreground">
                   {t('issue.worklog.entry', { name: w.admin?.name ?? t('issue.someone'), time: minutesLabel(w.minutes) })}
                 </p>
-                <p className="text-xs text-foreground-muted">{formatDate(w.startedAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                <p className="text-xs text-foreground-muted">{sf.date(w.startedAt, { dateStyle: 'medium', timeStyle: 'short' })}</p>
                 {w.note && <p className="mt-0.5 whitespace-pre-wrap break-words text-foreground-muted">{w.note}</p>}
               </div>
               {canWrite && w.admin?.id === me && <RemoveButton label={t('issue.worklog.remove')} onClick={() => void remove(w)} />}

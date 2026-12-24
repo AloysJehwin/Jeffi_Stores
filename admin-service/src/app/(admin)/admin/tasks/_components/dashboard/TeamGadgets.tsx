@@ -2,11 +2,12 @@
 
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatRelativeTime } from '@jeffi/i18n'
+import { formatRelativeTime } from '@jeffi/i18n'
 import type { ActivityEntry, DashboardPayload } from '@/lib/tasks/types'
 import { Avatar, IssueKey, minutesLabel, useStatusName } from '../ui'
 import { activityLine } from './dashboard-logic'
 import { Gadget, GadgetEmpty, type OpenIssue } from './GadgetFrame'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Team gadgets: open work per person and the latest changes.
 
@@ -51,6 +52,7 @@ export function WorkloadGadget({ data }: { data: DashboardPayload | null }) {
 function ActivityItem({ entry, onOpen }: { entry: ActivityEntry; onOpen: OpenIssue }) {
   const t = useTranslations('admin.tasks')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const statusName = useStatusName()
   const line = activityLine(entry)
   const actor = entry.actor?.name ?? t('dashboard.activity.someone')
@@ -74,7 +76,7 @@ function ActivityItem({ entry, onOpen }: { entry: ActivityEntry; onOpen: OpenIss
             {entry.issueTitle}
           </button>
           <span aria-hidden>·</span>
-          <time dateTime={entry.createdAt} title={formatDate(entry.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' })} className="shrink-0 whitespace-nowrap">
+          <time dateTime={entry.createdAt} title={sf.date(entry.createdAt, { dateStyle: 'medium', timeStyle: 'short' })} className="shrink-0 whitespace-nowrap">
             {formatRelativeTime(entry.createdAt, locale)}
           </time>
         </p>
