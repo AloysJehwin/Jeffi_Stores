@@ -75,7 +75,6 @@
     {"page":"/admin/cash-sale","id":"document-addons-price","kind":"field","key":"admin.commerce.documentAddons.price","tabs":["addons"]},
     {"page":"/admin/cash-sale","id":"document-addons-sac","kind":"field","key":"admin.commerce.documentAddons.sac","tabs":["addons"],"hint":"admin.commerce.documentAddons.sacHint"},
     {"page":"/admin/cash-sale","id":"document-addons-unit","kind":"field","key":"admin.commerce.documentAddons.unit","tabs":["addons"]},
-    {"page":"/admin/cash-sale","id":"overview-by-hour","kind":"section","key":"admin.commerce.cashSale.overview.byHour","tabs":["overview"]},
     {"page":"/admin/cash-sale","id":"overview-by-payment-mode","kind":"section","key":"admin.commerce.cashSale.overview.byPaymentMode","tabs":["overview"]},
     {"page":"/admin/cash-sale","id":"overview-sales-over-time","kind":"section","key":"admin.commerce.cashSale.overview.salesOverTime","tabs":["overview"]},
     {"page":"/admin/cash-sale","id":"overview-top-items","kind":"section","key":"admin.commerce.cashSale.overview.topItems","tabs":["overview"]},

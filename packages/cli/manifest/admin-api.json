@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "051725f1bfc50dee7f7cbc15bea46fa29a2e11b0c4c8cdecf1e796f7b2e2327d",
+ "manifestHash": "606e3c63fcae0e7000565abd67ce9d42a8d89f6a3b42a3ec70ef434c46eac67a",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -15114,7 +15114,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "The product list's filter fields, built from the store's categories, brands and spec keys. Pickers list active products only, so Status is left out. Prices carry the store's sign; abroad the GST rate is left out.",
+   "summary": "The product list's filter fields, built from the store's categories, brands and spec keys. Pickers list active products only, so Status is left out. Prices carry the store's sign; abroad the GST rate and cash on delivery are left out.",
    "command": "filters fields"
   },
   {
