@@ -2,8 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import Link from 'next/link'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -58,7 +61,12 @@ const REASON_LABELS: Record<string, string> = {
 export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber }: ReturnReviewProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  // Return pickups (RVP) go through Delhivery, India only: abroad staff type the return's tracking number.
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  // Whole rupees as before; other currencies at their minor unit.
+  const whole = (n: number) => moneyText(n, currency, n.toFixed(0))
   const reasonLabels: Record<string, string> = {
     defective: t('orders.returnReview.reasons.defective'),
     wrong_item: t('orders.returnReview.reasons.wrongItem'),
@@ -139,6 +147,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
   }
 
   useEffect(() => {
+    if (!india) return
     fetch('/api/admin/delhivery/pickup-locations')
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -149,7 +158,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
         if (opts.length > 0) setPickupLocation(prev => prev || opts[0].value)
       })
       .catch(() => {})
-  }, [])
+  }, [india])
 
   async function handleCreateRVP() {
     setIsSubmitting(true)
@@ -228,14 +237,14 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           toast.success(t('orders.returnReview.replacementCreated', { number: String(data.replacementOrderNumber) }))
         } else if (typeof data.netRefund === 'number' && data.netRefund <= 0 && Number(data.charge) > 0) {
           toast.success(
-            t('orders.returnReview.chargeCovers', { charge: `₹${Number(data.charge).toFixed(0)}`, amount: `₹${Number(data.grossRefund).toFixed(0)}` })
+            t('orders.returnReview.chargeCovers', { charge: whole(Number(data.charge)), amount: whole(Number(data.grossRefund)) })
           )
         } else if (typeof data.netRefund === 'number' && Number(data.charge) > 0) {
           toast.success(
             t('orders.returnReview.netRefund', {
-              net: `₹${Number(data.netRefund).toFixed(0)}`,
-              gross: `₹${Number(data.grossRefund).toFixed(0)}`,
-              charge: `₹${Number(data.charge).toFixed(0)}`,
+              net: whole(Number(data.netRefund)),
+              gross: whole(Number(data.grossRefund)),
+              charge: whole(Number(data.charge)),
             })
           )
         } else {
@@ -322,7 +331,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           <p className="text-sm text-foreground-secondary mb-2">
             {t('orders.returnReview.itemsReturned')} ·{' '}
             <span className="font-medium text-foreground">
-              {t('orders.returnReview.refundTotal', { amount: `₹${returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toFixed(0)}` })}
+              {t('orders.returnReview.refundTotal', { amount: whole(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0)) })}
             </span>
           </p>
           <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
@@ -334,9 +343,9 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                 </div>
                 <div className="text-right tabular-nums flex-shrink-0 ml-4">
                   <p className="text-xs text-foreground-secondary">
-                    {t('orders.returnReview.qtyPrice', { qty: String(fmtQty(item.quantity)), price: `₹${parseFloat(String(item.unit_price)).toFixed(0)}` })}
+                    {t('orders.returnReview.qtyPrice', { qty: String(fmtQty(item.quantity)), price: whole(parseFloat(String(item.unit_price))) })}
                   </p>
-                  <p className="font-medium text-foreground">₹{parseFloat(String(item.refund_amount)).toFixed(0)}</p>
+                  <p className="font-medium text-foreground">{whole(parseFloat(String(item.refund_amount)))}</p>
                 </div>
               </div>
             ))}
@@ -452,7 +461,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                   </div>
                 )}
               </div>
-            ) : canWrite ? (
+            ) : canWrite && india ? (
               <div className="flex flex-wrap items-stretch gap-2 sm:flex-nowrap">
                 <button
                   type="button"
