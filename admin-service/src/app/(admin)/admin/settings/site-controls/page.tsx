@@ -571,7 +571,7 @@ export default async function SiteControlsPage({
                   <div>
                     <SectionCard
                       title={t('siteControls.delivery.title')}
-                      description={t('siteControls.delivery.description')}
+                      description={india ? t('siteControls.delivery.description') : t('siteControls.abroad.delivery')}
                       columns
                     >
                       {/* Outside India the store's shipping zones price delivery (lib/shipping/zones), so these rates aren't read. */}
@@ -646,7 +646,7 @@ export default async function SiteControlsPage({
                     </SectionCard>
                   </div>
                   <div>
-                    <SectionCard title={t('siteControls.warehouse.title')} description={t('siteControls.warehouse.description')}>
+                    <SectionCard title={t('siteControls.warehouse.title')} description={india ? t('siteControls.warehouse.description') : t('siteControls.abroad.warehouse')}>
                       <p className="text-sm text-foreground">
                         {defaultWarehouse ? t('siteControls.warehouse.shipsFrom', { name: defaultWarehouse.name }) : t('siteControls.warehouse.none')}{' '}
                         <Link href={ap('/admin/warehouses?view=warehouses', host)} className="text-accent-600 dark:text-accent-400 hover:underline">

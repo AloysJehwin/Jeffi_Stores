@@ -131,6 +131,7 @@ export function OverviewTab() {
 
 function Body({ d }: { d: Overview }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const c = d.current
   const p = d.previous
   const bucket = d.bucket as FinanceBucket
@@ -159,7 +160,7 @@ function Body({ d }: { d: Overview }) {
         )}
         <Kpi label={t('financial.tabs.receivables')} value={money(d.receivables.total)} sub={t('financial.overview.unpaidOver30', { count: count(d.receivables.count), amount: money(over30) })} href={ap('/admin/financial?tab=receivables')} />
         <Kpi label={t('financial.kpi.payablesDue7')} value={money(d.payables.due_7d)} sub={d.payables.overdue > 0 ? t('financial.overview.amountOverdue', { amount: money(d.payables.overdue) }) : t('financial.overview.amountOpen', { amount: money(d.payables.total) })} href={ap('/admin/financial?tab=payables')} />
-        <Kpi label={t('financial.kpi.codAwaiting')} value={money(d.cod.awaiting_remittance)} sub={t('financial.overview.deliveredCount', { count: count(d.cod.awaiting_remittance_count) })} href={ap('/admin/financial?tab=cod_remittance')} />
+        {india && <Kpi label={t('financial.kpi.codAwaiting')} value={money(d.cod.awaiting_remittance)} sub={t('financial.overview.deliveredCount', { count: count(d.cod.awaiting_remittance_count) })} href={ap('/admin/financial?tab=cod_remittance')} />}
       </WidgetArea>
 
       <NeedsAttention d={d} />

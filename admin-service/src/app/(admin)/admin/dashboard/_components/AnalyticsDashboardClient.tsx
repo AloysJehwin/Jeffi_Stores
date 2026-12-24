@@ -212,7 +212,7 @@ export default function AnalyticsDashboardClient({
   // i18n-keys: admin.core.dashboard.rangeNames.*
   const rangeName = RANGE_NAMES[data.range] ? t(`dashboard.rangeNames.${RANGE_NAMES[data.range]}`) : data.rangeLabel
   // i18n-keys: admin.core.dashboard.channels.*
-  const weekChannels = WEEK_CHANNELS.map(value => ({ value, label: t(`dashboard.channels.${value}`) }))
+  const weekChannels = WEEK_CHANNELS.filter(value => india || value !== 'cod').map(value => ({ value, label: t(`dashboard.channels.${value}`) }))
   const bucketWords = { locale, weekOf: (day: string) => t('dashboard.weekOf', { day }) }
   // Phones: the header is a grid (title, share, export / the chips below); md up it is the row it always was.
   const rangeBar = (
