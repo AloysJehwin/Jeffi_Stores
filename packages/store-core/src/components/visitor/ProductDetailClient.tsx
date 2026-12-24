@@ -46,6 +46,8 @@ export const DeliveryInfo = ({
       ? updateChannelsLabel(channels)
       : formatList([channels.whatsapp && 'WhatsApp', channels.sms && 'SMS', t('email')].filter(Boolean) as string[], locale)
   const threshold = useShopperPrices().plain(freeShippingThreshold)
+  // UPI, net banking and wallets are India's; abroad the payment card keeps only the secure-checkout lines.
+  const abroad = useStoreConfig().region?.isIndia === false
   const [activePolicy, setActivePolicy] = useState<null | {
     label: string
     sub: string
@@ -179,7 +181,7 @@ export const DeliveryInfo = ({
       detail: t('payment.detail'),
       bullets: [
         t('payment.ssl'),
-        t('payment.methods'),
+        ...(abroad ? [] : [t('payment.methods')]),
         isCodAllowed ? t('payment.cod') : t('payment.prepaid'),
         t('payment.confirm'),
       ],
@@ -291,7 +293,7 @@ export const DeliveryInfo = ({
           {t('payment.label')}
         </span>
         <div className="flex items-center gap-1 flex-wrap ml-2">
-          {['UPI', t('payment.cards'), t('payment.netBanking'), t('payment.wallets')].map(m => (
+          {!abroad && ['UPI', t('payment.cards'), t('payment.netBanking'), t('payment.wallets')].map(m => (
             <span
               key={m}
               className="ui-badge text-[10px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
@@ -522,6 +524,8 @@ export function PdpStockNotice({ page }: { page: ProductPageState }) {
 /** The built-in product details: gallery and delivery on one side, title, price and the buy buttons on the other. */
 function ProductDetailBody({ page }: { page: ProductPageState }) {
   const t = useTranslations('storefront.product.delivery')
+  // Razorpay's bank offers are Indian: abroad neither the strip nor its request runs.
+  const abroad = useStoreConfig().region?.isIndia === false
   const { product, reviewSummary, isDigital, policy } = page
   return (
     <>
@@ -565,7 +569,7 @@ function ProductDetailBody({ page }: { page: ProductPageState }) {
 
         <ProductActions s={page.purchase} />
 
-        <RazorpayOffers />
+        {!abroad && <RazorpayOffers />}
 
         {/* Product Specifications — rendered in page.tsx Specifications card */}
       </div>

@@ -20,6 +20,7 @@ import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useStoreCurrency } from '@/components/business/store-money'
+import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 import { DocumentList } from '@/components/media/MediaItemView'
 import { resolveMedia, type ProductMediaItem } from '@/lib/catalog/product-media-shared'
 
@@ -173,6 +174,8 @@ const DeliveryInfo = ({
 }: PolicyProps) => {
   const t = useTranslations('business.product')
   const { loose } = useStoreCurrency()
+  // UPI, net banking and wallets are India's; abroad the strip keeps only "secure payment".
+  const isIndia = useStoreIsIndia()
   // The business host has no /legal pages; they live on the store's storefront.
   const legal = `${useStoreConfig().storefrontOrigin ?? ''}/legal`
   // Same rule as checkout: no charges at all → free on every order; a threshold of 0 → no free-delivery offer.
@@ -262,7 +265,7 @@ const DeliveryInfo = ({
         </span>
         <div className="flex items-center gap-1 flex-wrap">
           {/* i18n-keys: business.product.payment.* */}
-          {['upi', 'cards', 'netBanking', 'wallets'].map(m => (
+          {isIndia && ['upi', 'cards', 'netBanking', 'wallets'].map(m => (
             <span
               key={m}
               className="ui-badge text-[10px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
@@ -288,6 +291,8 @@ export default function ProductDetailClient({
   deliveryChargesEnabled = true,
 }: ProductDetailClientProps) {
   const t = useTranslations('business.product')
+  // Razorpay's bank offers are Indian: abroad neither the strip nor its request runs.
+  const isIndia = useStoreIsIndia()
   const [variantImages, setVariantImages] = useState<ProductImage[] | undefined>(undefined)
   const media = useMemo(() => product.media ?? [], [product.media])
   const asImage = (m: ProductMediaItem) => ({
@@ -524,7 +529,7 @@ export default function ProductDetailClient({
           )
         })()}
 
-        <RazorpayOffers />
+        {isIndia && <RazorpayOffers />}
 
         {/* Product Specifications — rendered in page.tsx Specifications card */}
       </div>
