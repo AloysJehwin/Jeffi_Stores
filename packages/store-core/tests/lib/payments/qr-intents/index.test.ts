@@ -45,6 +45,7 @@ import { cropRazorpayQr } from '@/lib/payments/upi-qr'
 import { recordPaymentDetails, routeCapturedPayment } from '@/lib/payments/capture'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const ACTOR = { adminId: 'a1', role: 'manager', scopes: ['invoices:write'] }
@@ -129,6 +130,7 @@ function fakeDb() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  invalidateStoreRegionCache()
   row = base()
   fakeDb()
   vi.mocked(resolveRequestTenant).mockResolvedValue(TENANT as any)
@@ -182,6 +184,14 @@ describe('createQrIntent', () => {
     await expect(createQrIntent({ kind: 'invoice', payload: [1], actor: ACTOR })).rejects.toMatchObject({ status: 400 })
     vi.mocked(KINDS.invoice.validate).mockResolvedValue({ amountPaise: 0, payload: {}, label: 'x' })
     await expect(createQrIntent({ kind: 'invoice', payload: {}, actor: ACTOR })).rejects.toThrow('Nothing to pay')
+    expect(rzp.qrCode.create).not.toHaveBeenCalled()
+  })
+
+  it('refuses a store that sells in another currency before anything is priced or made', async () => {
+    vi.mocked(queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }, { key: 'store_currency', value: 'EUR' }] as any)
+    await expect(createQrIntent({ kind: 'invoice', payload: {}, actor: ACTOR })).rejects.toMatchObject({ status: 409, message: expect.stringContaining('rupees only') })
+    expect(KINDS.invoice.validate).not.toHaveBeenCalled()
+    expect(sqls().some(s => s.includes('INSERT INTO payment_intents'))).toBe(false)
     expect(rzp.qrCode.create).not.toHaveBeenCalled()
   })
 

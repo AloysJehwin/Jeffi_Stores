@@ -5,6 +5,7 @@ import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
 import QRCode from 'qrcode'
 import { resolveUpiProvider } from '@/lib/payments/upi/creds'
 import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 import { upiPayUri } from '@/lib/payments/upi/pay-uri'
 import { resilientFetch } from '@jeffi/resilience'
 
@@ -32,16 +33,26 @@ export async function cropRazorpayQr(imageUrl: string): Promise<string> {
   return `data:image/png;base64,${cropped.toString('base64')}`
 }
 
+/** The order is in a currency UPI can't collect. */
+export class UpiQrCurrencyError extends Error {
+  readonly status = 409
+  constructor() {
+    super('UPI QR collects rupees only; this order is in another currency')
+    this.name = 'UpiQrCurrencyError'
+  }
+}
+
 /**
  * A single-use UPI QR for an order, valid 24 hours, on the store's own Razorpay account when it has one.
  * Its notes name the store and order, so the host-less webhook can mark the right order paid.
  */
 export async function createOrderUpiQr(opts: {
-  order: { id: string; order_number: string }
+  order: { id: string; order_number: string; currency: string | null }
   amountPaise: number
   name: string
   description: string
 }): Promise<{ qrId: string; qrImageUrl: string }> {
+  if (!isRazorpayCurrency(opts.order.currency)) throw new UpiQrCurrencyError()
   const tenant = await resolveRequestTenant()
   // A store collecting to its own UPI ID (UPG) has no gateway QR: a static one of its UPI ID, amount and order number.
   const upi = tenant?.tenantId && !isFlagship(tenant) ? await resolveUpiProvider(tenant.tenantId).catch(() => null) : null

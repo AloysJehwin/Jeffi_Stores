@@ -101,6 +101,16 @@ describe('POST /api/admin/razorpay/qr', () => {
     expect(await res.json()).toMatchObject({ error: 'Order not found' })
   })
 
+  it('returns 409 for an order in another currency, without asking Razorpay', async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(hasScope).mockReturnValue(true)
+    vi.mocked(queryOne).mockResolvedValue({ id: 'order-1', order_number: 'ORD-001', currency: 'EUR' } as any)
+    const res = await POST(makePost(VALID_BODY))
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toContain('rupees only')
+    expect(getRazorpayInstanceFor).not.toHaveBeenCalled()
+  })
+
   it('creates QR code, crops image, updates order and returns qrId', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(hasScope).mockReturnValue(true)

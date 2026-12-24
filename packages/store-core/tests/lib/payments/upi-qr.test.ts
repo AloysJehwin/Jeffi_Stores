@@ -16,7 +16,7 @@ import { resolveUpiProvider } from '@/lib/payments/upi/creds'
 import { isFlagship } from '@/lib/payments/webhook-tenant'
 import { upiPayUri } from '@/lib/payments/upi/pay-uri'
 
-const order = { id: 'ord_1', order_number: 'N-1' }
+const order = { id: 'ord_1', order_number: 'N-1', currency: 'INR' }
 const opts = { order, amountPaise: 12300, name: 'Acme', description: 'Order N-1' }
 
 beforeEach(() => {
@@ -26,6 +26,15 @@ beforeEach(() => {
 })
 
 describe('createOrderUpiQr', () => {
+  it('refuses an order in another currency, for either kind of QR', async () => {
+    vi.mocked(resolveRequestTenant).mockResolvedValue({ tenantId: 't1', slug: 'acme' } as any)
+    vi.mocked(resolveUpiProvider).mockResolvedValue({ provider: 'upg', vpa: 'acme@upi' } as any)
+    await expect(createOrderUpiQr({ ...opts, order: { ...order, currency: 'EUR' } })).rejects.toMatchObject({ status: 409 })
+    expect(upiPayUri).not.toHaveBeenCalled()
+    expect(getRazorpayInstanceFor).not.toHaveBeenCalled()
+    expect(query).not.toHaveBeenCalled()
+  })
+
   it('builds a static UPI QR for a UPG (own-VPA) store, no gateway call', async () => {
     vi.mocked(resolveRequestTenant).mockResolvedValue({ tenantId: 't1', slug: 'acme' } as any)
     vi.mocked(resolveUpiProvider).mockResolvedValue({ provider: 'upg', vpa: 'acme@upi' } as any)

@@ -4,7 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
-import { createOrderUpiQr } from '@/lib/payments/upi-qr'
+import { createOrderUpiQr, UpiQrCurrencyError } from '@/lib/payments/upi-qr'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,8 +26,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: t('api.razorpay.orderAndAmountRequired') }, { status: 400 })
     }
 
-    const order = await queryOne<{ id: string; order_number: string }>(
-      'SELECT id, order_number FROM orders WHERE id = $1',
+    const order = await queryOne<{ id: string; order_number: string; currency: string | null }>(
+      'SELECT id, order_number, currency FROM orders WHERE id = $1',
       [orderId]
     )
     if (!order) {
@@ -43,6 +43,7 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ qrId, qrImageUrl })
   } catch (err: any) {
+    if (err instanceof UpiQrCurrencyError) return NextResponse.json({ error: err.message }, { status: err.status })
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
