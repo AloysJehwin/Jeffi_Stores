@@ -15,6 +15,9 @@ import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { completeAutoTask } from '@/lib/shared/auto-tasks'
 import { attachPackSpecs } from '@/lib/packing/boxes'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import type { Warehouse } from '@/lib/warehouses/types'
 
 export type CreateShipmentResult =
   | { ok: true; status?: number; body: Record<string, unknown> }
@@ -81,8 +84,10 @@ export async function createOrderShipment(
   if (requested && owned.some(w => w.name === requested)) pickupLocationName = requested
   const originPin = String((provider.id === 'delhivery' ? '' : owned.find(w => w.name === pickupLocationName)?.pin) || ORIGIN_PIN || '')
 
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
   const pin = order.postal_code
-  if (!pin || !/^\d{6}$/.test(pin)) {
+  // Six-digit PINs are India's; abroad the address met its own country's format when it was saved.
+  if (region.isIndia && (!pin || !/^\d{6}$/.test(pin))) {
     return { ok: false, status: 422, body: { error: 'Order has invalid or missing delivery pincode' } }
   }
 
@@ -96,7 +101,6 @@ export async function createOrderShipment(
   if (!consignee.ok) return { ok: false, status: 422, body: { error: consignee.error } }
   const { name: consigneeName, phone: consigneePhone, address } = consignee
 
-  const productDesc = 'Hardware / Fasteners'
   const totalAmount = String(round2(Number(order.total_amount)))
   // COD orders must be shipped as COD with the collectable amount so Delhivery
   // collects cash on delivery; everything else ships Prepaid. Guard against a COD
@@ -127,6 +131,11 @@ export async function createOrderShipment(
   `,
     [id]
   )
+
+  // What the parcel holds: abroad its own products, which a customs declaration names; India keeps its text.
+  const productDesc = region.isIndia ? 'Hardware / Fasteners' : contentsOf(orderItemRows || [])
+  // Abroad the parcel leaves from the store's default warehouse: the delhivery_* settings and their fallbacks are India's.
+  const home = region.isIndia ? null : await shipFrom()
 
   const shipmentItems: ShipmentItem[] = (orderItemRows || []).map((row: any) => ({
     packageType: row.package_type || null,
@@ -190,7 +199,9 @@ export async function createOrderShipment(
     payment: { mode: isCodShipment ? 'cod' : 'prepaid', codAmount: Number(codAmount), totalAmount: Number(totalAmount) },
     packages,
     pickupLocation: pickupLocationName,
-    origin: { pin: String(ORIGIN_PIN || ''), address: SELLER_ADD, phone: SELLER_PHONE, sellerName: SELLER_NAME, city: RETURN_ORIGIN.city, state: RETURN_ORIGIN.state },
+    origin: home
+      ? { pin: home.pincode ?? '', address: [home.address, home.address_line2].filter(Boolean).join(', '), phone: home.phone ?? '', sellerName: home.name, city: home.city ?? '', state: home.state ?? '' }
+      : { pin: String(ORIGIN_PIN || ''), address: SELLER_ADD, phone: SELLER_PHONE, sellerName: SELLER_NAME, city: RETURN_ORIGIN.city, state: RETURN_ORIGIN.state },
     items: (orderItemRows || []).map((r: any) => ({
       name: [r.product_name, r.variant_name].filter(Boolean).join(' - ') || productDesc,
       units: Number(r.line_qty) || 1,
@@ -252,6 +263,21 @@ export async function createOrderShipment(
     message: `Shipment created. AWB: ${awb}`,
     walletChargedInr: account.mode === 'platform' ? estimateInr : undefined,
   } }
+}
+
+/** The order's product names, each once, as one line of at most 100 characters. */
+export function contentsOf(rows: Array<{ product_name?: string | null }>): string {
+  const names = Array.from(new Set(rows.map(r => String(r.product_name ?? '').trim()).filter(Boolean)))
+  return (names.join(', ') || 'Goods').slice(0, 100)
+}
+
+type ShipFrom = Pick<Warehouse, 'name' | 'address' | 'address_line2' | 'phone' | 'city' | 'state' | 'pincode'>
+
+async function shipFrom(): Promise<ShipFrom | null> {
+  return queryOne<ShipFrom>(
+    `SELECT name, address, address_line2, phone, city, state, pincode FROM warehouses WHERE is_default AND is_active LIMIT 1`,
+    []
+  ).catch(() => null)
 }
 
 // Shiprocket names pickup locations by a nickname set in its panel: the store's saved one, else the
