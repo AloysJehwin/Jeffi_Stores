@@ -4,6 +4,7 @@ import { orderUrl } from '@/lib/shared/customer-links'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { countryLine, localityLine } from '@/lib/site/address-lines'
 import { resolveTemplateVariables } from '@/lib/templates/variables'
 import { findTokenKeys } from '@/lib/templates/variables-shared'
 import { listPageTemplates } from '@/lib/messaging/library'
@@ -69,6 +70,7 @@ async function mailFormats() {
   const dates = createFormatters(language, formats)
   const digits = currencyDigits(region.currency)
   return {
+    isIndia: region.isIndia,
     amount: (n: string | number | null) =>
       n == null || n === '' ? '' : money.number(Number(n), { minimumFractionDigits: digits, maximumFractionDigits: digits }),
     // A delivery date is a calendar day ('2026-05-10'), which formatDate reads the same in every zone.
@@ -151,7 +153,7 @@ export async function orderListMailTemplates(): Promise<OrderMailTemplate[]> {
 export async function orderMailVars(orderId: string, opts: { itemId?: string | null; createPaymentLink?: boolean; usesPaymentLink?: boolean } = {}) {
   const [o, items] = await Promise.all([loadOrder(orderId), loadItems(orderId)])
   if (!o) return null
-  const { amount, day } = await mailFormats()
+  const { amount, day, isIndia } = await mailFormats()
   const r = recipient(o)
   const item = opts.itemId ? items.find(i => i.id === opts.itemId) : undefined
   const a = o.address ?? {}
@@ -175,7 +177,11 @@ export async function orderMailVars(orderId: string, opts: { itemId?: string | n
       refund_amount: amount(o.refund ?? o.total_amount),
       payment_url: paymentUrl,
       item_name: item ? itemName(item) : '',
-      delivery_address: [a.full_name, a.address_line1, a.address_line2, a.landmark, [a.city, a.state].filter(Boolean).join(', '), a.postal_code]
+      // Abroad the town line follows the address's country, which is named.
+      delivery_address: [
+        a.full_name, a.address_line1, a.address_line2, a.landmark,
+        ...(isIndia || !o.address ? [[a.city, a.state].filter(Boolean).join(', '), a.postal_code] : [localityLine(a), countryLine(a)]),
+      ]
         .filter(Boolean)
         .join(', '),
     },

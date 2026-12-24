@@ -25,10 +25,10 @@ const order = {
   edd: '2026-05-10', address: null, payment_link_url: null, payment_link_status: null, refund: '100',
 }
 
-async function extraIn(region: unknown, locale = 'en') {
+async function extraIn(region: unknown, locale = 'en', address: object | null = null) {
   store.region = region
   store.locale = locale
-  db.queryOne.mockResolvedValueOnce(order)
+  db.queryOne.mockResolvedValueOnce({ ...order, address })
   db.queryMany.mockResolvedValueOnce([])
   await orderMailVars('o1')
   return vars.resolveTemplateVariables.mock.calls.at(-1)![0].extra!
@@ -46,5 +46,15 @@ describe('orderMailVars in the store region', () => {
     expect(await extraIn({ country: 'JP', isIndia: false, ...defaultsForCountry('JP') })).toMatchObject({
       total: '1,234,568', refund_amount: '100', order_date: '2 May 2026', expected_delivery: '10 May 2026',
     })
+  })
+
+  it('writes the delivery address with its country abroad; an Indian store reads as before', async () => {
+    const germany = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const paris = { full_name: 'Cara Lee', address_line1: '5 Rue de Rivoli', city: 'Paris', state: '', postal_code: '75001', country: 'France', country_code: 'FR' }
+    expect((await extraIn(germany, 'en', paris)).delivery_address).toBe('Cara Lee, 5 Rue de Rivoli, 75001 Paris, France')
+    // No address (a digital order) names no country.
+    expect((await extraIn(germany)).delivery_address).toBe('')
+    const pune = { full_name: 'Asha Rao', address_line1: '1 MG Road', city: 'Pune', state: 'Maharashtra', postal_code: '411001', country: 'India', country_code: 'IN' }
+    expect((await extraIn(INDIA_REGION, 'en', pune)).delivery_address).toBe('Asha Rao, 1 MG Road, Pune, Maharashtra, 411001')
   })
 })
