@@ -226,6 +226,15 @@ describe('SignupClient', () => {
     await waitFor(() => expect(go).toHaveBeenCalledWith('/'))
   })
 
+  it('goes home when the return address is another site', async () => {
+    params = new URLSearchParams({ redirect: 'https://evil.example' })
+    openGoogleOAuthPopup.mockResolvedValue({ accessToken: 'tok' })
+    auth.googleLoginWithAccessToken.mockResolvedValue({ user: { phone: '1', phoneVerified: true, dateOfBirth: '1990-05-17' } })
+    render(<SignupClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up with Google' }))
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/'))
+  })
+
   it('Google: a new user gets the confirm-details form, which completes sign-up then verifies the phone', async () => {
     openGoogleOAuthPopup.mockResolvedValue({ accessToken: 'tok' })
     auth.googleLoginWithAccessToken.mockResolvedValue({ newUser: true, profile: { email: 'g@x.test', firstName: 'Gita', lastName: 'Rao' } })
