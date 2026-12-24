@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Eye, FileText, Printer, Truck } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useAp } from '@/contexts/AdminHostContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -11,7 +12,8 @@ import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
 import { Badge, StatusBadge } from '@/components/admin/kit'
-import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { useOrderMoney } from './order-money'
 
 interface Props {
   orders: any[]
@@ -37,7 +39,10 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 export default function OrdersMobileList({ orders, backUrl }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  // DATE columns come as the server's midnight: India's zone keeps their day in any store.
+  const dateCol = createFormatters(useLocale())
+  const money = useOrderMoney()
   const guest = t('orders.guest')
   const orderStatuses = orderStatusMap(t)
   const paymentStatuses = paymentStatusMap(t)
@@ -110,7 +115,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
               {order.ajio_invoice && <div className="-mt-1 mb-2 truncate font-mono text-xs text-foreground-muted">{t('orders.list.ajioInvoiceNumber', { number: String(order.invoice_number ?? '') })}</div>}
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-sm text-foreground truncate" title={customerName(order, guest)}>{customerName(order, guest)}</span>
-                <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">{inr(order.total_amount)}</span>
+                <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">{money(order.total_amount, order.currency)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-foreground-muted">
@@ -145,7 +150,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                 </div>
                 <div>
                   <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('orders.columns.total')}</p>
-                  <p className="text-xl font-bold tabular-nums text-foreground">{inr(selected.total_amount)}</p>
+                  <p className="text-xl font-bold tabular-nums text-foreground">{money(selected.total_amount, selected.currency)}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
                   <Field label={t('orders.columns.customer')} value={customerName(selected, guest)} />
@@ -155,7 +160,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                     label={t('orders.columns.edd')}
                     value={
                       selected.estimated_delivery_date
-                        ? f.date(selected.estimated_delivery_date, {
+                        ? dateCol.date(selected.estimated_delivery_date, {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric',

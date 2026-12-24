@@ -4062,7 +4062,10 @@
         "handledByPlatform": "Handled by the platform"
       },
       "changeLog": "Change log",
-      "statusHistory": "Status history"
+      "statusHistory": "Status history",
+      "abroad": {
+        "quantityLine": "Quantity: {qty} × {price}"
+      }
     },
     "bankProof": {
       "title": "Bank transfer",

@@ -3,21 +3,25 @@
 import { useEffect, useCallback, useState } from 'react'
 import Link from 'next/link'
 import { Calendar, FileText, Printer, Truck } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { ap } from '@/lib/shared/admin-path'
 import CopySku from '@/components/ui/CopySku'
 import { fmtQty } from '@/lib/shared/number-display'
 import { Badge, Dialog, Field, Fields, StatusBadge } from '@/components/admin/kit'
-import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { useOrderMoney } from './order-money'
 
 // The stored EDD is the only source: computeEdd at order time, then courier/admin updates.
-function resolveOrderEdd(o: any, f: ReturnType<typeof createFormatters>): string | null {
+function resolveOrderEdd(o: any, f: Formatters): string | null {
   const raw = o.estimated_delivery_date
   if (!raw) return null
-  return f.date(String(raw).slice(0, 10) + 'T00:00:00+05:30', {
+  // A calendar day, so it reads the same in every zone.
+  return f.date(String(raw).slice(0, 10), {
     day: 'numeric',
     month: 'short',
   })
@@ -32,7 +36,9 @@ const linkBtn = 'control-md border border-border-default bg-surface-secondary fo
 
 export default function OrderDetailModal({ order, onClose }: Props) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const money = useOrderMoney()
   const canPackingSlips = useHasScope('packing_slips:read')
   const [detail, setDetail] = useState<{ order: any; items: any[] } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -145,29 +151,29 @@ export default function OrderDetailModal({ order, onClose }: Props) {
           <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 sm:grid-cols-4">
             <div>
               <p className="text-xs text-foreground-muted">{t('orders.amounts.subtotal')}</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">{inr(o.subtotal)}</p>
+              <p className="text-sm font-semibold tabular-nums text-foreground">{money(o.subtotal, o.currency)}</p>
             </div>
             {Number(o.discount_amount) > 0 && (
               <div>
                 <p className="text-xs text-foreground-muted">{t('orders.amounts.discount')}</p>
-                <p className="text-sm font-semibold tabular-nums text-red-500">-{inr(o.discount_amount)}</p>
+                <p className="text-sm font-semibold tabular-nums text-red-500">-{money(o.discount_amount, o.currency)}</p>
               </div>
             )}
             {Number(o.business_discount_amount) > 0 && (
               <div>
                 <p className="text-xs text-foreground-muted">{t('orders.amounts.businessDiscount')}</p>
-                <p className="text-sm font-semibold tabular-nums text-red-500">-{inr(o.business_discount_amount)}</p>
+                <p className="text-sm font-semibold tabular-nums text-red-500">-{money(o.business_discount_amount, o.currency)}</p>
               </div>
             )}
             {Number(o.shipping_amount) > 0 && (
               <div>
                 <p className="text-xs text-foreground-muted">{t('orders.amounts.shipping')}</p>
-                <p className="text-sm font-semibold tabular-nums text-foreground">{inr(o.shipping_amount)}</p>
+                <p className="text-sm font-semibold tabular-nums text-foreground">{money(o.shipping_amount, o.currency)}</p>
               </div>
             )}
             <div>
               <p className="text-xs text-foreground-muted">{t('orders.columns.total')}</p>
-              <p className="text-sm font-bold tabular-nums text-foreground">{inr(o.total_amount)}</p>
+              <p className="text-sm font-bold tabular-nums text-foreground">{money(o.total_amount, o.currency)}</p>
             </div>
           </div>
 
@@ -208,8 +214,8 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                           </span>
                         </td>
                         <td data-label={t('orders.items.qty')} className="px-3 py-2 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
-                        <td data-label={t('orders.items.unit')} className="px-3 py-2 text-right tabular-nums text-foreground">₹{f.number(Number(item.unit_price))}</td>
-                        <td data-label={t('orders.columns.total')} className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">₹{f.number(Number(item.total_price))}</td>
+                        <td data-label={t('orders.items.unit')} className="px-3 py-2 text-right tabular-nums text-foreground">{india ? <>₹{f.number(Number(item.unit_price))}</> : money(item.unit_price, o.currency)}</td>
+                        <td data-label={t('orders.columns.total')} className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">{india ? <>₹{f.number(Number(item.total_price))}</> : money(item.total_price, o.currency)}</td>
                       </tr>
                     ))}
                   </tbody>

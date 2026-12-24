@@ -24,20 +24,20 @@ admin-service/src/app/(admin)/admin/orders/[id]/_components/AskItemUnavailableBu
 admin-service/src/app/(admin)/admin/orders/[id]/_components/CodRemittanceButton.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/DigitalAccessCard.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm.tsx money
-admin-service/src/app/(admin)/admin/orders/[id]/_components/InitiateRefundButton.tsx money time
+admin-service/src/app/(admin)/admin/orders/[id]/_components/InitiateRefundButton.tsx money  # India-only: its ₹ figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MailLogsPanel.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceActionDialogs.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/ProductAdjustments.tsx money  # India-only: its rupee figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/orders/[id]/_components/UpiConfirmationCard.tsx money time  # India-only: UPI
-admin-service/src/app/(admin)/admin/orders/[id]/view/page.tsx money time
-admin-service/src/app/(admin)/admin/orders/_components/OrderDetailModal.tsx money time
+admin-service/src/app/(admin)/admin/orders/[id]/view/page.tsx money time  # India-only: its Rs. figures; DATE columns read in India's zone keep their day in any store
+admin-service/src/app/(admin)/admin/orders/_components/OrderDetailModal.tsx money  # India-only: its ₹ figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/orders/_components/OrderMailForm.tsx money time
-admin-service/src/app/(admin)/admin/orders/_components/OrdersMobileList.tsx money time
-admin-service/src/app/(admin)/admin/orders/_components/OrdersTable.tsx money time
-admin-service/src/app/(admin)/admin/orders/_components/status-maps.ts money
-admin-service/src/app/(admin)/admin/orders/page.tsx money time
+admin-service/src/app/(admin)/admin/orders/_components/OrdersMobileList.tsx money time  # DATE columns read in India's zone keep their day in any store
+admin-service/src/app/(admin)/admin/orders/_components/OrdersTable.tsx money time  # DATE columns read in India's zone keep their day in any store
+admin-service/src/app/(admin)/admin/orders/_components/status-maps.ts money  # India-only: inr(), abroad useOrderMoney
+admin-service/src/app/(admin)/admin/orders/page.tsx money  # India-only: its Rs. figure, abroad the store formatter
 admin-service/src/app/(admin)/admin/products/ProductsTableClient.tsx money
 admin-service/src/app/(admin)/admin/products/[id]/analytics/_components/analytics.ts money time
 admin-service/src/app/(admin)/admin/products/[id]/analytics/_components/rows.tsx money time

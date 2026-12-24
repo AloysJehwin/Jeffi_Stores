@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Card } from '@/components/admin/kit/layout'
@@ -28,8 +29,11 @@ interface InitiateRefundButtonProps {
 export default function InitiateRefundButton({ orderId, orderNumber, amount, isReturn, endpoint, heading, description, gateway = true, orderRefund = !endpoint }: InitiateRefundButtonProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
   const money = (n: number) => f.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  // India keeps its ₹ figures; abroad the store's currency.
+  const amountText = (n: number) => (india ? `₹${money(n)}` : f.money(n))
   const bold = (chunks: React.ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>
   const [mode, setMode] = useState<'idle' | 'confirm' | 'external'>('idle')
   const [isProcessing, setIsProcessing] = useState(false)
@@ -47,7 +51,7 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
       if (!response.ok) {
         throw new Error(data.error || t('orders.refund.failed'))
       }
-      showToast(t('orders.refund.initiated', { amount: `₹${f.number(amount)}`, order: orderNumber }), 'success')
+      showToast(t('orders.refund.initiated', { amount: india ? `₹${f.number(amount)}` : f.money(amount), order: orderNumber }), 'success')
       router.refresh()
     } catch (err: any) {
       showToast(err.message || t('orders.refund.failedRetry'), 'error')
@@ -62,11 +66,11 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
       <p className="text-sm text-foreground-secondary mb-4">
         {description ? (
           <>
-            {description} <span className="font-semibold text-foreground">₹{money(amount)}</span>.
+            {description} <span className="font-semibold text-foreground">{amountText(amount)}</span>.
           </>
         ) : (
           <>
-            {t.rich(isReturn ? 'orders.refund.owedReturned' : 'orders.refund.owedCancelled', { amount: `₹${money(amount)}`, b: bold })}{' '}
+            {t.rich(isReturn ? 'orders.refund.owedReturned' : 'orders.refund.owedCancelled', { amount: amountText(amount), b: bold })}{' '}
             {gateway ? t('orders.refund.gatewayNote') : t('orders.refund.manualNote')}
           </>
         )}
@@ -95,11 +99,11 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
           <div className="flex flex-wrap items-center gap-2">
             {gateway ? (
               <FormButton type="button" onClick={() => setMode('confirm')}>
-                {t('orders.refund.initiate', { amount: `₹${money(amount)}` })}
+                {t('orders.refund.initiate', { amount: amountText(amount) })}
               </FormButton>
             ) : null}
             <FormButton type="button" variant={gateway ? 'secondary' : 'primary'} onClick={() => setMode('external')}>
-              {gateway ? t('orders.refund.anotherWay') : t('orders.refund.markRefunded', { amount: `₹${money(amount)}` })}
+              {gateway ? t('orders.refund.anotherWay') : t('orders.refund.markRefunded', { amount: amountText(amount) })}
             </FormButton>
           </div>
         )}
