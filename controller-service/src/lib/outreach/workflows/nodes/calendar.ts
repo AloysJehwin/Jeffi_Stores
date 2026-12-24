@@ -4,7 +4,7 @@ import { DAY_MS, DEFAULT_TZ, freeSlots, localText, MIN_MS, minutesOfDay, parseWh
 import { ConnectorRefused } from './connector-send'
 import { addresses, asBool, googleNode, listOf, str, type GoogleSession } from './google-client'
 import { SCOPES } from './google-token'
-import type { NodeContext, NodeExecutor } from './types'
+import { stepKey, type NodeContext, type NodeExecutor } from './types'
 
 // Calendar nodes: create, update, cancel, get, list and find free slots. Writes ask for calendar.events, reads for
 // calendar.events.readonly, free/busy for calendar.freebusy only. A calendar is "primary" (the user a delegated key acts as
@@ -150,8 +150,9 @@ async function createBody(g: GoogleSession, ctx: NodeContext): Promise<NodeResul
   }
   const out = await createEvent(g, {
     calendarId: calendarId(ctx.config.calendarId),
-    // Booking from a tool may happen more than once in a run, so a checked booking is told apart by its start too.
-    id: checkFree ? eventIdFor(ctx.run.id, ctx.node.id, String(start)) : eventIdFor(ctx.run.id, ctx.node.id),
+    // Booking from a tool may happen more than once in a run, so a checked booking is told apart by its start too; a step that
+    // works through a list makes one event per item.
+    id: eventIdFor(ctx.run.id, ctx.node.id, ...(checkFree ? [String(start)] : ctx.item !== undefined ? [stepKey(ctx)] : [])),
     title,
     description: String(ctx.config.description ?? '').slice(0, 8000),
     location: str(ctx.config.location, 500),
