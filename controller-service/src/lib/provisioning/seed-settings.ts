@@ -15,6 +15,7 @@ import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, cleanSocials, whatsappDigits 
 import { withTenantAdminPool, type TenantDbTarget } from './tenant-admin-pool'
 import { REGION_KEYS, isIndiaStore } from '@/lib/region'
 import { REGION_SETTING_KEYS, readTenantRegion, regionSettings, repriceAsEntered } from '@controller/lib/region/tenant-region'
+import { taxIdRequired } from '@controller/lib/kyb/intl'
 
 /**
  * Seed a store's own `site_settings` from what the owner entered at onboarding (control-plane
@@ -133,6 +134,15 @@ async function verifiedCustomDomain(tenantId: string): Promise<string> {
   return r?.rows?.[0]?.domain ?? ''
 }
 
+/** The register number given with the business registration document, unless staff turned the document down. */
+async function registrationNumber(tenantId: string): Promise<string> {
+  const r = await controlPlanePool().query<{ doc_number: string | null }>(
+    `SELECT doc_number FROM tenant_compliance_documents WHERE tenant_id = $1 AND doc_type = 'business_reg' AND status <> 'rejected'`,
+    [tenantId]
+  )
+  return r.rows[0]?.doc_number?.trim() || ''
+}
+
 async function ownerFor(tenantId: string): Promise<string | null> {
   const r = await controlPlanePool()
     .query(`SELECT owner_id FROM owner_tenants WHERE tenant_id=$1 LIMIT 1`, [tenantId])
@@ -167,11 +177,12 @@ export async function buildSeedSettings(tenantId: string, ownerIdIn?: string | n
   let stateCode = india ? stateCodeFromGst(kyc?.gst_number) : ''
   if (india && !stateCode) stateCode = getStateCode(stateFromPincode(pincode) ?? '')
 
-  const [ifsc, city, logoUrl, sealUrl] = await Promise.all([
+  const [ifsc, city, logoUrl, sealUrl, registration] = await Promise.all([
     india ? lookupIfsc(bank?.ifsc) : Promise.resolve({ bank: '', branch: '' }),
     india ? cityForPincode(pincode, tenantId).catch(() => '') : Promise.resolve(''),
     kyc?.logo_s3_key ? copyAssetToTenantBucket(kyc.logo_s3_key, tenant.s3_bucket) : Promise.resolve(''),
     kyc?.seal_s3_key ? copyAssetToTenantBucket(kyc.seal_s3_key, tenant.s3_bucket) : Promise.resolve(''),
+    india ? Promise.resolve('') : registrationNumber(tenantId).catch(() => ''),
   ])
 
   // What the Store step said the site shows. Its address replaces the KYC one only with a street line.
@@ -218,7 +229,11 @@ export async function buildSeedSettings(tenantId: string, ownerIdIn?: string | n
           delhivery_seller_address: wh.sellerAddress || businessAddress,
           delhivery_seller_phone: String(wh.sellerPhone || businessPhone).replace(/\D/g, '').slice(-10),
         }
-      : {}),
+      : {
+          // The legal notice prints the register entry, and the VAT number where the sign-up asked for one (tenant_kyc.pan abroad).
+          business_reg_number: registration,
+          business_vat_id: taxIdRequired(region.country) ? kyc?.pan?.trim() || '' : '',
+        }),
     ...regionSettings(region),
   }
   return Object.fromEntries(Object.entries(settings).filter(([, v]) => v != null && String(v).trim() !== ''))
