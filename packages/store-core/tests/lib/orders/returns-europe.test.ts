@@ -8,7 +8,7 @@ const store = vi.hoisted(() => ({ region: undefined as any }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => store.region }))
 const db = vi.hoisted(() => {
   const client = { query: vi.fn() }
-  return { client, queryOne: vi.fn(), queryMany: vi.fn(async () => []), withTransaction: vi.fn(async (fn: (c: any) => any) => fn(client)) }
+  return { client, queryOne: vi.fn(), queryMany: vi.fn(async (): Promise<unknown[]> => []), withTransaction: vi.fn(async (fn: (c: any) => any) => fn(client)) }
 })
 vi.mock('@/lib/shared/db', () => ({ queryOne: db.queryOne, queryMany: db.queryMany, withTransaction: db.withTransaction }))
 vi.mock('@/lib/catalog/product-addons', () => ({ addonTotalsByItem: vi.fn(async () => new Map()) }))
