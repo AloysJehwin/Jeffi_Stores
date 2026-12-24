@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Check, Loader2, PackageX } from 'lucide-react'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -12,7 +12,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 /** Ask the customer, by email and WhatsApp, what to do about one unavailable item; their reply (refund, alternative, wait) comes back to the order. */
 export default function AskItemUnavailableButton({ orderId, itemId, itemName, askedAt = null }: { orderId: string; itemId: string; itemName: string; askedAt?: string | null }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const router = useRouter()
   const confirm = useConfirm()
   const toast = useActionToast()

@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import ProductStockMovements from '@/components/admin/ProductStockMovements'
 import { ChangeLog } from '@/components/admin/change-log'
@@ -41,7 +41,7 @@ export default function ProductViewClient({
   draftsPanel?: ReactNode
 }) {
   const t = useTranslations('admin.commerce')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const canWriteProducts = useCanWrite('products')
   const canEnrich = useHasScope('catalog_enrichment:read')
   const canShelving = useHasScope('shelving:read')
@@ -70,7 +70,6 @@ export default function ProductViewClient({
   if (loading || !product) return <ProductViewLoading />
 
   const p = product
-  const fmt = createFormatters(locale)
   const shown = (d?: string) => (d ? fmt.date(d) : '—')
   const images: any[] = p.product_images || []
   const variants: any[] = p.product_variants || []

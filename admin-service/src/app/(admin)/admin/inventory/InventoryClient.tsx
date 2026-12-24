@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
@@ -77,6 +78,9 @@ function StockTab({ view }: { view: StockView }) {
   // expiry_date and manufacture_date are DATE columns: India's zone keeps their day in any store.
   const dateCol = createFormatters(useLocale())
   const money0 = (n: number) => f.money(n, { fractionDigits: 0 })
+  const india = useStoreIsIndia()
+  // India keeps its whole rupees; abroad a unit price keeps its cents.
+  const unitMoney = (n: number) => (india ? money0(n) : f.money(n))
   const formatDate = (s: string) => dateCol.date(s) || '—'
   // DB values: translate the known ones, show others as stored.
   const typeWord = (v: string) =>
@@ -104,11 +108,13 @@ function StockTab({ view }: { view: StockView }) {
     { key: 'sku', label: 'SKU' },
     { key: 'stock', label: t('inventory.columns.stock'), type: 'number' },
     { key: 'unit', label: t('inventory.columns.unit') },
-    { key: 'price', label: t('inventory.columns.priceExGst'), type: 'number' },
+    { key: 'price', label: india ? t('inventory.columns.priceExGst') : t('inventory.abroad.cost'), type: 'number' },
     { key: 'gst', label: 'GST', type: 'number' },
-    { key: 'value', label: t('inventory.columns.valueExGst'), type: 'number' },
+    { key: 'value', label: india ? t('inventory.columns.valueExGst') : t('inventory.abroad.stockValue'), type: 'number' },
     { key: 'value_incl', label: t('inventory.columns.valueInclGst'), type: 'number' },
   ]
+  // Abroad: one cost and one stock value, no GST columns.
+  const valCols = india ? VAL_SORT_COLS : VAL_SORT_COLS.filter(c => c.key !== 'gst' && c.key !== 'value_incl')
   const canFinancial = useHasScope('financial:read')
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -626,16 +632,20 @@ function StockTab({ view }: { view: StockView }) {
               )}
             </span>
           </td>
-          <td className="px-3 py-2 text-right whitespace-nowrap text-foreground">{money0(parseFloat(p.cost_price || '0'))}</td>
-          <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-secondary text-sm">
-            {parseFloat(p.gst_percentage || '0')}%
-          </td>
+          <td className="px-3 py-2 text-right whitespace-nowrap text-foreground">{unitMoney(parseFloat(p.cost_price || '0'))}</td>
+          {india && (
+            <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-secondary text-sm">
+              {parseFloat(p.gst_percentage || '0')}%
+            </td>
+          )}
           <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
             {money0(parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0'))}
           </td>
-          <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
-            {money0(parseFloat(p.inventory_quantity || '0') * parseFloat(p.selling_price || '0'))}
-          </td>
+          {india && (
+            <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
+              {money0(parseFloat(p.inventory_quantity || '0') * parseFloat(p.selling_price || '0'))}
+            </td>
+          )}
           <td className="px-3 py-2 text-right whitespace-nowrap align-middle">
             <div className="flex items-center justify-end gap-1 flex-nowrap">
               {isEditing ? (
@@ -1431,24 +1441,26 @@ function StockTab({ view }: { view: StockView }) {
           <ListBusy busy={loading} dim={!loading}>
           {loading ? (
             <>
-              <LoadingKpis labels={[t('inventory.valuation.stockValueEx'), t('inventory.valuation.stockValueIncl'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')]} />
-              <LoadingTable columns={VAL_SORT_COLS.map(c => c.label)} numeric={VAL_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
+              <LoadingKpis labels={india ? [t('inventory.valuation.stockValueEx'), t('inventory.valuation.stockValueIncl'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')] : [t('inventory.abroad.stockValue'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')]} />
+              <LoadingTable columns={valCols.map(c => c.label)} numeric={valCols.filter(c => c.type === 'number').map(c => c.label)} />
             </>
           ) : valuation ? (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className={india ? 'grid grid-cols-2 sm:grid-cols-4 gap-3' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'}>
                 <SummaryCard
-                  label={t('inventory.valuation.stockValueEx')}
+                  label={india ? t('inventory.valuation.stockValueEx') : t('inventory.abroad.stockValue')}
                   value={money0(valuation.totalValue || 0)}
                   accent
                   sub={t('inventory.valuation.nSkus', { count: valTotal })}
                 />
-                <SummaryCard
-                  label={t('inventory.valuation.stockValueIncl')}
-                  value={money0(valuation.totalValueInclGst || 0)}
-                  accent
-                  sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.allProducts')}
-                />
+                {india && (
+                  <SummaryCard
+                    label={t('inventory.valuation.stockValueIncl')}
+                    value={money0(valuation.totalValueInclGst || 0)}
+                    accent
+                    sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.allProducts')}
+                  />
+                )}
                 <SummaryCard label={t('inventory.valuation.totalSkus')} value={String(valTotal)} sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.acrossAll')} />
                 <SummaryCard
                   label={t('inventory.valuation.inStock')}
@@ -1460,8 +1472,8 @@ function StockTab({ view }: { view: StockView }) {
               </div>
               <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden" data-tour="inventory.table">
                 <div className="overflow-x-auto">
-                  {/* Below md: price, GST % and incl.-GST value are hidden so quantity, value and Adjust fit on a phone. */}
-                  <table className="w-full text-sm tabular-nums max-md:[&>*>tr>:nth-child(6)]:hidden max-md:[&>*>tr>:nth-child(7)]:hidden max-md:[&>*>tr>:nth-child(9)]:hidden">
+                  {/* Below md: price, GST % and incl.-GST value (abroad: price) are hidden so quantity, value and Adjust fit on a phone. */}
+                  <table className={india ? 'w-full text-sm tabular-nums max-md:[&>*>tr>:nth-child(6)]:hidden max-md:[&>*>tr>:nth-child(7)]:hidden max-md:[&>*>tr>:nth-child(9)]:hidden' : 'w-full text-sm tabular-nums max-md:[&>*>tr>:nth-child(6)]:hidden'}>
                     <thead className="bg-surface-secondary border-b border-border-default">
                       <tr>
                         <SortTh col={VAL_SORT_COLS[0]} className={VAL_TH} />
@@ -1470,9 +1482,9 @@ function StockTab({ view }: { view: StockView }) {
                         <SortTh col={VAL_SORT_COLS[3]} align="right" className={VAL_TH} />
                         <SortTh col={VAL_SORT_COLS[4]} align="center" className={`${VAL_TH} hidden sm:table-cell`} />
                         <SortTh col={VAL_SORT_COLS[5]} align="right" className={VAL_TH} />
-                        <SortTh col={VAL_SORT_COLS[6]} align="right" className={VAL_TH} />
+                        {india && <SortTh col={VAL_SORT_COLS[6]} align="right" className={VAL_TH} />}
                         <SortTh col={VAL_SORT_COLS[7]} align="right" className={VAL_TH} />
-                        <SortTh col={VAL_SORT_COLS[8]} align="right" className={VAL_TH} />
+                        {india && <SortTh col={VAL_SORT_COLS[8]} align="right" className={VAL_TH} />}
                         <th className="px-3 py-2.5 text-right whitespace-nowrap text-xs font-medium text-foreground-muted uppercase tracking-wider md:w-[130px]">
                           {t('inventory.valuation.actions')}
                         </th>
@@ -1521,9 +1533,9 @@ function StockTab({ view }: { view: StockView }) {
                                     </span>
                                   </div>
                                   <div className="flex justify-between">
-                                    <span className="text-foreground-secondary">{t('inventory.valuation.priceExGst')}</span>
+                                    <span className="text-foreground-secondary">{india ? t('inventory.valuation.priceExGst') : t('inventory.abroad.cost')}</span>
                                     <span className="font-medium text-foreground">
-                                      {money0(parseFloat(p.cost_price || '0'))}
+                                      {unitMoney(parseFloat(p.cost_price || '0'))}
                                     </span>
                                   </div>
                                   <div className="flex justify-between">
@@ -1602,13 +1614,15 @@ function StockTab({ view }: { view: StockView }) {
                                 —
                               </td>
                               <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
-                              <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>
+                              {india && <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>}
                               <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
                                 {money0(prod.valueEx)}
                               </td>
-                              <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
-                                {money0(prod.valueIncl)}
-                              </td>
+                              {india && (
+                                <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
+                                  {money0(prod.valueIncl)}
+                                </td>
+                              )}
                               <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
                             </tr>
                             {productExpanded &&
@@ -1655,13 +1669,15 @@ function StockTab({ view }: { view: StockView }) {
                                         —
                                       </td>
                                       <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
-                                      <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>
+                                      {india && <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>}
                                       <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
                                         {money0(variant.valueEx)}
                                       </td>
-                                      <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
-                                        {money0(variant.valueIncl)}
-                                      </td>
+                                      {india && (
+                                        <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
+                                          {money0(variant.valueIncl)}
+                                        </td>
+                                      )}
                                       <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
                                     </tr>
                                     {variantExpanded &&

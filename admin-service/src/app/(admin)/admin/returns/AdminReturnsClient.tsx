@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { CheckCircle2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -55,6 +56,7 @@ interface ReturnRow {
   last_name?: string | null
   user_email?: string | null
   total_amount?: number | null
+  currency?: string | null
   items: Array<{
     id: string
     order_item_id: string
@@ -104,8 +106,9 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
   const tc = useTranslations('common')
   const f = useStoreFormatters()
   const india = useStoreIsIndia()
-  // India keeps its whole-rupee figures; abroad the store's currency.
-  const money = (n: number) => (india ? `₹${n.toFixed(0)}` : f.money(n))
+  // India keeps its whole-rupee figures; abroad, or for an order in another currency, the order's own.
+  const own = row.currency || undefined
+  const money = (n: number) => (india && (!own || own === DEFAULT_CURRENCY) ? `₹${n.toFixed(0)}` : f.money(n, own ? { currency: own } : undefined))
   const canWrite = useCanWrite('returns:write')
   const [condition, setCondition] = useState<string>('')
   const [notes, setNotes] = useState('')

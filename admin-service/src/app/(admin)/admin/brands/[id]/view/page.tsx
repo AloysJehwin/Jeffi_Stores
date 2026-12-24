@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getAppRegion, getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { moneyText } from '@/lib/orders/store-money'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
@@ -79,7 +80,9 @@ export default async function BrandViewPageDetail({
   const activeProducts = parseInt(counts?.active || '0', 10)
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const f = createFormatters(await getLocale())
+  const [f, region] = await Promise.all([getStoreFormatters(), getAppRegion()])
+  // India keeps its rupee figure; abroad a price keeps its cents.
+  const price = (v: number) => (region.isIndia ? moneyText(v, region.currency, f.number(v)) : f.money(v))
   const created = f.date(new Date(brand.created_at), { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
@@ -152,7 +155,7 @@ export default async function BrandViewPageDetail({
                       </div>
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">
-                      <span className="font-semibold tabular-nums text-foreground text-sm">₹{f.number(Number(p.base_price))}</span>
+                      <span className="font-semibold tabular-nums text-foreground text-sm">{price(Number(p.base_price))}</span>
                       <StatusBadge status={String(p.is_active)} map={ACTIVE_STATUS} />
                     </div>
                   </li>
@@ -183,7 +186,7 @@ export default async function BrandViewPageDetail({
                             {p.sku && <CopySku sku={p.sku} />}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{f.number(Number(p.base_price))}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">{price(Number(p.base_price))}</td>
                         <td className="px-5 py-2.5">
                           <StatusBadge status={String(p.is_active)} map={ACTIVE_STATUS} />
                         </td>

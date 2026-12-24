@@ -243,7 +243,8 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
 export function productAttention(
   h: HealthCounts,
   sellersOut: { id: string; name: string }[],
-  neverSold: number
+  neverSold: number,
+  india = true
 ): AttentionItem[] {
   const out: AttentionItem[] = []
   if (sellersOut.length)
@@ -268,7 +269,8 @@ export function productAttention(
       i18n: { title: 'products.noPrice.title', sub: 'products.noPrice.sub', params: { count: h.no_price } },
       href: '/admin/products?tab=overview#health',
     })
-  const tax = Math.max(h.no_hsn, h.no_gst)
+  // HSN codes and GST rates matter only on India's invoices.
+  const tax = india ? Math.max(h.no_hsn, h.no_gst) : 0
   if (tax)
     out.push({
       key: 'no_tax',

@@ -4,7 +4,7 @@ import { bucketFor, previousPeriod, ratio, spanDays, type Period } from '@/lib/o
 import { buildReorder } from '@/lib/purchasing/reorder'
 import { LEAVES } from '@/lib/purchasing/leaves-sql'
 import { kpi, n, nn, plural, snapshot, type OverviewKpi } from './ops-kpi'
-import { PAYABLES, STALE_DRAFT_DAYS } from './suppliers'
+import { PAYABLES, STALE_DRAFT_DAYS, abroadCurrency, payablesAbroad } from './suppliers'
 
 // Purchase orders overview. Raised = PO totals by order date (not draft or cancelled); received =
 // GRN lines (qty x unit cost) by received date. Open = draft, sent or partial. Reorder suggestions
@@ -119,9 +119,11 @@ export function poAttention(
   open: OpenPo[],
   staleDrafts: number,
   payablesOverdue: { amount: number; count: number },
-  query = ''
+  query = '',
+  currency?: string
 ): AttentionItem[] {
   const out: AttentionItem[] = []
+  const owed = currency && payablesOverdue.count ? payablesAbroad(payablesOverdue.amount, currency) : ''
   const list = (patch: Record<string, string>) => {
     const q = new URLSearchParams(query)
     for (const [k, v] of Object.entries(patch)) q.set(k, v)
@@ -171,9 +173,11 @@ export function poAttention(
     out.push({
       key: 'payables_overdue',
       severity: 'critical',
-      title: `Rs ${Math.round(payablesOverdue.amount).toLocaleString('en-IN')} of supplier bills past due`,
+      title: owed ? `${owed} of supplier bills past due` : `Rs ${Math.round(payablesOverdue.amount).toLocaleString('en-IN')} of supplier bills past due`,
       sub: plural(payablesOverdue.count, 'bill'),
-      i18n: { title: 'po.payables.title', sub: 'po.payables.sub', params: { amount: Math.round(payablesOverdue.amount).toLocaleString('en-IN'), count: payablesOverdue.count } },
+      i18n: owed
+        ? { title: 'po.abroad.payables', sub: 'po.payables.sub', params: { amount: owed, count: payablesOverdue.count } }
+        : { title: 'po.payables.title', sub: 'po.payables.sub', params: { amount: Math.round(payablesOverdue.amount).toLocaleString('en-IN'), count: payablesOverdue.count } },
       href: '/admin/financial?tab=payables',
     })
   if (staleDrafts)
@@ -400,7 +404,7 @@ export async function getPurchaseOrderOverview(period: Period, scope?: FilterSco
       .map(p => ({ ...p, received_share: nn(p.received_share) ?? 0 })),
     reorder,
     payables: pay,
-    attention: poAttention(open, n(drafts?.n), { amount: pay.overdue_amount, count: pay.overdue_count }, query),
+    attention: poAttention(open, n(drafts?.n), { amount: pay.overdue_amount, count: pay.overdue_count }, query, await abroadCurrency()),
     filtered: !!scope && !scope.empty,
   }
 }

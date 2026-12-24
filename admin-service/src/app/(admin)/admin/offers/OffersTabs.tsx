@@ -2,6 +2,7 @@
 
 import { useSearchParams, usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { ListBusy, useListNav } from '@/components/admin/kit'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
@@ -13,18 +14,21 @@ type Tab = 'overview' | 'bank' | 'offers' | 'drafts'
 
 export default function OffersTabs({ canWrite }: { canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
-  const tabs: { id: Tab; label: React.ReactNode }[] = [
+  // Bank offers are Razorpay's, so India's.
+  const india = useStoreIsIndia()
+  const allTabs: { id: Tab; label: React.ReactNode }[] = [
     { id: 'overview', label: t('offers.tabs.overview') },
     { id: 'bank', label: t('offers.tabs.bank') },
     { id: 'offers', label: t('offers.tabs.offers') },
     { id: 'drafts', label: <DraftsTabLabel type="offer" /> },
   ]
+  const tabs = india ? allTabs : allTabs.filter(x => x.id !== 'bank')
   const searchParams = useSearchParams()
   const { replace: tabReplace, pending: tabPending } = useListNav()
   const pathname = usePathname()
 
   const raw = searchParams.get('tab')
-  const tab: Tab = raw === 'offers' || raw === 'bank' || raw === 'drafts' ? raw : 'overview'
+  const tab: Tab = raw === 'offers' || (raw === 'bank' && india) || raw === 'drafts' ? raw : 'overview'
 
   function selectTab(next: Tab) {
     const params = new URLSearchParams(searchParams.toString())

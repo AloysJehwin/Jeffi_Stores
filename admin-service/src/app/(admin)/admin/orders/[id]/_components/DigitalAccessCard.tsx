@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Card } from '@/components/admin/kit/layout'
 import RowActions from '@/components/admin/RowActions'
@@ -20,7 +20,7 @@ export interface DigitalAccessLine {
 
 export default function DigitalAccessCard({ orderId, initial }: { orderId: string; initial: DigitalAccessLine[] }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const fmt = (d: string | null) => (d ? f.date(d, { dateStyle: 'medium', timeStyle: 'short' }) : '—')
   const [lines, setLines] = useState(initial)
   // A page refresh brings new lines.

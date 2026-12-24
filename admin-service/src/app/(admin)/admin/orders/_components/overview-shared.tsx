@@ -17,6 +17,7 @@ import { delta, parsePeriod, type PeriodPreset } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
 import type { StripKpi } from '@/lib/overviews/orders'
 import { LoadingKpis, LoadingSection } from '@/components/admin/kit/skeleton'
+import { useStoreKpiFormats, type StoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 // Shared by the orders and fulfilment overviews (Orders, Delhivery, Returns, Replacements,
 // Packing slips, Labels, Scan).
@@ -62,10 +63,11 @@ export const fmtHours = (h: number | null | undefined, t?: Duration) => {
 /** Admin-host aware hrefs for the attention list. */
 export const withAp = (items: AttentionItem[]) => items.map(i => (i.href ? { ...i, href: ap(i.href) } : i))
 
-export function fmtStrip(k: Pick<StripKpi, 'format'>, v: number | null, t?: Duration) {
+/** `f` is the store's formatters (useStoreKpiFormats); India's shared helpers when not given. */
+export function fmtStrip(k: Pick<StripKpi, 'format'>, v: number | null, t?: Duration, f: Pick<StoreKpiFormats, 'money' | 'count'> = { money, count }) {
   switch (k.format) {
     case 'money':
-      return money(v)
+      return f.money(v)
     case 'pct':
       return pct(v)
     case 'hours':
@@ -73,7 +75,7 @@ export function fmtStrip(k: Pick<StripKpi, 'format'>, v: number | null, t?: Dura
     case 'days':
       return fmtDays(v, t)
     default:
-      return count(v)
+      return f.count(v)
   }
 }
 
@@ -105,6 +107,7 @@ export function OverviewPanel<T extends StripData>({
   kpis?: string[]
 }) {
   const t = useTranslations('admin.commerce')
+  const kf = useStoreKpiFormats()
   const [urlPeriod, setUrlPeriod] = usePeriod(fallback)
   const [localPeriod, setLocalPeriod] = useState(() => parsePeriod(null, null, undefined, fallback))
   const [period, setPeriod] = local ? [localPeriod, setLocalPeriod] : [urlPeriod, setUrlPeriod]
@@ -128,7 +131,7 @@ export function OverviewPanel<T extends StripData>({
               <Kpi
                 key={k.key}
                 label={k.label}
-                value={fmtStrip(k, k.value, t)}
+                value={fmtStrip(k, k.value, t, kf)}
                 delta={k.previous == null ? null : delta(k.value, k.previous)}
                 invert={k.invert}
                 sub={k.sub}

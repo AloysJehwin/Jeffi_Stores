@@ -1,6 +1,8 @@
 import { Package, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { badgeCls } from '@/components/admin/kit'
@@ -21,6 +23,10 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 export default function ProductMobileDetailBody({ product: p }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  // India keeps its Rs. figures; abroad a price keeps its cents in the store's currency.
+  const rs = (n: unknown) => (india ? `Rs. ${formatNumber(Number(n || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(Number(n || 0)))
   const images: any[] = p.product_images || []
   const primaryImg = images.find((i: any) => i.is_primary) || images[0]
   const stock = p.has_variants ? Number(p.variant_inventory_total ?? 0) : Number(p.inventory_quantity ?? 0)
@@ -58,22 +64,20 @@ export default function ProductMobileDetailBody({ product: p }: Props) {
         <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('products.columns.price')}</p>
         {p.has_variants ? (
           <p className="text-xl font-bold text-foreground">
-            {t('products.table.fromPrice', {
-              price: formatNumber(Number(p.variant_min_price || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-            })}
+            {india
+              ? t('products.table.fromPrice', {
+                  price: formatNumber(Number(p.variant_min_price || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                })
+              : t('products.abroad.fromPrice', { price: rs(p.variant_min_price) })}
           </p>
         ) : (
           <div className="flex items-baseline gap-3">
             <p className="text-xl font-bold text-foreground">
-              Rs.{' '}
-              {formatNumber(Number(p.base_price || 0), {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
+              {rs(p.base_price)}
             </p>
             {p.mrp && Number(p.mrp) > Number(p.base_price) && (
               <p className="text-sm text-foreground-muted line-through">
-                Rs. {formatNumber(Number(p.mrp), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {rs(p.mrp)}
               </p>
             )}
           </div>

@@ -8,7 +8,7 @@ import { useSearchParams } from 'next/navigation'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
-import { Badge, Kpi, Section, count, money, pct } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { MAX_SPAN_DAYS, delta } from '@/lib/overview/period'
@@ -16,6 +16,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { QuotationOverview } from '@/lib/overviews/quotations'
 import QuotationsOverviewSkeleton from './QuotationsOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 // Series labels are catalog keys, translated at render.
 // i18n-keys: admin.commerce.quotations.overview.series.*
@@ -67,6 +68,7 @@ export default function QuotationsOverview() {
 }
 
 function Body({ d }: { d: QuotationOverview }) {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   // i18n-keys: admin.commerce.quotations.overview.series.*
   const series = SERIES.map(s => ({ ...s, label: t(`quotations.overview.series.${s.label}`) }))

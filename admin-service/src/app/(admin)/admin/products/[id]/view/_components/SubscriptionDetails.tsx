@@ -1,5 +1,5 @@
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Field } from '@/components/admin/kit'
 import { FieldGrid, Row } from './CollapsibleCard'
 import { deriveSellableItems, monthlyEquivalentLabel, pickSubscriptionPrice, subscriptionSavingsPct } from '@/lib/subscriptions/sellable'
@@ -8,7 +8,7 @@ import { variantSubsShown } from './product-view'
 
 export function SubscriptionDetails({ p, variants }: { p: any; variants: any[] }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const intervals: string[] = Array.isArray(p.subscription_intervals) ? p.subscription_intervals : []
   const offered = SUBSCRIPTION_INTERVALS.filter(i => intervals.includes(i))
   const subsByVariant: Record<string, any[]> = {}
