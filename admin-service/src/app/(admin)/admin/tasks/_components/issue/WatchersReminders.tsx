@@ -7,24 +7,30 @@ import { api, FormButton, FormField, TextInput, useActionToast } from '@/compone
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import type { Reminder } from '@/lib/tasks/types'
 import { Avatar } from '../ui'
-import { fromLocalInput, toLocalInput } from './issue-logic'
+import { fromLocalInput, fromZonedInput, toLocalInput, toZonedInput } from './issue-logic'
 import { iconBtn, RemoveButton } from './parts'
 import type { IssueControl } from './use-issue'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 // Who watches the issue, and the viewer's own reminders ("Remind me").
 
-const inAnHour = () => toLocalInput(new Date(Date.now() + 60 * 60 * 1000))
+const inAnHour = () => new Date(Date.now() + 60 * 60 * 1000)
 
 export default function WatchersReminders({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const tc = useTranslations('common')
   const sf = useStoreFormatters()
+  // Abroad a typed time is on the store's clock, like the times listed here; India's reads the browser's as before.
+  const india = useStoreIsIndia()
+  const tz = useStoreConfig().region?.timeZone
+  const toInput = (v: Date) => (india || !tz ? toLocalInput(v) : toZonedInput(v, tz))
   const toast = useActionToast()
   const { issue } = ctl
   const [reminders, setReminders] = useState<Reminder[] | null>(null)
   const [adding, setAdding] = useState(false)
-  const [at, setAt] = useState(inAnHour)
+  const [at, setAt] = useState(() => toInput(inAnHour()))
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -39,7 +45,7 @@ export default function WatchersReminders({ ctl }: { ctl: IssueControl }) {
   }, [issue.id])
 
   const add = async () => {
-    const remindAt = fromLocalInput(at)
+    const remindAt = india || !tz ? fromLocalInput(at) : fromZonedInput(at, tz)
     if (!remindAt || new Date(remindAt).getTime() <= Date.now()) return toast.error(t('issue.reminders.future'))
     setBusy(true)
     try {
@@ -94,7 +100,7 @@ export default function WatchersReminders({ ctl }: { ctl: IssueControl }) {
             <button
               type="button"
               onClick={() => {
-                setAt(inAnHour())
+                setAt(toInput(inAnHour()))
                 setAdding(true)
               }}
               aria-label={t('issue.reminders.add')}
@@ -108,7 +114,7 @@ export default function WatchersReminders({ ctl }: { ctl: IssueControl }) {
         {adding && (
           <div className="mb-3 space-y-2 rounded-lg border border-border-default p-3">
             <FormField label={t('issue.reminders.when')}>
-              <DateTimePicker size="sm" value={at} min={toLocalInput(new Date())} onChange={setAt} />
+              <DateTimePicker size="sm" value={at} min={toInput(new Date())} onChange={setAt} />
             </FormField>
             <FormField label={t('issue.reminders.note')}>
               <TextInput aria-label={t('issue.reminders.note')} value={note} maxLength={255} onChange={e => setNote(e.target.value)} placeholder={t('issue.reminders.notePlaceholder')} />
