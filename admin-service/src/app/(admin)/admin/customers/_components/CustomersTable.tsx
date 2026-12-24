@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import Tooltip from '@/components/ui/Tooltip'
 import HoverCard from '@/components/ui/HoverCard'
 import { useAp } from '@/contexts/AdminHostContext'
@@ -12,10 +11,12 @@ import { DataTable, Dialog, Field, Fields, badgeCls, type DataCol, type LoadPage
 import CustomersMobileList from './CustomersMobileList'
 import { useCustomerBulk } from './CustomerBulk'
 import { businessLabel, businessTone, customerStatus, fullName, healthTone, inr } from './status-maps'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // i18n-keys: admin.customers.customers.churn.*
-const joined = (d: string, locale: string, long = false) =>
-  formatDate(d, locale, long ? { day: '2-digit', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'numeric', year: 'numeric' })
+const joined = (d: string, sf: Formatters, long = false) =>
+  sf.date(d, long ? { day: '2-digit', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'numeric', year: 'numeric' })
 
 function TagChips({ tags, max }: { tags: string[]; max: number }) {
   return (
@@ -105,7 +106,7 @@ export default function CustomersTable({
 }) {
   const ap = useAp()
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const [open, setOpen] = useState<any>(null)
   const bulk = useCustomerBulk()
   // Clone every param so advancing page keeps tab/filters/sort; otherwise the parent Suspense re-keys.
@@ -174,7 +175,7 @@ export default function CustomersTable({
                   </>
                 )}
                 <span className="text-foreground-muted">{t('customers.field.joined')}</span>
-                <span className="text-foreground">{joined(c.created_at, locale, true)}</span>
+                <span className="text-foreground">{joined(c.created_at, sf, true)}</span>
               </div>
               {c.tags?.length > 0 && (
                 <div className="border-t border-border-default pt-2">
@@ -209,14 +210,14 @@ export default function CustomersTable({
       hideBelow: 'lg',
       render: c => (
         <Tooltip
-          content={formatDate(c.created_at, locale, {
+          content={sf.date(c.created_at, {
             weekday: 'long',
             year: 'numeric',
             month: 'long',
             day: 'numeric',
           })}
         >
-          <span className="cursor-default whitespace-nowrap text-foreground">{joined(c.created_at, locale)}</span>
+          <span className="cursor-default whitespace-nowrap text-foreground">{joined(c.created_at, sf)}</span>
         </Tooltip>
       ),
     },
@@ -311,7 +312,7 @@ export default function CustomersTable({
             </div>
             <Fields>
               <Field label={t('customers.field.phone')} value={open.phone} />
-              <Field label={t('customers.field.joined')} value={joined(open.created_at, locale, true)} />
+              <Field label={t('customers.field.joined')} value={joined(open.created_at, sf, true)} />
               <Field label={t('customers.field.health')} value={open.health_score == null ? null : open.health_score} />
               {open.bp_company_name && <Field label={t('customers.field.company')} value={open.bp_company_name} />}
             </Fields>

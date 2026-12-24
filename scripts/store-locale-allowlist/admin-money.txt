@@ -14,19 +14,9 @@ admin-service/src/app/(admin)/admin/campaigns/_components/campaign-presentation.
 admin-service/src/app/(admin)/admin/campaigns/new/NewCampaignClient.tsx money
 admin-service/src/app/(admin)/admin/campaigns/scenarios/new/NewScenarioClient.tsx money
 admin-service/src/app/(admin)/admin/crm/CrmMailerPanel.tsx money
-admin-service/src/app/(admin)/admin/crm/_board/Audience.tsx time
 admin-service/src/app/(admin)/admin/crm/_board/ui.tsx money
-admin-service/src/app/(admin)/admin/customer-programs/_components/ReferralProgram.tsx time
-admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerAiSummary.tsx time
-admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerConversations.tsx time
-admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerLoyaltyCard.tsx time
 admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerMailerPanel.tsx money
-admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerTasks.tsx time
-admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerTimeline.tsx time
-admin-service/src/app/(admin)/admin/customers/[id]/_components/HealthScoreCard.tsx time
 admin-service/src/app/(admin)/admin/customers/[id]/view/page.tsx money
-admin-service/src/app/(admin)/admin/customers/_components/CustomersMobileList.tsx time
-admin-service/src/app/(admin)/admin/customers/_components/CustomersTable.tsx time
 admin-service/src/app/(admin)/admin/customers/_components/status-maps.ts money
 admin-service/src/app/(admin)/admin/dashboard/_components/OpsInsights.tsx money
 admin-service/src/app/(admin)/admin/financial/_components/bank/AccountDialog.tsx money  # India-only: Indian bank statements (the Bank tab is hidden abroad)

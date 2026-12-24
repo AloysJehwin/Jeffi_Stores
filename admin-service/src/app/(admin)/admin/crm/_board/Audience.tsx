@@ -1,8 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { Dialog, LoadingLines, Pager, usePagedList } from '@/components/admin/kit'
 import CrmMailerPanel from '../CrmMailerPanel'
@@ -63,7 +63,6 @@ interface Customer {
 /** A whole segment, paged from the customers API. */
 export function SegmentDialog({ mailing, onClose }: { mailing: Mailing; onClose: () => void }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
   // Abroad the lifetime value is in the store's currency and days on its clock; India's lines read as before.
   const india = useStoreIsIndia()
   const f = useStoreFormatters()
@@ -82,7 +81,7 @@ export function SegmentDialog({ mailing, onClose }: { mailing: Mailing; onClose:
       c.lifetime_value > 0 &&
         (india ? t('crm.segments.ltv', { amount: formatNumber(Math.round(c.lifetime_value)) }) : t('crm.abroad.ltv', { amount: inr(c.lifetime_value) })),
       c.order_count > 0 && t('crm.segments.orders', { count: Number(c.order_count), n: String(c.order_count) }),
-      c.last_order_at && t('crm.segments.last', { date: india ? formatDate(c.last_order_at, locale) : f.date(c.last_order_at) }),
+      c.last_order_at && t('crm.segments.last', { date: f.date(c.last_order_at) }),
     ]
       .filter(Boolean)
       .join(' · ') || c.email

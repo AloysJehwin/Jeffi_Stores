@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface LedgerEntry {
   id: string
@@ -52,7 +53,7 @@ function entryLabel(entry: LedgerEntry, t: T): string {
 
 export default function CustomerLoyaltyCard({ customerId }: { customerId: string }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const canWrite = useCanWrite('customers')
   const { showToast } = useToast()
   const [view, setView] = useState<LoyaltyView | null>(null)
@@ -123,7 +124,7 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
               <span className="min-w-0 text-foreground-secondary [overflow-wrap:anywhere]">
                 {entryLabel(entry, t)}
                 <span className="block text-foreground-muted">
-                  {formatDate(entry.createdAt, locale, { day: 'numeric', month: 'short' })}
+                  {sf.date(entry.createdAt, { day: 'numeric', month: 'short' })}
                 </span>
               </span>
               <span className={`shrink-0 tabular-nums ${entry.delta > 0 ? 'font-semibold text-green-600 dark:text-green-400' : 'font-semibold'}`}>
