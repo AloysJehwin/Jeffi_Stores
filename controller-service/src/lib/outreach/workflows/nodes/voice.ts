@@ -214,16 +214,17 @@ async function callOutcomeOf(d: Record<string, unknown>): Promise<string> {
 const OUTCOME_FALLBACKS: Record<string, string[]> = { opted_out: ['no_consent', 'not_interested'], callback: ['later'] }
 
 /**
- * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome), then the call's
- * own outcome (markOutcome, scheduleCallback) when it is declared, else "ended".
+ * The exit of a call in outcomes mode: a failure status first, then the outcome the agent set (setOutcome) unless they opted
+ * out after it, then the call's own outcome (markOutcome, scheduleCallback) when it is declared, else "ended".
  */
 async function outcomePort(ctx: NodeContext, d: Record<string, unknown>, jobId: string | null): Promise<string> {
   const status = String(d.status ?? '')
   if (status === 'failed' || status === 'busy' || status === 'no_answer' || status === 'voicemail') return status
   const declared = callOutcomes(ctx.config)
   const recorded = jobId ? ((await getJobById(jobId).catch(() => null))?.outcome ?? '') : ''
-  if (declared.includes(recorded)) return recorded
   const fromEvent = await callOutcomeOf(d)
+  const tookBack = fromEvent === 'opted_out' && !OUTCOME_FALLBACKS.opted_out.includes(recorded)
+  if (declared.includes(recorded) && !tookBack) return recorded
   if (declared.includes(fromEvent)) return fromEvent
   // The call row's own outcomes that no declared exit names: an opt-out is a no, never a reason to ring again; a callback is a later.
   return (OUTCOME_FALLBACKS[fromEvent] ?? []).find(o => declared.includes(o)) ?? 'ended'

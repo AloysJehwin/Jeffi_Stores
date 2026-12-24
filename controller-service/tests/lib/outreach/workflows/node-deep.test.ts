@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   completeJob: vi.fn(),
   failJob: vi.fn(),
   setJobStatus: vi.fn(),
+  getJobById: vi.fn(),
   loadJobSkill: vi.fn(),
   createRun: vi.fn(),
   dialJobCall: vi.fn(),
@@ -34,7 +35,7 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({ effectiveLimits: () =>
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({ resolveRefs: async () => ({ refs: {}, errors: [] }) }))
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({
   createJob: (...a: unknown[]) => h.createJob(...a), cancelJob: (...a: unknown[]) => h.cancelJob(...a), completeJob: (...a: unknown[]) => h.completeJob(...a),
-  failJob: (...a: unknown[]) => h.failJob(...a), setJobStatus: (...a: unknown[]) => h.setJobStatus(...a),
+  failJob: (...a: unknown[]) => h.failJob(...a), setJobStatus: (...a: unknown[]) => h.setJobStatus(...a), getJobById: (...a: unknown[]) => h.getJobById(...a),
 }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: (...a: unknown[]) => h.createRun(...a) }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ dialJobCall: (...a: unknown[]) => h.dialJobCall(...a) }))
@@ -117,7 +118,7 @@ beforeEach(() => {
     h.order.push('send')
     return { status: 200, ok: true, data: {} }
   })
-  for (const f of [h.cancelJob, h.completeJob, h.failJob, h.setJobStatus]) f.mockResolvedValue(null)
+  for (const f of [h.cancelJob, h.completeJob, h.failJob, h.setJobStatus, h.getJobById]) f.mockResolvedValue(null)
   h.sendWaMedia.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm1' })
   h.sendWaButtons.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm2', via: 'meta' })
   h.sendMail.mockResolvedValue({ messageId: 'mail1' })
@@ -640,6 +641,22 @@ describe('call.place: timeout exit, call-back time, ring-back and the job key', 
   it('outcomes mode times out by its own timeout exit; classic mode still takes no_answer', async () => {
     expect(await callPlace.resume!(waiting({ exits: 'outcomes', outcomes: ['sold'] }), 'timeout')).toMatchObject({ port: 'timeout', output: { timedOut: true } })
     expect(await callPlace.resume!(waiting(), 'timeout')).toMatchObject({ port: 'no_answer' })
+  })
+
+  it('leaves by the outcome the agent set, or by a no when they opted out after it', async () => {
+    const outcomes = ['interested', 'callback', 'not_interested', 'no_consent']
+    const exit = async (set: string | null, call: string | null) => {
+      h.getJobById.mockResolvedValue({ id: 'job1', outcome: set })
+      h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).startsWith('SELECT outcome FROM outreach_calls') ? [{ outcome: call }] : [] }))
+      const r: any = await callPlace.resume!(waiting({ exits: 'outcomes', outcomes }), ended({ callId: 'call1', answered: true, status: 'completed' }))
+      return [r.port, r.output.outcome]
+    }
+    expect(await exit('interested', 'interested')).toEqual(['interested', 'interested'])
+    expect(await exit('interested', 'opted_out')).toEqual(['no_consent', 'no_consent'])
+    expect(await exit('callback', 'opted_out')).toEqual(['no_consent', 'no_consent'])
+    expect(await exit('not_interested', 'opted_out')).toEqual(['not_interested', 'not_interested'])
+    expect(await exit(null, 'opted_out')).toEqual(['no_consent', 'no_consent'])
+    expect(await exit(null, null)).toEqual(['ended', null])
   })
 
   it('puts the call back time in the output: the call\'s callback_at as an ISO string, else null', async () => {
