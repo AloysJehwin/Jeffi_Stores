@@ -116,7 +116,8 @@ describe('a store outside India', () => {
     for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
       const namespace = file.slice(0, -5)
       const overlay = leaves(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as Messages)
-      for (const locale of LOCALES) {
+      // A language from outside India keeps its own translation of an overlay key; these all take the overlay.
+      for (const locale of LOCALES.filter(code => code === 'en' || translatedFromIndia(code))) {
         const abroad = new Map(leaves(await loadMessages(locale, [namespace], germany)))
         for (const [key, text] of overlay) expect(abroad.get(`${namespace}.${key}`)).toBe(text)
         expect(await loadMessages(locale, [namespace], india)).toEqual(await loadMessages(locale, [namespace]))
