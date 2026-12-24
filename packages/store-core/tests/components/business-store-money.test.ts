@@ -17,9 +17,9 @@ describe('business portal money', () => {
     }
   })
 
-  it('uses the store currency elsewhere, without decimals for yen', () => {
-    expect(looseMoney(2500, 'USD', 'en')).toBe('$2,500')
-    expect(looseMoney(2500.5, 'USD', 'en')).toBe('$2,500.5')
+  it("prints another currency with that currency's own decimals", () => {
+    expect(looseMoney(2500, 'USD', 'en')).toBe('$2,500.00')
+    expect(looseMoney(1503.9, 'EUR', 'en')).toBe('€1,503.90')
     expect(looseMoney(1299.6, 'JPY', 'en')).toBe('¥1,300')
   })
 })

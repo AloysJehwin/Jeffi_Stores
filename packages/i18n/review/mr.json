@@ -42620,5 +42620,9 @@
   "email.manualPay.staff.reference": "claude (session translation)",
   "email.manualPay.staff.paidOn": "claude (session translation)",
   "email.manualPay.staff.open": "claude (session translation)",
-  "auth.phone.dobOptional": "claude (session translation)"
+  "auth.phone.dobOptional": "claude (session translation)",
+  "business.abroad.signup.companyPlaceholder": "claude (session translation)",
+  "business.abroad.landing.supportBody": "claude (session translation)",
+  "business.abroad.landing.orderBody": "claude (session translation)",
+  "business.abroad.landing.creditA": "claude (session translation)"
 }

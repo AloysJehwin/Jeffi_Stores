@@ -157,7 +157,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
                 },
                 {
                   title: t('advantages.supportTitle'),
-                  body: t('advantages.supportBody'),
+                  body: isIndia ? t('advantages.supportBody') : tAbroad('supportBody'),
                   icon: 'M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z',
                 },
               ].map(f => (
@@ -192,7 +192,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
                 { n: '1', title: t('steps.registerTitle'), body: isIndia ? t('steps.registerBody') : tAbroad('registerBody') },
                 { n: '2', title: t('steps.verifyTitle'), body: t('steps.verifyBody') },
                 { n: '3', title: t('steps.browseTitle'), body: t('steps.browseBody') },
-                { n: '4', title: t('steps.orderTitle'), body: t('steps.orderBody') },
+                { n: '4', title: t('steps.orderTitle'), body: isIndia ? t('steps.orderBody') : tAbroad('orderBody') },
               ].map(step => (
                 <div key={step.n} className="bg-surface-elevated rounded-2xl border border-border-default p-6">
                   <div className="w-10 h-10 rounded-full bg-accent-500 text-white font-extrabold flex items-center justify-center mb-3">
@@ -219,7 +219,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
                 },
                 {
                   q: t('faq.creditQ'),
-                  a: t('faq.creditA'),
+                  a: isIndia ? t('faq.creditA') : tAbroad('creditA'),
                 },
                 {
                   q: t('faq.pricingQ'),
