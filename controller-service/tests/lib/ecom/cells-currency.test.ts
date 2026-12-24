@@ -36,7 +36,7 @@ describe('rowRegion and abroadText', () => {
 
 describe('otherSales', () => {
   it('adds up each currency apart across the rows and counts its stores', () => {
-    const rows = [{ gmv_30d_other: { EUR: 100 } }, { gmv_30d_other: { USD: 40, EUR: 18 } }, { gmv_30d_other: null }, {}]
+    const rows: { gmv_30d_other?: Record<string, number> | null }[] = [{ gmv_30d_other: { EUR: 100 } }, { gmv_30d_other: { USD: 40, EUR: 18 } }, { gmv_30d_other: null }, {}]
     expect(otherSales(rows)).toEqual([
       { currency: 'EUR', amount: 118, stores: 2 },
       { currency: 'USD', amount: 40, stores: 1 },

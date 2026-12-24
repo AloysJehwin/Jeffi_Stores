@@ -189,7 +189,7 @@ export async function guardTemplateTokens<T extends OutgoingMail>(
       if (u) recipient = { ...recipient, ...u }
     } catch {}
   }
-  const vars = varMap({ recipient }, await loadStore(undefined), custom)
+  const vars = varMap({ recipient }, await loadStore(undefined), custom, await storeRegion())
   const only = Object.fromEntries(leaked.map(k => [k, vars[k] ?? '']))
   console.warn('[mail] unresolved template variables substituted before send', {
     template: ctx.templateName ?? null,

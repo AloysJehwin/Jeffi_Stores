@@ -34,7 +34,7 @@ describe('studio place', () => {
     expect(cleanAnswers({ sell: 'tea', country: 'de' }).country).toBe('DE')
     expect('country' in cleanAnswers({ sell: 'tea', country: 'IN' })).toBe(false)
     expect('country' in cleanAnswers({ sell: 'tea', country: 'Germany' })).toBe(false)
-    const b = { storeName: 'S' }
+    const b: { storeName: string; country?: string } = { storeName: 'S' }
     expect(withCountry(b, 'IN')).toBe(b)
     expect(withCountry(b, 'DE')).toEqual({ storeName: 'S', country: 'DE' })
     expect(withCountry({ country: 'AT' }, 'DE')).toEqual({ country: 'AT' })

@@ -86,7 +86,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const cp = pageParam(sp.cp)
   // A store's sales add up in its own currency; the settlement balance, wallet and plan are rupees.
   const currency = rowRegion(t).currency
-  const cur = (v: number) => money(v, currency, 2)
+  const sales = (v: number) => money(v, currency, 2)
 
   const [billing, wallet, spend, ownRazorpayCreds, ownDelhiveryCreds, ownShiprocketCreds, phonePeCreds, upiId, sub] = await Promise.all([
     getTenantBilling(id, {
@@ -125,11 +125,11 @@ export default async function TenantBillingPage({ params, searchParams }: { para
 
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
         <Tile label={tr('billing.detail.settlementBalance')} value={inr(balance, 2)} tone={balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} />
-        <Tile label={tr('billing.detail.gmv')} value={cur(totals.gross)} />
-        <Tile label={tr('billing.tables.tenantShare')} value={cur(totals.tenantShare)} />
-        <Tile label={tr('billing.detail.yourCommission')} value={cur(totals.commission)} tone="text-accent-600" />
-        <Tile label={tr('billing.detail.gatewayFees')} value={cur(totals.fees)} />
-        <Tile label={tr('billing.tables.cod')} value={cur(totals.codGross)} />
+        <Tile label={tr('billing.detail.gmv')} value={sales(totals.gross)} />
+        <Tile label={tr('billing.tables.tenantShare')} value={sales(totals.tenantShare)} />
+        <Tile label={tr('billing.detail.yourCommission')} value={sales(totals.commission)} tone="text-accent-600" />
+        <Tile label={tr('billing.detail.gatewayFees')} value={sales(totals.fees)} />
+        <Tile label={tr('billing.tables.cod')} value={sales(totals.codGross)} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
