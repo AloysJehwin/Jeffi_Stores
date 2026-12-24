@@ -8,7 +8,7 @@ import { isIndiaStore } from '@/lib/region/country-policy'
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ intentId: string }> }) {
-  if (!isIndiaStore({ country: (await resolveTenant())?.country ?? 'IN' })) return outsideIndia()
+  if (!isIndiaStore({ country: (await resolveTenant().catch(() => null))?.country ?? 'IN' })) return outsideIndia()
   const user = await authenticateUser(request)
   if (!user) return translateError(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
   return translateError(await handleUpiConfirm(request, (await params).intentId, { kind: 'customer', userId: user.userId }))
