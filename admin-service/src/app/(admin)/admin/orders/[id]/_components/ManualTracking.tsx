@@ -14,7 +14,8 @@ import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import {
-  MANUAL_CARRIERS, MAX_CARRIER_NAME, MAX_LOCATION, MAX_NOTE, MAX_TRACKING_NUMBER, carrierById, carrierByName, isTrackingUrl, trackingLink,
+  MANUAL_CARRIERS, MAX_CARRIER_NAME, MAX_LOCATION, MAX_NOTE, MAX_TRACKING_NUMBER, carrierById, carrierByName, isAutoTrackingLink, isTrackingUrl,
+  trackingLink,
 } from '@/lib/shipping/manual-carriers'
 import { SHIPMENT_STATUSES, SHIPMENT_STATUS_LABELS, type ShipmentStatus } from '@/lib/shipping/shipment-status'
 
@@ -93,7 +94,7 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
   const [number, setNumber] = useState(shipment?.number ?? '')
   // The link follows the carrier and number until it is typed over.
   const [url, setUrl] = useState(shipment?.url ?? '')
-  const [ownUrl, setOwnUrl] = useState(!!shipment && (shipment.url ?? '') !== (trackingLink(known, shipment.number) ?? ''))
+  const [ownUrl, setOwnUrl] = useState(!!shipment && !isAutoTrackingLink(known, shipment.number, shipment.url))
   const [shippedAt, setShippedAt] = useState(() => localDT(new Date()))
 
   const carrier = carrierById(carrierId)

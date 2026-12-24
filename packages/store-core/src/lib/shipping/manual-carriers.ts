@@ -37,7 +37,7 @@ export const MANUAL_CARRIERS: ManualCarrier[] = [
   { id: 'evri', name: 'Evri', url: 'https://www.evri.com/track/{number}' },
   { id: 'japan_post', name: 'Japan Post', url: 'https://trackings.post.japanpost.jp/services/srv/search/direct?reqCodeNo1={number}&searchKind=S002&locale=en' },
   { id: 'sf_express', name: 'SF Express', url: 'https://www.sf-express.com/' },
-  { id: 'india_post', name: 'India Post', url: 'https://www.indiapost.gov.in/' },
+  { id: 'india_post', name: 'India Post' },
   { id: 'blue_dart', name: 'Blue Dart' },
   { id: 'dtdc', name: 'DTDC' },
 ]
@@ -75,6 +75,15 @@ export function trackingLink(carrier: ManualCarrier | null, number: string): str
   const n = cleanTrackingNumber(number).replace(/\s/g, '')
   const url = carrier?.id.startsWith('dhl_') ? (dhlServiceUrl(n) ?? carrier.url) : carrier?.url
   return url && n ? url.replace('{number}', encodeURIComponent(n)) : null
+}
+
+/** A saved link is the automatic one when it is the carrier's link for the number, or holds the number (saved before
+ *  the carrier's link changed form, as old DHL ones were); a correction to the number then moves it. */
+export function isAutoTrackingLink(carrier: ManualCarrier | null, number: string, url: string | null | undefined): boolean {
+  const auto = trackingLink(carrier, number) ?? ''
+  const saved = url ?? ''
+  const n = encodeURIComponent(cleanTrackingNumber(number).replace(/\s/g, ''))
+  return saved === auto || (!!auto && !!n && saved.includes(n))
 }
 
 export function isTrackingUrl(v: string): boolean {
