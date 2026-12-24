@@ -2,4 +2,4 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-packages/store-core/src/lib/traffic/showcase-report.ts time
+packages/store-core/src/lib/traffic/showcase-report.ts time  # Showcase pages are an India-only product: their visits and leads count on India's clock
