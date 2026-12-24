@@ -12,6 +12,8 @@ import QuantityInput from '@/components/shared/QuantityInput'
 import { applyDiscount } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import { unitInForce } from '@jeffi/api-contracts/src/selling-units'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreCurrency } from '@/components/business/store-money'
 
 interface SubVariantOption {
   id: string
@@ -100,6 +102,7 @@ function PriceBreakdown({
   unitLabel?: string
 }) {
   const t = useTranslations('business.quoteButton')
+  const fmt = useStoreFormatters()
   const target = requestedPrice ? parseFloat(requestedPrice) : null
   const pct = discountPct ? parseFloat(discountPct) : null
   const derived = target ?? (pct != null && pct > 0 && pct < 100 ? applyDiscount(currentPrice, pct) : null)
@@ -114,7 +117,7 @@ function PriceBreakdown({
         <div className="min-w-0 pr-2 text-center">
           <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('current')}</p>
           <p className="text-xs font-bold text-foreground tabular-nums [overflow-wrap:anywhere]">
-            ₹{currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {fmt.money(currentPrice)}
           </p>
         </div>
         <div className="min-w-0 px-2 text-center">
@@ -123,7 +126,7 @@ function PriceBreakdown({
             className={`text-xs font-bold tabular-nums [overflow-wrap:anywhere] ${overLimit ? 'text-red-500' : derived != null ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}`}
           >
             {derived != null
-              ? `₹${derived.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              ? fmt.money(derived)
               : '—'}
           </p>
         </div>
@@ -141,7 +144,7 @@ function PriceBreakdown({
           <p className="text-[10px] font-medium text-red-600 dark:text-red-400">
             {t('maxDiscount', {
               percent: MAX_DISCOUNT_PCT,
-              amount: minAllowed.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              amount: fmt.money(minAllowed),
             })}
           </p>
         </div>
@@ -150,7 +153,7 @@ function PriceBreakdown({
         <div className="px-3 py-1.5 bg-green-50 dark:bg-green-900/20 border-t border-green-100 dark:border-green-900/40 text-center">
           <p className="text-[10px] font-medium text-green-700 dark:text-green-400">
             {t('saving', {
-              amount: saving.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              amount: fmt.money(saving),
               unit: unitLabel || t('unit'),
             })}
           </p>
@@ -235,6 +238,8 @@ export default function RequestQuoteButton({
 }: Props) {
   const t = useTranslations('business.quoteButton')
   const tc = useTranslations('common')
+  const fmt = useStoreFormatters()
+  const { symbol } = useStoreCurrency()
   const { user } = useAuth()
   const { showToast } = useToast()
   const router = useRouter()
@@ -624,11 +629,7 @@ export default function RequestQuoteButton({
                               {t('currentPrice')}
                             </p>
                             <p className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                              ₹
-                              {activeResolved.currentPrice.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {fmt.money(activeResolved.currentPrice)}
                             </p>
                             {activeItem.businessDiscountPct && activeItem.businessDiscountPct > 0 && (
                               <p className="text-[10px] text-accent-600 dark:text-accent-400 mt-0.5">
@@ -682,11 +683,7 @@ export default function RequestQuoteButton({
                               )}
                               {activeResolved.currentPrice != null && activeResolved.currentPrice > 0 && (
                                 <span className="text-xs font-bold text-primary-600 dark:text-primary-400">
-                                  ₹
-                                  {activeResolved.currentPrice.toLocaleString('en-IN', {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}
+                                  {fmt.money(activeResolved.currentPrice)}
                                 </span>
                               )}
                             </div>
@@ -730,11 +727,11 @@ export default function RequestQuoteButton({
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <label className="block text-[11px] text-foreground-muted mb-1">
-                              {t('perUnit', { unit: activeField.unit || t('unit') })}
+                              {t('perUnit', { unit: activeField.unit || t('unit'), currency: symbol })}
                             </label>
                             <div className="relative">
-                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
-                                ₹
+                              <span className="absolute start-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
+                                {symbol}
                               </span>
                               <input
                                 type="number"
@@ -744,10 +741,10 @@ export default function RequestQuoteButton({
                                 onChange={e => updateField(activeIdx, 'requested_price', e.target.value)}
                                 placeholder={
                                   activeResolved.currentPrice
-                                    ? t('example', { amount: (activeResolved.currentPrice * 0.9).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
+                                    ? t('example', { amount: fmt.number(activeResolved.currentPrice * 0.9, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
                                     : t('example', { amount: '350.00' })
                                 }
-                                className="ui-input w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                                className={`ui-input w-full ${symbol.length > 1 ? 'ps-12' : 'ps-7'} pe-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500`}
                               />
                             </div>
                           </div>

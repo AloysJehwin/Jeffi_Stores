@@ -18,6 +18,9 @@ import { OlderHistory } from '@/components/chat/OlderHistory'
 import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { historyParams, prependOlder } from '@/lib/shared/chat-history'
 import { FileText } from 'lucide-react'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreCurrency } from '@/components/business/store-money'
+import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 
 // Quote/invoice pages live on this store's own document host (quotation-{slug}. on a tenant).
 // Only rendered after the client has loaded the data, so reading the host here is hydration-safe.
@@ -111,9 +114,6 @@ function fmtTime(iso: string, locale: string) {
   })
 }
 
-function fmt(n: number | string | null | undefined): string {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
 
 export default function BusinessRFQDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -121,6 +121,10 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
   const tc = useTranslations('common')
   const unitWord = useUnitWord()
   const locale = useLocale()
+  const money = useStoreFormatters().money
+  const { symbol } = useStoreCurrency()
+  const isIndia = useStoreIsIndia()
+  const fmt = (n: number | string | null | undefined): string => money(Number(n))
   // i18n-keys: business.quote.status.*
   const statusText = (s: string) => (KNOWN_STATUSES.includes(s) ? t(`quote.status.${s}`) : s)
   const [rfq, setRfq] = useState<RFQ | null>(null)
@@ -647,18 +651,18 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 {t('quote.item.ourPrice')}
                               </p>
                               <p className="text-sm font-bold text-foreground leading-none">
-                                ₹{fmt(shownCatalogPrice)}
+                                {fmt(shownCatalogPrice)}
                               </p>
                               <div className="mt-1 flex flex-wrap gap-1">
                                 {/* MRP strikethrough */}
                                 {businessUnitPrice && catalogUnit && (
                                   <span className="text-[10px] text-foreground-muted line-through">
-                                    ₹{fmt(catalogUnit)}
+                                    {fmt(catalogUnit)}
                                   </span>
                                 )}
                                 {!businessUnitPrice && catalogMrp && catalogMrp > Number(catalogUnit ?? 0) && (
                                   <span className="text-[10px] text-foreground-muted line-through">
-                                    {t('quote.item.mrp', { price: fmt(catalogMrp) })}
+                                    {isIndia ? t('quote.item.mrp', { price: fmt(catalogMrp) }) : t('abroad.quote.listPrice', { price: fmt(catalogMrp) })}
                                   </span>
                                 )}
                                 {discountPct > 0 && (
@@ -680,7 +684,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             {targetPrice != null ? (
                               <>
                                 <p className="text-sm font-bold text-amber-700 dark:text-amber-400 leading-none">
-                                  ₹{fmt(targetPrice)}
+                                  {fmt(targetPrice)}
                                 </p>
                                 {reqDiscountPct != null && reqDiscountPct > 0 && (
                                   <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-500 mt-1">
@@ -703,7 +707,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             {hasOffer ? (
                               <>
                                 <p className="text-sm font-bold text-purple-700 dark:text-purple-300 leading-none">
-                                  ₹{fmt(offeredPrice)}
+                                  {fmt(offeredPrice)}
                                 </p>
                                 {offeredDiscountPct != null && offeredDiscountPct > 0 && (
                                   <p className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 mt-1">
@@ -723,7 +727,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             </p>
                             {shownCatalogPrice != null ? (
                               <p className="text-sm font-bold text-foreground leading-none">
-                                ₹{fmt(Number(shownCatalogPrice) * item.quantity)}
+                                {fmt(Number(shownCatalogPrice) * item.quantity)}
                               </p>
                             ) : (
                               <p className="text-sm text-foreground-muted leading-none">—</p>
@@ -743,7 +747,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   {totalRequested > 0 && (
                     <div className="px-4 sm:px-5 py-3 bg-surface-secondary flex items-center justify-between gap-3">
                       <span className="text-sm font-semibold text-foreground-secondary">{t('quote.totalTarget')}</span>
-                      <span className="font-bold text-foreground">₹{fmt(totalRequested)}</span>
+                      <span className="font-bold text-foreground">{fmt(totalRequested)}</span>
                     </div>
                   )}
                 </div>
@@ -785,7 +789,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           </div>
                           <div>
                             <label className="block text-xs font-medium text-foreground-muted mb-1">
-                              {t('quote.edit.targetPrice')}
+                              {t('quote.edit.targetPrice', { currency: symbol })}
                             </label>
                             <input
                               type="number"
@@ -876,7 +880,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                         {item?.description || ci.rfq_item_id}
                                       </span>
                                       <span className="font-semibold text-purple-600 dark:text-purple-400 shrink-0">
-                                        ₹{fmt(ci.offered_price)}
+                                        {fmt(ci.offered_price)}
                                       </span>
                                     </div>
                                   )
@@ -975,7 +979,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                       {t('quote.item.percentOff', { percent: savingPct })}
                                     </span>
                                   )}
-                                  <span className="text-sm font-bold text-foreground">₹{fmt(ci.offered_price)}</span>
+                                  <span className="text-sm font-bold text-foreground">{fmt(ci.offered_price)}</span>
                                 </div>
                               </div>
                             )
@@ -1055,7 +1059,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-1 shrink-0">
-                                      <span className="text-xs text-foreground-secondary">₹</span>
+                                      <span className="text-xs text-foreground-secondary">{symbol}</span>
                                       <input
                                         type="number"
                                         inputMode="decimal"
@@ -1166,7 +1170,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-foreground-muted">{t('quote.linked.total')}</span>
                     <span className="text-sm font-bold text-foreground">
-                      ₹{Number(linkedOrder.total_amount).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                      {money(Number(linkedOrder.total_amount), { fractionDigits: 0 })}
                     </span>
                   </div>
                   {linkedOrder.payment_status === 'paid' && (

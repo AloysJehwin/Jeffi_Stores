@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { bp } from '@/lib/shared/business-path'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
+import { useStoreCurrency } from '@/components/business/store-money'
 
 interface RFQItem {
   description: string
@@ -20,6 +21,7 @@ const emptyItem = (): RFQItem => ({ description: '', quantity: 1, unit: 'Nos', r
 export default function NewRFQPage() {
   const t = useTranslations('business')
   const tc = useTranslations('common')
+  const { symbol } = useStoreCurrency()
   const router = useRouter()
   const [items, setItems] = useState<RFQItem[]>([emptyItem()])
   const [notes, setNotes] = useState('')
@@ -140,7 +142,7 @@ export default function NewRFQPage() {
                 </div>
                 <div className="sm:col-span-3">
                   <label htmlFor={`rfq-price-${i}`} className="block text-xs font-medium text-foreground-secondary mb-1">
-                    {t.rich('quotes.new.targetPrice', { hint: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
+                    {t.rich('quotes.new.targetPrice', { hint: chunks => <span className="text-foreground-muted font-normal">{chunks}</span>, currency: symbol })}
                   </label>
                   <input
                     id={`rfq-price-${i}`}

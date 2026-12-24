@@ -14,6 +14,7 @@ import BusinessAccountMobileHeader from '@/components/business/AccountMobileHead
 import AccountSearch from '@/components/visitor/AccountSearch'
 import { useInfiniteList, InfiniteFooter } from '@/components/admin/kit/infinite'
 import { OrdersListSkeleton, OrderCardsSkeleton } from '@/components/visitor/skeletons/account'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface OrderItem {
   id: string
@@ -51,9 +52,6 @@ interface Order {
   order_items: OrderItem[]
 }
 
-function fmt(n: number | string | null | undefined): string {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -93,6 +91,8 @@ const KNOWN_STATUSES = [
 
 export default function OrdersPage() {
   const t = useTranslations('business')
+  const money = useStoreFormatters().money
+  const fmt = (n: number | string | null | undefined): string => money(Number(n))
   const unitWord = useUnitWord()
   const locale = useLocale()
   // i18n-keys: business.order.status.*
@@ -260,7 +260,7 @@ export default function OrdersPage() {
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-secondary">
                           <span>{orderDate}</span>
                           <span className="w-px h-3 bg-border-default" />
-                          <span className="font-semibold text-foreground">₹{fmt(order.total_amount)}</span>
+                          <span className="font-semibold text-foreground">{fmt(order.total_amount)}</span>
                         </div>
                       </div>
                       <div className="px-4 py-3">
@@ -353,7 +353,7 @@ export default function OrdersPage() {
                             </div>
                             <div>
                               <p className="text-xs text-foreground-muted mb-1">{t('order.total')}</p>
-                              <p className="text-sm font-semibold text-foreground">₹{fmt(order.total_amount)}</p>
+                              <p className="text-sm font-semibold text-foreground">{fmt(order.total_amount)}</p>
                             </div>
                           </div>
                           <span
@@ -412,11 +412,11 @@ export default function OrdersPage() {
                                     })}
                                   </p>
                                   <p className="text-sm font-semibold text-foreground mt-1">
-                                    ₹{fmt(item.unit_price)} ×{' '}
+                                    {fmt(item.unit_price)} ×{' '}
                                     {item.buy_mode === 'weight' || item.buy_mode === 'length'
                                       ? `${Number(item.quantity).toFixed(3)} ${unitWord(item.buy_unit)}`
                                       : Math.round(Number(item.quantity))}{' '}
-                                    = ₹{fmt(item.total_price)}
+                                    = {fmt(item.total_price)}
                                   </p>
                                 </div>
                               </div>

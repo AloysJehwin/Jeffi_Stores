@@ -39,7 +39,7 @@
     "subVariantFallback": "Sub-Variant",
     "delivery": {
       "freeTitle": "Free Delivery",
-      "freeSub": "On orders above ₹{amount}",
+      "freeSub": "On orders above {amount}",
       "freeAllSub": "On every order",
       "returnsTitle": "Easy Returns",
       "nonReturnableTitle": "Non-Returnable",
@@ -74,7 +74,7 @@
     "showAll": "{count, plural, one {Show all {count} option} other {Show all {count} options}}",
     "total": "Total",
     "percentOff": "{percent}% off",
-    "youSave": "You save ₹{amount}",
+    "youSave": "You save {amount}",
     "discountBreakdown": "({mrp}% MRP discount + {business}% business discount)",
     "inclusiveTaxes": "Inclusive of all taxes",
     "inclusiveTaxesGst": "Inclusive of all taxes ({percent}% GST)",
@@ -119,8 +119,8 @@
     "yourTarget": "Your Target",
     "discount": "Discount",
     "percentOff": "{percent}% off",
-    "maxDiscount": "Maximum discount is {percent}% — minimum target price is ₹{amount}",
-    "saving": "Potential saving of ₹{amount} per {unit} if approved",
+    "maxDiscount": "Maximum discount is {percent}% — minimum target price is {amount}",
+    "saving": "Potential saving of {amount} per {unit} if approved",
     "unit": "unit",
     "atOrAbove": "Target price is at or above current price",
     "submitFailed": "Failed to submit quote request",
@@ -138,7 +138,7 @@
     "pieces": "= {count} pcs",
     "targetPrice": "Target Price",
     "targetPriceHint": "— optional, enter one",
-    "perUnit": "₹ per {unit}",
+    "perUnit": "{currency} per {unit}",
     "example": "e.g. {amount}",
     "percentDiscount": "% discount",
     "itemNotes": "Item Notes",
@@ -233,7 +233,7 @@
       "removed": "Item removed from cart",
       "saved": "Saved for later",
       "moved": "Moved to cart",
-      "couponApplied": "Coupon \"{code}\" applied — saving ₹{amount}"
+      "couponApplied": "Coupon \"{code}\" applied — saving {amount}"
     },
     "confirmRemove": {
       "title": "Remove from Cart",
@@ -266,7 +266,7 @@
       "inclGst": "Incl. GST",
       "coupon": "Coupon ({code})",
       "total": "Total",
-      "youSave": "You save ₹{amount} with this coupon",
+      "youSave": "You save {amount} with this coupon",
       "taxNote": "Price inclusive of all taxes",
       "starting": "Starting…",
       "proceed": "Proceed to Checkout",
@@ -311,7 +311,7 @@
     "items": {
       "title": "Order Items",
       "percentOff": "{percent}% off",
-      "inclGst": "incl. ₹{amount} GST @ {percent}%"
+      "inclGst": "incl. {amount} GST @ {percent}%"
     },
     "address": {
       "title": "Delivery Address",
@@ -354,7 +354,7 @@
       "contact": "Contact Us",
       "placing": "Placing Order...",
       "processing": "Processing...",
-      "pay": "Pay ₹{amount}",
+      "pay": "Pay {amount}",
       "placeOrder": "Place Order",
       "backToReview": "← Back to Review"
     }
@@ -675,7 +675,7 @@
       "description": "Description *",
       "descriptionPlaceholder": "Product name or description",
       "quantity": "Quantity *",
-      "targetPrice": "Target Price (₹) <hint>optional</hint>",
+      "targetPrice": "Target Price ({currency}) <hint>optional</hint>",
       "targetPlaceholder": "Your target price per unit",
       "maxDiscount": "Maximum discount allowed: 30% off the listed price",
       "notes": "Notes <hint>optional</hint>",
@@ -718,19 +718,19 @@
     "item": {
       "offerReceived": "Offer received",
       "ourPrice": "Our Price",
-      "mrp": "MRP ₹{price}",
+      "mrp": "MRP {price}",
       "percentOff": "{percent}% off",
       "yourTarget": "Your Target",
       "percentDiscount": "{percent}% discount",
       "quotedPrice": "Quoted Price",
       "offered": "Offered",
       "lineTotal": "Line Total",
-      "target": "Target: ₹{amount}"
+      "target": "Target: {amount}"
     },
     "totalTarget": "Total Target Value",
     "edit": {
       "quantity": "Quantity <hint>({unit})</hint>",
-      "targetPrice": "Target Price (₹)",
+      "targetPrice": "Target Price ({currency})",
       "optional": "Optional",
       "maxDiscount": "Max 30% discount off listed price",
       "itemNotes": "Item Notes"
@@ -746,7 +746,7 @@
       "accept": "Accept Offer",
       "negotiate": "Negotiate / Counter",
       "counterPrices": "Your counter prices",
-      "adminOffered": "Admin offered ₹{price}",
+      "adminOffered": "Admin offered {price}",
       "counterPlaceholder": "Explain your counter offer or ask a question…",
       "sendCounter": "Send Counter Offer",
       "awaiting": "Awaiting a response from our team."
@@ -936,10 +936,48 @@
       "timeRemaining": "Time remaining: {time}",
       "expired": "Time expired. Cancelling order...",
       "processing": "Processing...",
-      "payAmount": "Pay ₹{amount}",
+      "payAmount": "Pay {amount}",
       "contact": "Our team will contact you to confirm your order and provide payment details.",
       "failed": "Payment failed. Please retry to complete your purchase.",
       "retry": "Retry Payment"
+    }
+  },
+  "abroad": {
+    "phoneHint": "Phone number with country code",
+    "invalidPhone": "Enter a valid phone number",
+    "home": {
+      "metaDescription": "Bulk pricing, tax invoices, RFQ flow, and dedicated support for procurement teams."
+    },
+    "landing": {
+      "heroBody": "Tiered discounts, tax invoices, custom quotes, and a dedicated buying experience.",
+      "invoices": "Tax invoices",
+      "advantagesSubtitle": "A separate portal designed for repeat procurement, invoicing, and bulk negotiations.",
+      "invoicesBody": "Every invoice is generated with your company details, tax ID and a proper tax breakdown. Download anytime.",
+      "registerBody": "Sign up with your business email, tax ID if you have one, and shipping address.",
+      "approvalA": "Typically 1 business day after we receive your business details and verify the business address. You will get an email when your account is approved.",
+      "catalogA": "Yes — same SKUs, same stock. The business portal layers on category discounts, invoices in your company's name, and the quote-request workflow."
+    },
+    "signin": {
+      "history": "Full order history and invoices",
+      "sentSms": "We've sent a 6-digit code via SMS to the number ending in <b>{last4}</b>",
+      "sentWhatsapp": "We've sent a 6-digit code via Business WhatsApp to the number ending in <b>{last4}</b>"
+    },
+    "signup": {
+      "shellSub": "Apply once for trade pricing, bulk quotes and invoicing in your company's name.",
+      "taxId": "Tax ID (optional)",
+      "taxIdPlaceholder": "VAT or company tax number"
+    },
+    "pending": {
+      "review": "Our team reviews your business details and tax ID."
+    },
+    "checkout": {
+      "notServiceable": "We can't deliver to this address. Please use a different address."
+    },
+    "product": {
+      "discountBreakdown": "({mrp}% list price discount + {business}% business discount)"
+    },
+    "quote": {
+      "listPrice": "List price {price}"
     }
   }
 }

@@ -15,6 +15,7 @@ import {
 } from '@/lib/queries'
 import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
 import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
+import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { bp } from '@/lib/shared/business-path'
 import ProductDetailClient from '@/components/business/ProductDetailClient'
 import ProductSpecifications from '@/components/visitor/pdp/ProductSpecifications'
@@ -138,6 +139,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistoress.com'
   const storeName = (await getStoreIdentity()).name
   const fallbackDescription = t('metaDescription', { name: product.name, store: storeName })
+  const { currency } = await getAppRegion()
 
   return {
     title: `${product.name} | ${storeName}`,
@@ -151,12 +153,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     other: {
       'product:price:amount': String(Number(displayPrice)),
-      'product:price:currency': 'INR',
+      'product:price:currency': currency,
     },
   }
 }
 
-function buildProductJsonLd(product: any, baseUrl: string) {
+function buildProductJsonLd(product: any, baseUrl: string, currency: string) {
   const fromMedia = resolveImageUrls(product.media ?? [])
   const images = fromMedia.length ? fromMedia : (product.product_images || []).map((img: any) => img.image_url)
   const subjectOf = mediaStructuredData(resolveMedia(product.media ?? []), product.name, product.description)
@@ -174,7 +176,7 @@ function buildProductJsonLd(product: any, baseUrl: string) {
           ...(v.mpn && { mpn: v.mpn }),
           ...(v.gtin && { gtin: v.gtin }),
           price: price != null ? Number(price) : undefined,
-          priceCurrency: 'INR',
+          priceCurrency: currency,
           availability:
             v.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           itemCondition,
@@ -187,7 +189,7 @@ function buildProductJsonLd(product: any, baseUrl: string) {
           '@type': 'Offer',
           sku: product.sku,
           price: Number(product.base_price),
-          priceCurrency: 'INR',
+          priceCurrency: currency,
           availability:
             product.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           itemCondition,
@@ -391,7 +393,7 @@ export default async function ProductDetailPage({
   ])
   const freeShippingThreshold = deliverySettings.freeThreshold
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistoress.com'
-  const jsonLd = buildProductJsonLd(product, baseUrl)
+  const jsonLd = buildProductJsonLd(product, baseUrl, (await getAppRegion()).currency)
   const faqLd = faqJsonLd(product.faqs ?? [])
   const skuParam = typeof resolvedSearchParams.sku === 'string' ? resolvedSearchParams.sku : undefined
 

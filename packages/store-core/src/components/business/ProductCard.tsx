@@ -9,6 +9,8 @@ import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
@@ -65,6 +67,8 @@ export default function ProductCard({
 }: ProductCardProps) {
   const t = useTranslations('ui.productCard')
   const locale = useLocale()
+  const fmt = useStoreFormatters()
+  const isIndia = useStoreIsIndia()
   const { user } = useAuth()
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
   const digital = digitalActive(digitalProductsEnabled, isDigital)
@@ -129,7 +133,7 @@ export default function ProductCard({
     [slug, name]
   )
 
-  const price = `₹${Number(shownPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const price = fmt.money(Number(shownPrice))
   const priceText = hasVariants ? t('fromPrice', { price }) : price
   const stockText = digital ? t('instantAccess') : inStock ? t('inStock') : t('outOfStock')
 
@@ -246,15 +250,11 @@ export default function ProductCard({
                 </span>
                 {businessPrice ? (
                   <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                    &#x20B9;
-                    {Number(displayPrice).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(Number(displayPrice))}
                   </span>
                 ) : mrp && mrp > Number(displayPrice) ? (
                   <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                    &#x20B9;{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {fmt.money(mrp)}
                   </span>
                 ) : null}
               </div>
@@ -263,7 +263,7 @@ export default function ProductCard({
                   {t('yourPrice')}
                 </p>
               )}
-              {gstEnabled && <p className="text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('inclusiveTaxes')}</p>}
+              {isIndia && gstEnabled && <p className="text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('inclusiveTaxes')}</p>}
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <span
                   className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-600' : 'text-red-600'}`}
@@ -337,11 +337,7 @@ export default function ProductCard({
               {businessPrice ? (
                 <>
                   <span className="text-sm text-foreground-muted line-through">
-                    &#x20B9;
-                    {Number(displayPrice).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(Number(displayPrice))}
                   </span>
                   <span className="ui-badge text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
                     {t('percentOff', { percent: shownDiscount })}
@@ -350,7 +346,7 @@ export default function ProductCard({
               ) : mrp && mrp > Number(displayPrice) ? (
                 <>
                   <span className="text-sm text-foreground-muted line-through">
-                    &#x20B9;{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {fmt.money(mrp)}
                   </span>
                   <span className="ui-badge text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
                     {t('percentOff', { percent: mrpDiscount })}
@@ -370,7 +366,7 @@ export default function ProductCard({
                 <span className={`w-1.5 h-1.5 rounded-full ${inStock ? 'bg-green-500' : 'bg-red-500'}`} />
                 {stockText}
               </span>
-              <span className="text-xs text-foreground-muted">{gstEnabled ? t('inclTaxes') : t('taxFree')}</span>
+              {isIndia && <span className="text-xs text-foreground-muted">{gstEnabled ? t('inclTaxes') : t('taxFree')}</span>}
             </div>
 
             <Link

@@ -8,7 +8,7 @@ import { use, useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
@@ -23,6 +23,10 @@ import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useToast } from '@/contexts/ToastContext'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { FileText, Vault, X } from 'lucide-react'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreCurrency } from '@/components/business/store-money'
+import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const PH = { 'X-Auth-Portal': 'business' }
@@ -117,6 +121,8 @@ interface OrderDetails {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
     phone: string
   } | null
   items: OrderItem[]
@@ -130,6 +136,7 @@ function getEddDisplay(
   order: OrderDetails,
   edd: string,
   locale: string,
+  timeZone: string,
   t: (key: string, values?: Record<string, string>) => string
 ): { label: string; sub: string; color: string } {
   // i18n-keys: business.order.edd.*
@@ -143,10 +150,10 @@ function getEddDisplay(
   if (order.status === 'out_for_delivery') {
     return { label: t('order.edd.today'), sub: t('order.edd.outForDelivery'), color: 'text-accent-500' }
   }
-  const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-  todayIST.setHours(0, 0, 0, 0)
+  const today = new Date(new Date().toLocaleString('en-US', { timeZone }))
+  today.setHours(0, 0, 0, 0)
   const eddDate = new Date(String(order.estimatedDeliveryDate).slice(0, 10) + 'T00:00:00Z')
-  const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
+  const diffDays = Math.round((eddDate.getTime() - today.getTime()) / 86400000)
   if (diffDays === 0) return { label: t('order.edd.today'), sub: edd, color: 'text-accent-500' }
   if (diffDays === 1) return { label: t('order.edd.tomorrow'), sub: edd, color: 'text-accent-500' }
   if (diffDays < 0)
@@ -226,7 +233,12 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
     flags: storeFlags,
     orderAutoCancelMinutes,
     identity,
+    region,
   } = useStoreConfig()
+  const timeZone = region?.timeZone ?? TIME_ZONE
+  const fmt = useStoreFormatters()
+  const { loose } = useStoreCurrency()
+  const isIndia = useStoreIsIndia()
   const upiEnabled = upiFlag(storeFlags)
   const offerBank = !!storeFlags.razorpayBankTransferEnabled
   const canPayOnline = isRazorpayEnabled || upiEnabled
@@ -691,7 +703,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                           {t('order.pay.processing')}
                         </>
                       ) : (
-                        t('order.pay.payAmount', { amount: order.totalAmount.toLocaleString('en-IN') })
+                        t('order.pay.payAmount', { amount: loose(order.totalAmount) })
                       )}
                     </button>
                   )}
@@ -809,7 +821,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
             (() => {
               const edd = resolveOrderEdd(order, locale)
               if (!edd) return null
-              const { label, sub, color } = getEddDisplay(order, edd, locale, t)
+              const { label, sub, color } = getEddDisplay(order, edd, locale, timeZone, t)
               return (
                 <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default px-4 sm:px-6 py-4 flex items-center gap-3">
                   <svg
@@ -958,9 +970,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                           <>
                             <p className="text-sm text-foreground-secondary mt-1">{t('order.quantity', { value: qtyDisplay })}</p>
                             <p className="text-sm font-semibold text-foreground mt-1">
-                              {item.unitPrice.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                              {fmt.money(item.unitPrice)}
                               {priceUnitSuffix} × {qtyDisplay} ={' '}
-                              {item.totalPrice.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                              {fmt.money(item.totalPrice)}
                             </p>
                           </>
                         )
@@ -975,47 +987,47 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
             <div className="mt-6 pt-4 border-t-2 border-border-default space-y-2">
               <div className="flex justify-between gap-3 text-sm text-foreground-secondary">
                 <span>{t('order.totals.subtotal')}</span>
-                <span>{order.subtotal.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                <span>{fmt.money(order.subtotal)}</span>
               </div>
               {order.taxAmount > 0 && (
                 <div className="flex justify-between gap-3 text-sm text-foreground-muted">
                   <span>{t('order.totals.inclGst')}</span>
-                  <span>{order.taxAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                  <span>{fmt.money(order.taxAmount)}</span>
                 </div>
               )}
               {order.discountAmount > 0 && (
                 <div className="flex justify-between gap-3 text-sm text-green-600 dark:text-green-400 font-medium">
                   <span>{t('order.totals.discount')}</span>
-                  <span>−{order.discountAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                  <span>−{fmt.money(order.discountAmount)}</span>
                 </div>
               )}
               {order.businessDiscountAmount > 0 && (
                 <div className="flex justify-between gap-3 text-sm text-green-600 dark:text-green-400 font-medium">
                   <span>{t('order.totals.businessDiscount')}</span>
                   <span>
-                    −{order.businessDiscountAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                    −{fmt.money(order.businessDiscountAmount)}
                   </span>
                 </div>
               )}
               {(order.addonsAmount ?? 0) > 0 && (
                 <div className="flex justify-between gap-3 text-sm text-foreground-secondary">
                   <span>{tAddons('summary')}</span>
-                  <span>{(order.addonsAmount ?? 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                  <span>{fmt.money(order.addonsAmount ?? 0)}</span>
                 </div>
               )}
               {order.shippingAmount > 0 && (
                 <div className="flex justify-between gap-3 text-sm text-foreground-secondary">
                   <span>{t('order.totals.delivery')}</span>
-                  <span>{order.shippingAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                  <span>{fmt.money(order.shippingAmount)}</span>
                 </div>
               )}
               <div className="flex justify-between items-center gap-3 pt-2">
                 <span className="text-lg font-bold text-foreground">{t('order.total')}</span>
                 <span className="text-xl sm:text-2xl font-bold text-primary-600 dark:text-primary-400 whitespace-nowrap">
-                  {order.totalAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                  {fmt.money(order.totalAmount)}
                 </span>
               </div>
-              {order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('order.totals.inclusive')}</p>}
+              {isIndia && order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('order.totals.inclusive')}</p>}
             </div>
           </div>
 
@@ -1033,8 +1045,15 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                   <p className="text-sm">{t('order.detail.landmark', { landmark: order.shippingAddress.landmark })}</p>
                 )}
                 <p>
-                  {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                  {addressCountry(order.shippingAddress) === 'IN' ? (
+                    <>
+                      {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                    </>
+                  ) : (
+                    localityLine(order.shippingAddress)
+                  )}
                 </p>
+                {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
                 {order.shippingAddress.phone && (
                   <p className="mt-2">{t('order.detail.phone', { phone: order.shippingAddress.phone })}</p>
                 )}
