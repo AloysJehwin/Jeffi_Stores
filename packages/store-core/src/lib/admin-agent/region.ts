@@ -28,6 +28,13 @@ export function describeProp(schema: KitTool['inputSchema'], key: string, descri
   return { ...schema, properties: { ...schema.properties, [key]: { ...schema.properties[key], description } } }
 }
 
+/** The schema without one property, for a field a store abroad has no use for. */
+export function withoutProp(schema: KitTool['inputSchema'], key: string): KitTool['inputSchema'] {
+  const properties = { ...schema.properties }
+  delete properties[key]
+  return { ...schema, properties, ...(schema.required ? { required: schema.required.filter(k => k !== key) } : {}) }
+}
+
 const pad2 = (n: number) => String(Math.trunc(Math.abs(n))).padStart(2, '0')
 
 /** A time given without a zone, on the store's clock with its offset written out; a bare date is 9 in the morning. */

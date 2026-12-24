@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
 vi.mock('@/lib/region/store-region-server', () => region)
 
-import { describeProp, onStoreClock, storeRegion, toolFor } from '@/lib/admin-agent/region'
+import { describeProp, onStoreClock, storeRegion, toolFor, withoutProp } from '@/lib/admin-agent/region'
 import { countryLocale } from '@/lib/ai/prompt-locale'
 import { INDIA_REGION } from '@jeffi/i18n'
 
@@ -47,5 +47,14 @@ describe('storeRegion', () => {
     expect(await storeRegion()).toBe(INDIA_REGION)
     region.getStoreRegion.mockRejectedValueOnce(new Error('down'))
     expect(await storeRegion()).toBe(INDIA_REGION)
+  })
+})
+
+describe('withoutProp', () => {
+  it('drops one property and its required entry, leaving the schema it came from', () => {
+    const schema = { type: 'object' as const, properties: { a: { type: 'string' }, b: { type: 'number' } }, required: ['a', 'b'] }
+    expect(withoutProp(schema, 'b')).toEqual({ type: 'object', properties: { a: { type: 'string' } }, required: ['a'] })
+    expect(withoutProp({ type: 'object', properties: { a: {} } }, 'a')).toEqual({ type: 'object', properties: {} })
+    expect(schema.properties).toHaveProperty('b')
   })
 })
