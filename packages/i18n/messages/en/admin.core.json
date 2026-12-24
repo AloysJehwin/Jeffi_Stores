@@ -7471,11 +7471,14 @@
       "cancelled": {
         "title": "{count, plural, one {{count} cash sale cancelled in this period} other {{count} cash sales cancelled in this period}}",
         "sub": "₹{amount} reversed",
-        "subRate": "₹{amount} reversed, {rate}% of bills"
+        "subRate": "₹{amount} reversed, {rate}% of bills",
+        "subAbroad": "{amount} reversed",
+        "subRateAbroad": "{amount} reversed, {rate}% of bills"
       },
       "unlinked": {
         "title": "{count, plural, one {{count} line sold without a catalogue product} other {{count} lines sold without a catalogue product}}",
-        "sub": "₹{amount} not tracked against stock"
+        "sub": "₹{amount} not tracked against stock",
+        "subAbroad": "{amount} not tracked against stock"
       }
     },
     "tasks": {
@@ -7575,7 +7578,8 @@
       },
       "overdue": {
         "title": "Rs {amount} owed by B2B buyers for over {days} days",
-        "sub": "{count, plural, one {{count} unpaid order} other {{count} unpaid orders}}"
+        "sub": "{count, plural, one {{count} unpaid order} other {{count} unpaid orders}}",
+        "titleAbroad": "{amount} owed by B2B buyers for over {days} days"
       },
       "dormant": {
         "title": "{count, plural, one {{count} approved account with no order yet} other {{count} approved accounts with no order yet}}"
@@ -7669,7 +7673,9 @@
       "overdue": {
         "title": "{count, plural, one {{count} unpaid invoice older than {days} days} other {{count} unpaid invoices older than {days} days}}",
         "sub": "₹{amount} outstanding",
-        "subOld": "₹{amount} outstanding, {old} over 60 days"
+        "subOld": "₹{amount} outstanding, {old} over 60 days",
+        "subAbroad": "{amount} outstanding",
+        "subOldAbroad": "{amount} outstanding, {old} over 60 days"
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft invoice not finalized} other {{count} draft invoices not finalized}}",
@@ -7745,7 +7751,8 @@
     "quotations": {
       "expiring": {
         "title": "{count, plural, one {{count} open quotation expiring this week} other {{count} open quotations expiring this week}}",
-        "sub": "₹{amount} to follow up before day {days}"
+        "sub": "₹{amount} to follow up before day {days}",
+        "subAbroad": "{amount} to follow up before day {days}"
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft quotation older than {days} days} other {{count} draft quotations older than {days} days}}",
@@ -7753,7 +7760,8 @@
       },
       "lapsed": {
         "title": "{count, plural, one {{count} quotation past {days} days without an order} other {{count} quotations past {days} days without an order}}",
-        "sub": "₹{amount} quoted; re-quote or close"
+        "sub": "₹{amount} quoted; re-quote or close",
+        "subAbroad": "{amount} quoted; re-quote or close"
       }
     },
     "shelving": {
@@ -7783,7 +7791,8 @@
       },
       "due": {
         "title": "{count, plural, one {{count} renewal due in the next {days} days} other {{count} renewals due in the next {days} days}}",
-        "sub": "₹{amount} expected; check stock for physical items"
+        "sub": "₹{amount} expected; check stock for physical items",
+        "subAbroad": "{amount} expected; check stock for physical items"
       },
       "ending": {
         "title": "{count, plural, one {{count} active subscription set to cancel at cycle end} other {{count} active subscriptions set to cancel at cycle end}}"

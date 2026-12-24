@@ -4,17 +4,18 @@ import type { AttentionItem } from '@/lib/overview/attention'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import {
   BOUNDS,
-  TODAY_IST,
+  TODAY,
   bucketsCte,
   byPeriod,
   fillKeyed,
   inBucket,
-  istDay,
   num,
   periodArgs,
+  storeDay,
   str,
   type Row,
 } from './sales-documents'
+import { CURRENCY_COL, amountParam, billsInRupees, wholeMoney } from './store-figures'
 
 // Invoices = numbered orders (not cash_sale-sourced) plus numbered cash sales, the same union the
 // invoice list shows. A cancelled order or cash sale is a voided invoice. Unpaid ages from the
@@ -74,10 +75,10 @@ const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
   aging: `WITH ${INV(z)}
     SELECT CASE WHEN d <= 30 THEN 'd0_30' WHEN d <= 60 THEN 'd31_60' WHEN d <= 90 THEN 'd61_90' ELSE 'd90_plus' END AS bucket,
            COUNT(*) AS n, SUM(amount) AS amount
-      FROM (SELECT amount, (${TODAY_IST} - ${istDay('at')})::int AS d FROM inv WHERE ${RECEIVABLE}) x
+      FROM (SELECT amount, (${TODAY} - ${storeDay('at')})::int AS d FROM inv WHERE ${RECEIVABLE}) x
      GROUP BY 1`,
   oldestUnpaid: `WITH ${INV(z)}
-    SELECT kind, id, invoice_number, customer, amount, at, (${TODAY_IST} - ${istDay('at')})::int AS days
+    SELECT kind, id, invoice_number, customer, amount, at, (${TODAY} - ${storeDay('at')})::int AS days
       FROM inv WHERE ${RECEIVABLE}
      ORDER BY at ASC LIMIT 8`,
   byRate: `WITH ${BOUNDS},
@@ -115,7 +116,8 @@ const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
     SELECT (SELECT COUNT(*) FROM invoices i JOIN orders o ON o.id = i.order_id
              WHERE i.status = 'draft' AND o.status <> 'cancelled'${z.o}) AS drafts,
            (SELECT COUNT(*) FROM inv WHERE NOT voided AND gstin IS NOT NULL AND COALESCE(irn_status, 'pending') <> 'generated'
-               AND at >= now() - INTERVAL '90 days') AS b2b_no_irn`,
+               AND at >= now() - INTERVAL '90 days') AS b2b_no_irn,
+           ${CURRENCY_COL}`,
 })
 
 export const INVOICE_SQL = invoiceSql(NONE, NONE)
@@ -186,8 +188,11 @@ export function invoiceAttention(a: {
   voided: number
   /** The list filters to carry into the links (no period: aging is all-time). */
   query?: string
+  /** The store's, INR when not given. */
+  currency?: string | null
 }): AttentionItem[] {
   const out: AttentionItem[] = []
+  const rupee = billsInRupees(a.currency)
   const over = a.aging.filter(b => b.key !== 'd0_30')
   const overN = over.reduce((s, b) => s + b.count, 0)
   const overAmt = over.reduce((s, b) => s + b.amount, 0)
@@ -197,11 +202,13 @@ export function invoiceAttention(a: {
       key: 'overdue',
       severity: old ? 'critical' : 'warning',
       title: `${overN} unpaid invoice${overN === 1 ? '' : 's'} older than ${OVERDUE_DAYS} days`,
-      sub: `₹${Math.round(overAmt).toLocaleString('en-IN')} outstanding${old ? `, ${old} over 60 days` : ''}`,
+      sub: `${wholeMoney(overAmt, a.currency)} outstanding${old ? `, ${old} over 60 days` : ''}`,
       i18n: {
         title: 'invoices.overdue.title',
-        sub: old ? 'invoices.overdue.subOld' : 'invoices.overdue.sub',
-        params: { count: overN, days: OVERDUE_DAYS, amount: Math.round(overAmt).toLocaleString('en-IN'), old },
+        sub: old
+          ? rupee ? 'invoices.overdue.subOld' : 'invoices.overdue.subOldAbroad'
+          : rupee ? 'invoices.overdue.sub' : 'invoices.overdue.subAbroad',
+        params: { count: overN, days: OVERDUE_DAYS, amount: amountParam(overAmt, a.currency), old },
       },
       href: listHref({ overdue: 'true' }, a.query),
     })
@@ -300,6 +307,7 @@ export async function loadInvoiceOverview(period: Period, scope?: FilterScope, q
       b2bNoIrn: num(pending?.b2b_no_irn),
       voided: kpis.current.voided,
       query,
+      currency: str(pending?.currency),
     }),
     filtered: !!scope && !scope.empty,
   }

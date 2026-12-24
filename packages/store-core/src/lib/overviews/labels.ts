@@ -1,5 +1,6 @@
 import type { AttentionItem } from '@/lib/overview/attention'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { previousPeriod, type Period } from '@/lib/overview/period'
 import { BOUNDS, boundArgs, byPeriod, inBoth, n, per, type Row, type StripKpi } from '@/lib/overviews/orders'
 
@@ -61,7 +62,7 @@ export async function loadLabelsStrip(period: Period) {
                WHERE p.is_active AND NULLIF(TRIM(p.barcode), '') IS NULL AND NULLIF(TRIM(p.gtin), '') IS NULL) AS no_barcode,
               (SELECT COUNT(*) FROM product_batches pb
                WHERE pb.quantity_remaining > 0 AND pb.expiry_date IS NOT NULL
-                 AND pb.expiry_date <= (NOW() AT TIME ZONE 'Asia/Kolkata')::date + $1::int) AS expiring`,
+                 AND pb.expiry_date <= (NOW() AT TIME ZONE ${STORE_TZ})::date + $1::int) AS expiring`,
       [EXPIRY_WINDOW_DAYS]
     ),
   ])

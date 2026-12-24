@@ -1,15 +1,16 @@
 import type { AttentionItem } from '@/lib/overview/attention'
 import { previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 
 // Shared SQL pieces for the orders and fulfilment overviews, plus the Orders overview helpers.
 
-/** IST bounds CTE: $1 previous start, $2 current start, $3 current end (inclusive day). The
+/** Bounds CTE on the store's clock: $1 previous start, $2 current start, $3 current end (inclusive day). The
  * previous period ends the day before the current one starts, so [p0, c1) covers both. */
 export const BOUNDS = `b AS (
-  SELECT ($1::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS p0,
-         ($2::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS c0,
-         ($3::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' AS c1)`
+  SELECT ($1::date)::timestamp AT TIME ZONE ${STORE_TZ} AS p0,
+         ($2::date)::timestamp AT TIME ZONE ${STORE_TZ} AS c0,
+         ($3::date + 1)::timestamp AT TIME ZONE ${STORE_TZ} AS c1)`
 
 export const boundArgs = (p: Period) => {
   const prev = previousPeriod(p)
@@ -24,11 +25,11 @@ export const inBoth = (col: string) => `${col} >= b.p0 AND ${col} < b.c1`
 /** `col` inside the current period. */
 export const inCur = (col: string) => `${col} >= b.c0 AND ${col} < b.c1`
 
-/** Bucket start (IST date) of a timestamptz column. */
+/** Bucket start (the store's date) of a timestamptz column. */
 export const bucketSql = (col: string, bucket: Bucket) =>
   bucket === 'day'
-    ? `(${col} AT TIME ZONE 'Asia/Kolkata')::date`
-    : `date_trunc('${bucket}', ${col} AT TIME ZONE 'Asia/Kolkata')::date`
+    ? `(${col} AT TIME ZONE ${STORE_TZ})::date`
+    : `date_trunc('${bucket}', ${col} AT TIME ZONE ${STORE_TZ})::date`
 
 /** generate_series of bucket starts across the current period ($2..$3). */
 export const bucketSeriesSql = (bucket: Bucket) =>

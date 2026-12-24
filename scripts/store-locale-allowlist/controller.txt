@@ -78,22 +78,6 @@ controller-service/src/lib/overviews/ecom-insights.ts time
 controller-service/src/lib/overviews/ecom-platform.ts time
 controller-service/src/lib/overviews/profitability.ts money time
 controller-service/src/lib/overviews/tenant-spend-stores.ts time
-packages/store-core/src/lib/overviews/business-customers.ts money time
-packages/store-core/src/lib/overviews/cash-sale.ts money time
-packages/store-core/src/lib/overviews/catalog-enrichment.ts money
-packages/store-core/src/lib/overviews/catalog.ts time
-packages/store-core/src/lib/overviews/customer-programs.ts money
-packages/store-core/src/lib/overviews/invoices.ts money
-packages/store-core/src/lib/overviews/labels.ts time
-packages/store-core/src/lib/overviews/marketing.ts time
-packages/store-core/src/lib/overviews/ops-kpi.ts money time
-packages/store-core/src/lib/overviews/orders.ts time
-packages/store-core/src/lib/overviews/packing-slips.ts time
 packages/store-core/src/lib/overviews/products.ts money time
 packages/store-core/src/lib/overviews/purchase-orders.ts money time
-packages/store-core/src/lib/overviews/quotations.ts money
-packages/store-core/src/lib/overviews/sales-documents.ts time
-packages/store-core/src/lib/overviews/shelving.ts money
-packages/store-core/src/lib/overviews/subscriptions.ts money
 packages/store-core/src/lib/overviews/suppliers.ts money time
-packages/store-core/src/lib/overviews/tasks.ts time

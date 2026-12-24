@@ -2,6 +2,7 @@ import type { AttentionItem } from '@/lib/overview/attention'
 import type { Bucket } from '@/lib/overview/period'
 import { ratio } from '@/lib/overview/period'
 import { BOUNDS, bucketsCte, inBucket, num, periodCase, realized, str } from './marketing'
+import { countText } from './store-figures'
 
 // Loyalty from loyalty_ledger (redeemed uses the same reasons as getLoyaltyStats); referrals from
 // referrals (invites) and referral_signups.
@@ -177,7 +178,8 @@ export interface ProgramFacts {
   qualifyDays: number
 }
 
-export function programAttention(f: ProgramFacts, loyalty: LoyaltyTotals, referrals: ReferralTotals): AttentionItem[] {
+/** `currency`: the store's, for its digit grouping; INR when not given. */
+export function programAttention(f: ProgramFacts, loyalty: LoyaltyTotals, referrals: ReferralTotals, currency?: string | null): AttentionItem[] {
   const out: AttentionItem[] = []
   const controls = '/admin/settings/site-controls'
   if (!f.loyaltyOn && f.outstandingPoints > 0)
@@ -185,8 +187,8 @@ export function programAttention(f: ProgramFacts, loyalty: LoyaltyTotals, referr
       key: 'loyalty_off',
       severity: 'warning',
       title: 'Loyalty is switched off but members still hold points',
-      sub: `${f.outstandingPoints.toLocaleString('en-IN')} points cannot be redeemed.`,
-      i18n: { title: 'programs.loyaltyOff.title', sub: 'programs.loyaltyOff.sub', params: { points: f.outstandingPoints.toLocaleString('en-IN') } },
+      sub: `${countText(f.outstandingPoints, currency)} points cannot be redeemed.`,
+      i18n: { title: 'programs.loyaltyOff.title', sub: 'programs.loyaltyOff.sub', params: { points: countText(f.outstandingPoints, currency) } },
       href: controls,
     })
   if (!f.referralsOn)
@@ -220,9 +222,9 @@ export function programAttention(f: ProgramFacts, loyalty: LoyaltyTotals, referr
     out.push({
       key: 'reversals',
       severity: 'warning',
-      title: `${loyalty.reversed.toLocaleString('en-IN')} points reversed against ${loyalty.issued.toLocaleString('en-IN')} issued`,
+      title: `${countText(loyalty.reversed, currency)} points reversed against ${countText(loyalty.issued, currency)} issued`,
       sub: 'High reversals usually mean many cancelled or returned orders.',
-      i18n: { title: 'programs.reversals.title', sub: 'programs.reversals.sub', params: { reversed: loyalty.reversed.toLocaleString('en-IN'), issued: loyalty.issued.toLocaleString('en-IN') } },
+      i18n: { title: 'programs.reversals.title', sub: 'programs.reversals.sub', params: { reversed: countText(loyalty.reversed, currency), issued: countText(loyalty.issued, currency) } },
     })
   return out
 }
