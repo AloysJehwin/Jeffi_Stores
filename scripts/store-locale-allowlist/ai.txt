@@ -22,7 +22,6 @@ packages/store-core/src/lib/replies/scenarios/order-adjustment.ts money
 packages/store-core/src/lib/replies/scenarios/payment.ts money
 packages/store-core/src/lib/replies/scenarios/quotation.ts money
 packages/store-core/src/lib/replies/scenarios/rfq-offer.ts money
-packages/store-core/src/lib/site/studio/lint.ts money
 packages/store-core/src/lib/site/studio/redesign.ts money
 packages/store-core/src/lib/support/agent/run.ts money time
 packages/store-core/src/lib/support/agent/tools.ts money time

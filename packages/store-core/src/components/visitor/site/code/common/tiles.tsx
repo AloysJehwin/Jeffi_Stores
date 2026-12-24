@@ -30,7 +30,7 @@ export const markSpot = (spot: string, blank: boolean): Record<string, string> =
 
 const initialOf = (label?: string) => {
   const ch = [...(label ?? '').trim()][0] ?? ''
-  return /[\p{L}\p{N}]/u.test(ch) ? ch.toLocaleUpperCase('en-IN') : ''
+  return /[\p{L}\p{N}]/u.test(ch) ? ch.toUpperCase() : ''
 }
 
 /**

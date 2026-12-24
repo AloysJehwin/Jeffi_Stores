@@ -36,7 +36,7 @@ export const PRODUCT_FIELDS: Record<string, string> = {
   url: 'link to the product page',
   image: 'image URL or null',
   hoverImage: 'second image URL or null',
-  price: '{ formatted: "₹1,299", value: 1299 }',
+  price: '{ formatted: the price with its currency symbol, value: 1299 }',
   mrp: '{ formatted, value } when on sale, else null',
   discountPct: 'percent off MRP, 0 when not on sale',
   prior: '{ formatted, value, note } the lowest price of the 30 days before the sale, when on sale, else null; the law wants it beside any struck MRP, % off or sale badge: <PriceTag product={p} /> shows it, else show p.prior.note',
