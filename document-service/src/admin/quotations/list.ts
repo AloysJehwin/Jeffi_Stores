@@ -13,15 +13,8 @@ import {
 } from '../../lib/invoice-line-items'
 import { getFeatureFlags } from '../../lib/site-controls'
 import { lockBadges, lockNewDraft } from '../../lib/draft-locks'
-
-function buildQuoteNumber(now: Date, seq: number): string {
-  const month = now.getMonth()
-  const year = now.getFullYear()
-  const fyStart = month >= 3 ? year : year - 1
-  const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-  const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-  return `QT/${fy}/${mon}/${seq}`
-}
+import { getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
 // A new quotation is always a draft, so its lines may be half-filled; finalising checks them.
 const createQuotationSchema = z.object({
@@ -100,13 +93,10 @@ export async function POST(request: NextRequest) {
     const rows = items.map(item => quotationLineRow(item, gstEnabled))
     const totals = quotationTotals(rows)
 
+    // The number's month and the quote's date are the store's, not the server's.
+    const region = await getStoreRegion()
     const now = new Date()
-    const month = now.getMonth()
-    const year = now.getFullYear()
-    const fyStart = month >= 3 ? year : year - 1
-    const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-    const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-    const prefix = `QT/${fy}/${mon}/`
+    const prefix = quoteNumberPrefix(now, region)
 
     const maxRow = await queryOne<{ max_seq: string | null }>(
       `SELECT MAX(CAST(split_part(quote_number, '/', 4) AS INTEGER)) AS max_seq
@@ -114,7 +104,7 @@ export async function POST(request: NextRequest) {
       [prefix + '%']
     )
     const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
-    const quoteNumber = buildQuoteNumber(now, seq)
+    const quoteNumber = `${prefix}${seq}`
     const { storeOrigin } = await import('../../lib/brand')
     const storeState = (await storeOrigin()).state
 
@@ -133,7 +123,7 @@ export async function POST(request: NextRequest) {
       RETURNING *`,
           [
             quoteNumber,
-            fields.quote_date || now.toISOString().slice(0, 10),
+            fields.quote_date || zonedToday(region.timeZone, now),
             fields.consignee_name || '',
             fields.consignee_addr1 || '',
             fields.consignee_addr2 || null,

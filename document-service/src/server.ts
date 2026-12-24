@@ -9,13 +9,14 @@ import { createJob, getJob, listJobs, listItems, cancelJob, retryJob, jobToApi, 
 import { ZipArchive } from 'archiver'
 import { verifyServiceToken, bearer, type ServiceClaims } from '@jeffi/service-auth'
 import { documentPriceInr } from '@jeffi/pricing'
-import { getFinancialYear, generateInvoiceNumber } from '@jeffi/gst'
+import { generateInvoiceNumber } from '@jeffi/gst'
 import * as wallet from '@jeffi/wallet'
 import { computeTotals } from './totals.js'
 import { readFile } from 'node:fs/promises'
 import { renderDocument, resolveDesign, DESIGNS, DEFAULT_DESIGN, designList, fontList } from './designs/index.js'
 import { sampleRequest } from './designs/sample.js'
 import { docText } from './lib/doc-text.js'
+import { documentFinancialYear, tenantRegion } from './lib/store-region.js'
 import { getSettings, saveSettings, saveLogo, loadLogo, resolveBranding } from './designs/settings.js'
 import { putPdf, getPdf, pdfUrl } from './storage.js'
 import { appFromHost, mainPool, resolveServiceScope, scopeSql, inScope, endCachedPools } from '@jeffi/tenancy'
@@ -126,7 +127,7 @@ async function toApi(d: DocRow) {
 }
 
 async function nextNumber(c: pg.PoolClient, tenantId: string, type: string): Promise<string> {
-  const fy = getFinancialYear()
+  const fy = documentFinancialYear(new Date(), await tenantRegion(tenantId))
   const r = await c.query(
     `INSERT INTO document_sequences (tenant_id, type, financial_year, next_seq) VALUES ($1,$2,$3,2)
      ON CONFLICT (tenant_id, type, financial_year) DO UPDATE SET next_seq = document_sequences.next_seq + 1

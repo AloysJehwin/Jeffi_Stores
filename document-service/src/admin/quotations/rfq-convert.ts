@@ -6,16 +6,8 @@ import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { sendRfqConvertedToQuotationEmail } from '../../lib/mail-business'
 import { lockNewDraft } from '../../lib/draft-locks'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
-import { chargesGst, getStoreRegion } from '../../lib/store-region'
-
-function buildQuoteNumber(now: Date, seq: number): string {
-  const month = now.getMonth()
-  const year = now.getFullYear()
-  const fyStart = month >= 3 ? year : year - 1
-  const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-  const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-  return `QT/${fy}/${mon}/${seq}`
-}
+import { chargesGst, getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
 function parseAddress(
   raw: string | null,
@@ -118,25 +110,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
   }
 
-  // Build quote number
+  const { storeOrigin } = await import('../../lib/brand')
+  const addr = parseAddress(rfq.business_address, (await storeOrigin()).state)
+  const region = await getStoreRegion()
+  // Under any regime but Indian GST a catalogue or typed price is the price: every line's rate reads 0.
+  const taxed = chargesGst(region)
+
+  // The number's month and the quote's date are the store's, not the server's.
   const now = new Date()
-  const month = now.getMonth()
-  const year = now.getFullYear()
-  const fyStart = month >= 3 ? year : year - 1
-  const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-  const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-  const prefix = `QT/${fy}/${mon}/`
+  const prefix = quoteNumberPrefix(now, region)
   const maxRow = await queryOne<{ max_seq: string | null }>(
     `SELECT MAX(CAST(split_part(quote_number, '/', 4) AS INTEGER)) AS max_seq FROM quotations WHERE quote_number LIKE $1`,
     [prefix + '%']
   )
   const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
-  const quoteNumber = buildQuoteNumber(now, seq)
-
-  const { storeOrigin } = await import('../../lib/brand')
-  const addr = parseAddress(rfq.business_address, (await storeOrigin()).state)
-  // Under any regime but Indian GST a catalogue or typed price is the price: every line's rate reads 0.
-  const taxed = chargesGst(await getStoreRegion())
+  const quoteNumber = `${prefix}${seq}`
   const consigneeName = rfq.company_name || `${rfq.first_name} ${rfq.last_name}`.trim()
 
   let subtotal = 0
@@ -250,7 +238,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     RETURNING *`,
     [
       quoteNumber,
-      now.toISOString().slice(0, 10),
+      zonedToday(region.timeZone, now),
       consigneeName,
       addr.addr1,
       addr.addr2,

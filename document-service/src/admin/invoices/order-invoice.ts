@@ -11,7 +11,7 @@ import {
 } from '../../lib/invoice-pdf'
 import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem } from '../../lib/receipt-pdf'
 import { uploadInvoicePDF, presignStoredUrl } from '@jeffi/tenancy'
-import { getFinancialYear } from '../../lib/gst'
+import { documentFinancialYear, getStoreRegion } from '../../lib/store-region'
 import { generateOrderInvoice } from '../../lib/invoice'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { localeColumns } from '../../lib/doc-text'
@@ -259,7 +259,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     if (!isCancelled && order.source !== 'cash_sale') {
-      const fy = getFinancialYear(new Date(order.invoice_date || order.created_at))
+      const fy = documentFinancialYear(new Date(order.invoice_date || order.created_at), await getStoreRegion())
       const s3Url = await uploadInvoicePDF(pdfBuffer, order.invoice_number, fy)
 
       await query('UPDATE invoices SET pdf_url = $1 WHERE order_id = $2', [s3Url, orderId])

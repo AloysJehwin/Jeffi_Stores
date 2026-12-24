@@ -22,6 +22,7 @@ import {
 } from '../../lib/invoice-line-items'
 import { announceLock, assertHolder, draftLockResponse, epochFrom, lockNewDraft } from '../../lib/draft-locks'
 import { getStoreRegion } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -60,8 +61,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // GST off ⇒ lines carry no tax and are charged at the ex-GST equivalent.
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
-    const { taxRegime } = await getStoreRegion()
-    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime })
+    const region = await getStoreRegion()
+    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime })
     const processedItems = priced.lines
     const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
     // A draft never deducted stock — the finalize route does that in full.
@@ -69,7 +70,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // A UPI QR draft is paid only once its QR is (the finalise records it).
     const isPaid = paymentMode !== 'credit' && !(paymentMode === 'upi_qr' && order.status === 'draft')
-    const effectiveDate = invoiceDate || new Date().toISOString().slice(0, 10)
+    const effectiveDate = invoiceDate || zonedToday(region.timeZone)
 
     const result = await withTransaction(async client => {
       // Pieces already sold per grain (base qty, same resolution as deduction).

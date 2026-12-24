@@ -7,6 +7,8 @@ import { PO_OPEN_SQL, PURCHASE_ORDERS_ENTITY, buildWhere, normalizeQuery, sortCl
 import { z } from 'zod'
 import { parseBody, zUuid, zCurrency } from '../../lib/validate'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom, lockBadges, lockNewDraft } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
 
 const poItemSchema = z
@@ -237,7 +239,9 @@ export async function POST(request: NextRequest) {
 
     if (!supplier_id) return NextResponse.json({ error: 'supplier_id is required' }, { status: 400 })
 
-    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    // The PO number's day and a missing order date are the store's day.
+    const today = zonedToday((await getStoreRegion()).timeZone)
+    const datePart = today.replace(/-/g, '')
     const countRow = await queryOne<{ cnt: number }>(
       `SELECT COUNT(*)::int AS cnt FROM purchase_orders WHERE po_number LIKE $1`,
       [`PO-${datePart}-%`]
@@ -279,7 +283,7 @@ export async function POST(request: NextRequest) {
           poNumber,
           supplier_id,
           status,
-          order_date || new Date().toISOString().slice(0, 10),
+          order_date || today,
           expected_date || null,
           notes || null,
           round2(subtotal),

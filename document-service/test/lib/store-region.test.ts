@@ -2,9 +2,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const sc = vi.hoisted(() => ({ getSiteControls: vi.fn() }))
 vi.mock('../../src/lib/site-controls.js', () => sc)
+const cp = vi.hoisted(() => ({ query: vi.fn() }))
+vi.mock('@jeffi/tenancy', () => ({ controlPlanePool: () => cp }))
 
 import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@jeffi/i18n'
-import { addressCountry, chargesGst, documentFinancialYear, getStoreRegion, lineGstRate } from '../../src/lib/store-region'
+import {
+  addressCountry,
+  chargesGst,
+  documentFinancialYear,
+  getStoreRegion,
+  lineGstRate,
+  quoteNumberPrefix,
+  tenantRegion,
+} from '../../src/lib/store-region'
 
 const DE: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 
@@ -55,5 +65,51 @@ describe('getStoreRegion', () => {
     expect(await getStoreRegion()).toEqual(INDIA_REGION)
     sc.getSiteControls.mockResolvedValueOnce({})
     expect(await getStoreRegion()).toEqual(INDIA_REGION)
+  })
+})
+
+describe('quoteNumberPrefix', () => {
+  it("takes the month and its year from the store's calendar, not the server's", () => {
+    // 20:00 UTC on 31 December: already January in India, still December in Berlin.
+    const newYearsEve = new Date('2026-12-31T20:00:00Z')
+    expect(quoteNumberPrefix(newYearsEve, INDIA_REGION)).toBe('QT/26-27/JAN/')
+    expect(quoteNumberPrefix(newYearsEve, DE)).toBe('QT/2026/DEC/')
+    // 1 April 02:00 in India opens the new Indian year.
+    const april = new Date('2027-03-31T20:30:00Z')
+    expect(quoteNumberPrefix(april, INDIA_REGION)).toBe('QT/27-28/APR/')
+    expect(quoteNumberPrefix(april, DE)).toBe('QT/2027/MAR/')
+  })
+})
+
+describe('tenantRegion', () => {
+  beforeEach(() => cp.query.mockReset())
+
+  it("reads a public API caller's region from its tenants row, India's when there is none", async () => {
+    cp.query.mockResolvedValueOnce({
+      rows: [{ country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }],
+    })
+    expect(await tenantRegion('t-de')).toEqual(DE)
+    expect(cp.query).toHaveBeenCalledWith(expect.stringContaining('FROM tenants WHERE id = $1'), ['t-de'])
+
+    cp.query.mockResolvedValueOnce({
+      rows: [{ country: 'IN', currency: 'INR', time_zone: 'Asia/Kolkata', tax_regime: 'in_gst', fy_start_month: 4 }],
+    })
+    expect(await tenantRegion('t-in')).toEqual(INDIA_REGION)
+    cp.query.mockResolvedValueOnce({ rows: [] })
+    expect(await tenantRegion('t-none')).toEqual(INDIA_REGION)
+  })
+
+  it('gives India when the control plane cannot be read', async () => {
+    cp.query.mockRejectedValueOnce(new Error('control plane down'))
+    expect(await tenantRegion('t-1')).toEqual(INDIA_REGION)
+  })
+
+  it("numbers the caller's documents in its own year", async () => {
+    cp.query.mockResolvedValueOnce({
+      rows: [{ country: 'DE', currency: 'EUR', time_zone: 'Europe/Berlin', tax_regime: 'none', fy_start_month: 1 }],
+    })
+    const feb = new Date('2027-02-10T12:00:00Z')
+    expect(documentFinancialYear(feb, await tenantRegion('t-de'))).toBe('2027')
+    expect(documentFinancialYear(feb, INDIA_REGION)).toBe('26-27')
   })
 })
