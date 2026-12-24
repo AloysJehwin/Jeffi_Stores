@@ -23,7 +23,7 @@ import { appFromHost } from '@/lib/tenant-registry'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
 import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
-import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
+import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_CONSENT_REGIONS, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
 import NavigationProgress from '@/components/visitor/NavigationProgress'
@@ -131,6 +131,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // ecom's container, else the store's own (its storefront only).
   const gtmId = isEcomSubdomain ? ECOM_GTM_ID : isStorefrontHost ? resolveTagManagerId(c.marketing.googleTagManagerId) : null
   const cookieConsent = (hasGoogleTag || showAds || !!gtmId) && isStorefrontHost
+  // ecom denies by default only where the law asks for a choice first; its banner is the ecom layout's.
+  const ecomConsent = isEcomSubdomain && !!gtmId
   // A Site Builder theme recolours and re-fonts the store and business pages, decided by the app first (JEFFI_APP,
   // so /admin on any host is never themed) and the host second; the admin app takes it only when the store opts in.
   // Set on the body, twice-classed, so it wins over the base :root / .dark variables.
@@ -260,7 +262,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {consentBootstrap && (
           <script
             id="gtag-init"
-            dangerouslySetInnerHTML={{ __html: gtagBootstrapScript(consentBootstrap, cookieConsent) }}
+            dangerouslySetInnerHTML={{
+              __html: gtagBootstrapScript(consentBootstrap, cookieConsent || ecomConsent, ecomConsent ? ECOM_CONSENT_REGIONS : undefined),
+            }}
           />
         )}
         {showAds && <meta name="google-adsense-account" content={adClient!} />}

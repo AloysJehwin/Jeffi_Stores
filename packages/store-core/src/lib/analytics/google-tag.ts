@@ -4,6 +4,12 @@
 export const CONSENT_COOKIE = 'jeffi_consent'
 /** ecom.<root>'s Tag Manager container (its own Google Ads account), loaded on top of the bootstrap. */
 export const ECOM_GTM_ID = 'GTM-WQP6SN4R'
+/** Where ecom.<root> denies storage until the visitor chooses (Google works out the country): the EEA with the EU's
+ *  outermost regions and Åland, the UK, Switzerland and Brazil. Visitors elsewhere get no default. */
+export const ECOM_CONSENT_REGIONS: readonly string[] = [
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL',
+  'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'AX', 'GF', 'GP', 'MQ', 'MF', 'RE', 'YT', 'GB', 'CH', 'BR',
+]
 
 export const GOOGLE_TAG_SETTING_KEYS = [
   'google_tag_id',
@@ -102,13 +108,15 @@ export function resolveGoogleTag(input: {
 
 /**
  * Inline gtag bootstrap. With consentMode, every storage type is denied until the visitor
- * chooses; a stored choice (consent cookie) is applied before any config fires.
+ * chooses; a stored choice (consent cookie) is applied before any config fires. `regions`
+ * (ISO codes) limits that default to visitors Google places there.
  */
-export function gtagBootstrapScript(cfg: GoogleTagConfig, consentMode: boolean): string {
+export function gtagBootstrapScript(cfg: GoogleTagConfig, consentMode: boolean, regions?: readonly string[]): string {
   const lines = ['window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;']
   if (consentMode) {
+    const scope = regions?.length ? `region:${JSON.stringify(regions)},` : ''
     lines.push(
-      "gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});",
+      `gtag('consent','default',{${scope}ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});`,
       "gtag('set','ads_data_redaction',true);window.jeffiConsent=true;",
       `try{var m=document.cookie.match(/(?:^|; )${CONSENT_COOKIE}=([^;]*)/);if(m){var p=decodeURIComponent(m[1]).split('.');if(p[0]==='v1'){var a=p[1]==='1'?'granted':'denied',d=p[2]==='1'?'granted':'denied';gtag('consent','update',{analytics_storage:a,ad_storage:d,ad_user_data:d,ad_personalization:d})}}}catch(e){}`
     )

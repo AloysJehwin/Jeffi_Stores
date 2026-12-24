@@ -10,6 +10,7 @@ import EcomVisitTracker from './EcomVisitTracker'
 import EcomNav from './EcomNav'
 import EcomMain from './EcomMain'
 import EcomFooter from './EcomFooter'
+import { EcomConsent, VisitorMark } from './_visitor/Visitor'
 import { Fraunces } from 'next/font/google'
 import './ecom.css'
 
@@ -44,13 +45,15 @@ export default async function EcomLayout({ children }: { children: React.ReactNo
   const tc = await getTranslations('storefront.chrome')
 
   return (
-    <IntlProvider namespaces={['controller.ecom']}>
+    <IntlProvider namespaces={['controller.ecom', 'storefront.consent']}>
       <div className={`ecom-scope ${display.variable} min-h-screen bg-surface flex flex-col`}>
         <a href="#main-content" className="skip-link">{tc('skipToContent')}</a>
         <AttributionCapture />
         <EcomVisitTracker />
+        <VisitorMark />
         <EcomNav owner={owner ? { email: owner.email, name: owner.name } : null} />
         <EcomMain footer={<EcomFooter />}>{children}</EcomMain>
+        <EcomConsent />
       </div>
     </IntlProvider>
   )
