@@ -11,6 +11,7 @@
  * everywhere else, without callers having to know which they are in.
  */
 
+import { countryInfo, currencySymbol, INDIA_REGION, type StoreRegion } from '@jeffi/i18n'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 
 const PLATFORM_DOMAIN = process.env.PLATFORM_DOMAIN || 'jeffistores.in'
@@ -293,6 +294,46 @@ export async function storeDescriptorForPrompt(): Promise<string> {
     // fall through to the neutral descriptor
   }
   return `${brand}, an online store`
+}
+
+/** Where the store sells, for AI prompts. Prompts keep India's own wording word for word and name any other country. */
+export interface PromptLocale {
+  isIndia: boolean
+  /** The country's English name: "India", "Germany". */
+  country: string
+  /** The store's currency code and sign: "INR" and "₹", "EUR" and "€". */
+  currency: string
+  sign: string
+  timeZone: string
+  /** The English its copy is written in: "Indian English", "British English", else plain "English". */
+  english: string
+}
+
+const ENGLISH: Record<string, string> = {
+  IN: 'Indian English', GB: 'British English', IE: 'British English', US: 'American English',
+  AU: 'Australian English', CA: 'Canadian English', NZ: 'New Zealand English',
+}
+
+/** The prompt locale of a region, for callers that already hold it. */
+export function promptLocale(region: Pick<StoreRegion, 'country' | 'currency' | 'timeZone' | 'isIndia'>): PromptLocale {
+  return {
+    isIndia: region.isIndia,
+    country: countryInfo(region.country)?.english ?? region.country,
+    currency: region.currency,
+    sign: currencySymbol(region.currency),
+    timeZone: region.timeZone,
+    english: ENGLISH[region.country] ?? 'English',
+  }
+}
+
+/** The store's prompt locale; India's when the region can't be read (no tenant in scope). */
+export async function storeLocaleForPrompt(): Promise<PromptLocale> {
+  try {
+    const { getStoreRegion } = await import('@/lib/region/store-region-server')
+    return promptLocale(await getStoreRegion())
+  } catch {
+    return promptLocale(INDIA_REGION)
+  }
 }
 
 /** `From` for operator-facing mail (admin alerts). Always the platform, never a tenant. */
