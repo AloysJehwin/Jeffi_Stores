@@ -26,6 +26,7 @@ import ManualPayCard from '@/components/payments/ManualPayCard'
 import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import { ChevronLeft, Clock, FileText, FolderLock, Undo2, X } from 'lucide-react'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
@@ -122,6 +123,8 @@ interface OrderDetails {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
     phone: string
   } | null
   items: OrderItem[]
@@ -2123,8 +2126,15 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     </p>
                   )}
                   <p>
-                    {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                    {addressCountry(order.shippingAddress) === 'IN' ? (
+                      <>
+                        {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                      </>
+                    ) : (
+                      localityLine(order.shippingAddress)
+                    )}
                   </p>
+                  {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress)}</p>}
                   {order.shippingAddress.phone && (
                     <p className="mt-2 text-foreground-secondary">{t('orderDetail.address.phone', { phone: order.shippingAddress.phone })}</p>
                   )}

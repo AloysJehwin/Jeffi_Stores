@@ -16,6 +16,7 @@ import { useStoreCurrency } from '@/components/business/store-money'
 import { useStoreIsIndia } from '@/components/business/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { storedPhone, toE164 } from '@/lib/shared/phone'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 // BusinessAccountNavBar is rendered by layout.tsx for all /business/account/* pages
 
 interface DashboardData {
@@ -36,6 +37,8 @@ interface DashboardData {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
     phone: string
   } | null
 }
@@ -670,9 +673,16 @@ export default function AccountPage() {
                     <p className="text-xs text-foreground-muted">{t('account.home.near', { landmark: dashboard.defaultAddress.landmark })}</p>
                   )}
                   <p className="text-xs">
-                    {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
-                    {dashboard.defaultAddress.postal_code}
+                    {addressCountry(dashboard.defaultAddress) === 'IN' ? (
+                      <>
+                        {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
+                        {dashboard.defaultAddress.postal_code}
+                      </>
+                    ) : (
+                      localityLine(dashboard.defaultAddress)
+                    )}
                   </p>
+                  {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress)}</p>}
                   <p className="text-xs text-foreground-muted pt-1">{dashboard.defaultAddress.phone}</p>
                 </div>
               ) : (

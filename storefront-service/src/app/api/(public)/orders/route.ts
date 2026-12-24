@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
           COALESCE(
             o.shipping_address_snapshot,
             (SELECT to_jsonb(a) FROM (
-              SELECT address_line1, address_line2, city, state, postal_code
+              SELECT address_line1, address_line2, city, state, postal_code, country, country_code
               FROM addresses WHERE id = o.shipping_address_id
             ) a)
           ) AS addresses,

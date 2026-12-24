@@ -16,6 +16,7 @@ import BuyAgainRow from '@/components/visitor/account/BuyAgainRow'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import { useStoreFlag } from '@/hooks/useStoreFlags'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { Camera, LogOut } from 'lucide-react'
@@ -40,6 +41,8 @@ interface DashboardData {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
     phone: string
   } | null
   wishlistCount: number
@@ -752,9 +755,16 @@ export default function AccountClient() {
                     <p className="text-xs text-foreground-muted">{t('home.address.near', { landmark: dashboard.defaultAddress.landmark })}</p>
                   )}
                   <p className="text-xs">
-                    {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
-                    {dashboard.defaultAddress.postal_code}
+                    {addressCountry(dashboard.defaultAddress) === 'IN' ? (
+                      <>
+                        {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
+                        {dashboard.defaultAddress.postal_code}
+                      </>
+                    ) : (
+                      localityLine(dashboard.defaultAddress)
+                    )}
                   </p>
+                  {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress)}</p>}
                   <p className="text-xs text-foreground-muted pt-1">{dashboard.defaultAddress.phone}</p>
                 </div>
               ) : (

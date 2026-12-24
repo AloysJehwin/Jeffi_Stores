@@ -14,6 +14,7 @@ import FeaturedProducts from '@/components/visitor/FeaturedProducts'
 import AccountAddressForm from '@/components/shared/AccountAddressForm'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { AddressesSkeleton } from '@/components/visitor/skeletons/account'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 
 interface Address {
   id: string
@@ -26,6 +27,7 @@ interface Address {
   state: string
   postal_code: string
   country: string
+  country_code?: string | null
   phone: string
   is_default: boolean
 }
@@ -322,9 +324,15 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                     {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
                     {address.landmark && <p className="text-foreground-secondary text-sm">{t('nearLine', { landmark: address.landmark })}</p>}
                     <p className="text-foreground-secondary">
-                      {address.city}, {address.state} {address.postal_code}
+                      {addressCountry(address) === 'IN' ? (
+                        <>
+                          {address.city}, {address.state} {address.postal_code}
+                        </>
+                      ) : (
+                        localityLine(address)
+                      )}
                     </p>
-                    <p className="text-foreground-secondary">{address.country}</p>
+                    <p className="text-foreground-secondary">{addressCountry(address) === 'IN' ? address.country : countryLine(address)}</p>
                     {address.phone && <p className="text-foreground-secondary mt-2">{t('phoneLine', { phone: address.phone })}</p>}
                   </div>
                   <div className="flex gap-2">

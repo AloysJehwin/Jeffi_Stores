@@ -9,6 +9,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
 import { bp } from '@/lib/shared/business-path'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import AccountSearch from '@/components/visitor/AccountSearch'
 import { useInfiniteList, InfiniteFooter } from '@/components/admin/kit/infinite'
@@ -47,6 +48,8 @@ interface Order {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
   }
   order_items: OrderItem[]
 }
@@ -428,8 +431,15 @@ export default function OrdersPage() {
                               <p>{order.addresses.address_line1}</p>
                               {order.addresses.address_line2 && <p>{order.addresses.address_line2}</p>}
                               <p>
-                                {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                {addressCountry(order.addresses) === 'IN' ? (
+                                  <>
+                                    {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                  </>
+                                ) : (
+                                  localityLine(order.addresses)
+                                )}
                               </p>
+                              {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses)}</p>}
                             </div>
                           </div>
                         )}
