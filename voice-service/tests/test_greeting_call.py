@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import random
 import socket
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -37,6 +38,7 @@ from voice_service.service import CallService
 turn_models = pl.turn_models  # the real one: no_models replaces it while a test runs
 
 LOUD, SILENT = (b"\x40\x1f" * 10 + b"\xc0\xe0" * 10) * 8, bytes(320)  # 20 ms on the line
+VOICE = random.Random(1).randbytes(320)  # the caller's: LOUD is one tone, a voicemail's beep
 ASKS = "Good morning! Is this Kumar Stores?"
 REPLY = LOUD * 20  # what a line sounds like that Talk.lines doesn't have
 
@@ -384,12 +386,12 @@ async def test_a_hello_as_the_line_opens_is_heard_out(settings: Settings, monkey
 
     async def hello(phone: Any) -> None:
         for n in count():  # 0.6 s, the first half of it there before the pipeline runs, and then silence
-            payload = base64.b64encode(LOUD if n < 30 else SILENT).decode()
+            payload = base64.b64encode(VOICE if n < 30 else SILENT).decode()
             await phone.send(json.dumps({"event": "media", "media": {"payload": payload}}))
             await asyncio.sleep(0 if n < 15 else 0.02)
 
     monkeypatch.setattr(SileroVADAnalyzer, "voice_confidence", lambda _vad, audio: float(any(audio)))
-    s = replace(settings, ws_key="wk", greeting_delay_s=0.6)
+    s = replace(settings, ws_key="wk", greeting_delay_s=0.6, greeting_max_wait_s=10.0)
     ctl = FakeController()
     svc = service(s, Provider(), ctl)
     async with asyncio.timeout(60), serving(s, svc) as url:
@@ -401,7 +403,7 @@ async def test_a_hello_as_the_line_opens_is_heard_out(settings: Settings, monkey
                 await phone.send(json.dumps(m))
             caller = asyncio.ensure_future(hello(phone))
             await next_audio(phone)
-            await until(lambda: rt.greeting.cue.hello_ended_at is not None)
+            await until(lambda: rt.greeting.started_at and rt.greeting.cue.hello_ended_at is not None)
             caller.cancel()
         await until(lambda: call.pipeline_done)  # type: ignore[union-attr]
         await svc.on_status("call-1", COMPLETED)
