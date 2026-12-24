@@ -470,6 +470,18 @@ async def test_an_end_without_a_say_is_silent_and_hangs_up_promptly(settings: Se
     assert rt.end is not None and rt.end.expect_speech_s == 0.5
 
 
+async def test_words_over_the_goodbye_call_the_end_off(settings: Settings) -> None:
+    rt = runtime(settings, ToolController(ToolResult(ok=True, end=True)))
+    b, _, _ = bridge(rt)
+    b.greeting = "done"
+    await tool_call(b, "endCall")
+    await b.on_event({"type": "transcript", "role": "user", "text": "Bye."})
+    assert rt.end is not None  # said before it
+    rt.end.talked_over = True
+    await b.on_event({"type": "transcript", "role": "user", "text": " One more thing."})
+    assert rt.end is None and not rt.turn.ending
+
+
 async def test_a_failed_tool_is_not_reported_as_done(settings: Settings) -> None:
     rt = runtime(settings, ToolController(ToolResult(ok=False, error="That slot is taken.")))
     b, _, client = bridge(rt)

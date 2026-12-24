@@ -262,18 +262,25 @@ def test_watch_speech_outside_a_turn_does_not_count() -> None:
 
 def test_watch_words_are_owed_until_they_are_transcribed() -> None:
     w = ProviderWatch()
-    assert not w.words_owed
+    assert not w.words_owed(0.5)
     w.on_speech_started(1.0)
-    assert w.words_owed
+    assert w.words_owed(1.5)
     w.on_speech_stopped(2.0)
-    assert w.words_owed
+    assert w.words_owed(2.1)
     w.on_speech_started(2.5)
     w.on_transcript()  # of the first part
-    assert w.words_owed
+    assert w.words_owed(2.6)
     w.on_speech_stopped(3.0)
-    assert w.words_owed
+    assert w.words_owed(3.1)
     w.on_transcript()
-    assert not w.words_owed
+    assert not w.words_owed(3.2)
+
+
+def test_watch_a_cough_owes_words_for_a_moment_only() -> None:
+    w = ProviderWatch()
+    w.on_speech_started(1.0)
+    w.on_speech_stopped(1.3)
+    assert w.words_owed(4.2) and not w.words_owed(4.4)
 
 
 def test_watch_llm_first_token_timeout() -> None:

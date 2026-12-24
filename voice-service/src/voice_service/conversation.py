@@ -196,6 +196,9 @@ class TurnState:
         return None
 
 
+UNWRITTEN_S = 3.0  # words not transcribed by then were none: a cough, noise
+
+
 @dataclass
 class ProviderWatch:
     """Notices a broken STT or LLM that pipecat treats as recoverable (a 5xx or a timeout leaves the processor usable):
@@ -214,12 +217,15 @@ class ProviderWatch:
     llm_waiting_since: float | None = None
     failure: str | None = None
     _speech_started: float | None = None
-    _unwritten: bool = False  # speech that ended after the last transcript
+    _unwritten: float | None = None  # when speech ended that no transcript has followed
 
     @property
-    def words_owed(self) -> bool:
-        """They have spoken, and it isn't transcribed yet."""
-        return self._speech_started is not None or self._unwritten
+    def speaking(self) -> bool:
+        return self._speech_started is not None
+
+    def words_owed(self, now: float) -> bool:
+        """They are speaking, or have just spoken and it isn't transcribed yet."""
+        return self.speaking or (self._unwritten is not None and now - self._unwritten < UNWRITTEN_S)
 
     def _fail(self, reason: str) -> None:
         if self.failure is None:
@@ -233,7 +239,7 @@ class ProviderWatch:
     def on_transcript(self) -> None:
         self.stt_errors = 0
         self.turn_transcripts += 1
-        self._unwritten = False
+        self._unwritten = None
 
     def on_speech_started(self, at: float) -> None:
         """VAD speech start, back-dated to when the speech began."""
@@ -244,7 +250,7 @@ class ProviderWatch:
         """VAD speech stop, back-dated to when the speech ended."""
         if self._speech_started is not None:
             self.turn_speech_s += max(0.0, at - self._speech_started)
-            self._speech_started, self._unwritten = None, True
+            self._speech_started, self._unwritten = None, at
 
     def on_user_turn_started(self) -> None:
         self.turn_speech_s = 0.0  # speech that never became a turn doesn't count against this one

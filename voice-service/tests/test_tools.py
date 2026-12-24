@@ -6,7 +6,7 @@ import pytest
 
 from voice_service import phrases
 from voice_service.controller import ControllerError, ToolResult
-from voice_service.tools import ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
+from voice_service.tools import ENDS_NOTE, ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
 
 
 class Backend:
@@ -123,6 +123,7 @@ async def test_end_hangs_up_after_the_say() -> None:
     out = await dispatcher(Backend(ToolResult(ok=True, say="Okay, I won't call again.", end=True)), rec).dispatch("optOut", {})
     assert rec.spoken == [("Okay, I won't call again.", True)]
     assert rec.ended == [(None, True)] and out.end and out.run_llm is False
+    assert out.result["note"] == ENDS_NOTE  # read when they go on talking
 
 
 async def test_end_without_say_hangs_up_promptly() -> None:
@@ -138,6 +139,7 @@ async def test_redial_language_ends_and_reports_it() -> None:
     ).dispatch("switchLanguage", {"language": "ta"})
     assert rec.ended == [("ta", True)]
     assert out.redial_language == "ta" and out.run_llm is False
+    assert "note" not in out.result  # this end stands
 
 
 async def test_failure_is_never_success() -> None:

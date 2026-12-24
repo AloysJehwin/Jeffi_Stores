@@ -52,7 +52,8 @@ Auth both ways is the repo's service token (`packages/service-auth`, HMAC with `
 tokens carry `{service: "voice", tenantId: <platform>, internal: true, callId}`.
 
 **Events.** `ringing` (the provider took the call), `answered` (the call doesn't wait for it to arrive, the events after
-it do), `transcript` (`{turns: [{role, text, at, interrupted?}]}`, sent as each turn finishes), `activity` (`{items:
+it do), `transcript` (`{turns: [{role, text, at, interrupted?, fixed?}]}`, sent as each turn finishes; `fixed`: a filler or
+the failure apology, no reply to them), `activity` (`{items:
 [{kind, at, ...}]}` for the controller's call log: `silence`, `dead_air`, `llm_error`, `llm_timeout`, `stt_error`,
 `tts_error`, `pipeline_error`, `tool_failed`, `failure`, `voicemail`, `max_duration`, `redial`), then exactly **one
 terminal event**, with `data.terminal: true`.
@@ -110,17 +111,22 @@ audio) and `helloReplyMs` (from the end of their hello to the same, null when th
 - **Barge-in.** The user turn starts on Silero VAD speech after `VOICE_VAD_START_S` (0.2 s) and interrupts the bot.
 - **Turn-taking.** End of turn is semantic (Smart Turn v3): after `VOICE_TURN_SILENCE_S` (0.48 s) of silence the model
   judges whether the sentence is finished; "my shop is called… um" is held for up to `VOICE_TURN_MAX_WAIT_S` (2 s).
-- **Last words.** When they hang up on something not transcribed yet, the call closes up to 1.5 s later: a moment of silence
-  ends the sentence for the speech-to-text, so it is in the transcript. The controller reads what the agent never answered for
-  a "don't call me again" and opts them out (its `last-words.ts`).
+- **Last words.** When they hang up on something not transcribed yet, the call closes up to 1.8 s later: a moment of silence
+  ends the sentence for the speech-to-text, so it is in the transcript. A reply that hadn't begun to sound isn't in it. The
+  controller reads what the agent never answered (a `fixed` line is no answer) for a "don't call me again" and opts them out
+  (its `last-words.ts`).
+- **Going on after a goodbye.** The call never ends over what they are saying (10 s at most). When they say something over the
+  agent's goodbye, or right after it, the end is off and they get their answer; the result of the tool that ended the call has
+  told the model to end it again when they are done. This happens three times in a call at most, and a call that fails, has
+  reached its time limit or is to be rung back ends all the same.
 - **Fillers.** A tool call that takes longer than 1.8 s plays a filler ("one moment" in the call's language). One set on
   the tool, or for the session (`fillers`), is said only on a call in the language it is written in, which its letters
   show. If the reply to a turn hasn't started 3 s after the person stopped, a filler plays too. Fillers and the failure
   apology go straight to TTS, so an LLM that is stuck can't hold them up, and a filler never counts as the reply. A turn
   in which nothing was transcribed (a cough, noise) owes no reply.
-- **Tools.** The controller's `say` is spoken verbatim and the LLM isn't asked again. `end` hangs up after the speech.
-  `redialLanguage` ends the call and is reported in `ended`. **No false success:** when the controller errors or times
-  out, Claude sees `ok: false` with an instruction not to claim it worked.
+- **Tools.** The controller's `say` is spoken verbatim and the LLM isn't asked again. `end` hangs up after the speech, also
+  after a goodbye the model has just written. `redialLanguage` ends the call and is reported in `ended`. **No false
+  success:** when the controller errors or times out, Claude sees `ok: false` with an instruction not to claim it worked.
 - **Silence.** After `silenceS` (session, 14 s) of silence Claude checks in ("are you still there?"); after a second
   silence it says a short goodbye and hangs up. It mentions WhatsApp only to someone who agreed to messages there.
 - **Voicemail / IVR.** In the first 8 s after answer: a beep (a sustained pure tone), a monologue longer than 6.5 s,

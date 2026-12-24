@@ -17,6 +17,7 @@ from conftest import FakeController, make_session
 from test_greeting import PCM, Provider, until
 from test_greeting_call import (  # noqa: F401  (three of them fixtures)
     COMPLETED,
+    SILENT,
     VOICE,
     made_for_real,
     mute_services,
@@ -35,6 +36,7 @@ from voice_service.controller import ToolResult
 from voice_service.service import CallService
 
 ASKS = "Good morning! Is this Kumar Stores?"
+GOODBYE = "We won't call you again. Goodbye."
 REPLY = (b"\x40\x1f" * 10 + b"\xc0\xe0" * 10) * 160  # what a line sounds like that Talk.lines doesn't have
 
 
@@ -56,6 +58,7 @@ class Talk:
 
 @pytest.fixture
 def talk(monkeypatch: pytest.MonkeyPatch, mute_services: None) -> Talk:
+    from pipecat.audio.vad.silero import SileroVADAnalyzer
     from pipecat.frames.frames import (
         ErrorFrame,
         LLMFullResponseEndFrame,
@@ -107,7 +110,16 @@ def talk(monkeypatch: pytest.MonkeyPatch, mute_services: None) -> Talk:
     monkeypatch.setattr(SarvamTTSService, "_connect", connected)
     monkeypatch.setattr(SarvamTTSService, "run_tts", say)
     monkeypatch.setattr(AnthropicLLMService, "_process_context", answer)
+    monkeypatch.setattr(SileroVADAnalyzer, "voice_confidence", lambda _vad, audio: float(any(audio)))
     return t
+
+
+class Ends(FakeController):
+    """Every tool says goodbye and ends the call."""
+
+    async def call_tool(self, *args: Any, **kw: Any) -> ToolResult:
+        await super().call_tool(*args, **kw)
+        return ToolResult(ok=True, say=GOODBYE, end=True)
 
 
 class Phone:
@@ -151,10 +163,17 @@ async def said_before_it(prt: Any, talk: Talk, words: str) -> None:
     prt.greeting._changed.set()
 
 
+async def on_their_side(prt: Any, phone: Phone, speaking: bool) -> None:
+    """A voice until the call notices it, or silence until it notices that."""
+    payload = base64.b64encode(VOICE if speaking else SILENT).decode()
+    while prt.watch.speaking is not speaking:
+        await phone.line.send(json.dumps({"event": "media", "media": {"payload": payload}}))
+        await asyncio.sleep(0.02)
+
+
 async def test_the_words_they_hang_up_on_are_in_the_transcript(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, talk: Talk
 ) -> None:
-    from pipecat.audio.vad.silero import SileroVADAnalyzer
     from pipecat.services.sarvam.stt import SarvamSTTService
 
     class Ears:
@@ -165,38 +184,65 @@ async def test_the_words_they_hang_up_on_are_in_the_transcript(
 
         async def flush(self) -> None:
             await asyncio.sleep(0.2)
-            await talk.said("Don't call me again.")
+            await talk.said("Don't call me")
+            await asyncio.sleep(0.1)
+            await talk.said("again.")
 
     async def listen(stt: Any) -> None:
         talk.ears.append(stt)
         stt._socket_client = Ears()
 
     monkeypatch.setattr(SarvamSTTService, "_connect", listen)
-    monkeypatch.setattr(SileroVADAnalyzer, "voice_confidence", lambda _vad, audio: float(any(audio)))
     s = replace(settings, ws_key="wk", greeting_delay_s=0.05)
     ctl = FakeController(make_session(greeting=ASKS))
     svc = service(s, Provider(), ctl)
     async with on_the_line(s, svc, talk) as (prt, phone):
         await until(lambda: prt.gate.open)
-        payload = base64.b64encode(VOICE).decode()
-        while not prt.watch.words_owed:
-            await phone.line.send(json.dumps({"event": "media", "media": {"payload": payload}}))
-            await asyncio.sleep(0.02)
+        await on_their_side(prt, phone, speaking=True)
         assert prt.transcript.said("user") == ""  # and in the middle of it the line closes
     data = ctl.events[-1][2]
-    assert [t["text"] for t in data["transcript"]] == [ASKS, "Don't call me again."]
+    assert [t["text"] for t in data["transcript"]] == [ASKS, "Don't call me", "again."]
     assert (data["hangupBy"], data["endReason"]) == ("caller", "remote_hangup")
+
+
+async def test_a_reply_they_hang_up_before_is_not_in_the_transcript(settings: Settings, talk: Talk) -> None:
+    s = replace(settings, ws_key="wk", greeting_delay_s=0.05)
+    ctl = FakeController(make_session(greeting=ASKS))
+    svc = service(s, Provider(), ctl)
+    talk.lines["This is Priya."] = (b"", "goes quiet")
+    async with on_the_line(s, svc, talk) as (prt, _phone):
+        await until(lambda: prt.gate.open)
+        await talk.said("Don't call me again.")
+        await until(lambda: prt.bot_text)
+    assert [t["text"] for t in ctl.events[-1][2]["transcript"]] == [ASKS, "Don't call me again."]
+
+
+async def test_words_over_the_goodbye_are_answered_before_the_call_ends(settings: Settings, talk: Talk) -> None:
+    s = replace(settings, ws_key="wk", greeting_delay_s=0.05)
+    ctl = Ends(make_session(greeting=ASKS))
+    svc = service(s, Provider(), ctl)
+    talk.lines[GOODBYE] = (PCM * 15, None)
+    async with on_the_line(s, svc, talk) as (prt, phone):
+        await until(lambda: prt.gate.open)
+        await prt.dispatcher.dispatch("endCall", {}, "t1")
+        await until(lambda: prt.end.spoke)
+        await on_their_side(prt, phone, speaking=True)
+        await on_their_side(prt, phone, speaking=False)
+        await talk.said("One more question.")
+        await until(lambda: REPLY in phone.heard and not prt.turn.bot_speaking)
+        assert prt.end is None and talk.asked == ["One more question."]
+        talk.lines[GOODBYE] = (PCM, None)
+        await prt.dispatcher.dispatch("endCall", {}, "t2")
+        await phone.hung_up
+    data = ctl.events[-1][2]
+    assert [t["text"] for t in data["transcript"]] == [ASKS, GOODBYE, "One more question.", "This is Priya.", GOODBYE]
+    assert (data["hangupBy"], data["endReason"]) == ("agent", "tool_end")
 
 
 async def test_dont_call_me_again_before_the_greeting_opts_them_out(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, talk: Talk
 ) -> None:
     from pipecat.services.anthropic.llm import AnthropicLLMService
-
-    class OptsOut(FakeController):
-        async def call_tool(self, *args: Any, **kw: Any) -> ToolResult:
-            await super().call_tool(*args, **kw)
-            return ToolResult(ok=True, say="We won't call you again. Goodbye.", end=True)
 
     asked: list[tuple[str, bool]] = []
 
@@ -207,7 +253,7 @@ async def test_dont_call_me_again_before_the_greeting_opts_them_out(
 
     monkeypatch.setattr(AnthropicLLMService, "_process_context", opt_out)
     s = replace(settings, ws_key="wk", greeting_delay_s=60.0)
-    ctl = OptsOut(make_session(greeting=ASKS))
+    ctl = Ends(make_session(greeting=ASKS))
     svc = service(s, Provider(), ctl)
     async with on_the_line(s, svc, talk) as (prt, phone):
         await said_before_it(prt, talk, "Don't call me again.")

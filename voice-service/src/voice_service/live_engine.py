@@ -393,6 +393,8 @@ class LiveBridge(FrameProcessor):
         self.user_text += text
         self.heard = True
         rt.watch.on_transcript()
+        if text.strip():
+            pl.went_on(rt, now)
         t = rt.turn
         if not (t.user_speaking or t.bot_speaking or self.responding) and t.awaiting_reply_since is None:
             t.awaiting_reply_since, t.filler_played = now, False
@@ -591,6 +593,7 @@ def build_live(websocket: Any, rt: pl.CallRuntime, serializer: Any, client: Any,
         if not rt.stopping and call.hangup_by is None:
             call.hangup_by, call.end_reason = "caller", rt.end.reason if rt.end else "remote_hangup"
         rt.greeting.stop()
+        pl.drop_unheard(rt)
         await worker.cancel(reason="remote_hangup")
 
     return pl.Built(worker=worker, audiobuffer=audiobuffer, recorder=recorder, llm=None), bridge
