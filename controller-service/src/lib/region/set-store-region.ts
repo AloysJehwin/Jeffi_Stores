@@ -139,6 +139,13 @@ async function writeSettings(c: PoolClient, settings: Record<string, string>): P
   )
 }
 
+// Outside India a store charges prices as entered: its price_as_entered triggers (admin-service SQL) only apply to rows
+// saved after the move, so the move re-saves them. A store schema without the function yet is left for the next save.
+async function repriceAsEntered(c: PoolClient): Promise<void> {
+  const ready = (await c.query(`SELECT to_regprocedure('public.reprice_as_entered()') IS NOT NULL AS ready`)).rows[0]?.ready
+  if (ready) await c.query('SELECT public.reprice_as_entered()')
+}
+
 // Store pods keep their own region cache and catch up within its lifetime.
 function refreshCaches(): void {
   clearTenantCache()
@@ -170,7 +177,10 @@ export async function setStoreRegion(tenantId: string, patch: RegionPatch, actor
   if (target) {
     const lockedBy = await inStore(target, async c => {
       const tables = moneyChange ? await moneyRows(c, true) : []
-      if (!tables.length) await writeSettings(c, regionSettings(next))
+      if (!tables.length) {
+        await writeSettings(c, regionSettings(next))
+        if (before.isIndia && !next.isIndia) await repriceAsEntered(c)
+      }
       return tables
     })
     if (lockedBy.length) return { ok: false, status: 409, code: 'locked', tables: lockedBy }
@@ -197,7 +207,12 @@ export async function resyncStoreRegion(tenantId: string, actor?: RegionActor): 
   if (tenant.kind === 'flagship') return { ok: false, status: 409, code: 'flagship' }
   const region = await readTenantRegion(tenantId)
   const target = await storeDb(tenantId)
-  if (target) await inStore(target, c => writeSettings(c, regionSettings(region)))
+  if (target) {
+    await inStore(target, async c => {
+      await writeSettings(c, regionSettings(region))
+      if (!region.isIndia) await repriceAsEntered(c)
+    })
+  }
   refreshCaches()
   if (actor) {
     await controllerAudit({
