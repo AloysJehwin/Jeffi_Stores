@@ -2,37 +2,26 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-packages/store-core/src/lib/admin-agent/a2ui/confirmation.ts money
-packages/store-core/src/lib/admin-agent/a2ui/from-blocks.ts money time
-packages/store-core/src/lib/admin-agent/a2ui/render-ui.ts money
-packages/store-core/src/lib/admin-agent/format.ts money
-packages/store-core/src/lib/admin-agent/tools/catalog.ts money
-packages/store-core/src/lib/admin-agent/tools/controls-extra-ops.ts money
-packages/store-core/src/lib/admin-agent/tools/controls.ts money time
-packages/store-core/src/lib/admin-agent/tools/google-ads.ts time
-packages/store-core/src/lib/admin-agent/tools/marketing.ts money
-packages/store-core/src/lib/admin-agent/tools/operations.ts money
-packages/store-core/src/lib/admin-agent/tools/orders.ts money
-packages/store-core/src/lib/admin-agent/tools/sales.ts money
-packages/store-core/src/lib/admin-agent/tools/task-proposals.ts time
-packages/store-core/src/lib/admin-agent/tools/tasks.ts time
-packages/store-core/src/lib/admin-agent/turn.ts money time
-packages/store-core/src/lib/ai/paid-generation.ts money
-packages/store-core/src/lib/replies/scenarios/order-adjustment.ts money
-packages/store-core/src/lib/replies/scenarios/payment.ts money
-packages/store-core/src/lib/replies/scenarios/quotation.ts money
-packages/store-core/src/lib/replies/scenarios/rfq-offer.ts money
-packages/store-core/src/lib/site/studio/redesign.ts money
-packages/store-core/src/lib/support/agent/run.ts money time
-packages/store-core/src/lib/support/agent/tools.ts money time
-packages/store-core/src/lib/support/inbox-settings.ts time
-packages/store-core/src/lib/support/inbox/common.ts money
-packages/store-core/src/lib/support/sessions.ts time
-packages/store-core/src/lib/support/wa-ai/analyze.ts money
-packages/store-core/src/lib/support/wa-ai/reply.ts money
-packages/store-core/src/lib/support/whatsapp.ts money
-packages/store-core/src/lib/templates/blocks.ts money
-packages/store-core/src/lib/templates/email-preview.ts money
-packages/store-core/src/lib/templates/variables.ts money
-packages/store-core/src/lib/whatsapp/customer-money.ts money time
-packages/store-core/src/lib/whatsapp/documents.ts money time
+packages/store-core/src/lib/admin-agent/format.ts money  # India's formatter (₹, en-IN grouping); abroad blocks draw through formatMoney
+packages/store-core/src/lib/admin-agent/tools/catalog.ts money  # India's ₹ price text; abroad the store's currency
+packages/store-core/src/lib/admin-agent/tools/controls-extra-ops.ts money  # India-only: the GST rate operation's ₹ prices; the value parser drops a typed ₹
+packages/store-core/src/lib/admin-agent/tools/controls.ts money time  # India's MRP ex-GST previews and IST times; abroad the list price in the store's currency and zone
+packages/store-core/src/lib/admin-agent/tools/marketing.ts money  # India's ₹ coupon text; abroad the store's currency
+packages/store-core/src/lib/admin-agent/tools/operations.ts money  # India's ₹ text, India-only Delhivery pickups and GSTR-1; abroad the store's currency
+packages/store-core/src/lib/admin-agent/tools/orders.ts money  # India's ₹ text; abroad the order's own currency
+packages/store-core/src/lib/admin-agent/tools/sales.ts money  # India's ₹ quotation text; abroad the quote's currency
+packages/store-core/src/lib/admin-agent/tools/task-proposals.ts time  # India's IST reminder rule; abroad the store's zone
+packages/store-core/src/lib/ai/paid-generation.ts money  # Jeffi's own AI wallet charges, always in rupees
+packages/store-core/src/lib/replies/scenarios/order-adjustment.ts money  # India's ₹ text; abroad the order's currency
+packages/store-core/src/lib/replies/scenarios/payment.ts money  # India's ₹ text; abroad the order's currency
+packages/store-core/src/lib/replies/scenarios/quotation.ts money  # India's ₹ text; abroad the quotation's currency
+packages/store-core/src/lib/replies/scenarios/rfq-offer.ts money  # India's ₹ text; abroad the store's currency
+packages/store-core/src/lib/support/agent/tools.ts money time  # India's ₹ and IST text; abroad the order's currency and the store's zone
+packages/store-core/src/lib/support/inbox-settings.ts time  # WhatsApp business hours in IST; WhatsApp is off outside India
+packages/store-core/src/lib/support/inbox/common.ts money  # India's ₹ text; abroad the inbox sends the record's currency
+packages/store-core/src/lib/support/wa-ai/analyze.ts money  # the value parser drops a typed ₹
+packages/store-core/src/lib/support/whatsapp.ts money  # WhatsApp-only text; WhatsApp is off outside India
+packages/store-core/src/lib/templates/email-preview.ts money  # India's ₹ sample prices; campaignSampleVars draws them in a store abroad's currency
+packages/store-core/src/lib/templates/variables.ts money  # India's en-IN {date}; abroad the store's own day
+packages/store-core/src/lib/whatsapp/customer-money.ts money time  # WhatsApp-only texts and IST days; WhatsApp is off outside India
+packages/store-core/src/lib/whatsapp/documents.ts money time  # WhatsApp-only document dates; WhatsApp is off outside India

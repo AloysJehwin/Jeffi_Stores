@@ -1,7 +1,7 @@
 import 'server-only'
 import { queryMany } from '@/lib/shared/db'
 import { aiChat } from '@/lib/shared/ai-client'
-import { currentBrandNameAsync } from '@/lib/catalog/brand'
+import { currentBrandNameAsync, storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { getSessionRow, updateSession } from '../sessions'
 import { listMessages } from '../messages'
@@ -17,7 +17,7 @@ export async function summarizeSession(sessionId: string): Promise<{ text: strin
   const session = await getSessionRow(sessionId)
   if (!session) throw new Error('Session not found')
   if (!(await storefrontAiAllowed().catch(() => false))) throw new Error(NO_AI_PLAN_MESSAGE)
-  const brand = await currentBrandNameAsync()
+  const [brand, loc] = await Promise.all([currentBrandNameAsync(), storeLocaleForPrompt()])
   const listed = await listMessages(sessionId, { limit: 60, brand })
   const chat = listed
     .map(l => l.message)
@@ -54,7 +54,7 @@ export async function summarizeSession(sessionId: string): Promise<{ text: strin
       {
         role: 'system',
         content: [
-          `You brief a ${brand} staff member who is opening a WhatsApp chat with a customer (a shop in India).`,
+          `You brief a ${brand} staff member who is opening a WhatsApp chat with a customer (a shop in ${loc.country}).`,
           'Write 3 to 5 short lines in English, plain text, each starting with "- ": who the customer is, what they want, what is still open, the suggested next step.',
           'State only what the chat and the open items say; do not invent prices, dates or promises. Quote product names as written.',
           session.customer_lang && session.customer_lang !== 'en' ? `The customer writes in ${languageLabel(session.customer_lang)}.` : '',

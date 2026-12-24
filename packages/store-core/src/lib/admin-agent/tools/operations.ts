@@ -1,6 +1,8 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import type { ToolDef } from '../tools'
+import { storeRegion } from '../region'
+import { formatMoney, zonedToday, type StoreRegion } from '@jeffi/i18n'
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
@@ -10,6 +12,13 @@ function fmtAmount(n: number | string | null | undefined): string {
   const v = typeof n === 'number' ? n : parseFloat(String(n || '0'))
   return Number.isFinite(v) ? v.toFixed(2) : '0.00'
 }
+
+/** An amount in the store's currency; an Indian store's text as before. */
+function storeAmount(n: number | string | null | undefined, region: StoreRegion): string {
+  return region.isIndia ? `₹${fmtAmount(n)}` : formatMoney(Number(fmtAmount(n)), { currency: region.currency, locale: 'en' })
+}
+
+const HIGH_VALUE_PAYOUT = 50000
 
 function monthBounds(month?: string): { from: string; to: string; label: string } {
   const now = new Date()
@@ -328,6 +337,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       },
     },
     mutating: false,
+    abroad: null, // GST returns: an Indian store's only
     handler: async ({ month }) => {
       const { from, to, label } = monthBounds(typeof month === 'string' ? month : undefined)
       const out = await queryOne<{ taxable: string; cgst: string; sgst: string; igst: string; invoices: number }>(
@@ -583,8 +593,9 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       if (!['cash', 'upi', 'bank_transfer', 'cheque', 'other'].includes(mode)) {
         throw new Error('paymentMode must be one of: cash, upi, bank_transfer, cheque, other')
       }
+      const region = await storeRegion()
       let payDate = String(paidAt || '').trim()
-      if (!payDate) payDate = new Date().toISOString().slice(0, 10)
+      if (!payDate) payDate = region.isIndia ? new Date().toISOString().slice(0, 10) : zonedToday(region.timeZone)
       if (!/^\d{4}-\d{2}-\d{2}$/.test(payDate)) throw new Error('paidAt must be YYYY-MM-DD')
 
       const exp = await queryOne<{
@@ -613,7 +624,8 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
         payAmt = a
       }
       const ref = String(transactionRef || '').trim() || null
-      const isHighValue = payAmt > 50000
+      const isHighValue = payAmt > HIGH_VALUE_PAYOUT
+      const threshold = region.isIndia ? '₹50,000' : formatMoney(HIGH_VALUE_PAYOUT, { currency: region.currency, fractionDigits: 0, locale: 'en' })
 
       const blocks: unknown[] = [
         { type: 'heading', value: `Pay ${exp.expense_number}`, level: 2 },
@@ -622,11 +634,11 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
           pairs: [
             { key: 'Vendor', value: exp.supplier_name },
             { key: 'Expense', value: exp.expense_number },
-            { key: 'Amount', value: `₹${fmtAmount(payAmt)}` },
+            { key: 'Amount', value: storeAmount(payAmt, region) },
             { key: 'Mode', value: mode },
             { key: 'Date', value: payDate },
             ...(ref ? [{ key: 'Reference', value: ref }] : []),
-            { key: 'Remaining after this', value: `₹${fmtAmount(remaining - payAmt)}` },
+            { key: 'Remaining after this', value: storeAmount(remaining - payAmt, region) },
           ],
         },
       ]
@@ -635,7 +647,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
           type: 'callout',
           tone: 'warn',
           title: 'High-value payout',
-          message: `This records a payment of ₹${fmtAmount(payAmt)} (over the ₹50,000 threshold). Double-check the vendor bank details and reference before approving.`,
+          message: `This records a payment of ${storeAmount(payAmt, region)} (over the ${threshold} threshold). Double-check the vendor bank details and reference before approving.`,
         })
       }
 
@@ -651,7 +663,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
           paidAt: payDate,
           transactionRef: ref,
         },
-        confirmation: `Record ₹${fmtAmount(payAmt)} payment to ${exp.supplier_name} (${exp.expense_number}) via ${mode}${ref ? ` ref ${ref}` : ''}?`,
+        confirmation: `Record ${storeAmount(payAmt, region)} payment to ${exp.supplier_name} (${exp.expense_number}) via ${mode}${ref ? ` ref ${ref}` : ''}?`,
         ui_blocks: blocks,
       }
     },
@@ -668,6 +680,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       },
     },
     mutating: true,
+    abroad: null,
     handler: async ({ month, format }) => {
       let monthStr = typeof month === 'string' && /^\d{4}-\d{2}$/.test(month) ? month : ''
       if (!monthStr) {

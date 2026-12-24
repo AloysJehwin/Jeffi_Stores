@@ -39,6 +39,7 @@ import { startCampaignDraft } from './actions'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 // Same sample values the editor preview uses, so the view mirrors what a recipient sees.
 const SAMPLE_VARS: Record<string, string | number> = {
@@ -93,6 +94,7 @@ export default function CampaignViewClient({
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
   const india = useStoreIsIndia()
+  const country = useStoreConfig().region?.country
   const canWrite = useHasScope('campaigns:write')
   const msg = useMessagingChannels()
   const [c, setC] = useState<ViewCampaign | null>(null)
@@ -149,7 +151,7 @@ export default function CampaignViewClient({
   if (loading) return <CampaignViewLoading />
   if (error || !c) return <div className="[overflow-wrap:anywhere] p-6 text-sm text-red-600">{error || t('campaigns.view.notFound')}</div>
 
-  const vars = { ...sampleVariableMap(), ...SAMPLE_VARS }
+  const vars = { ...sampleVariableMap(undefined, country), ...SAMPLE_VARS }
   const bodySource = c.template_mode === 'blocks' && c.blocks?.length ? renderBlocks(c.blocks) : c.body_template
   const previewSubject = renderVars(c.subject_template, vars)
   const previewDoc = renderVars(renderLayoutPreview(c.template_layout, renderVars(bodySource, vars)), vars)

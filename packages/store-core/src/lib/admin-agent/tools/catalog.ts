@@ -2,6 +2,8 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { VARIANT_MIN_PRICE_SQL, EFFECTIVE_STOCK_SQL } from '@/lib/queries'
 import type { ToolDef } from '../tools'
 import { ok } from '../tool-envelope'
+import { describeProp, storeRegion, withoutProp } from '../region'
+import { formatMoney } from '@jeffi/i18n'
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
@@ -296,7 +298,11 @@ export const CATALOG_TOOLS: ToolDef[] = [
       required: ['name', 'sku', 'basePrice'],
     },
     mutating: true,
+    abroad: (loc, t) => ({
+      inputSchema: withoutProp(describeProp(t.inputSchema, 'basePrice', `Base price (${loc.currency}). Must be ≥ 0.`), 'gstPercentage'),
+    }),
     handler: async input => {
+      const region = await storeRegion()
       const name = String(input.name || '').trim()
       const sku = String(input.sku || '').trim()
       const basePrice = Number(input.basePrice)
@@ -305,7 +311,9 @@ export const CATALOG_TOOLS: ToolDef[] = [
       if (!Number.isFinite(basePrice) || basePrice < 0) throw new Error('basePrice must be ≥ 0')
       const shortDesc = input.shortDescription ? String(input.shortDescription).slice(0, 500) : null
       const weight = input.weightGrams != null ? clamp(Number(input.weightGrams), 0, 100000) : 500
-      const gst = input.gstPercentage != null ? clamp(Number(input.gstPercentage), 0, 50) : 18
+      // No GST abroad: 0, as the admin's add-product form saves it there.
+      const gst = !region.isIndia ? 0 : input.gstPercentage != null ? clamp(Number(input.gstPercentage), 0, 50) : 18
+      const priceText = region.isIndia ? `₹${basePrice.toFixed(2)}` : formatMoney(basePrice, { currency: region.currency, locale: 'en' })
       const brandId = input.brandId ? String(input.brandId) : null
       const categoryId = input.categoryId ? String(input.categoryId) : null
 
@@ -330,8 +338,8 @@ export const CATALOG_TOOLS: ToolDef[] = [
           pairs: [
             { key: 'Name', value: name },
             { key: 'SKU', value: sku },
-            { key: 'Base price', value: `₹${basePrice.toFixed(2)}` },
-            { key: 'GST %', value: String(gst) },
+            { key: 'Base price', value: priceText },
+            ...(region.isIndia ? [{ key: 'GST %', value: String(gst) }] : []),
             { key: 'Weight (g)', value: String(weight) },
             { key: 'Brand', value: brand?.name || '—' },
             { key: 'Category', value: cat?.name || '—' },
@@ -362,7 +370,7 @@ export const CATALOG_TOOLS: ToolDef[] = [
           weightGrams: weight,
           gstPercentage: gst,
         },
-        confirmation: `Create product "${name}" (SKU ${sku}) at ₹${basePrice.toFixed(2)}?`,
+        confirmation: `Create product "${name}" (SKU ${sku}) at ${priceText}?`,
         ui_blocks,
       }
     },
@@ -380,9 +388,11 @@ export const CATALOG_TOOLS: ToolDef[] = [
       required: ['productId', 'fields'],
     },
     mutating: true,
+    abroad: (_loc, t) => ({ description: t.description.replace(', gst_percentage.', '.') }),
     handler: async ({ productId, fields }) => {
       const id = String(productId || '')
       const incoming = fields && typeof fields === 'object' ? (fields as Record<string, unknown>) : {}
+      if ('gst_percentage' in incoming && !(await storeRegion()).isIndia) throw new Error('GST % is only for stores in India.')
       const product = await queryOne<any>(
         `SELECT p.id::text, p.name, p.base_price::text, p.short_description, p.is_featured, p.is_active,
                 p.brand_id::text, p.category_id::text, p.gst_percentage::text,

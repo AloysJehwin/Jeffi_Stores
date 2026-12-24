@@ -5,6 +5,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { renderCampaignEmail } from '@/lib/shared/email-campaigns'
 import { bareEmailDoc } from '@/lib/templates/email-layouts'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { resolveTemplateVariables, sampleVariableMap, renderTemplate } from '@/lib/templates/variables'
 
 export async function POST(request: NextRequest) {
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   if (!template_key) return NextResponse.json({ error: 'template_key required' }, { status: 400 })
 
   // Real store values and custom variables; a sample customer.
-  const sample = sampleVariableMap()
+  const sample = sampleVariableMap(undefined, (await getStoreRegion()).country)
   const vars = await resolveTemplateVariables({
     recipient: {
       email: sample.customer_email,

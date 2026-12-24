@@ -94,7 +94,8 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   // Coupon amounts and the sample push read in the store's currency abroad; India's as before.
   const india = useStoreIsIndia()
   const sf = useStoreFormatters()
-  const SAMPLE_VARS = campaignSampleVars(useStoreConfig().region?.currency)
+  const place = useStoreConfig().region
+  const SAMPLE_VARS = campaignSampleVars(place)
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -424,7 +425,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   const linkedBlocks =
     linked?.blocks_format === 'email-blocks' ? ((linked.blocks as any)?.blocks as EmailBlock[] | undefined) : undefined
   const bridgedPreview = bridgeVars(previewVars as Record<string, string | number>)
-  const previewSubject = renderTemplate(linked ? (linked.subject ?? '') : form.subject_template, bridgedPreview)
+  const previewSubject = renderTemplate(linked ? (linked.subject ?? '') : form.subject_template, bridgedPreview, place)
   const previewBodySource = linked
     ? linkedBlocks?.length
       ? renderBlocks(linkedBlocks)
@@ -432,7 +433,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
     : form.template_mode === 'blocks' && form.blocks?.length
       ? renderBlocks(form.blocks)
       : form.body_template
-  const previewBody = renderTemplate(previewBodySource, bridgedPreview)
+  const previewBody = renderTemplate(previewBodySource, bridgedPreview, place)
   const pushOn = msg.push && campaignSupportsPush(varsKind) && !!form.parameters?.pushEnabled
   const pushDefault = defaultPushCopy(varsKind)
   const pushParam = (k: string) => (typeof form.parameters?.[k] === 'string' ? String(form.parameters[k]) : undefined)
@@ -449,7 +450,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   // with its own shell + CSS. renderLayoutPreview also fills {store_name}/{store_web} via previewVars.
   // A linked template set to "No layout" sends its own design whatever the theme says (as the send does).
   const linkedOwnDesign = linked?.layout === 'none'
-  const previewDoc = renderTemplate(renderLayoutPreview(linkedOwnDesign ? 'none' : form.template_layout, previewBody), bridgedPreview)
+  const previewDoc = renderTemplate(renderLayoutPreview(linkedOwnDesign ? 'none' : form.template_layout, previewBody), bridgedPreview, place)
 
   const SINGLE_PRODUCT_KINDS = new Set(['restock', 'price_drop'])
   const MULTI_PRODUCT_KINDS = new Set([

@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useToast } from '@/contexts/ToastContext'
 import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import { CAMPAIGN_VARIABLES } from '@/components/admin/email-composer/campaign-variables'
@@ -52,8 +53,8 @@ const SAMPLE_VARS: Record<string, string | number> = {
 }
 
 // Same pipeline as the send: scenario vars, then registered variables (samples), then unset vars collapse.
-function renderTemplate(template: string, vars: Record<string, string | number>): string {
-  const samples = sampleVariableMap()
+function renderTemplate(template: string, vars: Record<string, string | number>, country?: string | null): string {
+  const samples = sampleVariableMap(undefined, country)
   const filled = renderVars(renderVars(renderConditionals(template || '', { ...samples, ...vars }), vars), samples)
   return stripDoubleBraceTokens(filled).replace(/\{(\w+)\}/g, (_m, k) => (vars[k] != null ? String(vars[k]) : ''))
 }
@@ -76,6 +77,7 @@ export default function NewCampaignClient() {
   const t = useTranslations('admin.customers')
   // Coupon amounts and the sample cart read in the store's currency abroad; India's as before.
   const india = useStoreIsIndia()
+  const country = useStoreConfig().region?.country
   const sf = useStoreFormatters()
   const sampleVars = india ? SAMPLE_VARS : { ...SAMPLE_VARS, cartItems: `<ul><li>2 × Widget (${sf.money(500)})</li><li>1 × Gadget (${sf.money(1200)})</li></ul>` }
   const router = useRouter()
@@ -205,10 +207,11 @@ export default function NewCampaignClient() {
         discountPercent: selectedCoupon.discount_type === 'percentage' ? selectedCoupon.discount_value : 0,
       }
     : sampleVars
-  const previewSubject = renderTemplate(form.subject_template || t('campaigns.new.subjectPreview'), previewVars)
+  const previewSubject = renderTemplate(form.subject_template || t('campaigns.new.subjectPreview'), previewVars, country)
   const previewBody = renderTemplate(
     form.body_template || `<p style="color:#888;font-family:sans-serif">${t('campaigns.new.bodyPreview')}</p>`,
-    previewVars
+    previewVars,
+    country
   )
 
   return (

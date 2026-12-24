@@ -2,6 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import type { Scenario } from '../types'
+import { amountText } from '../money'
 
 // A finalised quotation we sent: the customer accepts it, turns it down, or asks for changes. The
 // answer is recorded on the quotation (customer_response); converting it stays an admin step.
@@ -10,6 +11,7 @@ interface Snap {
   id: string
   number: string
   total: number
+  totalText: string
   lines: string[]
 }
 
@@ -32,7 +34,7 @@ export const quotation: Scenario<Snap> = {
 
   async snapshot(ctx) {
     const q = await queryOne<any>(
-      `SELECT id, quote_number, total_amount FROM quotations
+      `SELECT id, quote_number, total_amount, currency FROM quotations
         WHERE id = $1 AND status = 'final' AND converted_order_id IS NULL AND customer_response IS NULL`,
       [ctx.entity_id]
     ).catch(() => null)
@@ -41,21 +43,23 @@ export const quotation: Scenario<Snap> = {
       `SELECT description, quantity, unit, rate FROM quotation_items WHERE quotation_id = $1 ORDER BY position LIMIT 12`,
       [q.id]
     ).catch(() => [])
+    const money = await amountText(rupees, q.currency)
     return {
       id: q.id,
       number: q.quote_number,
       total: Number(q.total_amount),
-      lines: items.map(i => `${i.description} × ${Number(i.quantity)}${i.unit ? ` ${i.unit}` : ''} @ ${rupees(Number(i.rate))}`),
+      totalText: money(Number(q.total_amount)),
+      lines: items.map(i => `${i.description} × ${Number(i.quantity)}${i.unit ? ` ${i.unit}` : ''} @ ${money(Number(i.rate))}`),
     }
   },
 
   describe: s =>
-    `We sent the customer quotation ${s.number} for ${rupees(s.total)}: ${s.lines.join('; ')}.`,
+    `We sent the customer quotation ${s.number} for ${s.totalText}: ${s.lines.join('; ')}.`,
 
   yes: 'accept',
   no: 'reject',
   intents: {
-    accept: { describe: 'They accept the quotation and want to go ahead with the order as quoted.', tier: 'auto', title: s => `Accept quotation ${s.number} (${rupees(s.total)})` },
+    accept: { describe: 'They accept the quotation and want to go ahead with the order as quoted.', tier: 'auto', title: s => `Accept quotation ${s.number} (${s.totalText})` },
     reject: { describe: 'They are not going ahead with this quotation.', tier: 'auto', title: s => `Decline quotation ${s.number}` },
     request_changes: {
       describe: 'They want something changed before accepting: price, quantities, items, delivery or payment terms.',

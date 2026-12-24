@@ -210,7 +210,8 @@ export default function TemplateEditor({
   banner,
 }: Props) {
   const t = useTranslations('admin.customers')
-  const samples = campaignSampleVars(useStoreConfig().region?.currency)
+  const place = useStoreConfig().region
+  const samples = campaignSampleVars(place)
   const waStatus = (st?: string | null) => {
     const s = st === 'received' ? 'pending' : st || 'unsubmitted'
     // i18n-keys: admin.customers.templates.editor.waStatus.*
@@ -1489,13 +1490,13 @@ export default function TemplateEditor({
               {(() => {
                 const server = preview?.body && preview.renderedFor === value.body ? preview : null
                 // Same renderer + sample data as the campaign editor's preview, so both pages match.
-                const subject = server ? server.subject : previewSubject(value.subject ?? '', samples)
+                const subject = server ? server.subject : previewSubject(value.subject ?? '', samples, place)
                 const empty = `<p style="color:#999">${t('templates.editor.startWriting')}</p>`
                 const html = server
                   ? server.body!
                   : value.layout === 'none'
-                    ? emailBodyDoc(value.body || empty, samples)
-                    : emailPreviewDoc(value.body || empty, undefined, samples)
+                    ? emailBodyDoc(value.body || empty, samples, place)
+                    : emailPreviewDoc(value.body || empty, undefined, samples, place)
                 return (
                   <>
                     {subject && <div className="font-semibold mb-2">{subject}</div>}

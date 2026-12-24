@@ -3,6 +3,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { currencyDigits, numberTagFor } from '@jeffi/i18n'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,8 +27,18 @@ export async function GET(req: NextRequest) {
     [`%${q}%`]
   )
   const base = (await storeBaseUrlAsync()).replace(/\/+$/, '')
-  const fmt = (v: string | null) => (v == null || v === '' ? null : Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }))
+  const region = await getStoreRegion()
+  // India's prices as always (the block adds ₹). Abroad grouped and rounded as the store's currency is, and each pick
+  // carries that currency for the block to sign.
+  const digits = currencyDigits(region.currency)
+  const fmt = (v: string | null) =>
+    v == null || v === ''
+      ? null
+      : region.isIndia
+        ? Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })
+        : Number(v).toLocaleString(numberTagFor(region.currency, 'en'), { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  const currency = region.isIndia ? {} : { currency: region.currency }
   return NextResponse.json({
-    items: rows.map(r => ({ name: r.name, url: `${base}/products/${r.slug}`, image: r.image, price: fmt(r.price), mrp: fmt(r.mrp) })),
+    items: rows.map(r => ({ name: r.name, url: `${base}/products/${r.slug}`, image: r.image, price: fmt(r.price), mrp: fmt(r.mrp), ...currency })),
   })
 }
