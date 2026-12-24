@@ -1,3 +1,5 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
@@ -98,9 +100,10 @@ export function TransactionsTabSkeleton() {
 
 export function PLTabSkeleton() {
   const { t, cols } = useLabels()
+  const india = useStoreIsIndia()
   return (
     <Body>
-      <LoadingKpis labels={[t('financial.kpi.revenue'), t('financial.kpi.netRevenue'), t('financial.kpi.cogs'), t('financial.kpi.grossProfit'), t('financial.kpi.opExpenses'), t('financial.kpi.opProfit'), t('financial.kpi.gstCollected'), t('financial.kpi.orders')]} />
+      <LoadingKpis labels={[t('financial.kpi.revenue'), t('financial.kpi.netRevenue'), t('financial.kpi.cogs'), t('financial.kpi.grossProfit'), t('financial.kpi.opExpenses'), t('financial.kpi.opProfit'), ...(india ? [t('financial.kpi.gstCollected')] : []), t('financial.kpi.orders')]} />
       <ChartRow chart={t('financial.section.revenueCogsProfit')} donut={t('financial.section.revenueBySource')} />
       <TableSection title={t('financial.section.monthlyPl')} columns={cols('month', 'revenue', 'refunds', 'netRev', 'cogs', 'grossProfit', 'margin', 'opExp', 'opProfit', 'orders')} numeric={cols('revenue', 'refunds', 'netRev', 'cogs', 'grossProfit', 'margin', 'opExp', 'opProfit', 'orders')} />
     </Body>

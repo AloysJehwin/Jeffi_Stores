@@ -48,3 +48,54 @@ describe('app import boundaries', () => {
     }, 30_000) // reads every file in the tree; slow under the full parallel suite
   }
 })
+
+// A hook of a 'use client' module called while a page renders on the server throws there ("Attempted to call useX()
+// from the server"): the reader gets the error page, and neither types nor unit tests see it.
+describe('server rendering', () => {
+  const ALIAS: Record<string, string> = Object.fromEntries(APPS.map(a => [`@${a}/`, `${a}-service/src/`]))
+  const text = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1')
+
+  it('calls no browser hook from a file that renders on the server', () => {
+    const files = new Set(['packages/store-core/src', ...APPS.map(a => `${a}-service/src`)].flatMap(d => walk(join(ROOT, d))).map(f => relative(ROOT, f)))
+    const pick = (base: string) => ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map(e => base + e).find(f => files.has(f)) ?? null
+    const resolve = (from: string, spec: string) => {
+      if (spec.startsWith('.')) return pick(join(from, '..', spec))
+      if (spec.startsWith('@/')) return pick(`packages/store-core/src/${spec.slice(2)}`) ?? pick(`${from.split('/')[0]}/src/${spec.slice(2)}`)
+      const alias = Object.keys(ALIAS).find(a => spec.startsWith(a))
+      return alias ? pick(ALIAS[alias] + spec.slice(alias.length)) : null
+    }
+    type Info = { client: boolean; code: string; deps: { to: string; names: string }[] }
+    const seen = new Map<string, Info>()
+    const read = (f: string): Info => {
+      const known = seen.get(f)
+      if (known) return known
+      const raw = readFileSync(join(ROOT, f), 'utf8')
+      const code = text(raw)
+      const deps = [...code.matchAll(/(?:^|\n)\s*(?:import|export)\s+(type\s+)?([^'"]*?)\s*from\s*['"]([^'"]+)['"]/g)]
+        .filter(m => !m[1])
+        .flatMap(m => {
+          const to = resolve(f, m[3])
+          return to ? [{ to, names: m[2] }] : []
+        })
+      const info = { client: /^['"]use client['"]/.test(code.trimStart()), code: code.replace(/(^|\n)\s*import\s[^'"]*['"][^'"]+['"]/g, ''), deps }
+      seen.set(f, info)
+      return info
+    }
+    // From every page, layout and loading screen, following imports until a 'use client' file takes over.
+    const queue = [...files].filter(f => /\/(page|layout|loading|not-found|template|default)\.tsx$/.test(f) && !read(f).client)
+    const server = new Set(queue)
+    for (const f of queue)
+      for (const { to } of read(f).deps)
+        if (!server.has(to) && !read(to).client) {
+          server.add(to)
+          queue.push(to)
+        }
+    expect(server.size).toBeGreaterThan(1000)
+    const bad = queue.flatMap(f =>
+      read(f).deps.filter(d => read(d.to).client).flatMap(d =>
+        [...d.names.matchAll(/\buse[A-Z]\w*/g)].filter(h => new RegExp(`\\b${h[0]}\\(`).test(read(f).code)).map(h => `${f} calls ${h[0]}()`)
+      )
+    )
+    expect(bad).toEqual([])
+  }, 60_000)
+})
