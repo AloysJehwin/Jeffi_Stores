@@ -29,6 +29,7 @@ import { GET, PATCH } from '@admin/app/api/(admin)/admin/cash-sale/[id]/detail/r
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
+import { logStockMovement } from '@/lib/orders/inventory'
 import { restoreNonPerishableShelfStock } from '@/lib/catalog/shelf'
 
 const mockAuth = vi.mocked(authenticateAdmin)
@@ -165,7 +166,7 @@ describe('PATCH /api/admin/cash-sale/[id]/detail', () => {
     expect(body.error).toMatch(/already cancelled/)
   })
 
-  it('cancels sale successfully and restores stock', async () => {
+  it('cancels a sale and puts back the pieces its stock movements took', async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)
     const mockClient = {
@@ -175,29 +176,29 @@ describe('PATCH /api/admin/cash-sale/[id]/detail', () => {
         .mockResolvedValueOnce({ rows: [] }) // UPDATE cash_sales
         .mockResolvedValueOnce({
           rows: [
-            // SELECT items
+            // The sale's movement: 2 boxes of 12
             {
               product_id: 'p1',
               variant_id: null,
               sub_variant_id: null,
-              product_name: 'Bolt',
-              variant_name: null,
-              quantity: '5',
+              batch_id: null,
+              serial_number: null,
+              quantity: '24.000',
+              tracked: false,
             },
           ],
         })
-        .mockResolvedValueOnce({ rows: [] }) // batchMovements query
         .mockResolvedValueOnce({ rows: [{ inventory_quantity: 10 }] }) // SELECT products inventory
         .mockResolvedValueOnce({ rows: [] }) // UPDATE products
-        .mockResolvedValueOnce({ rows: [{ perishable: false, serialized: false }] }) // tracked? (shelf restore)
-        .mockResolvedValueOnce({ rows: [] }) // UPDATE product_serials
-        .mockResolvedValueOnce({ rows: [{ perishable: false, serialized: false }] }), // tracked? (sync loop)
+        .mockResolvedValueOnce({ rows: [] }), // UPDATE product_serials
     }
     mockWithTx.mockImplementation(async (fn: any) => fn(mockClient))
     const res = await PATCH(makePatchReq({ action: 'cancel' }), { params })
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.success).toBe(true)
-    expect(vi.mocked(restoreNonPerishableShelfStock).mock.calls).toEqual([[mockClient, 'p1', null, null, 5, null, 'sale-1']])
+    expect(mockClient.query.mock.calls[4][1]).toEqual([24, 'p1'])
+    expect(vi.mocked(logStockMovement).mock.calls[0][1]).toMatchObject({ quantityChange: 24, currentStock: 10 })
+    expect(vi.mocked(restoreNonPerishableShelfStock).mock.calls).toEqual([[mockClient, 'p1', null, null, 24, null, 'sale-1']])
   })
 })
