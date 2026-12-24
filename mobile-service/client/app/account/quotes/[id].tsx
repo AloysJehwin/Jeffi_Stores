@@ -183,6 +183,8 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
   const { catalogUnit, discountPct, businessUnitPrice, shown, catalogMrp } = pricing(item, discountMap)
   const quoted = quotedPrice(item)
   const offeredPrice = quoted ?? (offered != null ? Number(offered) : null)
+  // Once the quotation is out, the line is worth what was quoted.
+  const lineUnit = quoted ?? shown
   const reqPct = pctOff(target, shown)
   const offeredPct = item.quoted_rate != null && item.quoted_discount_pct != null ? Number(item.quoted_discount_pct) : pctOff(offeredPrice, shown)
   const hasOffer = offeredPrice != null
@@ -247,7 +249,7 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
           )}
         </PriceTile>
         <PriceTile label={tr('detail.lineTotal')}>
-          {shown != null ? <Text className="text-sm font-bold text-foreground">{money(shown * qty, total)}</Text> : <Dash />}
+          {lineUnit != null ? <Text className="text-sm font-bold text-foreground">{money(lineUnit * qty, total)}</Text> : <Dash />}
           {target != null && <Text className="mt-1 text-[10px] text-foreground-muted">{tr('detail.targetAmount', { amount: money(target * qty, total) })}</Text>}
         </PriceTile>
       </View>

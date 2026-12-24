@@ -571,6 +571,8 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           : null
 
                     const hasOffer = offeredPrice != null
+                    // Once the quotation is out, the line is worth what was quoted.
+                    const lineUnitPrice = item.quoted_rate != null ? offeredPrice : shownCatalogPrice
 
                     return (
                       <div
@@ -725,9 +727,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
                               {t('quote.item.lineTotal')}
                             </p>
-                            {shownCatalogPrice != null ? (
+                            {lineUnitPrice != null ? (
                               <p className="text-sm font-bold text-foreground leading-none">
-                                {fmt(Number(shownCatalogPrice) * item.quantity)}
+                                {fmt(Number(lineUnitPrice) * item.quantity)}
                               </p>
                             ) : (
                               <p className="text-sm text-foreground-muted leading-none">—</p>
