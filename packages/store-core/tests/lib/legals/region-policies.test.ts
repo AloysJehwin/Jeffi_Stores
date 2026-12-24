@@ -80,6 +80,15 @@ describe('tenant policies of a German store', () => {
     expect(terms.sections.map(s => s.heading)).not.toContain('5b. Subscriptions & auto-debit')
   })
 
+  it('do not cap the liability a shopper is owed, unlike India’s and the US’s terms', () => {
+    const liability = (list: Policy[]) => [section(bySlug(list, 'terms-and-conditions'), '9. Liability').body].flat().join(' ')
+    expect(liability(de)).toContain('liable without limit for death or injury')
+    expect(liability(de)).not.toContain('capped at the order value')
+    expect(String(section(bySlug(de, 'terms-and-conditions'), '10. Changes').body)).toContain('Each order follows the terms that were on our site when you placed it.')
+    expect(liability(india)).toContain('capped at the order value')
+    expect(liability(buildTenantPolicies(germanStore, abroad('US')))).toContain('capped at the order value')
+  })
+
   it('open the returns policy with the 14-day right of withdrawal', () => {
     const returns = bySlug(de, 'return-refund-policy')
     expect(returns.sections[0].heading).toBe('Your Right of Withdrawal (14 Days)')

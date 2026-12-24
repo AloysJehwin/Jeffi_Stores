@@ -209,6 +209,15 @@ function terms(p: Policy, t: LegalTerms): Policy {
       ? {
           '6. Cancellation, returns, refunds':
             'See the dedicated Cancellation Policy and Return & Refund Policy. In short: cancellable until dispatch; you may withdraw from a purchase within 14 days of delivery without giving a reason, for example with "Withdraw from contract here" at the foot of every page; defective or wrong items are refunded or replaced, and your legal rights for faulty goods are not affected; refunds settle to the original payment method.',
+          // No cap at the order's value: a shop may not limit its liability to a consumer for injury, intent or gross
+          // negligence (§ 309 no. 7 BGB; Consumer Rights Act 2015, s. 65).
+          '9. Liability': [
+            'We do not guarantee uninterrupted availability — we run at normal SaaS uptime and may schedule maintenance.',
+            'We are liable without limit for death or injury, for loss caused on purpose or by gross negligence, for what we have guaranteed, and wherever the law does not allow a limit.',
+            'Otherwise we are liable only if we breach a duty your contract depends on, and only for the loss that could be expected when you ordered.',
+            'A manufacturer warranty applies as marked on the product detail page and comes on top of your legal rights for faulty goods, which these terms do not limit.',
+          ],
+          '10. Changes': 'We update these terms from time to time. Each order follows the terms that were on our site when you placed it.',
         }
       : {}),
     '11. Governing law': `The law of ${t.country} applies. Disputes go to the courts in ${t.place}, unless the law gives you the right to go to the courts where you live. Nothing in these terms takes away the rights you have as a consumer under the law of the country where you live.`,
