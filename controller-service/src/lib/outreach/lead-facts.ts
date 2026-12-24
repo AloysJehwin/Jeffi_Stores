@@ -82,6 +82,8 @@ const ORDER: FactKey[] = ['businessName', 'ownerName', 'whatTheyDo', 'city', 'ad
 const rec = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 const clean = (v: unknown, max = 600) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, max) : '')
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+/** A name as a call gives it: capitals, dots and "&" for "and" are only how the agent wrote it, no correction. */
+const heard = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{M}\p{N}]/gu, '')
 
 export const readStamps = (extra: unknown): FactStamps => rec(rec(extra).provenance) as FactStamps
 const rankOf = (extra: unknown, key: FactKey) => RANK[readStamps(extra)[key]?.source ?? 'input'] ?? 0
@@ -303,7 +305,7 @@ export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opt
         if (brief.leaveOut) brief.leaveOut = brief.leaveOut.filter(k => k !== key)
       }
       // The name and place a person gave go with the brief, so the site takes them and the design rebuilds.
-      if (person && (key === 'businessName' || key === 'city') && (!same(old, value) || before.said?.[key])) brief.said = { ...brief.said, [key]: value }
+      if (person && (key === 'businessName' || key === 'city') && (source === 'call' ? heard(before.said?.[key] ?? old) !== heard(value) : !same(old, value) || before.said?.[key])) brief.said = { ...brief.said, [key]: value }
       mark(key, old, value)
     }
   }

@@ -94,6 +94,11 @@ describe('which value wins', () => {
     const c: FactsRow = { ...listed, business_name: 'Sri Ganesh Sweets', extra: { brief: { whatTheyDo: 'Sweets', address: '12 East Masi Street', hours: '9-9' } } }
     const renamed = write(c, { businessName: 'Refone' }, 'call')
     expect((renamed.extra as any).brief).toEqual({ said: { businessName: 'Refone' } })
+    // The same name written another way changes the brief (and starts a new design) only where they typed it.
+    const after = (was: FactsRow, businessName: string, source: FactSource) => (write(was, { businessName }, source).extra as any).brief.said?.businessName
+    for (const name of ['REFONE', 'Refone.', 'Re Fone']) expect([after(renamed, name, 'call'), after(renamed, name, 'chat'), after(renamed, name, 'staff')], name).toEqual(['Refone', name, name])
+    const pair = write(c, { businessName: 'A.K. Nuts & Spices' }, 'call')
+    expect([after(pair, 'AK Nuts and Spices', 'call'), after(pair, 'AK Nuts', 'call')]).toEqual(['A.K. Nuts & Spices', 'AK Nuts'])
     const moved = write(write(c, { hours: '10-8' }, 'call'), { city: 'Whitefield' }, 'call')
     expect((moved.extra as any).brief).toMatchObject({ whatTheyDo: 'Sweets', hours: '10-8' })
     expect((moved.extra as any).brief).not.toHaveProperty('address')
