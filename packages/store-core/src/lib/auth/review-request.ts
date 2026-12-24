@@ -18,8 +18,10 @@ export async function isReviewRequest(): Promise<boolean> {
         const bearer = /^bearer\s+(.+)$/i.exec(h.get('authorization') || '')?.[1]
         const token = bearer || (await cookies()).get(await adminCookieName())?.value
         if (!token) return false
-        const { verifyToken } = await import('./jwt')
-        return !!(await verifyToken(token, null, { touch: false }))?.review
+        // Not verifyToken: a lazy import of jwt.ts from here makes Turbopack dev (Next 15.5) compile jwt.ts wrongly, and
+        // admin routes then fail with "resolveSession is not a function". Only admin sessions carry `review`.
+        const { resolveSession } = await import('./auth-sessions')
+        return !!(await resolveSession(token, null, { touch: false }))?.review
       })().catch(() => false)
       memo.set(h, known)
     }
