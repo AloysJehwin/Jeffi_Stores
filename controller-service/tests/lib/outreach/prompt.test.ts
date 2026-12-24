@@ -119,11 +119,24 @@ describe('the showcase-offer script', () => {
       'A quick call, as your shop is recorded as closed.',
       'आपका business record करने के लिए call कर रही हूँ।',
       'તમારા record થી call કરું છું.',
+      // It says "no", asks, or something of theirs is noted on the call.
+      'Hi Ravi, this is not a recorded call.',
+      "Don't worry, we are not recording this call.",
+      'Do you record your calls with customers?',
+      'We help shops record calls from customers.',
+      'I am calling about your recorded call with our team yesterday.',
+      'यह कॉल रिकॉर्ड नहीं हो रही है।',
+      'இந்த call record ஆகாது.',
+      'ఈ కాల్ రికార్డ్ అవ్వదు.',
+      'हा कॉल रेकॉर्ड होत नाही.',
+      'இந்த call-ல உங்க details record பண்ணலாமா?',
     ])
       expect(withRecordingNotice(t, 'ta'), t).toMatch(/call record ஆகலாம்/)
     for (const t of [
       'I am on a recorded line.',
       "We're recording this call.",
+      'We may record the call.',
+      'This is a recorded call.',
       'Your call may be monitored or recorded.',
       'यह call quality के लिए record की जा रही है।',
       'இந்த அழைப்பு பதிவு செய்யப்படலாம்.',
