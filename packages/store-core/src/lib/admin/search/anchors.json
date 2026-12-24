@@ -402,6 +402,12 @@
     {"page":"/admin/settings","id":"team-available","kind":"section","key":"admin.core.team.available.title","tabs":["team"]},
     {"page":"/admin/settings","id":"team-members","kind":"section","key":"admin.core.team.members.title","tabs":["team"]},
     {"page":"/admin/settings/homepage","id":"drafts-entity","kind":"section","key":"admin.core.drafts.entity.title"},
+    {"page":"/admin/settings/shipping","id":"shipping-zones","kind":"field","key":"admin.commerce.shippingZones.name"},
+    {"page":"/admin/settings/shipping","id":"shipping-zones-bands","kind":"field","key":"admin.commerce.shippingZones.bands","hint":"admin.commerce.shippingZones.bandsHint"},
+    {"page":"/admin/settings/shipping","id":"shipping-zones-countries","kind":"field","key":"admin.commerce.shippingZones.countries","hint":"admin.commerce.shippingZones.countriesHint"},
+    {"page":"/admin/settings/shipping","id":"shipping-zones-postcodes","kind":"field","key":"admin.commerce.shippingZones.postcodes","hint":"admin.commerce.shippingZones.postcodesHint"},
+    {"page":"/admin/settings/shipping","id":"shipping-zones-pricing","kind":"field","key":"admin.commerce.shippingZones.pricing"},
+    {"page":"/admin/settings/shipping","id":"shipping-zones-transit","kind":"field","key":"admin.commerce.shippingZones.transit","hint":"admin.commerce.shippingZones.transitHint"},
     {"page":"/admin/settings/site-controls","id":"bank-transfer-enabled","kind":"field","key":"admin.core.siteControls.bankTransfer.enabled","tabs":["payments"],"in":"site-controls-bank-transfer","hint":"admin.core.siteControls.bankTransfer.enabledHint"},
     {"page":"/admin/settings/site-controls","id":"bank-transfer-instructions","kind":"field","key":"admin.core.siteControls.bankTransfer.instructions","tabs":["payments"],"in":"site-controls-bank-transfer","hint":"admin.core.siteControls.bankTransfer.instructionsHint"},
     {"page":"/admin/settings/site-controls","id":"bank-transfer-razorpay","kind":"field","key":"admin.core.siteControls.bankTransfer.razorpay","tabs":["payments"],"in":"site-controls-bank-transfer","hint":"admin.core.siteControls.bankTransfer.razorpayHint"},
@@ -607,6 +613,7 @@
     {"page":"/admin/warehouses","id":"products-stock-held","kind":"field","key":"admin.warehouses.products.stockHeld","tabs":["products"],"hint":"admin.warehouses.products.stockHint"},
     {"page":"/admin/warehouses","id":"products-warehouse","kind":"field","key":"admin.warehouses.products.warehouse","tabs":["products"]},
     {"page":"/admin/warehouses","id":"routing","kind":"section","key":"admin.warehouses.routing.title","tabs":["routing"],"hint":"admin.warehouses.routing.hint"},
-    {"page":"/admin/warehouses","id":"routing-mismatch-title","kind":"section","key":"admin.warehouses.routing.mismatchTitle","tabs":["routing"],"hint":"admin.warehouses.routing.mismatchHint"}
+    {"page":"/admin/warehouses","id":"routing-mismatch-title","kind":"section","key":"admin.warehouses.routing.mismatchTitle","tabs":["routing"],"hint":"admin.warehouses.routing.mismatchHint"},
+    {"page":"/admin/warehouses","id":"warehouse-abroad-phone","kind":"field","key":"admin.commerce.warehouseAbroad.phone","tabs":["warehouses"]}
   ]
 }
