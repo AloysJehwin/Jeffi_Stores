@@ -920,5 +920,17 @@
     "postcodeInvalid": "Check the format of this code",
     "postcodeInvalidExample": "Check the format, for example {example}",
     "phoneInvalid": "Enter a valid phone number"
+  },
+  "privacy": {
+    "title": "Your data",
+    "homeLink": "Your data & privacy",
+    "intro": "Download a copy of the personal data we hold about you: your profile, saved addresses and orders, in a JSON file you can keep or take to another service.",
+    "download": "Download my data",
+    "preparing": "Preparing your file…",
+    "done": "Your data has been downloaded",
+    "failed": "Could not prepare your data. Please try again.",
+    "tooMany": "You have downloaded your data several times in the last hour. Please try again later.",
+    "policy": "How we use your data is set out in our <link>Privacy Policy</link>.",
+    "delete": "To delete your account and your data, see <link>Account deletion</link>."
   }
 }
