@@ -649,7 +649,7 @@ export async function generateQuotationPDF(
         hh2 = local ? 13 : 11
 
       // Two-tier HSN/SAC column header — repeated at the top of the table on every page.
-      function drawHsnHeader() {
+      const drawHsnHeader = () => {
         let cx = LM
         doc.font(FB).fontSize(6.5)
 
