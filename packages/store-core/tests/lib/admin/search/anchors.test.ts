@@ -115,7 +115,7 @@ describe('the committed indexes', () => {
   const walk = (o: Record<string, unknown>, p: string) => {
     for (const [k, v] of Object.entries(o)) v && typeof v === 'object' ? walk(v as Record<string, unknown>, `${p}.${k}`) : (en[`${p}.${k}`] = v)
   }
-  for (const f of fs.readdirSync(dir)) walk(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), f.replace(/\.json$/, ''))
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) walk(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), f.replace(/\.json$/, ''))
   const controller = JSON.parse(fs.readFileSync(path.join(root, 'controller-service/src/lib/search/anchors.json'), 'utf8'))
   const sets: [string, AnchorRow[]][] = [['admin', (ADMIN as { admin: AnchorRow[] }).admin], ['controller', controller.controller], ['ecom', controller.ecom]]
 
