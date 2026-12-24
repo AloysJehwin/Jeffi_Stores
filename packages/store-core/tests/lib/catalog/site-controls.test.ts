@@ -293,6 +293,17 @@ describe('outside India', () => {
     expect(v.orderAutoCancelMinutes).toBe(SITE_CONTROLS_DEFAULTS.values.orderAutoCancelMinutes)
   })
 
+  it('remembers the country for a failed read on a request without the tenant row', async () => {
+    vi.mocked(headers).mockResolvedValue(new Headers({ 'x-tenant-slug': 'berlin' }) as any)
+    vi.mocked(queryMany).mockResolvedValue(rows({ ...allOn, store_country: 'DE' }) as any)
+    await getSiteControls()
+    invalidateSiteControlsCache()
+    vi.mocked(queryMany).mockRejectedValue(new Error('db down'))
+    const c = await getSiteControls()
+    expect([c.flags.razorpayEnabled, c.flags.codEnabled]).toEqual([false, false])
+    expect(c.values.codSurchargeFlat).toBe(0)
+  })
+
   it('masks on the failure path too, from the tenant row', async () => {
     vi.mocked(getCurrentTenant).mockReturnValue({ tenantId: 't1', slug: 'acme', displayName: 'Acme', country: 'DE' } as any)
     vi.mocked(queryMany).mockRejectedValue(new Error('db down'))

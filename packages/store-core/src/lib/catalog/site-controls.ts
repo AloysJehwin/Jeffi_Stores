@@ -466,6 +466,8 @@ const KEYS = [
  */
 const cache = new Map<string, { value: SiteControls; expiresAt: number }>()
 const TTL_MS = 30 * 1000
+// The store's country at the last read that worked, for the failure path.
+const lastCountry = new Map<string, string>()
 
 /**
  * Cache key: the tenant whose database this read will actually hit.
@@ -558,6 +560,7 @@ export async function getSiteControls(): Promise<SiteControls> {
     )
     const m = new Map(rows.map(r => [r.key, r.value]))
     const region = parseStoreRegion(Object.fromEntries(m))
+    lastCountry.set(key, region.country)
     const dv = valueDefaults(region)
 
     const str = (k: string, def: string) => {
@@ -802,8 +805,9 @@ export async function getSiteControls(): Promise<SiteControls> {
     const identity = await identityDefaults()
     const tenant = getCurrentTenant() != null || (await tenantSlugFromHeaders()) != null
     if (!tenant) return { ...DEFAULTS, identity, locks: {} }
-    // A tenant has no app unless its own settings say so, and those could not be read. Its tenants row still gives its country.
-    const region = { country: getCurrentTenant()?.country ?? INDIA_REGION.country }
+    // A tenant has no app unless its own settings say so, and those could not be read. Its country still comes from its
+    // tenants row or, on a plain request, from the last read that worked.
+    const region = { country: getCurrentTenant()?.country ?? lastCountry.get(key) ?? INDIA_REGION.country }
     return {
       ...DEFAULTS,
       identity,
