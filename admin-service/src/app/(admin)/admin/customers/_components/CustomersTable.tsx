@@ -13,6 +13,7 @@ import { useCustomerBulk } from './CustomerBulk'
 import { businessLabel, businessTone, customerStatus, fullName, healthTone, inr } from './status-maps'
 import type { Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // i18n-keys: admin.customers.customers.churn.*
 const joined = (d: string, sf: Formatters, long = false) =>
@@ -107,6 +108,8 @@ export default function CustomersTable({
   const ap = useAp()
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const ltv = (v: unknown) => (india ? inr(v) : sf.money(Number(v || 0), { fractionDigits: 0 }))
   const [open, setOpen] = useState<any>(null)
   const bulk = useCustomerBulk()
   // Clone every param so advancing page keeps tab/filters/sort; otherwise the parent Suspense re-keys.
@@ -161,7 +164,7 @@ export default function CustomersTable({
                 <span className="text-foreground-muted">{t('customers.field.orders')}</span>
                 <span className="font-medium text-foreground">{Number(c.order_count)}</span>
                 <span className="text-foreground-muted">{t('customers.field.lifetime')}</span>
-                <span className="font-semibold text-foreground">{inr(c.lifetime_value)}</span>
+                <span className="font-semibold text-foreground">{ltv(c.lifetime_value)}</span>
                 <span className="text-foreground-muted">{t('customers.field.status')}</span>
                 <span>
                   <span className={badgeCls(customerStatus(c, t).tone)}>{customerStatus(c, t).label}</span>
@@ -307,7 +310,7 @@ export default function CustomersTable({
               </div>
               <div>
                 <p className="text-xs text-foreground-muted">{t('customers.field.lifetimeSpend')}</p>
-                <p className="text-sm font-bold text-foreground">{inr(open.lifetime_value)}</p>
+                <p className="text-sm font-bold text-foreground">{ltv(open.lifetime_value)}</p>
               </div>
             </div>
             <Fields>

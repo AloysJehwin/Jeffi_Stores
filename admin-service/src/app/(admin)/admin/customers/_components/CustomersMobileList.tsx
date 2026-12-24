@@ -10,6 +10,7 @@ import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/
 import { EmptyState, Field, Fields, badgeCls } from '@/components/admin/kit'
 import { businessLabel, businessTone, customerStatus, fullName, healthTone, inr } from './status-maps'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface Props {
   customers: any[]
@@ -41,6 +42,8 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.customers')
   const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const ltv = (v: unknown) => (india ? inr(v) : sf.money(Number(v || 0), { fractionDigits: 0 }))
   const nameOf = (c: any) => fullName(c, t('customers.unknown'))
   const [selected, setSelected] = useState<any>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -142,7 +145,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                     <Field label={t('customers.field.totalOrders')} value={Number(selected.order_count)} />
                   </Fields>
                   <Fields cols={1}>
-                    <Field label={t('customers.field.lifetimeSpend')} value={inr(selected.lifetime_value)} />
+                    <Field label={t('customers.field.lifetimeSpend')} value={ltv(selected.lifetime_value)} />
                   </Fields>
                 </div>
                 <div className="border-t border-border-default pt-4">
