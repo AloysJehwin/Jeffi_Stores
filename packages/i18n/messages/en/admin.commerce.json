@@ -6038,7 +6038,8 @@
     },
     "abroad": {
       "taxId": "Tax ID",
-      "confirmationsDescription": "Payments sent straight to you by bank transfer, PayPal or Wise. Check each against your account, then approve or reject."
+      "confirmationsDescription": "Payments sent straight to you by bank transfer, PayPal or Wise. Check each against your account, then approve or reject.",
+      "insightsNoun": "revenue + refunds ({currency})"
     }
   },
   "gst": {
