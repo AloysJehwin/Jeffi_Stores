@@ -105,8 +105,11 @@ describe('PageTour', () => {
   it('arrow keys move between steps', async () => {
     page()
     await screen.findByRole('dialog', {}, { timeout: 3000 })
-    fireEvent.keyDown(document, { key: 'ArrowRight' })
-    expect(await screen.findByText('2 of 4')).toBeTruthy()
+    // The dialog is on screen a moment before it listens to the keys.
+    await waitFor(() => {
+      fireEvent.keyDown(document, { key: 'ArrowRight' })
+      expect(screen.getByText('2 of 4')).toBeTruthy()
+    })
     fireEvent.keyDown(document, { key: 'ArrowLeft' })
     expect(await screen.findByText('1 of 4')).toBeTruthy()
   })
@@ -130,8 +133,10 @@ describe('PageTour', () => {
   it('Esc closes and dismisses', async () => {
     page()
     await screen.findByRole('dialog', {}, { timeout: 3000 })
-    fireEvent.keyDown(document, { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
     expect(posts()).toEqual([{ tourId: 'orders', version: 2, status: 'dismissed' }])
   })
 
