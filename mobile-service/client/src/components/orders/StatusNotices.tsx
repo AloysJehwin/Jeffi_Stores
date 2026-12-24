@@ -2,7 +2,10 @@ import { useRouter } from 'expo-router'
 import { CircleCheck, CircleX, Clock, Info, PackageCheck } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Notice, Text } from '../../ui'
-import { inrPlain, type Order, type RefundBreakdown, type ReturnRequest } from './shared'
+import { money } from '../../lib/format'
+import type { Order, RefundBreakdown, ReturnRequest } from './shared'
+
+const sum = (n: number | string) => money(parseFloat(String(n)), 'loose2')
 
 /** The cancellation and return status notes for the order's current status. */
 export function StatusNotices({ order, returnRequest, refundBreakdown }: { order: Order; returnRequest: ReturnRequest | null; refundBreakdown: RefundBreakdown }) {
@@ -53,9 +56,9 @@ export function StatusNotices({ order, returnRequest, refundBreakdown }: { order
               })}
             </Text>
           ) : refundBreakdown && refundBreakdown.netRefund <= 0 && refundBreakdown.charge > 0 ? (
-            tr('status.chargeOnly', { charge: inrPlain(refundBreakdown.charge), gross: inrPlain(refundBreakdown.grossRefund) })
+            tr('status.chargeOnly', { charge: sum(refundBreakdown.charge), gross: sum(refundBreakdown.grossRefund) })
           ) : refundBreakdown && refundBreakdown.charge > 0 ? (
-            tr('status.refundedLess', { net: inrPlain(refundBreakdown.netRefund), gross: inrPlain(refundBreakdown.grossRefund), charge: inrPlain(refundBreakdown.charge) })
+            tr('status.refundedLess', { net: sum(refundBreakdown.netRefund), gross: sum(refundBreakdown.grossRefund), charge: sum(refundBreakdown.charge) })
           ) : (
             tr('status.refunded')
           )}

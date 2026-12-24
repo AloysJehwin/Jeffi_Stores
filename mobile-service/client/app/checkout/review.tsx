@@ -404,7 +404,7 @@ export default function CheckoutReviewScreen() {
     useCheckoutStore.getState().clearError()
     if (!selectedAddress) return toast.info(tr('selectAddressFirst'))
     if (belowMinimum) {
-      return toast.info(tr('minimum.toast', { minimum: minOrderAmount, amount: money(minOrderAmount - cartSubtotal) }))
+      return toast.info(tr('minimum.toast', { minimum: money(minOrderAmount, 'raw'), amount: money(minOrderAmount - cartSubtotal) }))
     }
     if (!serviceable) return toast.info(tr('delivery.notServiceable'))
     if (noPaymentMethod || methodUnavailable) {
@@ -652,7 +652,7 @@ export default function CheckoutReviewScreen() {
             ) : null}
             {shippingCharge === 0 && shippingMeta?.source === 'free_threshold' && shippingMeta.freeShippingThreshold ? (
               <Text className="-mt-1 text-xs text-green-600 dark:text-green-400">
-                {tr('summary.freeAbove', { amount: shippingMeta.freeShippingThreshold.toLocaleString('en-IN') })}
+                {tr('summary.freeAbove', { amount: money(shippingMeta.freeShippingThreshold, 'loose') })}
               </Text>
             ) : null}
             {shippingCharge === 0 && shippingMeta?.source === 'admin_disabled' ? (
@@ -725,7 +725,7 @@ export default function CheckoutReviewScreen() {
 
           {belowMinimum && (
             <Text className="mb-3 text-center text-xs font-medium text-red-500">
-              {tr('minimum.inline', { minimum: minOrderAmount, amount: money(minOrderAmount - cartSubtotal) })}
+              {tr('minimum.inline', { minimum: money(minOrderAmount, 'raw'), amount: money(minOrderAmount - cartSubtotal) })}
             </Text>
           )}
 

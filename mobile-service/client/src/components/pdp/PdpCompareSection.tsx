@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router'
 import { Check, Columns3, ImageIcon } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Badge, Button, Card, ListRow, ModalSheet, Text, TextButton } from '../../ui'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { getTranslations } from '../../i18n'
 import { useTokens } from '../../theme'
 
@@ -161,7 +161,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: {
                       </Pressable>
                     )}
                     <View className="mb-1 flex-row flex-wrap items-baseline justify-center">
-                      <Text className="text-sm font-bold text-primary-600 dark:text-primary-400">₹{inr(p.price)}</Text>
+                      <Text className="text-sm font-bold text-primary-600 dark:text-primary-400">{money(p.price)}</Text>
                       {discount > 0 ? <Text className="ml-1 text-[11px] font-semibold text-green-600 dark:text-green-400">{tr('price.off', { percent: discount })}</Text> : null}
                     </View>
                     {isCurrent ? (
@@ -191,7 +191,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: {
               <ListRow
                 key={o.id}
                 title={o.name}
-                subtitle={`₹${inr(o.price)}`}
+                subtitle={money(o.price)}
                 leading={<Thumb p={o} size={40} />}
                 trailing={current ? <CurrentTick /> : null}
                 chevron={false}

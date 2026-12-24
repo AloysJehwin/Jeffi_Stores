@@ -3,12 +3,13 @@ import { Image } from 'expo-image'
 import { useTranslations } from 'use-intl'
 import { Button, Card, Checkbox, Divider, Heading, Label, Notice, Radio, SelectField, Text, TextField } from '../../ui'
 import { DAY, fmtQty, returnReasons, thumbOf, type Order, type ReturnRequest } from './shared'
+import { money } from '../../lib/format'
 
 /** The items of an open return or replacement request. */
 export function ReturnItems({ returnRequest }: { returnRequest: ReturnRequest }) {
   const tr = useTranslations('mobile.returns')
   const items = returnRequest.items ?? []
-  const total = items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toLocaleString('en-IN')
+  const total = money(items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), 'loose')
   return (
     <Card>
       <Heading>{returnRequest.type === 'replacement' ? tr('itemsReplacement') : tr('itemsReturned')}</Heading>
@@ -28,9 +29,9 @@ export function ReturnItems({ returnRequest }: { returnRequest: ReturnRequest })
               </View>
               <View className="ml-4 items-end">
                 <Text className="text-xs text-foreground-secondary">
-                  {tr('line', { qty: fmtQty(item.quantity), price: parseFloat(String(item.unit_price)).toLocaleString('en-IN') })}
+                  {tr('line', { qty: fmtQty(item.quantity), price: money(parseFloat(String(item.unit_price)), 'loose') })}
                 </Text>
-                <Text className="text-sm font-semibold text-foreground">₹{parseFloat(String(item.refund_amount)).toLocaleString('en-IN')}</Text>
+                <Text className="text-sm font-semibold text-foreground">{money(parseFloat(String(item.refund_amount)), 'loose')}</Text>
               </View>
             </View>
           </View>
@@ -125,7 +126,7 @@ export function ReturnForm({
                         </Text>
                       )}
                       <Text className="text-xs text-foreground-muted">
-                        {tr('form.itemMeta', { qty: fmtQty(item.quantity), price: item.unitPrice.toFixed(0) })}
+                        {tr('form.itemMeta', { qty: fmtQty(item.quantity), price: money(item.unitPrice, 'bare0') })}
                       </Text>
                     </View>
                   </View>

@@ -5,6 +5,7 @@ import { ArrowLeftRight, Check, CircleCheck, CircleX, ExternalLink, Lock, Refres
 import { useTranslations } from 'use-intl'
 import { Badge, Button, ModalSheet, Overline, Text, TextField, TONES, type IconComponent } from '../../ui'
 import { checkDelivery } from '../../api/pdp'
+import { money } from '../../lib/format'
 import { openHref } from '../../lib/links'
 import { useUpdateChannelsLabel } from '../account/hooks'
 import { primary, status, useTokens } from '../../theme'
@@ -53,8 +54,6 @@ function PerkIcon({ item }: { item: Policy }) {
   )
 }
 
-const inrWhole = (n: number) => n.toLocaleString('en-IN')
-
 export function DeliveryInfo({
   returnAllowed,
   returnDays,
@@ -72,7 +71,7 @@ export function DeliveryInfo({
   const [shown, setShown] = useState<Policy | null>(null)
   if (active && active !== shown) setShown(active)
 
-  const amount = inrWhole(freeShippingThreshold)
+  const amount = money(freeShippingThreshold, 'loose')
   const items: Policy[] = [
     {
       icon: Truck,

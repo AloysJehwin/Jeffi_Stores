@@ -11,11 +11,10 @@ import { useInfiniteList, useRequireAuth } from '../../src/components/account/ho
 import { InfiniteFooter, orderStatusLabel } from '../../src/components/account/ui'
 import { Badge, Card, confirm, Divider, EmptyState, Screen, Skeleton, statusTone, Text, TextButton, useBottomInset } from '../../src/ui'
 import { useTokens } from '../../src/theme'
-import { dateFormat, inr } from '../../src/lib/format'
+import { dateFormat, money } from '../../src/lib/format'
 
 // Mirror of controller-service app/(storefront)/account/orders/page.tsx (the sm:hidden mobile card).
 
-const fmt = inr
 // One formatter each rather than a toLocale* per row (each builds a new Intl formatter).
 const eddDate = dateFormat({ timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })
 const placedDate = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
@@ -98,7 +97,7 @@ const OrderCard = memo(function OrderCard({ order, cancelling, onCancel }: { ord
       <View className="mt-1.5 flex-row flex-wrap items-center gap-x-3 gap-y-1">
         <Text className="text-[13px] text-foreground-secondary">{date}</Text>
         <View className="h-3 w-px bg-border-default" />
-        <Text className="text-[13px] font-semibold text-foreground">₹{fmt(order.total_amount)}</Text>
+        <Text className="text-[13px] font-semibold text-foreground">{money(order.total_amount)}</Text>
         {eddShow && (
           <>
             <View className="h-3 w-px bg-border-default" />

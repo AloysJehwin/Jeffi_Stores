@@ -15,7 +15,7 @@ import { useWishlistToggle } from '../../hooks/useWishlist'
 import { useImageSource } from '../../hooks/useImageSource'
 import { useAuthStore } from '../../stores/authStore'
 import { peekEdd, resolveEdd } from '../../lib/edd'
-import { inr, shortDate } from '../../lib/format'
+import { money, shortDate } from '../../lib/format'
 import { productLabel } from '../../lib/a11y'
 import { status, useTokens } from '../../theme'
 import { IconButton, Pill, Text, elevationClass, haptic, useElevation, usePressScale } from '../../ui'
@@ -193,9 +193,9 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
           <View className="mt-auto">
             <View className="mb-0.5">
               <Text className="text-base font-bold leading-tight text-primary-600 dark:text-primary-400">
-                {product.hasVariants ? tr('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
+                {product.hasVariants ? tr('fromPrice', { price: money(price) }) : money(price)}
               </Text>
-              {strike && strike > price ? <Text className="text-xs leading-tight text-foreground-muted line-through">₹{inr(strike)}</Text> : null}
+              {strike && strike > price ? <Text className="text-xs leading-tight text-foreground-muted line-through">{money(strike)}</Text> : null}
               {showPrior ? <PriorPriceText compact prior={product.priorPrice} /> : null}
             </View>
             {gstEnabled ? <Text className="mb-2 text-[11px] text-foreground-muted">{tr('inclTaxes')}</Text> : null}

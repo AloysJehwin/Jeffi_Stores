@@ -9,6 +9,7 @@ import { errMsg } from '../../../src/components/account/ui'
 import { takeQuotePrefill } from '../../../src/components/business/quotePrefill'
 import { cleanDecimal, MAX_DISCOUNT_PCT, parseAmount, unitOptions, useRequireBusiness } from '../../../src/components/business/rfq'
 import { fmtQty } from '../../../src/components/orders/shared'
+import { moneySign } from '../../../src/lib/format'
 import { Button, Card, Label, Notice, Overline, Screen, SelectField, Stepper, Text, TextButton, TextField, toast } from '../../../src/ui'
 
 // Mirror of controller-service app/(business)/business/quotes/new/page.tsx; lines handed over by the cart
@@ -74,11 +75,11 @@ function LineCard({ line, index, removable, onChange, onRemove }: { line: Line; 
         </View>
       </View>
       <TextField
-        label={tr('new.targetPrice')}
+        label={tr('new.targetPrice', { currency: moneySign() })}
         value={line.price}
         onChangeText={raw => onChange({ price: cleanDecimal(raw) })}
         keyboardType="decimal-pad"
-        prefix="₹"
+        prefix={moneySign()}
         placeholder={tr('new.targetPlaceholder')}
         helper={tr('new.maxDiscount', { percent: MAX_DISCOUNT_PCT })}
       />

@@ -7,13 +7,12 @@ import { useTranslations } from 'use-intl'
 import { Badge, Button, Card, ModalSheet, Pill, Text, Title } from '../../ui'
 import { Grid } from '../home/layout'
 import { absUrl } from '../../lib/links'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { useRecentlyViewedStore, type RecentProduct } from '../../stores/recentlyViewedStore'
 import { useTokens } from '../../theme'
 
 // Mirror of controller-service components/visitor/RecentlyViewed.tsx as the PDP renders it (excludeId, minItems 2).
 
-const noDecimals = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 0 })
 
 function Photo({ uri, label, cover }: { uri: string | null; label: string; cover?: boolean }) {
   const t = useTokens()
@@ -72,10 +71,10 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
                       {product.name}
                     </Text>
                     <View className="mt-0.5 flex-row items-baseline gap-1">
-                      <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">₹{inr(product.price)}</Text>
+                      <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">{money(product.price)}</Text>
                       {product.mrp && product.mrp > product.price ? (
                         <Text className="text-xs text-foreground-muted line-through" style={{ lineHeight: 12 }}>
-                          ₹{noDecimals(product.mrp)}
+                          {money(product.mrp, 'loose')}
                         </Text>
                       ) : null}
                     </View>
@@ -113,10 +112,10 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
               </View>
             </View>
             <View className="mb-1 flex-row flex-wrap items-center gap-x-3 gap-y-1">
-              <Text className="text-2xl font-extrabold text-primary-600 dark:text-primary-400">₹{inr(shown.price)}</Text>
+              <Text className="text-2xl font-extrabold text-primary-600 dark:text-primary-400">{money(shown.price)}</Text>
               {shown.mrp && shown.mrp > shown.price ? (
                 <>
-                  <Text className="text-sm text-foreground-muted line-through">₹{inr(shown.mrp)}</Text>
+                  <Text className="text-sm text-foreground-muted line-through">{money(shown.mrp)}</Text>
                   {qvDiscount > 0 ? <Badge label={tr('price.off', { percent: qvDiscount })} tone="accent" solid /> : null}
                 </>
               ) : null}

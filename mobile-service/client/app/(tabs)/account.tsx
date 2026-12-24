@@ -12,7 +12,7 @@ import { clearSearchHistory, getDashboard, getSearchHistory } from '../../src/ap
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { openHref } from '../../src/lib/links'
 import { appVersionLabel } from '../../src/lib/appVersion'
-import { fmtDate } from '../../src/lib/format'
+import { fmtDate, money } from '../../src/lib/format'
 import { accent, useTokens } from '../../src/theme'
 import Gradient from '../../src/components/account/Gradient'
 import AppLanguage from '../../src/components/account/AppLanguage'
@@ -163,7 +163,7 @@ export default function AccountScreen() {
   // i18n-keys: mobile.accountHome.status.*
   const dashLabel = (s: string) => (tr.has(`status.${s}`) ? tr(`status.${s}`) : orderStatusLabel(s))
 
-  const spent = dashboard ? `₹${Number(dashboard.stats.total_spent).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—'
+  const spent = dashboard ? money(dashboard.stats.total_spent, 'whole') : '—'
   const addr = dashboard?.defaultAddress
   const phone = user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : null
   const subtitles: Record<string, string | undefined> = {
@@ -285,7 +285,7 @@ export default function AccountScreen() {
                   }
                   trailing={
                     <View className="items-end gap-1">
-                      <Text className="text-sm font-semibold text-foreground">₹{Number(order.total_amount).toLocaleString('en-IN')}</Text>
+                      <Text className="text-sm font-semibold text-foreground">{money(order.total_amount, 'loose')}</Text>
                       <Badge label={dashLabel(order.status)} tone={dashTone(order.status)} size="sm" />
                     </View>
                   }

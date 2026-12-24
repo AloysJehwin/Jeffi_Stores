@@ -8,7 +8,7 @@ import { useTranslations } from 'use-intl'
 import { Badge, Card, Text } from '../../ui'
 import type { ListingCard } from '../../api/products'
 import { absUrl } from '../../lib/links'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { useTokens } from '../../theme'
 import { PRODUCT_TABLE_COLUMNS, nextTableSort, tableSortState, type ProductTableColumn } from './listing'
 
@@ -61,8 +61,8 @@ function TableRow({ product: c, stripe, last }: { product: ListingCard; stripe: 
         </View>
       </View>
       <View className="min-w-[80px] shrink-0 items-end">
-        <Text className="text-sm font-bold text-foreground">₹{inr(c.displayPrice)}</Text>
-        {mrp && mrp > c.displayPrice ? <Text className="text-[11px] text-foreground-muted line-through">₹{inr(mrp)}</Text> : null}
+        <Text className="text-sm font-bold text-foreground">{money(c.displayPrice)}</Text>
+        {mrp && mrp > c.displayPrice ? <Text className="text-[11px] text-foreground-muted line-through">{money(mrp)}</Text> : null}
         {announcesReduction(c.displayPrice, mrp, c.discountPct) ? <PriorPriceText compact prior={c.priorPrice} className="text-right" /> : null}
       </View>
       <View className="w-10 shrink-0 items-center">

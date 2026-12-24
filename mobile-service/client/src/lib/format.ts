@@ -67,11 +67,6 @@ export function fmtDate(value: Date | string | number, options: Intl.DateTimeFor
 /** A calendar day built from local year, month and day (date pickers): no time zone shift. */
 export const calendarDate = (d: Date, options: Intl.DateTimeFormatOptions) => dated(d, options)
 
-/** A cached Intl.NumberFormat(options) in the store's number style, read when called. */
-export function numberFormat(options: Intl.NumberFormatOptions): (n: number) => string {
-  return n => plain(n, options)
-}
-
 /** "29 Oct" from a YYYY-MM-DD date. */
 export function shortDate(ymd: string): string {
   const d = new Date(ymd + 'T00:00:00')

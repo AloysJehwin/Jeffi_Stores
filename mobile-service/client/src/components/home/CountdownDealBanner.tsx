@@ -9,7 +9,7 @@ import { Package } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { DealCountdown } from './DealOfTheDay'
 import { useImageSource } from '../../hooks/useImageSource'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { accent, primary, useTokens } from '../../theme'
 import type { CountdownDeal, SectionProps } from '../../types/home'
 
@@ -79,9 +79,9 @@ export default function CountdownDealBanner({ section, data }: SectionProps) {
             </Text>
             <View className="flex-row items-baseline gap-3">
               <Text className="text-3xl font-black text-primary-600 dark:text-primary-400">
-                {product.hasVariants ? tr('fromPrice', { price: `₹${inr(product.displayPrice)}` }) : `₹${inr(product.displayPrice)}`}
+                {product.hasVariants ? tr('fromPrice', { price: money(product.displayPrice) }) : money(product.displayPrice)}
               </Text>
-              {showMrp && <Text className="text-base text-foreground-muted line-through">₹{inr(product.mrp)}</Text>}
+              {showMrp && <Text className="text-base text-foreground-muted line-through">{money(product.mrp)}</Text>}
             </View>
             {announcesReduction(product.displayPrice, product.mrp, product.discountPct) ? <PriorPriceText prior={product.priorPrice} className="text-center" /> : null}
             {endsAt ? (

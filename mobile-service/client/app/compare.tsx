@@ -10,7 +10,7 @@ import CompareBar from '../src/components/catalog/CompareBar'
 import { CompareAddButton, CompareChangeButton } from '../src/components/catalog/CompareSearch'
 import { useStoreConfig } from '../src/hooks/useStoreConfig'
 import { absUrl } from '../src/lib/links'
-import { inr } from '../src/lib/format'
+import { money } from '../src/lib/format'
 import { useCompareStore } from '../src/stores/compareStore'
 import { ImageOff } from 'lucide-react-native'
 import { useTokens } from '../src/theme'
@@ -164,9 +164,9 @@ function ProductHead({ p, gstEnabled, ids, onChange }: { p: ProductRow; gstEnabl
       </Pressable>
       <Text>
         <Text className="text-base font-bold text-primary-600 dark:text-primary-400">
-          {p.has_variants ? pc('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
+          {p.has_variants ? pc('fromPrice', { price: money(price) }) : money(price)}
         </Text>
-        {mrp && mrp > price ? <Text className="text-xs text-foreground-muted line-through">{`  ₹${inr(mrp)}`}</Text> : null}
+        {mrp && mrp > price ? <Text className="text-xs text-foreground-muted line-through">{`  ${money(mrp)}`}</Text> : null}
       </Text>
       <Badge size="sm" tone={inStock ? 'success' : 'danger'} label={inStock ? pc('inStock') : pc('outOfStock')} />
       <CompareChangeButton productId={p.id} currentIds={ids} categoryId={p.category_id ?? null} onChange={r => onChange({ id: r.id, slug: r.slug })} />

@@ -5,7 +5,7 @@ import { ImageIcon, Plus, Search } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { searchProducts, type ProductSearchResult } from '../../api/products'
 import { absUrl } from '../../lib/links'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { useTokens } from '../../theme'
 import { Badge, Button, ModalSheet, Skeleton, Spinner, Text, TextButton, TextField } from '../../ui'
 
@@ -104,7 +104,7 @@ function SearchPanel({
                     {r.name}
                   </Text>
                   <Text className="text-[13px] text-foreground-muted">
-                    {r.brand_name ? `${r.brand_name} · ` : ''}₹{inr(r.price)}
+                    {r.brand_name ? `${r.brand_name} · ` : ''}{money(r.price)}
                   </Text>
                 </View>
                 {categoryId && r.category_id === categoryId ? <Badge label={tr('sameCategory')} tone="accent" size="sm" /> : null}

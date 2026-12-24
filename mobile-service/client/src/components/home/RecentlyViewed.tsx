@@ -8,7 +8,7 @@ import { useTranslations } from 'use-intl'
 import { Badge, Button, Card, ModalSheet, Pill, Text, usePressScale } from '../../ui'
 import { Grid, SectionHeading, useColumnWidth } from './layout'
 import { useImageSource } from '../../hooks/useImageSource'
-import { inr, num } from '../../lib/format'
+import { money, num } from '../../lib/format'
 import { useTokens } from '../../theme'
 import { useRecentlyViewedStore, type RecentProduct } from '../../stores/recentlyViewedStore'
 import type { HomeSection, SectionProps } from '../../types/home'
@@ -128,10 +128,10 @@ function Tile({ product, onPress, onLongPress }: { product: RecentProduct; onPre
               {product.name}
             </Text>
             <View className="mt-0.5 flex-row items-baseline gap-1">
-              <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">₹{inr(product.price)}</Text>
+              <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">{money(product.price)}</Text>
               {product.mrp && product.mrp > product.price ? (
                 <Text className="text-xs text-foreground-muted line-through" style={{ lineHeight: 12 }}>
-                  ₹{inr(product.mrp)}
+                  {money(product.mrp)}
                 </Text>
               ) : null}
             </View>
@@ -168,10 +168,10 @@ function QuickView({ product }: { product: RecentProduct }) {
       </View>
 
       <View className="mb-4 flex-row items-center gap-3">
-        <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">₹{inr(product.price)}</Text>
+        <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">{money(product.price)}</Text>
         {product.mrp && product.mrp > product.price ? (
           <>
-            <Text className="text-sm text-foreground-muted line-through">₹{inr(product.mrp)}</Text>
+            <Text className="text-sm text-foreground-muted line-through">{money(product.mrp)}</Text>
             {off > 0 ? <Badge label={tr('percentOff', { percent: off })} tone="accent" solid /> : null}
           </>
         ) : null}

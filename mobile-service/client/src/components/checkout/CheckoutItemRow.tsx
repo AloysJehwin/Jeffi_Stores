@@ -108,7 +108,7 @@ export function BuyNowReviewRow({ item, imageUrl, gstEnabled }: { item: BuyNowIn
         </View>
         {gst != null ? (
           <Text className="mt-0.5 text-[11px] text-foreground-muted">
-            {tr('items.inclGst', { amount: `₹${gst.toLocaleString('en-IN', { minimumFractionDigits: 3 })}`, rate: item.gstPercentage ?? 0 })}
+            {tr('items.inclGst', { amount: money(gst, 'milli'), rate: item.gstPercentage ?? 0 })}
           </Text>
         ) : null}
       </View>

@@ -8,7 +8,7 @@ import { useInfiniteList, useRequireAuth } from '../../src/components/account/ho
 import { InfiniteFooter } from '../../src/components/account/ui'
 import { getTranslations } from '../../src/i18n'
 import { Badge, Caption, Card, Chip, ChipGroup, EmptyState, ModalSheet, Radio, Screen, Skeleton, statusTone, Text, TextButton, useBottomInset } from '../../src/ui'
-import { dateFormat, numberFormat } from '../../src/lib/format'
+import { dateFormat, money } from '../../src/lib/format'
 
 // Mirror of controller-service components/shared/AccountTransactions.tsx (visitor).
 
@@ -20,7 +20,6 @@ function statusLabel(s: string) {
 }
 const txnTone = (s: string) => (['completed', 'pending', 'failed', 'refunded'].includes(s) ? statusTone(s) : 'neutral')
 // One formatter each rather than a toLocale* per row (each builds a new Intl formatter).
-const rupees = numberFormat({ style: 'currency', currency: 'INR' })
 const day = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
 const time = dateFormat({ hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 const Gap = () => <View style={{ height: 12 }} />
@@ -91,7 +90,7 @@ const TxnCard = memo(function TxnCard({ txn }: { txn: Transaction }) {
         <Badge label={methodLabel(methodKey(txn.paymentMethod, txn.paymentGateway))} />
       </View>
       <View className="flex-row flex-wrap items-center" style={{ columnGap: 16, rowGap: 4 }}>
-        <Text className="font-display text-xl font-extrabold text-foreground">{rupees(Number(txn.amount))}</Text>
+        <Text className="font-display text-xl font-extrabold text-foreground">{money(Number(txn.amount), 'currency')}</Text>
         <TextButton label={tr('order', { number: `#${txn.orderNumber}` })} onPress={() => router.push(`/orders/${txn.orderId}`)} />
       </View>
       {!!txn.transactionId && (

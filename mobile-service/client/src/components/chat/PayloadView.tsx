@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Badge, Button, Chip, ChipGroup, Text, cn, statusTone } from '../../ui'
 import { useTokens } from '../../theme'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
 import { openHref } from '../../lib/links'
 import type { ConfirmPayload, OrderCardPayload, SupportPayload } from '../../types/support'
 import { shortDate } from './format'
@@ -64,7 +64,7 @@ function OrderCards({ p, onOrder }: { p: OrderCardPayload; onOrder?: (id: string
         <Pressable
           key={o.id}
           accessibilityRole={onOrder ? 'button' : undefined}
-          accessibilityLabel={tr('card.orderA11y', { number: String(o.number), status: statusLabel(o.status).toLowerCase(), amount: `₹${inr(o.total)}` })}
+          accessibilityLabel={tr('card.orderA11y', { number: String(o.number), status: statusLabel(o.status).toLowerCase(), amount: money(o.total) })}
           disabled={!onOrder}
           onPress={() => onOrder?.(o.id)}
           className="rounded-xl border border-border-default bg-surface px-3 py-2 active:bg-surface-secondary"
@@ -81,7 +81,7 @@ function OrderCards({ p, onOrder }: { p: OrderCardPayload; onOrder?: (id: string
           <View className="mt-0.5 flex-row items-center justify-between">
             <Text className="text-[11px] text-foreground-muted">{shortDate(o.placedAt)}</Text>
             <View className="flex-row items-center gap-1">
-              <Text className="text-[11px] font-semibold text-foreground">₹{inr(o.total)}</Text>
+              <Text className="text-[11px] font-semibold text-foreground">{money(o.total)}</Text>
               {onOrder ? <ChevronRight size={14} color={t.foregroundMuted} /> : null}
             </View>
           </View>

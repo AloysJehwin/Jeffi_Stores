@@ -11,6 +11,7 @@ import { useAuthStore } from '../../stores/authStore'
 import { showToast } from '../../stores/toastStore'
 import { num, pickUnitPrice, round2, stickyBarAction } from './pdp'
 import { trackAddToCart, trackViewItem } from '../../lib/analytics'
+import { money } from '../../lib/format'
 import { unitInForce, unitsInForce } from '../../../../../packages/api-contracts/src/selling-units'
 
 // State and pricing of the web's ProductActions, lifted into a hook so the sticky bar can live outside the scroll view.
@@ -26,7 +27,7 @@ function getPerUnitRate(price: number, numeric: number, unit: string): string {
     rate = (price / numeric) * 100
     label = '/100g'
   }
-  return `₹${rate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${label}`
+  return `${money(rate)}${label}`
 }
 
 // lib/catalog/cart-unit-cap

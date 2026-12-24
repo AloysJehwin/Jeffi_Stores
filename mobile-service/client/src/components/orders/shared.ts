@@ -28,8 +28,6 @@ export type OrderItem = OrderDetails['items'][number]
 export type ReturnRequest = NonNullable<ReturnInfo['returnRequest']>
 export type RefundBreakdown = ReturnInfo['refundBreakdown']
 
-export const inrCur = (n: number) => Number(n).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })
-export const inrPlain = (n: number | string) => parseFloat(String(n)).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 export const fmtQty = (q: number) => Number(Number(q).toFixed(3)).toString()
 export const unitText = (label: string | null) => unitSymbol(label)
 export const invoiceUrl = (slug: string | null, token: string) => `https://${slug ? `invoice-${slug}` : 'invoice'}.${ROOT_DOMAIN}/${token}`

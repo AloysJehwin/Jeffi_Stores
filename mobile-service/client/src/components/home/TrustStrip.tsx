@@ -7,6 +7,7 @@ import {
 } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { accent } from '../../theme'
+import { money } from '../../lib/format'
 import type { SectionProps } from '../../types/home'
 
 // Mirror of controller-service components/visitor/home/TrustStrip.tsx at the mobile breakpoint.
@@ -20,7 +21,7 @@ const ICONS: Record<string, LucideIcon> = {
 
 export default function TrustStrip({ section, data }: SectionProps) {
   const tr = useTranslations('mobile.home.trust')
-  const amount = `₹${Number(data.freeShippingThreshold).toLocaleString('en-IN')}`
+  const amount = money(data.freeShippingThreshold, 'loose')
   const defaults = [
     { icon: 'Truck', label: tr('freeDelivery', { amount }) },
     { icon: 'Receipt', label: tr('gstInvoice') },
