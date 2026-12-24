@@ -11,6 +11,7 @@ import { useWishlist } from '@/contexts/WishlistContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import ThemeToggle from '@/components/ThemeToggle'
 import { CookieSettingsLink } from './CookieConsentBanner'
+import WithdrawalLinks from './WithdrawalLinks'
 
 interface MobileDrawerProps {
   isOpen: boolean
@@ -291,6 +292,7 @@ export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               {t('nav.policies')}
             </LocaleLink>
             <CookieSettingsLink className="flex items-center min-h-[44px] px-4 w-full text-left text-sm text-foreground-muted hover:text-accent-500 transition-colors" />
+            <WithdrawalLinks linkClassName="flex items-center min-h-[44px] px-4 text-sm text-foreground-muted hover:text-accent-500 transition-colors" />
           </div>
         </div>
       </div>
