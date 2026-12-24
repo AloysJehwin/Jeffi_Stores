@@ -122,6 +122,16 @@ describe('mapProductsToItems', () => {
     expect(items[0]).toMatchObject({ id: 'A', price: '100.00 INR', sale_price: '80.00 INR', availability: 'in stock', link: 'https://shop.test/products/a', brand: 'B' })
     expect(items[1]).toMatchObject({ id: 'G-S', item_group_id: 'G', availability: 'out of stock', link: 'https://shop.test/products/g?sku=G-S' })
   })
+
+  it("prices items in the store's currency", () => {
+    const items = mapProductsToItems(
+      [{ id: '1', sku: 'A', slug: 'a', name: 'Alpha', base_price: 19.9, mrp: 24.5, stock_status: 'In Stock', product_images: [{ image_url: 'img', is_primary: true }] }],
+      'https://shop.test',
+      new Map(),
+      'EUR'
+    )
+    expect(items[0]).toMatchObject({ price: '24.50 EUR', sale_price: '19.90 EUR' })
+  })
 })
 
 describe('saved catalog', () => {

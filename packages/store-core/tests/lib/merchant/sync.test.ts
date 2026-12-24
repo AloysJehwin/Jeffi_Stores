@@ -27,6 +27,12 @@ vi.mock('@/lib/merchant/client', () => ({
   GMC_PUSH_DISABLED: false,
 }))
 vi.mock('@/lib/shared/customer-links', () => ({ catalogBaseUrl: vi.fn() }))
+// The store's country and currency: India unless a test sets another. Plain functions, which resetAllMocks keeps.
+const feed = vi.hoisted(() => ({ plan: null as any }))
+vi.mock('@/lib/merchant/feed-plan', async () => {
+  const { INDIA_PLAN } = await import('@/lib/merchant/feed-target')
+  return { loadFeedPlan: async () => feed.plan ?? INDIA_PLAN, loadFeedTarget: async () => (feed.plan ?? INDIA_PLAN).target }
+})
 
 import {
   syncAllProductsToMerchant,
@@ -73,6 +79,7 @@ describe('merchant/sync', () => {
     vi.mocked(links.catalogBaseUrl).mockResolvedValue(BASE)
     mockInsert.mockResolvedValue({} as any)
     vi.mocked(client.merchantConfigured).mockResolvedValue(true)
+    feed.plan = null
     vi.mocked(db.getClient).mockResolvedValue(lockClient as any)
     lockClient.query.mockImplementation(async (sql: string) =>
       /pg_try_advisory_lock/.test(sql) ? { rows: [{ acquired: true }] } : { rows: [{}] }
@@ -251,6 +258,40 @@ describe('merchant/sync', () => {
       const result = await syncAllProductsToMerchant()
       expect(result.deleted).toBe(2)
       expect(mockListProducts).toHaveBeenLastCalledWith('token-page2')
+    })
+  })
+
+  describe('store abroad', () => {
+    const ABROAD = { target: { country: 'DE', currency: 'EUR', feedLabel: 'DE' }, abroad: { zone: null, defaultGrams: 500 } }
+
+    it("pushes and prunes its items under the store's own country", async () => {
+      feed.plan = ABROAD
+      mockQueryMany.mockResolvedValueOnce([{ id: 'p1', sku: 'P' }])
+      mockProductToGmcItems.mockReturnValueOnce([good('DE-1')])
+      mockListProducts.mockResolvedValueOnce({ products: [{ offerId: 'OLD-SKU', dataSource: DS }], nextPageToken: undefined } as any)
+      const result = await syncAllProductsToMerchant()
+      expect(client.resolveDataSource).toHaveBeenCalledWith(ABROAD.target)
+      expect(mockProductToGmcItems).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }), BASE, { velocity: expect.anything(), plan: ABROAD })
+      expect(mockInsert).toHaveBeenCalledWith(good('DE-1'), { dataSource: DS })
+      expect(mockDeleteProductByOfferId).toHaveBeenCalledWith('OLD-SKU', DS, ABROAD.target)
+      expect(result.synced).toBe(1)
+    })
+
+    it("pushes one product into the data source for the store's country", async () => {
+      feed.plan = ABROAD
+      mockQueryOne.mockResolvedValueOnce({ id: 'p1', sku: 'SKU-001', product_variants: [] })
+      mockProductToGmcItems.mockReturnValueOnce([good('SKU-001')])
+      await syncProductToMerchant('p1')
+      expect(mockProductToGmcItems).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }), BASE, { velocity: expect.anything(), plan: ABROAD })
+      expect(client.resolveDataSource).toHaveBeenCalledWith(ABROAD.target)
+      expect(mockInsert).toHaveBeenCalledWith(good('SKU-001'), { dataSource: DS })
+    })
+
+    it('keeps an Indian store on the default data source', async () => {
+      mockQueryOne.mockResolvedValueOnce({ id: 'p1', sku: 'SKU-001', product_variants: [] })
+      mockProductToGmcItems.mockReturnValueOnce([good('SKU-001')])
+      await syncProductToMerchant('p1')
+      expect(client.resolveDataSource).not.toHaveBeenCalled()
     })
   })
 

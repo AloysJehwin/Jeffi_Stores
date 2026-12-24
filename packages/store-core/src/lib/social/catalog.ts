@@ -10,6 +10,8 @@ import { loadProductMediaMany, resolveImageUrls } from '@/lib/catalog/product-me
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
 import { clipTitle, listedPrices } from '@/lib/merchant/item-rules'
+import { INDIA_FEED, feedAmount } from '@/lib/merchant/feed-target'
+import { loadFeedTarget } from '@/lib/merchant/feed-plan'
 import { resilientFetch } from '@jeffi/resilience'
 
 // Meta product catalogs (catalog_management): list the catalogs the connected Facebook Page / business can
@@ -161,8 +163,14 @@ export async function batchCatalog(
 export const deleteCatalogItem = (catalogId: string, token: string, retailerId: string) =>
   batchCatalog(catalogId, token, [{ method: 'DELETE', data: { id: retailerId } }])
 
-/** One catalog item (Batch API `data`) per product, or per active variant when the product has variants. */
-export function mapProductsToItems(products: any[], baseUrl: string, mediaByProduct: Map<string, any[]> = new Map()): Array<Record<string, unknown>> {
+/** One catalog item (Batch API `data`) per product, or per active variant when the product has variants, priced in the
+ *  store's currency. */
+export function mapProductsToItems(
+  products: any[],
+  baseUrl: string,
+  mediaByProduct: Map<string, any[]> = new Map(),
+  currency: string = INDIA_FEED.currency
+): Array<Record<string, unknown>> {
   const items: Array<Record<string, unknown>> = []
   for (const p of products) {
     const media = mediaByProduct.get(p.id) ?? []
@@ -174,7 +182,7 @@ export function mapProductsToItems(products: any[], baseUrl: string, mediaByProd
     const common = { description, condition: 'new', ...(brand ? { brand } : {}) }
     const price = (selling: number, mrp: number | null, prior?: number | null) => {
       const l = listedPrices(selling, mrp, prior)
-      return { price: `${l.price.toFixed(2)} INR`, ...(l.salePrice != null ? { sale_price: `${l.salePrice.toFixed(2)} INR` } : {}) }
+      return { price: feedAmount(l.price, currency), ...(l.salePrice != null ? { sale_price: feedAmount(l.salePrice, currency) } : {}) }
     }
     const variants = p.has_variants ? (p.product_variants ?? []) : []
     if (variants.length) {
@@ -225,8 +233,8 @@ export async function loadCatalogItems(productIds?: string[]): Promise<Array<Rec
   )
   const gate = await loadBrandGate('meta_ads')
   const products = await attachPriorPrices(rows.filter((p: any) => gate.allows(p.brand_id)))
-  const [baseUrl, media] = await Promise.all([catalogBaseUrl(), loadProductMediaMany(products.map((p: any) => p.id))])
-  return mapProductsToItems(products, baseUrl, media)
+  const [baseUrl, media, target] = await Promise.all([catalogBaseUrl(), loadProductMediaMany(products.map((p: any) => p.id)), loadFeedTarget()])
+  return mapProductsToItems(products, baseUrl, media, target.currency)
 }
 
 export interface SavedCatalog {
