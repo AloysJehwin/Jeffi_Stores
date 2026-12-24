@@ -1258,6 +1258,13 @@
         "carts": "{count, plural, one {{count} বার কার্টে যোগ} other {{count} বার কার্টে যোগ}}",
         "orders": "{count, plural, one {{count}টি অর্ডার} other {{count}টি অর্ডার}}"
       }
+    },
+    "abroad": {
+      "fromPrice": "{price} থেকে",
+      "perView": "{amount}/ভিউ",
+      "costedLines": "ক্রয়মূল্য থাকা লাইন",
+      "price": "দাম",
+      "listPrice": "তালিকা মূল্য"
     }
   },
   "categories": {
@@ -1594,6 +1601,10 @@
       "add": "প্রশ্ন যোগ করুন",
       "saving": "সেভ হচ্ছে…",
       "save": "প্রশ্ন সেভ করুন"
+    },
+    "abroad": {
+      "tax": "নতুন পণ্য শুরুতে যে করের শ্রেণি পায়।",
+      "fulfilment": "নতুন পণ্যের হ্যান্ডলিং ও শিপিং ডিফল্ট।"
     }
   },
   "brandForm": {
@@ -2122,6 +2133,13 @@
       "business": "ব্যবসা (GSTIN)",
       "consumers": "ভোক্তা",
       "weekly": "ইনভয়েসের মূল্য · সাপ্তাহিক"
+    },
+    "abroad": {
+      "insightsNoun": "ইনভয়েস অঙ্ক ({currency})",
+      "business": "ব্যবসা (ট্যাক্স আইডি)",
+      "taxCollected": "আদায় করা ট্যাক্স",
+      "tax": "ট্যাক্স",
+      "byTaxRate": "ট্যাক্স হার অনুযায়ী"
     }
   },
   "quotations": {
@@ -2798,6 +2816,10 @@
       "noMatch": "এই ফিল্টারে কোনো পণ্য মেলেনি",
       "noneInStock": "স্টকে কোনো পণ্য নেই",
       "priceExGst": "দাম (GST ছাড়া)",
+      "stockValue": "স্টক মূল্য"
+    },
+    "abroad": {
+      "cost": "ক্রয়মূল্য",
       "stockValue": "স্টক মূল্য"
     }
   },
@@ -3878,7 +3900,8 @@
       "changeLog": "পরিবর্তনের লগ",
       "statusHistory": "অবস্থার ইতিহাস",
       "abroad": {
-        "quantityLine": "পরিমাণ: {qty} × {price}"
+        "quantityLine": "পরিমাণ: {qty} × {price}",
+        "taxIncluded": "ট্যাক্স (অন্তর্ভুক্ত)"
       }
     },
     "bankProof": {
@@ -4657,7 +4680,8 @@
     },
     "abroad": {
       "lineTotal": "লাইন মোট",
-      "perUnit": "প্রতি {unit}"
+      "perUnit": "প্রতি {unit}",
+      "itemsApprox": "{count, plural, one {{shown}টি আইটেম} other {{shown}টি আইটেম}} · আনুমানিক {value}"
     }
   },
   "coupons": {
@@ -6156,7 +6180,11 @@
     "staleSub": "বিভাগ, 180 দিন",
     "recentRuns": "সাম্প্রতিক রান",
     "noRuns": "এখনও কোনো বাল্ক দাম পরিবর্তন নেই",
-    "appliedState": "প্রয়োগ হয়েছে"
+    "appliedState": "প্রয়োগ হয়েছে",
+    "abroad": {
+      "description": "তালিকা মূল্য শতাংশ হিসেবে একসঙ্গে বাড়ান। বিক্রয় মূল্য ও পাইকারি দাম প্রতিটি পণ্যের ছাড় % থেকে আবার হিসাব করা হয়।",
+      "onList": "তালিকা মূল্যের ওপর +{percentage}%"
+    }
   },
   "delhivery": {
     "ordersBack": "অর্ডার",
@@ -6474,7 +6502,10 @@
       "publish": "প্রকাশ করুন",
       "editMyDraft": "আমার ড্রাফট সম্পাদনা"
     },
-    "noun": "অফার"
+    "noun": "অফার",
+    "abroad": {
+      "description": "শিরোনাম, তারিখ, ছবি ও যুক্ত পণ্যসহ আপনার নিজের পণ্য অফার।"
+    }
   },
   "offersPicker": {
     "loadFailed": "অফারের পণ্য লোড করা যায়নি",
@@ -7342,6 +7373,10 @@
       "serialInStock": "স্টকে থাকা সিরিয়াল ইউনিট",
       "serialSold": "বিক্রি হওয়া সিরিয়াল ইউনিট",
       "serialReturned": "ফেরত আসা সিরিয়াল ইউনিট"
+    },
+    "abroad": {
+      "pricing": "দাম",
+      "listPrice": "তালিকা মূল্য"
     }
   },
   "packingSlips": {

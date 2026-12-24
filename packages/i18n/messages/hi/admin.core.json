@@ -7241,6 +7241,9 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} ड्राफ़्ट PO {days} दिन से ज़्यादा से भेजे नहीं गए} other {{count} ड्राफ़्ट PO {days} दिन से ज़्यादा से भेजे नहीं गए}}"
+      },
+      "abroad": {
+        "payables": "{amount} के सप्लायर बिल देय तिथि से आगे"
       }
     },
     "agent": {
@@ -7685,6 +7688,9 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} ड्राफ़्ट PO {days} दिनों से ज़्यादा से भेजे नहीं गए} other {{count} ड्राफ़्ट PO {days} दिनों से ज़्यादा से भेजे नहीं गए}}"
+      },
+      "abroad": {
+        "payables": "सप्लायर के {amount} के बिल बकाया हैं"
       }
     },
     "quotations": {

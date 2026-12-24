@@ -1258,6 +1258,13 @@
         "carts": "{count, plural, one {{count} बार कार्ट में जोड़ा} other {{count} बार कार्ट में जोड़ा}}",
         "orders": "{count, plural, one {{count} ऑर्डर} other {{count} ऑर्डर}}"
       }
+    },
+    "abroad": {
+      "fromPrice": "{price} से",
+      "perView": "{amount}/व्यू",
+      "costedLines": "लागत वाली लाइनें",
+      "price": "कीमत",
+      "listPrice": "सूची मूल्य"
     }
   },
   "categories": {
@@ -1594,6 +1601,10 @@
       "add": "सवाल जोड़ें",
       "saving": "सहेज रहे हैं…",
       "save": "सवाल सहेजें"
+    },
+    "abroad": {
+      "tax": "वह टैक्स क्लास जिससे नए प्रोडक्ट शुरू होते हैं।",
+      "fulfilment": "नए प्रोडक्ट के लिए हैंडलिंग और शिपिंग के डिफ़ॉल्ट।"
     }
   },
   "brandForm": {
@@ -2122,6 +2133,13 @@
       "business": "बिज़नेस (GSTIN)",
       "consumers": "उपभोक्ता",
       "weekly": "इनवॉइस राशि · साप्ताहिक"
+    },
+    "abroad": {
+      "insightsNoun": "इनवॉइस राशि ({currency})",
+      "business": "बिज़नेस (टैक्स आईडी)",
+      "taxCollected": "वसूला गया टैक्स",
+      "tax": "टैक्स",
+      "byTaxRate": "टैक्स दर के हिसाब से"
     }
   },
   "quotations": {
@@ -2798,6 +2816,10 @@
       "noMatch": "इन फ़िल्टर से कोई प्रोडक्ट नहीं मिला",
       "noneInStock": "स्टॉक में कोई प्रोडक्ट नहीं",
       "priceExGst": "कीमत (GST अलग)",
+      "stockValue": "स्टॉक मूल्य"
+    },
+    "abroad": {
+      "cost": "लागत",
       "stockValue": "स्टॉक मूल्य"
     }
   },
@@ -3878,7 +3900,8 @@
       "changeLog": "बदलाव का इतिहास",
       "statusHistory": "स्थिति का इतिहास",
       "abroad": {
-        "quantityLine": "मात्रा: {qty} × {price}"
+        "quantityLine": "मात्रा: {qty} × {price}",
+        "taxIncluded": "टैक्स (शामिल)"
       }
     },
     "bankProof": {
@@ -4657,7 +4680,8 @@
     },
     "abroad": {
       "lineTotal": "लाइन कुल",
-      "perUnit": "प्रति {unit}"
+      "perUnit": "प्रति {unit}",
+      "itemsApprox": "{count, plural, one {{shown} आइटम} other {{shown} आइटम}} · लगभग {value}"
     }
   },
   "coupons": {
@@ -6156,7 +6180,11 @@
     "staleSub": "कैटेगरी, 180 दिन",
     "recentRuns": "हाल के रन",
     "noRuns": "अभी तक कोई थोक कीमत बदलाव नहीं",
-    "appliedState": "लागू"
+    "appliedState": "लागू",
+    "abroad": {
+      "description": "सूची मूल्य को प्रतिशत से एक साथ बढ़ाएँ। बिक्री मूल्य और थोक मूल्य हर प्रोडक्ट के डिस्काउंट % से दोबारा निकाले जाते हैं।",
+      "onList": "सूची मूल्य पर +{percentage}%"
+    }
   },
   "delhivery": {
     "ordersBack": "ऑर्डर",
@@ -6474,7 +6502,10 @@
       "publish": "पब्लिश करें",
       "editMyDraft": "मेरा ड्राफ़्ट एडिट करें"
     },
-    "noun": "ऑफ़र"
+    "noun": "ऑफ़र",
+    "abroad": {
+      "description": "आपके अपने प्रोडक्ट ऑफ़र, उनके शीर्षक, तारीखें, इमेज और जुड़े प्रोडक्ट के साथ।"
+    }
   },
   "offersPicker": {
     "loadFailed": "ऑफ़र के प्रोडक्ट लोड नहीं हो सके",
@@ -7342,6 +7373,10 @@
       "serialInStock": "स्टॉक में सीरियल यूनिट",
       "serialSold": "बिके सीरियल यूनिट",
       "serialReturned": "वापस आए सीरियल यूनिट"
+    },
+    "abroad": {
+      "pricing": "कीमत",
+      "listPrice": "सूची मूल्य"
     }
   },
   "packingSlips": {

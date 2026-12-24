@@ -1258,6 +1258,13 @@
         "carts": "{count, plural, one {{count} సారి కార్ట్‌లో చేర్చారు} other {{count} సార్లు కార్ట్‌లో చేర్చారు}}",
         "orders": "{count, plural, one {{count} ఆర్డర్} other {{count} ఆర్డర్లు}}"
       }
+    },
+    "abroad": {
+      "fromPrice": "{price} నుండి",
+      "perView": "{amount}/వీక్షణ",
+      "costedLines": "కొనుగోలు ధర ఉన్న లైన్‌లు",
+      "price": "ధర",
+      "listPrice": "జాబితా ధర"
     }
   },
   "categories": {
@@ -1594,6 +1601,10 @@
       "add": "ప్రశ్న జోడించండి",
       "saving": "సేవ్ అవుతోంది…",
       "save": "ప్రశ్నలు సేవ్ చేయండి"
+    },
+    "abroad": {
+      "tax": "కొత్త ఉత్పత్తులకు మొదట వర్తించే పన్ను తరగతి.",
+      "fulfilment": "కొత్త ఉత్పత్తులకు హ్యాండ్లింగ్, షిప్పింగ్ డిఫాల్ట్‌లు."
     }
   },
   "brandForm": {
@@ -2122,6 +2133,13 @@
       "business": "బిజినెస్ (GSTIN)",
       "consumers": "వినియోగదారులు",
       "weekly": "ఇన్‌వాయిస్ విలువ · వారవారీ"
+    },
+    "abroad": {
+      "insightsNoun": "ఇన్‌వాయిస్ మొత్తం ({currency})",
+      "business": "బిజినెస్ (పన్ను ఐడి)",
+      "taxCollected": "వసూలైన పన్ను",
+      "tax": "పన్ను",
+      "byTaxRate": "పన్ను రేటు వారీగా"
     }
   },
   "quotations": {
@@ -2798,6 +2816,10 @@
       "noMatch": "ఈ ఫిల్టర్లకు సరిపోయే ఉత్పత్తులు లేవు",
       "noneInStock": "స్టాక్‌లో ఉత్పత్తులు లేవు",
       "priceExGst": "ధర (GST కాకుండా)",
+      "stockValue": "స్టాక్ విలువ"
+    },
+    "abroad": {
+      "cost": "కొనుగోలు ధర",
       "stockValue": "స్టాక్ విలువ"
     }
   },
@@ -3878,7 +3900,8 @@
       "changeLog": "మార్పుల లాగ్",
       "statusHistory": "స్థితి చరిత్ర",
       "abroad": {
-        "quantityLine": "పరిమాణం: {qty} × {price}"
+        "quantityLine": "పరిమాణం: {qty} × {price}",
+        "taxIncluded": "పన్ను (కలిపి)"
       }
     },
     "bankProof": {
@@ -4657,7 +4680,8 @@
     },
     "abroad": {
       "lineTotal": "లైన్ మొత్తం",
-      "perUnit": "ఒక్కో {unit}కు"
+      "perUnit": "ఒక్కో {unit}కు",
+      "itemsApprox": "{count, plural, one {{shown} ఐటమ్} other {{shown} ఐటమ్‌లు}} · సుమారు {value}"
     }
   },
   "coupons": {
@@ -6156,7 +6180,11 @@
     "staleSub": "వర్గాలు, 180 రోజులు",
     "recentRuns": "ఇటీవలి రన్‌లు",
     "noRuns": "ఇంకా బల్క్ ధర మార్పులు లేవు",
-    "appliedState": "వర్తింపజేశారు"
+    "appliedState": "వర్తింపజేశారు",
+    "abroad": {
+      "description": "జాబితా ధరలను శాతం ప్రకారం ఒకేసారి పెంచండి. అమ్మకపు ధర, హోల్‌సేల్ ధర ప్రతి ఉత్పత్తి డిస్కౌంట్ % నుంచి మళ్లీ లెక్కించబడతాయి.",
+      "onList": "జాబితా ధరపై +{percentage}%"
+    }
   },
   "delhivery": {
     "ordersBack": "ఆర్డర్లు",
@@ -6474,7 +6502,10 @@
       "publish": "ప్రచురించు",
       "editMyDraft": "నా డ్రాఫ్ట్ ఎడిట్ చేయండి"
     },
-    "noun": "ఆఫర్"
+    "noun": "ఆఫర్",
+    "abroad": {
+      "description": "శీర్షికలు, తేదీలు, చిత్రాలు, జోడించిన ఉత్పత్తులతో మీ సొంత ఉత్పత్తి ఆఫర్లు."
+    }
   },
   "offersPicker": {
     "loadFailed": "ఆఫర్ ఉత్పత్తులను లోడ్ చేయలేకపోయాం",
@@ -7342,6 +7373,10 @@
       "serialInStock": "స్టాక్‌లో ఉన్న సీరియల్ యూనిట్లు",
       "serialSold": "అమ్ముడైన సీరియల్ యూనిట్లు",
       "serialReturned": "తిరిగి వచ్చిన సీరియల్ యూనిట్లు"
+    },
+    "abroad": {
+      "pricing": "ధర",
+      "listPrice": "జాబితా ధర"
     }
   },
   "packingSlips": {

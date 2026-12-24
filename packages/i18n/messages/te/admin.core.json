@@ -7241,6 +7241,9 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} డ్రాఫ్ట్ POలు {days} రోజులకు పైగా పంపబడలేదు} other {{count} డ్రాఫ్ట్ POలు {days} రోజులకు పైగా పంపబడలేదు}}"
+      },
+      "abroad": {
+        "payables": "{amount} విలువైన సప్లయర్ బిల్లులు గడువు దాటాయి"
       }
     },
     "agent": {
@@ -7685,6 +7688,9 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} డ్రాఫ్ట్ POలు {days} రోజులకు పైగా పంపలేదు} other {{count} డ్రాఫ్ట్ POలు {days} రోజులకు పైగా పంపలేదు}}"
+      },
+      "abroad": {
+        "payables": "సప్లయర్ బిల్లులు {amount} గడువు దాటాయి"
       }
     },
     "quotations": {

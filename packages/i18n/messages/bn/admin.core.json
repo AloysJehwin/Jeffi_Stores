@@ -7241,6 +7241,9 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count}টি ড্রাফট PO {days} দিনের বেশি সময় ধরে পাঠানো হয়নি} other {{count}টি ড্রাফট PO {days} দিনের বেশি সময় ধরে পাঠানো হয়নি}}"
+      },
+      "abroad": {
+        "payables": "{amount} মূল্যের সরবরাহকারীর বিল মেয়াদ পেরিয়ে গেছে"
       }
     },
     "agent": {
@@ -7685,6 +7688,9 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count}টি খসড়া PO {days} দিনের বেশি সময় ধরে পাঠানো হয়নি} other {{count}টি খসড়া PO {days} দিনের বেশি সময় ধরে পাঠানো হয়নি}}"
+      },
+      "abroad": {
+        "payables": "সরবরাহকারীর {amount} মূল্যের বিল বকেয়া"
       }
     },
     "quotations": {

@@ -1258,6 +1258,13 @@
         "carts": "{count, plural, one {{count} ಬಾರಿ ಕಾರ್ಟ್‌ಗೆ ಸೇರ್ಪಡೆ} other {{count} ಬಾರಿ ಕಾರ್ಟ್‌ಗೆ ಸೇರ್ಪಡೆ}}",
         "orders": "{count, plural, one {{count} ಆರ್ಡರ್} other {{count} ಆರ್ಡರ್‌ಗಳು}}"
       }
+    },
+    "abroad": {
+      "fromPrice": "{price} ರಿಂದ",
+      "perView": "{amount}/ವೀಕ್ಷಣೆ",
+      "costedLines": "ಖರೀದಿ ಬೆಲೆ ಇರುವ ಸಾಲುಗಳು",
+      "price": "ಬೆಲೆ",
+      "listPrice": "ಪಟ್ಟಿ ಬೆಲೆ"
     }
   },
   "categories": {
@@ -1594,6 +1601,10 @@
       "add": "ಪ್ರಶ್ನೆ ಸೇರಿಸಿ",
       "saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
       "save": "ಪ್ರಶ್ನೆಗಳನ್ನು ಉಳಿಸಿ"
+    },
+    "abroad": {
+      "tax": "ಹೊಸ ಉತ್ಪನ್ನಗಳಿಗೆ ಆರಂಭದಲ್ಲಿ ಅನ್ವಯಿಸುವ ತೆರಿಗೆ ವರ್ಗ.",
+      "fulfilment": "ಹೊಸ ಉತ್ಪನ್ನಗಳಿಗೆ ಹ್ಯಾಂಡ್ಲಿಂಗ್ ಮತ್ತು ಶಿಪ್ಪಿಂಗ್ ಡೀಫಾಲ್ಟ್‌ಗಳು."
     }
   },
   "brandForm": {
@@ -2122,6 +2133,13 @@
       "business": "ಬಿಸಿನೆಸ್ (GSTIN)",
       "consumers": "ಬಳಕೆದಾರರು",
       "weekly": "ಇನ್‌ವಾಯ್ಸ್ ಮೌಲ್ಯ · ವಾರವಾರು"
+    },
+    "abroad": {
+      "insightsNoun": "ಇನ್‌ವಾಯ್ಸ್ ಮೊತ್ತ ({currency})",
+      "business": "ಬಿಸಿನೆಸ್ (ತೆರಿಗೆ ಐಡಿ)",
+      "taxCollected": "ಸಂಗ್ರಹಿಸಿದ ತೆರಿಗೆ",
+      "tax": "ತೆರಿಗೆ",
+      "byTaxRate": "ತೆರಿಗೆ ದರದ ಪ್ರಕಾರ"
     }
   },
   "quotations": {
@@ -2798,6 +2816,10 @@
       "noMatch": "ಈ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಹೊಂದುವ ಉತ್ಪನ್ನಗಳಿಲ್ಲ",
       "noneInStock": "ಸ್ಟಾಕ್‌ನಲ್ಲಿ ಉತ್ಪನ್ನಗಳಿಲ್ಲ",
       "priceExGst": "ಬೆಲೆ (GST ಹೊರತು)",
+      "stockValue": "ಸ್ಟಾಕ್ ಮೌಲ್ಯ"
+    },
+    "abroad": {
+      "cost": "ಖರೀದಿ ಬೆಲೆ",
       "stockValue": "ಸ್ಟಾಕ್ ಮೌಲ್ಯ"
     }
   },
@@ -3878,7 +3900,8 @@
       "changeLog": "ಬದಲಾವಣೆ ದಾಖಲೆ",
       "statusHistory": "ಸ್ಥಿತಿ ಇತಿಹಾಸ",
       "abroad": {
-        "quantityLine": "ಪ್ರಮಾಣ: {qty} × {price}"
+        "quantityLine": "ಪ್ರಮಾಣ: {qty} × {price}",
+        "taxIncluded": "ತೆರಿಗೆ (ಸೇರಿ)"
       }
     },
     "bankProof": {
@@ -4657,7 +4680,8 @@
     },
     "abroad": {
       "lineTotal": "ಸಾಲಿನ ಒಟ್ಟು",
-      "perUnit": "ಪ್ರತಿ {unit} ಗೆ"
+      "perUnit": "ಪ್ರತಿ {unit} ಗೆ",
+      "itemsApprox": "{count, plural, one {{shown} ಐಟಂ} other {{shown} ಐಟಂಗಳು}} · ಸುಮಾರು {value}"
     }
   },
   "coupons": {
@@ -6156,7 +6180,11 @@
     "staleSub": "ವರ್ಗಗಳು, 180 ದಿನಗಳು",
     "recentRuns": "ಇತ್ತೀಚಿನ ರನ್‌ಗಳು",
     "noRuns": "ಇನ್ನೂ ಸಾಮೂಹಿಕ ಬೆಲೆ ಬದಲಾವಣೆಗಳಿಲ್ಲ",
-    "appliedState": "ಅನ್ವಯಿಸಲಾಗಿದೆ"
+    "appliedState": "ಅನ್ವಯಿಸಲಾಗಿದೆ",
+    "abroad": {
+      "description": "ಪಟ್ಟಿ ಬೆಲೆಗಳನ್ನು ಶೇಕಡಾವಾರು ಒಟ್ಟಿಗೆ ಹೆಚ್ಚಿಸಿ. ಮಾರಾಟ ಮತ್ತು ಸಗಟು ಬೆಲೆಗಳನ್ನು ಪ್ರತಿ ಉತ್ಪನ್ನದ ರಿಯಾಯಿತಿ % ನಿಂದ ಮರುಲೆಕ್ಕ ಮಾಡಲಾಗುತ್ತದೆ.",
+      "onList": "ಪಟ್ಟಿ ಬೆಲೆ ಮೇಲೆ +{percentage}%"
+    }
   },
   "delhivery": {
     "ordersBack": "ಆರ್ಡರ್‌ಗಳು",
@@ -6474,7 +6502,10 @@
       "publish": "ಪ್ರಕಟಿಸಿ",
       "editMyDraft": "ನನ್ನ ಡ್ರಾಫ್ಟ್ ತಿದ್ದಿ"
     },
-    "noun": "ಆಫರ್"
+    "noun": "ಆಫರ್",
+    "abroad": {
+      "description": "ಶೀರ್ಷಿಕೆ, ದಿನಾಂಕ, ಚಿತ್ರ ಹಾಗೂ ನಿಯೋಜಿಸಿದ ಉತ್ಪನ್ನಗಳೊಂದಿಗೆ ನಿಮ್ಮದೇ ಉತ್ಪನ್ನ ಆಫರ್‌ಗಳು."
+    }
   },
   "offersPicker": {
     "loadFailed": "ಆಫರ್ ಉತ್ಪನ್ನಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
@@ -7342,6 +7373,10 @@
       "serialInStock": "ಸ್ಟಾಕ್‌ನಲ್ಲಿರುವ ಸೀರಿಯಲ್ ಯೂನಿಟ್‌ಗಳು",
       "serialSold": "ಮಾರಾಟವಾದ ಸೀರಿಯಲ್ ಯೂನಿಟ್‌ಗಳು",
       "serialReturned": "ವಾಪಸ್ ಬಂದ ಸೀರಿಯಲ್ ಯೂನಿಟ್‌ಗಳು"
+    },
+    "abroad": {
+      "pricing": "ಬೆಲೆ",
+      "listPrice": "ಪಟ್ಟಿ ಬೆಲೆ"
     }
   },
   "packingSlips": {
