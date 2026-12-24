@@ -102,8 +102,9 @@ export const OPERATIONS: OpDef[] = [
 ]
 
 // Outside India every product has a 0% rate and an ex-GST price equal to the entered one (a database rule), so a GST
-// rate would add tax to every price, and HSN codes and ex-GST MRPs mean nothing there. The route refuses them too.
-export const INDIA_ONLY_OPS: readonly OpKey[] = ['set_mrp_ex_gst', 'set_hsn_code', 'set_gst_percentage']
+// rate would add tax to every price, and HSN codes and ex-GST MRPs mean nothing there. Cash on delivery is India's
+// alone (codEnabled is an India-only switch). The route refuses them too.
+export const INDIA_ONLY_OPS: readonly OpKey[] = ['set_mrp_ex_gst', 'set_hsn_code', 'set_gst_percentage', 'set_cod_allowed']
 
 /** The operations a store can use: all of them in India. */
 export function operationsFor(india: boolean): OpDef[] {

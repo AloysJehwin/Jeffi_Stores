@@ -766,6 +766,19 @@ describe('POST /api/admin/controls outside India', () => {
     })
   }
 
+  it('set_cod_allowed: refused in a German store, where cash on delivery is off, and not in an Indian one', async () => {
+    vi.mocked(withTransaction).mockImplementation(fn => fn(makeMockClient({})))
+    h.region = GERMANY
+    const refused = await POST(makePost({ operation: 'set_cod_allowed', value: 'true', product_ids: ['p1'] }))
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({ code: 'india_only', error: 'Cash on delivery is for stores in India.' })
+    expect(withTransaction).not.toHaveBeenCalled()
+
+    h.region = null
+    const india = await POST(makePost({ operation: 'set_cod_allowed', value: 'true', product_ids: ['p1'] }))
+    expect(india.status).not.toBe(409)
+  })
+
   it('lets every other operation through in a German store', async () => {
     h.region = GERMANY
     const client = makeMockClient({

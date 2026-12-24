@@ -93,13 +93,13 @@ describe('ControlsClient', () => {
     expect(screen.getByText('Grade: 8.8')).toBeInTheDocument()
   })
 
-  it('outside India offers no GST rate, HSN code or ex-GST MRP change and shows no rupee sign', async () => {
+  it('outside India offers no GST rate, HSN code, ex-GST MRP or COD change and shows no rupee sign', async () => {
     cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     draw()
     await screen.findByText('Hammer Drill')
     const ops = Array.from((screen.getByLabelText('Choose operation…') as HTMLSelectElement).options).map(o => o.value)
     expect(ops).toContain('inflate_price')
-    for (const key of ['set_gst_percentage', 'set_hsn_code', 'set_mrp_ex_gst']) expect(ops).not.toContain(key)
+    for (const key of ['set_gst_percentage', 'set_hsn_code', 'set_mrp_ex_gst', 'set_cod_allowed']) expect(ops).not.toContain(key)
     expect(screen.queryByText(/₹/)).toBeNull()
   })
 

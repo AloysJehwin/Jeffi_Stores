@@ -4527,7 +4527,8 @@
       "priceVariant": "{price} (variant)",
       "priceVariants": "{min}–{max} (variants)",
       "inflateHint": "Increases the list price by the given %, then recalculates the selling price with each product's existing discount %.",
-      "discountHint": "Sets the discount % and recalculates selling prices from the existing list price."
+      "discountHint": "Sets the discount % and recalculates selling prices from the existing list price.",
+      "codIndiaOnly": "Cash on delivery is for stores in India."
     }
   },
   "siteControls": {

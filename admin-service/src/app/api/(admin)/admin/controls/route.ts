@@ -158,10 +158,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('api.controls.productIdsRequired') }, { status: 400 })
   }
   // Outside India a GST rate would raise every price (the rate there stays 0 and the entered price is the ex-GST one).
-  // The region is read for these three only, so no other operation waits for it.
+  // The region is read for these only, so no other operation waits for it.
   if ((INDIA_ONLY_OPS as readonly string[]).includes(operation) && !(await getStoreRegion().catch(() => INDIA_REGION)).isIndia) {
     const t = await getTranslations('admin.core')
-    return NextResponse.json({ error: t('controls.abroad.indiaOnly'), code: 'india_only' }, { status: 409 })
+    const error = operation === 'set_cod_allowed' ? t('controls.abroad.codIndiaOnly') : t('controls.abroad.indiaOnly')
+    return NextResponse.json({ error, code: 'india_only' }, { status: 409 })
   }
 
   const ids: string[] = product_ids
