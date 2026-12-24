@@ -848,6 +848,18 @@ describe('runDueAgentTasks', () => {
     expect(h.finishTask).toHaveBeenCalledWith('y', 'failed', { reason: 'call_limit' })
   })
 
+  it('rings back a test number of a workflow at the hour its call was booked for; anyone else in calling hours', async () => {
+    let context = {}
+    const rest = h.query.getMockImplementation()!
+    h.query.mockImplementation(async (sql: string, p: unknown[] = []) => (sql.startsWith('SELECT * FROM outreach_jobs WHERE id') ? { rows: [jobRow({ status: 'waiting', context })] } : rest(sql, p)))
+    openRun = runRow({ job_id: 'j1' })
+    h.claimDueTasks.mockResolvedValue([task({ id: 'x', kind: 'call' })])
+    const late = new Date('2026-11-27T16:30:00Z') // 22:00 IST
+    expect(await runDueAgentTasks(late)).toMatchObject({ rescheduled: 1, ran: 0 })
+    context = { testRecipient: true }
+    expect(await runDueAgentTasks(late)).toMatchObject({ rescheduled: 0, ran: 1 })
+  })
+
   it('a thrown task is retried in 10 minutes until its third attempt, then failed', async () => {
     h.claimDueTasks.mockResolvedValue([task({ id: 'x', kind: 'call', attempts: 1 }), task({ id: 'y', kind: 'call', attempts: 3 })])
     h.getOpenRun.mockRejectedValue(new Error('db down'))

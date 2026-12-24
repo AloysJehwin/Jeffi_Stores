@@ -558,7 +558,7 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
 }
 
 /** Rings an engaged contact for a task: no status move, no attempt, like the language redial. */
-export const dialAgentCall = (contact: OutreachContact, task: AgentTaskRow, now: Date): Promise<DialAgentResult> => dialFor(contact, { kind: 'task', task }, now)
+export const dialAgentCall = (contact: OutreachContact, task: AgentTaskRow, now: Date, opts?: { unlimited?: boolean }): Promise<DialAgentResult> => dialFor(contact, { kind: 'task', task }, now, undefined, opts)
 
 /** Rings a contact for a task-agent job that already has its run (a workflow's call node): the same gates as the job runner's first call. */
 export const dialJobCall = (contact: OutreachContact, job: JobRow, now: Date, link?: CallLink, opts?: { unlimited?: boolean }): Promise<DialAgentResult> => dialFor(contact, { kind: 'job', job }, now, link, opts)
@@ -590,7 +590,8 @@ export async function runDueAgentTasks(now: Date = new Date(), limit = 10): Prom
         continue
       }
       if (task.kind === 'call') {
-        const r = await dialAgentCall(contact, task, now)
+        // A workflow's test number booked it without a limit, so it is dialled without one.
+        const r = await dialAgentCall(contact, task, now, { unlimited: isTestJob(await jobOfRun(run)) })
         if ('callId' in r) {
           await runs.finishTask(task.id, 'done', { callId: r.callId })
           sum.ran++
