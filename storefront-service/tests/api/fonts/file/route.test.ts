@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { GET } from '@storefront/app/api/(public)/fonts/file/[...path]/route'
 
