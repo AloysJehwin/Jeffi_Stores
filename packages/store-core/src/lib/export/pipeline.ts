@@ -1,10 +1,16 @@
 import 'server-only'
+import { zonedToday } from '@jeffi/i18n'
 import type { AdminJWTPayload } from '@/lib/auth/jwt'
 import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
+import { regionMaskedScopes } from '@/lib/region/country-policy'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import type { StoreRegion } from '@/lib/region/store-region'
 import { adminDisplayName, loadBrand } from './branding'
 import { formatRange, type ExportDefinition, type ExportRow, type ExportRunContext, type RowSource } from './define'
+import { countText } from './format'
 import { listPresets, savePreset } from './presets'
+import { cellsOf, regionColumns, regionFilters, regionLabel, regionSection } from './region'
 import type { ExportDocument, ResolvedSection } from './render/common'
 import {
   EXPORT_FORMATS,
@@ -27,6 +33,7 @@ import {
 // One pipeline for every export: validate the request against the definition, build the run
 // context, ask the definition for its sections, cap and tenant-bind the row streams, load the
 // letterhead, render the format and stream it back; audit and remember the choices on the way.
+// A store abroad gets its own currency, clock and words, and no export that only an Indian store has.
 
 export class ExportError extends Error {
   constructor(
@@ -39,29 +46,39 @@ export class ExportError extends Error {
 
 type Run = <T>(fn: () => Promise<T>) => Promise<T>
 
-async function filtersOf(def: ExportDefinition): Promise<ExportFilter[]> {
+async function filtersOf(def: ExportDefinition, region: StoreRegion): Promise<ExportFilter[]> {
   if (!def.filters) return []
-  return typeof def.filters === 'function' ? def.filters() : def.filters
+  return regionFilters(typeof def.filters === 'function' ? await def.filters() : def.filters, region)
 }
 
-function base(def: ExportDefinition, filters: ExportFilter[], query: URLSearchParams) {
+/** The store's region, after refusing an export its country doesn't have. */
+async function regionFor(def: ExportDefinition): Promise<StoreRegion> {
+  const region = await getStoreRegion()
+  if (!region.isIndia && (def.indiaOnly || regionMaskedScopes(region).has(def.exportScope ?? def.scope))) {
+    throw new ExportError("This export isn't available in your store's country.", 403)
+  }
+  return region
+}
+
+function base(def: ExportDefinition, filters: ExportFilter[], query: URLSearchParams, region: StoreRegion) {
   return {
-    columns: def.columnsFor?.(query) ?? def.columns,
+    columns: regionColumns(def.columnsFor?.(query) ?? def.columns, region),
     filters,
     scopes: def.scopes ?? (['filtered', 'all'] as ExportScope[]),
     formats: def.formats ?? [...EXPORT_FORMATS],
-    dateRange: def.dateRange ? { label: typeof def.dateRange === 'object' && def.dateRange.label ? def.dateRange.label : 'Date range' } : null,
+    dateRange: def.dateRange ? { label: regionLabel(typeof def.dateRange === 'object' && def.dateRange.label ? def.dateRange.label : 'Date range', region) } : null,
   }
 }
 
 export async function exportSchema(def: ExportDefinition, admin: AdminJWTPayload, query: URLSearchParams): Promise<ExportSchema> {
-  const filters = await filtersOf(def)
-  const b = base(def, filters, query)
+  const region = await regionFor(def)
+  const filters = await filtersOf(def, region)
+  const b = base(def, filters, query, region)
   const range = def.rangeFromQuery?.(query)
   const saved = await listPresets(admin.adminId, def.key).catch(() => ({ presets: [], last: null }))
   return {
     key: def.key,
-    title: def.titleFor?.(query) ?? def.title,
+    title: regionLabel(def.titleFor?.(query) ?? def.title, region),
     noun: def.noun,
     ...b,
     caps: FORMAT_ROW_CAPS,
@@ -90,10 +107,11 @@ export async function runContext(
   admin: AdminJWTPayload,
   body: ExportRequestBody
 ): Promise<{ ctx: ExportRunContext; filters: ExportFilter[]; columns: ExportDefinition['columns'] }> {
-  const filters = await filtersOf(def)
+  const region = await regionFor(def)
+  const filters = await filtersOf(def, region)
   const context: ExportContext = body.context ?? {}
   const query = new URLSearchParams(typeof context.query === 'string' ? context.query.slice(0, 8000) : '')
-  const b = base(def, filters, query)
+  const b = base(def, filters, query, region)
   const options = sanitizeOptions(b, body.options)
   let ids: string[] | null = null
   if (options.scope === 'page' || options.scope === 'selected') {
@@ -114,6 +132,7 @@ export async function runContext(
       filters: options.filters,
       cap: FORMAT_ROW_CAPS[options.format],
       rows: def.clientRows ? cleanRows(context.rows) : null,
+      region,
     },
   }
 }
@@ -191,10 +210,12 @@ export async function buildDocument(def: ExportDefinition, admin: AdminJWTPayloa
     Promise.resolve(def.describe ? def.describe(ctx) : []),
   ])
 
-  const scopeNote = ctx.scope === 'filtered' ? [] : [`Scope: ${SCOPE_LABELS[ctx.scope]}${ctx.ids ? ` (${ctx.ids.length.toLocaleString('en-IN')})` : ''}`]
+  const cells = cellsOf(ctx.region)
+  const scopeNote = ctx.scope === 'filtered' ? [] : [`Scope: ${SCOPE_LABELS[ctx.scope]}${ctx.ids ? ` (${countText(ctx.ids.length, cells)})` : ''}`]
   const doc: ExportDocument = {
-    title: def.titleFor?.(ctx.query) ?? def.title,
+    title: regionLabel(def.titleFor?.(ctx.query) ?? def.title, ctx.region),
     format: ctx.format,
+    region: ctx.region,
     branding: b,
     brand,
     period: def.period ? def.period(ctx) : formatRange(ctx.range),
@@ -208,16 +229,17 @@ export async function buildDocument(def: ExportDefinition, admin: AdminJWTPayloa
   let rows = 0
   const byKey = new Map(columns.map(c => [c.key, c]))
   const picked = options.columns.map(k => byKey.get(k)!).filter(Boolean)
-  doc.sections = sections.map(
-    (s): ResolvedSection => ({
+  doc.sections = sections.map((raw): ResolvedSection => {
+    const s = regionSection(raw, ctx.region)
+    return {
       key: s.key,
       title: s.title,
       columns: s.columns ?? picked,
       rows: bindRows(s.rows, run, ctx.cap, () => (doc.truncated = { cap: ctx.cap }), n => (rows += n)),
       totals: s.totals === undefined ? 'auto' : s.totals,
       summary: s.summary,
-    })
-  )
+    }
+  })
   return { doc, run, rows: () => rows }
 }
 
@@ -244,13 +266,14 @@ export async function runExport(def: ExportDefinition, admin: AdminJWTPayload, b
     if (ended) return
     ended = true
     const rows = rowCount()
+    const count = countText(rows, cellsOf(ctx.region))
     void run(() =>
       logAdminAudit({
         adminId: admin.adminId,
         action: 'export',
         entityType: def.key,
-        summary: `Exported ${rows.toLocaleString('en-IN')} ${def.noun.toLowerCase()} to ${FORMAT_LABELS[ctx.format]}${completed ? '' : ' (cancelled)'}`,
-        i18n: { key: completed ? 'exported' : 'exportedCancelled', params: { rows: rows.toLocaleString('en-IN'), format: FORMAT_LABELS[ctx.format] } },
+        summary: `Exported ${count} ${def.noun.toLowerCase()} to ${FORMAT_LABELS[ctx.format]}${completed ? '' : ' (cancelled)'}`,
+        i18n: { key: completed ? 'exported' : 'exportedCancelled', params: { rows: count, format: FORMAT_LABELS[ctx.format] } },
         metadata: { format: ctx.format, scope: ctx.scope, rows, columns: options.columns, filters: options.filters, range: options.range, query: ctx.query.toString(), truncated: !!doc.truncated, completed },
         request: request as never,
       })
@@ -282,5 +305,5 @@ export async function runExport(def: ExportDefinition, admin: AdminJWTPayload, b
   })
 
   const name = def.filename ? def.filename(ctx) : def.key
-  return { body: out, contentType: render.contentType, filename: exportFilename(name, ctx.format, def.filename ? null : undefined) }
+  return { body: out, contentType: render.contentType, filename: exportFilename(name, ctx.format, def.filename ? null : zonedToday(ctx.region.timeZone)) }
 }

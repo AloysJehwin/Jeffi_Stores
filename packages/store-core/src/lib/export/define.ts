@@ -1,5 +1,7 @@
 import 'server-only'
+import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import type { AdminJWTPayload } from '@/lib/auth/jwt'
+import type { StoreRegion } from '@/lib/region/store-region'
 import type { ColumnType, DateRange, ExportColumn, ExportFilter, ExportFormat, ExportOptions, ExportScope, FilterValues } from './types'
 
 // A page's export: its columns, page-specific filters, and where the rows come from. Lists backed by
@@ -39,6 +41,8 @@ export interface ExportRunContext {
   cap: number
   /** Rows the page already holds and sent along (`clientRows` definitions only), else null. */
   rows: Record<string, unknown>[] | null
+  /** The store's country, currency and time zone: "today" and day bounds follow its clock. */
+  region: StoreRegion
 }
 
 export interface ExportDefinition {
@@ -49,6 +53,8 @@ export interface ExportDefinition {
   /** Read scope of the page; exportScope overrides it for the export. '' = any signed-in admin (clientRows only). */
   scope: string
   exportScope?: string
+  /** Only an Indian store has this (Razorpay, Delhivery): refused elsewhere, like an export whose scope is India-only. */
+  indiaOnly?: boolean
   columns: ExportColumn[]
   /** Columns that depend on the page (its query), replacing `columns`. */
   columnsFor?: (query: URLSearchParams) => ExportColumn[]
@@ -85,9 +91,9 @@ export async function* batches(rows: ExportRow[], size = 1000): AsyncIterable<Ex
   for (let i = 0; i < rows.length; i += size) yield rows.slice(i, i + size)
 }
 
-/** "1 Nov 2026 – 27 Nov 2026" for the header. */
+/** "1 Nov 2026 – 27 Nov 2026" for the header: calendar days, the same in every zone. */
 export function formatRange(range: DateRange): string | null {
-  const f = (d?: string) => (d ? new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : null)
+  const f = (d?: string) => (d ? formatDate(d, 'en', { day: 'numeric', month: 'short', year: 'numeric' }, TIME_ZONE) : null)
   const a = f(range.from)
   const b = f(range.to)
   if (a && b) return `${a} – ${b}`

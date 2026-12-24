@@ -1,5 +1,7 @@
 import 'server-only'
+import { zonedToday } from '@jeffi/i18n'
 import { currentTenantPlanGate } from '@/lib/auth/plan-gate'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { hasScope } from '@/lib/auth/scopes'
 import { listServiceAccounts } from '@/lib/auth/service-accounts-list'
 import { certStatus, getAllAdmins, overlayPortalState } from '@/lib/auth/team-members'
@@ -53,7 +55,6 @@ const onlyIds = <T,>(rows: T[], ctx: ExportRunContext, id: (r: T) => string) => 
 const num = (v: unknown) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
 const list = (v: unknown) => (Array.isArray(v) ? v.join(', ') : '')
 const humanize = (s: string) => s.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
-const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 function rangeFromQuery(q: URLSearchParams): DateRange | undefined {
@@ -62,10 +63,12 @@ function rangeFromQuery(q: URLSearchParams): DateRange | undefined {
   return from || to ? { from, to } : undefined
 }
 
-/** The plan gate the marketplace routes add after the scope check. */
+/** The plan gate the marketplace routes add after the scope check; no plan to name abroad means its country lacks it. */
 async function planGate(scope: string, what: string) {
   const gate = await currentTenantPlanGate(scope)
-  if (!gate.allowed) throw new ExportError(`${what} needs the ${humanize(gate.upgradeRequired ?? 'pro')} plan.`, 403)
+  if (gate.allowed) return
+  if (!gate.upgradeRequired && !(await getStoreRegion()).isIndia) throw new ExportError(`${what} isn't available in your store's country.`, 403)
+  throw new ExportError(`${what} needs the ${humanize(gate.upgradeRequired ?? 'pro')} plan.`, 403)
 }
 
 // ── Data Source: import history ─────────────────────────────────────────────
@@ -209,7 +212,7 @@ export const DASHBOARD_ACTIVITY_EXPORT = defineExport({
     const channels = (picked ?? ['all']) as ('all' | 'online' | 'cod' | 'business')[]
     const acts = await Promise.all(channels.map(channel => getDashboardActivity({ weeks, channel })))
     const label = (c: string) => (c === 'all' ? 'All channels' : (ACTIVITY_CHANNELS[c] ?? c))
-    const today = istToday()
+    const today = zonedToday(ctx.region.timeZone)
     const days = acts.flatMap((a, i) =>
       a.days.filter(d => d.date <= today).map(d => ({ date: d.date, channel: label(channels[i]), shipped: d.shipped, placed: d.placed, customers: d.customers, top: d.top.map(t => `${t.name}: ${t.count}`).join(' | ') }))
     )
@@ -417,6 +420,7 @@ export const DELHIVERY_PICKUPS_EXPORT = defineExport({
   title: 'Delhivery pickup requests',
   noun: 'Pickups',
   scope: 'delhivery:read',
+  indiaOnly: true,
   columns: [
     { key: 'pickup_date', label: 'Pickup date', type: 'date', id: true },
     { key: 'pickup_id', label: 'Delhivery ID', id: true },
@@ -447,6 +451,7 @@ export const DELHIVERY_ELIGIBLE_EXPORT = defineExport({
   title: 'Orders awaiting pickup',
   noun: 'Orders',
   scope: 'delhivery:read',
+  indiaOnly: true,
   columns: [
     { key: 'order_number', label: 'Order', id: true },
     { key: 'awb_number', label: 'AWB', id: true },

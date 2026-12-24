@@ -36,8 +36,6 @@ packages/store-core/src/components/admin/drafts/DraftBehindBanner.tsx time
 packages/store-core/src/components/admin/drafts/EntityDrafts.tsx time
 packages/store-core/src/components/admin/drafts/MergeDialog.tsx time
 packages/store-core/src/components/admin/email-composer/EmailBlockBuilder.tsx money
-packages/store-core/src/components/admin/export/ExportDialog.tsx money time
-packages/store-core/src/components/admin/export/SheetsExport.tsx money time
 packages/store-core/src/components/admin/home/HomeClient.tsx money
 packages/store-core/src/components/admin/home/HomeGlance.tsx money
 packages/store-core/src/components/admin/kit/charts.tsx money
@@ -94,16 +92,7 @@ packages/store-core/src/lib/dashboards/catalog/sales.ts time
 packages/store-core/src/lib/dashboards/catalog/types.ts time
 packages/store-core/src/lib/dashboards/compile.ts time
 packages/store-core/src/lib/dashboards/format.ts money
-packages/store-core/src/lib/export/define.ts money time
-packages/store-core/src/lib/export/definitions/financial.ts money
-packages/store-core/src/lib/export/definitions/marketing.ts money time
-packages/store-core/src/lib/export/definitions/operations.ts time
-packages/store-core/src/lib/export/format.ts money time
-packages/store-core/src/lib/export/pipeline.ts money
-packages/store-core/src/lib/export/render/common.ts money time
-packages/store-core/src/lib/export/render/pdf.ts money
-packages/store-core/src/lib/export/render/pptx.ts money
-packages/store-core/src/lib/export/types.ts time
+packages/store-core/src/lib/export/render/pdf.ts money  # India-only: "Rs." for ₹ when the PDF font is missing, as Indian PDFs always printed
 packages/store-core/src/lib/filters/entities/agent.ts time
 packages/store-core/src/lib/filters/entities/audit.ts time
 packages/store-core/src/lib/filters/entities/business-customers.ts time
