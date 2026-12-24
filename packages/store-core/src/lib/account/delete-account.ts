@@ -167,6 +167,8 @@ export async function deleteCustomerAccount(
     await run('sessions', `DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type IN ('customer', 'vault')`)
     await run('orders_anonymised', `UPDATE orders SET customer_email = NULL, customer_phone = NULL,
       gclid = NULL, gbraid = NULL, wbraid = NULL, meta_click_ids = NULL WHERE user_id = $1`)
+    // A withdrawal declaration stays a record like the order it is about; its email goes like the order's.
+    await run('withdrawals_anonymised', `UPDATE withdrawal_requests SET email = NULL WHERE user_id = $1 OR lower(email) = $2`, [userId, email])
 
     await client.query(
       `UPDATE users SET email = 'deleted-' || id || '@deleted.invalid', phone = NULL, first_name = 'Deleted',

@@ -4,9 +4,9 @@ import redis from '@/lib/shared/redis'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
-// "Download my data": the signed-in shopper's own profile, addresses and orders as JSON. Every query is keyed on
-// the session's user id, and only named columns leave: no internal ids, staff notes, payment gateway payloads,
-// tracking or advertising ids, tokens or other people's rows.
+// "Download my data": the signed-in shopper's own profile, addresses, orders and withdrawals as JSON. Every query is
+// keyed on the session's user id, and only named columns leave: no internal ids, staff notes, payment gateway
+// payloads, tracking or advertising ids, tokens or other people's rows.
 
 export const dynamic = 'force-dynamic'
 
@@ -56,7 +56,14 @@ async function get(request: NextRequest) {
     queryOne<Record<string, unknown>>(
       `SELECT email, phone, first_name, last_name, date_of_birth::text AS date_of_birth, avatar_url, preferred_locale,
               notification_channel, marketing_opt_out, marketing_opt_out_at, phone_verified, auth_provider, user_type,
-              policies_accepted_version, policies_accepted_at, created_at, last_login
+              policies_accepted_version, policies_accepted_at, created_at, last_login,
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                         'full_name', w.full_name, 'order_reference', w.order_reference, 'items', w.items, 'email', w.email,
+                         'received_at', w.received_at
+                       ) ORDER BY w.received_at DESC)
+                  FROM withdrawal_requests w WHERE w.user_id = users.id OR lower(w.email) = lower(users.email)
+              ), '[]'::json) AS withdrawals
          FROM users WHERE id = $1 AND deleted_at IS NULL`,
       [userId]
     ),
@@ -93,12 +100,15 @@ async function get(request: NextRequest) {
     ),
   ])
   if (!profile) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } })
+  // Declarations sent from a store in Europe's withdrawal page, read with the profile: by this account or its email.
+  const { withdrawals, ...own } = profile
 
   const body = {
     exported_at: new Date().toISOString(),
-    profile,
+    profile: own,
     addresses: addresses ?? [],
     orders: (orders ?? []).map(o => ({ ...o, shipping_address: address(o.shipping_address), billing_address: address(o.billing_address) })),
+    withdrawals: Array.isArray(withdrawals) ? withdrawals : [],
   }
   return new NextResponse(JSON.stringify(body, null, 2), {
     status: 200,
