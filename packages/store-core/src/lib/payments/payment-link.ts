@@ -2,6 +2,8 @@ import 'server-only'
 import { queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
 import { orderUrlById } from '@/lib/shared/customer-links'
+import { toMinorUnits } from '@jeffi/i18n'
+import { RAZORPAY_CURRENCY, isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 
 // A Razorpay payment link for an unpaid order's total; a live one is reused.
 
@@ -22,12 +24,13 @@ export interface PaymentLink {
 export async function createOrderPaymentLink(orderId: string, expiryHours = 48, notify = true): Promise<PaymentLink> {
   const order = await queryOne<any>(
     `SELECT id, order_number, total_amount, customer_name, customer_email, customer_phone, payment_status,
-            payment_link_id, payment_link_status, payment_link_url
+            payment_link_id, payment_link_status, payment_link_url, currency
        FROM orders WHERE id = $1`,
     [orderId]
   )
   if (!order) throw new PaymentLinkError('Order not found', 404)
   if (order.payment_status === 'paid') throw new PaymentLinkError('Order already paid', 409)
+  if (!isRazorpayCurrency(order.currency)) throw new PaymentLinkError('Payment links collect rupees only; this order is in another currency', 409)
 
   // Collect on the tenant's own Razorpay account when they use one, else the platform account —
   // the notes carry the tenant so the (host-less) webhook can attribute the sale for billing.
@@ -45,8 +48,8 @@ export async function createOrderPaymentLink(orderId: string, expiryHours = 48, 
   // payment_link.paid webhook settles it; there is no separate callback route to land on.
   const orderPage = await orderUrlById(orderId)
   const link = await rzp.paymentLink.create({
-    amount: Math.round(parseFloat(order.total_amount) * 100),
-    currency: 'INR',
+    amount: toMinorUnits(parseFloat(order.total_amount), RAZORPAY_CURRENCY),
+    currency: RAZORPAY_CURRENCY,
     accept_partial: false,
     description: `Payment for Order #${order.order_number}`,
     customer: { name: order.customer_name, email: order.customer_email, contact: order.customer_phone || '' },
