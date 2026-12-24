@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
+import ByRegion from '@/components/visitor/ByRegion'
 
 // Sign-in / sign-up loading screens. The store name and the OTP channels (store settings) shimmer;
 // the Google button shows only when the page shows it.
@@ -106,12 +107,15 @@ export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
               </div>
               <div>
                 <Label>{t('mobile')}</Label>
+                {/* A store abroad takes a number as typed: no code box or Indian grouping. */}
+                <ByRegion abroad={<div className={INPUT}>&nbsp;</div>} india={
                 <div className="flex">
                   <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
                   </span>
                   <div className={`${INPUT} rounded-l-none`}>00000 00000</div>
                 </div>
+                } />
               </div>
               <div>
                 <Label>{t('dob')}</Label>
