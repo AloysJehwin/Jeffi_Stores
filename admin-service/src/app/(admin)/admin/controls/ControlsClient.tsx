@@ -623,7 +623,7 @@ export default function ControlsClient({
     <PageBody>
       <PageHeader
         title={t('controls.title')}
-        description={t('controls.description')}
+        description={india ? t('controls.description') : t('controls.abroad.description')}
       />
 
       {/* ── Step 1 · Filter ──────────────────────────────────────────── */}
@@ -732,11 +732,17 @@ export default function ControlsClient({
                     </p>
                     <p className="text-xs text-foreground">
                       {p.mrp_ex_gst
-                        ? t('controls.select.priceOff', { price: price(p.mrp_ex_gst), discount: p.discount_pct })
+                        ? india
+                          ? t('controls.select.priceOff', { price: price(p.mrp_ex_gst), discount: p.discount_pct })
+                          : t('controls.abroad.priceOff', { price: price(p.mrp_ex_gst), discount: p.discount_pct })
                         : p.variant_mrp_min
                           ? p.variant_mrp_min === p.variant_mrp_max
-                            ? t('controls.select.priceVariant', { price: price(p.variant_mrp_min) })
-                            : t('controls.select.priceVariants', { min: price(p.variant_mrp_min), max: price(p.variant_mrp_max) })
+                            ? india
+                              ? t('controls.select.priceVariant', { price: price(p.variant_mrp_min) })
+                              : t('controls.abroad.priceVariant', { price: price(p.variant_mrp_min) })
+                            : india
+                              ? t('controls.select.priceVariants', { min: price(p.variant_mrp_min), max: price(p.variant_mrp_max) })
+                              : t('controls.abroad.priceVariants', { min: price(p.variant_mrp_min), max: price(p.variant_mrp_max) })
                           : '—'}
                     </p>
                   </div>
@@ -1300,12 +1306,12 @@ export default function ControlsClient({
             )}
             {opKey === 'inflate_price' && (
               <p className="text-xs text-foreground-muted bg-surface rounded p-2.5 border border-border-default">
-                {t('controls.operation.inflateHint')}
+                {india ? t('controls.operation.inflateHint') : t('controls.abroad.inflateHint')}
               </p>
             )}
             {opKey === 'set_discount' && (
               <p className="text-xs text-foreground-muted bg-surface rounded p-2.5 border border-border-default">
-                {t('controls.operation.discountHint')}
+                {india ? t('controls.operation.discountHint') : t('controls.abroad.discountHint')}
               </p>
             )}
             {opKey === 'set_mrp_ex_gst' && (
