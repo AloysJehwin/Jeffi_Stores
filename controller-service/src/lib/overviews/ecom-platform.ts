@@ -400,12 +400,13 @@ export function buildAttention(rows: AttentionRow[], area: PlatformArea, kinds: 
       const names = list
         .slice(0, 3)
         .map(x => x.name)
+        .filter(Boolean)
         .join(', ')
       return {
         key: kind,
         severity: k.severity,
         title: k.title(list.length),
-        sub: list.length > 3 ? `${names} and ${list.length - 3} more` : names,
+        sub: names && list.length > 3 ? `${names} and ${list.length - 3} more` : names,
         href: k.href(list.length === 1 ? list[0] : null),
         count: list.length,
         names,

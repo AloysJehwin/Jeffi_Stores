@@ -1,7 +1,7 @@
 import type { Pool } from 'pg'
 import { bucketFor, delta, previousPeriod, ratio, type Bucket, type Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
-import { HAS_OPEN_QUESTION_SQL, MASKED_PHONE_SQL } from '@/lib/filters/entities/outreach-contacts-sql'
+import { HAS_OPEN_QUESTION_SQL } from '@/lib/filters/entities/outreach-contacts-sql'
 import { flagshipRegion } from '@controller/lib/ecom/flagship-ids'
 import {
   ATTENTION_KINDS,
@@ -475,6 +475,7 @@ export const HOME_ATTENTION_KINDS: Record<string, AttentionKind> = {
   },
 }
 
+// open_question: the leads its list shows (a shopper's is in the bell), and no names: more members see the Overview than the contacts.
 const HOME_ATTENTION_SQL = `
 SELECT 'billing_halted' AS kind, t.id, t.display_name AS name
   FROM billing_subscriptions b JOIN tenants t ON t.id = b.tenant_id
@@ -484,9 +485,9 @@ SELECT 'dlt_unverified', d.tenant_id, COALESCE(t.display_name, 'The flagship')
   FROM sms_dlt d LEFT JOIN tenants t ON t.id = d.tenant_id
  WHERE NOT d.verified AND COALESCE(t.status, 'active') NOT IN ('rejected', 'terminated')
 UNION ALL
-SELECT 'open_question', c.id, COALESCE(NULLIF(NULLIF(c.business_name, ''), c.phone), NULLIF(c.owner_name, ''), ${MASKED_PHONE_SQL()})
+SELECT 'open_question', c.id, ''
   FROM outreach_contacts c
- WHERE ${HAS_OPEN_QUESTION_SQL}`
+ WHERE c.program = 'showcase-offer' AND ${HAS_OPEN_QUESTION_SQL}`
 
 export async function loadAttention(pool: Pool): Promise<AttentionItem[]> {
   const [base, home] = await Promise.all([pool.query<AttentionRow>(ATTENTION_SQL), pool.query<AttentionRow>(HOME_ATTENTION_SQL)])
