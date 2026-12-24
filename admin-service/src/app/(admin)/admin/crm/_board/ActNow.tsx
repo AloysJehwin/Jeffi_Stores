@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
 import type { OverviewAttention } from '@/lib/crm/overview'
 import type { AttentionItem } from '@/lib/shared/crm-insights-shared'
-import { AdminLink, BoardCard, EmptyNote, SERIES, SEVERITY_COLOR, inrShort, num } from './ui'
+import { AdminLink, BoardCard, EmptyNote, SERIES, SEVERITY_COLOR, useBoardFormats } from './ui'
 import type { CrmSnapshot } from './data'
 
 interface Row {
@@ -22,6 +22,7 @@ const SHOWN = 6
 
 /** Today's queue: open tasks, trends that slipped, and people waiting on a reply. */
 export default function ActNow({ trends, people, tasks }: { trends: OverviewAttention[]; people: AttentionItem[]; tasks: CrmSnapshot['tasks'] }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const [all, setAll] = useState(false)
   const trendRow = (a: OverviewAttention): Row => {
@@ -83,6 +84,7 @@ export default function ActNow({ trends, people, tasks }: { trends: OverviewAtte
 }
 
 function TaskTile({ label, value, href, alert }: { label: string; value: number; href: string; alert?: boolean }) {
+  const { num } = useBoardFormats()
   const hot = alert && value > 0
   return (
     <AdminLink href={href} className="rounded-xl border border-transparent bg-surface-secondary px-3 py-2.5 transition-colors hover:border-border-default">

@@ -6150,6 +6150,11 @@
       "note": "{admin} noted on {name}",
       "tag": "{name} tagged {tag}",
       "signup": "{name} signed up"
+    },
+    "abroad": {
+      "bandUnder": "Under {amount}",
+      "bandBetween": "{from}–{to}",
+      "bandOver": "{amount} and above"
     }
   }
 }

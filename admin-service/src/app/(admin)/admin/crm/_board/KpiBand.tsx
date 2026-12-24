@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { DashCard, DeltaChip, Sparkline } from '@/components/admin/dashboard'
 import type { CrmOverviewData } from '@/lib/crm/overview'
-import { AdminLink, deltaPct, inr, num, pctOf, sum } from './ui'
+import { AdminLink, deltaPct, pctOf, sum, useBoardFormats } from './ui'
 import { buyersOf, revenueOf } from './data'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
@@ -20,6 +20,7 @@ interface Tile {
 
 /** Eight secondary figures, each against the previous period, with its shape over the period. */
 export default function KpiBand({ data }: { data: CrmOverviewData }) {
+  const { inr, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const k = data.current
   const p = data.prior

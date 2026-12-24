@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import type { CohortRow, RfmCell } from '@/lib/crm/overview'
-import { BoardCard, EmptyNote, accent, inrShort, num, sum } from './ui'
+import { BoardCard, EmptyNote, accent, sum, useBoardFormats } from './ui'
 
 const MONTHS = [1, 2, 3, 4, 5, 6]
 
@@ -17,6 +17,7 @@ const heat = (v: number) => {
 
 /** Share of each first-order month that ordered again in the months after. */
 export function CohortHeatmap({ rows, className = '' }: { rows: CohortRow[]; className?: string }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const month = (ym: string) => formatDate(`${ym}-01T00:00:00Z`, locale, { month: 'short', year: '2-digit' }, 'UTC')
@@ -83,6 +84,7 @@ const F_COLS = [0, 1, 2, 3]
 
 /** Recency against frequency for everyone who has ordered: the top right are regulars, the bottom left drifted. */
 export function RfmGrid({ cells, className = '' }: { cells: RfmCell[]; className?: string }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const [hot, setHot] = useState<string | null>(null)
   const at = (r: number, f: number) => cells.find(c => c.r === r && c.f === f)
