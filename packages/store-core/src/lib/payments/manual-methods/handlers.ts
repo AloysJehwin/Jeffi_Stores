@@ -29,8 +29,8 @@ async function refused(e: unknown): Promise<NextResponse> {
 export async function handleManualPayGet(orderId: string, userId: string): Promise<NextResponse> {
   try {
     if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
-    const order = await queryOne<{ order_number: string; total_amount: string; currency: string; payment_mode: string | null; payment_status: string; status: string }>(
-      `SELECT order_number, total_amount, currency, payment_mode, payment_status, status FROM orders WHERE id = $1 AND user_id = $2`,
+    const order = await queryOne<{ order_number: string; total_amount: string; payment_mode: string | null; payment_status: string; status: string }>(
+      `SELECT order_number, total_amount, payment_mode, payment_status, status FROM orders WHERE id = $1 AND user_id = $2`,
       [orderId, userId]
     )
     if (!order) throw new BankProofError('orderNotFound', 404)
@@ -39,7 +39,7 @@ export async function handleManualPayGet(orderId: string, userId: string): Promi
     const open = order.payment_status !== 'paid' && order.payment_status !== 'refunded' && order.status !== 'cancelled'
     return NextResponse.json(
       {
-        order: { id: orderId, number: order.order_number, total: Number(order.total_amount), currency: order.currency.trim(), status: order.status, paymentStatus: order.payment_status },
+        order: { id: orderId, number: order.order_number, total: Number(order.total_amount), status: order.status, paymentStatus: order.payment_status },
         method: method && (open ? method : publicManualMethod({ ...method, payee: {}, link: '', qrUrl: '', instructions: '' })),
         proof: proof
           ? {
