@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
@@ -53,13 +53,13 @@ const ENDED = new Set(['cancelled', 'completed', 'expired'])
 export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
   const t = useTranslations('account')
   const tCommon = useTranslations('common')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const { user, isLoading } = useAuth()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const router = useLocaleRouter()
   const fmtDate = (d: string | null) =>
-    d ? formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+    d ? fmt.date(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
   // The server sends English labels too; they show for a value with no words of its own.
   // i18n-keys: account.subscriptions.status.*
   const statusText = (s: SubscriptionItem) =>
@@ -211,7 +211,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                       )}
                     </div>
                     <p className="text-sm text-foreground-secondary">
-                      {formatMoney(Number(s.amount))} · {intervalText(s)}
+                      {fmt.money(Number(s.amount))} · {intervalText(s)}
                       {!s.isDigital && ` · ${t('subscriptions.qty', { quantity: s.quantity })}`}
                       {s.totalCycles ? ` · ${t('subscriptions.cycleOf', { paid, total: s.totalCycles })}` : ''}
                     </p>
@@ -308,7 +308,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                             {t('subscriptions.cycleOrder', { cycle: o.cycle, orderNumber: o.orderNumber })}
                           </LocaleLink>
                           <span className="text-foreground-secondary">
-                            {fmtDate(o.createdAt)} · {formatMoney(Number(o.total))}
+                            {fmtDate(o.createdAt)} · {fmt.money(Number(o.total))}
                           </span>
                         </li>
                       ))}

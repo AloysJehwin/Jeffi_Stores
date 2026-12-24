@@ -915,6 +915,7 @@
     "optional": "{label} (optional)",
     "example": "e.g. {example}",
     "postcodeInvalid": "Check the format of this code",
-    "postcodeInvalidExample": "Check the format, for example {example}"
+    "postcodeInvalidExample": "Check the format, for example {example}",
+    "phoneInvalid": "Enter a valid phone number"
   }
 }

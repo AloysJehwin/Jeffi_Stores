@@ -59,7 +59,6 @@ const EXACT: Record<string, string> = {
   'UPI payments are not available': 'upi.unavailable',
   'Failed to start the UPI payment': 'upi.startFailed',
   'UPI payments are not available for this store': 'upi.unavailableForStore',
-  'UPI payments need at least ₹1': 'upi.minimum',
   'This store has no UPI ID to pay to': 'upi.noUpiId',
   'UPI is not set up': 'upi.notSetUp',
   'Payment not found': 'upi.notFound',
@@ -106,7 +105,9 @@ const PATTERNS: [RegExp, string, string[]][] = [
   [/^(.+)\. Our team will create your order or refund you — payment ID: (.+)$/, 'payment.teamWillCreate', ['reason', 'id']],
   [/^(.+)\. Please review your cart and try again\.$/, 'upi.reviewCart', ['reason']],
   [/^Quantity must be between 1 and (\d+)$/, 'subscription.quantityRange', ['max']],
-  [/^Subscriptions are limited to (₹[\d,]+) per cycle$/, 'subscription.cycleLimit', ['amount']],
+  // Amounts arrive already formatted by store-core and pass through as they are.
+  [/^Subscriptions are limited to (\S+) per cycle$/, 'subscription.cycleLimit', ['amount']],
+  [/^UPI payments need at least (\S+)$/, 'upi.minimum', ['amount']],
 ]
 
 export function paymentMessage(message: string, t: Translate): string {

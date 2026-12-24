@@ -330,7 +330,7 @@
       "enterCharge": "Enter Delhivery charge",
       "repriceHelp": "From the Delhivery shipment page. Enter the weight and the cost is calculated at Delhivery's own rates, or enter the amount directly if you have it — the amount wins.",
       "weightLabel": "Charged weight (kg)",
-      "amountLabel": "Charged amount (₹)",
+      "amountLabel": "Charged amount ({currency})",
       "pricing": "Pricing…"
     },
     "manual": {
@@ -489,7 +489,7 @@
       "unavailable": "UPI payments are not available",
       "startFailed": "Failed to start the UPI payment",
       "unavailableForStore": "UPI payments are not available for this store",
-      "minimum": "UPI payments need at least ₹1",
+      "minimum": "UPI payments need at least {amount}",
       "noUpiId": "This store has no UPI ID to pay to",
       "notSetUp": "UPI is not set up",
       "notFound": "Payment not found",

@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { type ShipmentStatus, SHIPMENT_STATUS_LABELS, isShipmentStatus, shipmentStatusToStep, shipmentStatusToReverseStep } from '@/lib/shipping/shipment-status'
 import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 
@@ -810,6 +811,7 @@ function RepriceCharge({
   onDone: () => void
 }) {
   const t = useTranslations('checkout')
+  const prices = useShopperPrices()
   const tCommon = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [kg, setKg] = useState(currentKg != null ? String(currentKg) : '')
@@ -908,7 +910,7 @@ function RepriceCharge({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('tracking.admin.amountLabel')}</span>
+          <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('tracking.admin.amountLabel', { currency: prices.sign })}</span>
           <input
             type="number"
             step="0.01"
