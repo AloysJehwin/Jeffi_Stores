@@ -5774,6 +5774,16 @@
         "quickReplies": "Quick Replies",
         "replyPlaceholder": "Type a reply… (Enter to send, Shift+Enter for new line)"
       }
+    },
+    "abroad": {
+      "search": "Search by email, company, tax ID...",
+      "taxId": "Tax ID",
+      "counterPerItem": "Counter price per item (incl. tax)",
+      "unitPrice": "{price}/unit",
+      "lineCustomerTotal": "Customer price total: <b>{amount}</b>",
+      "lineRequestedTotal": "Requested total: <b>{amount}</b>",
+      "saves": "Saves {amount}",
+      "total": "Total: <b>{amount}</b>"
     }
   },
   "notes": {

@@ -1,11 +1,14 @@
 'use client'
 
 import ShareMenu from '@/components/admin/share/ShareMenu'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, FileOutput, FileText, Receipt, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, currencySymbol, formatDate, formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
@@ -140,6 +143,12 @@ export default function RFQDetailClient({ id }: { id: string }) {
   const toast = useActionToast()
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => (type === 'error' ? toast.error(msg) : toast.success(msg))
   const canWrite = useCanWrite('business_rfqs:write')
+  // India's rupee figures stay as they are; abroad amounts are in the store's currency and the tax ID is not a GSTIN.
+  const india = useStoreIsIndia()
+  const sf = useStoreFormatters()
+  const sign = currencySymbol(useStoreConfig().region?.currency || DEFAULT_CURRENCY)
+  const cur = (n: number): ReactNode => (india ? <>₹{fmt2(n)}</> : sf.money(n))
+  const curText = (n: number) => (india ? `₹${fmt2(n)}` : sf.money(n))
   const [rfq, setRfq] = useState<RFQ | null>(null)
   const [items, setItems] = useState<RFQItem[]>([])
   const [discountMap, setDiscountMap] = useState<Record<string, number>>({})
@@ -422,12 +431,12 @@ export default function RFQDetailClient({ id }: { id: string }) {
   const spinner = <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
   const counterPrices = (
     <div className="space-y-2 rounded-xl border border-border-default bg-surface-secondary/40 p-3">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('business.rfqs.detail.counterPerItem')}</p>
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{india ? t('business.rfqs.detail.counterPerItem') : t('business.abroad.counterPerItem')}</p>
       {items.map(item => (
         <div key={item.id} className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-xs text-foreground-secondary" title={item.description}>{item.description}</span>
           <div className="relative w-28 shrink-0">
-            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">₹</span>
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{india ? '₹' : sign}</span>
             <input
               type="number"
               min="0"
@@ -566,9 +575,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
       kpis={
         <WidgetArea area="business.rfqs.detail.kpis">
           <Kpi label={t('business.col.items')} value={String(items.length)} />
-          <Kpi label={t('business.rfqs.detail.customerPriceTotal')} value={totalCatalog > 0 ? `₹${fmt2(totalCatalog)}` : '-'} />
-          <Kpi label={t('business.rfqs.detail.requestedValue')} value={totalRequested > 0 ? `₹${fmt2(totalRequested)}` : '-'} highlight={totalRequested > 0} />
-          <Kpi label={t('business.gstNumber')} value={rfq.gst_number || '-'} />
+          <Kpi label={t('business.rfqs.detail.customerPriceTotal')} value={totalCatalog > 0 ? curText(totalCatalog) : '-'} />
+          <Kpi label={t('business.rfqs.detail.requestedValue')} value={totalRequested > 0 ? curText(totalRequested) : '-'} highlight={totalRequested > 0} />
+          <Kpi label={india ? t('business.gstNumber') : t('business.abroad.taxId')} value={rfq.gst_number || '-'} />
         </WidgetArea>
       }
       notices={
@@ -827,7 +836,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                               <div>
                                 <p className="text-[10px] text-foreground-muted uppercase tracking-wide">{t('business.rfqs.detail.mrp')}</p>
                                 <p className="text-sm text-foreground-muted line-through decoration-foreground-muted/50">
-                                  ₹{fmt2(mrpPrice)}
+                                  {cur(mrpPrice)}
                                 </p>
                               </div>
                             )}
@@ -838,7 +847,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                                   {t('business.rfqs.detail.customerPrice')}
                                 </p>
                                 <p className="text-sm font-medium text-foreground">
-                                  ₹{fmt2(sellingPrice)}
+                                  {cur(sellingPrice)}
                                   <span className="text-foreground-muted text-[10px] ml-0.5">{t('business.rfqs.detail.perUnit')}</span>
                                 </p>
                               </div>
@@ -853,7 +862,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                                   })}
                                 </p>
                                 <p className="text-sm font-medium text-blue-700 dark:text-blue-400">
-                                  ₹{fmt2(businessPrice)}
+                                  {cur(businessPrice)}
                                   <span className="text-foreground-muted text-[10px] ml-0.5">{t('business.rfqs.detail.perUnit')}</span>
                                 </p>
                               </div>
@@ -863,7 +872,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                               <div>
                                 <p className="text-[10px] text-foreground-muted uppercase tracking-wide">{t('business.rfqs.detail.requested')}</p>
                                 <p className="text-sm font-bold text-accent-500">
-                                  ₹{fmt2(requestedInclGst)}
+                                  {cur(requestedInclGst)}
                                   <span className="text-foreground-muted font-normal text-[10px] ml-0.5">{t('business.rfqs.detail.perUnit')}</span>
                                 </p>
                               </div>
@@ -881,17 +890,17 @@ export default function RFQDetailClient({ id }: { id: string }) {
                           <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border-default flex-wrap">
                             {itemSellingTotal != null && (
                               <div className="text-xs text-foreground-muted">
-                                {t.rich('business.rfqs.detail.lineCustomerTotal', {
+                                {t.rich(india ? 'business.rfqs.detail.lineCustomerTotal' : 'business.abroad.lineCustomerTotal', {
                                   b: c => <span className="text-foreground font-medium">{c}</span>,
-                                  amount: fmt2(itemSellingTotal),
+                                  amount: india ? fmt2(itemSellingTotal) : sf.money(itemSellingTotal),
                                 })}
                               </div>
                             )}
                             {itemRequestedTotal != null && (
                               <div className="text-xs text-foreground-muted">
-                                {t.rich('business.rfqs.detail.lineRequestedTotal', {
+                                {t.rich(india ? 'business.rfqs.detail.lineRequestedTotal' : 'business.abroad.lineRequestedTotal', {
                                   b: c => <span className="font-semibold text-accent-500">{c}</span>,
-                                  amount: fmt2(itemRequestedTotal),
+                                  amount: india ? fmt2(itemRequestedTotal) : sf.money(itemRequestedTotal),
                                 })}
                               </div>
                             )}
@@ -912,7 +921,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                               if (savesBase != null && effectiveTotal != null && savesBase > effectiveTotal) {
                                 return (
                                   <div className="ml-auto text-xs text-green-600 dark:text-green-400 font-medium">
-                                    {t('business.rfqs.detail.saves', { amount: fmt2(savesBase - effectiveTotal) })}
+                                    {india ? t('business.rfqs.detail.saves', { amount: fmt2(savesBase - effectiveTotal) }) : t('business.abroad.saves', { amount: sf.money(savesBase - effectiveTotal) })}
                                   </div>
                                 )
                               }
@@ -935,26 +944,26 @@ export default function RFQDetailClient({ id }: { id: string }) {
                 <div>
                   <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.totalMrp')}</p>
                   <p className="font-medium text-foreground-secondary line-through decoration-foreground-muted/50">
-                    ₹{fmt2(totalMrp)}
+                    {cur(totalMrp)}
                   </p>
                 </div>
               )}
               {totalSelling > 0 && (
                 <div>
                   <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.totalCustomer')}</p>
-                  <p className="font-semibold text-foreground">₹{fmt2(totalSelling)}</p>
+                  <p className="font-semibold text-foreground">{cur(totalSelling)}</p>
                 </div>
               )}
               {totalBusinessPrice > 0 && totalBusinessPrice !== totalSelling && (
                 <div>
                   <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.totalBusiness')}</p>
-                  <p className="font-semibold text-blue-700 dark:text-blue-400">₹{fmt2(totalBusinessPrice)}</p>
+                  <p className="font-semibold text-blue-700 dark:text-blue-400">{cur(totalBusinessPrice)}</p>
                 </div>
               )}
               {totalRequested > 0 && (
                 <div>
                   <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.totalRequested')}</p>
-                  <p className="font-bold text-accent-500">₹{fmt2(totalRequested)}</p>
+                  <p className="font-bold text-accent-500">{cur(totalRequested)}</p>
                 </div>
               )}
               {totalSellingForDiscountedItems > 0 && totalRequested > 0 && (
@@ -964,7 +973,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                       <div className="text-right">
                         <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.offCustomerTotal')}</p>
                         <p className="font-bold text-green-600 dark:text-green-400">
-                          ₹{fmt2(totalSellingForDiscountedItems - totalBusinessPriceForRequestedItems)}
+                          {cur(totalSellingForDiscountedItems - totalBusinessPriceForRequestedItems)}
                           <span className="text-xs font-normal text-foreground-muted ml-1">
                             (
                             {Math.round(
@@ -981,7 +990,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                     <div className="text-right">
                       <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.offCustomerTotal')}</p>
                       <p className="font-bold text-green-600 dark:text-green-400">
-                        ₹{fmt2(totalSellingForDiscountedItems - totalRequested)}
+                        {cur(totalSellingForDiscountedItems - totalRequested)}
                         <span className="text-xs font-normal text-foreground-muted ml-1">
                           (
                           {Math.round(
@@ -998,7 +1007,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                       <div className="text-right">
                         <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.offBusinessTotal')}</p>
                         <p className="font-bold text-blue-700 dark:text-blue-400">
-                          ₹{fmt2(totalBusinessPriceForRequestedItems - totalRequested)}
+                          {cur(totalBusinessPriceForRequestedItems - totalRequested)}
                           <span className="text-xs font-normal text-foreground-muted ml-1">
                             (
                             {Math.round(
@@ -1025,7 +1034,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
               <Field label={t('business.col.contact')} value={`${rfq.first_name} ${rfq.last_name || ''}`.trim()} />
               <Field label={t('business.col.email')} value={rfq.email} />
               <Field label={t('business.col.phone')} value={rfq.phone ? `+91 ${rfq.phone}` : null} />
-              <Field label={t('business.col.gst')} value={rfq.gst_number} mono copy={rfq.gst_number || undefined} />
+              <Field label={india ? t('business.col.gst') : t('business.abroad.taxId')} value={rfq.gst_number} mono copy={rfq.gst_number || undefined} />
             </Fields>
             <div className="mt-4 border-t border-border-default pt-4">
               <Link href={ap(`/admin/business/customers/${rfq.user_id}/view`)} className="text-xs font-medium text-accent-500 hover:text-accent-600">
@@ -1069,9 +1078,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
                   </div>
                   {rfq.invoice_total && (
                     <p className="mb-1.5 text-xs text-foreground-muted">
-                      {t.rich('business.rfqs.detail.total', {
+                      {t.rich(india ? 'business.rfqs.detail.total' : 'business.abroad.total', {
                         b: c => <span className="font-semibold text-foreground">{c}</span>,
-                        amount: formatNumber(Number(rfq.invoice_total), { maximumFractionDigits: 0 }),
+                        amount: india ? formatNumber(Number(rfq.invoice_total), { maximumFractionDigits: 0 }) : sf.money(Number(rfq.invoice_total), { fractionDigits: 0 }),
                       })}
                     </p>
                   )}
@@ -1127,7 +1136,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                                     {item?.description || ci.rfq_item_id}
                                   </span>
                                   <span className="shrink-0 font-semibold tabular-nums text-blue-700 dark:text-blue-400">
-                                    {t('business.rfqs.detail.unitPrice', { price: fmt2(Number(ci.offered_price)) })}
+                                    {india ? t('business.rfqs.detail.unitPrice', { price: fmt2(Number(ci.offered_price)) }) : t('business.abroad.unitPrice', { price: sf.money(Number(ci.offered_price)) })}
                                   </span>
                                 </div>
                               )

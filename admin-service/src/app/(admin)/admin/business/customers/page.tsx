@@ -24,6 +24,8 @@ import { B2B_ALIASES, B2B_FIELDS, B2B_SEARCH } from '@/lib/filters/fields/busine
 import BusinessCustomersTable from './_components/BusinessCustomersTable'
 import B2bCustomersOverview from './_components/B2bCustomersOverview'
 import { requireListAccess } from '@/lib/admin/list-access'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const PAGE_SIZE = 25
@@ -115,7 +117,9 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
     ap(tabHref('/admin/business/customers', tab, resolvedSearchParams, B2B_FIELDS, { aliases: B2B_ALIASES }), host)
   const q = normalizeQuery(B2B_ENTITY, resolvedSearchParams)
   const t = await getTranslations('admin.customers')
-  const columns = [...(['company', 'contact', 'gst', 'industry', 'status', 'joined'] as const).map(c => t(`business.col.${c}`)), '']
+  // Abroad a buyer's tax ID is not a GST number.
+  const india = (await getStoreRegion().catch(() => INDIA_REGION)).isIndia
+  const columns = [...(['company', 'contact', 'gst', 'industry', 'status', 'joined'] as const).map(c => (c === 'gst' && !india ? t('business.abroad.taxId') : t(`business.col.${c}`))), '']
 
   return (
     <PageBody>
@@ -149,7 +153,7 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
             entity="business_customers"
             fields={B2B_FIELDS}
             aliases={B2B_ALIASES}
-            search={B2B_SEARCH}
+            search={india ? B2B_SEARCH : { ...B2B_SEARCH, placeholder: t('business.abroad.search') }}
             noun={t('business.customers.noun')}
             tab="list"
             exportable
