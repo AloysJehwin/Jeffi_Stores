@@ -119,6 +119,12 @@ describe('rewriteLinksForTracking', () => {
     expect(matches).toHaveLength(2)
   })
 
+  it.each(['&amp;', '&'])('keeps every parameter of a link written with %s', amp => {
+    const html = `<a href="https://example.com/sale?utm_source=mail${amp}utm_medium=email${amp}size=2">Sale</a>`
+    const [, link] = rewriteLinksForTracking(html, 's1', 'https://store.example').match(/href="([^"]+)"/)!
+    expect(new URL(link).searchParams.get('url')).toBe('https://example.com/sale?utm_source=mail&utm_medium=email&size=2')
+  })
+
   it('does not rewrite non-http links', () => {
     const html = '<a href="mailto:foo@bar.com">Email</a>'
     const result = rewriteLinksForTracking(html, 's1')
