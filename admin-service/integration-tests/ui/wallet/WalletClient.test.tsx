@@ -88,6 +88,15 @@ describe('WalletClient', () => {
     expect(screen.getByText('below minimum ₹500.00')).toBeInTheDocument()
   })
 
+  it('puts the minus before the rupee sign, and none on a balance that rounds to zero', () => {
+    const { unmount } = render(asAdmin(<WalletClient ledger={ledgerPage} initial={{ ...wallet, balance: -6 }} />))
+    expect(screen.getByText('-₹6.00')).toBeInTheDocument()
+    unmount()
+    render(asAdmin(<WalletClient ledger={ledgerPage} initial={{ ...wallet, balance: -0.001 }} />))
+    expect(screen.getByText('₹0.00')).toBeInTheDocument()
+    expect(screen.queryByText(/-₹0/)).toBeNull()
+  })
+
   it('shows the AI spend table with unpaid and platform-paid rows', () => {
     render(asAdmin(<WalletClient ledger={ledgerPage} initial={wallet} aiSpend={[{ feature: 'product_copy', calls: 12, spent: 30, unpaid: 2 }, { feature: 'alt_text', calls: 3, spent: 0, unpaid: 0, paidBy: 'Jeffi' }]} aiSpendDays={14} />))
     expect(screen.getByText('AI spend, last 14 days')).toBeInTheDocument()
