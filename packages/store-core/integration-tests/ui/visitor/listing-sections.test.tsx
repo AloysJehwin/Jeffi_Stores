@@ -36,6 +36,7 @@ vi.mock('@/lib/catalog/homepage-model', () => ({
   loadSectionData: (...a: any[]) => loadSectionData(...a),
 }))
 vi.mock('@/components/visitor/home/HomeSections', () => ({ HALF_CELL: 'half-cell', HALF_ROW: 'half-row' }))
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION }))
 
 import {
   EAGER_CARDS,
