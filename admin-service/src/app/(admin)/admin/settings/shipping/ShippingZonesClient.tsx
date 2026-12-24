@@ -45,7 +45,8 @@ function toDraft(z: ShippingZone): Draft {
     countries: z.countries,
     postcodes: z.postcodes.join('\n'),
     byWeight: z.weightBands.length > 0,
-    baseRate: text(z.baseRate),
+    // A zone priced by weight stores 0 here; showing it would turn into free delivery on a switch to a flat price.
+    baseRate: z.weightBands.length ? '' : text(z.baseRate),
     bands: z.weightBands.map(b => ({ upToKg: String(b.upToKg), price: String(b.price) })),
     freeThreshold: text(z.freeThreshold),
     transitMin: text(z.transitDaysMin),
@@ -54,15 +55,21 @@ function toDraft(z: ShippingZone): Draft {
   }
 }
 
-/** What the route's zonesInputSchema reads. Postcodes split on commas and lines only: a UK postcode has a space. */
+const blankBand = (b: Band) => b.upToKg.trim() === '' && b.price.trim() === ''
+
+/**
+ * What the route's zonesInputSchema reads. A blank price or weight goes as null for the route to refuse: only a typed
+ * 0 means free, and a zone priced by weight never sends its hidden flat price. Postcodes split on commas and lines
+ * only: a UK postcode has a space.
+ */
 function toInput(d: Draft) {
   return {
     id: d.id,
     name: d.name,
     countries: d.countries,
     postcodes: d.postcodes.split(/[\n,]+/).map(s => s.trim()).filter(Boolean),
-    baseRate: Number(d.baseRate) || 0,
-    weightBands: d.byWeight ? d.bands.filter(b => b.upToKg.trim() !== '').map(b => ({ upToKg: Number(b.upToKg), price: Number(b.price) || 0 })) : [],
+    baseRate: d.byWeight ? null : numOrNull(d.baseRate),
+    weightBands: d.byWeight ? d.bands.filter(b => !blankBand(b)).map(b => ({ upToKg: numOrNull(b.upToKg), price: numOrNull(b.price) })) : [],
     freeThreshold: numOrNull(d.freeThreshold),
     transitDaysMin: numOrNull(d.transitMin),
     transitDaysMax: numOrNull(d.transitMax),

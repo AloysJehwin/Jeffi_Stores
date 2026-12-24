@@ -91,6 +91,24 @@ describe('/api/admin/shipping-zones', () => {
     expect(second[1]).toEqual([null, 'World', ['*'], [], 1, 29.9, '[]', null, null, null, true])
   })
 
+  it('refuses an empty price or a half-filled band, and saves a typed 0 as free', async () => {
+    const flat = { ...EU, weightBands: [] }
+    expect(await (await put({ zones: [{ ...flat, baseRate: null }] })).json()).toEqual({ error: 'Enter a price of 0 or more.', zone: 0 })
+    expect(await (await put({ zones: [EU, { ...EU, baseRate: null, weightBands: [{ upToKg: null, price: 9.9 }] }] })).json()).toEqual({
+      error: 'Enter a weight above 0.',
+      zone: 1,
+    })
+    expect(await (await put({ zones: [{ ...EU, baseRate: null, weightBands: [{ upToKg: 1, price: 9.9 }, { upToKg: 5, price: null }] }] })).json()).toEqual({
+      error: 'Enter a price of 0 or more.',
+      zone: 0,
+    })
+    expect(withTransaction).not.toHaveBeenCalled()
+
+    expect((await put({ zones: [{ ...flat, baseRate: 0 }, { ...EU, baseRate: null }] })).status).toBe(200)
+    const upserts = h.client.query.mock.calls.filter(c => /ON CONFLICT/.test(String(c[0])))
+    expect(upserts.map(c => c[1][5])).toEqual([0, 0])
+  })
+
   it('deletes every zone when the list is empty', async () => {
     await put({ zones: [] })
     expect(h.client.query.mock.calls).toEqual([[expect.stringMatching(/DELETE FROM shipping_zones/), [[]]]])

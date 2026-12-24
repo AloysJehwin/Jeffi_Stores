@@ -114,6 +114,30 @@ describe('ShippingZonesClient', () => {
     expect(second.weightBands).toEqual([{ upToKg: 2, price: 7 }])
   })
 
+  it('sends an empty price as null and a half-filled band as it is, never the hidden flat price', async () => {
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'Enter a price of 0 or more.', zone: 0 }) })
+    // Each refused save ends with its toast, after the button is free again.
+    const save = async (n: number) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save zones' }))
+      await waitFor(() => expect(h.showToast).toHaveBeenCalledTimes(n))
+      return sent()[0]
+    }
+    render(<ShippingZonesClient initialZones={[]} storeCountry="DE" currency="EUR" />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add zone' })[0])
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Home' } })
+    expect(await save(1)).toMatchObject({ baseRate: null, weightBands: [] })
+
+    fireEvent.change(screen.getByLabelText('Price (EUR)'), { target: { value: '0' } })
+    expect((await save(2)).baseRate).toBe(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Weight' }))
+    expect(await save(3)).toMatchObject({ baseRate: null, weightBands: [] })
+
+    fireEvent.change(screen.getByLabelText('Up to kg'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add band' }))
+    expect(await save(4)).toMatchObject({ baseRate: null, weightBands: [{ upToKg: 2, price: null }] })
+  })
+
   it('offers nothing to change without settings:write', () => {
     h.write = false
     render(<ShippingZonesClient initialZones={[zone({})]} storeCountry="DE" currency="EUR" />)

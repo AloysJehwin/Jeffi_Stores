@@ -56,7 +56,7 @@ export async function PUT(request: NextRequest) {
       for (const [i, z] of zones.entries()) {
         const bands = [...z.weightBands].sort((a, b) => a.upToKg - b.upToKg)
         await client.query(UPSERT, [
-          z.id ?? null, z.name, z.countries, z.postcodes, i, z.baseRate, JSON.stringify(bands),
+          z.id ?? null, z.name, z.countries, z.postcodes, i, z.baseRate ?? 0, JSON.stringify(bands),
           z.freeThreshold ?? null, z.transitDaysMin ?? null, z.transitDaysMax ?? null, z.isActive,
         ])
       }

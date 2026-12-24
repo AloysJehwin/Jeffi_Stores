@@ -169,6 +169,22 @@ describe('zoneInputSchema', () => {
   it('caps the list', () => {
     expect(zonesInputSchema.safeParse({ zones: Array.from({ length: 101 }, () => ok) }).success).toBe(false)
   })
+
+  it('takes only a typed price: an empty one is refused, never saved as free', () => {
+    const message = (input: unknown) => {
+      const r = zoneInputSchema.safeParse(input)
+      return r.success ? null : r.error.issues[0].message
+    }
+    expect(message({ ...ok, baseRate: null })).toBe('invalidPrice')
+    expect(message({ name: 'EU', countries: ['FR'] })).toBe('invalidPrice')
+    expect(message({ ...ok, baseRate: null, weightBands: [] })).toBe('invalidPrice')
+    expect(message({ ...ok, baseRate: null, weightBands: [{ upToKg: null, price: 4 }] })).toBe('invalidWeight')
+    expect(message({ ...ok, baseRate: null, weightBands: [{ upToKg: 1, price: 4 }, { upToKg: 5, price: null }] })).toBe('invalidPrice')
+    const free = zoneInputSchema.safeParse({ ...ok, baseRate: 0 })
+    expect(free.success && free.data.baseRate).toBe(0)
+    // A zone priced by weight needs no flat price.
+    expect(zoneInputSchema.safeParse({ ...ok, baseRate: null, weightBands: [{ upToKg: 1, price: 0 }] }).success).toBe(true)
+  })
 })
 
 describe('crossesCustoms', () => {

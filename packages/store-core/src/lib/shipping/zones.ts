@@ -164,6 +164,9 @@ const zCountry = z
   .toUpperCase()
   .refine(c => c === ANY_COUNTRY || Object.prototype.hasOwnProperty.call(COUNTRIES, c), 'invalidCountry')
 
+// A blank price or weight arrives as null and is refused: only a typed 0 means free.
+const zPrice = z.number({ error: 'invalidPrice' }).min(0, 'invalidPrice').max(MAX_PRICE, 'invalidPrice')
+
 /** One zone as the admin page saves it. Messages are keys under admin.commerce.shippingZones.errors. */
 export const zoneInputSchema = z
   .object({
@@ -175,9 +178,10 @@ export const zoneInputSchema = z
       .max(300)
       .transform(list => [...new Set(list)]),
     postcodes: z.array(z.string().trim().max(40).refine(isPostcodePattern, 'invalidPostcode')).max(500).default([]),
-    baseRate: z.number().min(0, 'invalidPrice').max(MAX_PRICE, 'invalidPrice').default(0),
+    // Read only when there are no bands.
+    baseRate: zPrice.nullish(),
     weightBands: z
-      .array(z.object({ upToKg: z.number().positive('invalidWeight').max(100_000, 'invalidWeight'), price: z.number().min(0, 'invalidPrice').max(MAX_PRICE, 'invalidPrice') }))
+      .array(z.object({ upToKg: z.number({ error: 'invalidWeight' }).positive('invalidWeight').max(100_000, 'invalidWeight'), price: zPrice }))
       .max(50)
       .default([]),
     freeThreshold: z.number().positive('invalidThreshold').max(MAX_THRESHOLD, 'invalidThreshold').nullish(),
@@ -186,6 +190,7 @@ export const zoneInputSchema = z
     isActive: z.boolean().default(true),
   })
   .superRefine((zone, ctx) => {
+    if (!zone.weightBands.length && zone.baseRate == null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['baseRate'], message: 'invalidPrice' })
     if (zone.transitDaysMin != null && zone.transitDaysMax != null && zone.transitDaysMin > zone.transitDaysMax) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['transitDaysMax'], message: 'daysOrder' })
     }
