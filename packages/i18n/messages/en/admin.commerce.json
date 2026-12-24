@@ -4096,7 +4096,9 @@
       "deleteMessage": "“{status}” leaves the customer’s timeline. The order status stays as it is.",
       "updateDeleted": "Update deleted",
       "failed": "Could not save. Try again.",
-      "shippedWith": "Own carrier · {carrier} · {number}"
+      "shippedWith": "Own carrier · {carrier} · {number}",
+      "needsAttention": "Needs attention",
+      "needsAttentionHint": "Only your team sees this mark. Keep the status as it is; the note still shows to the customer."
     }
   },
   "subscriptionBadge": {

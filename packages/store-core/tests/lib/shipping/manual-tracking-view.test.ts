@@ -39,4 +39,12 @@ describe('manualTracking', () => {
     expect(done).toMatchObject({ shipmentStatus: 'delivered', statusDateTime: '2026-12-22T08:00:00.000Z' })
     expect(done?.scans).toHaveLength(2)
   })
+
+  it("keeps the staff-only attention mark out of the shopper's tracking", async () => {
+    db.order = { ...ORDER, status: 'shipped', delivered_at: null }
+    db.updates = [{ ...PICKED, id: 'u3', status: 'in_transit', note: 'Held at customs', needs_attention: true, happened_at: '2026-12-21T08:00:00.000Z' }, PICKED]
+    const t = await manualTracking('o1')
+    expect(t?.instructions).toBe('Held at customs')
+    expect(JSON.stringify(t)).not.toMatch(/attention/i)
+  })
 })

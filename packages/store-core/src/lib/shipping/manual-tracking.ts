@@ -20,6 +20,8 @@ export interface TrackingUpdate {
   note: string | null
   happenedAt: string
   source: TrackingSource
+  /** An exception the merchant has to act on (D13): staff only, never in the shopper's tracking. */
+  needsAttention: boolean
 }
 
 export interface TrackingUpdateInput {
@@ -27,6 +29,7 @@ export interface TrackingUpdateInput {
   happenedAt?: string | null
   location?: string | null
   note?: string | null
+  needsAttention?: boolean | null
 }
 
 export interface ManualTrackingInput {
@@ -71,7 +74,10 @@ function pastTime(v: string | null | undefined, fallback: Date): Date | null {
   return Number.isNaN(d.getTime()) || d.getTime() > Date.now() + FUTURE_SLACK_MS || d.getFullYear() < 2000 ? null : d
 }
 
-function cleanUpdate(u: TrackingUpdateInput, fallbackTime: Date): { ok: true; status: ShipmentStatus; at: Date; location: string | null; note: string | null } | Fail {
+function cleanUpdate(
+  u: TrackingUpdateInput,
+  fallbackTime: Date
+): { ok: true; status: ShipmentStatus; at: Date; location: string | null; note: string | null; needsAttention: boolean } | Fail {
   if (!isShipmentStatus(u.status)) return fail(400, 'ownCarrier.pickStatus')
   const at = pastTime(u.happenedAt, fallbackTime)
   if (!at) return fail(400, 'ownCarrier.updateInFuture')
@@ -79,7 +85,7 @@ function cleanUpdate(u: TrackingUpdateInput, fallbackTime: Date): { ok: true; st
   const note = u.note?.trim() || null
   if (location && location.length > MAX_LOCATION) return fail(400, 'ownCarrier.locationTooLong', { max: MAX_LOCATION })
   if (note && note.length > MAX_NOTE) return fail(400, 'ownCarrier.noteTooLong', { max: MAX_NOTE })
-  return { ok: true, status: u.status, at, location, note }
+  return { ok: true, status: u.status, at, location, note, needsAttention: !!u.needsAttention }
 }
 
 /** Applies the latest update when it changed (forward moves and notices only), then mirrors it to shipment_status. */
@@ -112,11 +118,11 @@ export async function recordTrackingUpdate(
   const before = await latestUpdate(orderId)
   // created_by: only a store admin's id (a controller member or a token has none in admins).
   const row = await queryOne<{ id: string }>(
-    `INSERT INTO order_tracking_updates (order_id, status, location, note, happened_at, source, external_id, created_by_admin_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT a.id FROM admins a WHERE a.id::text = $8))
+    `INSERT INTO order_tracking_updates (order_id, status, location, note, happened_at, source, external_id, created_by_admin_id, needs_attention)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT a.id FROM admins a WHERE a.id::text = $8), $9)
      ON CONFLICT (order_id, external_id) WHERE external_id IS NOT NULL DO NOTHING
      RETURNING id`,
-    [orderId, u.status, u.location, u.note, u.at.toISOString(), input.source, input.externalId || null, input.createdByAdminId || null]
+    [orderId, u.status, u.location, u.note, u.at.toISOString(), input.source, input.externalId || null, input.createdByAdminId || null, u.needsAttention]
   )
   if (!row) return { ok: true, id: null, orderStatus: null }
   return { ok: true, id: row.id, orderStatus: await settle(orderId, before) }
@@ -127,8 +133,8 @@ export async function editTrackingUpdate(orderId: string, updateId: string, inpu
   const order = await orderRef(orderId)
   if (!order) return fail(404, 'orderNotFound')
   if (!hasManualTracking(order)) return fail(409, 'ownCarrier.noOwnTracking')
-  const current = await queryOne<{ status: string; location: string | null; note: string | null; happened_at: Date | string }>(
-    `SELECT status, location, note, happened_at FROM order_tracking_updates WHERE id = $1 AND order_id = $2`,
+  const current = await queryOne<{ status: string; location: string | null; note: string | null; happened_at: Date | string; needs_attention: boolean }>(
+    `SELECT status, location, note, happened_at, needs_attention FROM order_tracking_updates WHERE id = $1 AND order_id = $2`,
     [updateId, orderId]
   )
   if (!current) return fail(404, 'ownCarrier.updateNotFound')
@@ -138,14 +144,15 @@ export async function editTrackingUpdate(orderId: string, updateId: string, inpu
       happenedAt: input.happenedAt ?? null,
       location: input.location !== undefined ? input.location : current.location,
       note: input.note !== undefined ? input.note : current.note,
+      needsAttention: input.needsAttention ?? current.needs_attention,
     },
     new Date(current.happened_at)
   )
   if (!u.ok) return u
   const before = await latestUpdate(orderId)
   await query(
-    `UPDATE order_tracking_updates SET status = $3, location = $4, note = $5, happened_at = $6, updated_at = NOW() WHERE id = $1 AND order_id = $2`,
-    [updateId, orderId, u.status, u.location, u.note, u.at.toISOString()]
+    `UPDATE order_tracking_updates SET status = $3, location = $4, note = $5, happened_at = $6, needs_attention = $7, updated_at = NOW() WHERE id = $1 AND order_id = $2`,
+    [updateId, orderId, u.status, u.location, u.note, u.at.toISOString(), u.needsAttention]
   )
   await settle(orderId, before)
   return { ok: true }
@@ -215,11 +222,15 @@ export async function removeManualTracking(orderId: string): Promise<{ ok: true 
 
 /** An order's updates, newest first. */
 export async function listTrackingUpdates(orderId: string): Promise<TrackingUpdate[]> {
-  const rows = await queryMany<{ id: string; status: ShipmentStatus; location: string | null; note: string | null; happened_at: Date | string; source: TrackingSource }>(
-    `SELECT id, status, location, note, happened_at, source FROM order_tracking_updates WHERE order_id = $1 ORDER BY happened_at DESC, created_at DESC`,
+  const rows = await queryMany<{
+    id: string; status: ShipmentStatus; location: string | null; note: string | null; happened_at: Date | string; source: TrackingSource; needs_attention: boolean
+  }>(
+    `SELECT id, status, location, note, happened_at, source, needs_attention FROM order_tracking_updates WHERE order_id = $1 ORDER BY happened_at DESC, created_at DESC`,
     [orderId]
   )
-  return rows.map(r => ({ id: r.id, status: r.status, location: r.location, note: r.note, happenedAt: iso(r.happened_at), source: r.source }))
+  return rows.map(r => ({
+    id: r.id, status: r.status, location: r.location, note: r.note, happenedAt: iso(r.happened_at), source: r.source, needsAttention: !!r.needs_attention,
+  }))
 }
 
 /** An own-carrier shipment in the shape courier tracking has (scans newest first), with its carrier and link. */

@@ -902,6 +902,12 @@ export default async function OrderDetailsPage({
                     awb: String(order.awb_number),
                   })}
                 </p>
+                {/* Staff only: the newest update is an exception to act on; a newer update without the mark clears it. */}
+                {manualUpdates[0]?.needsAttention && (
+                  <p className="mb-2">
+                    <Badge tone="red">{t('orders.tracking.needsAttention')}</Badge>
+                  </p>
+                )}
                 <DelhiveryTracking key={manualKey} orderId={order.id} apiBase="/api/admin/orders" variant="admin" />
                 {manualShipment && <ManualTrackingUpdates orderId={order.id} updates={manualUpdates} canWrite={canWrite && !marketplace} />}
               </Card>
