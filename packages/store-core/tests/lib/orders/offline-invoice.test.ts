@@ -35,6 +35,7 @@ import { checkLineStock, deductOrderStock, InsufficientStockError } from '@/lib/
 import { sendInvoiceFinalizedEmail } from '@/lib/email'
 import { lockNewDraft } from '@/lib/admin/draft-locks'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { issueOrderInvoice } from '@/lib/orders/issue-invoice'
 
 const data = { customerName: 'Ravi', customerEmail: 'r@x.in', items: [{ product_id: 'p1' }], paymentMode: 'upi_qr' } as any
 const none = { batchAssignments: [], serialAssignments: [] }
@@ -107,6 +108,31 @@ describe('createOfflineInvoice', () => {
     vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE' } as any)
     await createOfflineInvoice(data, none, { dryRun: true })
     expect(saved()).toEqual(['Germany', 'DE'])
+  })
+
+  it('prices a counter order abroad at its typed price, in the store currency; an Indian one as before', async () => {
+    const actual = await vi.importActual<typeof import('@/lib/documents/invoice-line-items')>('@/lib/documents/invoice-line-items')
+    vi.mocked(priceInvoiceLines).mockImplementation(actual.priceInvoiceLines)
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: false, inventoryValidationEnabled: true } as any)
+    const counter = { ...data, paymentMode: 'cash', items: [{ product_id: 'p1', product_name: 'Widget', unit_price: 100, quantity: 1 }] }
+    // subtotal, tax_amount, total_amount of the order row
+    const stored = () => client.query.mock.calls.filter(c => String(c[0]).includes('INSERT INTO orders')).at(-1)![1].slice(4, 7)
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false } as any)
+    await createOfflineInvoice(counter, none, { dryRun: true })
+    expect(stored()).toEqual([100, 0, 100])
+    expect(priceInvoiceLines).toHaveBeenLastCalledWith(counter.items, expect.objectContaining({ taxRegime: 'none', currency: 'EUR' }))
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'IN', currency: 'INR', timeZone: 'Asia/Kolkata', taxRegime: 'in_gst', fyStartMonth: 4, isIndia: true } as any)
+    await createOfflineInvoice(counter, none, { dryRun: true })
+    // GST off in India still charges the ex-GST equivalent of the typed price, as it always has.
+    expect(stored()).toEqual([84.75, 0, 84.75])
+  })
+
+  it('numbers the invoice with the region it read before the transaction', async () => {
+    const de = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(de as any)
+    await createOfflineInvoice(data, none, { dryRun: true })
+    expect(issueOrderInvoice).toHaveBeenCalledWith(client, 'o1', expect.any(Date), de)
+    expect(vi.mocked(getStoreRegion).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(withTransaction).mock.invocationCallOrder[0])
   })
 
   it('refuses digital products', async () => {

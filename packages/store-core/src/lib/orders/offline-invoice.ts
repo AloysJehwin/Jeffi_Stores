@@ -11,7 +11,7 @@ import { sendInvoiceFinalizedEmail } from '@/lib/email'
 import { z } from 'zod'
 import { zNonEmpty } from '@/lib/shared/validate'
 import { lockNewDraft, type DraftActor } from '@/lib/admin/draft-locks'
-import { moneyText, orderCurrencySql } from '@/lib/orders/store-money'
+import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store-money'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { countryNameFor } from '@/lib/shared/address-formats'
@@ -99,10 +99,12 @@ export async function createOfflineInvoice(
   const sellerStateCode = (await getBusinessValues()).businessStateCode
   const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
   const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
-  // The columns default to India; a counter sale is in the store's own country.
-  const { country } = await getStoreRegion()
+  // The columns default to India; a counter sale is in the store's own country, tax regime and currency. Read here, not
+  // in the transaction, where a read takes a second pooled connection.
+  const region = await getStoreRegion()
+  const { country } = region
 
-  const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst })
+  const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: region.currency })
   const processedItems = priced.lines
   const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
   if (qr && Math.round(totalAmount * 100) !== qr.amountPaise)
@@ -187,10 +189,10 @@ export async function createOfflineInvoice(
           subtotal,
           taxAmount,
           totalAmount,
-          round2(totalTaxable),
-          round2(totalCgst),
-          round2(totalSgst),
-          round2(totalIgst),
+          roundStoreMoney(totalTaxable, region.currency),
+          roundStoreMoney(totalCgst, region.currency),
+          roundStoreMoney(totalSgst, region.currency),
+          roundStoreMoney(totalIgst, region.currency),
           orderIsIgst,
           buyerGstin || null,
           paymentMode === 'credit' ? 'unpaid' : 'paid',
@@ -275,7 +277,7 @@ export async function createOfflineInvoice(
 
         // Assign an invoice number regardless of GST — GST-off just means a tax-free
         // invoice, but it must still be numbered so it appears on the invoice list.
-        invoiceNumber = (await issueOrderInvoice(client, orderId)).invoiceNumber
+        invoiceNumber = (await issueOrderInvoice(client, orderId, new Date(), region)).invoiceNumber
       }
 
       if (qr) await recordQrPayment(client, orderId, qr)
@@ -298,7 +300,7 @@ export async function createOfflineInvoice(
         customerEmail,
         customerName,
         result.invoiceNumber,
-        round2(totalAmount),
+        roundStoreMoney(totalAmount, region.currency),
         result.orderNumber,
         await invoiceUrlForOrder(result.orderId)
       )
