@@ -131,9 +131,11 @@ export const showcaseFacts: NodeExecutor = {
       const { seed, whatTheyDo } = briefOf(ctx)
       const r = await steps.runFacts(ctx.contact.id, whatTheyDo ? { whatTheyDo } : {}, seed)
       const output = { siteId: r.siteId, kind: seed.whatTheyDo ?? '', whatTheyDo: r.brief.whatTheyDo ?? '', language: r.brief.language ?? seed.language ?? '', ready: r.ready, missing: r.missing }
-      if (!r.ready) {
-        await steps.recordStep(ctx.contact.id, 'facts', false, { error: 'brief_incomplete', missing: r.missing })
-        return { kind: 'next', port: 'failed', output: { ...output, error: 'brief_incomplete' } }
+      // Without a name there is no site yet (build.mergeBrief).
+      const error = !r.siteId ? 'no_business_name' : r.ready ? null : 'brief_incomplete'
+      if (error) {
+        await steps.recordStep(ctx.contact.id, 'facts', false, { error, missing: r.missing })
+        return { kind: 'next', port: 'failed', output: { ...output, error } }
       }
       await steps.recordStep(ctx.contact.id, 'facts', true, { siteId: r.siteId, missing: r.missing })
       return { kind: 'next', port: 'ok', output }
@@ -261,7 +263,9 @@ export const showcasePreview: NodeExecutor = {
       await engage(ctx.contact.id, ctx.contact.status, `workflow:${ctx.workflow.id}`)
       const c = ctx.contact
       const language = (personSaid(c, 'language') && c.language) || str(ctx.config.language, 20) || c.language || 'en'
-      const r = await build.startDraft(c.id, { businessName: nameOf(c) || str(ctx.config.businessName, 200) || c.business_name, language })
+      const businessName = nameOf(c) || str(ctx.config.businessName, 200)
+      if (!businessName && !c.showcase_site_id) return { kind: 'next', port: 'error', output: { error: 'no_business_name' } }
+      const r = await build.startDraft(c.id, { businessName, language })
       return { kind: 'next', port: 'ok', output: { siteId: r.siteId, previewUrl: r.previewUrl } }
     } catch (e) {
       return { kind: 'next', port: 'error', output: { error: e instanceof build.OutreachBuildError ? e.code : errText(e) } }

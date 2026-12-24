@@ -152,6 +152,8 @@ describe('showcase step nodes', () => {
   it('Business facts fails when the brief lacks what they do, and when the draft cannot start', async () => {
     b.runFacts.mockResolvedValue({ siteId: 's1', ready: false, missing: ['whatTheyDo'], brief: {} })
     expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'brief_incomplete', ready: false } })
+    b.runFacts.mockResolvedValue({ siteId: null, ready: true, missing: [], brief: { whatTheyDo: 'Sweets' } })
+    expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'no_business_name' } })
     b.runFacts.mockRejectedValue(new Error('db down'))
     expect(await showcaseFacts.execute(sctx())).toMatchObject({ port: 'failed', output: { error: 'db down' } })
   })

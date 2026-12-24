@@ -156,17 +156,18 @@ export async function startDraft(contactId: string, input: { businessName: strin
   const contact0 = await contactOrThrow(contactId)
   const holderId = await siteHolderId(contact0)
   const facts = await saveFacts(contact0, seed)
-  // The contact's name, the one its messages use (WhatsApp's {{2}}); the one passed in only when it has none.
-  const nameFor = (c: OutreachContact) => cleanBusiness({ name: nameOf(c) || input.businessName }).name
+  // The contact's name, the one its messages use (WhatsApp's {{2}}); the one passed in only when it has none. Its number is no name: the site's address is made from this.
+  const given = input.businessName === contact0.phone ? '' : input.businessName
+  const nameFor = (c: OutreachContact) => cleanBusiness({ name: nameOf(c) || given }).name
   const made = await withContact(contactId, async (c0, tx) => {
     const trade = broughtTrade(c0, seed)
-    const plan = planFacts(c0, { businessName: input.businessName, whatTheyDo: trade, category: trade, city: seed?.city, address: seed?.address, hours: seed?.hours }, 'input')
+    const plan = planFacts(c0, { businessName: given, whatTheyDo: trade, category: trade, city: seed?.city, address: seed?.address, hours: seed?.hours }, 'input')
     await writeFacts(tx, c0.id, plan)
     const c = withPlan(c0, plan)
     const existing = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
     if (existing) return { site: existing, created: false, contact: c }
     const held = heldBrief(c)
-    const business = cleanBusiness({ name: nameFor(c) || c.business_name, profession: trade && (c.category || ''), city: c.city || '', address: held.address, hours: held.hours, mapUrl: facts.mapsUrl || '' })
+    const business = cleanBusiness({ name: nameFor(c), profession: trade && (c.category || ''), city: c.city || '', address: held.address, hours: held.hours, mapUrl: facts.mapsUrl || '' })
     if (business.name.length < 2) throw new OutreachBuildError('details', 'I need the name of the business to start the site.')
     const site = await createOutreachDraft(holderId, business, c.city)
     await writeExtra(tx, c.id, { build: { ...readBuild(c.extra), callLanguage: input.language } }, { showcaseSiteId: site.id })
@@ -247,21 +248,32 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
   const contact = await contactOrThrow(contactId)
   const language = (personSaid(contact, 'language') && contact.language) || seedText(seed?.language) || contact.language || 'en'
   const owned = await ownedSite(contact)
-  if (!contact.showcase_site_id && !owned) await startDraft(contactId, { businessName: nameOf(contact) || seedText(seed?.businessName) || contact.business_name, language }, seed, { photos: false })
   const said = Object.fromEntries(Object.entries(partial ?? {}).filter(([, v]) => v != null)) as BriefPatch
   // On a call or chat the seed only fills gaps: the log names what they told us.
-  const person = !!opts?.source && opts.source !== 'input'
+  const source = opts?.source ?? 'input'
+  const person = source !== 'input'
+  let hasSite = !!contact.showcase_site_id
+  if (!hasSite && !owned) {
+    // A site's address is made from its name: one they just gave comes first, and before there is any the details are only saved.
+    const named = (person && said.businessName) || ''
+    if (named) await withContact(contactId, (c, tx) => writeFacts(tx, c.id, planFacts(c, { businessName: named }, source)))
+    const name = named || nameOf(contact) || seedText(seed?.businessName)
+    if (name) {
+      await startDraft(contactId, { businessName: name, language }, seed, { photos: false })
+      hasSite = true
+    }
+  }
   const given = Object.keys(person ? said : { ...seedBrief(seed), ...said })
   const r = await withContact(contactId, async (c, tx) => {
     const trade = person ? broughtTrade(c, seed, said.businessName) : seedText(seed?.whatTheyDo) || c.category || ''
     const filled = planFacts(c, { ...leadOf(seedBrief(seed)), whatTheyDo: trade, category: trade, businessName: seed?.businessName, city: seed?.city }, 'input')
-    const told = planFacts(withPlan(c, filled), leadOf(said), opts?.source ?? 'input', { refresh: true })
+    const told = planFacts(withPlan(c, filled), leadOf(said), source, { refresh: true })
     const facts = joinPlans(filled, told)
     const row = withPlan(c, facts)
     const brief = readBrief(row.extra)
     const build = readBuild(c.extra)
     // While the site AI is known down no run is started: the design waits on it (the sketch stays on the preview).
-    const plan = !opts?.hold && !owned && readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : { action: 'none' as const, next: build }
+    const plan = hasSite && !opts?.hold && !owned && readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown(), opts?.unlimited ? Infinity : MAX_BUILDS) : { action: 'none' as const, next: build }
     await writeFacts(tx, c.id, facts, { brief, build: plan.next })
     await recordEvent(c.id, 'brief_updated', { actor: 'build', data: { keys: given } }, tx)
     if (owned && given.length) await recordEvent(c.id, 'change_for_owner', { actor: 'build', data: { keys: given, site_id: c.showcase_site_id } }, tx)

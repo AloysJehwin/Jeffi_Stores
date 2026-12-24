@@ -136,6 +136,8 @@ const contact = (over: Record<string, unknown> = {}) => ({
   showcase_site_id: null,
   ...over,
 })
+// How someone we have no name for is stored: under their number.
+const UNNAMED = { phone: '+919876543210', business_name: '+919876543210', category: null, city: null }
 const DOC = { order: ['hdr', 'hero', 'svc'], blocks: { hdr: { id: 'hdr', props: { label: 'Header' } }, hero: { id: 'hero', props: { label: 'Opening' } }, svc: { id: 'svc', props: { label: 'Our services', source: 'x' }, visibility: { hidden: false } } } }
 const PICTURE = { url: 'https://s/1.jpg', width: 1, height: 1, credit: { name: 'P', source: 'pexels' }, alt: 'x' }
 const events = (kind: string) => h.db.events.filter(e => e.kind === kind)
@@ -275,6 +277,14 @@ describe('startDraft', () => {
     expect(events('status_change').map(e => e.data.to)).toEqual(['interested', 'building'])
   })
 
+  it('starts no site named after a phone number: its address is made from the name', async () => {
+    h.db.contacts.set(CONTACT, contact(UNNAMED))
+    await expect(startDraft(CONTACT, { businessName: UNNAMED.phone, language: 'ta' })).rejects.toMatchObject({ code: 'details' })
+    expect(h.createShowcaseDraft).not.toHaveBeenCalled()
+    await startDraft(CONTACT, { businessName: 'Ganesh Tailors', language: 'ta' })
+    expect(h.createShowcaseDraft.mock.calls[0][0]).toMatchObject({ slug: 'ganesh-tailors', business: { name: 'Ganesh Tailors' } })
+  })
+
   it('refuses an unknown contact, and builds nothing for one that opted out', async () => {
     await expect(startDraft('00000000-0000-4000-8000-000000000000', { businessName: 'X', language: 'en' })).rejects.toBeInstanceOf(OutreachBuildError)
     h.db.contacts.set(CONTACT, contact({ status: 'opted_out', opted_out_at: '2026-11-24T09:00:00Z' }))
@@ -366,6 +376,31 @@ describe('mergeBrief', () => {
     await mergeBrief(CONTACT, { whatTheyDo: 'Tuition classes' })
     expect(h.createShowcaseDraft).toHaveBeenCalledTimes(1)
     expect(row().showcase_site_id).toBe(SITE)
+  })
+
+  it('names the site after the business they name, not after the lead row', async () => {
+    h.db.contacts.set(CONTACT, contact())
+    h.createShowcaseDraft.mockClear()
+    await mergeBrief(CONTACT, { businessName: 'Sunrise Bakery', whatTheyDo: 'We bake cakes' }, undefined, { source: 'call' })
+    expect(h.createShowcaseDraft.mock.calls.map(c => [c[0].slug, c[0].business.name])).toEqual([['sunrise-bakery', 'Sunrise Bakery']])
+    expect(JSON.stringify(h.createShowcaseDraft.mock.calls[0][0].business)).not.toMatch(/photograph/i)
+    expect(row().extra.provenance.businessName).toMatchObject({ source: 'call', was: 'Lens & Light' })
+    expect(h.startRun).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps what a caller without a name says, and starts the site and its design once they give one', async () => {
+    h.db.contacts.set(CONTACT, contact(UNNAMED))
+    h.createShowcaseDraft.mockClear()
+    expect(await mergeBrief(CONTACT, { whatTheyDo: 'Tailoring for men and women', city: 'Madurai' }, undefined, { source: 'call' })).toMatchObject({ building: false, owned: false })
+    expect(row()).toMatchObject({ showcase_site_id: null, city: 'Madurai', extra: { brief: { whatTheyDo: 'Tailoring for men and women' } } })
+    expect(h.createShowcaseDraft).not.toHaveBeenCalled()
+    expect(h.startRun).not.toHaveBeenCalled()
+    await mergeBrief(CONTACT, { businessName: 'Ganesh Tailors' }, undefined, { source: 'call' })
+    expect(h.createShowcaseDraft.mock.calls.map(c => c[0].slug)).toEqual(['ganesh-tailors'])
+    expect(h.site.business).toMatchObject({ name: 'Ganesh Tailors', city: 'Madurai' })
+    expect(h.startRun).toHaveBeenCalledTimes(1)
+    // Blank, so a workflow test's reset gives the contact its number back (forgetSaid).
+    expect(row().extra.provenance.businessName).toMatchObject({ source: 'call', was: '' })
   })
 })
 
