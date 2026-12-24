@@ -5504,6 +5504,10 @@
       "referrals": "Referral sign-ups",
       "weekday": "Weekday rhythm",
       "weekly": "Activity · weekly"
+    },
+    "abroad": {
+      "amountPerPoint": "Spend per point ({sign})",
+      "pointValue": "Value of 1 point ({sign})"
     }
   },
   "business": {

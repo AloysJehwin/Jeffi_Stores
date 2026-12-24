@@ -18,7 +18,6 @@ admin-service/src/app/(admin)/admin/campaigns/scenarios/new/NewScenarioClient.ts
 admin-service/src/app/(admin)/admin/crm/CrmMailerPanel.tsx money
 admin-service/src/app/(admin)/admin/crm/_board/Audience.tsx time
 admin-service/src/app/(admin)/admin/crm/_board/ui.tsx money
-admin-service/src/app/(admin)/admin/customer-programs/_components/LoyaltyProgram.tsx money time
 admin-service/src/app/(admin)/admin/customer-programs/_components/ReferralProgram.tsx time
 admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerAiSummary.tsx time
 admin-service/src/app/(admin)/admin/customers/[id]/_components/CustomerConversations.tsx time

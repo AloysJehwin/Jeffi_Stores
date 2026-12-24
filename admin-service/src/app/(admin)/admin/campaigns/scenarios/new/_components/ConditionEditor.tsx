@@ -8,6 +8,7 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import DatePicker from '@/components/ui/DatePicker'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import {
   ACCOUNT_TYPE_VALUES, CHURN_RISK_VALUES, CUSTOMER_TYPE_VALUES, EMAIL_ACTIONS, HEALTH_METRICS, INDIAN_STATES, ORDER_SOURCE_VALUES,
   ORDER_STATUS_VALUES, PAYMENT_STATUS_VALUES, SIGNUP_METHOD_VALUES,
@@ -182,6 +183,8 @@ function EmailKinds({ selected, onChange }: { selected: string[]; onChange: (v: 
 export default function ConditionEditor({ condition: c, onChange }: { condition: Condition; onChange: (c: Condition) => void }) {
   const b = useTb()
   const locale = useLocale()
+  // States and PIN prefixes are Indian; elsewhere a location is its city.
+  const india = useStoreIsIndia()
   const rating = (v?: number, set?: (n?: number) => void, label = '') => (
     <FormField label={label}>
       <AdminSelect value={v ? String(v) : ''} options={[{ value: '', label: b('anyRating') }, ...[1, 2, 3, 4, 5].map(n => ({ value: String(n), label: String(n) }))]} onChange={x => set?.(numOf(x))} className="w-28" ariaLabel={label} />
@@ -213,14 +216,16 @@ export default function ConditionEditor({ condition: c, onChange }: { condition:
     case 'location':
       return (
         <div className={rowCls}>
+          {india && (
           <div className="min-w-48">
             <FormField label={b('states')}>
               <AdminSelect value="" placeholder={b('addState')} options={INDIAN_STATES.filter(s => !c.states?.includes(s)).map(s => ({ value: s, label: s }))} onChange={s => s && onChange({ ...c, states: [...(c.states ?? []), s] })} className="w-56" ariaLabel={b('states')} />
             </FormField>
             <RemovableChips items={(c.states ?? []).map(s => ({ key: s, label: s }))} onRemove={s => onChange({ ...c, states: (c.states ?? []).filter(x => x !== s) })} />
           </div>
+          )}
           <FormField label={b('city')}><TextInput aria-label={b('city')} value={c.city ?? ''} maxLength={60} onChange={e => onChange({ ...c, city: e.target.value })} className="w-44" /></FormField>
-          <FormField label={b('pincodePrefix')}><TextInput aria-label={b('pincodePrefix')} value={c.pincodePrefix ?? ''} inputMode="numeric" maxLength={6} onChange={e => onChange({ ...c, pincodePrefix: e.target.value.replace(/\D/g, '') })} className="w-28" /></FormField>
+          {india && <FormField label={b('pincodePrefix')}><TextInput aria-label={b('pincodePrefix')} value={c.pincodePrefix ?? ''} inputMode="numeric" maxLength={6} onChange={e => onChange({ ...c, pincodePrefix: e.target.value.replace(/\D/g, '') })} className="w-28" /></FormField>}
         </div>
       )
 
