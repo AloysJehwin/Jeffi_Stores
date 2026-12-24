@@ -66,8 +66,8 @@ describe('tenant policies of a German store', () => {
   const de = buildTenantPolicies(germanStore, DE)
   const india = buildTenantPolicies(germanStore, INDIA_REGION)
 
-  it('keep every page address and order', () => {
-    expect(de.map(p => p.slug)).toEqual(india.map(p => p.slug))
+  it('keep every page address and order, with the legal notice after them', () => {
+    expect(de.map(p => p.slug)).toEqual([...india.map(p => p.slug), 'legal-notice'])
     for (const hidden of TENANT_HIDDEN_POLICIES) expect(de.map(p => p.slug)).not.toContain(hidden)
   })
 

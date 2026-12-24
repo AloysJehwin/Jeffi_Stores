@@ -2,7 +2,7 @@ import type { Policy, Section } from '@/lib/legals/policies'
 import { policies } from '@/lib/legals/policies'
 import { tenantNoReplyAddress } from '@/lib/catalog/brand'
 import type { StoreRegion } from '@/lib/region/store-region'
-import { internationalPolicies, legalTerms } from '@/lib/legals/international'
+import { internationalPolicies, legalNotice, legalTerms } from '@/lib/legals/international'
 import { MERCHANT_AGREEMENT, MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
 
 // Rewrites the flagship's policy text for a tenant store: its name, address, contact details and
@@ -26,6 +26,9 @@ export interface TenantLegalInfo {
   city?: string
   logoUrl?: string
   sealUrl?: string
+  /** Company register number and VAT id: printed on a store in Europe's legal notice when set. */
+  registrationNumber?: string
+  vatId?: string
 }
 
 /** Flagship-only policies never shown to a tenant's shoppers. */
@@ -104,9 +107,12 @@ function templateSection(section: Section, info: TenantLegalInfo): Section {
   return { heading: applyReplacements(section.heading, info), body }
 }
 
-/** `region`: the store's. Outside India the pages are their versions abroad (international.ts); India's text otherwise. */
+/** `region`: the store's. Outside India the pages are their versions abroad (international.ts), and a store in Europe
+ *  adds its legal notice; India's text otherwise. */
 export function buildTenantPolicies(info: TenantLegalInfo, region?: Pick<StoreRegion, 'country' | 'currency' | 'isIndia'> | null): Policy[] {
-  const source = region?.isIndia === false ? internationalPolicies(policies, legalTerms(region, info.city)) : policies
+  const terms = region?.isIndia === false ? legalTerms(region, info.city) : null
+  const list = terms ? internationalPolicies(policies, terms) : policies
+  const source = terms?.europe ? [...list, legalNotice({ registration: info.registrationNumber, vatId: info.vatId })] : list
   return source
     .filter(p => !TENANT_HIDDEN_POLICIES.has(p.slug))
     .map(policy => ({

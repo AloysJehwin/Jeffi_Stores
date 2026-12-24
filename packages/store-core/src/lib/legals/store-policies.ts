@@ -1,7 +1,8 @@
 import 'server-only'
-import type { Policy } from '@/lib/legals/policies'
+import type { Policy, Section } from '@/lib/legals/policies'
 import { policies } from '@/lib/legals/policies'
 import { buildTenantPolicies, type TenantLegalInfo } from '@/lib/legals/template'
+import { WITHDRAWAL } from '@/lib/legals/international'
 
 // The policies for whichever store the request belongs to: the flagship's static set, or on a
 // tenant host the same text templated with that store's own identity at request time, in its
@@ -29,7 +30,7 @@ async function tenantLegalInfo(slug: string): Promise<TenantLegalInfo> {
   const identity = await getStoreIdentity()
   const rows = await queryMany<{ key: string; value: string }>(
     `SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`,
-    [['business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_seal_url']]
+    [['business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_seal_url', 'business_reg_number', 'business_vat_id']]
   ).catch(() => [])
   const m = Object.fromEntries(rows.map(r => [r.key, (r.value ?? '').trim()]))
   return {
@@ -46,6 +47,8 @@ async function tenantLegalInfo(slug: string): Promise<TenantLegalInfo> {
     city: m.business_city || undefined,
     logoUrl: identity.logoUrl || undefined,
     sealUrl: m.business_seal_url || undefined,
+    registrationNumber: m.business_reg_number || undefined,
+    vatId: m.business_vat_id || undefined,
   }
 }
 
@@ -67,7 +70,7 @@ async function load(): Promise<{ slug: string | null; value: Policy[]; info: Ten
 }
 
 /** Settings a tenant's policy text is built from (tenantLegalInfo), minus the images. */
-export const POLICY_INPUT_KEYS = ['business_name', 'business_email', 'business_phone', 'business_web', 'business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state']
+export const POLICY_INPUT_KEYS = ['business_name', 'business_email', 'business_phone', 'business_web', 'business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_reg_number', 'business_vat_id']
 
 /** Drops this process's copy of the store's policies, after one of their inputs changed. */
 export function invalidateStorePolicies(slug?: string | null) {
@@ -81,6 +84,12 @@ export async function getStorePolicies(): Promise<Policy[]> {
 
 export async function getStorePolicyBySlug(slug: string): Promise<Policy | undefined> {
   return (await load()).value.find(p => p.slug === slug)
+}
+
+/** A store in Europe's withdrawal information as its policies print it, for the order confirmation; null elsewhere. */
+export async function getStoreWithdrawalSection(): Promise<Section | null> {
+  const returns = (await load()).value.find(p => p.slug === 'return-refund-policy')
+  return returns?.sections.find(s => s.heading === WITHDRAWAL.heading) ?? null
 }
 
 export async function getStoreLegalContext(): Promise<StoreLegalContext> {

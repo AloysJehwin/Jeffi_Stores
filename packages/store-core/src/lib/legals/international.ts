@@ -1,4 +1,5 @@
 import { countryInfo } from '@jeffi/i18n'
+import { LEGAL_NOTICE, isEuropeanStore } from '@/lib/legals/europe'
 import type { Policy, Section } from '@/lib/legals/policies'
 import { MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
 
@@ -21,9 +22,6 @@ export interface LegalTerms {
   /** A store in the EU, the EEA or the UK: its consumers may withdraw from a purchase within 14 days. */
   europe: boolean
 }
-
-// EEA states outside the EU apply the same consumer rules, and the UK kept them.
-const EUROPE_OUTSIDE_EU = new Set(['GB', 'IS', 'LI', 'NO'])
 
 // Names read with "the": the United Kingdom, the Netherlands, the Cayman Islands.
 const ARTICLE = /\b(?:United|Republic|Islands|Netherlands|Philippines|Bahamas|Maldives|Gambia|Comoros|Isle)\b/
@@ -48,7 +46,7 @@ export function legalTerms(region: { country: string; currency: string }, city?:
     country,
     place: town ? `${town}, ${name}` : country,
     currency: currencyLabel(region.currency),
-    europe: !!info?.eu || EUROPE_OUTSIDE_EU.has(code),
+    europe: isEuropeanStore(code),
   }
 }
 
@@ -152,6 +150,9 @@ function privacy(p: Policy, t: LegalTerms): Policy {
       'Backups: rolling 7-day window. Backups age out automatically.',
     ],
     '7. Who we share it with': [
+      ...(t.europe
+        ? ['Jeffi Commerce, which runs our online shop software: it hosts the store and its data, sends our emails and helps us with technical problems, only on our instructions.']
+        : []),
       'Payment providers: the order amount, your name, email and the order id. They hold your card details, not us.',
       'Carriers: the recipient name, full shipping address, phone number if given, and the weight and size of the package.',
       'Hosting providers (Microsoft Azure and Amazon Web Services): our application servers and database, uploaded files such as product images and invoices, and outgoing email. They act only on our instructions, under their data processing terms.',
@@ -203,7 +204,7 @@ function terms(p: Policy, t: LegalTerms): Policy {
     ...(t.europe
       ? {
           '6. Cancellation, returns, refunds':
-            'See the dedicated Cancellation Policy and Return & Refund Policy. In short: cancellable until dispatch; you may withdraw from a purchase within 14 days of delivery without giving a reason; defective or wrong items are refunded or replaced, and your legal rights for faulty goods are not affected; refunds settle to the original payment method.',
+            'See the dedicated Cancellation Policy and Return & Refund Policy. In short: cancellable until dispatch; you may withdraw from a purchase within 14 days of delivery without giving a reason, for example with "Withdraw from contract here" at the foot of every page; defective or wrong items are refunded or replaced, and your legal rights for faulty goods are not affected; refunds settle to the original payment method.',
         }
       : {}),
     '11. Governing law': `The law of ${t.country} applies. Disputes go to the courts in ${t.place}, unless the law gives you the right to go to the courts where you live. Nothing in these terms takes away the rights you have as a consumer under the law of the country where you live.`,
@@ -212,13 +213,15 @@ function terms(p: Policy, t: LegalTerms): Policy {
 }
 
 // The EU's model withdrawal information (Directive 2011/83/EU, Annex I), which the UK's 2013 regulations follow. The
-// form's address is the flagship's so applyReplacements puts in the store's operator, address and email.
-const WITHDRAWAL: Section = {
+// form's address is the flagship's so applyReplacements puts in the store's operator, address, email and host. The
+// online line is § 356a BGB's withdrawal button (Art. 11a of the Directive). Exported for the order confirmation.
+export const WITHDRAWAL: Section = {
   heading: 'Your Right of Withdrawal (14 Days)',
   body: [
     'You have the right to withdraw from your purchase within 14 days without giving any reason.',
     'The 14 days end 14 days after the day you, or someone you name other than the carrier, receive the goods. For an order delivered in several parts, they run from the day you receive the last part.',
     'To withdraw, tell us of your decision with a clear statement before the 14 days are over, for example by email to support@jeffistores.in or with the return option in My Orders. You may use the model form at the end of this section, but you do not have to.',
+    'You can also withdraw online with "Withdraw from contract here" at the foot of every page of our shop, at jeffistores.in/withdrawal. When you use it, we confirm receipt of your withdrawal by email without delay.',
     'We refund all payments received from you, including the standard delivery charge, without undue delay and within 14 days of the day we are told of your decision. We use the payment method you used unless you agree otherwise, and you pay no fee for the refund. We may hold the refund until we have the goods back or you have shown that you sent them, whichever is earlier.',
     'Send the goods back without undue delay and no later than 14 days after telling us. You bear the direct cost of returning them, unless we say we will.',
     'You are only liable for any loss in value of the goods caused by handling them beyond what is needed to establish their nature, characteristics and functioning.',
@@ -228,6 +231,13 @@ const WITHDRAWAL: Section = {
 }
 
 function returns(p: Policy, t: LegalTerms): Policy {
+  const steps = [
+    'Step 1: Contact us by email, or from My Orders, with your order number and defect details.',
+    'Step 2: Submit photographic or video evidence of the defect.',
+    'Step 3: Await approval — we will respond within 2 business days.',
+    'Step 4: Return the product via the method we specify.',
+    'Step 5: Refund issued within 7–10 business days of receiving the returned item.',
+  ]
   const everywhere: Record<string, Change> = {
     '2. Monthly Return & Replacement Limit': [
       'Each customer is allowed a maximum of 1 return or replacement request per calendar month.',
@@ -235,15 +245,8 @@ function returns(p: Policy, t: LegalTerms): Policy {
       'The limit resets on the 1st of each month.',
       'Requests that are rejected by our team do not count toward this limit.',
       'This policy exists because every return pickup incurs a logistics cost that we bear on your behalf, and we want to keep prices fair for all customers.',
-      ...(t.europe ? ['This limit does not apply to a withdrawal within 14 days or to your legal rights for faulty goods.'] : []),
     ],
-    '5. Return Process': [
-      'Step 1: Contact us by email, or from My Orders, with your order number and defect details.',
-      'Step 2: Submit photographic or video evidence of the defect.',
-      'Step 3: Await approval — we will respond within 2 business days.',
-      'Step 4: Return the product via the method we specify.',
-      'Step 5: Refund issued within 7–10 business days of receiving the returned item.',
-    ],
+    '5. Return Process': steps,
     '7. Subscriptions & auto-debit': null,
   }
   if (!t.europe) return rework(p, everywhere)
@@ -260,6 +263,10 @@ function returns(p: Policy, t: LegalTerms): Policy {
           'Your legal rights for faulty goods under the law where you live last longer than 7 days and are not affected by this policy.',
         ],
       },
+      '2. Monthly Return & Replacement Limit': {
+        heading: '2. No Monthly Limit',
+        body: 'There is no limit on how many returns, replacements or withdrawals you can ask for in a month.',
+      },
       '3. No Exchange Policy': 'We do not offer product exchanges. Please review product specifications carefully before ordering. Defective items will be repaired, replaced or refunded.',
       '4. Non-Returnable Items': [
         'These limits apply to returns under this policy, not to your right of withdrawal or your legal rights for faulty goods:',
@@ -268,6 +275,11 @@ function returns(p: Policy, t: LegalTerms): Policy {
         'Custom or special-order items.',
         'Products reported after the 7-day return window.',
         'Consumable items (e.g. cutting discs, abrasives) once opened.',
+      ],
+      '5. Return Process': [
+        'To withdraw within 14 days, use "Withdraw from contract here" at the foot of every page of our shop, or tell us by email or from My Orders. You do not need to give a reason or send photos.',
+        'For a defective, damaged or wrong item:',
+        ...steps,
       ],
       '6. Refunds': [
         'Refunds are credited to the original payment method only.',
@@ -304,7 +316,7 @@ function cancellation(p: Policy, t: LegalTerms): Policy {
     ...(t.europe
       ? {
           '2. Cancellation After Dispatch':
-            'Once an order has been dispatched, it can no longer be cancelled, but you can still withdraw from the purchase within 14 days of delivery, as set out in the Return & Refund Policy. You may also refuse the delivery: we then treat the order as returned and refund it once the item is back with us.',
+            'Once an order has been dispatched, it can no longer be cancelled, but you can still withdraw from the purchase within 14 days of delivery, as set out in the Return & Refund Policy, for example with "Withdraw from contract here" at the foot of every page. You may also refuse the delivery: we then treat the order as returned and refund it once the item is back with us.',
         }
       : {}),
     '5. Refund on Cancellation': 'Approved cancellation refunds are credited to the original payment method within 7–10 business days. Some payment methods may reflect sooner.',
@@ -339,7 +351,7 @@ function faq(p: Policy, t: LegalTerms): Policy {
     ...(t.europe
       ? {
           'Returns & Refunds': [
-            'Can I return a product I no longer need? — Yes, within 14 days of delivery: you have the right to withdraw from the purchase without giving a reason. See the Return & Refund Policy.',
+            'Can I return a product I no longer need? — Yes, within 14 days of delivery: you have the right to withdraw from the purchase without giving a reason. Use "Withdraw from contract here" at the foot of every page and we confirm receipt by email. See the Return & Refund Policy.',
             'How long does a refund take? — Refunds are processed within 7–10 business days of receiving the returned item.',
             'What if my product arrives damaged? — Report it within 24 hours with photos. We will arrange a replacement or refund after verification.',
           ],
@@ -399,6 +411,25 @@ function complaints(p: Policy): Policy {
         heading: '4. If You Are Not Satisfied',
         body: 'If we cannot resolve your complaint, you may contact the consumer protection authority or an alternative dispute resolution body where you live, or bring a claim before the courts. Your rights as a consumer are not affected by this process.',
       },
+    ],
+  }
+}
+
+/** A store in Europe's legal notice (§ 5 DDG, Art. 5 of Directive 2000/31/EC): who runs it and how to reach it. The
+ *  flagship's details are swapped for the store's by applyReplacements; each number only when the store has one. */
+export function legalNotice(numbers: { registration?: string; vatId?: string } = {}): Policy {
+  const registration = numbers.registration?.trim()
+  const vatId = numbers.vatId?.trim()
+  return {
+    slug: LEGAL_NOTICE,
+    title: 'Legal Notice',
+    description: 'Who runs this shop and how to reach us.',
+    lastUpdated: UPDATED,
+    sections: [
+      { heading: 'Operator', body: 'Jeffi Stores, Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092' },
+      { heading: 'Contact', body: ['Email: support@jeffistores.in', 'Support page: jeffistores.in/support'] },
+      ...(registration ? [{ heading: 'Register', body: `Registration number: ${registration}` }] : []),
+      ...(vatId ? [{ heading: 'VAT', body: `VAT identification number: ${vatId}` }] : []),
     ],
   }
 }
