@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { ScanBarcode } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { productLabel } from '@/lib/catalog/product-label'
@@ -73,7 +73,7 @@ export function initSelections(item: BatchPickerItem): ItemSelections {
 export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const [selections, setSelections] = useState<Record<string, ItemSelections>>(() => {
     const init: Record<string, ItemSelections> = {}
     for (const item of items) {

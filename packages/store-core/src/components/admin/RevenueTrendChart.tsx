@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import type { RevenueTrend } from '@/lib/queries'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
@@ -16,14 +18,11 @@ const VIEW_H = 140
 // Tight padding so the lines use as much width as possible (left just clears the Y labels).
 const PAD = { top: 10, right: 8, bottom: 20, left: 34 }
 
-function formatINR(n: number): string {
-  return `₹${Math.round(n).toLocaleString('en-IN')}`
-}
-
 /** `query`: the list's filters, kept when the period changes. */
 export default function RevenueTrendChart({ data: initial, query = '' }: { data: RevenueTrend; query?: string }) {
   const t = useTranslations('admin.commerce')
-  const formatters = createFormatters(useLocale())
+  const formatters = useStoreFormatters()
+  const sign = currencySymbol(useStoreConfig().region?.currency ?? DEFAULT_CURRENCY)
   const periods = [
     { value: '3m', label: t('revenueChart.months3') },
     { value: '6m', label: t('revenueChart.months6') },
@@ -205,7 +204,7 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
                   <div key={s.source} className="flex items-center gap-1.5 whitespace-nowrap">
                     <span className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
                     <span style={{ color: 'rgba(148,163,184,0.9)' }}>{s.label}</span>
-                    <span className="ml-auto font-medium">{formatINR(s.points[hover])}</span>
+                    <span className="ml-auto font-medium">{`${sign}${formatters.number(Math.round(s.points[hover]))}`}</span>
                   </div>
                 ))}
               </div>

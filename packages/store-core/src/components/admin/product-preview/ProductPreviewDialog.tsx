@@ -2,8 +2,10 @@
 
 import React, { useEffect, useCallback, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { currencySymbol } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Maximize2, Package, Star } from 'lucide-react'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { ap } from '@/lib/shared/admin-path'
@@ -74,7 +76,14 @@ function ShelfLocationsSection({ productId }: { productId: string }) {
 export default function ProductPreviewDialog({ product, onClose }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const tk = useTranslations('admin.kit')
+  const region = useStoreConfig().region
+  // India's preview has always read "Rs. 1,234.00"; a store abroad gets its currency's sign.
+  const abroad = region?.isIndia === false
+  const rs = region && !region.isIndia ? currencySymbol(region.currency).replace(/(\p{L})$/u, '$1 ') : 'Rs. '
+  const fromPrice = (price: string) =>
+    abroad ? tk('abroad.fromPrice', { price: `${rs}${price}` }) : t('shared.productPreview.fromPrice', { price })
   const host = useAdminHost()
   const [detail, setDetail] = useState<any>(null)
   const [failed, setFailed] = useState(false)
@@ -220,14 +229,12 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('shared.productPreview.price')}</p>
                   {p.has_variants ? (
                     <p className="text-xl font-bold text-foreground">
-                      {t('shared.productPreview.fromPrice', {
-                        price: f.number(Number(p.variant_min_price || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                      })}
+                      {fromPrice(f.number(Number(p.variant_min_price || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
                     </p>
                   ) : (
                     <div className="flex items-baseline gap-3">
                       <p className="text-xl font-bold text-foreground">
-                        Rs.{' '}
+                        {rs}
                         {f.number(Number(p.base_price || 0), {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
@@ -235,7 +242,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                       </p>
                       {p.mrp && Number(p.mrp) > Number(p.base_price) && (
                         <p className="text-sm text-foreground-muted line-through">
-                          Rs.{' '}
+                          {rs}
                           {f.number(Number(p.mrp), {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
@@ -283,7 +290,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                     <p className="text-xs text-foreground-muted">{t('shared.productPreview.basePrice')}</p>
                     <p className="text-foreground font-medium">
                       {p.base_price
-                        ? `Rs. ${f.number(Number(p.base_price), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        ? `${rs}${f.number(Number(p.base_price), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                         : '—'}
                     </p>
                   </div>
@@ -459,8 +466,8 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                               </td>
                               <td className="px-3 py-2 text-right tabular-nums text-foreground">
                                 {hasSubs
-                                  ? t('shared.productPreview.fromPrice', { price: f.number(vMinPrice) })
-                                  : `Rs. ${f.number(Number(v.price || 0))}`}
+                                  ? fromPrice(f.number(vMinPrice))
+                                  : `${rs}${f.number(Number(v.price || 0))}`}
                               </td>
                               <td className="px-3 py-2 text-right tabular-nums text-foreground font-medium">{vInventory}</td>
                               <td className="hidden sm:table-cell px-3 py-2 text-foreground-muted whitespace-nowrap">{stockText(vListed)}</td>
@@ -491,7 +498,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                     </span>
                                   </td>
                                   <td className="px-3 py-1.5 text-right tabular-nums text-foreground">
-                                    {sv.price ? `Rs. ${f.number(Number(sv.price))}` : '—'}
+                                    {sv.price ? `${rs}${f.number(Number(sv.price))}` : '—'}
                                   </td>
                                   <td className="px-3 py-1.5 text-right tabular-nums text-foreground font-medium">
                                     {sv.inventory_quantity ?? 0}

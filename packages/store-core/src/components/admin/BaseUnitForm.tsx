@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pencil } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -32,7 +32,7 @@ export function BaseUnitRow({
 }: BaseUnitRowProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const valueTag = (chunks: ReactNode) => <span className="text-foreground">{chunks}</span>
   const siLabel =
     unit.dimension === 'area' ? 'm²' : unit.dimension === 'volume' ? 'L' : unit.dimension === 'weight' ? 'kg' : 'm'
@@ -231,7 +231,7 @@ export default function BaseUnitForm({
 }: BaseUnitFormProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   return (
     <div className="bg-surface border border-border-default rounded-lg p-3 space-y-3">
       <p className="text-[10px] uppercase tracking-wide text-foreground-muted">

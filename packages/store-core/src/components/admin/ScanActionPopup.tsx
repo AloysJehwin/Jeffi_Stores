@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { hasScope } from '@/lib/auth/scopes'
 import { ap } from '@/lib/shared/admin-path'
 
@@ -23,7 +23,7 @@ interface ScannedProduct {
 export default function ScanActionPopup({ role, scopes, host }: { role: string; scopes: string[]; host: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const money = (n: number | null) => (n == null ? '—' : f.money(Number(n)))
   const searchParams = useSearchParams()
   const router = useRouter()
