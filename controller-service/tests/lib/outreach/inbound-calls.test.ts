@@ -110,7 +110,7 @@ describe('handleInboundCall', () => {
   it('connects once a workflow binds the call', async () => {
     h.s.boundAfter = 2
     const r = await handleInboundCall(REQ, NOW)
-    expect(r).toMatchObject({ action: 'connect' })
+    expect(r).toEqual({ action: 'connect', callId: expect.any(String), language: 'en' })
     const callId = (r as { callId: string }).callId
     const ins = h.s.sql.find(q => q.sql.includes('INSERT INTO outreach_calls'))!
     expect(ins.params).toEqual([callId, 'c1', 'exotel', 'EX-1', 'en', NOW])
@@ -143,11 +143,13 @@ describe('handleInboundCall', () => {
     expect(h.createAdminNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'outreach_inbound_missed', entityId: (r as { callId: string }).callId }))
   })
 
-  it("says it in the caller's language", async () => {
+  it("says it in the caller's language, and tells it for a call it connects", async () => {
     h.s.byPhone = [{ ...CONTACT, language: 'ta' }]
     const r = await handleInboundCall(REQ, NOW)
     expect(r).toMatchObject({ action: 'reject', say: LINES.ta.missed, language: 'ta' })
     expect(LINES.ta.missed).not.toBe(LINES.en.missed)
+    h.s.missedRows = []
+    expect(await handleInboundCall(REQ, NOW)).toMatchObject({ action: 'connect', language: 'ta' })
   })
 
   it('connects a call a run bound just as the window closed', async () => {
@@ -157,8 +159,8 @@ describe('handleInboundCall', () => {
   })
 
   it('answers a retried webhook from the first row', async () => {
-    h.s.dup = [{ id: 'in-1', workflow_run_id: 'run-1' }]
-    expect(await handleInboundCall(REQ, NOW)).toEqual({ action: 'connect', callId: 'in-1' })
+    h.s.dup = [{ id: 'in-1', workflow_run_id: 'run-1', language: null }]
+    expect(await handleInboundCall(REQ, NOW)).toEqual({ action: 'connect', callId: 'in-1', language: 'en' })
     h.s.dup = [{ id: 'in-2', workflow_run_id: null, language: 'ta' }]
     expect(await handleInboundCall(REQ, NOW)).toEqual({ action: 'reject', reason: 'not_answered', say: LINES.ta.missed, language: 'ta', callId: 'in-2' })
     expect(h.s.sql.some(q => q.sql.includes('INSERT'))).toBe(false)

@@ -91,7 +91,13 @@ class Settings:
     vad_start_s: float = 0.2
     turn_silence_s: float = 0.48
     turn_max_wait_s: float = 2.0
+    # When the greeting starts (conversation.GreetingCue): this long after the line opens when they are silent, `pause`
+    # after their hello (over once they are quiet for turn_silence_s), never later than `max_wait`. `grace` = how much
+    # longer to wait for its audio.
     greeting_delay_s: float = 0.4
+    greeting_pause_s: float = 0.3
+    greeting_max_wait_s: float = 2.0
+    greeting_grace_s: float = 0.3
     filler_after_s: float = 1.8
     dead_air_s: float = 3.0
     voicemail_window_s: float = 8.0
@@ -195,7 +201,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         vad_start_s=_num(e, "VOICE_VAD_START_S", 0.2),
         turn_silence_s=_num(e, "VOICE_TURN_SILENCE_S", 0.48),
         turn_max_wait_s=_num(e, "VOICE_TURN_MAX_WAIT_S", 2.0),
-        greeting_delay_s=_num(e, "VOICE_GREETING_DELAY_S", 0.4),
+        greeting_delay_s=max(0.0, _num(e, "VOICE_GREETING_DELAY_S", 0.4)),
+        greeting_pause_s=max(0.0, _num(e, "VOICE_GREETING_PAUSE_S", 0.3)),
+        greeting_max_wait_s=max(0.0, _num(e, "VOICE_GREETING_MAX_WAIT_S", 2.0)),
+        greeting_grace_s=max(0.0, _num(e, "VOICE_GREETING_GRACE_S", 0.3)),
         filler_after_s=_num(e, "VOICE_FILLER_AFTER_S", 1.8),
         dead_air_s=_num(e, "VOICE_DEAD_AIR_S", 3.0),
         voicemail_window_s=_num(e, "VOICE_VOICEMAIL_WINDOW_S", 8.0),

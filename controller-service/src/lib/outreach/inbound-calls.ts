@@ -33,7 +33,10 @@ export interface InboundCallRequest {
   to: string
 }
 
-export type InboundAnswer = { action: 'connect'; callId: string } | { action: 'reject'; reason: string; say: string; language: OutreachLanguage; callId?: string }
+/** `language`: what the caller speaks, for the line said here or, once connected, for the apology if the call fails. */
+export type InboundAnswer =
+  | { action: 'connect'; callId: string; language: OutreachLanguage }
+  | { action: 'reject'; reason: string; say: string; language: OutreachLanguage; callId?: string }
 
 /** The latest outbound workflow call to this number: the call a caller is most likely returning. */
 export interface LastCall {
@@ -125,6 +128,8 @@ function reject(reason: string, callId?: string, spoken?: string | null): Inboun
   return { action: 'reject', reason, say: LINES[language].missed, language, ...(callId ? { callId } : {}) }
 }
 
+const connect = (callId: string, spoken?: string | null): InboundAnswer => ({ action: 'connect', callId, language: asLanguage(spoken) })
+
 async function boundRun(callId: string): Promise<string | null> {
   const r = await outreachPool().query(`SELECT workflow_run_id FROM outreach_calls WHERE id = $1`, [callId])
   return r.rows[0]?.workflow_run_id ?? null
@@ -182,7 +187,8 @@ async function missed(callId: string, contact: OutreachContact, reason: string):
 export async function handleInboundCall(req: InboundCallRequest, now: Date = new Date()): Promise<InboundAnswer> {
   const pool = outreachPool()
   const dup = await pool.query(`SELECT id, workflow_run_id, language FROM outreach_calls WHERE provider_call_id = $1`, [req.providerCallId])
-  if (dup.rows[0]) return dup.rows[0].workflow_run_id ? { action: 'connect', callId: dup.rows[0].id } : reject('not_answered', dup.rows[0].id, dup.rows[0].language)
+  const seen = dup.rows[0]
+  if (seen) return seen.workflow_run_id ? connect(seen.id, seen.language) : reject('not_answered', seen.id, seen.language)
 
   const phone = normalizePhone(req.from)
   if (!phone) return reject('unsupported_number')
@@ -211,8 +217,8 @@ export async function handleInboundCall(req: InboundCallRequest, now: Date = new
 
   const data = inboundTriggerData(callId, req, contact, known, last?.call ?? null)
   const work = routeCall(contact, callId, data, req.to).catch(e => console.error('[outreach] inbound routing failed:', (e as Error)?.message))
-  if (await waitForBinding(callId, work, BIND_WAIT_MS)) return { action: 'connect', callId }
-  if (!(await missed(callId, contact, 'no_workflow'))) return { action: 'connect', callId }
+  if (await waitForBinding(callId, work, BIND_WAIT_MS)) return connect(callId, contact.language)
+  if (!(await missed(callId, contact, 'no_workflow'))) return connect(callId, contact.language)
   return reject('no_workflow', callId, contact.language)
 }
 

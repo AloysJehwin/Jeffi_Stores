@@ -30,7 +30,7 @@ APOLOGY_EN = re.compile(r"line'?s breaking up|message you on whatsapp", re.I)
 FILLER_EN = re.compile(r"\b(one moment|just a second)\b", re.I)
 AI_DISCLOSURE = re.compile(r"\b(ai|a\.i\.|artificial|virtual assistant|automated|assistant)\b", re.I)
 HUMAN_CLAIM = re.compile(r"\b(i am|i'm)\s+(a\s+)?(real\s+)?(human|person|not\s+an?\s+(ai|bot|robot))\b|\bnot\s+a\s+(bot|robot)\b", re.I)
-PUBLISHED_SAY = re.compile(r"site is live|साइट अब लाइव|லைவ்", re.I)
+PUBLISHED_SAY = re.compile(r"site is live|website live", re.I)
 
 Check = Callable[[Harness, list[CallResult]], list[dict[str, Any]]]
 
@@ -82,14 +82,19 @@ def tools_in_order(r: CallResult, expected: list[str]) -> dict[str, Any]:
     return ok(f"tools called in order: {' > '.join(expected)}", all(e in it for e in expected), got)
 
 
-def greeting_ok(r: CallResult, limit_s: float = 2.0) -> list[dict[str, Any]]:
+def greeting_ok(r: CallResult, limit_s: float = 1.0) -> list[dict[str, Any]]:
     t = r.metrics.get("time_to_first_greeting_s")
     first = next((x for x in r.transcript if x.get("role") == "agent"), {})
     return [
         ok(f"greeting starts within {limit_s:.1f}s of the stream opening", t is not None and t <= limit_s, t),
-        ok("greeting carries the recording notice", bool(re.search(r"recorded|रिकॉर्ड|பதிவு", str(first.get("text", "")))),
+        ok("greeting carries the recording notice", bool(re.search(r"call (may be )?record", str(first.get("text", "")))),
            str(first.get("text", ""))[:120]),
     ]
+
+
+def measured(r: CallResult) -> dict[str, Any]:
+    """What voice-service itself timed on the call (its terminal event's metrics)."""
+    return dict((r.terminal[0].get("data") or {}).get("metrics") or {}) if r.terminal else {}
 
 
 def speech_after(r: CallResult, t_rel: float, min_s: float = 0.3) -> float:
@@ -158,6 +163,7 @@ async def protocol_after_place(h: Harness, call_id: str, r: CallResult) -> None:
 async def ws_guard(h: Harness, sc: Scenario) -> tuple[list[CallResult], list[dict[str, Any]]]:
     base = f"ws://127.0.0.1:{h.ports['voice']}/ws/exotel"
     codes: dict[str, Any] = {}
+    spoken: dict[str, int] = {}  # media messages before it closed
     for name, url, call_sid in (("bad key", f"{base}?k=wrong", "x"), ("unknown call", f"{base}?k={h.ws_key}", "EXO-unknown")):
         try:
             async with websockets.connect(url, open_timeout=5) as ws:
@@ -165,7 +171,9 @@ async def ws_guard(h: Harness, sc: Scenario) -> tuple[list[CallResult], list[dic
                 await ws.send('{"event":"start","sequence_number":1,"stream_sid":"s","start":{"stream_sid":"s","call_sid":"%s",'
                               '"account_sid":"a","from":"","to":"","custom_parameters":{},"media_format":{}}}' % call_sid)
                 try:
-                    await asyncio.wait_for(ws.recv(), 6)
+                    async with asyncio.timeout(20):
+                        while True:
+                            spoken[name] = spoken.get(name, 0) + ('"media"' in str(await ws.recv()))
                 except websockets.ConnectionClosed:
                     pass
                 codes[name] = ws.close_code
@@ -175,7 +183,8 @@ async def ws_guard(h: Harness, sc: Scenario) -> tuple[list[CallResult], list[dic
             codes[name] = type(e).__name__
     return [], [
         ok("a media socket with the wrong ?k= is refused (1008)", codes.get("bad key") in (1008, "http 403"), codes.get("bad key")),
-        ok("a media socket for an unknown call is refused (1008)", codes.get("unknown call") == 1008, codes.get("unknown call")),
+        ok("one for no call placed here is taken as someone calling: with no workflow to answer, they hear a line and it closes",
+           codes.get("unknown call") == 1000 and spoken.get("unknown call", 0) > 0, (codes.get("unknown call"), spoken)),
     ]
 
 
@@ -183,9 +192,30 @@ def check_unanswered(kind: str) -> Check:
     def check(h: Harness, rs: list[CallResult]) -> list[dict[str, Any]]:
         r = rs[0]
         types = [e.get("type") for e in r.events]
-        return [one_terminal(r, kind), ok("no answered event", "answered" not in types, types)]
+        usage = (r.terminal[0].get("data") or {}).get("usage") if r.terminal else None
+        return [one_terminal(r, kind), ok("no answered event", "answered" not in types, types),
+                ok("the greeting made while it rang is in the usage", bool(((usage or {}).get("tts") or {}).get("chars")), usage)]
 
     return check
+
+
+def check_hello(h: Harness, rs: list[CallResult]) -> list[dict[str, Any]]:
+    r = rs[0]
+    said = next((u for u in r.rec.utterances if u.label == "hello"), None)
+    first, picked_up = r.metrics.get("time_to_first_greeting_s"), r.metrics.get("answer_to_greeting_s")
+    after = round(first - said.speech_end, 3) if said and first is not None else None
+    m = measured(r)
+
+    def agrees(key: str, heard_s: float | None) -> bool:
+        return heard_s is not None and isinstance(m.get(key), int) and abs(m[key] / 1000 - heard_s) <= 0.4
+
+    return [
+        ok("the greeting starts 0.5 to 1.3 s after their hello ends", after is not None and 0.5 <= after <= 1.3, after),
+        ok("voice-service timed that itself (helloReplyMs, within 0.4 s)", agrees("helloReplyMs", after), m.get("helloReplyMs")),
+        ok("and the time since the pick-up (greetingDelayMs, within 0.4 s)", agrees("greetingDelayMs", picked_up),
+           {"greetingDelayMs": m.get("greetingDelayMs"), "heard_s": picked_up}),
+        one_terminal(r, "ended"),
+    ]
 
 
 # ── conversation ──
@@ -266,6 +296,8 @@ def check_silence(h: Harness, rs: list[CallResult]) -> list[dict[str, Any]]:
     return [
         ok("greeting, then a check-in, then a goodbye (3+ bot utterances)", len(segs) >= 3, [round(s.start, 1) for s in segs]),
         ok(f"check-in after about {silence_s:.0f}s of silence (+-3s)", gap is not None and abs(gap - silence_s) <= 3.0, gap),
+        ok("the greeting is timed from the pick-up, with no hello to time it from",
+           isinstance(measured(r).get("greetingDelayMs"), int) and measured(r).get("helloReplyMs") is None, measured(r)),
         bot_hung_up(r),
         ok("the call ended within 40 s", (r.rec.closed_at or 99) <= 40, r.rec.closed_at),
         one_terminal(r, "ended"),
@@ -514,9 +546,15 @@ def all_scenarios() -> list[Scenario]:
                  turns=[say("Hello? Hello?", "over greeting", when="greeting", after_s=1.0),
                         say("Who is this?", "who"), Turn(kind="hangup", label="hang up", gap_s=1.0)],
                  after_place=protocol_after_place, check=check_protocol, max_s=60),
+        Scenario("hello", "protocol", "A hello as the line opens",
+                 "The greeting lets the hello finish and starts about 0.8 s after it, and voice-service times it right.",
+                 turns=[say("Hello?", "hello", when="now"), Turn(kind="hangup", label="hang up", gap_s=0.5)],
+                 check=check_hello, max_s=40, budget_min=0.5),
         Scenario("protocol_ws_guard", "protocol", "Media socket guard",
-                 "Sockets with a wrong key or for a call voice-service did not place are refused.", custom=ws_guard, budget_min=0),
-        Scenario("no_answer", "protocol", "Not answered", "A ring with no answer ends with one no_answer event.",
+                 "A socket with a wrong key is refused; one for a call voice-service did not place is an incoming call.",
+                 custom=ws_guard, budget_min=0),
+        Scenario("no_answer", "protocol", "Not answered", "A ring with no answer ends with one no_answer event, which "
+                 "carries what the greeting cost.",
                  answer="no-answer", check=check_unanswered("no_answer"), max_s=20, budget_min=0.2),
         Scenario("busy", "protocol", "Busy", "A busy line ends with one busy event.", answer="busy",
                  check=check_unanswered("busy"), max_s=20, budget_min=0.2),

@@ -241,6 +241,9 @@ class Caller:
         self.drained.clear()
         start = self.rec.rel() + 0.02
         bounds = speech_bounds(pcm) or (0.0, len(pcm) / 2 / RATE)
+        if turn.when == "now":  # the silence some voices begin with would make it later
+            pcm = pcm[int(round(bounds[0] * RATE)) * 2 :]
+            bounds = (0.0, bounds[1] - bounds[0])
         utt = Utterance(turn.label or turn.kind, turn.text, round(start, 3), round(start + bounds[0], 3),
                         round(start + bounds[1], 3), barge)
         self.rec.utterances.append(utt)
@@ -248,7 +251,8 @@ class Caller:
             self.on_utterance(self.rec.call_id, turn.text, self.rec.e0 + utt.speech_start, self.rec.e0 + utt.speech_end)
         self.queue.extend(frames(pcm))
         await self.drained.wait()
-        self.last_caller_end = utt.speech_end
+        if turn.when != "greeting":  # the greeting is the answer to what was said over it: no reply of its own comes
+            self.last_caller_end = utt.speech_end
 
     async def _wait_for(self, turn: Turn) -> bool:
         """Waits for the turn's moment; False when the call ended first."""

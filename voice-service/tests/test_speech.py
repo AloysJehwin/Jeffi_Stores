@@ -151,6 +151,7 @@ async def test_the_pipeline_wires_up_with_azure_engines(settings: Settings, monk
     pl.build_pipeline(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"))
     assert isinstance(built[0][0], AzureSTTService) and built[0][1] == "azure"
     assert isinstance(rt.tts, AzureTTSService) and rt.tts._settings.voice == "hi-IN-SwaraNeural"
+    assert callable(rt.tts.set_ready)  # it can play a greeting made while the phone rang
 
 
 def test_a_workflow_calls_speech_overrides_are_read_by_kind() -> None:
@@ -178,10 +179,27 @@ def test_sarvam_stt_takes_the_nodes_model_mode_and_language(settings: Settings) 
 
 def test_sarvam_tts_takes_the_nodes_voice_model_and_clamped_speed(settings: Settings) -> None:
     cfg = cfg_for(settings)
-    tts, _ = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"voice": "ritu", "model": "bulbul:v2", "speed": 5})
-    assert tts._settings.voice == "ritu" and tts._settings.model == "bulbul:v2" and tts._settings.pace == 2.0
+    tts, _ = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"voice": "ritu", "model": "bulbul:v3-beta", "speed": 5})
+    assert tts._settings.voice == "ritu" and tts._settings.model == "bulbul:v3-beta" and tts._settings.pace == 2.0
     tts, _ = speech.build_tts(cfg, settings, lang("en"), "en", "priya", {"speed": "fast"})
     assert tts._settings.pace == settings.tts_pace and tts._settings.voice == "priya"
+
+
+def test_a_model_sarvam_does_not_have_gives_way_to_the_next(settings: Settings) -> None:
+    cfg = replace(cfg_for(settings), stt_model="saaras:v4", tts_model="bulbul:v2")
+    assert speech.stt_model(cfg, settings, {"model": "saras:v3"}) == "saaras:v4"
+    assert speech.tts_model(cfg, settings, {"model": "Bulbul 3"}) == settings.tts_model == "bulbul:v3"
+    assert speech.tts_model(cfg, replace(settings, tts_model="bulbul:v2"), {}) == "bulbul:v3"
+    # A call with such a name on its nodes still has ears and a voice.
+    assert speech.build_stt(cfg, settings, lang("ta"), {"model": "saras:v3"})[1] == "sarvam"
+    tts, _ = speech.build_tts(cfg, settings, lang("ta"), "ta", "", {"model": "bulbul:v2"})
+    assert tts._settings.model == "bulbul:v3"
+
+
+@pytest.mark.parametrize("engine", ["sarvam", "azure"])
+def test_a_voice_that_goes_silent_is_given_up_after_two_lines(settings: Settings, engine: str) -> None:
+    tts, _ = speech.build_tts(cfg_for(settings, AZURE, **AZ), settings, lang("hi"), "hi", "", {"provider": engine})
+    assert tts._max_consecutive_zero_audio_contexts == speech.SILENT_LINES == 2
 
 
 def test_azure_tts_takes_the_nodes_voice_and_language(settings: Settings) -> None:

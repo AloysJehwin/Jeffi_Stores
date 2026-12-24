@@ -1,0 +1,376 @@
+"""The speech services as a call uses them: Sarvam's connect while the call goes on, and a line made beforehand plays from
+the text-to-speech service's own place; and the call's voice detection. Stand-ins carry the few Pipecat names the services
+lean on; the last test checks the pinned classes still have them. test_greeting.py runs the real classes in a whole call."""
+
+import asyncio
+import time
+from types import SimpleNamespace
+from typing import Any
+
+import numpy as np
+import pytest
+from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.audio.vad.vad_analyzer import VADParams, VADState
+from pipecat.frames.frames import InterruptionFrame, LLMContextFrame, TTSAudioRawFrame, TTSSpeakFrame, VADUserStoppedSpeakingFrame
+from pipecat.processors.aggregators.llm_context import LLMContext
+from pipecat.processors.frame_processor import FrameDirection
+from websockets.protocol import State
+
+from voice_service import speech_services
+from voice_service.greeting import ReadyAudio
+from voice_service.speech_services import CallVAD, ReplyHold, stt_class, tts_class
+
+DOWN = FrameDirection.DOWNSTREAM
+PCM = b"\x01\x00" * 80
+
+
+@pytest.fixture(autouse=True)
+def at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(speech_services, "RETRY_S", 0)
+
+
+class FakeService:
+    """A Pipecat websocket service: setup() connects, and the handshake ends when `answers` is set."""
+
+    is_usable = True
+
+    def __init__(self) -> None:
+        self.answers = asyncio.Event()
+        self.refusals = 0  # how many handshakes are refused first
+        self.handshakes = 0
+        self.errors: list[str] = []
+
+    def create_task(self, coro: Any) -> asyncio.Task[Any]:
+        return asyncio.ensure_future(coro)
+
+    async def cancel_task(self, task: asyncio.Task[Any]) -> None:
+        task.cancel()
+        await asyncio.wait({task})
+
+    async def push_error(self, error_msg: str, exception: Exception | None = None) -> None:
+        self.errors.append(error_msg)
+
+    async def process_generator(self, frames: Any) -> None:
+        async for _ in frames:
+            pass
+
+    async def setup(self, _setup: Any) -> None:
+        await self._connect()
+
+    async def _connect(self) -> None:
+        self.handshakes += 1
+        await self.answers.wait()
+        if self.refusals:
+            self.refusals -= 1
+            await self.push_error("Failed to connect")
+        else:
+            self.connected()
+
+    async def _disconnect(self) -> None:
+        pass
+
+    def connected(self) -> None:
+        raise NotImplementedError
+
+
+class FakeStt(FakeService):
+    def __init__(self) -> None:
+        super().__init__()
+        self._settings = SimpleNamespace(vad_signals=False)
+        self._socket_client: Any = None
+        self.passed: list[Any] = []
+        self.sent: list[Any] = []
+
+    def connected(self) -> None:
+        async def flush() -> None:
+            self.sent.append("flush")
+
+        self._socket_client = SimpleNamespace(flush=flush)
+
+    async def run_stt(self, audio: bytes) -> Any:
+        if self._socket_client is not None:
+            self.sent.append(audio)
+        yield None
+
+    async def process_frame(self, frame: Any, _direction: FrameDirection) -> None:
+        self.passed.append(frame)
+
+    async def cleanup(self) -> None:
+        pass
+
+
+class SarvamStt(FakeStt):
+    """The flush at the end of speech is Sarvam's own, on top of what every speech-to-text service does with a frame."""
+
+    async def process_frame(self, frame: Any, direction: FrameDirection) -> None:
+        await super().process_frame(frame, direction)
+        if isinstance(frame, VADUserStoppedSpeakingFrame) and self._socket_client:
+            await self._socket_client.flush()
+
+
+class SarvamTts(FakeService):
+    def __init__(self) -> None:
+        super().__init__()
+        self._websocket: Any = None
+        self.asked: list[str] = []
+        self.flushed: list[str | None] = []
+
+    def connected(self) -> None:
+        self._websocket = SimpleNamespace(state=State.OPEN)
+
+    async def run_tts(self, text: str, context_id: str) -> Any:
+        if self._websocket is None:
+            await self._connect()
+        self.asked.append(text)
+        yield None
+
+    async def flush_audio(self, context_id: str | None = None) -> None:
+        self.flushed.append(context_id)
+
+    async def cleanup(self) -> None:
+        await self._disconnect()
+
+
+@pytest.fixture(params=["stt", "tts"])
+def service(request: pytest.FixtureRequest) -> Any:
+    return stt_class(SarvamStt)() if request.param == "stt" else tts_class(SarvamTts, background=True)()
+
+
+async def say(tts: Any, text: str, context_id: str = "c1") -> list[Any]:
+    return [f async for f in tts.run_tts(text, context_id)]
+
+
+async def hear(stt: Any, *heard: Any) -> None:
+    """Audio, or the end of speech, as the pipeline hands them to the service."""
+    for item in heard:
+        if isinstance(item, bytes):
+            await stt.process_generator(stt.run_stt(item))
+        else:
+            await stt.process_frame(item, DOWN)
+
+
+# ── connecting while the call goes on ──
+
+
+async def test_setup_does_not_wait_for_the_handshake_and_there_is_only_one(service: Any) -> None:
+    await asyncio.wait_for(service.setup(None), 1)
+    needs_it = asyncio.ensure_future(service._connect())
+    await asyncio.sleep(0.01)
+    assert not needs_it.done()
+    service.answers.set()
+    await asyncio.wait_for(needs_it, 1)
+    assert service.handshakes == 1 and service._is_connected()
+
+
+@pytest.mark.parametrize(("refusals", "usable", "handshakes"), [(1, True, 2), (2, True, 2), (1, False, 1)])
+async def test_a_refused_connection_is_reported_and_tried_once_more(service: Any, refusals: int, usable: bool, handshakes: int) -> None:
+    service.refusals, service.is_usable = refusals, usable
+    await service.setup(None)
+    service.answers.set()
+    await service._opened()
+    assert service.errors == ["Failed to connect"] * refusals and service.handshakes == handshakes
+    assert service._is_connected() is (refusals < handshakes)
+    await service._connect()  # whoever needs it next tries again
+    assert service._is_connected()
+
+
+async def test_what_is_heard_while_a_connection_is_refused_is_not_lost() -> None:
+    stt = stt_class(SarvamStt)()
+    stt.refusals = 1
+    await stt.setup(None)
+    await hear(stt, b"hel", b"lo")
+    stt.answers.set()
+    await stt._opened()
+    assert stt.sent == [b"hel", b"lo"]
+
+
+async def test_a_call_over_before_the_handshake_drops_it(service: Any) -> None:
+    await service.setup(None)
+    await asyncio.sleep(0)
+    handshake = service._opening
+    await service.cleanup()
+    assert handshake.cancelled() and service.errors == [] and not service._is_connected()
+
+
+async def test_what_is_heard_meanwhile_is_sent_first_with_the_ends_of_speech_in_their_places() -> None:
+    stt, end = stt_class(SarvamStt)(), VADUserStoppedSpeakingFrame()
+    await stt.setup(None)
+    await hear(stt, b"hel", b"lo", end, b"who")
+    assert stt.sent == [] and stt.passed == [end]  # the turn doesn't wait for the socket
+    stt.answers.set()
+    await stt._opened()
+    assert stt.sent == [b"hel", b"lo", "flush", b"who"]
+    await hear(stt, b"is it", end)
+    assert stt.sent[4:] == [b"is it", "flush"]
+
+
+async def test_speech_that_comes_while_the_kept_is_sent_goes_behind_it() -> None:
+    class Slow(SarvamStt):
+        async def run_stt(self, audio: bytes) -> Any:
+            async for f in super().run_stt(audio):
+                yield f
+            if audio == b"one":
+                await hear(self, b"three")  # self: the class the call uses
+
+    stt = stt_class(Slow)()
+    await stt.setup(None)
+    await hear(stt, b"one", b"two")
+    stt.answers.set()
+    await stt._opened()
+    assert stt.sent == [b"one", b"two", b"three"]
+
+
+async def test_kept_speech_that_cannot_be_sent_is_reported() -> None:
+    class Broken(SarvamStt):
+        async def run_stt(self, audio: bytes) -> Any:
+            raise ConnectionError("gone")
+            yield None
+
+    stt = stt_class(Broken)()
+    await stt.setup(None)
+    await hear(stt, b"one", b"two")
+    stt.answers.set()
+    await stt._opened()
+    assert stt.errors == ["Error sending kept audio: gone"]
+
+
+async def test_a_line_spoken_live_waits_for_the_handshake_of_setup() -> None:
+    tts = tts_class(SarvamTts, background=True)()
+    await tts.setup(None)
+    line = asyncio.ensure_future(say(tts, "Hello"))
+    await asyncio.sleep(0.01)
+    assert tts.asked == [] and not line.done()
+    tts.answers.set()
+    await asyncio.wait_for(line, 1)
+    assert tts.asked == ["Hello"] and tts.handshakes == 1
+
+
+# ── a line made beforehand ──
+
+
+@pytest.mark.parametrize("background", [True, False], ids=["sarvam", "azure"])
+async def test_a_ready_line_plays_once_and_asks_the_provider_nothing(background: bool) -> None:
+    tts = tts_class(SarvamTts, background)()
+    if background:
+        await tts.setup(None)  # and its handshake never ends
+    tts.set_ready(ReadyAudio("Hello there. ", "sarvam", PCM))
+    (frame,) = await asyncio.wait_for(say(tts, "Hello there."), 1)
+    await tts.flush_audio("c1")
+    assert isinstance(frame, TTSAudioRawFrame)
+    assert (frame.audio, frame.sample_rate, frame.num_channels, frame.context_id) == (PCM, 8000, 1, "c1")
+    assert tts.asked == [] and tts.flushed == []
+    tts.answers.set()
+    await say(tts, "Hello there.", "c2")
+    await tts.flush_audio("c2")
+    assert tts.asked == ["Hello there."] and tts.flushed == ["c2"]
+
+
+async def test_other_words_are_spoken_live_and_leave_the_ready_line() -> None:
+    tts = tts_class(SarvamTts)()
+    tts.answers.set()
+    tts.set_ready(ReadyAudio("Hello there.", "azure", PCM))
+    assert await say(tts, "Sorry, one moment.") == [None] and tts.asked == ["Sorry, one moment."]
+    (frame,) = await say(tts, "Hello there.", "c2")
+    assert frame.audio == PCM and tts.asked == ["Sorry, one moment."]
+
+
+# ── the model after the greeting ──
+
+
+def reply_hold(**kw: Any) -> tuple[ReplyHold, list[Any]]:
+    hold, out = ReplyHold(enable_direct_mode=True, **kw), []
+
+    async def push(frame: Any, _direction: FrameDirection = DOWN) -> None:
+        out.append(frame)
+
+    hold.push_frame = push  # type: ignore[method-assign]
+    return hold, out
+
+
+async def test_a_reply_waits_until_the_greeting_has_its_place() -> None:
+    hold, out = reply_hold()
+    first, latest, later = (LLMContextFrame(LLMContext()) for _ in range(3))
+    line = TTSSpeakFrame("x")
+    for f in (first, line, latest):
+        await hold.process_frame(f, DOWN)
+    assert out == [line]
+    await hold.release()
+    await hold.process_frame(later, DOWN)
+    assert [f.id for f in out] == [line.id, latest.id, later.id]  # one reply for all that was said before
+
+
+async def test_a_reply_that_an_interruption_would_have_cut_is_not_kept() -> None:
+    hold, out = reply_hold()
+    cut = InterruptionFrame()
+    await hold.process_frame(LLMContextFrame(LLMContext()), DOWN)
+    await hold.process_frame(cut, DOWN)
+    await hold.release()
+    assert out == [cut]
+
+
+def asked_after(*messages: tuple[str, str]) -> LLMContextFrame:
+    """The model is asked for its next words, after these."""
+    return LLMContextFrame(LLMContext(messages=[{"role": role, "content": text} for role, text in messages]))  # type: ignore[misc]
+
+
+async def test_what_the_greeting_has_answered_gets_no_reply_from_the_model() -> None:
+    told: list[str] = []
+
+    def answered(said: str) -> bool:
+        told.append(said)
+        return said == "Hello?"
+
+    hold, out = reply_hold(answered=answered)
+    start = [("developer", "It has connected."), ("assistant", "Good morning! Is this Kumar Stores?")]
+    hello, more = ("user", "Hello? "), ("user", " Yes,  speaking.")
+    await hold.process_frame(asked_after(*start, hello), DOWN)
+    await hold.release()
+    await hold.process_frame(asked_after(*start, hello), DOWN)
+    assert out == [] and told == ["Hello?", "Hello?"]  # neither the one that waited nor one that comes as it plays
+    note, reply = asked_after(*start, hello, ("developer", "They are silent.")), asked_after(*start, hello, more)
+    await hold.process_frame(note, DOWN)
+    await hold.process_frame(reply, DOWN)
+    assert out == [note, reply] and told[2:] == ["Hello? Yes, speaking."]
+
+
+# ── a hello right at the start ──
+
+
+async def test_the_voice_detection_tells_of_a_hello_that_its_own_events_miss(monkeypatch: pytest.MonkeyPatch) -> None:
+    def window(peak: int) -> bytes:
+        return np.array(([peak] * 16 + [-peak] * 16) * 16, np.int16).tobytes()
+
+    monkeypatch.setattr(SileroVADAnalyzer, "voice_confidence", lambda _vad, audio: 0.9 if any(audio) else 0.1)
+    told: list[tuple[bool, float]] = []
+    vad = CallVAD(params=VADParams(start_secs=0.2, stop_secs=0.48))
+    vad.on_window = lambda voice, at: told.append((voice, at))
+    vad.set_sample_rate(16000)
+    line = window(8000) * 10 + window(60) * 5 + window(0) * 5  # 0.32 s of speech, someone far away, nobody
+    before = time.monotonic()
+    states = {await vad.analyze_audio(line[i : i + 640]) for i in range(0, len(line), 640)}
+    await vad.cleanup()
+    assert [voice for voice, _ in told] == [True] * 10 + [False] * 10
+    assert all(before <= at <= time.monotonic() for _, at in told)
+    assert states == {VADState.QUIET}  # should this change, the greeting could go by Pipecat's events
+
+
+# ── the pinned Pipecat ──
+
+
+def test_the_pinned_services_still_have_what_this_leans_on() -> None:
+    from pipecat.services.azure.tts import AzureTTSService
+    from pipecat.services.sarvam.stt import SarvamSTTService
+    from pipecat.services.sarvam.tts import SarvamTTSService
+
+    connects = {"setup", "cleanup", "_connect", "_disconnect", "create_task", "cancel_task", "push_error"}
+    stt = stt_class(SarvamSTTService)(api_key="sarvam-test")
+    tts = tts_class(SarvamTTSService, background=True)(api_key="sarvam-test")
+    for of, names in (
+        (SarvamSTTService, connects | {"run_stt", "process_frame", "process_generator"}),
+        (SarvamTTSService, connects | {"run_tts", "flush_audio"}),
+        (AzureTTSService, {"run_tts", "flush_audio", "_construct_ssml"}),
+    ):
+        assert {n for n in names if not callable(getattr(of, n, None))} == set(), of.__name__
+    assert type(stt).__name__ == "SarvamSTTService" and not stt._is_connected() and hasattr(stt._settings, "vad_signals")
+    assert type(tts).__name__ == "SarvamTTSService" and not tts._is_connected()
+    assert stt.is_usable is True and tts.is_usable is True

@@ -55,7 +55,7 @@ const TOOL_TEXT: Record<string, [label: string, description: string]> = {
 
 const humanize = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, c => c.toUpperCase())
 
-const FILLER: FieldSpec = { key: 'filler', label: 'Filler line', kind: 'text', help: 'Said while the tool runs' }
+const FILLER: FieldSpec = { key: 'filler', label: 'Filler line', kind: 'text', help: 'Said while the tool runs, on calls in the language it is written in' }
 const TIMEOUT: FieldSpec = { key: 'timeoutSeconds', label: 'Time limit (seconds)', kind: 'number' }
 const RUNTIME: FieldSpec = {
   key: 'runtime',

@@ -2,7 +2,9 @@ import asyncio
 from typing import Any
 
 import httpx
+import pytest
 
+from voice_service import phrases
 from voice_service.controller import ControllerError, ToolResult
 from voice_service.tools import ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
 
@@ -83,6 +85,31 @@ async def test_a_filler_hook_speaks_the_filler() -> None:
     d.filler = filler
     await d.dispatch("publishSite", {})
     assert fillers == ["One moment."] and rec.spoken == [("Done.", True)]
+
+
+EN_LINE, TA_LINE = "One moment, I am setting up your preview.", "ஒரு நிமிஷம், preview ready பண்றேன்."
+
+
+@pytest.mark.parametrize(
+    ("language", "own", "said"),
+    [("en", EN_LINE, EN_LINE), ("ta", TA_LINE, TA_LINE), ("ta-IN", TA_LINE, TA_LINE),
+     ("ta", EN_LINE, phrases.FILLERS["ta"][0]), ("hi", TA_LINE, phrases.FILLERS["hi"][0]), ("en", TA_LINE, phrases.FILLERS["en"][0])],
+)
+async def test_a_tools_own_filler_is_said_only_on_a_call_in_its_language(language: str, own: str, said: str) -> None:
+    rec = Recorder()
+    d = dispatcher(Backend(ToolResult(ok=True), delay_s=0.1), rec, filler_after_s=0.02, language=language)
+    d.meta = tool_meta([{"name": "startPreview", "filler": own}])
+    await d.dispatch("startPreview", {})
+    assert rec.spoken == [(said, False)]
+
+
+def test_a_sessions_own_fillers_count_the_same_way() -> None:
+    assert phrases.filler("ta", 1, [EN_LINE, TA_LINE]) == TA_LINE
+    assert phrases.filler("ta", 1, [EN_LINE]) == phrases.FILLERS["ta"][1]
+    for lang, lines in phrases.FILLERS.items():
+        others = set(phrases.LANGUAGES) - ({"hi", "mr"} if lang in ("hi", "mr") else {lang})  # those two share a script
+        assert all(phrases.fits(line, lang) for line in lines)
+        assert not any(phrases.fits(line, other) for line in lines for other in others)
 
 
 async def test_no_filler_when_the_tool_is_fast() -> None:

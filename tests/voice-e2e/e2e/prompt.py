@@ -1,7 +1,8 @@
 """A test copy of the showcase-offer call: persona, greeting, system prompt, tools and the controller's scripted
 tool replies. It follows plan §0/§2 (persona rule, recording notice, one question at a time, no false success, STOP
-honoured at once). The real prompt lives in controller-service/src/lib/outreach/prompt.ts (O-voice-ctl); keep this
-copy close to it so live runs test something representative.
+honoured at once). The real prompt lives in controller-service/src/lib/outreach (prompt.ts, agent/skill/render.ts) and
+the fixed lines in packages/i18n/messages/<locale>/voice.json; keep this copy close to them so live runs test something
+representative.
 """
 
 from __future__ import annotations
@@ -19,12 +20,12 @@ LANG_NAMES = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu", "kn
               "mr": "Marathi", "bn": "Bengali", "gu": "Gujarati"}
 
 GREETINGS = {
-    "en": "Hello, this is {name} from Jeffi Stores. This call may be recorded so we get your details right. "
+    "en": "Good morning! This is {name} from Jeffi Stores. This call may be recorded so we get your details right. "
           "Am I speaking with the owner of {business}?",
-    "hi": "नमस्ते, मैं Jeffi Stores से {name} बोल रही हूँ। यह कॉल रिकॉर्ड हो सकती है ताकि आपकी जानकारी सही रहे। "
-          "क्या मैं {business} के मालिक से बात कर रही हूँ?",
-    "ta": "வணக்கம், நான் Jeffi Stores-இலிருந்து {name} பேசுகிறேன். உங்கள் விவரங்கள் சரியாக இருக்க இந்த அழைப்பு பதிவு "
-          "செய்யப்படலாம். {business} உரிமையாளரிடம் பேசுகிறேனா?",
+    "hi": "Good morning! मैं Jeffi Stores से {name} बोल रही हूँ। आपकी details सही रहें, इसलिए यह call record हो सकती है। "
+          "क्या मेरी बात {business} के owner से हो रही है?",
+    "ta": "Good morning! நான் Jeffi Stores-லேருந்து {name} பேசுறேன். உங்க details சரியா note பண்ண, இந்த call record ஆகலாம். "
+          "{business} owner பேசுறீங்களா?",
 }
 
 SYSTEM_PROMPT = """You are {name}, calling on behalf of Jeffi Stores, an Indian company that builds websites for small businesses.
@@ -37,7 +38,9 @@ starts a free 7-day trial; after that it is a small monthly fee, and they can ca
 with a link we send on WhatsApp.
 
 # How you speak
-- Speak only {language}, the way people talk on the phone in India; code-mixing with common English words is fine.
+- Speak {language} the way people really talk on the phone in India: never formal or bookish. The everyday English words
+  (Good morning, Thank you, Sorry, Okay, website, link, details, business) stay in English, in English letters; every
+  other word is in {language}'s own script.
 - Short turns: one or two sentences, then stop and let them talk. Ask one question at a time.
 - Natural and warm, with light backchannels ("okay", "got it"). No lists, no markdown, no emoji, no URLs read aloud.
 - Never re-ask something they already told you. Never invent facts about their business; leave unknowns out.
@@ -103,28 +106,28 @@ TOOLS: list[dict[str, Any]] = [
 SAYS: dict[str, dict[str, str]] = {
     "publishSite": {
         "en": "Done, your site is live now. I've sent the live link and a link to claim it on WhatsApp.",
-        "hi": "हो गया, आपकी साइट अब लाइव है। मैंने लाइव लिंक और उसे क्लेम करने का लिंक WhatsApp पर भेज दिया है।",
-        "ta": "முடிந்தது, உங்கள் வெப்சைட் இப்போது லைவ். லைவ் லிங்கும் க்ளெய்ம் லிங்கும் WhatsApp-ல் அனுப்பியிருக்கிறேன்.",
+        "hi": "आपकी website live हो गई है! Live link, और उसे अपने नाम करने का link, WhatsApp पर भेज दिया है।",
+        "ta": "உங்க website live ஆயிடுச்சு! Live link-உம், அதை உங்க பேருக்கு மாத்திக்கிற link-உம், WhatsApp-ல அனுப்பியிருக்கேன்.",
     },
     "optOut": {
         "en": "Understood. We won't call or message you again. Sorry for the trouble, goodbye.",
-        "hi": "समझ गई। हम आपको दोबारा कॉल या मैसेज नहीं करेंगे। परेशानी के लिए माफ़ कीजिए, नमस्ते।",
-        "ta": "புரிந்தது. இனி உங்களை அழைக்கவோ மெசேஜ் அனுப்பவோ மாட்டோம். தொந்தரவுக்கு மன்னிக்கவும், நன்றி.",
+        "hi": "Okay, हम आपको दोबारा call नहीं करेंगे। परेशानी के लिए sorry। Bye।",
+        "ta": "Okay, இனிமே உங்களுக்கு call பண்ண மாட்டோம். தொந்தரவுக்கு sorry. Bye.",
     },
     "markOutcome": {
         "en": "Thank you for your time. Have a good day!",
-        "hi": "आपके समय के लिए धन्यवाद। आपका दिन शुभ हो!",
-        "ta": "உங்கள் நேரத்திற்கு நன்றி. நல்ல நாளாக அமையட்டும்!",
+        "hi": "आपके time के लिए thank you। Have a nice day!",
+        "ta": "உங்க time-க்கு thank you. Have a nice day!",
     },
     "scheduleCallback": {
         "en": "Sure, I'll call you back then. Bye!",
-        "hi": "ठीक है, मैं तब आपको वापस कॉल करूँगी। धन्यवाद!",
-        "ta": "சரி, அப்போது மீண்டும் அழைக்கிறேன். நன்றி!",
+        "hi": "Okay, मैं आपको तब call करूँगी। Thank you, bye!",
+        "ta": "Okay, அப்போ உங்களுக்கு call பண்றேன். Thank you, bye!",
     },
     "switchLanguage": {
         "en": "Sure, I'll call you right back in {lang}.",
-        "hi": "ज़रूर, मैं आपको अभी {lang} में वापस कॉल करती हूँ।",
-        "ta": "சரி, உடனே {lang}-ல் மீண்டும் அழைக்கிறேன்.",
+        "hi": "Okay, मैं अभी आपको {lang} में वापस call करती हूँ।",
+        "ta": "Okay, இப்போவே {lang}-ல திரும்ப call பண்றேன்.",
     },
 }
 

@@ -134,12 +134,12 @@ describe('handleCallEvent', () => {
   })
 
   it('stores the conversation timing sanitized; an event without it passes null', async () => {
-    const metrics = { agentTalkMs: 61234.4, callerTalkMs: 30500, longestMonologueMs: 12000, replyCount: 7, replyP50Ms: 820, replyP90Ms: -40, overTalks: 2, junk: 'x' }
+    const metrics = { agentTalkMs: 61234.4, callerTalkMs: 30500, longestMonologueMs: 12000, replyCount: 7, replyP50Ms: 820, replyP90Ms: -40, overTalks: 2, greetingDelayMs: 912.6, helloReplyMs: 'soon', junk: 'x' }
     await ev('ended', { durationS: 95, metrics })
     await ev('ended', { durationS: 95 })
     const [withMetrics, without] = sqlCalls('UPDATE outreach_calls SET status = $2')
     expect(withMetrics[0]).toContain('metrics = COALESCE($8::jsonb, metrics)')
-    expect(JSON.parse(withMetrics[1][7])).toEqual({ agentTalkMs: 61234, callerTalkMs: 30500, longestMonologueMs: 12000, replyCount: 7, replyP50Ms: 820, replyP90Ms: null, overTalks: 2 })
+    expect(JSON.parse(withMetrics[1][7])).toEqual({ agentTalkMs: 61234, callerTalkMs: 30500, longestMonologueMs: 12000, replyCount: 7, replyP50Ms: 820, replyP90Ms: null, overTalks: 2, greetingDelayMs: 913, helloReplyMs: null })
     expect(without[1][7]).toBeNull()
   })
 

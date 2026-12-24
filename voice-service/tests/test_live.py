@@ -4,6 +4,7 @@ frames captured. No network beyond 127.0.0.1, no keys."""
 import asyncio
 import json
 import time
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
@@ -11,9 +12,14 @@ import numpy as np
 import pytest
 from conftest import FakeController, make_session
 from pipecat.frames.frames import TTSAudioRawFrame, TTSSpeakFrame, TTSStartedFrame, TTSStoppedFrame
+from test_greeting import COMPLETED, Provider, next_audio, prepare, service, serving, until
+from test_inbound import CALLER
+from test_routing import EXOTEL_HANDSHAKE
+from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
 from voice_service import gateway_live as gl
+from voice_service import greeting
 from voice_service import live_engine as le
 from voice_service import phrases
 from voice_service import pipeline as pl
@@ -221,7 +227,7 @@ async def test_start_carries_the_session_and_ready_comes_back(settings: Settings
     rt = runtime(settings, tools=tools, language="ta")
     async with FakeGateway() as gw:
         client = gl.LiveClient(gl.live_url(gw.url, "google", "gemini-live-1"), "tok")
-        ready = await client.connect(le.start_message(rt, {"kind": "gemini_live", "voice": "Kore"}))
+        ready = await client.connect(le.start_message(settings, rt.session, {"kind": "gemini_live", "voice": "Kore"}))
         await client.close()
     start = gw.json[0]
     assert (ready.session_id, ready.input_rate, ready.output_rate) == ("ls-1", 16000, 24000)
@@ -481,7 +487,7 @@ async def test_a_session_end_to_end_against_the_gateway_socket(settings: Setting
     rt = runtime(settings)
     async with FakeGateway(script=script) as gw:
         client = gl.LiveClient(gl.live_url(gw.url, "google", "gemini-live-1"), "tok")
-        ready = await client.connect(le.start_message(rt, LIVE))
+        ready = await client.connect(le.start_message(settings, rt.session, LIVE))
         b, out, _ = bridge(rt, client, ready)
         b.greeting = "done"
         b.start()
@@ -498,7 +504,7 @@ async def test_ending_the_call_closes_the_session_and_keeps_its_final_usage(sett
     rt = runtime(settings)
     async with FakeGateway() as gw:
         client = gl.LiveClient(gl.live_url(gw.url, "google", "gemini-live-1"), "tok")
-        ready = await client.connect(le.start_message(rt, LIVE))
+        ready = await client.connect(le.start_message(settings, rt.session, LIVE))
         b, _, _ = bridge(rt, client, ready)
         b.start()
         await b.stop()
@@ -562,6 +568,146 @@ async def test_a_live_call_wires_up_without_network(settings: Settings) -> None:
     from pipecat.serializers.exotel import ExotelFrameSerializer
 
     rt = runtime(settings, voiceEngine=LIVE)
+    vad = rt.greeting.models["live"] = le.live_vad(settings)
     built, b = le.build_live(MagicMock(), rt, ExotelFrameSerializer(stream_sid="s1", call_sid="c1"), FakeClient(), None)
+    assert vad.on_window == rt.greeting.heard  # the greeting waits for their hello
     assert built.worker is rt.worker and rt.live is b and rt.dispatcher is not None and rt.audiobuffer is built.audiobuffer
     assert set(rt.call.usage) == {"live"} and rt.tts is not None  # Sarvam is set up: the apology has a voice
+
+
+async def test_a_session_whose_call_cannot_be_built_is_closed(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    closed: list[bool] = []
+
+    class Client(FakeClient):
+        async def close(self) -> None:
+            closed.append(True)
+
+    def broken(*_a: Any) -> None:
+        raise ValueError("no serializer")
+
+    monkeypatch.setattr(le, "build_live", broken)
+    with pytest.raises(ValueError, match="no serializer"):
+        await le.run_live(object(), runtime(settings, voiceEngine=LIVE), None, Client(), None)
+    assert closed == [True]
+
+
+# ── while the phone rings ──
+
+
+async def greets(ws: Any, gw: FakeGateway) -> None:
+    """The model: takes what it is asked to say, and says it."""
+    gw.json.append(json.loads(await ws.recv()))
+    await ws.send(tone(24000, 0.2))
+    await ws.send(json.dumps({"type": "transcript", "role": "assistant", "text": "Namaste!"}))
+    await ws.send(json.dumps({"type": "turn_complete"}))
+
+
+async def lost(ws: Any, _gw: FakeGateway) -> None:
+    await ws.recv()
+    await ws.send(json.dumps({"type": "usage", "usage": USAGE}))
+    await ws.close(4502, "upstream_error")
+
+
+@pytest.fixture
+def ring(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Callable[[FakeGateway], pl.CallRuntime]:
+    """Rings with a Live call: its greeting is being made."""
+    monkeypatch.setattr(le, "live_vad", lambda _s: "vad")
+
+    def start(gw: FakeGateway) -> pl.CallRuntime:
+        s = replace(settings, ai_gateway_url=gw.url, ai_gateway_token="tok")
+        rt = runtime(s, voiceEngine=LIVE)
+        session = asyncio.get_running_loop().create_future()
+        session.set_result(rt.session)
+        rt.greeting = prepare(rt.call, rt.cfg, s, session, Provider().http)  # type: ignore[arg-type]
+        return rt
+
+    return start
+
+
+async def test_live_says_the_greeting_while_it_rings_and_the_call_keeps_it_for_its_turn(ring: Any) -> None:
+    async with FakeGateway(script=greets) as gw:
+        rt = ring(gw)
+        client, why = await rt.greeting.take_live()
+        assert why is None
+        await until(lambda: client.audio_ms is not None)
+        b, out, _ = bridge(rt, client, client.ready)
+        b.start()
+        await asyncio.sleep(0.05)
+        assert out.frames == []
+        await b.greet(rt.session.greeting)
+        await until(lambda: b.greeting == "said")
+        await b.stop()
+    assert [m["type"] for m in gw.json] == ["start", "text", "close"]  # asked for once
+    assert gw.json[0]["maxSeconds"] == 995 and rt.session.greeting in gw.json[1]["text"]
+    assert isinstance(out.frames[0], TTSStartedFrame) and isinstance(out.frames[-1], TTSStoppedFrame)
+    assert any(isinstance(f, TTSAudioRawFrame) for f in out.frames) and not any(f.interruptible for f in out.frames)
+    assert rt.bot_text == ["Namaste!"] and rt.call.usage["live"]["costInr"] == 1.25
+
+
+async def test_a_live_session_nobody_answers_is_closed_and_what_it_spent_is_counted(ring: Any) -> None:
+    async with FakeGateway(script=greets) as gw:
+        rt = ring(gw)
+        await until(lambda: rt.greeting.live is not None)
+        await rt.greeting.close()
+    assert gw.json[-1] == {"type": "close"} and rt.greeting.live is None
+    assert rt.call.usage["live"]["costInr"] == 1.25
+
+
+async def test_a_ringing_session_is_kept_from_idling_out_but_not_for_ever(ring: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gl, "STAY_S", 0.01)
+    monkeypatch.setattr(gl, "STAY_TIMES", 2)
+    async with FakeGateway(script=greets) as gw:
+        rt = ring(gw)
+        await until(lambda: len(gw.json) == 4)
+        await asyncio.sleep(0.05)
+        await rt.greeting.close()
+    assert [m["type"] for m in gw.json] == ["start", "text", "audio_end", "audio_end", "close"]
+
+
+@pytest.mark.parametrize(
+    ("gateway", "spent"),
+    [
+        ({"refuse": (409, json.dumps({"error": "off", "code": "provider_inactive"}))}, {"tts"}),
+        ({"script": lost}, {"tts", "live"}),
+    ],
+    ids=["refused", "lost"],
+)
+async def test_a_live_session_gone_while_it_rings_leaves_the_pipeline_a_greeting_made_ahead(
+    ring: Any, pipeline_runs: list[Any], gateway: dict[str, Any], spent: set[str]
+) -> None:
+    async with FakeGateway(**gateway) as gw:
+        rt = ring(gw)
+        await until(lambda: rt.greeting._voice.done())
+        await le.run_call(object(), rt, None)
+    assert pipeline_runs == [rt] and len(gw.requests) == 1  # not tried again
+    assert await rt.greeting.take_audio("sarvam", 0) is not None and set(rt.call.usage) == spent
+
+
+async def test_a_live_call_opens_with_the_greeting_said_while_it_rang(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    from pipecat.services.sarvam.tts import SarvamTTSService
+
+    async def never(_service: Any) -> None:
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(SarvamTTSService, "_connect", never)  # the voice for the apology
+    monkeypatch.setattr(greeting, "prepare", prepare)
+    ctl = FakeController(make_session(voiceEngine=LIVE))
+    async with asyncio.timeout(60), FakeGateway(script=greets) as gw:
+        s = replace(settings, ws_key="wk", greeting_delay_s=0.05, ai_gateway_url=gw.url, ai_gateway_token="tok")
+        svc = service(s, Provider(), ctl)
+        async with serving(s, svc) as url:
+            await svc.place("call-1", CALLER, s.exotel_caller_id, "hi")
+            call, rt = svc.registry.get("call-1"), svc.runtimes["call-1"]
+            await until(lambda: rt.greeting.live is not None and rt.greeting.live.audio_ms is not None)
+            async with connect(f"{url}/ws/exotel?k=wk") as phone:
+                for m in EXOTEL_HANDSHAKE:
+                    await phone.send(json.dumps(m))
+                await next_audio(phone)
+                assert not rt.pipeline_rt.gate.open  # nothing is recorded yet
+                await until(lambda: rt.pipeline_rt.gate.open)
+            await until(lambda: call.pipeline_done)  # type: ignore[union-attr]
+            await svc.on_status("call-1", COMPLETED)
+    assert [m["type"] for m in gw.json] == ["start", "text", "close"]
+    data = ctl.events[-1][2]
+    assert [t["text"] for t in data["transcript"]] == ["Namaste!"] and data["usage"]["live"]["costInr"] == 1.25
+    assert data["metrics"]["greetingDelayMs"] >= 50 and data["metrics"]["helloReplyMs"] is None

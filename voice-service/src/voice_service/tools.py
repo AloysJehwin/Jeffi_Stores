@@ -2,7 +2,7 @@
 
 Rules (plan §2, §8):
 - `say` from the controller is spoken verbatim and the LLM is not run again for that turn;
-- a filler plays if the controller takes longer than `filler_after_s`;
+- a filler plays if the controller takes longer than `filler_after_s`: the tool's own when it is in the call's language;
 - `end` hangs up after the speech; `redialLanguage` ends the call too and is reported in the terminal event so the
   controller rings back in that language;
 - no false success: when the controller fails, the LLM sees ok=false and is told not to claim success;
@@ -213,7 +213,8 @@ class ToolDispatcher:
             log.warning("tool failed", callId=self.call_id, tool=name, error=type(e).__name__)
             self._failed(name, type(e).__name__)
             return None
-        line = meta.filler if meta and meta.filler else phrases.filler(self.language, self._fillers_played, self.filler_override)
+        own = meta.filler if meta and meta.filler and phrases.fits(meta.filler, self.language) else None
+        line = own or phrases.filler(self.language, self._fillers_played, self.filler_override)
         await (self.filler(line) if self.filler else self.speak(line, False))
         self._fillers_played += 1
         try:

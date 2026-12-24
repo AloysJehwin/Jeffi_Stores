@@ -1,4 +1,5 @@
 import asyncio
+import time
 from dataclasses import replace
 from typing import Any
 
@@ -197,6 +198,54 @@ async def test_shutdown_reports_active_calls_as_error(settings: Settings) -> Non
     assert t.hangups == ["PCID-call-1"]
 
 
+async def test_a_call_cut_off_by_a_restart_reports_what_was_said(settings: Settings) -> None:
+    from test_pipeline import runtime
+
+    svc, client, _, ctl = build(settings)
+    await client.post("/calls", json=BODY, headers=auth(settings))
+    prt = runtime(settings)
+    prt.call = svc.registry.get("call-1")  # type: ignore[assignment]
+    prt.transcript.add("user", "Hello?")
+    prt.talk.bot_started(time.monotonic() - 2)
+    prt.bot_text.append("Good morning!")  # the line it was in the middle of
+    svc.runtimes["call-1"].pipeline_rt = prt
+    await svc.stop()
+    _, type_, data = ctl.events[-1]
+    assert type_ == "error" and data["reason"] == "restart"
+    assert [t["text"] for t in data["transcript"]] == ["Hello?", "Good morning!"] and data["metrics"]["agentTalkMs"] >= 2000
+
+
+@pytest.mark.parametrize("fails", [0, 1])
+async def test_a_session_that_did_not_come_while_it_rang_is_asked_for_again(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, fails: int
+) -> None:
+    from voice_service import pipeline as pl
+
+    class Flaky(FakeController):
+        asked = 0
+
+        async def get_session(self, call_id: str, **kw: Any) -> Any:
+            self.asked += 1
+            if self.asked <= fails:
+                raise RuntimeError("502")
+            return await super().get_session(call_id, **kw)
+
+    ran: list[Any] = []
+
+    async def talk(_ws: Any, prt: Any, _serializer: Any) -> None:
+        ran.append(prt.session)
+
+    monkeypatch.setattr(pl, "run_pipeline", talk)
+    ctl = Flaky()
+    svc, client, _, _ = build(settings, controller=ctl)
+    await client.post("/calls", json=BODY, headers=auth(settings))
+    await settle()
+    call = svc.registry.get("call-1")
+    assert call is not None
+    await svc.run_stream(object(), call, "S1")
+    assert ran == [ctl.session] and ctl.asked == fails + 1
+
+
 async def test_hangup_endpoint(settings: Settings) -> None:
     svc, client, t, _ = build(settings)
     await client.post("/calls", json=BODY, headers=auth(settings))
@@ -241,7 +290,6 @@ def test_readyz_waits_for_the_model_preload(settings: Settings) -> None:
     """k8s routes calls only to a ready pod: /readyz is 503 until the VAD and Smart Turn models are loaded, while
     /healthz (liveness) stays 200."""
     import threading
-    import time
 
     from fastapi.testclient import TestClient
 

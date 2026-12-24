@@ -40,7 +40,7 @@ from .controller import ControllerClient
 from .log import get_logger, setup_logging
 from .provider_config import ProviderConfigSource
 from .routing import FORWARDED, MAX_HOPS, RedisDirectory, hops, pod_addr
-from .service import CallService, Elsewhere, ServiceError
+from .service import INBOUND_SORRY, CallService, Elsewhere, ServiceError
 from .transports.twilio import say_twiml, twiml, valid_signature
 
 log = get_logger("voice.app")
@@ -309,7 +309,8 @@ def create_app(
         if not sid or not caller:
             return JSONResponse({"error": "CallSid and From are required"}, status_code=400)
         answer = await svc.accept_inbound("twilio", sid, caller, payload.get("To") or "")
-        body = twiml(answer.stream_url, answer.call.call_id) if answer.call else say_twiml(answer.say)
+        sorry = answer.say if answer.language == "en" else INBOUND_SORRY  # <Say> is an English voice
+        body = twiml(answer.stream_url, answer.call.call_id) if answer.call else say_twiml(sorry)
         return Response(body, media_type="text/xml")
 
     @app.websocket("/ws/exotel")
@@ -330,6 +331,7 @@ def create_app(
         from pipecat.runner.utils import parse_telephony_websocket
 
         await websocket.accept()
+        opened = time.monotonic()
         handshake = _Handshake(websocket)
         try:
             _kind, data = await parse_telephony_websocket(handshake)
@@ -346,14 +348,14 @@ def create_app(
             # Exotel: a stream for no call we placed is someone calling one of our numbers.
             answer = await svc.accept_inbound("exotel", provider_call_id, str(data.get("from") or ""), str(data.get("to") or ""))
             if answer.call is None:
-                await svc.refuse_inbound_stream(websocket, "exotel", stream_id, provider_call_id, answer.say)
+                await svc.refuse_inbound_stream(websocket, "exotel", stream_id, provider_call_id, answer.say, answer.language)
                 return
             call = answer.call
         if call is None or (expect_call_id and call.call_id != expect_call_id):
             log.warning("stream for an unknown call refused", callId=expect_call_id)
             await websocket.close(code=1008)
             return
-        await svc.run_stream(websocket, call, stream_id)
+        await svc.run_stream(websocket, call, stream_id, opened)
 
     async def _forward_stream(websocket: WebSocket, addr: str, handshake: list[str]) -> None:
         """Pipes the provider's media socket to the pod that owns the call, replaying the handshake already read.

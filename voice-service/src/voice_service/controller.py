@@ -84,8 +84,9 @@ class ControllerClient:
         return Session.model_validate(r.json())
 
     async def inbound(self, provider: str, provider_call_id: str, from_: str, to: str, timeout_s: float = 10.0) -> dict[str, Any]:
-        """POST /api/internal/outreach/calls/inbound, with a token bound to no call. {action: connect, callId} once a
-        workflow took the call, else {action: reject, reason, say}; a failure reads as a reject with no line."""
+        """POST /api/internal/outreach/calls/inbound, with a token bound to no call. {action: connect, callId, language}
+        once a workflow took the call, else {action: reject, reason, say, language}; a failure reads as a reject with no
+        line."""
         try:
             r = await self._http.post(
                 f"{self._base}/api/internal/outreach/calls/inbound",
@@ -224,6 +225,10 @@ class TranscriptBuffer:
         self._pending.append(turn)
         if self._first_pending_at is None:
             self._first_pending_at = t
+
+    def said(self, role: str) -> str:
+        """All of one side's words so far."""
+        return " ".join(" ".join(t["text"] for t in self.turns if t["role"] == role).split())
 
     def due(self, now: float | None = None) -> bool:
         if not self._pending:

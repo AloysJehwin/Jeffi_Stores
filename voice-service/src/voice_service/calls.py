@@ -126,6 +126,9 @@ def terminal_event(call: Call, now: float, grace_s: float = 30.0) -> tuple[str, 
     provider_done = status in PROVIDER_TERMINAL
     if not call.answered:
         why = end_detail(call)
+        spent = usage_report(call, 0)  # a greeting made while it rang
+        if spent:
+            why["usage"] = spent
         if status == CallStatus.NO_ANSWER:
             return "no_answer", {"reason": "no_answer", **why}
         if status == CallStatus.BUSY:

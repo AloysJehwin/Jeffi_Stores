@@ -3,7 +3,8 @@
 A workflow call can pick its own (Speech-to-text and Text-to-speech nodes): the session's `speech` overrides provider,
 model, mode, voice and speed over Settings › Providers for that call only. The chosen engine is tried first; when it can't start (no credentials, the service refuses to build) the other one is
 used and the call goes on. A failure after the call has started is not handled here: that is the ProviderWatch's
-apology path. Pipecat is imported inside the builders, so nothing loads until a call runs.
+apology path. Pipecat is imported inside the builders, so nothing loads until a call runs. What the start of a call needs
+from the services (connecting in the background, playing ready audio) is in speech_services.py.
 """
 
 from __future__ import annotations
@@ -36,6 +37,12 @@ DEFAULT_AZURE_VOICES: dict[str, str] = {
 # male). Every speaker reads every language.
 DEFAULT_SARVAM_VOICES: dict[str, str] = {"en": "priya", "hi": "priya", "ta": "kavya", "te": "shreya", "kn": "roopa",
                                          "ml": "simran", "mr": "ritu", "bn": "ishita", "gu": "neha"}
+
+# The Sarvam models Pipecat's services take, the default first. Any other name (a typing mistake on the canvas, or
+# bulbul:v2, which Sarvam has retired) would leave the call without speech.
+STT_MODELS = ("saaras:v3", "saaras:v4")
+TTS_MODELS = ("bulbul:v3", "bulbul:v3-beta", "bulbul:v4-flash")
+SILENT_LINES = 2  # in a row, without any audio: the voice is gone, and the call ends (`tts_error`)
 
 _AZURE_VOICE = re.compile(r"^[a-z]{2,3}-[A-Z]{2,4}-[A-Za-z0-9:_-]+Neural$")
 
@@ -81,19 +88,31 @@ def _build_stt(engine: str, cfg: VoiceConfig, settings: Any, language: Any, opts
         )
     from pipecat.services.sarvam.stt import SarvamSTTService
 
-    return SarvamSTTService(
+    from .speech_services import stt_class
+
+    return stt_class(SarvamSTTService)(
         api_key=cfg.sarvam_api_key,
         mode=o.get("mode") or settings.stt_mode,
         settings=SarvamSTTService.Settings(model=stt_model(cfg, settings, o), language=language),
     )
 
 
+def _model(known: tuple[str, ...], *wanted: Any) -> str:
+    """The first model wanted that there is."""
+    for name in wanted:
+        if name in known:
+            return name
+        if name:
+            log.warning("unknown speech model", model=str(name)[:60])
+    return known[0]
+
+
 def stt_model(cfg: VoiceConfig, settings: Any, opts: dict[str, Any] | None = None) -> str:
-    return (opts or {}).get("model") or cfg.stt_model or settings.stt_model
+    return _model(STT_MODELS, (opts or {}).get("model"), cfg.stt_model, settings.stt_model)
 
 
 def tts_model(cfg: VoiceConfig, settings: Any, opts: dict[str, Any] | None = None) -> str:
-    return (opts or {}).get("model") or cfg.tts_model or settings.tts_model
+    return _model(TTS_MODELS, (opts or {}).get("model"), cfg.tts_model, settings.tts_model)
 
 
 def azure_voice(cfg: VoiceConfig, language_code: str, persona_voice: str = "") -> str:
@@ -103,15 +122,18 @@ def azure_voice(cfg: VoiceConfig, language_code: str, persona_voice: str = "") -
 def _build_tts(
     engine: str, cfg: VoiceConfig, settings: Any, language: Any, language_code: str, persona_voice: str, opts: dict[str, Any] | None = None
 ) -> Any:
+    from .speech_services import tts_class
+
     o = opts or {}
     persona_voice = o.get("voice") or persona_voice
     if engine == "azure":
         from pipecat.services.azure.tts import AzureTTSService
 
-        return AzureTTSService(
+        return tts_class(AzureTTSService)(
             api_key=cfg.azure_api_key,
             region=cfg.azure_region,
             settings=AzureTTSService.Settings(voice=azure_voice(cfg, language_code, persona_voice), language=language),
+            max_consecutive_zero_audio_contexts=SILENT_LINES,
         )
     from pipecat.services.sarvam.tts import SarvamTTSService
 
@@ -129,7 +151,9 @@ def _build_tts(
         voice = DEFAULT_SARVAM_VOICES.get((language_code or "").split("-")[0].lower(), DEFAULT_SARVAM_VOICES["en"])
     if voice:
         tts_settings.voice = voice
-    return SarvamTTSService(api_key=cfg.sarvam_api_key, settings=tts_settings)
+    return tts_class(SarvamTTSService, background=True)(
+        api_key=cfg.sarvam_api_key, settings=tts_settings, max_consecutive_zero_audio_contexts=SILENT_LINES
+    )
 
 
 def _first(kind: str, order: list[str], build: Any) -> tuple[Any, str]:
