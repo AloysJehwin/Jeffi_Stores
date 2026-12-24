@@ -57,7 +57,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
   let agentId = ''
   let workflowId = ''
   const sites: string[] = []
-  const callIds: string[] = []
+  const contactIds: string[] = []
   let programBefore: { enabled: boolean; daily_cap: number; concurrency: number; test_numbers: string[] } | null = null
   let voiceConfigBefore: { value: unknown } | null | undefined
   const q = (sql: string, params?: unknown[]) => pool.query(sql, params)
@@ -111,7 +111,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
       { caller: 'Hello?' },
       { caller: 'Yes, that is us. Yes, send it on WhatsApp.', tools: [{ tool: 'startPreview', args: { business_name: 'Sri Ganesh Sweets', whatsapp_consent: true, consent_quote: 'Yes, send it on WhatsApp.' } }], say: 'It is on your WhatsApp now.' },
       { caller: 'And what does it cost later?', tools: [{ tool: 'askTeam', args: { question: asked } }], say: 'Our team will check and get back to you. Shall we show this number on the website?' },
-      { caller: 'Yes, this number is fine.', tools: [{ tool: 'addDetails', args: { use_called_number: true } }], say: 'Done, thank you.' },
+      { caller: 'Yes, this number is fine.', tools: [{ tool: 'addDetails', args: { contact: { use_called_number: true } } }], say: 'Done, thank you.' },
     ],
   }
 
@@ -135,7 +135,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     const site = (await q(`SELECT id, business, content->'pictures' AS pictures FROM showcase_sites WHERE id = $1`, [contact.showcase_site_id])).rows[0]
     const call = sim.all()[0]
     sites.push(site.id)
-    callIds.push(call.callId)
+    contactIds.push(contact.id)
     return { call, run, steps: steps as { node_id: string; port: string; output: Record<string, any> }[], contact, site }
   }
 
@@ -190,7 +190,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     await quiet(q(`DELETE FROM workflows WHERE id = ANY($1::uuid[])`, [wf]))
     await quiet(q(`DELETE FROM showcase_preview_tokens WHERE site_id = ANY($1::uuid[])`, [sites]))
     await quiet(q(`DELETE FROM site_studio_sessions WHERE site_id = ANY($1::uuid[])`, [sites]))
-    await quiet(q(`DELETE FROM admin_notifications WHERE link = ANY($1::text[])`, [callIds.map(id => `/outreach/calls/${id}`)]))
+    await quiet(q(`DELETE FROM admin_notifications WHERE link = ANY($1::text[])`, [contactIds.map(id => `/workflows/contacts/${id}`)]))
     await quiet(q(`DELETE FROM outreach_contacts WHERE phone = ANY($1::text[])`, [[phone, phone2]]))
     await quiet(q(`DELETE FROM showcase_sites WHERE id = ANY($1::uuid[])`, [sites]))
     await quiet(q(`DELETE FROM outreach_skills WHERE id = ANY($1::uuid[])`, [made.skills]))
@@ -248,6 +248,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     expect(missing).not.toMatch(/address|hours/)
     expect(site.business.address).toBe('12 East Masi Street, Madurai')
     expect(JSON.stringify(site.business)).toContain('9 am to 9 pm')
+    expect(site.business.phone).toBe(`+91 ${phone2.slice(3)}`)
 
     // The question went to the team; the call went on until the caller hung up.
     expect(call.problems, 'the call plays cleanly').toEqual([])
@@ -255,7 +256,7 @@ describe.skipIf(!API_DB_ENABLED)('Showcase call: what the caller says beats the 
     expect([call.hangupBy, call.endedWith]).toEqual(['caller', 'ended'])
     const events = (await q(`SELECT call_id, data FROM outreach_events WHERE contact_id = $1 AND kind = 'team_question'`, [contact.id])).rows
     expect(events).toEqual([{ call_id: call.callId, data: expect.objectContaining({ question: asked, channel: 'voice' }) }])
-    const bells = (await q(`SELECT type, title, message FROM admin_notifications WHERE link = $1`, [`/outreach/calls/${call.callId}`])).rows
+    const bells = (await q(`SELECT type, title, message FROM admin_notifications WHERE link = $1`, [`/workflows/contacts/${contact.id}`])).rows
     expect(bells).toEqual([{ type: 'outreach_question', title: 'Question on a call: Sri Ganesh Sweets', message: expect.stringContaining(asked) }])
     expect(contact.handoff_at).toBeNull()
 

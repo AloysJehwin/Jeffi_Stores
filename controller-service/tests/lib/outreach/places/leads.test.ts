@@ -291,11 +291,12 @@ describe('sweepPlacesCache', () => {
     expect(draft[0]).toContain(`((d.listed AND ${ours}) OR d.addresses ? (s.business->>'address'))`)
     expect(draft[0]).toContain(`(${ours} OR d.maps ? (s.business->>'mapUrl'))`)
     expect(draft[0]).toMatch(/s\.status = 'draft'/)
-    expect(JSON.parse(draft[1][0])).toEqual([
+    const [sites, ourOwner] = draft[1] as string[]
+    expect(JSON.parse(sites)).toEqual([
       { id: 'site-7', listed: false, addresses: [], maps: ['https://maps.google.com/?cid=1'] },
       { id: 'site-9', listed: true, addresses: ['4 FC Road, Pune'], maps: ['https://maps.google.com/?cid=1'] },
     ])
-    expect(draft[1][1]).toMatch(/^outreach-system@/)
+    expect(ourOwner).toMatch(/^outreach-system@/)
   })
 
   it('records nothing when nothing was stale', async () => {
