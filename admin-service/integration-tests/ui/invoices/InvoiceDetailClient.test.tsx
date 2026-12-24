@@ -14,7 +14,9 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a hre
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Jeffi' } }) }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Jeffi' }, region }) }))
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 vi.mock('@/lib/client/agent-events', () => ({ useAgentChanges: () => {} }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: () => <div>changelog</div> }))
 vi.mock('@/components/admin/replies/RecordReplies', () => ({ default: ({ canWrite }: any) => <div>replies:{String(canWrite)}</div> }))
@@ -46,6 +48,7 @@ function setup(over: Partial<typeof order> = {}) {
 describe('InvoiceDetailClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    region = undefined
     setup()
     amendment = { draft: null }
     fetchMock.mockReset()
@@ -85,6 +88,17 @@ describe('InvoiceDetailClient', () => {
     expect(await screen.findByText('IGST')).toBeInTheDocument()
     expect(screen.queryByText('CGST')).not.toBeInTheDocument()
     expect(screen.getByText('Stub')).toBeInTheDocument()
+  })
+
+  it('a German store shows no HSN, GST rate, taxable or tax column', async () => {
+    region = GERMANY
+    render(asAdmin(<InvoiceDetailClient id="i1" />, ['invoices:write']))
+    expect(await screen.findByText('Invoice #INV-100')).toBeInTheDocument()
+    expect(screen.getAllByText('Drill').length).toBeGreaterThan(0)
+    expect(screen.queryByText('HSN')).not.toBeInTheDocument()
+    expect(screen.queryByText('GST%')).not.toBeInTheDocument()
+    expect(screen.queryByText('8467')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^GST \d/)).not.toBeInTheDocument()
   })
 
   it('shows the not-found state when there is no order', async () => {

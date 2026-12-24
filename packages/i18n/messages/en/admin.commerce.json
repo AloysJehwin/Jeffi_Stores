@@ -2036,7 +2036,8 @@
       "cash": "Cash",
       "upi": "UPI",
       "upiQr": "UPI (QR Scan)",
-      "credit": "Credit"
+      "credit": "Credit",
+      "card": "Card"
     },
     "source": {
       "online": "Online",
@@ -2121,6 +2122,7 @@
       "state": "State",
       "statePlaceholder": "Tamil Nadu",
       "postalCode": "Postal Code",
+      "taxId": "Tax ID",
       "buyerHeading": "Buyer <muted>(Bill to)</muted>",
       "buyerTitle": "Buyer (Bill to)",
       "sameAsConsignee": "Same as consignee",
@@ -2664,12 +2666,14 @@
       "cash": "Cash",
       "upiQr": "UPI (QR Scan)",
       "upiQrShort": "UPI (QR)",
-      "credit": "Credit"
+      "credit": "Credit",
+      "card": "Card"
     },
     "receiptModes": {
       "cash": "cash",
       "upi": "upi",
-      "upiQr": "upi qr"
+      "upiQr": "upi qr",
+      "card": "card"
     },
     "paymentStatus": {
       "paid": "paid",

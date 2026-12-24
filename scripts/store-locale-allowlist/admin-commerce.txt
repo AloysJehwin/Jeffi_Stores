@@ -28,8 +28,6 @@ admin-service/src/app/(admin)/admin/inventory/InventoryClient.tsx money time
 admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewCharts.tsx money time
 admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewTab.tsx money time
 admin-service/src/app/(admin)/admin/inventory/_components/inventoryOverviewPeriod.ts money time
-admin-service/src/app/(admin)/admin/invoices/InvoicesClient.tsx money time
-admin-service/src/app/(admin)/admin/invoices/[id]/InvoiceDetailClient.tsx money time
 admin-service/src/app/(admin)/admin/invoices/_components/InvoicesMobileList.tsx money time
 admin-service/src/app/(admin)/admin/invoices/_components/invoices-insights.ts money
 admin-service/src/app/(admin)/admin/offers/OffersClient.tsx money time
@@ -77,8 +75,6 @@ admin-service/src/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersMo
 admin-service/src/app/(admin)/admin/purchase-orders/_components/PurchaseOrdersTab.tsx money time
 admin-service/src/app/(admin)/admin/purchase-orders/new/_components/SupplierProductsPanel.tsx money time
 admin-service/src/app/(admin)/admin/purchase-orders/new/page.tsx money time
-admin-service/src/app/(admin)/admin/quotations/QuotationsClient.tsx money time
-admin-service/src/app/(admin)/admin/quotations/[id]/QuotationDetailClient.tsx money time
 admin-service/src/app/(admin)/admin/quotations/_components/QuotationsMobileList.tsx money time
 admin-service/src/app/(admin)/admin/replacements/AdminReplacementsClient.tsx money time
 admin-service/src/app/(admin)/admin/returns/AdminReturnsClient.tsx money time

@@ -17,6 +17,7 @@ import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pr
 import { round2 } from '@/lib/catalog/gst'
 import { round3 } from '@/lib/shared/number-display'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useToast } from '@/contexts/ToastContext'
 import { productLabel, variantLabel } from '@/lib/catalog/product-label'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
@@ -82,8 +83,11 @@ export function isBlankLine(it: LineItem): boolean {
   return !it.product_id && !it.is_custom && !it.product_name.trim()
 }
 
-export function newCustomLineItem(): LineItem {
-  return { ...newLineItem(), is_custom: true, gst_rate: '18', unit: 'PCS' }
+/** A new line's GST rate: 18% in India, none abroad, where the server divides a price by the rate it is sent. */
+export const startGstRate = (india = true): string => (india ? '18' : '0')
+
+export function newCustomLineItem(india = true): LineItem {
+  return { ...newLineItem(india), is_custom: true, gst_rate: startGstRate(india), unit: 'PCS' }
 }
 
 type Translator = ReturnType<typeof useTranslations>
@@ -242,7 +246,7 @@ interface Category {
 
 type SearchMode = 'name' | 'sku' | 'category' | 'scanner'
 
-export function newLineItem(): LineItem {
+export function newLineItem(india = true): LineItem {
   return {
     id: Math.random().toString(36).slice(2),
     product_id: null,
@@ -252,7 +256,7 @@ export function newLineItem(): LineItem {
     sub_variant_id: null,
     variant_name: '',
     hsn_code: '',
-    gst_rate: '18',
+    gst_rate: startGstRate(india),
     quantity: 1,
     unit: 'PCS',
     buy_unit: null,
@@ -288,15 +292,15 @@ export function seedLineItemFromSuggestion(s: {
   inventory_quantity?: number | null
   discount_pct?: number | null
   serialized?: boolean | null
-}): LineItem {
+}, india = true): LineItem {
   const mrp = Number(s.mrp) || 0
   const basePrice = Number(s.base_price) || 0
   const priceExGst = Number(s.price_ex_gst) || 0
-  const gstRate = Number(s.gst_percentage ?? 18)
+  const gstRate = india ? Number(s.gst_percentage ?? 18) : 0
   const discount_pct = s.discount_pct != null ? Number(s.discount_pct) : mrpDiscountPct(mrp, basePrice)
   const unit_price = mrp > 0 ? mrp : round2(basePrice * (1 + gstRate / 100))
   return {
-    ...newLineItem(),
+    ...newLineItem(india),
     product_id: s.product_id,
     product_name: productLabel(
       { product_name: s.name, variant_name: s.variant_name, sub_variant_name: s.sub_variant_name },
@@ -320,7 +324,7 @@ export function seedLineItemFromSuggestion(s: {
 
 // Resolve a product/variant id to a suggestion via the shared scan resolver, then seed
 // a LineItem. Returns null if the product can't be resolved. Reused by deep-link preseed.
-export async function fetchSeedLineItem(productId: string, variantId?: string | null): Promise<LineItem | null> {
+export async function fetchSeedLineItem(productId: string, variantId?: string | null, india = true): Promise<LineItem | null> {
   try {
     const res = await fetch('/api/admin/scan/resolve', {
       method: 'POST',
@@ -331,7 +335,7 @@ export async function fetchSeedLineItem(productId: string, variantId?: string | 
     const data = await res.json().catch(() => ({}))
     const item = data?.item
     if (!item || !item.product_id) return null
-    return seedLineItemFromSuggestion(item)
+    return seedLineItemFromSuggestion(item, india)
   } catch {
     return null
   }
@@ -490,6 +494,7 @@ export default function LineItemsSection({
   // assignment to the parent via onSerialScanned, keyed to the surviving line.
   const lastScannedSerialRef = useRef<ScannedSerial | null>(null)
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  const india = useStoreIsIndia()
   const [searchModes, setSearchModes] = useState<Record<string, SearchMode>>({})
   const [nameInputs, setNameInputs] = useState<Record<string, string>>({})
   const [skuInputs, setSkuInputs] = useState<Record<string, string>>({})
@@ -636,7 +641,7 @@ export default function LineItemsSection({
     const mrp = Number(s.mrp) || 0
     const basePrice = Number(s.base_price) || 0
     const priceExGst = Number(s.price_ex_gst) || 0
-    const gstRate = Number(s.gst_percentage ?? 18)
+    const gstRate = india ? Number(s.gst_percentage ?? 18) : 0
     const discount_pct = s.discount_pct != null ? Number(s.discount_pct) : mrpDiscountPct(mrp, basePrice)
     // unit_price = MRP incl. GST (anchor); discount_pct is applied on top
     // Fall back to base_price if mrp is not set
@@ -1054,7 +1059,7 @@ export default function LineItemsSection({
               variant_id: null,
               variant_name: '',
               hsn_code: '',
-              gst_rate: '18',
+              gst_rate: startGstRate(india),
               unit_price: 0,
               discount_pct: 0,
               mrp: 0,
@@ -1098,11 +1103,11 @@ export default function LineItemsSection({
         it.id !== itemId
           ? it
           : {
-              ...newCustomLineItem(),
+              ...newCustomLineItem(india),
               id: it.id,
               product_name: nameInputs[itemId] ?? '',
               hsn_code: it.hsn_code,
-              gst_rate: it.gst_rate || '18',
+              gst_rate: it.gst_rate || startGstRate(india),
               quantity: it.quantity || 1,
             }
       )
@@ -1419,7 +1424,7 @@ export default function LineItemsSection({
                                 variant_name: d.variant_name,
                                 sub_variant_name: d.sub_variant_name,
                                 hsn_code: d.hsn_code,
-                                gst_rate: d.gst_percentage,
+                                gst_rate: india ? d.gst_percentage : startGstRate(false),
                                 unit_price: d.unit_price,
                                 discount_pct: d.discount_pct,
                                 mrp: d.mrp,
@@ -1464,7 +1469,7 @@ export default function LineItemsSection({
                                 variant_name: d.variant_name,
                                 sub_variant_name: d.sub_variant_name,
                                 hsn_code: d.hsn_code,
-                                gst_rate: d.gst_percentage,
+                                gst_rate: india ? d.gst_percentage : startGstRate(false),
                                 unit_price: d.unit_price,
                                 discount_pct: d.discount_pct,
                                 mrp: d.mrp,

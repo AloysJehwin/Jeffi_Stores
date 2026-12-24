@@ -11,6 +11,12 @@ vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@/lib/client/agent-events', () => ({ useAgentChanges: () => {} }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: () => <div>changelog</div> }))
 vi.mock('@/components/admin/replies/RecordReplies', () => ({ default: ({ canWrite }: any) => <div>replies:{String(canWrite)}</div> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import QuotationDetailClient from '@admin/app/(admin)/admin/quotations/[id]/QuotationDetailClient'
 
@@ -44,6 +50,7 @@ const fetchMock = vi.fn()
 
 describe('QuotationDetailClient', () => {
   beforeEach(() => {
+    region = undefined
     confirm.mockResolvedValue(true)
     fetchMock.mockReset()
     fetchMock.mockResolvedValue(json(true, { quotation, items }))
@@ -63,6 +70,20 @@ describe('QuotationDetailClient', () => {
     expect(screen.getByText('Beta Traders')).toBeInTheDocument()
     expect(screen.getByText('Valid 15 days')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Download PDF/ })).toHaveAttribute('href', '/api/admin/quotations/q1/pdf')
+  })
+
+  it('shows HSN and the GST rate for an Indian store, and neither for a German one', async () => {
+    const { unmount } = render(asAdmin(<QuotationDetailClient id="q1" />))
+    expect((await screen.findAllByText('GST 18%')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('HSN').length).toBeGreaterThan(0)
+    unmount()
+    region = GERMANY
+    render(asAdmin(<QuotationDetailClient id="q1" />))
+    expect((await screen.findAllByText('Drill')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('HSN')).not.toBeInTheDocument()
+    expect(screen.queryByText('GST%')).not.toBeInTheDocument()
+    expect(screen.queryByText('GST 18%')).not.toBeInTheDocument()
+    expect(screen.queryByText('8467')).not.toBeInTheDocument()
   })
 
   it('recomputes totals from the items when the stored subtotal is zero', async () => {

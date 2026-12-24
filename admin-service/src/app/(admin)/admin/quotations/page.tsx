@@ -8,6 +8,8 @@ import { getHost } from '@/lib/tenancy/get-host'
 import QuotationsTabs from './QuotationsTabs'
 import { adminCookieName } from '@/lib/auth/admin-cookie'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { storeOrigin } from '@/lib/catalog/brand'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export async function generateMetadata() {
   const { name } = await getStoreIdentity()
@@ -36,10 +38,12 @@ export default async function QuotationsPage() {
   const role = h.get('x-user-role') || ''
   const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
   const canWrite = hasScope(role, scopes, 'quotations:write')
+  // A new quotation starts in the store's own state; abroad in none.
+  const originState = (await getStoreRegion()).isIndia ? (await storeOrigin()).state : ''
 
   return (
     <div className="p-4 sm:p-6">
-      <QuotationsTabs canWrite={canWrite} />
+      <QuotationsTabs canWrite={canWrite} originState={originState} />
     </div>
   )
 }
