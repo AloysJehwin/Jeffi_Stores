@@ -7,6 +7,7 @@ import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface Props {
   admins: any[]
@@ -24,6 +25,8 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels, ce
   const [selected, setSelected] = useState<any>(null)
   const t = useTranslations('admin.core')
   const sf = useStoreFormatters()
+  // No mobile number abroad: its WhatsApp or SMS code reaches Indian numbers only (D11).
+  const india = useStoreIsIndia()
   const tc = useTranslations('common')
   // Keyed by what certStatus() returns.
   const certLabels: Record<string, string> = {
@@ -114,10 +117,12 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels, ce
                 <p className="text-xs text-foreground-muted">2FA</p>
                 <p className="text-sm text-foreground font-medium">{selected.mfa_enabled ? t('team.enabled') : t('team.disabled')}</p>
               </div>
+              {india && (
               <div>
                 <p className="text-xs text-foreground-muted">{t('team.columns.mobile')}</p>
                 <p className="text-sm text-foreground font-medium">{selected.mobile_hint ?? t('team.notVerified')}</p>
               </div>
+              )}
               <div>
                 <p className="text-xs text-foreground-muted">{t('team.mobile.lastLogin')}</p>
                 <p className="text-sm text-foreground font-medium">

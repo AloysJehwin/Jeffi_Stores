@@ -8,6 +8,7 @@ import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { badgeCls } from '@/components/admin/kit/tones'
 import TeamMobileList from './TeamMobileList'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 const name = (a: any) => (a.first_name && a.last_name ? `${a.first_name} ${a.last_name}` : a.username)
 // One certificate per device: the live ones (newest first, as the server orders them).
@@ -43,6 +44,8 @@ export default function TeamTable({
     return t.has(key) ? t(key) : role.replace('_', ' ')
   }
   const sf = useStoreFormatters()
+  // A mobile number is verified by a WhatsApp or SMS code, which reach Indian numbers only (D11): no column abroad.
+  const india = useStoreIsIndia()
   const cols: DataCol<any>[] = [
     {
       key: 'member',
@@ -144,7 +147,7 @@ export default function TeamTable({
   return (
     <DataTable
       rows={admins}
-      cols={cols}
+      cols={india ? cols : cols.filter(c => c.key !== 'mobile')}
       rowKey={a => String(a.id)}
       exportKey="team.members"
       paged

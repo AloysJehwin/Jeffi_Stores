@@ -141,9 +141,13 @@ export default async function AccountPanel() {
           </Card>
           </div>
 
+          {/* Verified by a WhatsApp or SMS code, which reach Indian numbers only (D11); it serves the certificate portal
+              and the WhatsApp assistant. */}
+          {region.isIndia && (
           <Card title={t('account.mobile.title')}>
             <MobileNumberCard />
           </Card>
+          )}
 
           <ExtensionTokenCard />
         </section>
