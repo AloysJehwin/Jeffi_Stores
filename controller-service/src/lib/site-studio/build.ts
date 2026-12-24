@@ -27,6 +27,9 @@ import {
   type StudioModel,
   type StudioPlan,
 } from '@/lib/site/studio'
+import { withCountry } from '@/lib/site/studio/place'
+import { draftRegion } from '@/lib/region/signup-countries'
+import { getDraft } from '@/lib/tenant-registry'
 import { buildOrder } from '@/lib/site/studio/order'
 import type { SseSend } from './http'
 import { AI_UNAVAILABLE_CODE } from '@/lib/site/ai-status'
@@ -46,6 +49,16 @@ import {
 // The live build behind the studio's generate and regenerate-page streams. Each finished page is saved at once, so a
 // closed tab or a dropped connection keeps what was built; the wizard picks the session up again from the database.
 // A full build designs several pages at once (the product card beside them), each on its share of the free budget.
+
+// The brief carries no country: the owner's onboarding draft names it (none, as for a Showcase without one: India).
+async function draftCountry(ownerId: string): Promise<string> {
+  try {
+    const data = (await getDraft(ownerId))?.data as Record<string, unknown> | undefined
+    return draftRegion(data?.region)?.country ?? ''
+  } catch {
+    return ''
+  }
+}
 
 export function studioCtx(s: StudioSession, plan?: StudioPlan): StudioCtx {
   return { brief: s.brief as StudioBrief, plan: plan ?? (s.plan as StudioPlan), direction: s.direction as DesignDirection, sessionId: s.id }
@@ -162,7 +175,8 @@ export async function runStudioBuild(session: StudioSession, send: SseSend): Pro
       send('status', { message: 'Choosing sample products for your preview' })
       await updateStudioSession(id, { progress: progress(undefined, 'Choosing sample products') })
       // Photos come after the pages (below); until then the Image part draws placeholders.
-      const catalog = await step('catalog', left(), () => sampleCatalog(ctx.brief, { images: 0 }))
+      const country = await draftCountry(session.owner_id)
+      const catalog = await step('catalog', left(), () => sampleCatalog(withCountry(ctx.brief, country), { images: 0 }))
       await updateStudioSession(id, { catalog })
       send('catalog', { products: catalog.products.length, categories: catalog.categories.length })
     }

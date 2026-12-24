@@ -2,11 +2,12 @@ import type { SampleCatalog } from '../data/types'
 import { pictureFor, searchTerms } from '@/lib/ai/stock'
 import { askJson, listOf, orNull, pick, rng, shuffle, str, studioBudgetLeft } from './ai'
 import type { StudioBrief } from './types'
-import { majorCurrency, placeOf } from './place'
+import { INDIA_REGION } from '@jeffi/i18n'
+import { placeOf } from './place'
 
-// The sample catalogue the studio previews the site with: categories, 12-24 believable products in the store's currency with
-// attributes, brands, a few reviews and offers. Provisioning seeds it into the new store (provisioning/seed.ts), so the
-// owner starts from it. Each product gets a photo (addPictures: a stock photo, else one made within the budget); without
+// The sample catalogue the studio previews the site with: categories, 12-24 believable products priced in rupees in every
+// country (seeding and the design preview convert them to the store's currency once), with attributes, brands, a few
+// reviews and offers. Provisioning seeds it into the new store (provisioning/seed.ts), so the owner starts from it. Each product gets a photo (addPictures: a stock photo, else one made within the budget); without
 // one the Image component draws a placeholder.
 
 type Product = SampleCatalog['products'][number]
@@ -15,10 +16,8 @@ const MIN_PRODUCTS = 12
 const MAX_PRODUCTS = 24
 const PRICE: Record<StudioBrief['priceTier'], [number, number]> = { value: [149, 1499], mid: [499, 4999], premium: [1499, 14999], luxury: [7999, 89999] }
 const NAMES = ['Ananya S.', 'Rohit K.', 'Meera P.', 'Arjun N.', 'Kavya R.', 'Farhan A.', 'Lakshmi V.', 'Ishaan M.', 'Priya D.', 'Sandeep G.']
-// Outside India: the tiers in a currency worth about a hundred rupees (euro, dollar, pound, franc), and other names.
-const PRICE_MAJOR: Record<StudioBrief['priceTier'], [number, number]> = { value: [5, 49], mid: [19, 149], premium: [49, 499], luxury: [249, 2999] }
+// Outside India other names; the prices stay in rupees.
 const NAMES_ABROAD = ['Anna S.', 'Lukas K.', 'Maria P.', 'David N.', 'Sofia R.', 'Daniel A.', 'Laura V.', 'Jonas M.', 'Emma D.', 'Paul G.']
-const tiers = (b: StudioBrief) => (majorCurrency(placeOf(b).currency) ? PRICE_MAJOR : PRICE)
 const names = (b: StudioBrief) => (placeOf(b).isIndia ? NAMES : NAMES_ABROAD)
 
 // 'Home Décor' → 'home-decor': NFKD splits off the accent, which is then dropped (not turned into a hyphen).
@@ -50,7 +49,7 @@ function fallbackProducts(b: StudioBrief, cats: SampleCatalog['categories'], n: 
   const r = rng(b.seed, 'catalog')
   const words = b.vocabulary.length ? b.vocabulary : [b.category || 'Classic', 'Signature', 'Everyday']
   const adj = ['Classic', 'Signature', 'Handpicked', 'Everyday', 'Heritage', 'Festive', 'Essential', 'Limited', 'Studio', 'Artisan']
-  const [lo, hi] = tiers(b)[b.priceTier]
+  const [lo, hi] = PRICE[b.priceTier]
   const out: Product[] = []
   for (let i = 0; out.length < n && i < n * 4; i++) {
     const name = `${pick(r, adj)} ${pick(r, words)}`.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 80)
@@ -69,7 +68,7 @@ export async function sampleCatalog(b: StudioBrief, opts: { images?: number } = 
   const out =
     studioBudgetLeft() > 0
       ? await askJson(
-          `You make a believable sample catalogue for ${where.isIndia ? 'a new Indian online store' : `a new online store in ${where.country}`}, used only to preview its website design (the owner's real products replace it). Realistic product names in the store's vocabulary, prices in ${where.currency} fitting the price tier, real-sounding attributes (material, size, weight, care, origin as fits the category).
+          `You make a believable sample catalogue for ${where.isIndia ? 'a new Indian online store' : `a new online store in ${where.country}`}, used only to preview its website design (the owner's real products replace it). Realistic product names in the store's vocabulary, prices in ${INDIA_REGION.currency}${where.isIndia ? '' : " (Indian rupees: they are converted to the store's currency later)"} fitting the price tier, real-sounding attributes (material, size, weight, care, origin as fits the category).
 Return JSON {"tagline": short, "about": two sentences, "categories": [4-6 {"name", "description"}], "brands": [2-5 {"name"}] (the store's own label counts), "products": [16-20 {"name", "price": number, "mrp": number or null (higher than price when on sale), "category": a category name, "brand": a brand name or null, "description": one or two sentences, "attributes": {"Material": "…", …}, "badge": "New"|"Bestseller"|null, "imagePrompt": a product photo description, "photoQuery": a 2-4 word stock-photo search for this kind of product, e.g. "silk saree" or "brass diya"}], "reviews": [6 {"product": a product name, "rating": 4-5, "title", "comment": one or two sentences, "author": ${where.isIndia ? 'Indian first name and initial' : `a first name and initial usual in ${where.country}`}}], "offers": [1-2 {"title", "subtitle", "badge", "cta"}]}.`,
           `Store: ${b.storeName}. ${b.summary} Sells ${b.category} to ${b.audience}. Price tier ${b.priceTier}. Words: ${b.vocabulary.join(', ')}. Voice: ${b.voice}.`,
           { maxTokens: 6000, temperature: 0.8, modelHint: 'copy' }
@@ -93,7 +92,7 @@ Return JSON {"tagline": short, "about": two sentences, "categories": [4-6 {"name
   const brandSlug = (v: unknown) => (v ? brands.find(x => x.slug === slugify(String(v)))?.slug ?? null : null)
 
   const taken = new Set<string>()
-  const [lo, hi] = tiers(b)[b.priceTier]
+  const [lo, hi] = PRICE[b.priceTier]
   const products: Product[] = []
   for (const raw of listOf(out, 'products', 'items')) {
     if (!raw || typeof raw !== 'object') continue
