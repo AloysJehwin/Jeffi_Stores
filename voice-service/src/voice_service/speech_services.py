@@ -224,6 +224,12 @@ class _MakesLinesWhole(_Service):
         finally:
             self._making = None
 
+    async def _end_audio_context(self, context_id: str, playback: Any) -> None:
+        line = self._tts_contexts.get(context_id) if context_id == self._making else None
+        await super()._end_audio_context(context_id, playback)
+        if line is not None and not line.interruptible and not playback.received_audio:
+            self._tts_contexts[context_id] = line  # given up, but played when its audio comes: still not to be interrupted
+
     async def _handle_interruption(self, frame: InterruptionFrame, direction: FrameDirection) -> None:
         line = self._tts_contexts.get(self._making)
         if line is not None and not line.interruptible:

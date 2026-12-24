@@ -374,6 +374,28 @@ async def test_an_interruption_leaves_a_line_that_may_not_be_cut_in_the_making(i
     assert tts.did[-1] == "stopped"
 
 
+@pytest.mark.parametrize(
+    ("interruptible", "audio", "kept"),
+    [(False, False, True), (True, False, False), (False, True, False)],
+    ids=["no audio yet", "one that may be cut", "went quiet"],
+)
+async def test_a_line_given_up_before_its_audio_came_still_may_not_be_cut(interruptible: bool, audio: bool, kept: bool) -> None:
+    class Plays(AzureTts):
+        async def _end_audio_context(self, context_id: str, _playback: Any) -> None:
+            self._tts_contexts.pop(context_id, None)
+
+    tts, playback = tts_class(Plays)(), SimpleNamespace(stop_frame_due=True, received_audio=audio)
+    line = tts._tts_contexts["c1"] = SimpleNamespace(interruptible=interruptible)
+    making = asyncio.ensure_future(say(tts, "Hello"))
+    await asyncio.sleep(0)
+    await tts._end_audio_context("c1", playback)
+    assert tts._tts_contexts == ({"c1": line} if kept else {})
+    tts.answers.set()
+    await making
+    await tts._end_audio_context("c1", playback)  # it is over
+    assert tts._tts_contexts == {}
+
+
 # ── the model after the greeting ──
 
 
