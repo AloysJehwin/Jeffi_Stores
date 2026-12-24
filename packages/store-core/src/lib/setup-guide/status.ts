@@ -19,6 +19,8 @@ import { HOW_TO, type HowTo } from './how-to'
 import { HOW_TO_ABROAD } from './how-to-abroad'
 import { MESSAGING_LOCK_HINT, type MessagingLocks } from '@/lib/billing/messaging-locks'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
+import { legalPhone } from '@/lib/legals/eu-phone'
+import { isEuMember, isEuropeanStore } from '@/lib/legals/europe'
 import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
 import type { StoreRegion } from '@/lib/region/store-region'
 
@@ -69,7 +71,7 @@ export interface StatusContext {
   serviceAccounts(): Promise<number>
   cliTokens(): Promise<number>
   /** None reads India. */
-  region?: Pick<StoreRegion, 'isIndia'>
+  region?: Pick<StoreRegion, 'isIndia'> & Partial<Pick<StoreRegion, 'country'>>
   /** Active zones that list a country; read only outside India. */
   activeZones?(): Promise<number>
 }
@@ -159,6 +161,10 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
       ['legal name', has(s.business_legal_name)],
       ['address', has(s.business_address)],
     ]
+    // What a legal notice in Europe must name: the store's own email, and in the EU a phone number.
+    const country = ctx.region?.country
+    if (isEuropeanStore(country)) pairs.push(['email', has(s.business_email)])
+    if (isEuMember(country)) pairs.push(['phone number', !!legalPhone(s.business_phone, country)])
     if (ctx.tenantId) pairs.push(['accepted legal terms', !!(await ctx.kyc())?.legals_accepted_version])
     return pairs.every(([, ok]) => ok) ? done() : todo(missingList(pairs))
   },
@@ -387,7 +393,7 @@ function memoBy<K extends string, T>(fn: (k: K) => Promise<T>): (k: K) => Promis
   }
 }
 
-export async function buildContext(tenantId: string | null, region?: Pick<StoreRegion, 'isIndia'>): Promise<StatusContext> {
+export async function buildContext(tenantId: string | null, region?: StatusContext['region']): Promise<StatusContext> {
   const [{ queryMany, queryOne }, reg, { PLATFORM_TENANT_ID }] = await Promise.all([
     import('@/lib/shared/db'),
     import('@/lib/tenant-registry'),

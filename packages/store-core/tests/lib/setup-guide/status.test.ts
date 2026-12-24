@@ -79,6 +79,19 @@ describe('setup guide: placeholder data from provisioning does not count', () =>
     expect((await run('brands', ctx)).status).toBe('done')
   })
 
+  it('asks a store in the EU for the phone number and email its legal notice must show', async () => {
+    const named = { business_legal_name: 'Acme GmbH', business_address: 'Musterstr. 1' }
+    const step = (country: string, settings: Record<string, string>) =>
+      run('legal-details', seededStore({ tenantId: null, region: { isIndia: country === 'IN', country }, settings: async () => ({ ...named, ...settings }) }))
+    expect(await step('DE', {})).toEqual({ status: 'todo', detail: 'Missing: email, phone number' })
+    expect(await step('DE', { business_email: 'hallo@crm.test', business_phone: '12' })).toEqual({ status: 'todo', detail: 'Missing: phone number' })
+    expect((await step('DE', { business_email: 'hallo@crm.test', business_phone: '+49 30 1234567' })).status).toBe('done')
+    // The UK keeps the notice without the phone; India and the US have none.
+    expect(await step('GB', {})).toEqual({ status: 'todo', detail: 'Missing: email' })
+    expect((await step('US', {})).status).toBe('done')
+    expect((await step('IN', {})).status).toBe('done')
+  })
+
   it('a fresh store is mostly todo, and nothing is wrongly done', async () => {
     const d = await detectAll(seededStore(), visibleSteps(T, null))
     expect(d['store-identity']).toEqual({ status: 'todo', detail: 'Missing: logo' })
