@@ -13,23 +13,25 @@ import { pickTheme, wornTheme } from './sketch'
 import { clashes, categoryName, deriveProfession, kindText, photoQueries, sketchCopy, statLine } from './sketch-copy'
 
 // What makes the sketch look finished while the call goes on: clean copy, services and numbers from what the owner
-// said (sketch-copy.ts), and photos for the picture slots: stock first (stockPicture), then, for a slot stock left empty,
-// a mood picture made at draft quality (pictureFor's ai option, like the studio's showcasePictures). Generation is paid
-// by the platform (runPlatformFunded 'outreach' -> ai_usage wallet_ref 'platform:outreach'), at most AI_PICTURE_CAP per
-// site ever (the count is saved on the contact before generating, so retries and restarts never make more), and stops
-// at the first error. All in the background within hard time budgets, once per site. Call it only while the site is
-// still the sketch (no full design built or running). Its pictures are marked `sketch`: the full build replaces them
-// with pictures from the brief's art direction (starter.ts).
+// said (sketch-copy.ts), and pictures. Nothing waits for those: every place is searched in the stock libraries at the
+// same time, one left empty gets a mood picture made at draft quality (pictureFor's ai option, like the studio's
+// showcasePictures), and one that cannot be made in time a stock photo from another place's search. Each is saved as it
+// lands, so an open preview shows it at once. Making is paid by the platform (runPlatformFunded 'outreach' -> ai_usage
+// wallet_ref 'platform:outreach'), at most AI_PICTURE_CAP per site ever, each counted on the contact before it is made,
+// so retries and restarts never make more. Call it only while the site is still the sketch (no full design built or
+// running). Its pictures are marked `sketch`: the full build replaces them with pictures from the brief's art direction
+// (starter.ts).
 
-const PHOTO_BUDGET_MS = 6000
+/** One place's stock search with its copy to our bucket; a later one still counts while the place is empty. */
+export const STOCK_LIMIT_MS = 6000
 /** Hero, story (a portrait slot), then two more for the full design's galleries. */
 const SLOTS: StockShape[] = ['hero', 'story', 'landscape', 'landscape']
 const RETRY_AFTER_MS = 60_000
 const MAX_TRIES = 2
 
 export const AI_PICTURE_CAP = 3
-/** Generation takes 10-40 s each, one after another; whatever is made when this ends is kept. */
-export const AI_BUDGET_MS = 120_000
+/** Making a picture takes 10-40 s; they are made side by side. */
+export const AI_LIMIT_MS = 40_000
 /** Platform spend ceiling for one sketch's pictures (₹; a draft picture costs well under ₹2). */
 export const AI_BUDGET_INR = 15
 export const AI_FEATURE = 'outreach_sketch_image'
@@ -40,151 +42,169 @@ const AI_SLOTS = [
   { scene: 'the setting where clients enjoy the result, calm and inviting', width: 1024, height: 768 },
 ]
 
-const photos = new Map<string, { tries: number; at: number; running: boolean }>()
-
 const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').slice(0, 300)
 
-interface AiState {
-  n: number
-  failed: boolean
-}
-
-/** The contact's saved AI picture count and failure (extra.sketchAi); null when it cannot be read (then no AI). */
-async function readAiState(contactId: string): Promise<AiState | null> {
+/** Counts one picture against the site's cap (extra.sketchAi on the contact) before it is made; false when none is left, or it cannot be counted. */
+async function countMade(contactId: string): Promise<boolean> {
   try {
-    const r = await outreachPool().query(`SELECT extra->'sketchAi' AS s FROM outreach_contacts WHERE id = $1`, [contactId])
-    if (!r.rows[0]) return null
-    const s = r.rows[0].s as Partial<AiState> | null
-    return { n: Math.max(0, Number(s?.n) || 0), failed: s?.failed === true }
-  } catch {
-    return null
-  }
-}
-
-const saveAiState = (contactId: string, s: AiState) =>
-  outreachPool().query(`UPDATE outreach_contacts SET extra = jsonb_set(COALESCE(extra, '{}'::jsonb), '{sketchAi}', $2::jsonb) WHERE id = $1`, [contactId, JSON.stringify(s)])
-
-/** Saves over what this run wrote before (nothing, or its stock list), never over pictures a design or the owner wrote since. */
-async function savePictures(siteId: string, prior: ShowcasePagePicture[], pictures: ShowcasePagePicture[]): Promise<void> {
-  if (!pictures.length) return
-  const pool = controlPlanePool()
-  if (!prior.length) {
-    await pool.query(
-      `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || jsonb_build_object('pictures', $2::jsonb), updated_at = now()
-       WHERE id = $1 AND (CASE WHEN jsonb_typeof(content->'pictures') = 'array' THEN jsonb_array_length(content->'pictures') ELSE 0 END) = 0`,
-      [siteId, JSON.stringify(pictures)]
+    const r = await outreachPool().query(
+      `UPDATE outreach_contacts SET extra = jsonb_set(COALESCE(extra, '{}'::jsonb), '{sketchAi}', jsonb_build_object('n', COALESCE((extra->'sketchAi'->>'n')::int, 0) + 1))
+       WHERE id = $1 AND COALESCE((extra->'sketchAi'->>'n')::int, 0) < $2 RETURNING id`,
+      [contactId, AI_PICTURE_CAP]
     )
-    return
+    return r.rows.length > 0
+  } catch {
+    return false
   }
-  await pool.query(
+}
+
+type Stored = ShowcasePagePicture[] | null
+
+const storedPictures = async (siteId: string): Promise<Stored> =>
+  (await controlPlanePool().query(`SELECT content->'pictures' AS pictures FROM showcase_sites WHERE id = $1`, [siteId])).rows[0]?.pictures ?? null
+
+/** Saves over exactly what this search knows is stored; false when a design, the owner or a newer search wrote since. */
+async function savePictures(siteId: string, prior: Stored, pictures: ShowcasePagePicture[]): Promise<boolean> {
+  const r = await controlPlanePool().query(
     `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || jsonb_build_object('pictures', $2::jsonb), updated_at = now()
-     WHERE id = $1 AND content->'pictures' = $3::jsonb`,
-    [siteId, JSON.stringify(pictures), JSON.stringify(prior)]
+     WHERE id = $1 AND content->'pictures' IS NOT DISTINCT FROM $3::jsonb RETURNING id`,
+    [siteId, JSON.stringify(pictures), prior && JSON.stringify(prior)]
   )
+  return r.rows.length > 0
 }
 
-async function within<T>(work: Promise<T>, ms: number): Promise<{ value: T | null; late: boolean }> {
+/** Waits for `work`, but no longer than `ms`. */
+async function within(work: Promise<unknown>, ms: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const out = await Promise.race([work.then(value => ({ value, late: false })), new Promise<{ value: null; late: boolean }>(resolve => (timer = setTimeout(() => resolve({ value: null, late: true }), Math.max(0, ms))))])
-  if (timer) clearTimeout(timer)
-  return out
+  await Promise.race([work, new Promise<void>(resolve => (timer = setTimeout(resolve, ms)))]).finally(() => clearTimeout(timer))
 }
 
-/** Mood pictures for the slots stock left empty, one after another, up to what the site's cap allows; stops at the first error. */
-async function generatePictures(contactId: string, siteId: string, kind: string, city: string | null | undefined, missing: number[], got: (ShowcasePagePicture | null)[]): Promise<void> {
-  const state = await readAiState(contactId)
-  if (!state || state.failed) return
-  const todo = missing.filter(i => i < AI_SLOTS.length).slice(0, Math.max(0, AI_PICTURE_CAP - state.n))
-  if (!todo.length) return
-  // Counted before any call, so a crash or a retry never generates them again.
-  await saveAiState(contactId, { n: state.n + todo.length, failed: false })
-  const deadline = Date.now() + AI_BUDGET_MS
-  const where = city ? `${city}, India` : 'India'
-  await runPlatformFunded('outreach', AI_BUDGET_INR, async () => {
-    for (const i of todo) {
-      const left = deadline - Date.now()
-      if (left <= 0) return
-      const slot = AI_SLOTS[i]
-      try {
-        const { value, late } = await within(
-          pictureFor({
-            stock: null,
-            ai: {
-              prompt: `A mood photograph for the website of a ${kind} in ${where}: ${slot.scene}. No people's faces, no text, no logos, no brand names, no watermarks.`,
-              negativePrompt: 'text, letters, watermark, logo, brand, faces, people, distorted hands',
-              width: slot.width,
-              height: slot.height,
-              feature: AI_FEATURE,
-              quality: 'draft',
-              ref: `outreach-sketch:${siteId}`,
-              skipGallery: true,
-            },
-            aiAllowed: () => (platformFunding()?.remainingInr ?? 0) > 0,
-          }),
-          left
-        )
-        if (late) return
-        if (value && !got[i]) got[i] = { image: value.url, ai: true, sketch: true }
-      } catch (err) {
-        console.warn(`[outreach-build] sketch picture not generated for ${siteId}: ${errText(err)}`)
-        await saveAiState(contactId, { n: state.n + todo.length, failed: true }).catch(() => {})
-        return
-      }
-    }
-  })
+/** The pictures so far. One past an empty place names its own (`at`), so it does not move when that place is filled; at the end no place is held. */
+function placed(got: (ShowcasePagePicture | null)[], last: boolean): ShowcasePagePicture[] {
+  const gap = got.indexOf(null)
+  return got.flatMap((p, i) => (p ? [!last && gap >= 0 && i > gap ? { ...p, at: i } : p] : []))
 }
 
-/**
- * One stock search per slot in parallel, whatever is found when the budget ends is kept and saved at once (only into an
- * empty list); then the AI fallback fills the slots stock left empty and the whole list is saved again.
- */
-export async function fetchPhotos(siteId: string, plan: string[][], ctx: { contactId: string; kind: string; city?: string | null }): Promise<void> {
+export interface PictureSearch {
+  /** The stock searches have ended, in STOCK_LIMIT_MS at most. */
+  stock: Promise<void>
+  /** Every place has its picture, or gets none. */
+  done: Promise<void>
+  /** How many places are still empty. */
+  empty: () => number
+}
+
+/** Fills the sketch's picture places side by side, each on its own time limits, saving every picture as it lands. */
+export function searchPictures(siteId: string, plan: string[][], ctx: { contactId: string; kind: string; city?: string | null }): PictureSearch {
+  const warn = (what: string) => (err: unknown) => console.warn(`[outreach-build] sketch ${what} for ${siteId}: ${errText(err)}`)
+  const got: (ShowcasePagePicture | null)[] = SLOTS.map(() => null)
   const used = new Set<string>()
   const seed = seedOf(siteId)
-  const got: (ShowcasePagePicture | null)[] = SLOTS.map(() => null)
-  const work = Promise.all(
-    SLOTS.map(async (shape, i) => {
-      const p = await stockPicture({ queries: plan[i] ?? plan[0], shape, seed, used, skipGallery: true, noPeople: true, onTopic: true }).catch(() => null)
-      if (p?.credit) got[i] = { image: p.url, ...(p.alt ? { alt: p.alt.slice(0, 120) } : {}), credit: p.credit, sketch: true }
+  // One save at a time, each over what the last one wrote. Once the list is another's, nothing more is saved or made.
+  let prior: Stored = null
+  let taken = false
+  let saves = storedPictures(siteId)
+    .then(p => {
+      prior = p
+      taken = !!p?.length
     })
+    .catch(warn('pictures not read'))
+  const save = (last = false) =>
+    (saves = saves
+      .then(async () => {
+        const next = placed(got, last)
+        if (taken || !next.length || JSON.stringify(next) === JSON.stringify(prior)) return
+        taken = !(await savePictures(siteId, prior, next))
+        prior = next
+      })
+      .catch(warn('pictures not saved')))
+  const put = async (i: number, p: ShowcasePagePicture) => {
+    if (got[i]) return
+    got[i] = p
+    await save()
+  }
+
+  const find = (i: number, queries: string[]) =>
+    within(
+      stockPicture({ queries, shape: SLOTS[i], seed, used, skipGallery: true, noPeople: true, onTopic: true })
+        .then(p => (p?.credit ? put(i, { image: p.url, ...(p.alt ? { alt: p.alt.slice(0, 120) } : {}), credit: p.credit, sketch: true }) : undefined))
+        .catch(warn('photo not found')),
+      STOCK_LIMIT_MS
+    )
+
+  const where = ctx.city ? `${ctx.city}, India` : 'India'
+  const make = async (i: number) => {
+    const slot = AI_SLOTS[i]
+    if (!slot || taken || !(await countMade(ctx.contactId))) return
+    const picture = pictureFor({
+      stock: null,
+      ai: {
+        prompt: `A mood photograph for the website of a ${ctx.kind} in ${where}: ${slot.scene}. No people's faces, no text, no logos, no brand names, no watermarks.`,
+        negativePrompt: 'text, letters, watermark, logo, brand, faces, people, distorted hands',
+        width: slot.width,
+        height: slot.height,
+        feature: AI_FEATURE,
+        quality: 'draft',
+        ref: `outreach-sketch:${siteId}`,
+        skipGallery: true,
+      },
+      aiAllowed: () => (platformFunding()?.remainingInr ?? 0) > 0,
+    })
+    await within(picture.then(p => (p ? put(i, { image: p.url, ai: true, sketch: true }) : undefined)).catch(warn('picture not made')), AI_LIMIT_MS)
+  }
+
+  const first = SLOTS.map((_, i) => find(i, plan[i] ?? plan[0]))
+  const rest = runPlatformFunded('outreach', AI_BUDGET_INR, () =>
+    Promise.all(
+      first.map(async (own, i) => {
+        await own
+        if (!got[i]) await make(i)
+        if (!got[i] && !taken) await find(i, plan.flatMap((q, j) => (j === i ? [] : q)))
+      })
+    )
   )
-  let timer: ReturnType<typeof setTimeout> | undefined
-  await Promise.race([work, new Promise<void>(resolve => (timer = setTimeout(resolve, PHOTO_BUDGET_MS)))])
-  if (timer) clearTimeout(timer)
-  const list = () => got.filter((p): p is ShowcasePagePicture => !!p)
-  const stock = list()
-  await savePictures(siteId, [], stock)
-  // Gaps in the first slots (hero, story, gallery) get a made picture.
-  const missing = AI_SLOTS.map((_, i) => i).filter(i => !got[i])
-  if (!missing.length) return
-  await generatePictures(ctx.contactId, siteId, ctx.kind, ctx.city, missing, got).catch(err => console.warn(`[outreach-build] sketch pictures not generated for ${siteId}: ${errText(err)}`))
-  const all = list()
-  if (all.length > stock.length) await savePictures(siteId, stock, all)
+  return {
+    stock: Promise.all(first).then(() => saves),
+    done: rest.catch(warn('pictures not found')).then(() => save(true)),
+    empty: () => got.filter(p => !p).length,
+  }
 }
 
-/** Drops pictures the sketch searched for itself (never a design's or the owner's), so the next fill looks again. */
+/** The searches of this process per site: the one under way, and how often the same thing was looked for. */
+const searches = new Map<string, { key: string; tries: number; at: number; now: PictureSearch | null }>()
+
+/**
+ * Drops pictures the sketch searched for itself (never a design's or the owner's), so the next fill looks again. An
+ * empty list is left behind even where there was none: a search still under way for the old trade then saves nothing.
+ */
 export async function dropSketchPhotos(siteId: string): Promise<void> {
-  photos.delete(siteId)
+  searches.delete(siteId)
   await controlPlanePool().query(
-    `UPDATE showcase_sites SET content = content - 'pictures', updated_at = now()
-     WHERE id = $1 AND jsonb_typeof(content->'pictures') = 'array'
-       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(content->'pictures') p WHERE COALESCE(p->>'sketch', '') <> 'true')`,
+    `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb) || '{"pictures": []}'::jsonb, updated_at = now()
+     WHERE id = $1
+       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(content->'pictures') = 'array' THEN content->'pictures' ELSE '[]'::jsonb END) p WHERE COALESCE(p->>'sketch', '') <> 'true')`,
     [siteId]
   )
 }
 
-function startPhotos(site: ShowcaseSiteRow, plan: string[][], ctx: { contactId: string; kind: string; city?: string | null }): void {
-  if (site.content.pictures?.length) return
-  const st = photos.get(site.id) ?? { tries: 0, at: 0, running: false }
-  if (st.running || st.tries >= MAX_TRIES || (st.tries > 0 && Date.now() - st.at < RETRY_AFTER_MS)) return
-  if (photos.size > 1000) photos.clear()
-  photos.set(site.id, { tries: st.tries + 1, at: Date.now(), running: true })
-  void fetchPhotos(site.id, plan, ctx)
-    .catch(err => console.warn(`[outreach-build] sketch photos not added for ${site.id}: ${errText(err)}`))
-    .finally(() => {
-      const s = photos.get(site.id)
-      if (s) s.running = false
-    })
+type PictureContact = { id: string; category: string | null; city: string | null }
+
+/** Starts looking for the sketch's pictures, or gives the search under way. Null when it has some, there is nothing to look for, or (unless `again`) this was just tried. */
+export function startPictures(site: ShowcaseSiteRow, brief: StoredBrief, contact: PictureContact, again = false): PictureSearch | null {
+  if (site.content.pictures?.length) return null
+  const plan = photoQueries(contact.category, brief.whatTheyDo)
+  if (!plan) return null
+  const was = searches.get(site.id)
+  if (was?.now) return was.now
+  const key = JSON.stringify(plan)
+  const tries = was?.key === key ? was.tries : 0
+  if (!again && tries && (tries >= MAX_TRIES || Date.now() - was!.at < RETRY_AFTER_MS)) return null
+  if (searches.size > 1000) searches.clear()
+  const now = searchPictures(site.id, plan, { contactId: contact.id, kind: kindName(contact.category, brief.whatTheyDo), city: contact.city ?? site.business.city })
+  const mine = { key, tries: tries + 1, at: Date.now(), now: now as PictureSearch | null }
+  searches.set(site.id, mine)
+  void now.done.finally(() => (mine.now = null))
+  return now
 }
 
 /** The business in a few words for a mood picture: the category unless it names another kind than what they said. */
@@ -212,7 +232,7 @@ function servicesWith(titles: string[], inferred: InferredBrief, have: ShowcaseS
 /**
  * Fills the sketch from the brief: the details (profession from the contact's category, tidy tagline and about),
  * services and numbers, the studio's answers, a theme that suits the kind of business when no look was named, and,
- * in the background, photos (stock, else made). Quiet on any failure of the photos; the rest throws as its store calls do.
+ * in the background, pictures. Quiet on any failure of those; the rest throws as its store calls do.
  */
 export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null; inferred?: InferredBrief }, facts: BuildFacts = {}, opts: { photos?: boolean } = {}): Promise<void> {
   const inferred = contact.inferred ?? {}
@@ -252,18 +272,13 @@ export async function fillSketch(site: ShowcaseSiteRow, brief: StoredBrief, cont
   if (session) await syncShowcaseStudio(session, fresh).catch(err => console.warn(`[outreach-build] sketch studio not synced for ${fresh.id}: ${errText(err)}`))
 
   // `photos: false` leaves them to the Find pictures step (findPhotos).
-  if (opts.photos === false) return
-  const plan = photoQueries(contact.category, brief.whatTheyDo)
-  const kind = kindName(contact.category, brief.whatTheyDo)
-  if (plan) startPhotos(fresh, plan, { contactId: contact.id, kind, city: contact.city ?? fresh.business.city })
+  if (opts.photos !== false) startPictures(fresh, brief, contact)
 }
 
-/** The photos fillSketch starts in the background, awaited (stock, then made ones). False when the site already has pictures or the business gives nothing to search for. */
-export async function findPhotos(site: ShowcaseSiteRow, brief: StoredBrief, contact: { id: string; category: string | null; city: string | null }): Promise<boolean> {
-  if (site.content.pictures?.length) return false
-  const plan = photoQueries(contact.category, brief.whatTheyDo)
-  if (!plan) return false
-  const kind = kindName(contact.category, brief.whatTheyDo)
-  await fetchPhotos(site.id, plan, { contactId: contact.id, kind, city: contact.city ?? site.business.city })
-  return true
+/** The Find pictures step: waits for the stock photos only. `coming` is how many places are still being filled; those pictures land on the site by themselves. */
+export async function findPhotos(site: ShowcaseSiteRow, brief: StoredBrief, contact: PictureContact): Promise<{ searched: boolean; coming: number }> {
+  const search = startPictures(site, brief, contact, true)
+  if (!search) return { searched: false, coming: 0 }
+  await search.stock
+  return { searched: true, coming: search.empty() }
 }

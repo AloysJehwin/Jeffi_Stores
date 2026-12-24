@@ -224,7 +224,8 @@ const stale = (t: string) => `${t}.place_id IS NOT NULL AND ${t}.place_fetched_a
 /**
  * Google's cache limit: Places details older than PLACES_CACHE_DAYS go. A lead never dialled is removed (a new search
  * brings it back fresh); one with any history keeps its number, attempts and status (the compliance record), and loses
- * the address (unless a person gave it) and the Maps link. Preview rows go after PLACES_PREVIEW_HOURS.
+ * the address (unless a person gave it) and the Maps link, with the copies in its facts and on a site still in draft.
+ * Preview rows go after PLACES_PREVIEW_HOURS.
  */
 export async function sweepPlacesCache(db: Queryable = outreachPool()): Promise<{ removed: number; cleared: number; previews: number }> {
   const removed = await db.query(
@@ -238,11 +239,16 @@ export async function sweepPlacesCache(db: Queryable = outreachPool()): Promise<
       RETURNING c.list_id`,
     [PLACES_CACHE_DAYS]
   )
+  const listed = `COALESCE(extra->'provenance'->'address'->>'source', 'input') = 'input'`
   const cleared = await db.query(
-    `UPDATE outreach_contacts SET address = ${unlessSaid('outreach_contacts', 'address', 'address', 'NULL')}, extra = extra - 'google_maps_url', place_fetched_at = NULL, updated_at = now()
-      WHERE ${stale('outreach_contacts')} RETURNING id`,
+    `UPDATE outreach_contacts SET address = ${unlessSaid('outreach_contacts', 'address', 'address', 'NULL')},
+            extra = (CASE WHEN ${listed} THEN extra #- '{facts,address}' #- '{brief,address}' ELSE extra END) #- '{facts,mapsUrl}' - 'google_maps_url',
+            place_fetched_at = NULL, updated_at = now()
+      WHERE ${stale('outreach_contacts')} RETURNING id, CASE WHEN ${listed} THEN showcase_site_id END AS site_id`,
     [PLACES_CACHE_DAYS]
   )
+  const drafts = (cleared.rows as { site_id?: string | null }[]).map(r => r.site_id).filter((x): x is string => !!x)
+  if (drafts.length) await db.query(`UPDATE showcase_sites SET business = business || '{"address": "", "mapUrl": ""}'::jsonb, updated_at = now() WHERE id = ANY($1::uuid[]) AND status = 'draft'`, [drafts])
   const lists = [...new Set((removed.rows as { list_id: string | null }[]).map(r => r.list_id).filter((x): x is string => !!x))]
   if (lists.length) {
     await db.query(`UPDATE outreach_lists l SET row_count = (SELECT count(*)::int FROM outreach_contacts c WHERE c.list_id = l.id), updated_at = now() WHERE l.id = ANY($1::uuid[])`, [lists])

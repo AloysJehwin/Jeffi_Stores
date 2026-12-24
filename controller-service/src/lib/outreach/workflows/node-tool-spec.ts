@@ -32,6 +32,10 @@ export function nodeToolDescription(node: Pick<WorkflowNode, 'type' | 'config'>)
   return (op?.description || spec.toolDescription || spec.description || operationTitle(spec, config)).slice(0, MAX_DESCRIPTION)
 }
 
+/** Showcase operations that send them a link on WhatsApp. */
+const sendsLink = ({ type, config }: Pick<WorkflowNode, 'type' | 'config'>): boolean =>
+  type === 'showcase' && (config?.operation === 'send_link' || config?.operation === 'publish' || (config?.options as { sendPreviewLink?: unknown } | undefined)?.sendPreviewLink === true)
+
 /** The agent-side spec of a node hung as a tool, or null when this node (as configured) cannot be one. */
 export function nodeToolSpec(node: WorkflowNode): CustomToolSpec | null {
   const spec = nodeSpec(node.type)
@@ -43,5 +47,6 @@ export function nodeToolSpec(node: WorkflowNode): CustomToolSpec | null {
     description: nodeToolDescription(node),
     inputSchema: fromAISchema(fromAIParams(node.config ?? {})),
     config: { nodeId: node.id },
+    ...(sendsLink(node) ? { consent: true } : {}),
   }
 }

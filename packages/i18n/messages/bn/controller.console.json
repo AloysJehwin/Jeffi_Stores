@@ -5253,7 +5253,7 @@
       "runsOn": "{channels}-এ চলে",
       "unknownTool": "{name} (অজানা)",
       "noneListed": "কোনওটি তালিকাভুক্ত নেই",
-      "mandatory": "বাধ্যতামূলক টুল (optOut, handOff) সবসময় যোগ করা হয়।",
+      "mandatory": "বাধ্যতামূলক টুল (optOut, handOff, askTeam) সবসময় যোগ করা হয়।",
       "checking": "পরীক্ষা করা হচ্ছে…",
       "paste": "পরীক্ষা করতে একটি এজেন্ট ফাইল পেস্ট বা আপলোড করুন।",
       "valid": "বৈধ",

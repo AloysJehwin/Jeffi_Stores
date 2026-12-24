@@ -1,4 +1,4 @@
-import type { LlmToolSchema } from './types'
+import type { CustomToolSpec, LlmToolSchema } from './types'
 
 // On a call, a yes to WhatsApp rides on the send itself: one tool call records the consent and sends, so nothing
 // waits on a second round trip (or on the model remembering recordConsent first).
@@ -23,18 +23,24 @@ const PROPS = {
   consent_quote: { type: 'string', description: 'their exact words agreeing', maxLength: 300 },
 }
 
-/** Voice schemas: the WhatsApp sends gain whatsapp_consent and consent_quote. */
-export function withConsentArgs(schemas: LlmToolSchema[]): LlmToolSchema[] {
-  return schemas.map(t => {
-    if (!CONSENT_TOOLS.has(t.name)) return t
-    const props = (t.input_schema.properties as Record<string, unknown> | undefined) ?? {}
-    return {
-      ...t,
-      description: `${t.description} If they just agreed to WhatsApp, pass whatsapp_consent true with their words: no separate recordConsent call.`,
-      input_schema: { ...t.input_schema, properties: { ...props, ...PROPS } },
-    }
-  })
+/** One send's schema with whatsapp_consent and consent_quote added. */
+export function withConsent(t: LlmToolSchema): LlmToolSchema {
+  const props = (t.input_schema.properties as Record<string, unknown> | undefined) ?? {}
+  return {
+    ...t,
+    description: `${t.description} If they just agreed to WhatsApp, pass whatsapp_consent true with their words: no separate recordConsent call.`,
+    input_schema: { ...t.input_schema, properties: { ...props, ...PROPS } },
+  }
 }
+
+/** Voice schemas: the WhatsApp sends gain whatsapp_consent and consent_quote. */
+export const withConsentArgs = (schemas: LlmToolSchema[]): LlmToolSchema[] => schemas.map(t => (CONSENT_TOOLS.has(t.name) ? withConsent(t) : t))
+
+/** Whether a canvas tool takes their yes with it: a node that sends them a link, or that goes by a catalog send's name. */
+export const nodeTakesConsent = (t: Pick<CustomToolSpec, 'kind' | 'name' | 'consent'>): boolean => t.kind === 'node' && (!!t.consent || CONSENT_TOOLS.has(t.name))
+
+/** Tells the model how to get past a missing consent instead of retrying the same call. */
+export const consentHint = (error: string, tool: string): string => `${error}: ask once; when they agree, call ${tool} again with whatsapp_consent true and their words`
 
 /** The consent a voice send carries, if any. */
 export function consentArgs(args: unknown): { agreed: boolean; quote: string | null } {

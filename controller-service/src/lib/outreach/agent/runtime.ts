@@ -1,12 +1,14 @@
 import { randomUUID } from 'crypto'
 import { resolveRecipientLocale } from '@jeffi/i18n'
+import { missingOf } from '../build/brief'
+import { heldBrief } from '../build/facts'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
 import { corrections, jobName, nameOf, otherBusinessThan, otherName, personSaid, saidBrief, type FactKey } from '../lead-facts'
 import { getProgramState } from '../program-state'
 import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
-import { asLanguage, greeting, LINES, LISTING_FACTS, PLACE_FACTS, shopperGreeting } from '../prompt'
+import { asLanguage, greeting, LINES, LISTING_FACTS, PLACE_FACTS, shopperGreeting, withRecordingNotice } from '../prompt'
 import { hadAnsweredCall, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
@@ -16,7 +18,7 @@ import { appendCallLog, dialFailureLine, dialingLine, linkCallToStep, type CallL
 import { sendOutreachText, windowOpen } from '../whatsapp'
 import { callCounts, inCallingWindow, nextWindowTime, place } from '../worker'
 import { allowedTools, llmSchemas } from './catalog'
-import { withConsentArgs } from './consent'
+import { nodeTakesConsent, withConsent, withConsentArgs } from './consent'
 import { agentCallQuota, deniesBeingAi, istDayStart, turnBudget } from './guards'
 import { invokeTool } from './invoke'
 import { cancelJob, completeJob, failJob, jobOfRun, liveJobOf, phoneBusy, setJobStatus, SHOWCASE_PROGRAM, toJob } from './jobs'
@@ -130,6 +132,7 @@ const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderConte
  * The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block.
  * What they said themselves beats the call's facts. A business or trade they corrected, or a call about another business
  * than the lead row's that nobody has confirmed yet, drops the listing's numbers: they may be the other business's.
+ * `onFile` is what came with the lead for their site and nobody has said, `missing` what the site still lacks.
  */
 export function callSlots(job: JobRow | null, contact: OutreachContact) {
   const jc = (job?.context ?? {}) as Partial<JobContext>
@@ -152,14 +155,22 @@ export function callSlots(job: JobRow | null, contact: OutreachContact) {
   }
   const business = pick(['business_name', 'store_name', 'business'], 'businessName', contact.business_name) ?? ''
   const owner = pick(['owner_name', 'name'], 'ownerName', contact.owner_name)
-  const category = pick(['category', 'business_type'], 'whatTheyDo', contact.category)
-  const city = pick(['city'], 'city', contact.city)
+  // The row's trade and place are the other business's when the call is about one nobody has confirmed, the trade also once they named another.
+  const trade = pick(['category', 'business_type'], 'whatTheyDo', unsure ? null : contact.category)
+  const category = stale.name && !personSaid(contact, 'whatTheyDo') ? null : trade
+  const city = pick(['city'], 'city', unsure ? null : contact.city)
   const confirmed = personSaid(contact, 'whatTheyDo') && personSaid(contact, 'city')
   // The listing is theirs once they gave the business name themselves and the call is about that same business.
   const named = jobName(f)
   const listingConfirmed = personSaid(contact, 'businessName') && !stale.name && !(named && otherName(nameOf(contact), named))
-  return { business, owner, category, city, confirmed, listingConfirmed, facts: left, instruction: jc.instruction }
+  const held = heldBrief(contact, f)
+  const own = (key: FactKey, v: string | null | undefined) => (v && !personSaid(contact, key) ? { [key]: v } : {})
+  const onFile: NonNullable<RenderContext['onFile']> = { ...own('whatTheyDo', held.whatTheyDo ?? category), ...own('city', city), ...own('address', held.address), ...own('hours', held.hours) }
+  return { business, owner, category, city, confirmed, listingConfirmed, facts: left, instruction: jc.instruction, onFile, missing: missingOf(held) }
 }
+
+/** The place facts the prompt lists on their own (on file, or as they said them), out of a lead's other facts. */
+const withoutPlace = (facts: Record<string, string | number | boolean>) => Object.fromEntries(Object.entries(facts).filter(([k]) => !['address', 'hours', 'opening_hours'].includes(k)))
 
 const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', 'claimed'])
 /** A draft whose link never reached them (the send failed) is not "started": the agent may send it again. */
@@ -169,8 +180,12 @@ const asSchema = (t: LlmToolSchema, m?: ToolMeta): LlmToolSchema => ({ ...t, ...
 
 /** The attached tools of a workflow call: the always-on tools, the attached catalog tools (and setOutcome when exits are outcomes), then the canvas-built ones. */
 export function attachmentTools(a: AgentAttachment): LlmToolSchema[] {
-  const builtin = withConsentArgs(llmSchemas(allowedTools('voice', [...a.tools, ...(a.outcomes?.length ? ['setOutcome'] : [])]))).map(t => asSchema(t, a.meta[t.name]))
-  return [...builtin, ...a.custom.map(c => asSchema({ name: c.name, description: c.description, input_schema: c.inputSchema }, a.meta[c.name]))]
+  const builtin = withConsentArgs(llmSchemas(allowedTools('voice', [...a.tools, ...(a.outcomes?.length ? ['setOutcome'] : [])]), 'voice')).map(t => asSchema(t, a.meta[t.name]))
+  const custom = a.custom.map(c => {
+    const schema: LlmToolSchema = { name: c.name, description: c.description, input_schema: c.inputSchema }
+    return asSchema(nodeTakesConsent(c) ? withConsent(schema) : schema, a.meta[c.name])
+  })
+  return [...builtin, ...custom]
 }
 
 /** Tells the model which outcome codes it may record. */
@@ -198,6 +213,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   ])
   const personaName = personaNameFor(skill.skill, language)
   const consentWhatsApp = !!contact.consent_whatsapp_at
+  const tools = attached ? attachmentTools(attached) : withConsentArgs(llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice), 'voice'))
   return {
     language,
     persona: { name: personaName, voiceId: speech?.tts?.voice || (settings.sarvam.voices[language] ?? '') },
@@ -219,15 +235,18 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       previewSent: sent,
       published: contact.status === 'published' || contact.status === 'claimed',
       known,
+      ...(shopper ? {} : { onFile: slots.onFile, missing: slots.missing }),
+      tools: tools.map(t => t.name),
       scriptVersion: skill.ref,
       ...taskContext(skill, job),
-      facts: slots.facts,
+      facts: shopper ? slots.facts : withoutPlace(slots.facts),
       instruction: attached?.outcomes?.length ? [slots.instruction, outcomesLine(attached.outcomes)].filter(Boolean).join('\n') : slots.instruction,
     }),
-    greeting: attached?.greeting ? attached.greeting : shopper
-      ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing })
-      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing }),
-    tools: attached ? attachmentTools(attached) : withConsentArgs(llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice))),
+    // Nothing is recorded before the greeting, so an agent's own one announces the recording too.
+    greeting: attached?.greeting ? withRecordingNotice(attached.greeting, language) : shopper
+      ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing, now })
+      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing, now, called: call.direction === 'inbound' }),
+    tools,
     ...(attached ? { maxToolCallsPerTurn: attached.maxToolCallsPerTurn } : {}),
     ...(speech ? { speech } : {}),
     ...(attached?.llm ? { llm: attached.llm } : {}),
@@ -236,6 +255,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
     silenceS: SILENCE_S,
     // voice-service's default apology promises a WhatsApp message; only make that promise with consent.
     apology: consentWhatsApp ? LINES[language].apologyWhatsApp : LINES[language].apologyCallBack,
+    consentWhatsApp,
     testNumbers,
     scriptVersion: skill.ref,
     skillRef: skill.ref,
@@ -293,6 +313,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
   const meta = skill.skill.meta
   const personaName = personaNameFor(skill.skill, lang)
   const known = job ? {} : saidBrief(contact)
+  const { onFile, missing } = job ? { onFile: undefined, missing: undefined } : callSlots(null, contact)
   const [continuing, sent] = await Promise.all([hadAnsweredCall(contact.id), job ? Promise.resolve(false) : previewSent(contact)])
   const system = renderSystemPrompt(skill.skill, {
     channel,
@@ -310,6 +331,8 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
     previewSent: sent,
     published: contact.status === 'published' || contact.status === 'claimed',
     known,
+    onFile,
+    missing,
     scriptVersion: skill.ref,
     trigger,
     windowOpen: windowOpen(contact, now),
@@ -324,7 +347,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
     else messages.push({ role: 'user', content: note })
   }
 
-  const schemas = llmSchemas(allowedTools(channel, meta.tools[channel]))
+  const schemas = llmSchemas(allowedTools(channel, meta.tools[channel]), channel)
   const model = getAgentModel()
   const used: string[] = []
   let text = ''

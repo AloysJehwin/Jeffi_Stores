@@ -1,6 +1,7 @@
 import { cleanBusiness } from '@/lib/showcase/clean'
 import { mintPreview } from '@/lib/showcase/preview-token'
 import { getShowcaseById, updateShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
+import type { ShowcaseBusiness } from '@/lib/showcase/types'
 import { publishOwnerShowcase } from '@controller/lib/showcase-builder/publish'
 import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
@@ -13,14 +14,14 @@ import { getContact } from './contacts'
 import { recordEvent } from './events'
 import { canTransition, transition } from './state'
 import type { ContactStatus, OutreachContact } from './types'
-import { briefHash, businessWith, missingOf, readBrief, readInferred, readyToBuild, type OutreachBrief, type StoredBrief } from './build/brief'
+import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readInferred, readyToBuild, type LeftOut, type OutreachBrief, type StoredBrief } from './build/brief'
 import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type BuildState, type DesignState } from './build/state'
 import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/sketch'
 import { startRun } from './build/run'
-import { dropSketchPhotos, fillSketch } from './build/sketch-content'
-import { contactFacts, currentFacts, factStatsOf, mergeFacts, readFacts, writeFactStats, type BuildFacts } from './build/facts'
-import { corrections, joinPlans, nameOf, personSaid, planFacts, withPlan, writeFacts, type FactSource, type LeadFacts } from './lead-facts'
-import { applyChange, noteChange, SORRY } from './build/change'
+import { dropSketchPhotos, fillSketch, startPictures } from './build/sketch-content'
+import { contactFacts, currentFacts, factStatsOf, heldBrief, mergeFacts, readFacts, writeFactStats, type BuildFacts } from './build/facts'
+import { corrections, joinPlans, nameOf, otherName, personSaid, planFacts, tradeOf, withPlan, writeFacts, type FactSource, type LeadFacts } from './lead-facts'
+import { applyChange, besides, noteChange, SORRY, takenOff } from './build/change'
 import { requestRevision, type RevisionAsk } from './build/revision'
 
 // The in-call Showcase build (OUTREACH_AND_ECOM_ADS_PLAN.md §2–3), behind the call tools and the WhatsApp bot:
@@ -93,6 +94,12 @@ function seedBrief(seed?: BuildSeed): OutreachBrief {
   return out
 }
 
+/** What the lead came with as their trade: the run's, else the contact's category. None once they named another business (`named`: now) without saying what it does. */
+function broughtTrade(c: OutreachContact, seed?: BuildSeed, named?: string | null): string {
+  const other = corrections(c).name || (!!named && otherName(nameOf(c), named))
+  return other && !personSaid(c, 'whatTheyDo') ? '' : seedText(seed?.whatTheyDo) || c.category || ''
+}
+
 /** The seed's real data (those with a value). */
 const seedFacts = (seed?: BuildSeed): BuildFacts => readFacts(seed ?? {})
 
@@ -137,7 +144,14 @@ export async function contactOrThrow(contactId: string): Promise<OutreachContact
   return c
 }
 
-export async function startDraft(contactId: string, input: { businessName: string; language: string }, seed?: BuildSeed): Promise<{ siteId: string; previewUrl: string }> {
+/** A draft's empty address and hours take what came with the lead. */
+function withHeld(business: ShowcaseBusiness, site: Pick<ShowcaseSiteRow, 'status'>, c: OutreachContact): ShowcaseBusiness {
+  if (site.status !== 'draft') return business
+  const { address, hours } = heldBrief(c)
+  return { ...business, ...(!business.address && address ? { address } : {}), ...(!business.hours && hours ? { hours } : {}) }
+}
+
+export async function startDraft(contactId: string, input: { businessName: string; language: string }, seed?: BuildSeed, opts?: { photos?: boolean }): Promise<{ siteId: string; previewUrl: string }> {
   const t0 = Date.now()
   const contact0 = await contactOrThrow(contactId)
   const holderId = await siteHolderId(contact0)
@@ -145,12 +159,14 @@ export async function startDraft(contactId: string, input: { businessName: strin
   // The contact's name, the one its messages use (WhatsApp's {{2}}); the one passed in only when it has none.
   const nameFor = (c: OutreachContact) => cleanBusiness({ name: nameOf(c) || input.businessName }).name
   const made = await withContact(contactId, async (c0, tx) => {
-    const plan = planFacts(c0, { businessName: input.businessName, category: seed?.whatTheyDo, city: seed?.city, address: seed?.address }, 'input')
+    const trade = broughtTrade(c0, seed)
+    const plan = planFacts(c0, { businessName: input.businessName, whatTheyDo: trade, category: trade, city: seed?.city, address: seed?.address, hours: seed?.hours }, 'input')
     await writeFacts(tx, c0.id, plan)
     const c = withPlan(c0, plan)
     const existing = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
     if (existing) return { site: existing, created: false, contact: c }
-    const business = cleanBusiness({ name: nameFor(c) || c.business_name, profession: c.category || '', city: c.city || '', address: facts.address || '', mapUrl: facts.mapsUrl || '' })
+    const held = heldBrief(c)
+    const business = cleanBusiness({ name: nameFor(c) || c.business_name, profession: trade && (c.category || ''), city: c.city || '', address: held.address, hours: held.hours, mapUrl: facts.mapsUrl || '' })
     if (business.name.length < 2) throw new OutreachBuildError('details', 'I need the name of the business to start the site.')
     const site = await createOutreachDraft(holderId, business, c.city)
     await writeExtra(tx, c.id, { build: { ...readBuild(c.extra), callLanguage: input.language } }, { showcaseSiteId: site.id })
@@ -159,7 +175,10 @@ export async function startDraft(contactId: string, input: { businessName: strin
   let site: ShowcaseSiteRow = made.site
   const name = nameFor(made.contact)
   const ours = site.ownerId === holderId
-  if (ours && !made.created && name.length >= 2 && name !== site.business.name) site = (await updateShowcase(site.id, { business: { ...site.business, name } })) ?? site
+  if (ours && !made.created) {
+    const business = withHeld(name.length >= 2 ? { ...site.business, name } : site.business, site, made.contact)
+    if (JSON.stringify(business) !== JSON.stringify(site.business)) site = (await updateShowcase(site.id, { business })) ?? site
+  }
   // The sketch: new, or one that never landed (a crash between the draft and its theme).
   let theme: string | null = null
   if (ours && !site.page) {
@@ -170,7 +189,10 @@ export async function startDraft(contactId: string, input: { businessName: strin
     if (!theme) await recordEvent(contactId, 'sketch_failed', { actor: 'build', data: { site_id: site.id } }).catch(() => {})
   }
   // The listing's numbers show on the sketch at once ("4.6★ on Google"), where the site has none yet.
-  if (ours && !readBuild(made.contact.extra).builtAt) await writeFactStats(site.id, factStatsOf(facts, made.contact.city || site.business.city)).catch(() => {})
+  const undesigned = ours && !readBuild(made.contact.extra).builtAt
+  if (undesigned) await writeFactStats(site.id, factStatsOf(facts, made.contact.city || site.business.city)).catch(() => {})
+  // Nothing waits for its pictures. mergeBrief starts them itself, once what they said is saved (`photos: false`).
+  if (undesigned && opts?.photos !== false) startPictures(site, readBrief(made.contact.extra), { id: contactId, category: tradeOf(made.contact, seedText(seed?.whatTheyDo)), city: made.contact.city })
   const preview = await mintPreview(site.id)
   if (!preview) throw new OutreachBuildError('no_site', 'The site could not be found.')
   // The admin contact page reads the links from the events (contacts have no URL columns).
@@ -183,16 +205,17 @@ export async function startDraft(contactId: string, input: { businessName: strin
 
 /** The sketch follows the brief: details (shown live by the page), the studio's answers, and the look before the full design. */
 export async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState, seed?: BuildSeed, opts?: { photos?: boolean }): Promise<void> {
-  const category = c.category || seedText(seed?.whatTheyDo) || null
+  const stale = corrections(c)
+  const category = tradeOf(c, seedText(seed?.whatTheyDo))
   const city = c.city || seedText(seed?.city) || null
   const site = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
   // A claimed site is the owner's, held under their account like one they gave an email for: never touched from here.
   if (!site || c.status === 'claimed' || site.ownerId !== (await siteHolderId(c))) return
   const inferred = readInferred(c.extra, brief)
   let business = businessWith(site.business, brief, category, inferred)
-  // The input's address and map are of another place or business than the one they said.
-  const stale = corrections(c)
-  if (stale.place || stale.name) business = cleanBusiness({ ...business, address: brief.address ?? '', mapUrl: '' })
+  // The input's address, hours and map are of another place or business than the one they said, its trade of another business.
+  if (stale.place || stale.name) business = cleanBusiness({ ...business, address: brief.address ?? '', hours: brief.hours ?? '', mapUrl: '', ...(category || brief.whatTheyDo ? {} : { profession: '' }) })
+  business = withHeld(business, site, c)
   const fresh = JSON.stringify(business) === JSON.stringify(site.business) ? site : ((await updateShowcase(site.id, { business })) ?? site)
   const session = await getStudioSession(site.ownerId, 'showcase', site.id)
   if (!session) return
@@ -224,11 +247,14 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
   const contact = await contactOrThrow(contactId)
   const language = (personSaid(contact, 'language') && contact.language) || seedText(seed?.language) || contact.language || 'en'
   const owned = await ownedSite(contact)
-  if (!contact.showcase_site_id && !owned) await startDraft(contactId, { businessName: nameOf(contact) || seedText(seed?.businessName) || contact.business_name, language }, seed)
+  if (!contact.showcase_site_id && !owned) await startDraft(contactId, { businessName: nameOf(contact) || seedText(seed?.businessName) || contact.business_name, language }, seed, { photos: false })
   const said = Object.fromEntries(Object.entries(partial ?? {}).filter(([, v]) => v != null)) as BriefPatch
-  const given = Object.keys({ ...seedBrief(seed), ...said })
+  // On a call or chat the seed only fills gaps: the log names what they told us.
+  const person = !!opts?.source && opts.source !== 'input'
+  const given = Object.keys(person ? said : { ...seedBrief(seed), ...said })
   const r = await withContact(contactId, async (c, tx) => {
-    const filled = planFacts(c, { ...leadOf(seedBrief(seed)), category: seed?.whatTheyDo, businessName: seed?.businessName, city: seed?.city }, 'input')
+    const trade = person ? broughtTrade(c, seed, said.businessName) : seedText(seed?.whatTheyDo) || c.category || ''
+    const filled = planFacts(c, { ...leadOf(seedBrief(seed)), whatTheyDo: trade, category: trade, businessName: seed?.businessName, city: seed?.city }, 'input')
     const told = planFacts(withPlan(c, filled), leadOf(said), opts?.source ?? 'input', { refresh: true })
     const facts = joinPlans(filled, told)
     const row = withPlan(c, facts)
@@ -241,7 +267,8 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
     if (owned && given.length) await recordEvent(c.id, 'change_for_owner', { actor: 'build', data: { keys: given, site_id: c.showcase_site_id } }, tx)
     if (plan.next.waitingOnAi && !build.waitingOnAi) await recordEvent(c.id, 'build_waiting_ai', { actor: 'build' }, tx)
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds } }, tx)
-    return { contact: row, brief, plan, newTrade: told.newTrade }
+    const renamed = told.changed.includes('businessName') && corrections(row).name && !personSaid(row, 'whatTheyDo')
+    return { contact: row, brief, plan, newTrade: told.newTrade || renamed }
   })
   // The sketch's photos were searched for the old trade (a claimed site's new version drops them instead).
   if (r.newTrade && !owned && !r.plan.next.builtAt && r.contact.showcase_site_id) await dropSketchPhotos(r.contact.showcase_site_id).catch(err => console.warn(`[outreach-build] old photos not dropped for ${contactId}: ${errText(err)}`))
@@ -254,19 +281,38 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
         return null
       })
     : null
-  return { building: isRunning(r.plan.next), missing: missingOf(r.brief), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(owned ? { revision } : {}) }
+  return { building: isRunning(r.plan.next), missing: missingOf({ ...heldBrief(r.contact), ...(person ? {} : r.brief) }), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown(), owned, ...(owned ? { revision } : {}) }
+}
+
+/** Details they want off the site: the brief remembers it, and the page stops showing them. */
+async function takeOff(contactId: string, leaveOut: LeftOut[]): Promise<{ ok: boolean; summary: string }> {
+  const c = await withContact(contactId, async (c0, tx) => {
+    const brief = mergeBriefs(readBrief(c0.extra), { leaveOut })
+    await writeExtra(tx, c0.id, { brief })
+    await recordEvent(c0.id, 'change_applied', { actor: 'build', data: { leftOut: leaveOut } }, tx)
+    return { ...c0, extra: { ...rec(c0.extra), brief } }
+  })
+  await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
+  return { ok: true, summary: `Done. The ${leaveOut.map(k => (k === 'hours' ? 'opening hours' : k)).join(' and ')} won't show on your website.` }
 }
 
 export async function requestChange(contactId: string, instruction: string, opts?: { unlimited?: boolean }): Promise<{ ok: boolean; summary: string }> {
-  const text = (typeof instruction === 'string' ? instruction : '').replace(/\s+/g, ' ').trim().slice(0, 300)
+  let text = (typeof instruction === 'string' ? instruction : '').replace(/\s+/g, ' ').trim().slice(0, 300)
   if (text.length < 3) return { ok: false, summary: 'What would you like me to change on the site?' }
   try {
     const contact = await getContact(contactId)
     if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return { ok: false, summary: 'Nothing more can be changed for this business.' }
-    const site = contact?.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
+    let site = contact?.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
     if (!contact || !site) return { ok: false, summary: "I haven't started your site yet. Let me do that first." }
     if (contact.status === 'claimed' || site.ownerId !== (await siteHolderId(contact))) return { ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }
     await recordEvent(contactId, 'change_requested', { actor: 'build', data: { instruction: text } })
+    const off = takenOff(text)
+    if (off.length) {
+      const done = await takeOff(contactId, off)
+      text = besides(text)
+      if (!text) return done
+      site = (await getShowcaseById(site.id)) ?? site
+    }
     const build = readBuild(contact.extra)
     const session = await getStudioSession(site.ownerId, 'showcase', site.id)
     // Before the full design, or while one runs, the change goes into it.

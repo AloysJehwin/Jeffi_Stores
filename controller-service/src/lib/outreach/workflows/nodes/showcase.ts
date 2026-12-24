@@ -62,15 +62,18 @@ async function pictureCheck(siteId: unknown): Promise<Record<string, unknown>> {
   return { pictures: 0, warning: 'no_pictures' }
 }
 
-/** The listing's numbers from the run's trigger data (google_rating, review_count, years_running), as the build's seed takes them. */
+/** The listing's facts from the run's trigger data (google_rating, review_count, years_running, address, hours, google_maps_url), as the build's seed takes them. */
 const triggerFacts = (data: unknown): build.BuildSeed => {
-  const r = readFacts(data && typeof data === 'object' ? data : {})
-  return { ...(r.rating !== undefined ? { rating: r.rating } : {}), ...(r.reviewCount !== undefined ? { reviewCount: r.reviewCount } : {}), ...(r.yearsRunning !== undefined ? { yearsRunning: r.yearsRunning } : {}) }
+  const src = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
+  const { notes: _notes, ...facts } = readFacts(src)
+  const hours = str(src.hours ?? src.opening_hours, 160)
+  return { ...facts, ...(hours ? { hours } : {}) }
 }
 
 /** The brief and seed a node's details make: the category, the lead's notes and what is stored as one account of the business (the planner reads it all); seed.whatTheyDo stays the short kind of business, the draft's profession line. Once they have said what they do, that account stands as it is. */
 function briefOf(ctx: Parameters<NodeExecutor['execute']>[0]): { seed: build.BuildSeed; whatTheyDo: string | undefined } {
-  const seed = { ...seedOf(ctx.config), ...triggerFacts(ctx.run.context?.trigger?.data) }
+  const own = seedOf(ctx.config)
+  const seed: build.BuildSeed = { ...own, ...triggerFacts(ctx.run.context?.trigger?.data), ...(own.address ? { address: own.address } : {}), ...(own.hours ? { hours: own.hours } : {}) }
   const kind = ctx.contact.category || seed.whatTheyDo || ''
   const learned = readBrief(ctx.contact.extra).whatTheyDo
   const whatTheyDo = personSaid(ctx.contact, 'whatTheyDo') ? undefined : composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
@@ -160,8 +163,9 @@ export const showcasePictures: NodeExecutor = {
   async execute(ctx) {
     try {
       const r = await steps.runPictures(ctx.contact.id)
-      const none = r.pictures === 0
+      const none = r.pictures === 0 && !r.coming
       if (none) currentRunLog()?.add({ level: 'warn', kind: 'log', message: 'The site has no pictures (no image provider gave any); it goes out without them', data: { siteId: r.siteId } })
+      else if (r.coming) currentRunLog()?.add({ level: 'info', kind: 'log', message: 'More pictures are being made; they show on the site as they are ready', data: { siteId: r.siteId, coming: r.coming } })
       const output = { siteId: r.siteId, pictures: r.pictures, ...(none ? { warning: 'no_pictures' } : {}) }
       await steps.recordStep(ctx.contact.id, 'pictures', true, output)
       return { kind: 'next', port: 'ok', output }

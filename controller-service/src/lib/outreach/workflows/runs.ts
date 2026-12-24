@@ -162,11 +162,16 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
       return { skipped: 'bad_phone' }
     }
   }
-  // A test of a test number starts fresh: what a person said on an earlier test gives way to this test's inputs.
+  // A test of a test number starts fresh: what a person said on an earlier test gives way to this test's inputs, and a
+  // hand-off from it no longer stops the run.
   // Child runs and re-runs carry a parent and keep what the run already learned.
   let factsReset = false
   if (input.isTest && !input.parentRunId && testNumber && contact) {
     try {
+      if (contact.handoff_at) {
+        await (await import('../agent/runs')).endHandoff(contact.id, new Date())
+        contact = { ...contact, handoff_at: null, handoff_reason: null }
+      }
       factsReset = await forgetSaid(outreachPool(), contact)
       if (factsReset) {
         await recordEvent(contact.id, 'test_facts_reset', { actor: `workflow:${wf.id}`, data: { workflowId: wf.id, executionId: input.executionId ?? null } }).catch(() => {})

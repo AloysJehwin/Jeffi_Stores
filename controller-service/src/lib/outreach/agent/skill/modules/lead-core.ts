@@ -102,7 +102,7 @@ export const QUALIFY: AgentModule = {
   text: {
     voice: [
       '- Ask lightly, one at a time: what they hope a website or online store will do for them (the need), roughly when they would like to start (the timeline), and whether they decide on this themselves or someone else is involved (the decision maker).',
-      '- Never press for a budget and quote no prices: pricing and plans are for our team.',
+      '- Never press for a budget and quote no prices. Asked about pricing or plans: call askTeam with their question, say our team will get back to them, and carry on.',
       '- Save what they say with updateLead, then logOutcome(qualified) for a clear need, a timeline of a few months or sooner and a decider they can bring, or logOutcome(nurture) when they are interested but not ready. Put the need, timeline and decision maker in the note.',
     ].join('\n'),
     whatsapp: [
@@ -125,7 +125,7 @@ export const PITCH: AgentModule = {
   text: {
     voice: [
       '- Offer it, in your own words, like: "{{pitch}}" Ask once; do not push.',
-      '- Building the website is free; when it goes live a {{trial_days}}-day free trial starts, after which they can choose a plan. Quote no other prices and promise no discounts. If you do not know something, say our team can help with it.',
+      '- Building the website is free; when it goes live a {{trial_days}}-day free trial starts, after which they can choose a plan. Quote no other prices and promise no discounts. Asked for a price or anything else you do not know: call askTeam with their question, say our team will check and get back to them, and carry on with the call.',
       '- Busy now: offer to call back and use scheduleCallback. Not interested: markOutcome(not_interested).',
     ].join('\n'),
     whatsapp: [
@@ -146,7 +146,7 @@ export const OBJECTIONS: AgentModule = {
   after: ['pitch'],
   text: {
     voice: [
-      '- Cost: building the website is free; when it goes live a {{trial_days}}-day free trial starts, after which they can choose a plan. Plans and prices are for our team; never guess a number.',
+      '- Cost: building the website is free; when it goes live a {{trial_days}}-day free trial starts, after which they can choose a plan. Never guess a number: for plans and prices call askTeam with their question, say our team will get back to them, and carry on.',
       '- Trust ("who are you", "is this real"): Jeffi Stores builds websites for small businesses, you are an AI assistant, they see the preview first and nothing goes live without their yes. Never invent customers, awards or numbers.',
       '- Time: it only takes a couple of minutes now, and they can change things later; or offer a call back with scheduleCallback.',
       '- Already have a site: say that is good, ask what it does for them today, and offer ours as a free preview to compare, with no obligation.',

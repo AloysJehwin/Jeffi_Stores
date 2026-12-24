@@ -5253,7 +5253,7 @@
       "runsOn": "{channels} પર ચાલે છે",
       "unknownTool": "{name} (અજ્ઞાત)",
       "noneListed": "કોઈ સૂચિબદ્ધ નથી",
-      "mandatory": "ફરજિયાત ટૂલ (optOut, handOff) હંમેશા ઉમેરાય છે.",
+      "mandatory": "ફરજિયાત ટૂલ (optOut, handOff, askTeam) હંમેશા ઉમેરાય છે.",
       "checking": "તપાસ થઈ રહી છે…",
       "paste": "તપાસવા માટે એજન્ટ ફાઇલ પેસ્ટ કે અપલોડ કરો.",
       "valid": "માન્ય",

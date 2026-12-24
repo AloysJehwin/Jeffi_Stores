@@ -5253,7 +5253,7 @@
       "runsOn": "{channels} वर चालतो",
       "unknownTool": "{name} (अज्ञात)",
       "noneListed": "एकही नमूद नाही",
-      "mandatory": "अनिवार्य टूल (optOut, handOff) नेहमी जोडली जातात.",
+      "mandatory": "अनिवार्य टूल (optOut, handOff, askTeam) नेहमी जोडली जातात.",
       "checking": "तपासत आहे…",
       "paste": "तपासण्यासाठी एजंट फाइल पेस्ट किंवा अपलोड करा.",
       "valid": "वैध",

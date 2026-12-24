@@ -67,6 +67,10 @@ export const setOutcome: ToolDef<typeof setOutcomeArgs> = {
     properties: { outcome: str('one of the agent\'s outcome codes', 40), note: str('a short note for the team', 300) },
     required: ['outcome'],
   },
+  voice: {
+    description:
+      'Record how this call ended, using one of its outcomes, and close it. It thanks them, says goodbye and hangs up for you, so never say goodbye yourself. Only when the call is done or they want to go; never because they asked something you cannot answer.',
+  },
   async run({ job, call, language, actor, channel, now }, a): Promise<ToolResult> {
     if (!job) return { ok: false, error: 'no_job' }
     const outcomes = attachedOutcomes(job) ?? (await metaOf(job))?.outcomes ?? []

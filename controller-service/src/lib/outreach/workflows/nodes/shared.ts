@@ -64,6 +64,13 @@ async function standInJob(ctx: NodeContext): Promise<JobRow | null> {
   }
 }
 
+/** A canvas tool answers a live call through the model, not straight to speech: the line a tool has for the caller goes along for it to use. */
+function forModel(r: InvokeOutcome): InvokeOutcome {
+  const { say, end: _end, redialLanguage: _redial, ...rest } = r
+  if (!say) return r
+  return r.ok ? { ...rest, data: { ...rest.data, note: say } } : { ...rest, error: `${r.error ?? 'failed'} (${say})` }
+}
+
 /** One tool through invokeTool: the same args check, contact gate, quotas and audit as the agent's own calls. */
 export async function callTool(ctx: NodeContext, name: string, args: unknown, channel: AgentChannel = 'follow_up'): Promise<InvokeOutcome> {
   const started = Date.now()
@@ -102,7 +109,7 @@ export async function callTool(ctx: NodeContext, name: string, args: unknown, ch
     }
     const out = await invokeTool({ ...toolCtx, name, args, allowed: [...ctx.allowedTools, ...MANDATORY_TOOLS] })
     note(out, false)
-    return out
+    return live ? forModel(out) : out
   } catch (e) {
     // A store lookup or the contact gate failing is the tool failing: the node takes its error exit, it does not throw.
     console.error(`[workflow] tool ${name} could not run:`, errText(e))

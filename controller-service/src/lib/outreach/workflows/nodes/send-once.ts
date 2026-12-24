@@ -26,7 +26,7 @@ export async function sendOnce(ctx: NodeContext, opts: OnceOptions, send: () => 
     if (opts.channel === 'whatsapp' && prior.at) {
       let went = false
       try {
-        const r = await outreachPool().query(`SELECT 1 FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' AND created_at >= $2::timestamptz LIMIT 1`, [ctx.contact.id, prior.at])
+        const r = await outreachPool().query(`SELECT 1 FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' AND status IS DISTINCT FROM 'failed' AND created_at >= $2::timestamptz LIMIT 1`, [ctx.contact.id, prior.at])
         went = (r.rows ?? []).length > 0
       } catch {
         return unconfirmed

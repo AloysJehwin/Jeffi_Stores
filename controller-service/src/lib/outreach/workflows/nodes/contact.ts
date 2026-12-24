@@ -21,7 +21,8 @@ export const contactUpdate: NodeExecutor = {
 export const contactHandoff: NodeExecutor = {
   async execute(ctx) {
     const reason = String(ctx.config.reason || 'Workflow hand-off').slice(0, 300)
-    const out = await callTool(ctx, 'handOff', { reason })
+    // On a live call the tool asks why before it hangs up; this step is the answer.
+    const out = await callTool(ctx, 'handOff', { reason, why: 'other' })
     if (!out.ok) return { kind: 'fail', error: out.error ?? 'handoff_failed' }
     const chat = isOn(ctx.config.teamChat) && !ctx.dry ? await teamChat(ctx, reason) : {}
     return { kind: 'next', port: 'out', output: { reason, ...chat } }

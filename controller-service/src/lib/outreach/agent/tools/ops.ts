@@ -1,20 +1,55 @@
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
+import { recordEvent } from '../../events'
 import { LINES, spokenTime } from '../../prompt'
 import { nextWindowTime } from '../../worker'
-import { agentCallQuota, taskQuota, taskTime } from '../guards'
+import { agentCallQuota, maskPhone, taskQuota, taskTime } from '../guards'
 import * as runs from '../runs'
-import type { OutreachContact } from '../../types'
-import type { ToolDef } from '../types'
+import type { ToolContext, ToolDef, ToolResult } from '../types'
 import { outreachPool } from '../../db'
 import { ALL, applyOptOut, callbackTime, callsAnyHour, isEngaged, moveOrAlready, nv, refusal, s, setCall, str, tryMove } from './common'
 
-/** An owner handed to the team also lands in the owner inbox, so staff see it where they answer owners. */
-async function raiseOwnerHandOff(contact: OutreachContact, reason: string): Promise<void> {
-  if (contact.kind !== 'owner') return
-  const [{ ownerRefOf }, { raiseOwnerTicket }] = await Promise.all([import('../../owners/ref'), import('../../owners/state')])
-  const ref = ownerRefOf(contact)
-  if (!ref) return
-  await raiseOwnerTicket({ ...ref, phone: contact.phone, name: contact.owner_name, summary: `Handed off by the outreach agent: ${reason}` }).catch(() => {})
+/**
+ * Puts a hand-off or a question in front of the team: a store owner's in the owner inbox, where staff answer owners, anyone
+ * else's in the bell. Never fails the call it came from.
+ */
+async function tellTeam({ contact, call }: Pick<ToolContext, 'contact' | 'call'>, kind: 'handoff' | 'question', text: string): Promise<void> {
+  const question = kind === 'question'
+  try {
+    if (contact.kind === 'owner') {
+      const [{ ownerRefOf }, { raiseOwnerTicket }] = await Promise.all([import('../../owners/ref'), import('../../owners/state')])
+      const ref = ownerRefOf(contact)
+      if (!ref) return
+      await raiseOwnerTicket({ ...ref, phone: contact.phone, name: contact.owner_name, summary: `${question ? 'Asked on a call' : 'Handed off by the outreach agent'}: ${text}` })
+      return
+    }
+    const { createAdminNotification } = await import('@/lib/shared/admin-notify')
+    const who = contact.business_name || contact.owner_name || maskPhone(contact.phone)
+    // One unread bell per contact for a hand-off, one per question.
+    const id = question ? `${call?.id ?? contact.id}:${createHash('sha256').update(text.toLowerCase()).digest('hex').slice(0, 12)}` : contact.id
+    await createAdminNotification({
+      type: question ? 'outreach_question' : 'outreach_handoff',
+      category: 'support',
+      title: question ? `Question on a call: ${who}` : `Handed to the team: ${who}`,
+      message: question ? `${text} They are waiting for our answer.` : text,
+      link: call ? `/outreach/calls/${call.id}` : `/workflows/contacts/${contact.id}`,
+      entityType: question ? 'outreach_question' : 'outreach_contact',
+      entityId: id,
+      severity: 'warning',
+    })
+  } catch (e) {
+    console.error(`[outreach] telling the team about a ${kind} failed for contact ${contact.id}:`, (e as Error)?.message)
+  }
+}
+
+const CARRY_ON = 'The team has the question. If you have not said so yet, tell them in a few words that our team will check and get back to them. Then carry on where you were; do not end the call.'
+
+/** A question the agent cannot answer: kept on the contact, shown to the team, and the call goes on. */
+async function leaveQuestion(ctx: ToolContext, question: string): Promise<ToolResult> {
+  const { contact, call, run, channel, actor } = ctx
+  await recordEvent(contact.id, 'team_question', { callId: call?.id ?? null, actor, data: { question, channel, runId: run?.id ?? null } })
+  await tellTeam(ctx, 'question', question)
+  return { ok: true, data: { recorded: true, next: CARRY_ON } }
 }
 
 const optOutArgs = z.object({})
@@ -40,7 +75,9 @@ export const optOut: ToolDef<typeof optOutArgs> = {
   },
 }
 
-const handOffArgs = z.object({ reason: s(300) })
+const HAND_OFF_WHY = ['asked_for_person', 'upset', 'question', 'other'] as const
+const handOffArgs = z.object({ reason: s(300), why: z.enum(HAND_OFF_WHY).optional() })
+const handOffReason = str('why the team should take over', 300)
 export const handOff: ToolDef<typeof handOffArgs> = {
   name: 'handOff',
   description:
@@ -49,12 +86,43 @@ export const handOff: ToolDef<typeof handOffArgs> = {
   effect: 'write',
   mandatory: true,
   args: handOffArgs,
-  inputSchema: { type: 'object', properties: { reason: str('why the team should take over', 300) }, required: ['reason'] },
-  async run({ contact, channel, actor, now }, a) {
-    await runs.handOff({ contactId: contact.id, reason: a.reason, channel, actor, now })
-    await raiseOwnerHandOff(contact, a.reason)
-    return { ok: true, end: true, data: { handedOff: true } }
+  inputSchema: { type: 'object', properties: { reason: handOffReason }, required: ['reason'] },
+  voice: {
+    description:
+      'Pass them to the team: this says so and hangs up. Only when they ask to talk to a person or are upset. Never for a question you cannot answer, such as a price: use askTeam and carry on with the call.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        reason: handOffReason,
+        why: { type: 'string', enum: [...HAND_OFF_WHY], description: 'asked_for_person: they want to talk to a person. upset: they are angry or complaining. question: they only asked something you cannot answer (the call goes on). other: the team must take over now' },
+      },
+      required: ['reason', 'why'],
+    },
   },
+  async run(ctx, a) {
+    const { contact, channel, actor, now, language } = ctx
+    const voice = channel === 'voice'
+    // Skills written before askTeam send price questions here: hanging up needs its reason, and a question is not one.
+    if (voice && !a.why) return { ok: false, error: `why: say one of ${HAND_OFF_WHY.join(', ')}` }
+    if (voice && a.why === 'question') return leaveQuestion(ctx, a.reason)
+    await runs.handOff({ contactId: contact.id, reason: a.reason, channel, actor, now })
+    // A workflow's own hand-off step has its team chat and alerts on the canvas.
+    if (contact.kind === 'owner' || !actor.startsWith('workflow:')) await tellTeam(ctx, 'handoff', a.reason)
+    return { ok: true, ...(voice ? { say: LINES[language].handedOff } : {}), end: true, data: { handedOff: true } }
+  },
+}
+
+const askTeamArgs = z.object({ question: s(300) })
+export const askTeam: ToolDef<typeof askTeamArgs> = {
+  name: 'askTeam',
+  description:
+    'They asked something you have no answer to: a price, a payment, a contract, anything you were not told. It gives their question to our team, who will get back to them. The call goes on: say the team will check and get back to them, then carry on.',
+  channels: ['voice'],
+  effect: 'write',
+  mandatory: true,
+  args: askTeamArgs,
+  inputSchema: { type: 'object', properties: { question: str('their question in English, with what the team needs to answer it', 300) }, required: ['question'] },
+  run: (ctx, a) => leaveQuestion(ctx, a.question),
 }
 
 const scheduleCallbackArgs = z.object({ when: z.string().trim().min(1).max(64) })
@@ -78,7 +146,7 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
       const at = callbackTime(a.when, now, await callsAnyHour(contact))
       if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
       await setCall(call.id, { outcome: 'callback', callback_at: at })
-      return { ok: true, say: L.callback(spokenTime(at, language)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString(), workflow: true } }
+      return { ok: true, say: L.callback(spokenTime(at)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString(), workflow: true } }
     }
     if (!isEngaged(contact)) {
       // Before any interest: the dialler's own retry path (status callback + next_attempt_at).
@@ -94,7 +162,7 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
       // Already waiting on a callback: only the time changes.
       await outreachPool().query(`UPDATE outreach_contacts SET next_attempt_at = $2 WHERE id = $1 AND status = 'callback'`, [contact.id, at])
       if (call) await setCall(call.id, { outcome: 'callback', callback_at: at })
-      return { ok: true, say: L.callback(spokenTime(at, language)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString() } }
+      return { ok: true, say: L.callback(spokenTime(at)), end: true, ...nv({ channel }, { callbackAt: at.toISOString() }), detail: { callbackAt: at.toISOString() } }
     }
     // An engaged contact: an agent task, counted against the agent's own call and task limits.
     const q = (await agentCallQuota(contact.id, limits, now)) ?? (await taskQuota(contact.id, limits))
@@ -103,7 +171,7 @@ export const scheduleCallback: ToolDef<typeof scheduleCallbackArgs> = {
     if (!at) return { ok: false, say: L.callbackAskTime, error: 'bad_time', detail: { reason: 'bad_time', when: a.when } }
     if (!run) return { ok: false, error: 'no_run' }
     await runs.scheduleTask({ runId: run.id, contactId: contact.id, kind: 'call', dueAt: at, reason: 'callback', createdBy: actor })
-    return { ok: true, say: L.callback(spokenTime(at, language)), end: true, data: { callbackAt: at.toISOString() }, detail: { callbackAt: at.toISOString() } }
+    return { ok: true, say: L.callback(spokenTime(at)), end: true, data: { callbackAt: at.toISOString() }, detail: { callbackAt: at.toISOString() } }
   },
 }
 

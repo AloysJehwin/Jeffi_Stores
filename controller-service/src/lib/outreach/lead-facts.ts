@@ -32,7 +32,7 @@ export type FactKey = Exclude<keyof LeadFacts, 'category'>
 export interface FactStamp {
   source: FactSource
   at: string
-  /** The input value a person replaced. */
+  /** The input value a person replaced; '' when there was none. */
   was?: string
 }
 export type FactStamps = Partial<Record<FactKey, FactStamp>>
@@ -131,6 +131,9 @@ export function corrections(c: FactsRow): { name: boolean; trade: boolean; place
   }
 }
 
+/** The kind of business its site and pictures are made for, else `other`: neither counts once they named another business without saying what it does. */
+export const tradeOf = (c: FactsRow, other = ''): string | null => (corrections(c).name && !personSaid(c, 'whatTheyDo') ? null : c.category || other || null)
+
 /** The business name a workflow call's facts give (business_name, store_name or business), '' when none. */
 export function jobName(facts: unknown): string {
   const f = rec(facts)
@@ -138,11 +141,6 @@ export function jobName(facts: unknown): string {
   return ''
 }
 
-/**
- * A call about `name` while the lead row names another business (no word in common) and no person has given a name
- * yet: which of the two it is, is not confirmed, so the row's listing (rating, reviews, place) may be the other's. A row
- * named by its phone number (a job's new contact) names no business.
- */
 /** A call's facts without the listing's numbers and place when the call names another business than the lead row's. */
 export function sameBusinessFacts<T>(c: FactsRow, facts: Record<string, T>): Record<string, T> {
   const row = nameOf(c)
@@ -153,6 +151,11 @@ export function sameBusinessFacts<T>(c: FactsRow, facts: Record<string, T>): Rec
   return out
 }
 
+/**
+ * A call about `name` while the lead row names another business (no word in common) and no person has given a name
+ * yet: which of the two it is, is not confirmed, so the row's listing (rating, reviews, place) may be the other's. A row
+ * named by its phone number (a job's new contact) names no business.
+ */
 export function otherBusinessThan(c: FactsRow, name: string): boolean {
   const row = c.business_name ?? ''
   return !!name && /\p{L}/u.test(row) && !personSaid(c, 'businessName') && otherName(row, name)
@@ -160,7 +163,9 @@ export function otherBusinessThan(c: FactsRow, name: string): boolean {
 
 /** The stored brief's parts a person gave (a call, WhatsApp or staff): what the agent may say they told us. */
 export function saidBrief(c: FactsRow): Omit<OutreachBrief, 'language'> {
-  const b = readBrief(c.extra)
+  const stored = readBrief(c.extra)
+  // A kind of business alone (updateLead) is on the contact, not in the brief.
+  const b = { ...stored, whatTheyDo: stored.whatTheyDo || c.category || undefined }
   const out: Omit<OutreachBrief, 'language'> = {}
   for (const k of ['whatTheyDo', 'audience', 'highlights', 'contact', 'hours', 'address', 'style'] as const) if (b[k] !== undefined && personSaid(c, k)) Object.assign(out, { [k]: b[k] })
   return out
@@ -175,14 +180,19 @@ export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opt
   const person = RANK[source] > 0
   const plan: FactsPlan = { columns: {}, brief: null, stamps: {}, changed: [] }
 
+  // An input that fills a gap beside a person's words leaves their stamp.
+  const stamp = (key: FactKey, was?: string) => {
+    if (RANK[source] >= rankOf(c.extra, key)) plan.stamps[key] = { source, at, ...(was === undefined ? {} : { was: was.slice(0, 300) }) }
+  }
   const mark = (key: FactKey, old: string, value: string) => {
-    const was = rankOf(c.extra, key) === 0 ? old : (readStamps(c.extra)[key]?.was ?? '')
-    plan.stamps[key] = { source, at, ...(was && !same(was, value) ? { was: was.slice(0, 300) } : {}) }
+    const was = rankOf(c.extra, key) === 0 ? old : readStamps(c.extra)[key]?.was
+    stamp(key, was ? (same(was, value) ? undefined : was) : person ? was : undefined)
     if (!same(old, value)) plan.changed.push(key)
   }
 
   for (const key of ORDER) {
-    if (((stale?.trade || stale?.name) && (key === 'audience' || key === 'highlights')) || ((stale?.place || stale?.name) && key === 'address')) continue
+    if (source === 'input' && (before.leaveOut as string[] | undefined)?.includes(key)) continue
+    if (((stale?.trade || stale?.name) && (key === 'audience' || key === 'highlights')) || ((stale?.place || stale?.name) && (key === 'address' || key === 'hours'))) continue
     const had = rankOf(c.extra, key)
     const wins = RANK[source] > had || (RANK[source] === had && (had > 0 || !!opts.refresh))
 
@@ -207,14 +217,14 @@ export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opt
       const changed = JSON.stringify(merged) !== JSON.stringify(before.contact ?? {})
       if (!wins && !changed) continue
       brief.contact = merged
-      plan.stamps[key] = { source, at }
+      stamp(key)
       if (changed) plan.changed.push(key)
     } else if (key === 'highlights') {
       const next = mergeBriefs({}, { highlights: given.highlights }).highlights
       const have = before.highlights ?? []
       if (!next || (!wins && have.length)) continue
       brief.highlights = RANK[source] > had ? next : mergeBriefs({ highlights: have }, { highlights: next }).highlights
-      plan.stamps[key] = { source, at }
+      stamp(key)
       if (JSON.stringify(brief.highlights) !== JSON.stringify(have)) plan.changed.push(key)
     } else {
       const spec = TEXT[key]
@@ -223,7 +233,10 @@ export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opt
       const old = (spec.column ? (spec.column === 'business_name' ? nameOf(c) : (c[spec.column] ?? '')) : '') || (spec.brief ? (before[spec.brief] ?? '') : '')
       if (!wins && old) continue
       if (spec.column) plan.columns[spec.column] = value
-      if (spec.brief) brief[spec.brief] = value
+      if (spec.brief) {
+        brief[spec.brief] = value
+        if (brief.leaveOut) brief.leaveOut = brief.leaveOut.filter(k => k !== key)
+      }
       // The name and place a person gave go with the brief, so the site takes them and the design rebuilds.
       if (person && (key === 'businessName' || key === 'city') && (!same(old, value) || before.said?.[key])) brief.said = { ...brief.said, [key]: value }
       mark(key, old, value)
@@ -233,11 +246,16 @@ export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opt
   if (person) {
     const now = [plan.columns.category ?? c.category, brief.whatTheyDo].filter(Boolean).join(' ')
     const oldKind = c.category || before.whatTheyDo || ''
+    // What an input said about the business, trade or place they left goes.
+    const drop = (...keys: ('whatTheyDo' | 'highlights' | 'audience' | 'address' | 'hours')[]) => {
+      for (const k of keys) if (!plan.stamps[k] && rankOf(c.extra, k) === 0) delete brief[k]
+    }
     if (plan.changed.includes('whatTheyDo') && oldKind && otherTrade(oldKind, now)) {
       plan.newTrade = true
-      for (const k of ['highlights', 'audience'] as const) if (!plan.stamps[k] && rankOf(c.extra, k) === 0) delete brief[k]
+      drop('highlights', 'audience')
     }
-    if (plan.changed.includes('city') && c.city && otherPlace(c.city, plan.columns.city ?? '') && !plan.stamps.address && rankOf(c.extra, 'address') === 0) delete brief.address
+    if (plan.changed.includes('businessName') && otherName(nameOf(c), plan.columns.business_name ?? '')) drop('whatTheyDo', 'highlights', 'audience', 'address', 'hours')
+    else if (plan.changed.includes('city') && c.city && otherPlace(c.city, plan.columns.city ?? '')) drop('address', 'hours')
   }
   if (JSON.stringify(brief) !== JSON.stringify(before)) plan.brief = brief
   return plan
@@ -284,27 +302,31 @@ export async function setFacts(db: Db, c: FactsRow & { id: string }, given: Lead
 
 /**
  * A workflow test's contact as a stranger again: what a person said is forgotten (the brief, what was inferred from it,
- * their stamps) and each column a person set goes back to the value it replaced, so the next test reads only its inputs.
+ * their stamps) and each column a person set goes back to the value it replaced, so the next test reads only its
+ * inputs. The listing facts and the address that an earlier test's inputs left go too: nothing writes those over.
  */
 export async function forgetSaid(db: Db, c: FactsRow & { id: string }): Promise<boolean> {
   const stamps = readStamps(c.extra)
-  const columns: Partial<Record<Column, string>> = {}
+  const columns: Partial<Record<Column, string | null>> = {}
   const kept: FactStamps = {}
   for (const [k, st] of Object.entries(stamps) as [FactKey, FactStamp][]) {
     if (!st || RANK[st.source] === 0) {
-      kept[k] = st
+      if (st && k === 'address') columns.address = null
+      else kept[k] = st
       continue
     }
     // whatTheyDo's stamp holds the category it replaced.
     const column = k === 'whatTheyDo' ? 'category' : (TEXT as Partial<Record<FactKey, { column?: Column }>>)[k]?.column
-    if (column && typeof st.was === 'string' && st.was.trim()) columns[column] = st.was
+    if (!column || typeof st.was !== 'string') continue
+    if (st.was.trim()) columns[column] = st.was
+    else if (column !== 'business_name') columns[column] = null
   }
   const extra = rec(c.extra)
-  if (Object.keys(kept).length === Object.keys(stamps).length && !('brief' in extra) && !('inferred' in extra)) return false
+  if (Object.keys(kept).length === Object.keys(stamps).length && !['brief', 'inferred', 'facts'].some(k => k in extra)) return false
   const params: unknown[] = [c.id]
   const bind = (v: unknown) => `$${params.push(v)}`
   const sets = Object.entries(columns).map(([column, v]) => `${column} = ${bind(v)}`)
-  const drop = ['brief', 'inferred', 'provenance'].map(k => ` - '${k}'`).join('')
+  const drop = ['brief', 'inferred', 'facts', 'provenance'].map(k => ` - '${k}'`).join('')
   sets.push(`extra = (COALESCE(extra, '{}'::jsonb)${drop}) || jsonb_build_object('provenance', ${bind(JSON.stringify(kept))}::jsonb)`)
   await db.query(`UPDATE outreach_contacts SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, params)
   return true
@@ -330,6 +352,7 @@ export function leadScope(c: FactsRow | null, input: unknown): LeadScope {
   const brief = readBrief(row.extra)
   const stale = corrections(row)
   const extra = rec(row.extra)
+  const moved = stale.place || stale.name
   const pick = (...values: unknown[]) => values.map(v => clean(v)).find(Boolean) ?? ''
   return {
     business_name: pick(nameOf(row), given.business_name),
@@ -337,8 +360,8 @@ export function leadScope(c: FactsRow | null, input: unknown): LeadScope {
     category: pick(row.category, given.category),
     what_they_do: pick(brief.whatTheyDo, row.category, given.category),
     city: pick(row.city, given.city),
-    address: (stale.place || stale.name) && !personSaid(row, 'address') ? pick(brief.address) : pick(brief.address, row.address, given.address),
-    hours: pick(brief.hours, given.hours),
+    address: moved && !personSaid(row, 'address') ? pick(brief.address) : pick(brief.address, row.address, given.address),
+    hours: moved ? pick(brief.hours) : pick(brief.hours, extra.hours, extra.opening_hours, given.hours, given.opening_hours),
     language: pick(row.language, given.language),
     audience: brief.audience ?? '',
     highlights: (brief.highlights ?? []).join('\n'),

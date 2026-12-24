@@ -1,52 +1,61 @@
 {
   "call": {
     "greeting": {
-      "owner": "नमस्ते! मैं Jeffi Stores से {name} बोल रही हूँ। यह कॉल रिकॉर्ड हो सकती है ताकि आपकी जानकारी सही रहे। क्या मेरी बात {business} के {owner} जी से हो रही है?",
-      "business": "नमस्ते! मैं Jeffi Stores से {name} बोल रही हूँ। यह कॉल रिकॉर्ड हो सकती है ताकि आपकी जानकारी सही रहे। क्या मेरी बात {business} से हो रही है?",
-      "again": "नमस्ते, फिर से! मैं Jeffi Stores से {name} बोल रही हूँ। यह कॉल रिकॉर्ड हो सकती है ताकि आपकी जानकारी सही रहे। क्या अभी आगे बात कर सकते हैं?"
+      "owner": "{hello}! मैं Jeffi Stores से {name} बोल रही हूँ। आपकी details सही रहें, इसलिए यह call record हो सकती है। क्या मेरी बात {business} के {owner} जी से हो रही है?",
+      "business": "{hello}! मैं Jeffi Stores से {name} बोल रही हूँ। आपकी details सही रहें, इसलिए यह call record हो सकती है। क्या मेरी बात {business} से हो रही है?",
+      "again": "{hello}! मैं Jeffi Stores से {name}, फिर से call कर रही हूँ। आपकी details सही रहें, इसलिए यह call record हो सकती है। अभी आगे बात कर सकते हैं?",
+      "called": "{hello}! Call करने के लिए thank you. मैं Jeffi Stores से {name} बोल रही हूँ। आपकी details सही रहें, इसलिए यह call record हो सकती है। बताइए, मैं कैसे help करूँ?"
     },
-    "pitch": "हम लोकल बिज़नेस के लिए फ्री वेबसाइट बनाते हैं। मैं अभी बात करते-करते {business} की वेबसाइट बना सकती हूँ और आपको देखने के लिए लिंक भेज सकती हूँ। क्या आप चाहेंगे?",
-    "callback": "ज़रूर, मैं आपको {when} वापस कॉल करूँगी। धन्यवाद!",
-    "consentAsk": "क्या मैं इस नंबर पर WhatsApp पर लिंक भेज दूँ?",
-    "aiAnswer": "मैं Jeffi Stores की AI असिस्टेंट हूँ।",
-    "previewSent": "हो गया! मैंने प्रीव्यू लिंक आपके WhatsApp पर भेज दिया है। जैसे-जैसे हम बात करेंगे, वेबसाइट भरती जाएगी।",
-    "previewLater": "आपका प्रीव्यू तैयार है। लिंक थोड़ी देर में आपके WhatsApp पर आ जाएगा।",
-    "consentNeeded": "आपको वेबसाइट दिखाने के लिए मुझे WhatsApp पर लिंक भेजना होगा। क्या मैं इस नंबर पर भेज दूँ?",
-    "failedSoft": "माफ़ कीजिए, अभी मेरी तरफ़ से यह नहीं हो पाया। चलिए आगे बढ़ते हैं।",
-    "changeDone": "हो गया, बदलाव आपके प्रीव्यू पर आ रहा है। और कुछ बदलना है?",
-    "changeFailed": "माफ़ कीजिए, अभी यह बदलाव नहीं हो पाया। हमारी टीम इसे ठीक कर देगी।",
-    "publishNeedsConsent": "वेबसाइट लाइव करने के लिए मुझे लिंक WhatsApp पर भेजने होंगे। क्या मैं इस नंबर पर भेज दूँ?",
-    "published": "आपकी वेबसाइट लाइव हो गई है! मैंने लाइव लिंक और उसे अपने नाम करने का लिंक WhatsApp पर भेज दिया है। आपका सात दिन का फ्री ट्रायल आज से शुरू है।",
-    "publishedNoLinks": "आपकी वेबसाइट लाइव हो गई है! हमारी टीम आपको लिंक WhatsApp पर भेज देगी। आपका सात दिन का फ्री ट्रायल आज से शुरू है।",
-    "publishFailed": "माफ़ कीजिए, अभी वेबसाइट लाइव नहीं हो पाई। हमारी टीम इसे पूरा करके आपको मैसेज करेगी।",
-    "buildBusy": "आपकी वेबसाइट अभी डिज़ाइन हो रही है। एक-दो मिनट में तैयार हो जाएगी।",
-    "publishLater": "तैयार होते ही इसे लाइव कर दिया जाएगा और लाइव लिंक आपको WhatsApp पर भेज दिया जाएगा।",
-    "buildNeedsMore": "पहले मुझे थोड़ा बताइए कि आपका बिज़नेस क्या करता है।",
-    "needContact": "लाइव करने से पहले मुझे वेबसाइट के लिए एक फ़ोन नंबर, WhatsApp नंबर या ईमेल चाहिए।",
-    "numberAgain": "माफ़ कीजिए, वह नंबर मुझे ठीक से नहीं मिला, इसलिए अभी सेव नहीं हुआ। क्या आप उसे फिर से बता सकते हैं?",
-    "callbackCapped": "माफ़ कीजिए, मैं और कॉल बुक नहीं कर सकती। आप कभी भी हमें WhatsApp पर मैसेज कर सकते हैं। धन्यवाद!",
-    "callbackAskTime": "आपको किस समय वापस कॉल करूँ?",
-    "notInterested": "कोई बात नहीं। आपके समय के लिए धन्यवाद, आपका दिन शुभ हो!",
-    "wrongNumber": "तकलीफ़ के लिए माफ़ कीजिए। आपका दिन शुभ हो!",
-    "optedOut": "समझ गई, हम आपको दोबारा कॉल नहीं करेंगे। तकलीफ़ के लिए माफ़ी। नमस्ते।",
-    "switching": "ज़रूर, मैं अभी आपको हिंदी में वापस कॉल करती हूँ।"
+    "hello": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "recordingNotice": "आपकी details सही रहें, इसलिए यह call record हो सकती है।",
+    "pitch": "हम local businesses के लिए free website बनाते हैं। मैं अभी बात करते-करते {business} की website बना सकती हूँ, और देखने के लिए आपको link भेज दूँगी। बना दूँ?",
+    "callback": "Okay, मैं आपको {when} पर call करूँगी। Thank you, bye!",
+    "consentAsk": "इस number पर WhatsApp पर link भेज दूँ?",
+    "aiAnswer": "मैं Jeffi Stores की AI assistant हूँ।",
+    "previewSent": "Done! Preview link आपके WhatsApp पर भेज दिया है। जैसे-जैसे हम बात करेंगे, website भरती जाएगी।",
+    "previewLater": "आपका preview ready है। Link थोड़ी देर में आपके WhatsApp पर आ जाएगा।",
+    "consentNeeded": "आपको website दिखाने के लिए मुझे WhatsApp पर link भेजना होगा। इस number पर भेज दूँ?",
+    "failedSoft": "Sorry, अभी मेरी side से यह नहीं हो पाया। चलिए, आगे बढ़ते हैं।",
+    "changeDone": "Done, यह change आपके preview पर आ रहा है। और कुछ change करना है?",
+    "changeFailed": "Sorry, अभी यह change नहीं हो पाया। हमारी team इसे ठीक कर देगी।",
+    "publishNeedsConsent": "Website live करने के लिए मुझे links WhatsApp पर भेजने होंगे। इस number पर भेज दूँ?",
+    "published": "आपकी website live हो गई है! Live link, और उसे अपने नाम करने का link, WhatsApp पर भेज दिया है। आपका सात दिन का free trial आज से start है।",
+    "publishedNoLinks": "आपकी website live हो गई है! हमारी team आपको links WhatsApp पर भेज देगी। आपका सात दिन का free trial आज से start है।",
+    "publishFailed": "Sorry, अभी website live नहीं हो पाई। हमारी team इसे पूरा करके आपको message करेगी।",
+    "buildBusy": "आपकी website अभी design हो रही है। एक-दो मिनट में ready हो जाएगी।",
+    "publishLater": "Ready होते ही मैं इसे live कर दूँगी और live link आपको WhatsApp पर भेज दूँगी।",
+    "buildNeedsMore": "पहले थोड़ा बताइए, आपका business क्या करता है?",
+    "needContact": "Live करने से पहले website के लिए एक phone number, WhatsApp number या email चाहिए।",
+    "numberAgain": "Sorry, वह number मुझे ठीक से सुनाई नहीं दिया, इसलिए अभी save नहीं हुआ। एक बार फिर बता देंगे?",
+    "callbackCapped": "Sorry, मैं और call book नहीं कर सकती। आप कभी भी हमें WhatsApp पर message कर सकते हैं। Thank you, bye!",
+    "callbackAskTime": "आपको किस time call करूँ?",
+    "notInterested": "कोई बात नहीं। आपके time के लिए thank you। Have a nice day!",
+    "wrongNumber": "Sorry, आपको परेशान किया। Have a nice day!",
+    "optedOut": "Okay, हम आपको दोबारा call नहीं करेंगे। परेशानी के लिए sorry। Bye।",
+    "switching": "Okay, मैं अभी आपको हिंदी में वापस call करती हूँ।",
+    "handedOff": "Okay, मैं यह हमारी team को बता देती हूँ, वे आपको call करेंगे। Thank you!",
+    "missed": "Call करने के लिए thank you. अभी हम आपकी call नहीं ले पा रहे हैं। हम आपको जल्दी call करेंगे।"
   },
   "apology": {
-    "whatsapp": "माफ़ कीजिए, लाइन कट रही है। मैं आपको WhatsApp पर मैसेज करती हूँ।",
-    "callBack": "माफ़ कीजिए, लाइन कट रही है। हम आपको बाद में कॉल करेंगे।"
+    "whatsapp": "Sorry, line कट रही है। मैं आपको WhatsApp पर message करती हूँ।",
+    "callBack": "Sorry, line कट रही है। हम आपको बाद में call करेंगे।"
   },
   "filler": {
     "first": "एक मिनट।",
-    "second": "बस एक सेकंड।",
+    "second": "बस एक second।",
     "third": "ठीक है, एक मिनट।"
   },
   "shopper": {
     "greeting": {
-      "named": "नमस्ते! मैं {store} से {persona} बोल रही हूँ। यह कॉल रिकॉर्ड हो सकती है ताकि सब कुछ सही रहे। क्या मेरी बात {name} जी से हो रही है?",
-      "anonymous": "नमस्ते! मैं {store} से {persona} बोल रही हूँ। यह कॉल रिकॉर्ड हो सकती है ताकि सब कुछ सही रहे। क्या अभी एक मिनट बात कर सकते हैं?",
-      "again": "नमस्ते, फिर से! मैं {store} से {persona} बोल रही हूँ। यह कॉल रिकॉर्ड हो सकती है ताकि सब कुछ सही रहे। क्या अभी आगे बात कर सकते हैं?"
+      "named": "{hello}! मैं {store} से {persona} बोल रही हूँ। सब कुछ सही रहे, इसलिए यह call record हो सकती है। क्या मेरी बात {name} जी से हो रही है?",
+      "anonymous": "{hello}! मैं {store} से {persona} बोल रही हूँ। सब कुछ सही रहे, इसलिए यह call record हो सकती है। अभी एक मिनट बात कर सकते हैं?",
+      "again": "{hello}! मैं {store} से {persona}, फिर से call कर रही हूँ। सब कुछ सही रहे, इसलिए यह call record हो सकती है। अभी आगे बात कर सकते हैं?"
     },
-    "bye": "आपके समय के लिए धन्यवाद। नमस्ते!"
+    "bye": "आपके time के लिए thank you। Bye!"
   },
   "whatsapp": {
     "optedOut": "ठीक है। अब हम आपको WhatsApp पर कोई संदेश नहीं भेजेंगे। असुविधा के लिए क्षमा करें।",

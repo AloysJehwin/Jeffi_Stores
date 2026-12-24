@@ -258,6 +258,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
                 <span className="font-medium text-foreground">{e.kind.replace(/[._]/g, ' ')}</span>
                 <span className="text-xs text-foreground-muted">{text.when(e.created_at)}</span>
                 {e.actor && <span className="min-w-0 break-all text-xs text-foreground-muted">{e.actor}</span>}
+                {e.kind === 'team_question' && typeof e.data?.question === 'string' && <p className="w-full break-words text-foreground">{e.data.question}</p>}
               </li>
             ))}
           </ol>

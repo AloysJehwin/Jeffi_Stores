@@ -29,7 +29,7 @@ Every invocation goes through `agent/invoke.ts` `invokeTool()`:
 
 1. the tool exists, and the skill allows it on this channel (or it is mandatory);
 2. the args parse;
-3. the contact gate (opted out, suppressed) refuses every side effect except `optOut`, `handOff`, `logOutcome`;
+3. the contact gate (opted out, suppressed) refuses every side effect except `optOut`, `handOff`, `askTeam`, `logOutcome`;
 4. the handler runs; it calls the existing services (build.ts, whatsapp.ts, voice-client.ts, state.ts), which keep
    their own checks (consent, the 24 h window, the state machine, MAX_BUILDS);
 5. a `tool_call` outreach event records `{tool, channel, runId, args, ok, say, end, error, detail}`.
@@ -45,7 +45,8 @@ reads `addDetails` events) and the E2E harnesses keep working.
 | `optOut` | all | write | `applyOptOut` (voice), `inbound.optOut` (WhatsApp) | **mandatory**. Ends a call. |
 | `markOutcome` | all | write | today's handler | not_interested / wrong_number / other. Ends a call on voice. |
 | `logOutcome` | all | write | `outreach_events` `agent_note` | a structured note (outcome, note, tags); ends nothing. |
-| `handOff` | all | write | contact `handoff_at/handoff_reason`, run → `handed_off`, pending tasks cancelled | **mandatory**. The agent stops: no automatic WhatsApp replies or follow-ups until an admin resumes. Ends a call. |
+| `handOff` | all | write | contact `handoff_at/handoff_reason`, run → `handed_off`, pending tasks cancelled | **mandatory**. The agent stops: no automatic WhatsApp replies or follow-ups until an admin resumes. On a call it says so and hangs up, and only for `why` = `asked_for_person`, `upset` or `other`; `question` is taken as `askTeam`. |
+| `askTeam` | voice | write | `outreach_events` `team_question`, the staff bell (an owner's: the owner inbox) | **mandatory**. A price or anything else the agent was not told. The call goes on. |
 | `getSiteStatus` | all | read | build state, brief | draft / building / ready / published / claimed, what is missing. |
 | `startPreview` | voice, whatsapp, follow_up | send | `build.startDraft` + `preview_ready` template | today's composite; needs consent; follow_up so a WhatsApp-only kickoff can start the draft. |
 | `addDetails` | voice, whatsapp | write | `build.mergeBrief` | the generation input; starts generation when the brief is ready. |
@@ -192,7 +193,7 @@ contact due (worker) ──▶ ensureRun(contact): open run, or resolve the skil
 | Spend | gateway turns stop at ₹20 per contact per day and ₹500 for the program per day (`maxSpendPaise*`); over the cap the run is handed off |
 | PII | tool `data` masks phones, never carries claim links or tokens; audit rows mask claim links (unchanged); skill text is checked for phone numbers and emails |
 | AI routing | WhatsApp and follow-up turns go through the gateway with flagship pricing. voice-service's real-time Claude and Sarvam streaming stays the known exception (founder rule of 2026-11-26), flagship-only and not metered to stores |
-| Hand-off | `handOff` is mandatory; a handed-off run gets no automatic turns until an admin resumes it |
+| Hand-off | `handOff` is mandatory; a handed-off run gets no automatic turns until an admin resumes it. A new test on a test number closes its old hand-off |
 
 ## 5. Data model
 
@@ -261,7 +262,22 @@ APIs (all `outreachGuard`, `ecom_outreach:read|write`):
 - The greeting and the recording notice stay in code; a skill cannot change them.
 - A skill with no WhatsApp section hands the contact to the team when they message, with the honest fallback line.
 
-## 10. Open items
+## 10. Rules every call gets (2026-12-24)
+
+A published workflow runs its own copy of a skill, so these are in code (`skill/render.ts`, the tools, the fixed lines in
+`packages/i18n/messages/*/voice.json`) and win over the skill's steps:
+
+- **Everyday speech.** In an Indian language the agent mixes in the English words people use, written in Latin letters
+  (what Sarvam's voice reads best), and greets by the time in India. Every fixed line is written that way.
+- **What we have is never asked for.** The prompt lists the address, hours and trade on file (`onFile`) and what is really
+  missing (`missing`); at most the agent checks an address in a few words. The same facts go onto the site (`heldBrief`).
+- **A question never ends a call.** `askTeam` records it and the call goes on.
+- **One goodbye.** Tools that hang up say the goodbye; the model does not say one before them.
+- **The link never waits.** `startPreview` sends the link of the sketch at once. Pictures start with the draft, are
+  searched side by side with a time limit each, and show on the open preview as they land (`build/sketch-content.ts`).
+- **A custom greeting** is spoken as written, with the recording notice added when it has none.
+
+## 11. Open items
 
 - Voice LLM through the gateway: needs a streaming Messages endpoint on the gateway that voice-service can use without
   losing first-token latency. Until then voice stays the documented exception.

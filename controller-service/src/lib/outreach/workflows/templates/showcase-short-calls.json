@@ -92,6 +92,24 @@
                 "example": "Madurai"
               },
               {
+                "name": "address",
+                "label": "Address",
+                "type": "text",
+                "example": "12 West Masi Street, Madurai",
+                "description": "Shown on their website; the caller does not ask for it."
+              },
+              {
+                "name": "hours",
+                "label": "Opening hours",
+                "type": "text",
+                "example": "9 am to 9 pm, closed on Sundays"
+              },
+              {
+                "name": "google_maps_url",
+                "label": "Google Maps link",
+                "type": "url"
+              },
+              {
                 "name": "owner_name",
                 "label": "Owner name",
                 "type": "text"
@@ -396,6 +414,8 @@
             "businessName": "{{lead.business_name}}",
             "whatTheyDo": "{{lead.category}}",
             "city": "{{lead.city}}",
+            "address": "{{lead.address}}",
+            "hours": "{{lead.hours}}",
             "highlights": "{{lead.notes}}",
             "language": "{{input.language}}",
             "options": {

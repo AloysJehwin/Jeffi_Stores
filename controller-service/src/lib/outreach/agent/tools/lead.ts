@@ -1,13 +1,14 @@
 import { z } from 'zod'
+import { knownFacts } from '../../build/facts'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
-import { saidBrief, setFacts, toolSource } from '../../lead-facts'
+import { setFacts, toolSource } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { windowOpen } from '../../whatsapp'
 import { LANGUAGES } from '../../types'
 import { maskPhone } from '../guards'
 import type { ToolContext, ToolDef } from '../types'
-import { advance, ALL, isPublished, lastMessages, lastTurns, nv, s, setCall, siteOf, str, tryMove } from './common'
+import { advance, ALL, isPublished, jobFacts, lastMessages, lastTurns, nv, s, setCall, siteOf, str, tryMove } from './common'
 
 const firstName = (n: string | null) => (n?.trim().split(/\s+/)[0] || null)
 
@@ -19,7 +20,7 @@ export const getLead: ToolDef<typeof getLeadArgs> = {
   effect: 'read',
   args: getLeadArgs,
   inputSchema: { type: 'object', properties: {} },
-  async run({ contact, call, now }) {
+  async run({ contact, call, job, now }) {
     if (contact.kind === 'shopper' || contact.kind === 'owner') {
       const last = await outreachPool()
         .query(`SELECT outcome, status FROM outreach_calls WHERE contact_id = $1 AND ended_at IS NOT NULL AND id IS DISTINCT FROM $2 ORDER BY created_at DESC LIMIT 1`, [contact.id, call?.id ?? null])
@@ -41,7 +42,7 @@ export const getLead: ToolDef<typeof getLeadArgs> = {
         },
       }
     }
-    const known = saidBrief(contact)
+    const { known, onFile } = knownFacts(contact, jobFacts(job))
     const [last, site] = await Promise.all([
       outreachPool()
         .query(`SELECT outcome, status FROM outreach_calls WHERE contact_id = $1 AND ended_at IS NOT NULL AND id IS DISTINCT FROM $2 ORDER BY created_at DESC LIMIT 1`, [contact.id, call?.id ?? null])
@@ -64,6 +65,7 @@ export const getLead: ToolDef<typeof getLeadArgs> = {
         handoff: contact.handoff_at ? { at: contact.handoff_at, reason: contact.handoff_reason } : null,
         attempts: contact.attempts,
         known,
+        ...(Object.keys(onFile).length ? { onFile } : {}),
         site: { started: !!contact.showcase_site_id, status: site?.status ?? null, published: isPublished(contact), claimed: contact.status === 'claimed' },
         whatsappWindowOpen: windowOpen(contact, now),
         lastCall: last ? { outcome: last.outcome, status: last.status } : null,

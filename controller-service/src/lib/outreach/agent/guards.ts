@@ -16,8 +16,8 @@ export function istDayStart(at: Date): Date {
   return new Date(shifted - (shifted % DAY_MS) - IST_MS)
 }
 
-/** These pass the gate even for an opted-out or suppressed contact (stopping, handing off and notes only record). */
-const ALWAYS = new Set(['optOut', 'handOff', 'logOutcome'])
+/** These pass the gate even for an opted-out or suppressed contact (stopping, handing off, questions for the team and notes only record). */
+const ALWAYS = new Set(['optOut', 'handOff', 'askTeam', 'logOutcome'])
 
 /** Refusal code for a side effect on this contact, or null: 'opted_out' | 'suppressed'. */
 export async function contactGate(contact: OutreachContact, tool: ToolDef): Promise<string | null> {

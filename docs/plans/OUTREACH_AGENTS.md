@@ -111,7 +111,7 @@ build. Effects: read / write / send / call. Every send and call goes through the
 | `getJob` | read | the job's inputs and resolved references (order, checkout, lead) | v1 |
 | `getContact`, `updateContact` | read, write | today's `getLead` / `updateLead`, for any contact (aliases kept) | v1 |
 | `recordConsent` | write | WhatsApp consent and the recording notice | exists |
-| `optOut`, `handOff` | write | mandatory | exist |
+| `optOut`, `handOff`, `askTeam` (calls) | write | mandatory | exist |
 | `setOutcome` | write | one of the agent's outcomes; closes the job | v1 |
 | `logNote` | write | today's `logOutcome` | exists |
 | `scheduleCallback`, `scheduleFollowUp`, `placeCall`, `endCall`, `switchLanguage`, `readMessages` | call, write, read | | exist |

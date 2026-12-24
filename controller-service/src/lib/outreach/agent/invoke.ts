@@ -3,7 +3,7 @@ import { recordEvent } from '../events'
 import { LINES } from '../prompt'
 import type { OutreachLanguage } from '../types'
 import { getTool, MANDATORY_TOOLS } from './catalog'
-import { CONSENT_REFUSALS, CONSENT_TOOLS, consentArgs } from './consent'
+import { CONSENT_REFUSALS, CONSENT_TOOLS, consentArgs, consentHint } from './consent'
 import { contactGate } from './guards'
 import { saveWhatsAppConsent } from './tools/lead'
 import type { ToolContext, ToolResult } from './types'
@@ -44,10 +44,7 @@ export async function invokeTool(input: InvokeInput): Promise<InvokeOutcome> {
   }
   const done = async (status: InvokeOutcome['status'], result: ToolResult, withArgs = true): Promise<InvokeOutcome> => {
     await audit(result, withArgs)
-    // Tell the model how to get past a missing consent instead of retrying the same call.
-    const hinted = voice && result.error && CONSENT_REFUSALS.has(result.error) && CONSENT_TOOLS.has(name)
-      ? { ...result, error: `${result.error}: ask once; when they agree, call ${name} again with whatsapp_consent true and their words` }
-      : result
+    const hinted = voice && result.error && CONSENT_REFUSALS.has(result.error) && CONSENT_TOOLS.has(name) ? { ...result, error: consentHint(result.error, name) } : result
     // detail is for the audit row only; off voice a spoken line becomes a note the LLM can read, and nothing ends the turn.
     const { detail: _detail, ...out } = hinted
     if (!voice) {

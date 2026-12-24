@@ -25,6 +25,12 @@ export const isPublished = (c: Pick<OutreachContact, 'status'>) => c.status === 
 /** Data for the LLM on WhatsApp and follow-ups only: voice replies stay exactly as the legacy script had them. */
 export const nv = (ctx: Pick<ToolContext, 'channel'>, data: Record<string, unknown>): Pick<ToolResult, 'data'> => (ctx.channel === VOICE ? {} : { data })
 
+/** What a call's run was given: a workflow call's facts, then the job's own inputs. */
+export const jobFacts = (job: { inputs?: unknown; context?: unknown } | null | undefined): Record<string, unknown> => ({
+  ...(job?.context as { facts?: Record<string, unknown> } | null | undefined)?.facts,
+  ...(job?.inputs as Record<string, unknown> | null | undefined),
+})
+
 async function currentStatus(contactId: string): Promise<ContactStatus | null> {
   const r = await outreachPool().query(`SELECT status FROM outreach_contacts WHERE id = $1`, [contactId])
   return r.rows[0]?.status ?? null
@@ -129,6 +135,15 @@ export async function callsAnyHour(contact: Pick<OutreachContact, 'program' | 'p
 export async function siteOf(contact: Pick<OutreachContact, 'showcase_site_id'>): Promise<ShowcaseSiteRow | null> {
   if (!contact.showcase_site_id) return null
   return getShowcaseById(contact.showcase_site_id).catch(() => null)
+}
+
+/** True when a preview_ready message to this contact went out (did not fail), since `since` when given. */
+export async function previewSent(contactId: string, since?: string): Promise<boolean> {
+  const r = await outreachPool().query(
+    `SELECT 1 FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' AND template_slug = 'outreach/preview_ready' AND COALESCE(status, '') <> 'failed'${since ? ' AND created_at >= $2' : ''} LIMIT 1`,
+    since ? [contactId, since] : [contactId]
+  )
+  return (r?.rows?.length ?? 0) > 0
 }
 
 /** The live site's address (the same showcaseUrl publish returns), or null when there is no site. */

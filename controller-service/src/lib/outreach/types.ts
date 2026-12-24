@@ -126,6 +126,8 @@ export interface OutreachCall {
   error: string | null
   /** The workflow run that placed the call, if any. */
   workflow_run_id?: string | null
+  /** inbound: they called us (inbound-calls.ts). */
+  direction?: 'inbound' | 'outbound' | null
   /** The fixed choices the call settled, like interest or mood (flags.ts). */
   flags?: Flags | null
   created_at: string

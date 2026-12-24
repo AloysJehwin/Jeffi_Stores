@@ -5,15 +5,16 @@ import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { normalizePhone } from './phone'
 import { getProgramState } from './program-state'
+import { asLanguage, LINES } from './prompt'
 import { mayReach } from './reach'
 import { readVoiceSettings } from './session'
-import type { OutreachContact } from './types'
+import type { OutreachContact, OutreachLanguage } from './types'
 import type { CallLink } from './workflows/call-log'
 import { upsertRecipient } from './workflows/recipient'
 
 // Inbound phone calls (docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md, "Inbound calls and workflow routing"). voice-service asks
-// here when a call comes in; a workflow binds it with a call.answer node within BIND_WAIT_MS, else the caller hears
-// FALLBACK_SAY and staff get a bell to call back.
+// here when a call comes in; a workflow binds it with a call.answer node within BIND_WAIT_MS, else the caller hears a
+// sorry line in their language (LINES.missed) and staff get a bell to call back.
 
 const ACTOR = 'outreach:inbound'
 export const BIND_WAIT_MS = 4000
@@ -22,7 +23,6 @@ const POLL_MS = 200
 export const LAST_CALL_DAYS = 7
 /** An unended call older than this is stale, not live. */
 const LIVE_CALL_HOURS = 2
-export const FALLBACK_SAY = "Thanks for calling. We can't take your call right now. We'll call you back soon."
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const PROVIDERS = new Set(['twilio', 'exotel'])
 
@@ -33,7 +33,7 @@ export interface InboundCallRequest {
   to: string
 }
 
-export type InboundAnswer = { action: 'connect'; callId: string } | { action: 'reject'; reason: string; say: string; callId?: string }
+export type InboundAnswer = { action: 'connect'; callId: string } | { action: 'reject'; reason: string; say: string; language: OutreachLanguage; callId?: string }
 
 /** The latest outbound workflow call to this number: the call a caller is most likely returning. */
 export interface LastCall {
@@ -120,7 +120,10 @@ export function inboundTriggerData(callId: string, req: InboundCallRequest, cont
   }
 }
 
-const reject = (reason: string, callId?: string): InboundAnswer => ({ action: 'reject', reason, say: FALLBACK_SAY, ...(callId ? { callId } : {}) })
+function reject(reason: string, callId?: string, spoken?: string | null): InboundAnswer {
+  const language = asLanguage(spoken)
+  return { action: 'reject', reason, say: LINES[language].missed, language, ...(callId ? { callId } : {}) }
+}
 
 async function boundRun(callId: string): Promise<string | null> {
   const r = await outreachPool().query(`SELECT workflow_run_id FROM outreach_calls WHERE id = $1`, [callId])
@@ -178,8 +181,8 @@ async function missed(callId: string, contact: OutreachContact, reason: string):
  */
 export async function handleInboundCall(req: InboundCallRequest, now: Date = new Date()): Promise<InboundAnswer> {
   const pool = outreachPool()
-  const dup = await pool.query(`SELECT id, workflow_run_id FROM outreach_calls WHERE provider_call_id = $1`, [req.providerCallId])
-  if (dup.rows[0]) return dup.rows[0].workflow_run_id ? { action: 'connect', callId: dup.rows[0].id } : reject('not_answered', dup.rows[0].id)
+  const dup = await pool.query(`SELECT id, workflow_run_id, language FROM outreach_calls WHERE provider_call_id = $1`, [req.providerCallId])
+  if (dup.rows[0]) return dup.rows[0].workflow_run_id ? { action: 'connect', callId: dup.rows[0].id } : reject('not_answered', dup.rows[0].id, dup.rows[0].language)
 
   const phone = normalizePhone(req.from)
   if (!phone) return reject('unsupported_number')
@@ -195,7 +198,7 @@ export async function handleInboundCall(req: InboundCallRequest, now: Date = new
     contact.id,
     new Date(now.getTime() - LIVE_CALL_HOURS * 3600_000),
   ])
-  if (live.rows.length) return reject('call_in_progress')
+  if (live.rows.length) return reject('call_in_progress', undefined, contact.language)
 
   const callId = randomUUID()
   const ins = await pool.query(
@@ -210,7 +213,7 @@ export async function handleInboundCall(req: InboundCallRequest, now: Date = new
   const work = routeCall(contact, callId, data, req.to).catch(e => console.error('[outreach] inbound routing failed:', (e as Error)?.message))
   if (await waitForBinding(callId, work, BIND_WAIT_MS)) return { action: 'connect', callId }
   if (!(await missed(callId, contact, 'no_workflow'))) return { action: 'connect', callId }
-  return reject('no_workflow', callId)
+  return reject('no_workflow', callId, contact.language)
 }
 
 /** The inbound call a call.answer node may take: this contact's, not ended. */

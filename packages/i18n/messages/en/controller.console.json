@@ -5544,7 +5544,7 @@
       "runsOn": "Runs on {channels}",
       "unknownTool": "{name} (unknown)",
       "noneListed": "none listed",
-      "mandatory": "Mandatory tools (optOut, handOff) are always added.",
+      "mandatory": "Mandatory tools (optOut, handOff, askTeam) are always added.",
       "checking": "Checking…",
       "paste": "Paste or upload an agent file to check it.",
       "valid": "Valid",

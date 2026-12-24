@@ -6,6 +6,7 @@ import { getContact } from '@controller/lib/outreach/contacts'
 import { saidBrief } from '@controller/lib/outreach/lead-facts'
 import { greeting, shopperGreeting, type KnownBrief } from '@controller/lib/outreach/prompt'
 import { allowedTools, llmSchemas } from '@controller/lib/outreach/agent/catalog'
+import { callSlots } from '@controller/lib/outreach/agent/runtime'
 import { personaNameFor, renderSystemPrompt, skillLanguage, STORE_NAME } from '@controller/lib/outreach/agent/skill/render'
 import { getVersion } from '@controller/lib/outreach/agent/skill/store'
 import { validateSkill } from '@controller/lib/outreach/agent/skill/validate'
@@ -22,7 +23,10 @@ const Schema = z.object({
   contactId: z.string().uuid().optional(),
 })
 
-const SAMPLE = { business: 'Sri Lakshmi Sweets', owner: 'Lakshmi', category: 'Sweet shop', city: 'Madurai', status: 'interested' as const }
+const SAMPLE = {
+  business: 'Sri Lakshmi Sweets', owner: 'Lakshmi', category: 'Sweet shop', city: 'Madurai', status: 'interested' as const,
+  onFile: { whatTheyDo: 'Sweet shop', city: 'Madurai' }, missing: ['audience', 'highlights', 'contact', 'hours', 'address', 'style'],
+}
 
 const SAMPLE_INPUT: Partial<Record<InputSpec['type'], unknown>> = {
   phone: '+919876543210', email: 'asha@example.com', number: 3, money: 1240, date: '2026-11-20', datetime: '2026-11-20T10:30:00+05:30',
@@ -67,11 +71,16 @@ export async function POST(req: NextRequest) {
       // What a person said, as the live agent reads it; a workflow's inputs are not theirs.
       const known = saidBrief(c)
       const answered = await outreachPool().query(`SELECT 1 FROM outreach_calls WHERE contact_id = $1 AND answered_at IS NOT NULL LIMIT 1`, [c.id])
+      const slots = callSlots(null, c)
       ctx = {
-        business: c.business_name,
-        owner: c.owner_name,
-        category: c.category,
-        city: c.city,
+        business: slots.business,
+        owner: slots.owner,
+        category: slots.category,
+        city: slots.city,
+        confirmed: slots.confirmed,
+        listingConfirmed: slots.listingConfirmed,
+        onFile: slots.onFile,
+        missing: slots.missing,
         status: c.status,
         now: new Date(),
         continuing: answered.rows.length > 0,
@@ -98,10 +107,10 @@ export async function POST(req: NextRequest) {
       scriptVersion: skill.meta.scriptVersion ?? `${skill.meta.name}@preview`,
       trigger: body.channel === 'follow_up' ? { kind: 'follow_up', taskId: 'preview', reason: 'Preview', instruction: null } : undefined,
     }
-    const tools = llmSchemas(allowedTools(body.channel, skill.meta.tools[body.channel]))
+    const tools = llmSchemas(allowedTools(body.channel, skill.meta.tools[body.channel]), body.channel)
     return NextResponse.json({
       systemPrompt: renderSystemPrompt(skill, full),
-      greeting: body.channel !== 'voice' ? null : shopper ? shopperGreeting({ language, personaName, store: STORE_NAME, name: full.owner, continuing: full.continuing }) : greeting({ language, personaName, business: full.business, owner: full.owner, continuing: full.continuing }),
+      greeting: body.channel !== 'voice' ? null : shopper ? shopperGreeting({ language, personaName, store: STORE_NAME, name: full.owner, continuing: full.continuing, now: full.now }) : greeting({ language, personaName, business: full.business, owner: full.owner, continuing: full.continuing, now: full.now }),
       tools,
       language,
       validation,

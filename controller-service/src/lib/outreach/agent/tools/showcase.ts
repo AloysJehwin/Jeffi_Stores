@@ -1,18 +1,18 @@
 import { z } from 'zod'
 import { normalizeOwnerPhone } from '@/lib/tenant-registry'
 import * as build from '../../build'
-import { missingOf, readBrief } from '../../build/brief'
+import { missingOf } from '../../build/brief'
 import { designOf, readBuild } from '../../build/state'
-import { readFacts } from '../../build/facts'
+import { heldBrief, readFacts } from '../../build/facts'
 import type { RevisionAsk } from '../../build/revision'
 import { sendPublishLinks, sendTemplate } from '../../build/publish-links'
 import { outreachPool } from '../../db'
-import { jobName, otherBusinessThan, setFacts, toolSource } from '../../lead-facts'
+import { jobName, otherBusinessThan, sameBusinessFacts, setFacts, toolSource, type FactsRow } from '../../lead-facts'
 import { LINES } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import { sendQuota } from '../guards'
-import type { JobRow, ToolContext, ToolDef, ToolResult } from '../types'
-import { advance, ALL, isPublished, nv, s, setCall, siteOf, str } from './common'
+import type { ToolContext, ToolDef, ToolResult } from '../types'
+import { advance, ALL, isPublished, jobFacts, nv, previewSent, s, setCall, siteOf, str } from './common'
 
 const getSiteStatusArgs = z.object({})
 export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
@@ -22,7 +22,7 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
   effect: 'read',
   args: getSiteStatusArgs,
   inputSchema: { type: 'object', properties: {} },
-  async run({ contact }) {
+  async run({ contact, job }) {
     const b = readBuild(contact.extra)
     const site = await siteOf(contact)
     const published = isPublished(contact)
@@ -35,7 +35,7 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
         claimed: contact.status === 'claimed',
         previewAvailable: !!contact.showcase_site_id && !published,
         build: { state: b.state, builds: b.builds, designed: !!b.builtAt, design: designOf(b), ...(b.waitingOnAi ? { aiUnavailable: true } : {}), ...(b.error ? { error: b.error.slice(0, 200) } : {}) },
-        missing: missingOf(readBrief(contact.extra)),
+        missing: missingOf(heldBrief(contact, jobFacts(job))),
       },
     }
   },
@@ -44,19 +44,40 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : typeof v === 'number' ? String(v) : '')
 
 /**
- * The job's inputs as the build's seed: the listing's real numbers (google_rating, review_count, years_running), the
- * city and the category. The lead row's own address, notes and map link are read by the build from the contact.
+ * What the run was given as the build's seed: the listing's real numbers (google_rating, review_count, years_running),
+ * the city, category, address, opening hours and map link, without another business's (sameBusinessFacts). Notes stay
+ * out: they may be written for the caller. The lead row's own are read by the build from the contact.
  */
-export function previewSeed(job: Pick<JobRow, 'inputs'> | null): build.BuildSeed | undefined {
-  const i = job?.inputs
-  if (!i || typeof i !== 'object') return undefined
-  const f = readFacts({ rating: i.google_rating ?? i.rating, reviewCount: i.review_count ?? i.reviewCount, yearsRunning: i.years_running ?? i.yearsRunning })
-  const out: build.BuildSeed = { ...f }
+export function previewSeed(job: { inputs?: unknown; context?: unknown } | null, contact?: FactsRow): build.BuildSeed | undefined {
+  const given = jobFacts(job)
+  const i = contact ? sameBusinessFacts(contact, given) : given
+  const out: build.BuildSeed = readFacts({
+    rating: i.google_rating ?? i.rating,
+    reviewCount: i.review_count ?? i.reviewCount,
+    yearsRunning: i.years_running ?? i.yearsRunning,
+    address: i.address,
+    mapsUrl: i.google_maps_url ?? i.maps_url ?? i.mapsUrl,
+  })
   const city = text(i.city, 80)
   const category = text(i.category, 120)
+  const hours = text(i.hours ?? i.opening_hours, 160)
   if (city) out.city = city
   if (category) out.whatTheyDo = category
+  if (hours) out.hours = hours
   return Object.keys(out).length ? out : undefined
+}
+
+const SAME_CALL_MS = 10 * 60_000
+
+/**
+ * Whether the preview link already went to them. On a call only a link sent on this call counts, or minutes before it (one
+ * that rang back): asked for on a later call, it goes out again.
+ */
+async function linkWent({ channel, call, contact, now }: Pick<ToolContext, 'channel' | 'call' | 'contact' | 'now'>): Promise<boolean> {
+  if (contact.status !== 'preview_sent') return false
+  if (channel !== 'voice' || !call) return true
+  const began = Date.parse(call.started_at ?? call.created_at) || now.getTime()
+  return previewSent(contact.id, new Date(Math.min(began, now.getTime() - SAME_CALL_MS)).toISOString())
 }
 
 /** Contacts whose preview is being made now in this process: a second call meanwhile answers ok without a second build or link. */
@@ -66,15 +87,15 @@ const publishing = new Set<string>()
 const startPreviewArgs = z.object({ business_name: s(120) })
 export const startPreview: ToolDef<typeof startPreviewArgs> = {
   name: 'startPreview',
-  description: 'Start their website draft and, with WhatsApp consent, send the preview link. Call once, after confirming the business name.',
+  description: 'Start their website draft and, with WhatsApp consent, send the preview link. Call once, after confirming the business name; on a later call again only when they did not get the link or cannot find it.',
   channels: ['voice', 'whatsapp', 'follow_up'],
   effect: 'send',
   args: startPreviewArgs,
   inputSchema: { type: 'object', properties: { business_name: str('the business name as they confirmed it', 120) }, required: ['business_name'] },
   async run({ call, contact, job, language, actor, channel, limits, now }, a) {
     const L = LINES[language]
-    // Asked twice: the link was already sent (the preview was sent, or the site is live), or it is being made right now.
-    if (contact.status === 'preview_sent' || isPublished(contact) || previewing.has(contact.id))
+    // Asked twice: the site is live, the preview is being made right now, or its link already went.
+    if (isPublished(contact) || previewing.has(contact.id) || (await linkWent({ channel, call, contact, now })))
       return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: false, alreadySent: true, kind: 'preview' }), detail: { alreadySent: true, siteId: contact.showcase_site_id } }
     // The name is confirmed whatever happens to the link: the contact, the site and the messages all use it.
     await setFacts(outreachPool(), contact, { businessName: a.business_name }, toolSource({ channel, actor }))
@@ -83,7 +104,7 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
     try {
       // build.startDraft is idempotent, moves the contact to building and mints a fresh preview link each time.
       const input = { businessName: a.business_name, language }
-      const seed = previewSeed(job ?? null)
+      const seed = previewSeed(job ?? null, contact)
       const draft = seed ? await build.startDraft(contact.id, input, seed) : await build.startDraft(contact.id, input)
       // The draft is ready whatever WhatsApp does: a refused send is not a failed preview. The workflow's link step sends it later.
       const later = (reason: string, error?: string): ToolResult => ({
@@ -207,7 +228,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       else dropped.push('phone')
     }
     // Giving details on a call that opened on another business's name than the lead row's confirms the call's one.
-    const opened = jobName((job?.context as { facts?: unknown } | undefined)?.facts)
+    const opened = jobName(jobFacts(job))
     const brief: build.BriefPatch = {
       businessName: a.business_name ?? (opened && otherBusinessThan(contact, opened) ? opened : undefined),
       ownerName: a.owner_name,
@@ -225,7 +246,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     // A number that could not be saved is never confirmed: the say line asks for it again.
     const again = dropped.length ? { say: L.numberAgain } : {}
     if (!Object.keys(given).length) return dropped.length ? { ok: false, error: 'number_not_saved', ...again, detail: { empty: true, dropped } } : { ok: true, detail: { empty: true, dropped } }
-    const r = await build.mergeBrief(contact.id, given, undefined, { unlimited, source: toolSource({ channel, actor }) })
+    const r = await build.mergeBrief(contact.id, given, previewSeed(job ?? null, contact), { unlimited, source: toolSource({ channel, actor }) })
     const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo'), r.owned, r.revision) }
     // Voice replies carry no data unless the design is not the AI one: the agent must not promise what is not coming.
     const voiceData = design && (design.design === 'sketch' || r.owned) ? { data: { ...design } } : {}

@@ -78,6 +78,13 @@ export async function resume(contactId: string, actor: string, now: Date): Promi
   return did
 }
 
+/** A fresh test of a test number: an earlier hand-off no longer holds the agent back, and the runs it stopped end. */
+export async function endHandoff(contactId: string, now: Date): Promise<void> {
+  const pool = outreachPool()
+  await pool.query(`UPDATE outreach_contacts SET handoff_at = NULL, handoff_reason = NULL, updated_at = now() WHERE id = $1`, [contactId])
+  await pool.query(`UPDATE outreach_agent_runs SET status = 'stopped', ended_at = $2, updated_at = $2 WHERE contact_id = $1 AND status = 'handed_off'`, [contactId, now])
+}
+
 export async function scheduleTask(input: {
   runId: string
   contactId: string

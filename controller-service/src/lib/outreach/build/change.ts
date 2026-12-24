@@ -11,7 +11,7 @@ import { BUDGET_INR } from '@controller/lib/site-studio/allowance'
 import { applyTheme } from '@controller/lib/site-studio/themes'
 import { buildRunning, claimRebuild, getStudioSession, saveStudioPage, settleRebuild, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
 import { recordEvent } from '../events'
-import { briefHash, mergeBriefs, readBrief, readyToBuild } from './brief'
+import { briefHash, mergeBriefs, readBrief, readyToBuild, type LeftOut } from './brief'
 import { outreachTweakModel, pushPage, startRun } from './run'
 import { directionOf, namesColourOrLook, pickTheme, wornTheme } from './sketch'
 import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra } from './state'
@@ -71,6 +71,30 @@ Return JSON {"target": "section" | "colours" | "page", "section": the section's 
   if (out?.target === 'page') return { target: 'page' }
   return routeByWords(sections, text)
 }
+
+// "Remove the address", "don't show our opening hours", "they don't want the address on the site", "the address should not be shown".
+const NOT = String.raw`(?:do not|don'?t|does not|doesn'?t|not|never|no longer)`
+const off = (words: string) =>
+  new RegExp(
+    String.raw`\b(?:remove|hide|delete|omit|drop|without|leave (?:out|off)|take (?:off|out|down|away)|no need (?:to|for)|${NOT} (?:want|need|show|display|put|include|mention|list|add|write|publish))\b(?:\s+(?!near|next|beside|below|above|under|after|before|photos?|pictures?)[^\s.,;]+){0,4}?\s+(?:${words})\b(?!\s+(?:changed|moved|edited))` +
+      String.raw`|\bno (?:${words}) (?:on|in)\b` +
+      String.raw`|\b(?:${words})\b[^.,;]{0,30}(?:(?:\bnot|n'?t|\bnever) (?:be )?(?:shown|displayed|visible|listed|included|appear|show)|\bremoved|\bhidden)\b`,
+    'i'
+  )
+const DETAILS_OFF: [LeftOut, RegExp][] = [['address', off('address|location')], ['hours', off('hours|timings?|opening times?')]]
+
+/** The details a request wants off the site (no section change reaches them); [] for any other change. */
+export const takenOff = (text: string): LeftOut[] => (/\b(?:instead|replace|new)\b/i.test(text) ? [] : DETAILS_OFF.filter(([, re]) => re.test(text)).map(([k]) => k))
+
+const ASKS = /\b(?:make|change|add|put|show|use|move|write|replace|update|set|turn|give|remove|hide|delete)\b/i
+
+/** What a request with a detail to take off asks for besides: its other clauses that name a change; '' for none. */
+export const besides = (text: string): string =>
+  text
+    .split(/[.;,]|\b(?:and|also|then|but)\b/i)
+    .map(s => s.trim())
+    .filter(s => s.split(' ').length >= 3 && ASKS.test(s) && !takenOff(s).length)
+    .join(', ')
 
 /** A change about the whole look (a style, mood or colour) rather than a detail of the content. */
 const WHOLE_LOOK = /\b(style|look|feel|vibe|mood|colou?rs?|theme|palette|shade|warm|welcoming|friendly|cosy|cozy|traditional|classic|modern|elegant|bold|simple|clean|professional|playful|premium)\b/i

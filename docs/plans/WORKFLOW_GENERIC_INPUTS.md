@@ -630,7 +630,7 @@ Order and rules: run the checks one at a time; agents never build; no local `nex
    - then `API_DB=1 DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test CONTROL_PLANE_DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test npx vitest run -c vitest.db.config.ts controller-service/integration-tests/api-db/workflow-typed-inputs-e2e.test.ts controller-service/integration-tests/api-db/workflow-nodes-e2e.test.ts controller-service/integration-tests/api-db/workflow-branches.test.ts`.
 
    The typed-inputs suite must prove:
-   - (a) `/executions/inputs` lists exactly the 11 declared fields;
+   - (a) `/executions/inputs` lists exactly the 14 declared fields;
    - (b) a dry test with typed values gives `trigger.data` equal to the coerced row, and the call step's `wouldSend.context` holds the rating, reviews, years and source;
    - (c) no tenants/owners/owner_tenants SQL ran (spy);
    - (d) no `outreach_contacts` business columns changed for a pre-existing lead with the same phone (dry);

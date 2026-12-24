@@ -2,7 +2,8 @@ import { cleanFacts, factStats, shownFacts } from '@/lib/site/studio/facts'
 import type { StudioFacts } from '@/lib/site/studio'
 import type { ShowcaseStat } from '@/lib/showcase/types'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { corrections, personSaid } from '../lead-facts'
+import { corrections, jobName, otherBusinessThan, personSaid, saidBrief } from '../lead-facts'
+import { readBrief, type OutreachBrief, type StoredBrief } from './brief'
 
 // The real data a lead brings (its Google listing, how long it has run, its address and notes), kept on the contact
 // (outreach_contacts.extra.facts) so every build reads the same. Sources, strongest first: what was stored, the lead
@@ -69,6 +70,34 @@ export function contactFacts(c: FactsContact): BuildFacts {
   const extra = rec(c.extra)
   const said = personSaid(c, 'address') && c.address ? readFacts({ address: c.address }) : {}
   return currentFacts(c, mergeFacts(mergeFacts(readFacts({ address: c.address, ...extra }), readFacts(extra.facts)), said))
+}
+
+/**
+ * The brief with its gaps filled from what came with the lead: its category, address and opening hours, else those a run
+ * was given (`given`). The site has or gets all of it, so none of it is asked for. What a person said wins, and what
+ * described a business, trade or place they corrected is left out, as is what they asked us not to show.
+ */
+export function heldBrief(c: FactsContact, given?: unknown): StoredBrief {
+  const run = rec(given)
+  if (otherBusinessThan(c, jobName(run))) return saidBrief(c)
+  const { whatTheyDo, address, hours, ...rest } = readBrief(c.extra)
+  const extra = rec(c.extra)
+  const stale = corrections(c)
+  const moved = stale.place || stale.name
+  const left: readonly string[] = rest.leaveOut ?? []
+  const held = {
+    whatTheyDo: stale.name && !personSaid(c, 'whatTheyDo') ? '' : whatTheyDo || text(c.category, 120) || text(run.category, 120),
+    address: address || contactFacts(c).address || (moved ? '' : text(run.address, 300)),
+    hours: hours || (moved ? '' : text(extra.hours ?? extra.opening_hours, 160) || text(run.hours ?? run.opening_hours, 160)),
+  }
+  return { ...rest, ...Object.fromEntries(Object.entries(held).filter(([k, v]) => v && !left.includes(k))) }
+}
+
+/** What an agent may count as known: what they told us (`known`), and beside it what came with the lead (`onFile`). */
+export function knownFacts(c: FactsContact, given?: unknown): { known: Omit<OutreachBrief, 'language'>; onFile: Pick<OutreachBrief, 'whatTheyDo' | 'address' | 'hours'> } {
+  const known = saidBrief(c)
+  const held = heldBrief(c, given)
+  return { known, onFile: Object.fromEntries((['whatTheyDo', 'address', 'hours'] as const).filter(k => held[k] && !known[k]).map(k => [k, held[k]])) }
 }
 
 /** The numbers as the studio takes them (with the city), only those worth showing. */

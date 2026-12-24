@@ -96,6 +96,24 @@
                 "example": "Madurai"
               },
               {
+                "name": "address",
+                "label": "Address",
+                "type": "text",
+                "example": "12 West Masi Street, Madurai",
+                "description": "Shown on their website; the caller does not ask for it."
+              },
+              {
+                "name": "hours",
+                "label": "Opening hours",
+                "type": "text",
+                "example": "9 am to 9 pm, closed on Sundays"
+              },
+              {
+                "name": "google_maps_url",
+                "label": "Google Maps link",
+                "type": "url"
+              },
+              {
                 "name": "owner_name",
                 "label": "Owner name",
                 "type": "text"
@@ -323,8 +341,7 @@
               "startDesign": false,
               "sendPreviewLink": true
             },
-            "toolName": "startPreview",
-            "filler": "One moment, I am setting up your preview."
+            "toolName": "startPreview"
           },
           "position": {
             "x": 1792,
@@ -405,8 +422,7 @@
           "config": {
             "resource": "site",
             "operation": "publish",
-            "toolName": "publishSite",
-            "filler": "Putting it live now, one moment."
+            "toolName": "publishSite"
           },
           "position": {
             "x": 1600,
@@ -425,6 +441,35 @@
           }
         },
         {
+          "id": "link_now",
+          "type": "showcase",
+          "label": "Send the link now",
+          "config": {
+            "resource": "site",
+            "operation": "create",
+            "businessName": "{{lead.business_name}}",
+            "whatTheyDo": "{{lead.category}}",
+            "city": "{{lead.city}}",
+            "address": "{{lead.address}}",
+            "hours": "{{lead.hours}}",
+            "highlights": "{{lead.notes}}",
+            "language": "{{input.language}}",
+            "options": {
+              "writeCopy": false,
+              "findPictures": false,
+              "startDesign": false,
+              "sendPreviewLink": true
+            }
+          },
+          "position": {
+            "x": 2480,
+            "y": 0
+          },
+          "settings": {
+            "onError": "errorOutput"
+          }
+        },
+        {
           "id": "site_facts",
           "type": "showcase",
           "label": "Business facts",
@@ -434,6 +479,8 @@
             "businessName": "{{lead.business_name}}",
             "whatTheyDo": "{{lead.category}}",
             "city": "{{lead.city}}",
+            "address": "{{lead.address}}",
+            "hours": "{{lead.hours}}",
             "highlights": "{{lead.notes}}",
             "language": "{{input.language}}",
             "options": {
@@ -1002,8 +1049,7 @@
               "startDesign": false,
               "sendPreviewLink": true
             },
-            "toolName": "startPreview",
-            "filler": "One moment, I am setting up your preview."
+            "toolName": "startPreview"
           },
           "position": {
             "x": 6608,
@@ -1071,8 +1117,7 @@
           "config": {
             "resource": "site",
             "operation": "publish",
-            "toolName": "publishSite",
-            "filler": "Putting it live now, one moment."
+            "toolName": "publishSite"
           },
           "position": {
             "x": 6800,
@@ -1215,7 +1260,6 @@
           "config": {
             "skillId": "showcase-offer",
             "instruction": "They are returning our call about a free website for their business. Thank them for calling back, then carry on as on the first call: get consent, set up or show the preview, make the changes they ask for, and offer to put it live. Never deny being an AI.",
-            "greeting": "Hello, thanks for calling us back. How can I help?",
             "language": "{{input.language}}",
             "maxToolCallsPerTurn": 3
           },
@@ -1268,8 +1312,7 @@
               "startDesign": false,
               "sendPreviewLink": true
             },
-            "toolName": "startPreview",
-            "filler": "One moment, I am setting up your preview."
+            "toolName": "startPreview"
           },
           "position": {
             "x": 5280,
@@ -1337,8 +1380,7 @@
           "config": {
             "resource": "site",
             "operation": "publish",
-            "toolName": "publishSite",
-            "filler": "Putting it live now, one moment."
+            "toolName": "publishSite"
           },
           "position": {
             "x": 4912,
@@ -1959,10 +2001,10 @@
           "to": "call"
         },
         {
-          "id": "call.interested>site_facts~call_result",
+          "id": "call.interested>link_now~call_result",
           "from": "call_result",
           "fromPort": "interested",
-          "to": "site_facts"
+          "to": "link_now"
         },
         {
           "id": "call.published>site_facts~call_result",
@@ -2101,6 +2143,18 @@
           "from": "site_qa",
           "fromPort": "out",
           "to": "went_live"
+        },
+        {
+          "id": "link_now.ok>site_facts",
+          "from": "link_now",
+          "fromPort": "out",
+          "to": "site_facts"
+        },
+        {
+          "id": "link_now.error>site_facts",
+          "from": "link_now",
+          "fromPort": "error",
+          "to": "site_facts"
         },
         {
           "id": "site_facts.failed>build_alert",
@@ -2506,10 +2560,10 @@
           "kind": "tool"
         },
         {
-          "id": "back.interested>site_facts~back_result",
+          "id": "back.interested>link_now~back_result",
           "from": "back_result",
           "fromPort": "interested",
-          "to": "site_facts"
+          "to": "link_now"
         },
         {
           "id": "back.published>site_facts~back_result",

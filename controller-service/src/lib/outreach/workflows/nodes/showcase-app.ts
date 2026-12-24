@@ -41,6 +41,52 @@ const itemOf = (r: NodeResult, okPorts: string[]): { item: Record<string, unknow
   return okPorts.includes(r.port) ? { item: o } : { stop: failWith(reasonOf(o)) }
 }
 
+interface CreateSteps {
+  sendLink: boolean
+  copy: boolean
+  pictures: boolean
+  design: boolean
+  check: boolean
+  style: string
+  timeoutMinutes: unknown
+}
+
+/**
+ * Create as an agent's tool. The link goes out as soon as there is a draft; what follows shows on the open preview, so
+ * nobody waits for a picture or the design, and no later step can turn a link that went into a failed tool.
+ */
+async function createAsTool(ctx: NodeContext, want: CreateSteps): Promise<NodeResult> {
+  const c = ctx.config
+  let sent: Record<string, unknown> | null = null
+  if (want.sendLink) {
+    const name = text(c.businessName, 120) || text(ctx.contact.business_name, 120)
+    if (!name) return failWith('no_business_name')
+    const r = toolResult(await runTool(ctx, 'startPreview', { business_name: name }))
+    if (r.kind !== 'next') return r
+    sent = { linkSent: true, ...(r.output ?? {}) }
+  }
+  const facts = itemOf(await showcaseFacts.execute(subCtx(ctx, factsConfig(c))), ['ok'])
+  if ('stop' in facts && !sent) return facts.stop
+  let item: Record<string, unknown> = 'item' in facts ? facts.item : {}
+  // Nobody reads an address out on a call.
+  if (!sent && !ctx.liveCall) {
+    const link = await showcasePreview.execute(subCtx(ctx, { language: item.language, businessName: c.businessName }))
+    if (link.kind === 'next' && link.port === 'ok' && typeof link.output?.previewUrl === 'string') item.previewUrl = link.output.previewUrl
+  }
+  // A step that fails keeps its own record on the contact (extra.steps); the tool goes on.
+  const step = async (exec: NodeExecutor, config: Record<string, unknown>): Promise<Record<string, unknown>> => {
+    const r = await exec.execute(subCtx(ctx, config))
+    if (r.kind === 'wait') return { ...(r.output ?? {}), design: 'designing' }
+    return r.kind === 'next' && r.port === 'ok' ? (r.output ?? {}) : {}
+  }
+  if (want.copy) item = { ...item, ...(await step(showcaseCopy, { whatTheyDo: item.kind, language: item.language })) }
+  if (want.pictures) void showcasePictures.execute(subCtx(ctx, {})).catch(() => {})
+  if (want.design) item = { ...item, ...(await step(showcaseCompose, { style: want.style, timeoutMinutes: want.timeoutMinutes })) }
+  else if (want.check) item = { ...item, ...(await step(showcaseQa, {})) }
+  if (!ctx.liveCall) return out({ ok: true, ...item, ...sent })
+  return out({ ok: true, ...sent, ...(Array.isArray(item.missing) ? { missing: item.missing } : {}), ...(item.design ? { design: item.design } : {}) })
+}
+
 async function create(ctx: NodeContext): Promise<NodeResult> {
   const c = ctx.config
   const o = obj(c.options)
@@ -48,11 +94,11 @@ async function create(ctx: NodeContext): Promise<NodeResult> {
   const pictures = flag(o, 'findPictures', true)
   const design = flag(o, 'startDesign', true)
   const check = flag(o, 'designCheck', false)
-  // A tool call never parks the run: the design carries on in the background and Get reports where it stands.
   const waitForDesign = design && flag(o, 'waitForDesign', false) && !inToolMode(ctx)
   const style = text(o.style, 200)
   const sendLink = flag(o, 'sendPreviewLink', false)
   if (isDry(ctx)) return dryOut('create', { facts: factsConfig(c), sendPreviewLink: sendLink, steps: ['facts', ...(copy ? ['copy'] : []), ...(pictures ? ['pictures'] : []), ...(design ? ['design'] : []), ...(check ? ['design check'] : [])], waitForDesign })
+  if (inToolMode(ctx)) return createAsTool(ctx, { sendLink, copy, pictures, design, check, style, timeoutMinutes: o.timeoutMinutes })
 
   const facts = await showcaseFacts.execute(subCtx(ctx, factsConfig(c)))
   let f = itemOf(facts, ['ok'])
@@ -71,7 +117,7 @@ async function create(ctx: NodeContext): Promise<NodeResult> {
     if (!name) return failWith('no_business_name')
     const blocked = await sendGate(ctx)
     if (blocked) return blocked
-    const sent = await sendOnce(ctx, { channel: 'other', replayed: out({ ok: true, replayed: true }), unconfirmed: failWith('send_unconfirmed') }, async () => toolResult(await runTool(ctx, 'startPreview', { business_name: name })))
+    const sent = await sendOnce(ctx, { channel: 'whatsapp', replayed: out({ ok: true, replayed: true }), unconfirmed: failWith('send_unconfirmed') }, async () => toolResult(await runTool(ctx, 'startPreview', { business_name: name })))
     if (sent.kind !== 'next') return sent
     item = { ...item, ...(sent.output ?? {}) }
   }
@@ -108,7 +154,7 @@ async function get(ctx: NodeContext): Promise<NodeResult> {
   if (!r.ok) return failWith(r.error ?? 'failed')
   const status = (r.data ?? {}) as Record<string, unknown>
   const link = ctx.config.includePreviewLink !== false && ctx.config.includePreviewLink !== 'false'
-  if (!link || !status.started || status.published || isDry(ctx)) return out({ ok: true, ...status })
+  if (!link || !status.started || status.published || ctx.liveCall || isDry(ctx)) return out({ ok: true, ...status })
   // The link is minted fresh each time (build.startDraft is idempotent); a draft that cannot give one still reports its status.
   const p = await showcasePreview.execute(subCtx(ctx, { language: ctx.config.language }))
   const pv = (p.kind === 'next' ? p.output ?? {} : {}) as Record<string, unknown>
