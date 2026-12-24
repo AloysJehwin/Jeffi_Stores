@@ -7255,7 +7255,8 @@
         "title": "{count, plural, one {{count} ड्राफ़्ट PO {days} दिन से ज़्यादा से भेजे नहीं गए} other {{count} ड्राफ़्ट PO {days} दिन से ज़्यादा से भेजे नहीं गए}}"
       },
       "abroad": {
-        "payables": "{amount} के सप्लायर बिल देय तिथि से आगे"
+        "payables": "{amount} के सप्लायर बिल देय तिथि से आगे",
+        "payablesDue": "अगले {days} दिनों में सप्लायर को {amount} देय"
       }
     },
     "agent": {
@@ -7431,11 +7432,14 @@
       "cancelled": {
         "title": "{count, plural, one {इस अवधि में {count} कैश सेल रद्द हुईं} other {इस अवधि में {count} कैश सेल रद्द हुईं}}",
         "sub": "₹{amount} वापस किए गए",
-        "subRate": "₹{amount} वापस किए गए, बिलों का {rate}%"
+        "subRate": "₹{amount} वापस किए गए, बिलों का {rate}%",
+        "subAbroad": "{amount} वापस किए गए",
+        "subRateAbroad": "{amount} वापस किए गए, बिलों का {rate}%"
       },
       "unlinked": {
         "title": "{count, plural, one {{count} लाइनें कैटलॉग उत्पाद के बिना बिकीं} other {{count} लाइनें कैटलॉग उत्पाद के बिना बिकीं}}",
-        "sub": "₹{amount} स्टॉक के विरुद्ध ट्रैक नहीं हुए"
+        "sub": "₹{amount} स्टॉक के विरुद्ध ट्रैक नहीं हुए",
+        "subAbroad": "{amount} स्टॉक के विरुद्ध ट्रैक नहीं हुए"
       }
     },
     "tasks": {
@@ -7535,7 +7539,8 @@
       },
       "overdue": {
         "title": "B2B खरीदारों पर {days} दिनों से ज़्यादा से ₹{amount} बकाया हैं",
-        "sub": "{count, plural, one {{count} अवैतनिक ऑर्डर} other {{count} अवैतनिक ऑर्डर}}"
+        "sub": "{count, plural, one {{count} अवैतनिक ऑर्डर} other {{count} अवैतनिक ऑर्डर}}",
+        "titleAbroad": "B2B खरीदारों पर {days} दिनों से ज़्यादा से {amount} बकाया हैं"
       },
       "dormant": {
         "title": "{count, plural, one {{count} मंज़ूर खातों ने अभी तक कोई ऑर्डर नहीं किया} other {{count} मंज़ूर खातों ने अभी तक कोई ऑर्डर नहीं किया}}"
@@ -7629,7 +7634,9 @@
       "overdue": {
         "title": "{count, plural, one {{count} अवैतनिक इनवॉइस {days} दिनों से पुराने हैं} other {{count} अवैतनिक इनवॉइस {days} दिनों से पुराने हैं}}",
         "sub": "₹{amount} बकाया",
-        "subOld": "₹{amount} बकाया, {old} 60 दिनों से ज़्यादा पुराने"
+        "subOld": "₹{amount} बकाया, {old} 60 दिनों से ज़्यादा पुराने",
+        "subAbroad": "{amount} बकाया",
+        "subOldAbroad": "{amount} बकाया, {old} 60 दिनों से ज़्यादा पुराने"
       },
       "drafts": {
         "title": "{count, plural, one {{count} ड्राफ़्ट इनवॉइस फ़ाइनल नहीं हुए} other {{count} ड्राफ़्ट इनवॉइस फ़ाइनल नहीं हुए}}",
@@ -7708,7 +7715,8 @@
     "quotations": {
       "expiring": {
         "title": "{count, plural, one {{count} खुले कोटेशन इस सप्ताह समाप्त हो रहे हैं} other {{count} खुले कोटेशन इस सप्ताह समाप्त हो रहे हैं}}",
-        "sub": "{days}वें दिन से पहले ₹{amount} पर फ़ॉलो-अप करें"
+        "sub": "{days}वें दिन से पहले ₹{amount} पर फ़ॉलो-अप करें",
+        "subAbroad": "{days}वें दिन से पहले {amount} पर फ़ॉलो-अप करें"
       },
       "drafts": {
         "title": "{count, plural, one {{count} ड्राफ़्ट कोटेशन {days} दिनों से पुराने हैं} other {{count} ड्राफ़्ट कोटेशन {days} दिनों से पुराने हैं}}",
@@ -7716,7 +7724,8 @@
       },
       "lapsed": {
         "title": "{count, plural, one {{count} कोटेशन पर {days} दिनों के बाद भी ऑर्डर नहीं मिला} other {{count} कोटेशन पर {days} दिनों के बाद भी ऑर्डर नहीं मिला}}",
-        "sub": "₹{amount} का कोटेशन दिया गया; दोबारा कोट करें या बंद करें"
+        "sub": "₹{amount} का कोटेशन दिया गया; दोबारा कोट करें या बंद करें",
+        "subAbroad": "{amount} का कोटेशन दिया गया; दोबारा कोट करें या बंद करें"
       }
     },
     "shelving": {
@@ -7746,7 +7755,8 @@
       },
       "due": {
         "title": "{count, plural, one {अगले {days} दिनों में {count} नवीनीकरण देय हैं} other {अगले {days} दिनों में {count} नवीनीकरण देय हैं}}",
-        "sub": "₹{amount} अपेक्षित; भौतिक वस्तुओं के लिए स्टॉक जाँचें"
+        "sub": "₹{amount} अपेक्षित; भौतिक वस्तुओं के लिए स्टॉक जाँचें",
+        "subAbroad": "{amount} अपेक्षित; भौतिक वस्तुओं के लिए स्टॉक जाँचें"
       },
       "ending": {
         "title": "{count, plural, one {{count} सक्रिय सब्सक्रिप्शन चक्र के अंत में रद्द होने वाले हैं} other {{count} सक्रिय सब्सक्रिप्शन चक्र के अंत में रद्द होने वाले हैं}}"

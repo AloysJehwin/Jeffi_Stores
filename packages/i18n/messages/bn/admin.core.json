@@ -7255,7 +7255,8 @@
         "title": "{count, plural, one {{count}টি ড্রাফট PO {days} দিনের বেশি সময় ধরে পাঠানো হয়নি} other {{count}টি ড্রাফট PO {days} দিনের বেশি সময় ধরে পাঠানো হয়নি}}"
       },
       "abroad": {
-        "payables": "{amount} মূল্যের সরবরাহকারীর বিল মেয়াদ পেরিয়ে গেছে"
+        "payables": "{amount} মূল্যের সরবরাহকারীর বিল মেয়াদ পেরিয়ে গেছে",
+        "payablesDue": "আগামী {days} দিনে সরবরাহকারীদের {amount} দিতে হবে"
       }
     },
     "agent": {
@@ -7431,11 +7432,14 @@
       "cancelled": {
         "title": "{count, plural, one {এই সময়ে {count}টি ক্যাশ সেল বাতিল হয়েছে} other {এই সময়ে {count}টি ক্যাশ সেল বাতিল হয়েছে}}",
         "sub": "₹{amount} রিভার্স করা হয়েছে",
-        "subRate": "₹{amount} রিভার্স করা হয়েছে, বিলের {rate}%"
+        "subRate": "₹{amount} রিভার্স করা হয়েছে, বিলের {rate}%",
+        "subAbroad": "{amount} রিভার্স করা হয়েছে",
+        "subRateAbroad": "{amount} রিভার্স করা হয়েছে, বিলের {rate}%"
       },
       "unlinked": {
         "title": "{count, plural, one {{count}টি লাইন ক্যাটালগ পণ্য ছাড়া বিক্রি হয়েছে} other {{count}টি লাইন ক্যাটালগ পণ্য ছাড়া বিক্রি হয়েছে}}",
-        "sub": "₹{amount} স্টকের বিপরীতে ট্র্যাক করা হয়নি"
+        "sub": "₹{amount} স্টকের বিপরীতে ট্র্যাক করা হয়নি",
+        "subAbroad": "{amount} স্টকের বিপরীতে ট্র্যাক করা হয়নি"
       }
     },
     "tasks": {
@@ -7535,7 +7539,8 @@
       },
       "overdue": {
         "title": "B2B ক্রেতাদের কাছে {days} দিনেরও বেশি সময় ধরে ₹{amount} বকেয়া",
-        "sub": "{count, plural, one {{count}টি অপরিশোধিত অর্ডার} other {{count}টি অপরিশোধিত অর্ডার}}"
+        "sub": "{count, plural, one {{count}টি অপরিশোধিত অর্ডার} other {{count}টি অপরিশোধিত অর্ডার}}",
+        "titleAbroad": "B2B ক্রেতাদের কাছে {days} দিনেরও বেশি সময় ধরে {amount} বকেয়া"
       },
       "dormant": {
         "title": "{count, plural, one {{count}টি অনুমোদিত অ্যাকাউন্ট এখনও কোনো অর্ডার করেনি} other {{count}টি অনুমোদিত অ্যাকাউন্ট এখনও কোনো অর্ডার করেনি}}"
@@ -7629,7 +7634,9 @@
       "overdue": {
         "title": "{count, plural, one {{count}টি অপরিশোধিত ইনভয়েস {days} দিনের বেশি পুরনো} other {{count}টি অপরিশোধিত ইনভয়েস {days} দিনের বেশি পুরনো}}",
         "sub": "₹{amount} বকেয়া",
-        "subOld": "₹{amount} বকেয়া, {old}টি ৬০ দিনের বেশি"
+        "subOld": "₹{amount} বকেয়া, {old}টি ৬০ দিনের বেশি",
+        "subAbroad": "{amount} বকেয়া",
+        "subOldAbroad": "{amount} বকেয়া, {old}টি ৬০ দিনের বেশি"
       },
       "drafts": {
         "title": "{count, plural, one {{count}টি খসড়া ইনভয়েস চূড়ান্ত করা হয়নি} other {{count}টি খসড়া ইনভয়েস চূড়ান্ত করা হয়নি}}",
@@ -7708,7 +7715,8 @@
     "quotations": {
       "expiring": {
         "title": "{count, plural, one {{count}টি খোলা কোটেশন এই সপ্তাহে শেষ হচ্ছে} other {{count}টি খোলা কোটেশন এই সপ্তাহে শেষ হচ্ছে}}",
-        "sub": "{days} তম দিনের আগে ₹{amount} ফলো-আপ করতে হবে"
+        "sub": "{days} তম দিনের আগে ₹{amount} ফলো-আপ করতে হবে",
+        "subAbroad": "{days} তম দিনের আগে {amount} ফলো-আপ করতে হবে"
       },
       "drafts": {
         "title": "{count, plural, one {{count}টি খসড়া কোটেশন {days} দিনের বেশি পুরনো} other {{count}টি খসড়া কোটেশন {days} দিনের বেশি পুরনো}}",
@@ -7716,7 +7724,8 @@
       },
       "lapsed": {
         "title": "{count, plural, one {{count}টি কোটেশনে {days} দিন পরেও অর্ডার আসেনি} other {{count}টি কোটেশনে {days} দিন পরেও অর্ডার আসেনি}}",
-        "sub": "₹{amount} এর কোটেশন দেওয়া হয়েছে; আবার কোট করুন বা বন্ধ করুন"
+        "sub": "₹{amount} এর কোটেশন দেওয়া হয়েছে; আবার কোট করুন বা বন্ধ করুন",
+        "subAbroad": "{amount} এর কোটেশন দেওয়া হয়েছে; আবার কোট করুন বা বন্ধ করুন"
       }
     },
     "shelving": {
@@ -7746,7 +7755,8 @@
       },
       "due": {
         "title": "{count, plural, one {আগামী {days} দিনে {count}টি নবায়ন বাকি} other {আগামী {days} দিনে {count}টি নবায়ন বাকি}}",
-        "sub": "₹{amount} প্রত্যাশিত; বাস্তব পণ্যের জন্য স্টক দেখুন"
+        "sub": "₹{amount} প্রত্যাশিত; বাস্তব পণ্যের জন্য স্টক দেখুন",
+        "subAbroad": "{amount} প্রত্যাশিত; বাস্তব পণ্যের জন্য স্টক দেখুন"
       },
       "ending": {
         "title": "{count, plural, one {{count}টি সক্রিয় সাবস্ক্রিপশন চক্রের শেষে বাতিল হওয়ার জন্য সেট করা আছে} other {{count}টি সক্রিয় সাবস্ক্রিপশন চক্রের শেষে বাতিল হওয়ার জন্য সেট করা আছে}}"
