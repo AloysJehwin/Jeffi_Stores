@@ -1,5 +1,39 @@
 import { describe, expect, it } from 'vitest'
-import { currencySign, isRupees, plainPrice, signedAmount, storeCurrency } from '@/components/visitor/prices'
+import {
+  bandAmount, currencySign, isRupees, plainPrice, priceCuts, shortBandAmount, signedAmount, storeCurrency,
+} from '@/components/visitor/prices'
+
+describe('priceCuts', () => {
+  it('keeps the four rupee bands whatever the range', () => {
+    expect(priceCuts(99, 12500, 'INR')).toEqual([500, 2000, 10000])
+    expect(priceCuts(0, 0, null)).toEqual([500, 2000, 10000])
+  })
+
+  it('splits other currencies over the store range at round prices', () => {
+    expect(priceCuts(5, 500, 'USD')).toEqual([20, 100, 200])
+    expect(priceCuts(300, 30000, 'JPY')).toEqual([2000, 5000, 10000])
+    expect(priceCuts(19.99, 249.99, 'EUR')).toEqual([50, 100])
+  })
+
+  it('answers no bands for an unknown or narrow range', () => {
+    expect(priceCuts(0, 0, 'USD')).toEqual([])
+    expect(priceCuts(12, 12, 'USD')).toEqual([])
+    expect(priceCuts(Number.NaN, Number.NaN, 'USD')).toEqual([])
+  })
+})
+
+describe('band amounts', () => {
+  it('prints rupee bounds as the filters always did', () => {
+    expect([500, 2000, 10000].map(n => bandAmount(n, 'INR'))).toEqual(['\u20B9500', '\u20B92,000', '\u20B910,000'])
+    expect([500, 2000, 10000].map(n => shortBandAmount(n, 'INR'))).toEqual(['\u20B9500', '\u20B92k', '\u20B910k'])
+  })
+
+  it('prints other currencies in whole units', () => {
+    expect(bandAmount(50, 'USD')).toBe('$50')
+    expect(shortBandAmount(2500, 'JPY')).toBe('¥2.5k')
+    expect(shortBandAmount(2000, 'CHF')).toBe('CHF 2k')
+  })
+})
 
 describe('plainPrice', () => {
   it('prints rupees as the cards always did: the sign before a plain Indian-grouped number', () => {
