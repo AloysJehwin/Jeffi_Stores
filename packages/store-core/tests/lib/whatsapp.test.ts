@@ -159,6 +159,12 @@ describe('sendFreeTextWhatsApp', () => {
     )
   })
 
+  it("sends a number with its own code as it is, never with India's", async () => {
+    const wa = await loadWa()
+    expect(await wa.sendFreeTextWhatsApp({ phone: '+4915123456789', body: 'x' })).toBe(true)
+    expect(messagesCreate.mock.calls[0][0].to).toBe('whatsapp:+4915123456789')
+  })
+
   it('returns false for invalid phone', async () => {
     const wa = await loadWa()
     expect(await wa.sendFreeTextWhatsApp({ phone: 'bad', body: 'x' })).toBe(false)

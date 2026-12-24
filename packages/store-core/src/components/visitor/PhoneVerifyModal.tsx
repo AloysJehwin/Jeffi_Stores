@@ -7,6 +7,12 @@ import { useAuth } from '@/contexts/AuthContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import PhoneInput from '@/components/shared/PhoneInput'
+import { countryCodeFor } from '@/lib/shared/address-formats'
+import { isValidPhone, toE164 } from '@/lib/shared/phone'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 // A pasted number may carry +91, spaces or dashes: keep the ten digits.
 const tenDigits = (v: string) => {
@@ -36,8 +42,13 @@ export default function PhoneVerifyModal({
   const t = useTranslations('auth')
   const localize = useLocalizedHref()
   const { refreshUser } = useAuth()
+  // An Indian store keeps its 10-digit field; any other takes E.164 with a country picker.
+  const storeCountry = countryCodeFor(useStoreConfig().region?.country) ?? INDIA_REGION.country
+  const abroad = !isIndiaStore({ country: storeCountry })
   const [stage, setStage] = useState<'phone' | 'otp'>('phone')
-  const [phone, setPhone] = useState(initialPhone.replace(/\D/g, '').slice(-10))
+  const [phone, setPhone] = useState(abroad ? (toE164(initialPhone, storeCountry) ?? '') : initialPhone.replace(/\D/g, '').slice(-10))
+  const phoneOk = abroad ? isValidPhone(phone) : phone.length === 10
+  const invalidPhone = abroad ? t('phone.invalidPhoneIntl') : t('phone.invalidPhone')
   const [otp, setOtp] = useState('')
   const [dob, setDob] = useState('')
   const [policyAccepted, setPolicyAccepted] = useState(false)
@@ -69,8 +80,8 @@ export default function PhoneVerifyModal({
   async function sendOtp(e?: React.FormEvent) {
     e?.preventDefault()
     setError('')
-    if (phone.length !== 10) {
-      setError(t('phone.invalidPhone'))
+    if (!phoneOk) {
+      setError(invalidPhone)
       return
     }
     if (requiresPolicy && !policyAccepted) {
@@ -163,10 +174,10 @@ export default function PhoneVerifyModal({
         <p id="pv-desc" className="text-sm text-foreground-secondary mb-6">
           {stage === 'otp'
             ? sentVia === 'email'
-              ? t('phone.codeEmail', { phone })
+              ? abroad ? t('phone.codeEmailIntl', { phone }) : t('phone.codeEmail', { phone })
               : sentVia === 'whatsapp'
-                ? t('phone.codeWhatsapp', { phone })
-                : t('phone.codeSms', { phone })
+                ? abroad ? t('phone.codeWhatsappIntl', { phone }) : t('phone.codeWhatsapp', { phone })
+                : abroad ? t('phone.codeSmsIntl', { phone }) : t('phone.codeSms', { phone })
             : requiresPolicy
               ? t('phone.addPolicy')
               : t('phone.add')}
@@ -184,6 +195,19 @@ export default function PhoneVerifyModal({
               <label htmlFor="pv-phone" className="block text-sm font-medium text-foreground-secondary mb-2">
                 {t('phone.mobileLabel')}
               </label>
+              {abroad ? (
+                <PhoneInput
+                  id="pv-phone"
+                  value={phone}
+                  onChange={setPhone}
+                  defaultCountry={storeCountry}
+                  required
+                  autoFocus
+                  showExample
+                  countryLabel={t('phone.countryCode')}
+                  describedBy={phone.length > 0 && !phoneOk ? 'pv-phone-error' : undefined}
+                />
+              ) : (
               <div className="flex">
                 <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                   +91
@@ -203,8 +227,9 @@ export default function PhoneVerifyModal({
                   placeholder="00000 00000"
                 />
               </div>
-              {phone.length > 0 && phone.length !== 10 && (
-                <p id="pv-phone-error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
+              )}
+              {phone.length > 0 && !phoneOk && (
+                <p id="pv-phone-error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{invalidPhone}</p>
               )}
             </div>
 
@@ -268,7 +293,7 @@ export default function PhoneVerifyModal({
               type="submit"
               disabled={
                 loading ||
-                phone.length !== 10 ||
+                !phoneOk ||
                 (requiresPolicy && !policyAccepted) ||
                 (requiresDob && !isValidDob(dob))
               }

@@ -10,6 +10,8 @@ import { headlineIn, isOwnHeadline } from '@/lib/campaigns/headlines'
 import type { OutboundMedia } from '@/lib/shared/messaging/types'
 import type { SenderAudience } from '@/lib/messaging/tenant-senders'
 import { currentReplyScope } from '@/lib/replies/scope'
+import { toE164 } from '@/lib/shared/phone'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import type { Translate } from '@jeffi/i18n'
 
 // WhatsApp wrappers now dispatch via sendByTemplate (slug → messaging-service).
@@ -21,14 +23,10 @@ async function whatsappChannelEnabled(): Promise<boolean> {
   catch { return process.env.WHATSAPP_DISABLED !== 'true' }
 }
 
-function normalizePhone(phone: string | null | undefined): string | null {
-  if (!phone) return null
-  const digits = phone.replace(/\D/g, '')
-  if (digits.length === 10) return `+91${digits}`
-  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`
-  if (digits.length === 13 && digits.startsWith('091')) return `+91${digits.slice(3)}`
-  if (phone.trim().startsWith('+')) return phone.trim()
-  return null
+// E.164 for sending (lib/shared/phone). A bare number reads as Indian unless the caller names its country; a store
+// outside India saves E.164, which passes through, and so does a foreign number an Indian store replies to.
+function normalizePhone(phone: string | null | undefined, country: string = INDIA_REGION.country): string | null {
+  return toE164(phone, country)
 }
 
 // Outreach asks for utility templates only, and for messaging-service's refusal code back.

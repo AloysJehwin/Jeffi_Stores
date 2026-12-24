@@ -1,5 +1,6 @@
 import twilio from 'twilio'
 import { execute } from '@jeffi/resilience'
+import { countryInfo } from '@jeffi/i18n'
 import type { SenderOverride } from './senders.js'
 
 const ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID
@@ -25,12 +26,35 @@ export function twilioSignatureValid(signature: string, messageId: string, param
   return !!(token && url && signature && twilio.validateRequest(token, signature, url, params))
 }
 
-export function normalizePhone(raw: string): string {
+const INDIA_CODE = countryInfo('IN')?.callingCode ?? ''
+// No trunk prefix: the leading 0 is part of the number.
+const KEEPS_ZERO = new Set(['IT', 'SM', 'VA'])
+
+// A national number without the trunk prefix dialled before it at home, as store-core's lib/shared/phone has it: one 0;
+// Hungary's 06; a 1 before ten digits in the +1 countries; nothing in Italy, San Marino and Vatican City.
+function dropTrunkPrefix(digits: string, country: string, code: string): string {
+  if (KEEPS_ZERO.has(country)) return digits
+  if (country === 'HU') return digits.startsWith('06') ? digits.slice(2) : digits
+  if (code === '1') return digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits
+  return digits.startsWith('0') ? digits.slice(1) : digits
+}
+
+/**
+ * E.164 for a provider. `country` is the store's, for a number without its code: India when not given, as every send
+ * was before. Only India's numbers get India's code.
+ */
+export function normalizePhone(raw: string, country = 'IN'): string {
   const d = raw.replace(/[^\d+]/g, '')
   if (d.startsWith('+')) return d
-  if (d.length === 10) return '+91' + d
-  if (d.length === 12 && d.startsWith('91')) return '+' + d
-  return '+' + d
+  const home = countryInfo(country.trim().toUpperCase())
+  if (!home || home.code === 'IN') {
+    if (d.length === 10) return `+${INDIA_CODE}${d}`
+    if (d.length === 12 && d.startsWith(INDIA_CODE)) return '+' + d
+    return '+' + d
+  }
+  const digits = d.replace(/\D/g, '')
+  if (digits.startsWith('00')) return '+' + digits.slice(2)
+  return `+${home.callingCode}${dropTrunkPrefix(digits, home.code, home.callingCode)}`
 }
 
 /** The status callback URL a send registers, which is also what Twilio signs. */
@@ -42,12 +66,12 @@ export function statusCallbackUrl(messageId: string) {
 }
 
 /** `ov`: the store's own sender; a messaging service SID picks the sender from its pool. */
-export async function sendSms(o: { to: string; body: string; messageId: string }, ov?: SenderOverride): Promise<string> {
+export async function sendSms(o: { to: string; body: string; messageId: string; country?: string }, ov?: SenderOverride): Promise<string> {
   const c = client()
   const from = ov ? ov.sender : SMS_FROM
   const mss = ov?.config.messaging_service_sid
   if (!c || (!from && !mss)) throw new Error('Twilio SMS not configured')
-  const m = await execute('twilio', () => c.messages.create({ ...(mss ? { messagingServiceSid: mss } : {}), ...(from ? { from } : {}), to: normalizePhone(o.to), body: o.body, statusCallback: statusCallbackUrl(o.messageId) }))
+  const m = await execute('twilio', () => c.messages.create({ ...(mss ? { messagingServiceSid: mss } : {}), ...(from ? { from } : {}), to: normalizePhone(o.to, o.country), body: o.body, statusCallback: statusCallbackUrl(o.messageId) }))
   return m.sid
 }
 
@@ -57,11 +81,13 @@ export async function sendWhatsApp(o: {
   contentSid?: string
   variables?: Record<string, string>
   messageId: string
+  /** The store's, for a number without its code. */
+  country?: string
 }, ov?: SenderOverride): Promise<string> {
   const c = client()
   const from = ov ? ov.sender : WA_FROM
   if (!c || !from) throw new Error('Twilio WhatsApp not configured')
-  const base = { from: `whatsapp:${from}`, to: `whatsapp:${normalizePhone(o.to)}`, statusCallback: statusCallbackUrl(o.messageId) }
+  const base = { from: `whatsapp:${from}`, to: `whatsapp:${normalizePhone(o.to, o.country)}`, statusCallback: statusCallbackUrl(o.messageId) }
   const m = await execute('twilio', () => o.contentSid
     ? c.messages.create({ ...base, contentSid: o.contentSid, contentVariables: JSON.stringify(o.variables ?? {}) })
     : c.messages.create({ ...base, body: o.body ?? '' }))
