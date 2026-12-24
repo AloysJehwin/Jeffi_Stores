@@ -8,6 +8,7 @@ import { ActionButton, Badge, CopyValue, Dialog, fetchJson, fieldInputCls, useAc
 import { ap } from '@/lib/shared/admin-path'
 import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 type CheckResult = 'match' | 'mismatch' | 'not_found'
 
@@ -51,7 +52,9 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const total = f.money(Number(proof.total_amount))
-  const read = proof.ocr_status === 'done' ? proof.ocr_fields : null
+  // The receipt reader knows UPI and NEFT receipts only: abroad the card lists what to check, without its reading.
+  const india = useStoreIsIndia()
+  const read = india && proof.ocr_status === 'done' ? proof.ocr_fields : null
   const manual = proof.method ?? null
 
   async function decide(action: 'approve' | 'reject') {
@@ -110,8 +113,8 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
             <tr>
               <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.field')}</th>
               <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.expected')}</th>
-              <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.onReceipt')}</th>
-              <th className="py-1 font-medium">{t('financial.bankProofs.result')}</th>
+              {india && <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.onReceipt')}</th>}
+              {india && <th className="py-1 font-medium">{t('financial.bankProofs.result')}</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
@@ -125,9 +128,9 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
                     {r.expected}
                     {r.key === 'utr' && proof.utr && <CopyValue value={proof.utr} label={manual ? t('manualPay.copyReference') : t('financial.upi.copyUtr')} />}
                   </td>
-                  <td data-label={t('financial.bankProofs.onReceipt')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">{r.seen ?? '-'}</td>
+                  {india && <td data-label={t('financial.bankProofs.onReceipt')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">{r.seen ?? '-'}</td>}
                   {/* i18n-keys: admin.commerce.financial.bankProofs.check.* */}
-                  <td data-label={t('financial.bankProofs.result')} className="py-1.5">{check ? <Badge tone={check.tone}>{t(`financial.bankProofs.check.${check.key}`)}</Badge> : '-'}</td>
+                  {india && <td data-label={t('financial.bankProofs.result')} className="py-1.5">{check ? <Badge tone={check.tone}>{t(`financial.bankProofs.check.${check.key}`)}</Badge> : '-'}</td>}
                 </tr>
               )
             })}
@@ -135,7 +138,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
         </table>
       </div>
 
-      {proof.ocr_status !== 'done' && proof.files.length > 0 && (
+      {india && proof.ocr_status !== 'done' && proof.files.length > 0 && (
         <p className="mt-2 text-xs text-foreground-muted">{proof.ocr_status === 'pending' ? t('financial.bankProofs.reading') : t('financial.bankProofs.unreadable')}</p>
       )}
       {proof.checks?.typedAmount === 'mismatch' && (
