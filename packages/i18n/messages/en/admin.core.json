@@ -2572,6 +2572,10 @@
         "title": "Invoice prefix, seal and bank details",
         "why": "Printed on every invoice and quotation so customers can pay by bank transfer."
       },
+      "invoiceSetupAbroad": {
+        "title": "Invoice prefix and seal",
+        "why": "The prefix starts every invoice number, and the seal prints on every invoice and quotation."
+      },
       "customDomain": {
         "title": "Custom domain",
         "why": "Serve your store on your own domain instead of the default store address."
@@ -2591,6 +2595,10 @@
       "kycBank": {
         "title": "KYC and payout bank account",
         "why": "Payouts for your sales go to this account once KYC is approved."
+      },
+      "kycBankAbroad": {
+        "title": "How customers pay you",
+        "why": "PayPal, Wise or a bank transfer in your currency. Checkout offers no way to pay until one is on."
       },
       "delhivery": {
         "title": "Delhivery and a pickup location",

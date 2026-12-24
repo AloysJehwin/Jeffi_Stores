@@ -15,9 +15,11 @@ import {
   type StepStatus,
 } from './registry'
 import { listPlatformProgress, listStoreProgress, mergeStatus, type ManualProgress } from './progress'
-import { HOW_TO, HOW_TO_ABROAD, type HowTo } from './how-to'
+import { HOW_TO, type HowTo } from './how-to'
+import { HOW_TO_ABROAD } from './how-to-abroad'
 import { MESSAGING_LOCK_HINT, type MessagingLocks } from '@/lib/billing/messaging-locks'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
+import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
 import type { StoreRegion } from '@/lib/region/store-region'
 
 // Step status from real state. Each resolver reads the facts it needs from a memoised context, so the
@@ -172,8 +174,9 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     const pairs: [string, boolean][] = [
       ['invoice prefix', has(s.invoice_prefix)],
       ['seal', has(s.business_seal_url)],
-      ['bank account', has(s.bank_account) && has(s.bank_ifsc)],
     ]
+    // Abroad the invoice carries no Indian bank account (IFSC).
+    if (ctx.region?.isIndia !== false) pairs.push(['bank account', has(s.bank_account) && has(s.bank_ifsc)])
     return pairs.every(([, ok]) => ok) ? done() : todo(missingList(pairs))
   },
   async 'custom-domain'(ctx) {
@@ -205,6 +208,14 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     return r.lastWebhookAt ? done(`Last webhook ${fmtDate(r.lastWebhookAt)}`) : attention('No webhook received yet. Check the webhook URL and secret.')
   },
   async 'kyc-bank'(ctx) {
+    // Abroad: no KYC or payout account. Customers pay the store by a manual method, read as checkout reads them
+    // (lib/catalog/site-controls.ts), so done means checkout offers at least one.
+    if (ctx.region?.isIndia === false) {
+      const s = await ctx.settings()
+      const ready = usableManualMethods(parseManualMethods(s[MANUAL_METHODS_KEY])).length > 0
+      if (ready && on(s[MANUAL_PAYMENTS_SWITCH]?.toLowerCase())) return done()
+      return todo(ready ? 'Turn on "Offer these methods at checkout": customers can’t pay until you do' : 'Add a way to pay: checkout offers none until you do')
+    }
     const [kyc, bank, t] = await Promise.all([ctx.kyc(), ctx.bank(), ctx.tenantRow()])
     if (!kyc) return todo('Submit KYC in the owner portal')
     if (kyc.status === 'rejected') return attention('KYC was rejected. See the reviewer note in the owner portal.')
