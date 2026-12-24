@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { numStr } from '@/components/admin/kit/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { BackfillEstimate, StoreSummary } from '@/lib/i18n/content/admin'
-import { LOCALE_INFO } from '@jeffi/i18n'
+import { LOCALE_INFO, intlTag } from '@jeffi/i18n'
 import { Banner, Badge, api } from '@/components/admin/kit/core'
 import { FormButton } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -16,6 +18,8 @@ type Loaded = { estimate: BackfillEstimate; store: StoreSummary; ai: boolean }
 
 export default function ContentBackfill() {
   const t = useTranslations('admin.content.backfill')
+  const region = useStoreConfig().region
+  const zone = region?.isIndia === false ? region.timeZone : undefined
   const toast = useActionToast()
   const canProducts = useCanWrite('products')
   const canCategories = useCanWrite('categories')
@@ -72,8 +76,8 @@ export default function ContentBackfill() {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {stat(t('languages'), targets)}
-        {stat(t('strings'), estimate.strings.toLocaleString('en-IN'))}
-        {stat(t('characters'), estimate.chars.toLocaleString('en-IN'))}
+        {stat(t('strings'), numStr(estimate.strings, region?.currency))}
+        {stat(t('characters'), numStr(estimate.chars, region?.currency))}
         {stat(t('maxCost'), inr(estimate.maxInr))}
       </div>
       <p className="text-xs text-foreground-muted">{t('maxCostNote')}</p>
@@ -83,7 +87,7 @@ export default function ContentBackfill() {
           {estimate.entities.map(e => (
             <li key={e.entity} className="flex flex-wrap justify-between gap-2">
               <span className="text-foreground">{t(`entities.${e.entity}`)}</span>
-              <span className="text-foreground-muted">{t('entityRow', { strings: e.strings, chars: e.chars.toLocaleString('en-IN') })}</span>
+              <span className="text-foreground-muted">{t('entityRow', { strings: e.strings, chars: numStr(e.chars, region?.currency) })}</span>
             </li>
           ))}
         </ul>
@@ -98,7 +102,7 @@ export default function ContentBackfill() {
             <Badge tone={backfill.status === 'done' ? 'green' : 'blue'}>{t(`progress.${backfill.status}`)}</Badge>
           </div>
           <p className="text-xs text-foreground-muted">
-            {t('progress.startedAt', { time: new Date(backfill.startedAt).toLocaleString('en-IN') })} · {backfill.engine === 'free' ? t('progress.free') : t('progress.estimate', { amount: inr(backfill.estimateInr) })}
+            {t('progress.startedAt', { time: new Date(backfill.startedAt).toLocaleString(intlTag('en'), { timeZone: zone }) })} · {backfill.engine === 'free' ? t('progress.free') : t('progress.estimate', { amount: inr(backfill.estimateInr) })}
           </p>
           <ul className="text-xs text-foreground-muted">
             {estimate.entities.map(e => (
