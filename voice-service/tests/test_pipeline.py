@@ -538,8 +538,8 @@ async def happens(rt: pl.CallRuntime, step: str) -> None:
         await seen(rt, TTSStoppedFrame(context_id="greeting"))
     elif step == "played":
         await seen(rt, TTSStoppedFrame(context_id="greeting"), first=False)
-    elif step == "tick":
-        await pl.tick(rt, time.monotonic())
+    elif step == "tick":  # right behind the step before it, however slow the machine
+        await pl.tick(rt, rt.turn.last_activity)
     else:
         rt.tts.on_broken_off("greeting" if step == "breaks" else "next")
 
