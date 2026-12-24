@@ -5,7 +5,8 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
 import { aiCostsInsights } from './ai-costs-insights'
-import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, count, type Col } from '@/components/admin/channels/ui'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { AiCostsTabSkeleton } from './FinanceSkeletons'
@@ -14,6 +15,9 @@ import { aiCapabilityText, aiFeatureText } from '@/lib/ai/feature-labels'
 import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admin/kit/charts'
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+
+// Jeffi's charges, in rupees for every store.
+const money = (v: number | null | undefined, digits = 0) => (v == null || !Number.isFinite(v) ? '-' : formatPlatformMoney(v, { fractionDigits: digits }))
 
 type Totals = { calls: number; price_inr: number; failed: number; unpaid: number }
 type Grouped = { key: string; calls: number; price_inr: number; failed: number }

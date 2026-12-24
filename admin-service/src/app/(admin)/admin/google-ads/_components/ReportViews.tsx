@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/kit/charts'
 import { Section, Kpi, Badge, Empty as KitEmpty, type Col } from '@/components/admin/kit/core'
@@ -25,6 +24,7 @@ import {
   SearchTermRowActions,
 } from './ManageActions'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // One component per console tab. Data shapes come from lib/google-ads/report.ts loaders.
 
@@ -72,7 +72,7 @@ const PALETTE = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6
 
 export function OverviewView({ d, currency }: { d: OverviewData; currency: string }) {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const k = d.kpis
   const p = d.previousKpis
   const score = d.account?.optimization_score == null ? null : Number(d.account.optimization_score)
@@ -189,7 +189,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
             <li className="flex justify-between gap-2">
               <span className="text-foreground-muted">{t('googleAds.kpi.lastSync')}</span>
               <span className="text-right">
-                {d.lastSync ? `${formatDate(d.lastSync.finished_at ?? d.lastSync.started_at, locale, DATE_TIME)} (${statusText(t, d.lastSync.status, 'statusInline')})` : t('googleAds.reports.never')}
+                {d.lastSync ? `${sf.date(d.lastSync.finished_at ?? d.lastSync.started_at, DATE_TIME)} (${statusText(t, d.lastSync.status, 'statusInline')})` : t('googleAds.reports.never')}
               </span>
             </li>
           </ul>
@@ -472,7 +472,7 @@ export function ChangesView({ rows }: { rows: any[] }) {
 
 export function SyncView({ rows }: { rows: any[] }) {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   return (
     <Section title={t('googleAds.sections.syncHistory')}>
       <Table
@@ -480,7 +480,7 @@ export function SyncView({ rows }: { rows: any[] }) {
         rowKey={r => String(r.id)}
         empty={t('googleAds.reports.noSyncs')}
         cols={[
-          { key: 'started', label: t('googleAds.columns.started'), render: r => formatDate(r.started_at, locale, DATE_TIME) },
+          { key: 'started', label: t('googleAds.columns.started'), render: r => sf.date(r.started_at, DATE_TIME) },
           { key: 'mode', label: t('googleAds.columns.mode'), render: r => (r.mode === 'today' ? t('googleAds.reports.modeToday') : t('googleAds.reports.modeFull')) },
           { key: 'status', label: t('googleAds.columns.status'), render: r => <Badge tone={r.status === 'success' ? 'green' : r.status === 'partial' ? 'amber' : 'red'}>{statusText(t, r.status)}</Badge> },
           { key: 'range', label: t('googleAds.columns.dates'), render: r => (r.date_from ? t('googleAds.reports.dateRange', { from: r.date_from, to: r.date_to }) : '-') },

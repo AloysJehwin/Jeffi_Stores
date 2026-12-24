@@ -7,6 +7,8 @@ import { Bell } from 'lucide-react'
 import { campaignChannels, type CampaignChannel } from '@/lib/campaigns/channels'
 import type { DraftLockChip } from '@/lib/client/draft-lock-client'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export interface CampaignRow {
   kind: string
@@ -124,6 +126,8 @@ function StatTile({ label, value, display, cls = 'text-foreground', sub, metric,
 /** The six campaign stat tiles, shared by the desktop card and the mobile detail sheet. */
 export function CampaignStatsGrid({ c, onOpen }: { c: CampaignRow; onOpen?: OpenMetric }): ReactNode {
   const t = useTranslations('admin.customers')
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const sent = Number(c.total_sent)
   const revenue = Math.round(Number(c.revenue_attributed))
   return (
@@ -139,7 +143,7 @@ export function CampaignStatsGrid({ c, onOpen }: { c: CampaignRow; onOpen?: Open
         metric="converted"
         onOpen={onOpen}
       />
-      <StatTile label={t('campaigns.stats.revenue')} value={revenue} display={`₹${formatNumber(revenue)}`} metric="revenue" onOpen={onOpen} />
+      <StatTile label={t('campaigns.stats.revenue')} value={revenue} display={india ? `₹${formatNumber(revenue)}` : sf.money(revenue, { fractionDigits: 0 })} metric="revenue" onOpen={onOpen} />
       <StatTile
         label={t('campaigns.stats.unsub')}
         value={Number(c.total_unsubscribed)}

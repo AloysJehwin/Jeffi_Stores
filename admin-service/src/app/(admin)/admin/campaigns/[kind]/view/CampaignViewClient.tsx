@@ -3,8 +3,7 @@
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -38,6 +37,8 @@ import {
 } from '@admin/app/(admin)/admin/campaigns/[kind]/_components/CampaignOpsPanels'
 import { startCampaignDraft } from './actions'
 import { ChangeLog } from '@/components/admin/change-log'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Same sample values the editor preview uses, so the view mirrors what a recipient sees.
 const SAMPLE_VARS: Record<string, string | number> = {
@@ -90,7 +91,8 @@ export default function CampaignViewClient({
   heldDraft?: { ownerName: string; href: string } | null
 }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const canWrite = useHasScope('campaigns:write')
   const msg = useMessagingChannels()
   const [c, setC] = useState<ViewCampaign | null>(null)
@@ -221,7 +223,7 @@ export default function CampaignViewClient({
               <Row label={t('campaigns.view.bodyMode')} value={c.template_mode === 'blocks' ? t('campaigns.form.blockBuilder') : t('campaigns.form.richText')} />
               <Row
                 label={t('campaigns.view.lastRun')}
-                value={c.last_run_at ? formatDate(c.last_run_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : t('campaigns.never')}
+                value={c.last_run_at ? sf.date(c.last_run_at, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : t('campaigns.never')}
               />
             </div>
           </div>
@@ -297,7 +299,7 @@ export default function CampaignViewClient({
                 title={pushCopy.title}
                 body={pushCopy.body}
                 image={pushKind === 'birthday' ? null : String(SAMPLE_VARS.productImageUrl)}
-                vars={{ ...vars, items: 'Sample Product and 1 more', headline: 'Sample Product is now ₹799' }}
+                vars={{ ...vars, items: 'Sample Product and 1 more', headline: india ? 'Sample Product is now ₹799' : `Sample Product is now ${sf.money(799)}` }}
               />
             </div>
           )}

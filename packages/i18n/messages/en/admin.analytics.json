@@ -799,5 +799,8 @@
       "name": "Inventory",
       "description": "Stock levels, stock value and stock movements."
     }
+  },
+  "abroad": {
+    "awaitingPayment": "{amount} awaiting payment"
   }
 }

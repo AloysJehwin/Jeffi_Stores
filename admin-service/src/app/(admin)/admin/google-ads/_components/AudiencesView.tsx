@@ -1,8 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw, Target } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -15,6 +14,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { DATE_TIME, statusText } from './skeletons'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Audiences tab: Customer Match lists built from the store's own customers.
 
@@ -176,7 +176,7 @@ function AudienceRow({
 }) {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const label = segmentText(t, a, 'label')
   const p = PARAM[a.segment]
   const [value, setValue] = useState(p ? String(a.params[p.key] ?? '') : '')
@@ -220,7 +220,7 @@ function AudienceRow({
       </td>
       <td data-label={t('googleAds.columns.matchRate')} className="py-2 px-2 text-right">{matchText(a)}</td>
       <td data-label={t('googleAds.columns.lastRefresh')} className="py-2 px-2 text-xs text-foreground-muted whitespace-nowrap">
-        {a.lastRefreshAt ? formatDate(a.lastRefreshAt, locale, DATE_TIME) : t('googleAds.reports.never')}
+        {a.lastRefreshAt ? sf.date(a.lastRefreshAt, DATE_TIME) : t('googleAds.reports.never')}
         {a.lastRefreshStatus && <p>{statusText(t, a.lastRefreshStatus)}{a.lastRefreshStatus === 'success' ? ` (+${a.added} / -${a.removed})` : ''}</p>}
       </td>
       <td className="py-2 px-2">{canAttach && <IconButton icon={Target} label={t('googleAds.audiences.useInCampaign')} size="sm" onClick={onAttach} />}</td>

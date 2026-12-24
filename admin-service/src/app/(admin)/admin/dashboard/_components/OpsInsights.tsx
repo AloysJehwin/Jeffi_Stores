@@ -4,11 +4,17 @@ import { useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
-import { Section, CompactStat, MiniStat, pctStr, hoursStr, daysStr, delta, numStr } from '@/components/admin/kit'
+import { Section, CompactStat, MiniStat, pctStr, hoursStr, daysStr, delta } from '@/components/admin/kit'
 import { SectionLink } from './SectionLink'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useDashMoney } from './dash-money'
 
 export default function OpsInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
   const t = useTranslations('admin.core')
+  const ta = useTranslations('admin.analytics')
+  const { rs, numStr } = useDashMoney()
+  // Delhivery ships for stores in India; abroad the amount reads in the store's own currency.
+  const india = useStoreIsIndia()
   const { fulfilment: f, attention: a, engagement: e, cash } = data.insights
   const canReturns = useHasScope('returns:read')
   const canReviews = useHasScope('reviews:read')
@@ -33,12 +39,14 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
             value={pctStr(f.onTimePct, 0)}
             sub={f.etaSample ? t('dashboard.ops.withEta', { count: numStr(f.etaSample) }) : t('dashboard.ops.noEta')}
           />
-          <CompactStat
-            label={t('dashboard.ops.viaDelhivery')}
-            value={numStr(cash.shippedViaDelhivery)}
-            sub={t('dashboard.ops.awbs')}
-            href={ap('/admin/delhivery', host)}
-          />
+          {india && (
+            <CompactStat
+              label={t('dashboard.ops.viaDelhivery')}
+              value={numStr(cash.shippedViaDelhivery)}
+              sub={t('dashboard.ops.awbs')}
+              href={ap('/admin/delhivery', host)}
+            />
+          )}
         </div>
         <div className="mt-3 pt-3 border-t border-border-default space-y-0.5">
           <MiniStat
@@ -107,7 +115,9 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
             value={numStr(a.unpaidOnline)}
             sub={
               a.unpaidOnline
-                ? t('dashboard.ops.awaitingPayment', { amount: Math.round(a.unpaidOnlineAmount).toLocaleString('en-IN') })
+                ? india
+                  ? t('dashboard.ops.awaitingPayment', { amount: Math.round(a.unpaidOnlineAmount).toLocaleString('en-IN') })
+                  : ta('abroad.awaitingPayment', { amount: rs(a.unpaidOnlineAmount) })
                 : undefined
             }
             tone={a.unpaidOnline ? 'text-red-500' : undefined}

@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
@@ -11,6 +11,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { groupSyncErrors, countSyncErrorItems, type MerchantSyncError } from '@/lib/merchant/sync-errors'
 import { DataTable, fetchJson, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, fieldInputCls, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface Summary {
   last_refreshed_at: string | null
@@ -90,7 +91,7 @@ const itemCols = (t: T, statuses: StatusMap): DataCol<Row>[] => [
 export default function GoogleMerchantPanel() {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const statuses = useMemo(() => itemStatus(t), [t])
   const cols = useMemo(() => itemCols(t, statuses), [t, statuses])
   const [summary, setSummary] = useState<Summary | null>(null)
@@ -221,7 +222,7 @@ export default function GoogleMerchantPanel() {
         <div className="flex items-center gap-2">
           {summary?.last_refreshed_at ? (
             <span className="text-xs text-foreground-muted">
-              {t('merchant.products.syncedAt', { date: formatDate(summary.last_refreshed_at, locale, DATE_TIME) })}
+              {t('merchant.products.syncedAt', { date: sf.date(summary.last_refreshed_at, DATE_TIME) })}
             </span>
           ) : (
             <span className="text-xs text-foreground-muted">{t('merchant.products.notRefreshed')}</span>

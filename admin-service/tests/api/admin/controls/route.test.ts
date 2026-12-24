@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
+const h = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => h.region ?? INDIA_REGION }
+})
 vi.mock('@/lib/catalog/product-media', () => ({ syncLegacyImagesToMediaSafe: vi.fn(), syncLegacyImagesToMedia: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
@@ -30,6 +35,7 @@ import { GET, POST } from '@admin/app/api/(admin)/admin/controls/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne, query, withTransaction } from '@/lib/shared/db'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const ADMIN = { adminId: 'a1', username: 'admin', role: 'super_admin', scopes: ['controls:read', 'controls:write'] }
 
@@ -54,6 +60,7 @@ function makeMockClient(responses: Record<number, any> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  h.region = null
   vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
   vi.mocked(hasScope).mockReturnValue(true)
   vi.mocked(queryMany).mockResolvedValue(PRODUCTS as any)
@@ -736,5 +743,51 @@ describe('POST /api/admin/controls', () => {
     // A bulk_image_jobs UPDATE marking failure should have been issued.
     const calls = vi.mocked(query).mock.calls.map(c => String(c[0]))
     expect(calls.some(sql => sql.includes('bulk_image_jobs') && sql.includes("'failed'"))).toBe(true)
+  })
+})
+
+describe('POST /api/admin/controls outside India', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+
+  // A GST rate would add tax to every price there; HSN codes and ex-GST MRPs mean nothing there.
+  for (const operation of ['set_gst_percentage', 'set_hsn_code', 'set_mrp_ex_gst']) {
+    it(`${operation}: refused in a German store before anything is written, allowed in an Indian one`, async () => {
+      vi.mocked(withTransaction).mockImplementation(fn => fn(makeMockClient({})))
+      h.region = GERMANY
+      const refused = await POST(makePost({ operation, value: '18', product_ids: ['p1'] }))
+      expect(refused.status).toBe(409)
+      expect(await refused.json()).toMatchObject({ code: 'india_only', error: expect.stringMatching(/for stores in India/) })
+      expect(withTransaction).not.toHaveBeenCalled()
+
+      h.region = null
+      const india = await POST(makePost({ operation, value: '18', product_ids: ['p1'] }))
+      expect(india.status).not.toBe(409)
+      expect(withTransaction).toHaveBeenCalled()
+    })
+  }
+
+  it('set_cod_allowed: refused in a German store, where cash on delivery is off, and not in an Indian one', async () => {
+    vi.mocked(withTransaction).mockImplementation(fn => fn(makeMockClient({})))
+    h.region = GERMANY
+    const refused = await POST(makePost({ operation: 'set_cod_allowed', value: 'true', product_ids: ['p1'] }))
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({ code: 'india_only', error: 'Cash on delivery is for stores in India.' })
+    expect(withTransaction).not.toHaveBeenCalled()
+
+    h.region = null
+    const india = await POST(makePost({ operation: 'set_cod_allowed', value: 'true', product_ids: ['p1'] }))
+    expect(india.status).not.toBe(409)
+  })
+
+  it('lets every other operation through in a German store', async () => {
+    h.region = GERMANY
+    const client = makeMockClient({
+      0: { rows: [{ id: 'p1', name: 'P' }] },
+      1: { rows: [] },
+      2: { rows: [{ id: 'log-1' }] },
+    })
+    vi.mocked(withTransaction).mockImplementation(fn => fn(client))
+    const res = await POST(makePost({ operation: 'set_featured', value: 'true', product_ids: ['p1'] }))
+    expect(res.status).toBe(200)
   })
 })

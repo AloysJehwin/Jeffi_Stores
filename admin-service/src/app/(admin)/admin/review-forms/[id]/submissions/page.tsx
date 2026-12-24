@@ -1,8 +1,7 @@
 'use client'
 
 import { use, useState, useEffect, useRef } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { Check, Star, X } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
@@ -15,6 +14,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { SubmissionCardsLoading } from './SubmissionsLoading'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface CustomField {
   id: string
@@ -53,7 +53,7 @@ function StarDisplay({ value }: { value: number }) {
 
 export default function SubmissionsPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const { id } = use(params)
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [formMeta, setFormMeta] = useState<FormMeta | null>(null)
@@ -217,7 +217,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
                   )}
 
                 <p className="text-xs text-foreground-muted">
-                  {formatDate(s.submitted_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })}
+                  {sf.date(s.submitted_at, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })}
                 </p>
               </div>
             </div>

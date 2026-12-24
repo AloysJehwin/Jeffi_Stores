@@ -5,9 +5,10 @@ import { useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
-import { Section, RankedBars, CompactStat, MiniStat, rs, rsCompact, pctStr, numStr, Badge } from '@/components/admin/kit'
+import { Section, RankedBars, CompactStat, MiniStat, pctStr, Badge } from '@/components/admin/kit'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useDashMoney } from './dash-money'
 
 function convTone(v: number | null): 'muted' | 'green' | 'amber' | 'red' {
   if (v == null) return 'muted'
@@ -18,6 +19,7 @@ function convTone(v: number | null): 'muted' | 'green' | 'amber' | 'red' {
 
 export default function ProductInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
   const t = useTranslations('admin.core')
+  const { rs, rsCompact, numStr } = useDashMoney()
   const { catalog: c, attention: a, engagement: e, money, topViewed, marginByProduct } = data.insights
   const canInventory = useHasScope('inventory:read')
   const canFinancial = useHasScope('financial:read')

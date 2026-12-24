@@ -3,33 +3,31 @@
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 import { ap } from '@/lib/shared/admin-path'
-import { formatINR as formatINRBase } from '@/lib/shared/format'
 import { Card, DataTable, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, PageBody, StatusBadge, type DataCol } from '@/components/admin/kit'
-import { paymentMethodOptions, payoutBadge, settlementStatus, type T } from '../../_components/shared'
+import { paymentMethodOptions, payoutBadge, settlementStatus, useWholeMoney, type T } from '../../_components/shared'
 import { ChangeLog } from '@/components/admin/change-log'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import PayableDetailLoading from './view/loading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
-const formatINR = (n: number) => formatINRBase(n, 0)
-
 function useDay() {
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   return (s: string) => (s ? f.date(s, { day: '2-digit', month: 'short', year: 'numeric' }) || '—' : '—')
 }
 
 const methodLabels = (t: T): Record<string, string> => Object.fromEntries(paymentMethodOptions(t).map(o => [o.value, o.label]))
 
-const paymentCols = (t: T, formatDate: (s: string) => string): DataCol<any>[] => {
+const paymentCols = (t: T, formatDate: (s: string) => string, money: (n: number) => string): DataCol<any>[] => {
   const methods = methodLabels(t)
   return [
     { key: 'date', label: t('financial.col.date'), sortType: 'date', sort: p => p.payment_date, render: p => <span className="whitespace-nowrap text-foreground-secondary">{formatDate(p.payment_date)}</span> },
     { key: 'method', label: t('financial.col.method'), sort: p => methods[p.payment_method] || p.payment_method, render: p => <span className="text-foreground-secondary">{methods[p.payment_method] || p.payment_method}</span> },
-    { key: 'amount', label: t('financial.col.amount'), num: true, sort: p => parseFloat(p.amount), render: p => <span className="font-semibold text-foreground">{formatINR(parseFloat(p.amount))}</span> },
+    { key: 'amount', label: t('financial.col.amount'), num: true, sort: p => parseFloat(p.amount), render: p => <span className="font-semibold text-foreground">{money(parseFloat(p.amount))}</span> },
     { key: 'ref', label: t('financial.payModal.referenceUtr'), sort: p => p.reference || '', render: p => <span className="font-mono text-xs text-foreground-secondary">{p.reference || '-'}</span> },
     { key: 'payout', label: t('financial.detail.payoutId'), sort: p => p.payout_id || '', render: p => <span className="font-mono text-xs text-foreground-secondary">{p.payout_id || '-'}</span> },
     { key: 'status', label: t('financial.col.status'), sort: p => p.payout_status ?? '', render: p => payoutBadge(t, p.payout_status) },
@@ -39,11 +37,12 @@ const paymentCols = (t: T, formatDate: (s: string) => string): DataCol<any>[] =>
 function PaymentCard({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
   const formatDate = useDay()
+  const money = useWholeMoney()
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated p-4 space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-foreground-muted">{formatDate(p.payment_date)}</span>
-        <span className="font-semibold text-foreground text-sm tabular-nums">{formatINR(parseFloat(p.amount))}</span>
+        <span className="font-semibold text-foreground text-sm tabular-nums">{money(parseFloat(p.amount))}</span>
       </div>
       <div className="text-xs text-foreground-secondary">{methodLabels(t)[p.payment_method] || p.payment_method}</div>
       {(p.reference || p.payout_id) && <div className="text-xs text-foreground-secondary font-mono break-words">{p.payout_id || p.reference}</div>}
@@ -54,7 +53,9 @@ function PaymentCard({ p }: { p: any }) {
 
 export default function PayableDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const formatDate = useDay()
+  const money = useWholeMoney()
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
 
@@ -105,9 +106,9 @@ export default function PayableDetailClient({ id }: { id: string }) {
       }
       kpis={
         <WidgetArea area="financial.payables.detail.kpis">
-          <Kpi label={t('financial.detail.total')} value={formatINR(parseFloat(e.total_amount))} highlight />
-          <Kpi label={t('financial.col.paid')} value={formatINR(totalPaid)} />
-          <Kpi label={t('financial.detail.remaining')} value={remaining > 0 ? formatINR(remaining) : formatINR(0)} />
+          <Kpi label={t('financial.detail.total')} value={money(parseFloat(e.total_amount))} highlight />
+          <Kpi label={t('financial.col.paid')} value={money(totalPaid)} />
+          <Kpi label={t('financial.detail.remaining')} value={remaining > 0 ? money(remaining) : money(0)} />
         </WidgetArea>
       }
       main={
@@ -116,7 +117,7 @@ export default function PayableDetailClient({ id }: { id: string }) {
           {payments.length === 0 ? (
             <EmptyState bare title={t('financial.detail.noPayments')} />
           ) : (
-            <DataTable<any> bare paged rows={payments} cols={paymentCols(t, formatDate)} rowKey={p => p.id} mobileCard={p => <PaymentCard p={p} />} />
+            <DataTable<any> bare paged rows={payments} cols={paymentCols(t, formatDate, money)} rowKey={p => p.id} mobileCard={p => <PaymentCard p={p} />} />
           )}
         </Card>
         <ChangeLog kind="payable" id={id} version={`${e.updated_at}|${payments.length}`} />
@@ -127,7 +128,7 @@ export default function PayableDetailClient({ id }: { id: string }) {
           <Card title={t('financial.detail.billDetails')}>
             <Fields cols={1}>
               <Field label={t('financial.col.supplier')} value={e.supplier_name} />
-              {e.supplier_gstin && <Field label="GSTIN" value={e.supplier_gstin} mono copy={e.supplier_gstin} />}
+              {e.supplier_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={e.supplier_gstin} mono copy={e.supplier_gstin} />}
               {e.description && <Field label={t('financial.payables.description')} value={e.description} />}
               <Field label={t('financial.detail.billDate')} value={formatDate(e.expense_date)} />
               {e.due_date && (
@@ -139,11 +140,11 @@ export default function PayableDetailClient({ id }: { id: string }) {
 
           <Card title={t('financial.detail.amounts')}>
             <Fields cols={1}>
-              <Field label={t('financial.detail.baseAmount')} value={formatINR(parseFloat(e.amount))} />
-              {parseFloat(e.tax_amount) > 0 && <Field label={t('financial.detail.tax')} value={formatINR(parseFloat(e.tax_amount))} />}
-              <Field label={t('financial.detail.total')} value={<span className="font-bold">{formatINR(parseFloat(e.total_amount))}</span>} />
-              <Field label={t('financial.col.paid')} value={<span className="font-medium text-green-600 dark:text-green-400">{formatINR(totalPaid)}</span>} />
-              {remaining > 0 && <Field label={t('financial.detail.remaining')} value={<span className="font-semibold text-red-600 dark:text-red-400">{formatINR(remaining)}</span>} />}
+              <Field label={t('financial.detail.baseAmount')} value={money(parseFloat(e.amount))} />
+              {parseFloat(e.tax_amount) > 0 && <Field label={t('financial.detail.tax')} value={money(parseFloat(e.tax_amount))} />}
+              <Field label={t('financial.detail.total')} value={<span className="font-bold">{money(parseFloat(e.total_amount))}</span>} />
+              <Field label={t('financial.col.paid')} value={<span className="font-medium text-green-600 dark:text-green-400">{money(totalPaid)}</span>} />
+              {remaining > 0 && <Field label={t('financial.detail.remaining')} value={<span className="font-semibold text-red-600 dark:text-red-400">{money(remaining)}</span>} />}
             </Fields>
           </Card>
 

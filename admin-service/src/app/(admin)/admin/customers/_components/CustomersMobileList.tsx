@@ -2,14 +2,15 @@
 
 import { useState } from 'react'
 import { Eye } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { EmptyState, Field, Fields, badgeCls } from '@/components/admin/kit'
 import { businessLabel, businessTone, customerStatus, fullName, healthTone, inr } from './status-maps'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface Props {
   customers: any[]
@@ -40,7 +41,9 @@ const BizChip = ({ c, short }: { c: any; short?: boolean }) => {
 export default function CustomersMobileList({ customers, backUrl }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const ltv = (v: unknown) => (india ? inr(v) : sf.money(Number(v || 0), { fractionDigits: 0 }))
   const nameOf = (c: any) => fullName(c, t('customers.unknown'))
   const [selected, setSelected] = useState<any>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -108,7 +111,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                   </span>
                   <span className="text-xs text-foreground-muted">
                     {t('customers.list.joinedOn', {
-                      date: formatDate(customer.created_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }),
+                      date: sf.date(customer.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' }),
                     })}
                   </span>
                 </div>
@@ -142,7 +145,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                     <Field label={t('customers.field.totalOrders')} value={Number(selected.order_count)} />
                   </Fields>
                   <Fields cols={1}>
-                    <Field label={t('customers.field.lifetimeSpend')} value={inr(selected.lifetime_value)} />
+                    <Field label={t('customers.field.lifetimeSpend')} value={ltv(selected.lifetime_value)} />
                   </Fields>
                 </div>
                 <div className="border-t border-border-default pt-4">
@@ -151,7 +154,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                     <Field label={t('customers.field.health')} value={selected.health_score == null ? null : selected.health_score} />
                     <Field
                       label={t('customers.field.joined')}
-                      value={formatDate(selected.created_at, locale, {
+                      value={sf.date(selected.created_at, {
                         day: '2-digit',
                         month: 'short',
                         year: 'numeric',

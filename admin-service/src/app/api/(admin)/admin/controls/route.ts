@@ -7,6 +7,9 @@ import { hasScope } from '@/lib/auth/scopes'
 import { uploadProductImage, copyGalleryImageToProduct } from '@/lib/shared/s3'
 import { buildAttributeFilterClauses } from '@/lib/catalog/product-attribute-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_ONLY_OPS } from '@admin/app/(admin)/admin/controls/_components/operations'
 import { BULK_OPS, applyBulkOp } from './bulk-ops'
 
 type SnapshotRow = {
@@ -153,6 +156,13 @@ export async function POST(request: NextRequest) {
   if (!product_ids?.length) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.controls.productIdsRequired') }, { status: 400 })
+  }
+  // Outside India a GST rate would raise every price (the rate there stays 0 and the entered price is the ex-GST one).
+  // The region is read for these only, so no other operation waits for it.
+  if ((INDIA_ONLY_OPS as readonly string[]).includes(operation) && !(await getStoreRegion().catch(() => INDIA_REGION)).isIndia) {
+    const t = await getTranslations('admin.core')
+    const error = operation === 'set_cod_allowed' ? t('controls.abroad.codIndiaOnly') : t('controls.abroad.indiaOnly')
+    return NextResponse.json({ error, code: 'india_only' }, { status: 409 })
   }
 
   const ids: string[] = product_ids

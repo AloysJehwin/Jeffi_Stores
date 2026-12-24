@@ -7,7 +7,11 @@ import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import { LIVE_EVENT } from '@/lib/client/live-refresh'
 
-const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+// Whole rupees, the minus before the sign; a balance that rounds to zero has none ("₹-0" and "₹-6" before).
+const inr = (n: number) => {
+  const whole = Math.round(n) || 0
+  return `${whole < 0 ? '-' : ''}₹${Math.abs(whole).toLocaleString('en-IN')}`
+}
 
 /**
  * Top-nav shipping-wallet balance. Rendered only for platform-Delhivery tenants (the layout gates

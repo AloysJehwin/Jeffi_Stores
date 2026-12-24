@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import type { useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import type { DateInput, Formatters } from '@jeffi/i18n'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ServerPagedItems, type PagedNode } from '@/components/admin/kit/infinite'
 import { requireListAccess } from '@/lib/admin/list-access'
@@ -43,13 +44,12 @@ const sortCols = (t: T): SortCol[] => [
   { key: 'updated_at', label: t('programs.loyalty.updated'), type: 'date' },
 ]
 
-const number = (value: number) => formatNumber(value)
-const day = (value: Parameters<typeof formatDate>[0], locale: string) =>
-  formatDate(value, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+// The store's grouping, currency and time zone; India's output is unchanged.
+const day = (value: DateInput, f: Formatters) => f.date(value, { day: 'numeric', month: 'short', year: 'numeric' })
 // i18n-keys: admin.customers.programs.tiers.*
 const tierLabel = (t: T, key: string) => t(`programs.tiers.${TIER_KEYS[tierRank(key)]}`)
 
-const memberCard = (member: LoyaltyMember, host: string, t: T, locale: string): PagedNode => ({
+const memberCard = (member: LoyaltyMember, host: string, t: T, f: Formatters): PagedNode => ({
   key: String(member.userId),
   node: (
     <Link
@@ -71,21 +71,21 @@ const memberCard = (member: LoyaltyMember, host: string, t: T, locale: string): 
       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-foreground-muted">
         <span className="min-w-0">
           {t.rich('programs.loyalty.cardPoints', {
-            points: number(member.points),
-            ever: number(member.lifetimePoints),
+            points: f.number(member.points),
+            ever: f.number(member.lifetimePoints),
             b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
             s: chunks => <span>{chunks}</span>,
           })}
         </span>
         <span className="whitespace-nowrap">
-          {day(member.updatedAt, locale)}
+          {day(member.updatedAt, f)}
         </span>
       </div>
     </Link>
   ),
 })
 
-const memberRow = (member: LoyaltyMember, host: string, t: T, locale: string): PagedNode => ({
+const memberRow = (member: LoyaltyMember, host: string, t: T, f: Formatters): PagedNode => ({
   key: String(member.userId),
   node: (
   <tr key={member.userId} className="border-t border-border-default">
@@ -105,10 +105,10 @@ const memberRow = (member: LoyaltyMember, host: string, t: T, locale: string): P
         {tierLabel(t, member.tier)}
       </span>
     </td>
-    <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">{number(member.points)}</td>
-    <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{number(member.lifetimePoints)}</td>
+    <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">{f.number(member.points)}</td>
+    <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{f.number(member.lifetimePoints)}</td>
     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">
-      {day(member.updatedAt, locale)}
+      {day(member.updatedAt, f)}
     </td>
   </tr>
   ),
@@ -117,14 +117,15 @@ const memberRow = (member: LoyaltyMember, host: string, t: T, locale: string): P
 async function memberPage(page: number, q: { tier: string; search: string; sort?: string; dir?: string }, host: string, as: 'card' | 'row') {
   await requireListAccess(PROGRAMS_PATH)
   const t = await getTranslations('admin.customers')
-  const locale = await getLocale()
+  const f = await getStoreFormatters(await getLocale())
   const list = await listLoyaltyMembers({ page, pageSize: PAGE_SIZE, tier: q.tier, search: q.search, sort: new URLSearchParams({ sort: q.sort ?? '', dir: q.dir ?? '' }) })
-  return { rows: list.members.map(r => (as === 'card' ? memberCard : memberRow)(r, host, t, locale)), total: list.total }
+  return { rows: list.members.map(r => (as === 'card' ? memberCard : memberRow)(r, host, t, f)), total: list.total }
 }
 
 export default async function LoyaltyProgram({ host, query }: { host: string; query: LoyaltyQuery }) {
   const t = await getTranslations('admin.customers')
   const locale = await getLocale()
+  const f = await getStoreFormatters(locale)
   const cols = sortCols(t)
   const { page, tier, search, sort, dir } = query
   const [settings, stats, list, campaign] = await Promise.all([
@@ -156,13 +157,13 @@ export default async function LoyaltyProgram({ host, query }: { host: string; qu
       siteControlsHref={ap('/admin/settings/site-controls', host)}
     >
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Stat label={t('programs.members')} value={number(stats.members)} />
+        <Stat label={t('programs.members')} value={f.number(stats.members)} />
         <Stat
           label={t('programs.loyalty.outstanding')}
-          value={number(stats.outstandingPoints)}
-          hint={t('programs.loyalty.worth', { amount: formatNumber(outstandingValue, { style: 'currency', currency: 'INR' }) })}
+          value={f.number(stats.outstandingPoints)}
+          hint={t('programs.loyalty.worth', { amount: f.money(outstandingValue) })}
         />
-        <Stat label={t('programs.pointsRedeemed')} value={number(stats.redeemedPoints)} />
+        <Stat label={t('programs.pointsRedeemed')} value={f.number(stats.redeemedPoints)} />
         <Stat
           label={t('programs.loyalty.byTier')}
           value={TIER_KEYS.map(key => stats.byTier[key] ?? 0).join(' / ')}
@@ -249,7 +250,7 @@ export default async function LoyaltyProgram({ host, query }: { host: string; qu
                 page={page}
                 total={list.total}
                 noun={t('programs.loyalty.noun')}
-                items={list.members.map(r => memberCard(r, host, t, locale))}
+                items={list.members.map(r => memberCard(r, host, t, f))}
                 loadPage={loadCards}
               />
             </div>
@@ -268,7 +269,7 @@ export default async function LoyaltyProgram({ host, query }: { host: string; qu
                   page={page}
                   total={list.total}
                   noun={t('programs.loyalty.noun')}
-                  items={list.members.map(r => memberRow(r, host, t, locale))}
+                  items={list.members.map(r => memberRow(r, host, t, f))}
                   loadPage={loadRows}
                 />
               </table>

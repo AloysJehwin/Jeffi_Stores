@@ -4,6 +4,11 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 const push = vi.fn()
 let sp = new URLSearchParams()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => sp }))
+const cfg = vi.hoisted(() => ({ region: undefined as undefined | Record<string, unknown> }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: cfg.region }) }
+})
 
 const { stub } = vi.hoisted(() => ({ stub: (name: string) => ({ [name]: (p: any) => <div>{`${name}${p?.initialData !== undefined ? `:${JSON.stringify(p.initialData)}` : ''}`}</div> }) }))
 vi.mock('@admin/app/(admin)/admin/financial/_components/OverviewTab', () => stub('OverviewTab'))
@@ -22,12 +27,14 @@ vi.mock('@admin/app/(admin)/admin/financial/_components/RoutePayoutsTab', () => 
 vi.mock('@admin/app/(admin)/admin/financial/_components/MarketplaceSettlementsTab', () => stub('MarketplaceSettlementsTab'))
 
 import FinancialClient from '@admin/app/(admin)/admin/financial/FinancialClient'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
 
 describe('FinancialClient', () => {
   beforeEach(() => {
     sp = new URLSearchParams()
+    cfg.region = undefined
     fetchMock.mockReset()
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve({ json: async () => (url.includes('payables') ? { rows: [1] } : url.includes('/pl') ? { pl: true } : url.includes('cashflow') ? { cf: true } : { txns: [] }) })
@@ -91,5 +98,31 @@ describe('FinancialClient', () => {
     render(<FinancialClient razorpayTab={null} />)
     expect(screen.getByText('OverviewTab')).toBeInTheDocument()
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+  })
+
+  describe('outside India', () => {
+    beforeEach(() => {
+      cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    })
+
+    it('hides the bank, COD remittance, Razorpay, marketplace and dispute tabs', async () => {
+      render(<FinancialClient razorpayTab={{ route: false, ownPending: false }} />)
+      for (const name of ['Bank', 'COD Remittance', 'Razorpay settlements', 'Marketplaces', 'Disputes']) {
+        expect(screen.queryByRole('tab', { name })).not.toBeInTheDocument()
+      }
+      expect(screen.getByRole('tab', { name: 'Receivables' })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'AI costs' })).toBeInTheDocument()
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    })
+
+    it('an address naming a hidden tab opens the overview', async () => {
+      for (const tab of ['bank', 'cod_remittance', 'razorpay', 'marketplaces', 'disputes']) {
+        sp = new URLSearchParams(`tab=${tab}`)
+        const { unmount } = render(<FinancialClient razorpayTab={{ route: true, ownPending: false }} />)
+        expect(screen.getByText('OverviewTab')).toBeInTheDocument()
+        unmount()
+      }
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    })
   })
 })

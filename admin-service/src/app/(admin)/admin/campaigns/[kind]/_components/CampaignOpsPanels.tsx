@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { fetchJson } from '@/components/admin/kit/infinite'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedList, usePagedRows } from '@/components/admin/kit/pager'
@@ -14,6 +14,8 @@ import { Dialog } from '@/components/admin/kit/dialog'
 import { badgeCls } from '@/components/admin/kit/tones'
 import type { CampaignMetric } from '../../_components/campaign-presentation'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export interface EligibleRecipient {
   reference_id: string
@@ -127,7 +129,8 @@ function sendStatus(s: RecentSend, t: T): { label: string; color: string } {
  */
 export function EligibleRecipientsPanel({ kind }: { kind: string }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const [eligible, setEligible] = useState<EligibleRecipient[] | null>(null)
   const [eligibleTotal, setEligibleTotal] = useState(0)
   const [suppressed, setSuppressed] = useState<SuppressedRecipient[] | null>(null)
@@ -235,7 +238,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                   >
                     {r.user_email || ''}
                     {r.raw?.order_number ? ` · #${r.raw.order_number}` : ''}
-                    {r.raw?.total_amount ? ` · ₹${formatNumber(Number(r.raw.total_amount))}` : ''}
+                    {r.raw?.total_amount ? (india ? ` · ₹${formatNumber(Number(r.raw.total_amount))}` : ` · ${sf.money(Number(r.raw.total_amount))}`) : ''}
                     {r.raw?.product_name ? ` · ${r.raw.product_name}` : ''}
                   </p>
                 </div>
@@ -290,7 +293,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                       {r.user_email || ''}
                       {r.reason_detail ? ` · ${r.reason_detail}` : ''}
                       {r.blocked_until
-                        ? ` · ${t('campaigns.ops.unblocks', { date: formatDate(r.blocked_until, locale, { dateStyle: 'medium', timeStyle: 'short' }) })}`
+                        ? ` · ${t('campaigns.ops.unblocks', { date: sf.date(r.blocked_until, { dateStyle: 'medium', timeStyle: 'short' }) })}`
                         : ''}
                     </p>
                   </div>
@@ -322,7 +325,7 @@ export function RecentSendsPanel({
   initialTotal: number
 }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const seeded = useRef(true)
   const list = usePagedList<RecentSend>({
     key: kind,
@@ -374,7 +377,7 @@ export function RecentSendsPanel({
                     <p className="text-[10px] text-foreground-muted truncate" title={s.user_email || undefined}>
                       {s.user_email}
                       {' · '}
-                      {formatDate(s.sent_at, locale, { dateStyle: 'medium' })}
+                      {sf.date(s.sent_at, { dateStyle: 'medium' })}
                     </p>
                   </div>
                   <p className="text-sm font-semibold text-foreground text-right tabular-nums">{Number(s.send_count)}</p>
@@ -399,7 +402,7 @@ export function RecentSendsPanel({
  */
 export function WhatsAppLogPanel({ kind, logs }: { kind: string; logs: WhatsAppLog[] }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const wa = usePagedRows(logs, EMBEDDED_PAGE_SIZE, logs)
   const { whatsapp } = useMessagingChannels()
   if (!whatsapp || !campaignSupportsWhatsApp(kind)) return null
@@ -431,7 +434,7 @@ export function WhatsAppLogPanel({ kind, logs }: { kind: string; logs: WhatsAppL
                   <div className="min-w-0">
                     <p className="text-xs font-mono text-foreground truncate">{maskNumber(w.to_number)}</p>
                     <p className="text-[10px] text-foreground-muted">
-                      {formatDate(w.sent_at, locale, { dateStyle: 'medium' })}
+                      {sf.date(w.sent_at, { dateStyle: 'medium' })}
                     </p>
                   </div>
                   <p className="text-xs text-foreground-muted truncate" title={w.body}>
@@ -488,7 +491,8 @@ export function CampaignRecipientsDialog({
   onClose: () => void
 }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const list = usePagedList<MetricRecipient>({
     key: metric ? `${kind}:${metric}` : null,
     pageSize: METRIC_PAGE,
@@ -529,14 +533,18 @@ export function CampaignRecipientsDialog({
                 <div className="min-w-[10rem] flex-1">
                   <p className="truncate text-sm text-foreground" title={r.user_name || r.user_email || r.user_phone || undefined}>{r.user_name || r.user_email || r.user_phone || t('campaigns.recipients.unknown')}</p>
                   <p className="truncate text-[11px] text-foreground-muted" title={(r.user_name ? r.user_email || r.user_phone : null) || undefined}>
-                    {[r.user_name ? r.user_email || r.user_phone : null, r.at && formatDate(r.at, locale, { dateStyle: 'medium', timeStyle: 'short' })]
+                    {[r.user_name ? r.user_email || r.user_phone : null, r.at && sf.date(r.at, { dateStyle: 'medium', timeStyle: 'short' })]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
                 </div>
                 {r.order_number && (
                   <span className="shrink-0 text-xs tabular-nums text-foreground-secondary">
-                    #{r.order_number} · ₹{formatNumber(Math.round(Number(r.total_amount)))}
+                    {india ? (
+                      <>#{r.order_number} · ₹{formatNumber(Math.round(Number(r.total_amount)))}</>
+                    ) : (
+                      <>#{r.order_number} · {sf.money(Math.round(Number(r.total_amount)), { fractionDigits: 0 })}</>
+                    )}
                   </span>
                 )}
                 {r.reason && (

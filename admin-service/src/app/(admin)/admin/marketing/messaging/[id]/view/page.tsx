@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { formatNumber } from '@jeffi/i18n'
 import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
 import { EMBEDDED_PAGE_SIZE } from '@/components/admin/kit/page-size'
 import DeliveryLogPager from './DeliveryLogPager'
@@ -18,6 +18,7 @@ import { ChangeLog } from '@/components/admin/change-log'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -99,7 +100,7 @@ export default async function CampaignDetailPage({
   const campaign = await queryOne<Campaign>('SELECT * FROM email_campaigns WHERE id = $1', [id])
   if (!campaign) notFound()
   const t = await getTranslations('admin.marketing')
-  const locale = await getLocale()
+  const sf = await getStoreFormatters()
 
   const back = resolvedSearchParams?.back
   const backUrl = back && back.startsWith('/admin/marketing/messaging') ? back : '/admin/marketing/messaging'
@@ -138,8 +139,8 @@ export default async function CampaignDetailPage({
     campaign.status === 'sending' ||
     Number(counts?.pending ?? 0) > 0 ||
     !!latest?.recent
-  const when = (v: string) => formatDate(v, locale, { dateStyle: 'short', timeStyle: 'short' })
-  const medium = (v: string) => formatDate(v, locale, { dateStyle: 'medium', timeStyle: 'short' })
+  const when = (v: string) => sf.date(v, { dateStyle: 'short', timeStyle: 'short' })
+  const medium = (v: string) => sf.date(v, { dateStyle: 'medium', timeStyle: 'short' })
   // i18n-keys: admin.marketing.messaging.view.skipReason.*
   const skipLabel = (code: string) => (SKIP_CODES.has(code) ? t(`messaging.view.skipReason.${code}`) : code)
   // i18n-keys: admin.marketing.messaging.view.logStatus.*
@@ -194,7 +195,7 @@ export default async function CampaignDetailPage({
                 ? medium(campaign.sent_at)
                 : campaign.scheduled_at
                   ? medium(campaign.scheduled_at)
-                  : formatDate(campaign.created_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }),
+                  : sf.date(campaign.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' }),
             },
           ].map(stat => (
             <Kpi key={stat.label} label={stat.label} value={String(stat.value)} />

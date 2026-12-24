@@ -6,11 +6,12 @@ import { DashCard, DeltaChip } from '@/components/admin/dashboard'
 import { TIP_CLASS, useIndexNav } from '@/components/admin/dashboard/viz'
 import { formatBucket } from '@/components/admin/kit/charts'
 import type { CrmOverviewData, TrendRow } from '@/lib/crm/overview'
-import { NowTag, SERIES, STAGES, STAGE_COLOR, deltaPct, inrShort, num, sum, type Stage } from './ui'
+import { NowTag, SERIES, STAGES, STAGE_COLOR, deltaPct, sum, type Stage, useBoardFormats } from './ui'
 import { buyersOf, lifecycle } from './data'
 
 /** The page's focal card: who bought this period, and where the whole base sits in its lifecycle. */
 export default function Hero({ data }: { data: CrmOverviewData }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const k = data.current
   const p = data.prior
@@ -38,6 +39,7 @@ export default function Hero({ data }: { data: CrmOverviewData }) {
 }
 
 function Lifecycle({ stages, total }: { stages: Record<Stage, number>; total: number }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const [hot, setHot] = useState<Stage | null>(null)
   // i18n-keys: admin.customers.crmBoard.stage.*
@@ -88,6 +90,7 @@ function Lifecycle({ stages, total }: { stages: Record<Stage, number>; total: nu
 }
 
 function BuyerBars({ rows, bucket }: { rows: TrendRow[]; bucket: CrmOverviewData['bucket'] }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const tk = useTranslations('admin.kit')
   const locale = useLocale()

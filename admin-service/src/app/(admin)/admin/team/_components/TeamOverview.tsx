@@ -12,13 +12,15 @@ import {
   type AttentionItem,
 } from '@/components/admin/overview/kit'
 import { Kpi } from '@/components/admin/channels/ui'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { ap } from '@/lib/shared/admin-path'
 import TeamOverviewSkeleton from './TeamOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Team overview: members, activity, sign-ins and MFA coverage.
 export default function TeamOverview() {
+  const { formatKpi } = useStoreKpiFormats()
   const t = useTranslations('admin.core')
   const insights = useMemo<InsightsConfig>(() => ({
     ...TEAM_INSIGHTS,

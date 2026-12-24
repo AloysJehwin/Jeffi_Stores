@@ -1,16 +1,17 @@
-import { getLocale, getTranslations } from 'next-intl/server'
-import { LOCALE_INFO, createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { LOCALE_INFO } from '@jeffi/i18n'
 import { Card } from '@/components/admin/kit/layout'
 import { Badge } from '@/components/admin/kit/core'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { translationOverview, type TranslationOverview } from '@/lib/i18n/content/settings'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 
 // i18n-keys: admin.core.languages.names.*
 /** Store-wide translation status: what is done, in progress or failed, per language and per kind of content. */
 export default async function TranslationStatusCard() {
   const t = await getTranslations('admin.core')
   const te = await getTranslations('admin.content.backfill')
-  const f = createFormatters(await getLocale())
+  const f = await getStoreFormatters()
   let overview: TranslationOverview | null = null
   try {
     overview = await translationOverview()

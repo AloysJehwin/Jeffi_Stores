@@ -1,8 +1,7 @@
 'use client'
 
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
@@ -13,6 +12,7 @@ import RazorpayAccountCard from '@/components/admin/RazorpayAccountCard'
 import { FinancePeriodBar, useFinancePeriod } from './finance'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 const stages = (t: T): Record<RoutePendingRow['stage'], { label: string; tone: 'amber' | 'blue' | 'red' }> => ({
   awaiting: { label: t('financial.route.stage.awaiting'), tone: 'amber' },
@@ -40,7 +40,7 @@ export function RoutePayoutsTab({ ownPending = false }: { ownPending?: boolean }
 
 function Body({ d }: { d: RouteOverview }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const fmtDate = (v: string | null) => (v ? f.date(v, { day: 'numeric', month: 'short', year: 'numeric' }) || '-' : '-')
   const stage = stages(t)
   const totals = d.totals

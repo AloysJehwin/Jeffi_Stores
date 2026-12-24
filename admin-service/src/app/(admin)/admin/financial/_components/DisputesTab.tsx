@@ -3,8 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { RefreshCw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Kpi, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
@@ -15,6 +14,7 @@ import { SegmentedControl, badgeCls, useActionToast } from '@/components/admin/k
 import type { DisputeListRow, DisputesResponse } from '@admin/app/api/(admin)/admin/financial/disputes/route'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 type Filter = 'open' | 'closed' | 'all'
 const statuses = (t: T): Record<DisputeListRow['status'], { label: string; tone: Tone }> => ({
@@ -39,7 +39,7 @@ function deadline(t: T, fmtDate: (v: string | null) => string, r: DisputeListRow
 
 export function DisputesTab() {
   const t = useTranslations('admin.commerce')
-  const formatters = createFormatters(useLocale())
+  const formatters = useStoreFormatters()
   const fmtDate = (v: string | null) => (v ? formatters.date(v, { day: 'numeric', month: 'short', year: 'numeric' }) || '-' : '-')
   const status = statuses(t)
   const filters: { value: Filter; label: string }[] = [

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { Dialog, FormField, TextInput, NumberInput } from '@/components/admin/kit'
-import { paymentMethodOptions, btnPrimary, btnSecondary, formatINR } from './shared'
+import { paymentMethodOptions, btnPrimary, btnSecondary, useWholeMoney } from './shared'
 
 type PayForm = { amount: string; payment_date: string; payment_method: string; reference: string }
 
@@ -26,6 +26,7 @@ export function PayablesPayModal({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const money = useWholeMoney()
   const hasBank = !!(payModal.supplier_account_number && payModal.supplier_ifsc)
   const hasUpi = !!payModal.supplier_upi_id
   return (
@@ -33,7 +34,7 @@ export function PayablesPayModal({
       open
       onClose={closePayModal}
       title={payModal.supplier_name}
-      description={t('financial.payModal.remaining', { amount: formatINR(parseFloat(payModal.total_amount) - parseFloat(payModal.paid_amount)) })}
+      description={t('financial.payModal.remaining', { amount: money(parseFloat(payModal.total_amount) - parseFloat(payModal.paid_amount)) })}
       footer={
         <>
           <button type="button" className={btnSecondary} onClick={closePayModal}>

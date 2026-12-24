@@ -7,6 +7,11 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a hre
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: () => <div>changelog</div> }))
+const cfg = vi.hoisted(() => ({ region: undefined as undefined | Record<string, unknown> }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: cfg.region }) }
+})
 vi.mock('@/components/admin/replies/RecordReplies', () => ({ default: () => <div>record-replies</div> }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <div>{children}</div> }))
 vi.mock('@/components/ui/CopySku', () => ({ default: () => null }))
@@ -17,6 +22,7 @@ vi.mock('@/lib/client/draft-lock-client', () => ({ assertDraftResponse: vi.fn(as
 vi.mock('@admin/app/(admin)/admin/business/rfqs/[id]/view/loading', () => ({ default: () => <div>rfq-loading</div> }))
 
 import RFQDetailClient from '@admin/app/(admin)/admin/business/rfqs/[id]/RFQDetailClient'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const rfq = (over: Record<string, unknown> = {}) => ({
   id: 'r1', rfq_number: 'RFQ-100', status: 'pending', notes: 'Need fast delivery', admin_note: null, created_at: '2026-03-01T10:00:00Z',
@@ -38,6 +44,7 @@ const draw = (scopes = ['business_rfqs:write'], role: 'a' | 'm' = 'm') => render
 
 describe('RFQDetailClient', () => {
   beforeEach(() => {
+    cfg.region = undefined
     state = { rfq: rfq(), items: [item()], messages: [], draft: null }
     showToast.mockReset()
     trigger.mockReset()
@@ -72,6 +79,15 @@ describe('RFQDetailClient', () => {
     expect(screen.getByText('+91 9876543210')).toBeInTheDocument()
     expect(screen.getByText('Need fast delivery')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View customer profile' })).toHaveAttribute('href', expect.stringContaining('/admin/business/customers/u1/view'))
+  })
+
+  it("outside India shows the saved phone as it is (E.164), without India's code", async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    state.rfq = rfq({ phone: '+4930123456' })
+    draw()
+    expect(await screen.findByText('RFQ-100')).toBeInTheDocument()
+    expect(screen.getByText('+4930123456')).toBeInTheDocument()
+    expect(screen.queryByText(/\+91/)).toBeNull()
   })
 
   it('shows not found when the RFQ cannot be loaded', async () => {

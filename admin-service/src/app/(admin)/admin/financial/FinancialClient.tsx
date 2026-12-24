@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { TabActionsHost, Tabs } from '@/components/admin/kit'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import type { Tab } from './_components/shared'
 import { OverviewTab } from './_components/OverviewTab'
 import { ReceivablesTab } from './_components/ReceivablesTab'
@@ -37,12 +38,16 @@ const TABS: { key: Tab; labelKey: string }[] = [
   { key: 'ai_costs', labelKey: 'aiCosts' },
 ]
 
+// Indian rails: Indian banks' statements, COD remittances, Razorpay, marketplace payouts and Razorpay disputes.
+const INDIA_ONLY_TABS: Tab[] = ['bank', 'cod_remittance', 'razorpay', 'marketplaces', 'disputes']
+
 export default function FinancialClient({ razorpayTab }: { razorpayTab: { route: boolean; ownPending: boolean } | null }) {
   const t = useTranslations('admin.commerce')
   const searchParams = useSearchParams()
   const router = useRouter()
   const tabParam = searchParams.get('tab') as Tab | null
-  const validTabs: Tab[] = [
+  const india = useStoreIsIndia()
+  const allTabs: Tab[] = [
     'overview',
     'receivables',
     'payables',
@@ -57,6 +62,8 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
     'messaging',
     'ai_costs',
   ]
+  // An address naming a hidden tab opens the overview.
+  const validTabs = india ? allTabs : allTabs.filter(k => !INDIA_ONLY_TABS.includes(k))
   const [tab, setTab] = useState<Tab>(tabParam && validTabs.includes(tabParam) ? tabParam : 'overview')
 
   const now = new Date()

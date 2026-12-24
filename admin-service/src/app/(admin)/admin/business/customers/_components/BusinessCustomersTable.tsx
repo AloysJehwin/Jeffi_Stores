@@ -1,10 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { DataTable, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
 import { approvalStatus, fmtDay } from '../../_status'
 import BusinessCustomersMobileList from './BusinessCustomersMobileList'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 export interface BusinessCustomerRow {
   user_id: string
@@ -22,7 +24,8 @@ export interface BusinessCustomerRow {
 // Page links fall back to the current URL with ?page set, which carries tab/status/search as before.
 export default function BusinessCustomersTable({ customers, total, page, pageSize, loadPage }: { customers: BusinessCustomerRow[]; total: number; page: number; pageSize: number; loadPage?: LoadPage<BusinessCustomerRow> }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const india = useStoreIsIndia()
+  const sf = useStoreFormatters()
   const cols: DataCol<BusinessCustomerRow>[] = [
     {
       key: 'company',
@@ -47,10 +50,10 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
         </div>
       ),
     },
-    { key: 'gst', label: t('business.col.gst'), sortParam: 'gst', hideBelow: 'lg', render: c => <span className="font-mono text-xs text-foreground-secondary">{c.gst_number}</span> },
+    { key: 'gst', label: india ? t('business.col.gst') : t('business.abroad.taxId'), sortParam: 'gst', hideBelow: 'lg', render: c => <span className="font-mono text-xs text-foreground-secondary">{c.gst_number}</span> },
     { key: 'industry', label: t('business.col.industry'), sortParam: 'industry', hideBelow: 'lg', render: c => <span className="text-foreground-secondary">{c.industry}</span> },
     { key: 'status', label: t('business.col.status'), sortParam: 'status', render: c => <StatusBadge status={c.approval_status} map={approvalStatus(t)} /> },
-    { key: 'joined', label: t('business.col.joined'), sortParam: 'created_at', sortType: 'date', render: c => <span className="text-xs text-foreground-secondary">{fmtDay(c.created_at, locale)}</span> },
+    { key: 'joined', label: t('business.col.joined'), sortParam: 'created_at', sortType: 'date', render: c => <span className="text-xs text-foreground-secondary">{fmtDay(c.created_at, sf)}</span> },
   ]
 
   return (

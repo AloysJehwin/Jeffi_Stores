@@ -3,8 +3,8 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Plus } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
@@ -23,7 +23,7 @@ import {
   type AgingDonutRow,
 } from './finance'
 import { PayablesPayModal } from './PayablesPayModal'
-import { StatusBadge, formatINR } from './shared'
+import { StatusBadge, useWholeMoney } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Client-side mirror of the server contract (see api/.../payables/summary.ts). Narrowed once here.
@@ -145,7 +145,8 @@ export function PayablesTab({ initialData: _initialData }: { initialData?: unkno
 
 function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (b: Bill) => void }) {
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
+  const money = useWholeMoney()
   const c = d.current
   const p = d.previous
 
@@ -203,13 +204,13 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
           <span className="text-foreground-muted">—</span>
         ),
     },
-    { key: 'total', label: t('financial.col.amount'), num: true, render: r => formatINR(r.total_amount) },
-    { key: 'paid', label: t('financial.col.paid'), num: true, render: r => formatINR(r.paid_amount) },
+    { key: 'total', label: t('financial.col.amount'), num: true, render: r => money(r.total_amount) },
+    { key: 'paid', label: t('financial.col.paid'), num: true, render: r => money(r.paid_amount) },
     {
       key: 'due_now',
       label: t('financial.col.dueNow'),
       num: true,
-      render: r => <span className="font-medium">{formatINR(remaining(r))}</span>,
+      render: r => <span className="font-medium">{money(remaining(r))}</span>,
     },
     { key: 'status', label: t('financial.col.status'), render: r => <StatusBadge status={r.status} /> },
     {
@@ -248,8 +249,8 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
         ),
     },
     { key: 'bills_open', label: t('financial.col.openBills'), num: true, render: r => fmt.number(r.bills_open) },
-    { key: 'overdue', label: t('financial.col.overdue'), num: true, render: r => formatINR(r.overdue) },
-    { key: 'outstanding', label: t('financial.col.outstanding'), num: true, render: r => formatINR(r.outstanding) },
+    { key: 'overdue', label: t('financial.col.overdue'), num: true, render: r => money(r.overdue) },
+    { key: 'outstanding', label: t('financial.col.outstanding'), num: true, render: r => money(r.outstanding) },
   ]
 
   return (
@@ -257,14 +258,14 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
       <WidgetArea area="financial.payables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}
-          value={formatINR(c.outstanding)}
+          value={money(c.outstanding)}
           delta={delta(c.outstanding, p.outstanding)}
           invert
           highlight
         />
-        <Kpi label={t('financial.kpi.overdue')} value={formatINR(c.overdue)} delta={delta(c.overdue, p.overdue)} invert />
-        <Kpi label={t('financial.kpi.dueThisWeek')} value={formatINR(c.due_this_week)} sub={t('financial.payables.nextSevenDays')} />
-        <Kpi label={t('financial.kpi.paidInPeriod')} value={formatINR(c.paid)} delta={delta(c.paid, p.paid)} />
+        <Kpi label={t('financial.kpi.overdue')} value={money(c.overdue)} delta={delta(c.overdue, p.overdue)} invert />
+        <Kpi label={t('financial.kpi.dueThisWeek')} value={money(c.due_this_week)} sub={t('financial.payables.nextSevenDays')} />
+        <Kpi label={t('financial.kpi.paidInPeriod')} value={money(c.paid)} delta={delta(c.paid, p.paid)} />
         <Kpi
           label={t('financial.kpi.openBills')}
           value={fmt.number(c.bills_open)}
@@ -275,7 +276,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
 
       {c.overdue > 0 && (
         <Banner ok={false}>
-          {t('financial.payables.pastDue', { amount: formatINR(c.overdue) })}
+          {t('financial.payables.pastDue', { amount: money(c.overdue) })}
         </Banner>
       )}
 
@@ -297,7 +298,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
           <AgingDonutCard
             title={t('financial.section.aging')}
             rows={agingRows}
-            total={formatINR(c.outstanding)}
+            total={money(c.outstanding)}
             centerLabel={t('financial.kpi.outstanding')}
           />
         }

@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface HealthBreakdown {
   score: number
@@ -59,7 +59,7 @@ export default function HealthScoreCard({
   initial: HealthBreakdown | null
 }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const [health, setHealth] = useState<HealthBreakdown | null>(initial)
   const [busy, setBusy] = useState(false)
   // A server refresh brings a newer score.
@@ -163,7 +163,7 @@ export default function HealthScoreCard({
             {t('customers.health.days7', { delta: signed(health.trend_delta_7d) })}
           </p>
           <p className="text-[10px] text-foreground-muted mt-1">
-            {t('customers.health.updated', { date: formatDate(health.last_computed_at, locale, { dateStyle: 'medium', timeStyle: 'short' }) })}
+            {t('customers.health.updated', { date: sf.date(health.last_computed_at, { dateStyle: 'medium', timeStyle: 'short' }) })}
           </p>
         </div>
       </div>

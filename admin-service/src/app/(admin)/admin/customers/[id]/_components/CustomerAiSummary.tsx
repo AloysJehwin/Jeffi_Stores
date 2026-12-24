@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { Sparkles, RefreshCw } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { useCanUseAi } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface AiSummary {
   summary: string | null
@@ -15,7 +16,7 @@ interface AiSummary {
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
-function relTime(iso: string | null, t: T, locale: string): string {
+function relTime(iso: string | null, t: T, sf: Formatters): string {
   if (!iso) return ''
   const then = new Date(iso).getTime()
   const sec = Math.round((Date.now() - then) / 1000)
@@ -23,7 +24,7 @@ function relTime(iso: string | null, t: T, locale: string): string {
   if (sec < 3600) return t('customers.rel.minutesAgo', { n: String(Math.round(sec / 60)) })
   if (sec < 86400) return t('customers.rel.hoursAgo', { n: String(Math.round(sec / 3600)) })
   if (sec < 86400 * 30) return t('customers.rel.daysAgo', { n: String(Math.round(sec / 86400)) })
-  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  return sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export default function CustomerAiSummary({
@@ -34,7 +35,7 @@ export default function CustomerAiSummary({
   canWrite?: boolean
 }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const canUseAi = useCanUseAi('customers:write')
   const canGenerate = canWriteProp && canUseAi
   const [data, setData] = useState<AiSummary | null>(null)
@@ -110,7 +111,7 @@ export default function CustomerAiSummary({
           <div className="min-w-0">
             <p className="text-sm text-foreground whitespace-pre-line leading-relaxed">{data.summary}</p>
             {data.generatedAt && (
-              <p className="text-[10px] text-foreground-muted mt-2">{t('customers.ai.generated', { time: relTime(data.generatedAt, t, locale) })}</p>
+              <p className="text-[10px] text-foreground-muted mt-2">{t('customers.ai.generated', { time: relTime(data.generatedAt, t, sf) })}</p>
             )}
           </div>
         </div>

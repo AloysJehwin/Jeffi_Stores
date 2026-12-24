@@ -7,6 +7,10 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { PageInsights } from '@/components/admin/insights'
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { financeInsights } from './financial-insights'
 import { payoutStatusLabel, type T } from './shared'
 import Link from 'next/link'
@@ -104,7 +108,13 @@ const toAgingRows = (aging: AgingBucketRow[]) =>
 
 export function OverviewTab() {
   const t = useTranslations('admin.commerce')
-  const insights = useMemo(() => financeInsights(t), [t])
+  const india = useStoreIsIndia()
+  const formatters = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency || DEFAULT_CURRENCY
+  const insights = useMemo(
+    () => financeInsights(t, currency, india ? undefined : n => formatters.money(n, { fractionDigits: 0 })),
+    [t, currency, india, formatters]
+  )
   const { range } = useFinancePeriod('30d')
   const { data, error, loading, reload } = useOverviewData<Overview>(
     `/api/admin/financial/overview?from=${range.from}&to=${range.to}`

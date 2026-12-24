@@ -3,8 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { Fragment, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
@@ -19,9 +18,10 @@ import { FinancePeriodBar, useFinancePeriod } from './finance'
 import { tableWrapCls, theadCls, thCls, thRight, type T } from './shared'
 import RazorpayAccountCard from '@/components/admin/RazorpayAccountCard'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 function useDates() {
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   return {
     fmtDate: (v: string | null) => (v ? f.date(v, { day: 'numeric', month: 'short', year: 'numeric' }) || '-' : '-'),
     fmtTime: (v: string | null) => (v ? f.date(v, { dateStyle: 'medium', timeStyle: 'short' }) || '-' : '-'),

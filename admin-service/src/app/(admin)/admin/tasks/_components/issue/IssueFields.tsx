@@ -14,6 +14,7 @@ import { ComponentsField, LabelsField, ParentField } from './PickFields'
 import StatusControl, { ResolutionControl } from './StatusControl'
 import type { IssueControl } from './use-issue'
 import WatchersReminders from './WatchersReminders'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // The details column: every field of the issue, editable in place for writers, plain text for readers.
 
@@ -31,9 +32,10 @@ function Person({ person, empty }: { person: { id: string; name: string } | null
 export default function IssueFields({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const { issue, project, sprints, people, canWrite, patch } = ctl
   const done = issue.statusCategory === 'done'
-  const when = (v: string) => formatDate(v, locale, { dateStyle: 'medium', timeStyle: 'short' })
+  const when = (v: string) => sf.date(v, { dateStyle: 'medium', timeStyle: 'short' })
   const tone = dueTone(issue.dueDate, done)
 
   const types = ISSUE_TYPES.filter(x => x !== 'subtask' || issue.parentId || issue.type === 'subtask')

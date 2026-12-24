@@ -7,6 +7,7 @@ import type { TaskProject } from '@/lib/tasks/types'
 import { Avatar, IssueKey, PriorityIcon, StatusPill, TypeIcon } from '../ui'
 import { dueTone } from '../board/board-logic'
 import { findStatus, type ListRow } from './list-logic'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // The issue list: key, type, title, status, priority, assignee, due, sprint, labels, updated.
 // A row click opens the side panel; writers get a checkbox per row for the bulk bar.
@@ -32,6 +33,7 @@ export interface IssueTableProps {
 export default function IssueTable({ rows, projects, sprintName, onOpen, selection }: IssueTableProps) {
   const t = useTranslations('admin.tasks')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const day = (d: string) => formatDate(`${d}T00:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC')
   const allOn = !!selection && rows.length > 0 && rows.every(r => selection.selected.has(r.id))
   const someOn = !!selection && rows.some(r => selection.selected.has(r.id))
@@ -145,7 +147,7 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
                   </td>
                   <td className={`${td} hidden whitespace-nowrap text-xs text-foreground-muted lg:table-cell`}>
                     {r.updatedAt && (
-                      <time dateTime={r.updatedAt} title={formatDate(r.updatedAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}>
+                      <time dateTime={r.updatedAt} title={sf.date(r.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })}>
                         {formatRelativeTime(r.updatedAt, locale)}
                       </time>
                     )}
