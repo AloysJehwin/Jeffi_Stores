@@ -1,6 +1,9 @@
 import type { Policy, Section } from '@/lib/legals/policies'
 import { policies } from '@/lib/legals/policies'
 import { tenantNoReplyAddress } from '@/lib/catalog/brand'
+import type { StoreRegion } from '@/lib/region/store-region'
+import { internationalPolicies, legalTerms } from '@/lib/legals/international'
+import { MERCHANT_AGREEMENT, MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
 
 // Rewrites the flagship's policy text for a tenant store: its name, address, contact details and
 // web address in place of Jeffi Stores'. Pure — the store's details are passed in.
@@ -19,12 +22,14 @@ export interface TenantLegalInfo {
   web?: string
   /** "City, State" for the jurisdiction clause; the address when unknown. */
   jurisdiction?: string
+  /** The store's city, for the courts clause of a store abroad. */
+  city?: string
   logoUrl?: string
   sealUrl?: string
 }
 
 /** Flagship-only policies never shown to a tenant's shoppers. */
-export const TENANT_HIDDEN_POLICIES = new Set(['merchant-agreement'])
+export const TENANT_HIDDEN_POLICIES = new Set([MERCHANT_AGREEMENT, MERCHANT_AGREEMENT_INTL])
 
 const PLATFORM = {
   businessName: 'Jeffi Stores',
@@ -99,8 +104,10 @@ function templateSection(section: Section, info: TenantLegalInfo): Section {
   return { heading: applyReplacements(section.heading, info), body }
 }
 
-export function buildTenantPolicies(info: TenantLegalInfo): Policy[] {
-  return policies
+/** `region`: the store's. Outside India the pages are their versions abroad (international.ts); India's text otherwise. */
+export function buildTenantPolicies(info: TenantLegalInfo, region?: Pick<StoreRegion, 'country' | 'currency' | 'isIndia'> | null): Policy[] {
+  const source = region?.isIndia === false ? internationalPolicies(policies, legalTerms(region, info.city)) : policies
+  return source
     .filter(p => !TENANT_HIDDEN_POLICIES.has(p.slug))
     .map(policy => ({
       ...policy,

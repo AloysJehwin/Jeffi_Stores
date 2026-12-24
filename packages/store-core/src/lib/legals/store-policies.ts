@@ -4,7 +4,8 @@ import { policies } from '@/lib/legals/policies'
 import { buildTenantPolicies, type TenantLegalInfo } from '@/lib/legals/template'
 
 // The policies for whichever store the request belongs to: the flagship's static set, or on a
-// tenant host the same text templated with that store's own identity at request time.
+// tenant host the same text templated with that store's own identity at request time, in its
+// version abroad for a store outside India.
 
 const TTL_MS = 60 * 1000
 const cache = new Map<string, { value: Policy[]; info: TenantLegalInfo; expiresAt: number }>()
@@ -42,9 +43,16 @@ async function tenantLegalInfo(slug: string): Promise<TenantLegalInfo> {
     phone: undefined,
     web: identity.web || undefined,
     jurisdiction: [m.business_city, m.business_state].filter(Boolean).join(', ') || undefined,
+    city: m.business_city || undefined,
     logoUrl: identity.logoUrl || undefined,
     sealUrl: m.business_seal_url || undefined,
   }
+}
+
+// getStoreRegion answers the last region it read, or India's, when a read fails; a throw reads as India too.
+async function storeRegion() {
+  const { getStoreRegion } = await import('@/lib/region/store-region-server')
+  return getStoreRegion().catch(() => null)
 }
 
 async function load(): Promise<{ slug: string | null; value: Policy[]; info: TenantLegalInfo | null }> {
@@ -52,8 +60,8 @@ async function load(): Promise<{ slug: string | null; value: Policy[]; info: Ten
   if (!slug) return { slug: null, value: policies, info: null }
   const hit = cache.get(slug)
   if (hit && Date.now() < hit.expiresAt) return { slug, value: hit.value, info: hit.info }
-  const info = await tenantLegalInfo(slug)
-  const value = buildTenantPolicies(info)
+  const [info, region] = await Promise.all([tenantLegalInfo(slug), storeRegion()])
+  const value = buildTenantPolicies(info, region)
   cache.set(slug, { value, info, expiresAt: Date.now() + TTL_MS })
   return { slug, value, info }
 }
