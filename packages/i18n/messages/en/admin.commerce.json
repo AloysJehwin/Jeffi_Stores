@@ -7962,7 +7962,11 @@
       "discountRange": "discount must be between 0 and 100%.",
       "priceRequired": "selling price is required to publish.",
       "aboveMrp": "selling price (₹{price}) cannot be higher than MRP (₹{mrp}).",
-      "exGstAboveMrp": "selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp})."
+      "exGstAboveMrp": "selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp}).",
+      "aboveListPrice": "selling price ({price}) cannot be higher than the list price ({mrp}).",
+      "notNumberListPrice": "list price must be a number.",
+      "negativeListPrice": "list price cannot be negative.",
+      "tooLargeListPrice": "list price is too large."
     },
     "gst": {
       "slab": "GST rate must be one of {rates}%."
