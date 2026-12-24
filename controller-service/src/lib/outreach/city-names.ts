@@ -49,10 +49,10 @@ export const CITY_NAMES = [
   'guwahati gauhati',
 ]
 
-/** Cities and towns known by one name, but none that an area is often called ("Gandhinagar"). */
+/** Cities and towns known by one name (written as one word), but none that an area is often called ("Gandhinagar"). */
 export const TOWNS = [
-  'madurai salem erode karur vellore theni dharmapuri krishnagiri namakkal tiruppur hosur virudhunagar sivakasi rajapalayam kumbakonam pudukkottai sivaganga karaikudi kanchipuram tiruvannamalai villupuram tiruvallur ranipet tenkasi perambalur ariyalur nagapattinam tiruvarur karaikal palani pollachi kanyakumari kodaikanal tirupattur kallakurichi arakkonam ambur neyveli chidambaram kovilpatti tiruchendur rameswaram mettupalayam gobichettipalayam tiruchengode manapparai',
-  'kottayam malappuram kasaragod pathanamthitta davanagere udupi hassan mandya raichur bidar koppal gadag haveri chitradurga chikkamagaluru kolar',
+  'madurai salem erode karur vellore theni dharmapuri krishnagiri namakkal tiruppur hosur virudhunagar sivakasi rajapalayam kumbakonam pudukkottai sivaganga karaikudi kanchipuram tiruvannamalai villupuram tiruvallur ranipet tenkasi perambalur ariyalur nagapattinam tiruvarur karaikal palani pollachi kanyakumari kodaikanal tirupattur kallakurichi arakkonam ambur neyveli chidambaram kovilpatti tiruchendur rameswaram mettupalayam gobichettipalayam tiruchengode manapparai avinashi palladam sulur udumalpet kangeyam dharapuram perundurai bhavani sathyamangalam omalur attur rasipuram melur thirumangalam usilampatti cumbum periyakulam bodinayakanur paramakudi aruppukkottai sankarankovil arcot vaniyambadi gudiyatham tindivanam panruti poonamallee sriperumbudur mannargudi pattukkottai',
+  'kottayam malappuram kasaragod pathanamthitta davanagere udupi hassan mandya raichur bidar koppal gadag haveri chitradurga chikkamagaluru kolar kanakapura magadi hunsur',
   'hyderabad warangal karimnagar nizamabad khammam nalgonda mahbubnagar adilabad vijayawada guntur nellore tirupati chittoor anantapur kurnool ongole eluru kakinada srikakulam vizianagaram',
-  'nagpur nashik solapur kolhapur thane amravati nanded sangli satara latur surat rajkot bhavnagar jamnagar panaji delhi noida ghaziabad faridabad jaipur jodhpur udaipur ajmer lucknow kanpur agra meerut chandigarh ludhiana amritsar jalandhar dehradun bhopal indore gwalior jabalpur ujjain raipur patna gaya ranchi jamshedpur bhubaneswar cuttack siliguri durgapur asansol howrah agartala shillong',
+  'navimumbai nagpur nashik solapur kolhapur thane amravati nanded sangli satara latur surat rajkot bhavnagar jamnagar panaji delhi noida greaternoida ghaziabad faridabad jaipur jodhpur udaipur ajmer lucknow kanpur agra meerut chandigarh ludhiana amritsar jalandhar dehradun bhopal indore gwalior jabalpur ujjain raipur patna gaya ranchi jamshedpur bhubaneswar cuttack siliguri durgapur asansol howrah agartala shillong',
 ].flatMap(row => row.split(' '))

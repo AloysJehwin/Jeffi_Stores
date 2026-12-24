@@ -109,15 +109,18 @@ const sound = (s: string) =>
 // Words many names share, like the trade they tell none apart.
 const COMMON = new Set('sri shri shree sree new old hotel hotels stores shops traders trading enterprise enterprises agency agencies centre center house mart company group india sons brothers bros'.split(' '))
 const ownWords = (s: string) => words(s).filter(w => !COMMON.has(w) && !kindOf(w)).map(sound)
-// One letter more, less or other, as a short name is misheard ("Ravi", "Rani").
+// These and a town's name do so too, but some names have no other word ("City Mobiles", "Madurai Stores").
+const GENERAL = new Set('world corner point zone palace plaza city hub'.split(' ').map(sound))
+const isOwn = (w: string) => !GENERAL.has(w) && !TOWN.has(CITY.get(w) ?? w)
+// One letter more, less or other, as a short name is misheard ("Ravi", "Rani"). Of initials each letter counts ("KPN", "KPR").
 function oneLetterOff(a: string, b: string): boolean {
   let i = 0
   while (i < a.length && a[i] === b[i]) i++
-  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i)
+  return (Math.min(a.length, b.length) >= 4 && a.slice(i + 1) === b.slice(i + 1)) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i)
 }
 function sameWord(a: string, b: string): boolean {
   const short = Math.min(a.length, b.length)
-  return a === b || (short >= 3 && oneLetterOff(a, b)) || (short >= 4 && (a.includes(b) || b.includes(a))) || (short >= 5 && nameSimilarity(a, b) >= 0.7)
+  return a === b || (short >= 3 && oneLetterOff(a, b)) || (short >= 4 && (a.includes(b) || b.includes(a))) || (short >= 5 && a[0] === b[0] && nameSimilarity(a, b) >= 0.7)
 }
 const latin = (s: string) => /[a-z]/i.test(s)
 /**
@@ -128,12 +131,15 @@ export function otherName(was: string, now: string): boolean {
   if (!words(was).length || !words(now).length || latin(was) !== latin(now)) return false
   const a = ownWords(was)
   const b = ownWords(now)
-  // What both end in is the trade ("Kumar Medicals", "Selvam Medicals").
-  while (a.length > 1 && b.length > 1 && sameWord(a[a.length - 1], b[b.length - 1])) {
-    a.pop()
-    b.pop()
+  // Both start with a town ("Chennai Silks", "The Chennai Silks"): what follows it tells.
+  while (a.length > 1 && b.length > 1 && a[0] === b[0] && !isOwn(a[0])) {
+    a.shift()
+    b.shift()
   }
-  if (a.length && b.length) return !a.some(x => b.some(y => sameWord(x, y)))
+  // Neither starts with it: that is the trade ("Kumar Opticals", "Selvam Optical Shop").
+  const shared = a.flatMap((x, i) => b.filter((y, j) => (!i || !j) && sameWord(x, y)).map(y => isOwn(x) && isOwn(y)))
+  if (shared.includes(true)) return false
+  if (a.length && b.length && (!shared.length || (a.some(isOwn) && b.some(isOwn)))) return true
   const [old, kind] = [kindOf(was), kindOf(now)]
   return !!old && !!kind && old !== kind
 }
@@ -156,26 +162,38 @@ const TOWN = new Set([...CITY.values(), ...TOWNS.map(sound)])
 // "Trichy Road, Coimbatore" is not in Trichy: such a road is named after where it leads.
 const ROADS = new Set('road rd salai highway hwy bypass'.split(' ').map(sound))
 const AFTER_TOWN = new Set('district dist dt taluk city town corporation north south east west tamil nadu tamilnadu tn kerala karnataka andhra pradesh telangana maharashtra gujarat india'.split(' ').map(sound))
+const afterTown = (w: string) => AFTER_TOWN.has(w) || /^\d+$/.test(w)
+// "Opp. Bank of Baroda", "Bypass Road towards Madurai": what it stands by or leads to.
+const BESIDE = /^\s*(?:opp|near|next|behind|beside|above|adj)|\btowards\b/i
 /**
  * The address names the place, however its words are spaced ("K.K. Nagar", "KK Nagar"); of "Anna Nagar, Madurai" the first part
  * counts. Much else is called after a town ("Trichy Main Road", "Pondy Bazaar"): it is there only where a part ends in it ("Karur 639001").
  */
 function inAddress(address: string, place: string): boolean {
   const want = flat(place.split(',')[0])
-  const there = (after: string[]) => (TOWN.has(want) ? after.every(w => AFTER_TOWN.has(w) || /^\d+$/.test(w)) : !ROADS.has(after[0]))
+  const there = (after: string[]) => (TOWN.has(want) ? after.every(afterTown) : !ROADS.has(after[0]))
   return (
     !!want &&
     address.split(',').some(part => {
+      if (TOWN.has(want) && BESIDE.test(part)) return false
       const all = parts(part)
       return all.some((_, i) => [1, 2, 3, 4].some(n => sound(all.slice(i, i + n).join('')) === want && there(all.slice(i + n))))
     })
   )
 }
-/** Another place than the lead came with. The area its own address names is the same place, and two scripts can't be compared. */
+/** The first town a place names ("Pollachi" of "Pollachi, near Coimbatore"); '' when it names none we know. */
+const townOf = (place: string) => place.split(/,|\bnear\b/i).map(p => sound(parts(p).filter(w => !afterTown(w)).join(''))).find(t => TOWN.has(t)) ?? ''
+/**
+ * Another place than the lead came with (or its address, when it came with no town). The area its own address names is the
+ * same place, and two scripts can't be compared.
+ */
 function otherPlace(was: string, now: string, address: string): boolean {
   const a = flat(was)
   const b = flat(now)
-  return !!a && !!b && latin(was) === latin(now) && !a.includes(b) && !b.includes(a) && !inAddress(address, now)
+  if (!b || (a && latin(was) !== latin(now))) return false
+  const town = townOf(now)
+  if (town && !a.includes(town) && !inAddress(address, town)) return !!a || !!townOf(address)
+  return !!a && !a.includes(b) && !b.includes(a) && !inAddress(address, now)
 }
 /** The address the lead came with, also once a person gave another. */
 function listedAddress(c: FactsRow): string {
@@ -192,7 +210,7 @@ export function corrections(c: FactsRow): { name: boolean; trade: boolean; place
   return {
     name: !!n?.was && RANK[n.source] > 0 && otherName(n.was, nameOf(c)),
     trade: !!t?.was && RANK[t.source] > 0 && otherTrade(t.was, [c.category, readBrief(c.extra).whatTheyDo].filter(Boolean).join(' ')),
-    place: !!p?.was && RANK[p.source] > 0 && otherPlace(p.was, c.city ?? '', listedAddress(c)),
+    place: p?.was !== undefined && RANK[p.source] > 0 && otherPlace(p.was, c.city ?? '', listedAddress(c)),
   }
 }
 
@@ -322,7 +340,7 @@ export function planFacts(c: FactsRow, given: LeadFacts, source: FactSource, opt
       drop('highlights', 'audience')
     }
     if (plan.changed.includes('businessName') && otherName(nameOf(c), plan.columns.business_name ?? '')) drop('whatTheyDo', 'highlights', 'audience', 'address', 'hours')
-    else if (plan.changed.includes('city') && c.city && otherPlace(c.city, plan.columns.city ?? '', listedAddress(c))) drop('address', 'hours')
+    else if (plan.changed.includes('city') && otherPlace(c.city ?? '', plan.columns.city ?? '', listedAddress(c))) drop('address', 'hours')
   }
   if (JSON.stringify(brief) !== JSON.stringify(before)) plan.brief = brief
   return plan

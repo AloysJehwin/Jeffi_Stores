@@ -27,10 +27,10 @@ describe('which value wins', () => {
 
   it('another spelling of the name is the same business, so what came with the lead stays', () => {
     const other = (was: string, now: string) => corrections(write({ ...listed, business_name: was }, { businessName: now }, 'call')).name
-    const spellings = [['Annapoorna', 'Annapurna Hotel'], ['Lakshmi Tailors', 'Laxmi Tailoring'], ['Sri Balaji Mobiles', 'Sribalaji Mobiles'], ['Sweet House', 'Kumar Sweets'], ['Annapoorna Hotel', 'அன்னபூர்ணா ஹோட்டல்'], ['Ravi Tailors', 'Rani Tailors'], ['Jaya Medicals', 'New Jay Medicals'], ['Medical Shop', 'Kumar Medicals']]
+    const spellings = [['Annapoorna', 'Annapurna Hotel'], ['Lakshmi Tailors', 'Laxmi Tailoring'], ['Sri Balaji Mobiles', 'Sribalaji Mobiles'], ['Sweet House', 'Kumar Sweets'], ['Annapoorna Hotel', 'அன்னபூர்ணா ஹோட்டல்'], ['Ravi Tailors', 'Rani Tailors'], ['Jaya Medicals', 'New Jay Medicals'], ['Medical Shop', 'Kumar Medicals'], ['Chennai Silks', 'The Chennai Silks']]
     for (const [a, b] of spellings) expect([other(a, b), other(b, a)], `${a} / ${b}`).toEqual([false, false])
-    // A trade or an everyday word in common makes them no more alike.
-    for (const [a, b] of [['Kumar Tailors', 'Lakshmi Tailors'], ['New City Mobiles', 'New Star Mobiles'], ['Sweet House', 'Mobile Shop'], ['Kumar Medicals', 'Selvam Medicals'], ['Royal Dry Cleaners', 'Classic Dry Cleaners'], ['குமார் மெடிக்கல்ஸ்', 'முருகன் மெடிக்கல்ஸ்']]) expect([other(a, b), other(b, a)], `${a} / ${b}`).toEqual([true, true])
+    // A trade, a town or an everyday word in common makes them no more alike, and of initials each letter counts.
+    for (const [a, b] of [['KPN Travels', 'KPR Travels'], ['Madurai Muniyandi Vilas', 'Madurai Meenakshi Mess'], ['Mobile World', 'Fashion World'], ['Kumar Mess', 'Selvi Mess Non Veg'], ['Kumar Tailors', 'Lakshmi Tailors'], ['New City Mobiles', 'New Star Mobiles'], ['Sweet House', 'Mobile Shop'], ['Kumar Medicals', 'Selvam Medicals'], ['Royal Dry Cleaners', 'Classic Dry Cleaners'], ['குமார் மெடிக்கல்ஸ்', 'முருகன் மெடிக்கல்ஸ்']]) expect([other(a, b), other(b, a)], `${a} / ${b}`).toEqual([true, true])
   })
 
   it('the area the listed address names is the same place: address and hours stay', () => {
@@ -50,6 +50,13 @@ describe('which value wins', () => {
     const from = (list: string, city: string) => moved({ ...listed, city: list, address: `5 Lake View, ${list}` }, city)
     expect([from('Tiruchirappalli', 'Trichy'), from('Trichy', 'Thillai Nagar, Tiruchirapalli'), from('Bengaluru', 'Whitefield, Bangalore'), from('Madurai', 'மதுரை')]).toEqual([false, false, false, false])
     expect([from('Tiruchirappalli', 'Kovai'), from('Mangaluru', 'Bangalore')]).toEqual([true, true])
+    // One town has the area of another's name, an address stands beside something or leads to it, and a lead can come with no town.
+    const at = { ...listed, city: 'Chennai', address: '12 Main Road, Anna Nagar, Chennai 600040' }
+    expect([moved(at, 'Anna Nagar'), moved(at, 'Anna Nagar, Madurai')]).toEqual([false, true])
+    for (const [address, city] of [['45 Avinashi Main Road, Coimbatore', 'Avinashi'], ['Opp. Bank of Baroda, Station Road, Anand', 'Baroda']]) expect(on(address, city), address).toBe(true)
+    expect([from('Coimbatore', 'Pollachi, Coimbatore'), from('Madurai', 'Thirumangalam near Madurai'), from('Noida', 'Greater Noida'), from('Madurai', 'Ponmeni, near Madurai')]).toEqual([true, true, true, false])
+    const nowhere: FactsRow = { ...listed, city: null, address: '12 Big Bazaar Street, Trichy 620008' }
+    expect(['Madurai', 'Tiruchirappalli', 'Srirangam'].map(city => moved(nowhere, city))).toEqual([true, false, false])
     // An address they gave themselves does not say where the listed one is.
     expect(moved(write(c, { address: '5 Lake Road, Kodaikanal' }, 'call'), 'Kodaikanal')).toBe(true)
   })
