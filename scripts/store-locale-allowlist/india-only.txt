@@ -2,9 +2,13 @@
 # No sweep edits this file.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
+admin-service/src/app/(admin)/admin/amazon/_components/AmazonMerchantPanel.tsx time  # India-only: Amazon.in
 controller-service/src/app/(ecom)/ecom/apps/_demos/GstDemo.tsx money  # India-only: GST
 controller-service/src/app/(ecom)/ecom/tools/_lib/gst.ts money  # India-only: GST
 controller-service/src/lib/costs/razorpay.ts money  # India-only: Razorpay
+packages/store-core/src/components/payments/PaymentSections.tsx money  # India-only: UPI collects rupees
+packages/store-core/src/components/payments/UpiCheckoutClient.tsx money  # India-only: UPI collects rupees
+packages/store-core/src/components/payments/UpiManualDialog.tsx money  # India-only: UPI collects rupees
 packages/store-core/src/lib/amazon-ads/client.ts money  # India-only: Amazon.in
 packages/store-core/src/lib/amazon/finances.ts money  # India-only: Amazon.in
 packages/store-core/src/lib/amazon/orders.ts money  # India-only: Amazon.in
@@ -40,5 +44,6 @@ packages/store-core/src/lib/payments/upi/pay-uri.ts money  # India-only: UPI
 packages/store-core/src/lib/payments/upi/service.ts money  # India-only: UPI
 packages/store-core/src/lib/shipping/einvoice.ts money time  # India-only: GST e-invoice
 packages/store-core/src/lib/shipping/ewaybill.ts money time  # India-only: e-way bill
+storefront-service/src/app/(marketing)/legal/SubscriptionsTerms.tsx money  # India-only: the UPI AutoPay cycle cap is in rupees
 storefront-service/src/app/api/(public)/razorpay/create-order/route.ts money  # India-only: Razorpay
 storefront-service/src/app/api/(public)/razorpay/verify/route.ts money  # India-only: Razorpay

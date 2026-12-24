@@ -7,11 +7,13 @@ controller-service/src/app/(ecom)/ecom/_demo/AdminSurface.tsx money
 controller-service/src/app/(ecom)/ecom/_demo/AdminViews.tsx money
 controller-service/src/app/(ecom)/ecom/_demo/StorefrontSurface.tsx money
 controller-service/src/app/(ecom)/ecom/_domains/types.ts money
+controller-service/src/app/(ecom)/ecom/_sections/faq-items.ts money
+controller-service/src/app/(ecom)/ecom/_sections/plan-facts.tsx money
 controller-service/src/app/(ecom)/ecom/_ui/motion.tsx money
 controller-service/src/app/(ecom)/ecom/_ui/service-previews.tsx money time
 controller-service/src/app/(ecom)/ecom/apps/_demos/GoogleAdsDemo.tsx money
 controller-service/src/app/(ecom)/ecom/apps/_demos/MailerDemo.tsx time
-controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx money
+controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx money time
 controller-service/src/app/(ecom)/ecom/dashboard/_components/Pager.tsx money
 controller-service/src/app/(ecom)/ecom/dashboard/_components/PlayDialog.tsx money
 controller-service/src/app/(ecom)/ecom/dashboard/_components/finance.tsx money
@@ -21,11 +23,22 @@ controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money
 controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time
 controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time
+controller-service/src/app/(ecom)/ecom/dashboard/business/BusinessClient.tsx time
+controller-service/src/app/(ecom)/ecom/dashboard/business/DocCard.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/compute/ComputeClient.tsx money
 controller-service/src/app/(ecom)/ecom/dashboard/documents/BulkDocuments.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/layout.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/licences/LicencesClient.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/page.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/MultilingualCard.tsx money time
+controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/analytics/_components/shared.tsx time
+controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/leads/LeadCard.tsx time
+controller-service/src/app/(ecom)/ecom/dashboard/showcase/hosting-text.ts money time
+controller-service/src/app/(ecom)/ecom/onboard/OnboardWizard.tsx money time
+controller-service/src/app/(ecom)/ecom/onboard/ServicePicker.tsx money
+controller-service/src/app/(ecom)/ecom/onboard/StoreStep.tsx money
+controller-service/src/app/(ecom)/ecom/onboard/_studio/BuildStep.tsx money
+controller-service/src/app/(ecom)/ecom/onboard/_studio/VisualStudio.tsx money
 controller-service/src/app/(ecom)/ecom/onboard/page.tsx money
 controller-service/src/app/(ecom)/ecom/pricing/PricingCards.tsx money
 controller-service/src/app/(ecom)/ecom/tools/_lib/invoice.ts money

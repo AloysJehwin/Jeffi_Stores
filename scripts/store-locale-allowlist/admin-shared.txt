@@ -4,20 +4,41 @@
 
 admin-service/src/app/api/(admin)/admin/export/[key]/google-sheets/route.ts money
 admin-service/src/app/api/(admin)/admin/filters/[entity]/export/route.ts money time
+packages/store-core/src/components/admin/AdminCertificatesDialog.tsx time
+packages/store-core/src/components/admin/BaseUnitForm.tsx money time
+packages/store-core/src/components/admin/BatchPickerModal.tsx money time
 packages/store-core/src/components/admin/BrochureModal.tsx money
-packages/store-core/src/components/admin/DeliverySettingsForm.tsx money
+packages/store-core/src/components/admin/CreateAdminForm.tsx time
+packages/store-core/src/components/admin/CustomerNotes.tsx time
+packages/store-core/src/components/admin/DeliverySettingsForm.tsx money time
+packages/store-core/src/components/admin/DraftRowActions.tsx time
 packages/store-core/src/components/admin/LineItemsSection.tsx money
+packages/store-core/src/components/admin/NotificationBell.tsx time
+packages/store-core/src/components/admin/PaymentDowntimeBanner.tsx time
 packages/store-core/src/components/admin/ProductBreakdownChart.tsx money
-packages/store-core/src/components/admin/ProductForm.tsx money
+packages/store-core/src/components/admin/ProductForm.tsx money time
+packages/store-core/src/components/admin/ProductStockMovements.tsx money time
 packages/store-core/src/components/admin/ProductSupplierList.tsx money
-packages/store-core/src/components/admin/RevenueTrendChart.tsx money
-packages/store-core/src/components/admin/UnitRulesPanel.tsx money
+packages/store-core/src/components/admin/RazorpayAccountCard.tsx time
+packages/store-core/src/components/admin/RevenueTrendChart.tsx money time
+packages/store-core/src/components/admin/ScanActionPopup.tsx money time
+packages/store-core/src/components/admin/ShelvingParts.tsx money time
+packages/store-core/src/components/admin/TwoFactorCard.tsx time
+packages/store-core/src/components/admin/UnitRulesPanel.tsx money time
+packages/store-core/src/components/admin/UnitsManager.tsx money time
+packages/store-core/src/components/admin/UpiCollectionCard.tsx time
 packages/store-core/src/components/admin/WalletBadge.tsx money
-packages/store-core/src/components/admin/agent/AgentChatPanel.tsx money
+packages/store-core/src/components/admin/agent/AgentChatPanel.tsx money time
 packages/store-core/src/components/admin/agent/QuotationResolver.tsx money
 packages/store-core/src/components/admin/agent/format.ts money
-packages/store-core/src/components/admin/dashboard/viz.ts money
+packages/store-core/src/components/admin/barcodes/CatalogBarcodesPanel.tsx time
+packages/store-core/src/components/admin/dashboard/viz.ts money time
+packages/store-core/src/components/admin/drafts/DraftBehindBanner.tsx time
+packages/store-core/src/components/admin/drafts/EntityDrafts.tsx time
+packages/store-core/src/components/admin/drafts/MergeDialog.tsx time
 packages/store-core/src/components/admin/email-composer/EmailBlockBuilder.tsx money
+packages/store-core/src/components/admin/export/ExportDialog.tsx money time
+packages/store-core/src/components/admin/export/SheetsExport.tsx money time
 packages/store-core/src/components/admin/home/HomeClient.tsx money
 packages/store-core/src/components/admin/home/HomeGlance.tsx money
 packages/store-core/src/components/admin/kit/charts.tsx money
@@ -27,22 +48,38 @@ packages/store-core/src/components/admin/label-preview.tsx money
 packages/store-core/src/components/admin/line-items/DocumentAddonPicker.tsx money
 packages/store-core/src/components/admin/line-items/LineAddonOffers.tsx money
 packages/store-core/src/components/admin/marketplace/SettlementsPanel.tsx time
+packages/store-core/src/components/admin/marketplace/queue-shared.tsx time
 packages/store-core/src/components/admin/messaging-templates/ScenarioFillDialog.tsx money
-packages/store-core/src/components/admin/payments/QrPaymentDialog.tsx money
-packages/store-core/src/components/admin/product-preview/ProductPreviewDialog.tsx money
+packages/store-core/src/components/admin/messaging/SenderCard.tsx time
+packages/store-core/src/components/admin/payments/QrPaymentDialog.tsx money time
+packages/store-core/src/components/admin/product-form/PriceHistoryPanel.tsx time
+packages/store-core/src/components/admin/product-form/ProductExtraSections.tsx money time
+packages/store-core/src/components/admin/product-preview/ProductPreviewDialog.tsx money time
 packages/store-core/src/components/admin/providers/AiEnrichmentCard.tsx money
 packages/store-core/src/components/admin/providers/model.ts money
 packages/store-core/src/components/admin/purchasing/shared.tsx money
+packages/store-core/src/components/admin/replies/RecordReplies.tsx time
+packages/store-core/src/components/admin/security/AccountSecurityPanel.tsx time
+packages/store-core/src/components/admin/site-builder/SiteBuilderEditor.tsx time
 packages/store-core/src/components/admin/site-controls/OpsEmailCard.tsx time
+packages/store-core/src/components/admin/site-controls/SameDayDeliveryCard.tsx money
+packages/store-core/src/components/admin/social/Agenda.tsx time
+packages/store-core/src/components/admin/social/Calendar.tsx time
 packages/store-core/src/components/admin/social/PostGroup.tsx money
 packages/store-core/src/components/admin/social/PromoteDialog.tsx money
 packages/store-core/src/components/admin/social/RecurringForm.tsx time
 packages/store-core/src/components/admin/social/shared.ts money
+packages/store-core/src/components/admin/support/SupportOpsPanel.tsx time
 packages/store-core/src/components/admin/support/ops-api.ts money
 packages/store-core/src/components/admin/traffic/shared.tsx time
 packages/store-core/src/components/admin/translations/ContentBackfill.tsx money
 packages/store-core/src/components/admin/translations/run.ts money
+packages/store-core/src/components/admin/whatsapp/app/ReconnectBanner.tsx time
+packages/store-core/src/components/admin/whatsapp/app/SettingsDrawer.tsx time
+packages/store-core/src/components/admin/whatsapp/app/info/WaInfoPane.tsx time
+packages/store-core/src/components/admin/whatsapp/app/info/WaMediaTab.tsx time
 packages/store-core/src/components/admin/whatsapp/app/info/customer/CustomerRewards.tsx money
+packages/store-core/src/components/admin/whatsapp/app/info/customer/api.ts time
 packages/store-core/src/components/admin/whatsapp/app/thread/TimerMenu.tsx time
 packages/store-core/src/components/team-hub/MeetingsList.tsx money time
 packages/store-core/src/components/team-hub/RecordBrowser.tsx money

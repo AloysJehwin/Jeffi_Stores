@@ -93,7 +93,7 @@ Enforced by `[unit-symbol]` (error).
 
 ## Store money and dates
 
-Store code shows money in the store's currency and times in its time zone: `getStoreFormatters()` on the server, `useStoreFormatters()` in the browser. What Jeffi Stores charges a store (wallet, plans, AI credits, messaging) stays in rupees through `formatPlatformMoney()` / `usePlatformMoney()`. No new rupee sign, `'INR'`, `'en-IN'`, `formatINR`, `Rs.`, `Asia/Kolkata` or bare `IST` in store code.
+Store code shows money in the store's currency and times in its time zone: `getStoreFormatters()` on the server, `useStoreFormatters()` in the browser. What Jeffi Stores charges a store (wallet, plans, AI credits, messaging) stays in rupees through `formatPlatformMoney()` / `usePlatformMoney()`. No new rupee sign, `'INR'`, `'en-IN'`, `formatINR`, `Rs.`, `Asia/Kolkata` or bare `IST` in store code. `formatDate`, `formatMoney` and `createFormatters` from `@jeffi/i18n` fall back to India, so a call names its time zone or currency. A calendar day goes to `formatDate` as `'2026-12-28'` and prints as that day in every zone.
 
 Enforced by `npm run check:store-money` and `npm run check:store-time` (`[store-money]`, `[store-time]`; shrink-only allowlists in `scripts/store-locale-allowlist/`, CI "Test ratchets"). India-only code is listed in `india-only.txt` with its reason; `--prune` drops lines whose file no longer offends.
 

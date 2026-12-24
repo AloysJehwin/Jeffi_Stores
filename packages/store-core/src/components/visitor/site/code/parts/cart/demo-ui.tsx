@@ -1,12 +1,8 @@
-import { formatMoney } from '@jeffi/i18n'
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { demoTotal, type DemoLine } from './demo'
 
 // Markup the cart and checkout parts share for the studio preview's sample lines.
-
-// India's, for callers outside a store's config; the parts themselves use the store's (useStoreFormatters).
-export const money = (n: number) => formatMoney(n)
 
 export function DemoTotals({ lines, delivery = false }: { lines: DemoLine[]; delivery?: boolean }) {
   const t = useTranslations('checkout')

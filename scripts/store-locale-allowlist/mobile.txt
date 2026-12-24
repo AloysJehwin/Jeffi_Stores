@@ -50,6 +50,7 @@ mobile-service/client/src/components/pdp/useProductPurchase.ts money
 mobile-service/client/src/components/product/PriorPriceText.tsx money
 mobile-service/client/src/components/product/ProductCard.tsx money
 mobile-service/client/src/components/product/QuickAddSheet.tsx money
+mobile-service/client/src/i18n/index.tsx money time
 mobile-service/client/src/lib/a11y.ts money
 mobile-service/client/src/lib/analytics.ts money
 mobile-service/client/src/lib/coupons.ts money

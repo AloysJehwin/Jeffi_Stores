@@ -1,5 +1,5 @@
 // Engine of check-store-money.mjs and check-store-time.mjs: no new rupee or India-time literal in store code, which
-// formats through the store's region. Allowlists, one per sweep area: scripts/store-locale-allowlist/<area>.txt, lines
+// formats through the store's region, and no @jeffi/i18n formatter called without a zone or currency. Allowlists, one per sweep area: scripts/store-locale-allowlist/<area>.txt, lines
 // `<path> <money|time|money time>  # reason` (india-only.txt needs the reason). A new offender, a stale line (its file
 // fixed or gone: delete it, or --prune) or a bad line fails. Tests, SQL (its India defaults are deliberate) and the
 // platform folders below are not scanned.
@@ -65,6 +65,52 @@ export const RULES = Object.freeze({
 
 const COMMENT = /^\s*(?:\/\/|\/\*|\*|\{\s*\/\*)/
 
+// These fall back to India when the call names no zone or currency.
+const FALLBACK = {
+  money: { formatMoney: a => a.length < 2 || (/^\{/.test(a[1]) && !/\bcurrency\b|\.\.\./.test(a[1])), createFormatters: a => a.length < 2 },
+  time: { formatDate: a => a.length < 4 && !/\btimeZone\b/.test(a[2] ?? ''), createFormatters: a => a.length < 2 },
+}
+const I18N_IMPORT = /import\s*\{([^}]*)\}\s*from\s*(['"])@jeffi\/i18n(?:\/[\w-]+)?\2/g
+
+/** The arguments of the call whose "(" is at `open`; quotes, templates and nested brackets are skipped over. */
+function callArgs(src, open) {
+  const args = []
+  let depth = 0
+  let from = open + 1
+  for (let i = open; i < src.length; i++) {
+    const c = src[i]
+    if (c === "'" || c === '"' || c === '`') {
+      for (i++; i < src.length && src[i] !== c; i++) if (src[i] === '\\') i++
+    } else if ('([{'.includes(c)) depth++
+    else if (')]}'.includes(c)) {
+      if (--depth === 0) {
+        const last = src.slice(from, i).trim()
+        return last ? [...args, last] : args
+      }
+    } else if (c === ',' && depth === 1) {
+      args.push(src.slice(from, i).trim())
+      from = i + 1
+    }
+  }
+  return args
+}
+
+/** Line numbers of the formatter calls in `src` that fall back to India. */
+function fallbackLines(check, src) {
+  const names = new Map()
+  for (const [, list] of src.matchAll(I18N_IMPORT)) {
+    for (const part of list.split(',')) {
+      const [name, alias] = part.trim().split(/\s+as\s+/)
+      if (FALLBACK[check][name]) names.set(alias ?? name, name)
+    }
+  }
+  if (!names.size) return []
+  const calls = new RegExp(`(?<![\\w$.])(${[...names.keys()].join('|')})\\(`, 'g')
+  return [...src.matchAll(calls)]
+    .filter(m => FALLBACK[check][names.get(m[1])](callArgs(src, m.index + m[1].length)))
+    .map(m => src.slice(0, m.index).split('\n').length)
+}
+
 export function isScanned(file) {
   return CODE.test(file) && !NOT_STORE_CODE.some(re => re.test(file)) && !PLATFORM.some(re => re.test(file))
 }
@@ -72,10 +118,11 @@ export function isScanned(file) {
 /** The lines of `src` that break `check`; whole-line comments are skipped. */
 export function findOffences(check, src) {
   const out = []
+  const fallback = new Set(fallbackLines(check, String(src)))
   String(src).split('\n').forEach((line, i) => {
     if (COMMENT.test(line)) return
-    const rule = RULES[check].find(r => r.re.test(line))
-    if (rule) out.push({ line: i + 1, rule: rule.id, text: line.trim().slice(0, 160) })
+    const rule = RULES[check].find(r => r.re.test(line))?.id ?? (fallback.has(i + 1) ? 'india-default' : null)
+    if (rule) out.push({ line: i + 1, rule, text: line.trim().slice(0, 160) })
   })
   return out
 }

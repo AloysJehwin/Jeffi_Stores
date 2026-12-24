@@ -2,14 +2,17 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-controller-service/src/app/(controller)/controller/audit/_components/AuditTimeline.tsx money
+controller-service/src/app/(controller)/controller/_components/overview-shell.tsx money time
+controller-service/src/app/(controller)/controller/_components/overview/ActivityCards.tsx money time
+controller-service/src/app/(controller)/controller/audit/_components/AuditTimeline.tsx money time
 controller-service/src/app/(controller)/controller/billing/_components/profitability/BillsActions.tsx money
-controller-service/src/app/(controller)/controller/billing/_components/profitability/BillsCard.tsx money
+controller-service/src/app/(controller)/controller/billing/_components/profitability/BillsCard.tsx money time
 controller-service/src/app/(controller)/controller/billing/_components/profitability/IncomeCards.tsx money
 controller-service/src/app/(controller)/controller/billing/_components/profitability/ProfitCards.tsx money
 controller-service/src/app/(controller)/controller/billing/_components/profitability/palette.ts money
-controller-service/src/app/(controller)/controller/domains/DomainsClient.tsx money
+controller-service/src/app/(controller)/controller/domains/DomainsClient.tsx money time
 controller-service/src/app/(controller)/controller/google-ads/ManagedAccountsClient.tsx money
+controller-service/src/app/(controller)/controller/instances/_components/EcomInstancesOverview.tsx money time
 controller-service/src/app/(controller)/controller/marketing/campaigns/_components/shared.tsx time
 controller-service/src/app/(controller)/controller/marketing/google-ads/_components/CampaignBuilder.tsx money
 controller-service/src/app/(controller)/controller/marketing/google-ads/_components/ConversionsView.tsx money
@@ -19,24 +22,53 @@ controller-service/src/app/(controller)/controller/marketing/meta-ads/_component
 controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ReportViews.tsx money
 controller-service/src/app/(controller)/controller/marketing/partners/PartnersClient.tsx money
 controller-service/src/app/(controller)/controller/marketing/traffic/ReferralsClient.tsx money
-controller-service/src/app/(controller)/controller/pricing/LiveUsdInr.tsx money
+controller-service/src/app/(controller)/controller/marketing/traffic/_components/RealtimeTab.tsx time
+controller-service/src/app/(controller)/controller/pricing/LiveUsdInr.tsx money time
 controller-service/src/app/(controller)/controller/pricing/MessagePricingClient.tsx money
 controller-service/src/app/(controller)/controller/pricing/MessagingAddonPricingClient.tsx money
 controller-service/src/app/(controller)/controller/pricing/ServerPricingClient.tsx money
 controller-service/src/app/(controller)/controller/pricing/ai/AiPricingClient.tsx money
+controller-service/src/app/(controller)/controller/settings/AccountClient.tsx money time
+controller-service/src/app/(controller)/controller/store-status/_components/EcomStoreStatusOverview.tsx money time
+controller-service/src/app/(controller)/controller/team/AccessGrantsClient.tsx money time
+controller-service/src/app/(controller)/controller/team/AccessPanel.tsx money time
+controller-service/src/app/(controller)/controller/team/RolesMatrix.tsx money time
+controller-service/src/app/(controller)/controller/team/TeamActivityClient.tsx money time
+controller-service/src/app/(controller)/controller/team/TeamMembersClient.tsx money time
+controller-service/src/app/(controller)/controller/team/dev-credentials/DevCredentialsClient.tsx money time
 controller-service/src/app/(controller)/controller/workflows/AddJobs.tsx time
 controller-service/src/app/(controller)/controller/workflows/AgentJobsClient.tsx money
 controller-service/src/app/(controller)/controller/workflows/CallPanelClient.tsx money
 controller-service/src/app/(controller)/controller/workflows/shared.ts money
-controller-service/src/components/admin/ecom/cells.tsx money
+controller-service/src/app/(portal)/certportal/certs/CertList.tsx money time
+controller-service/src/components/admin/ecom/cells.tsx money time
+controller-service/src/components/admin/ecom/detail/BillingTables.tsx money time
 controller-service/src/components/admin/ecom/detail/ShipmentsTable.tsx money
 controller-service/src/components/admin/ecom/detail/WalletCredit.tsx money
+controller-service/src/components/admin/ecom/pipeline/PipelineSummary.tsx money time
+controller-service/src/components/admin/ecom/pipeline/PipelineView.tsx money time
+controller-service/src/components/admin/ecom/pipeline/StepRow.tsx money time
+controller-service/src/components/admin/ecom/tabs/AccessTab.tsx money time
+controller-service/src/components/admin/ecom/tabs/CertificatesTab.tsx money time
 controller-service/src/components/admin/ecom/tabs/CommerceTab.tsx money
-controller-service/src/components/controller/CentralProviders.tsx money
+controller-service/src/components/admin/ecom/tabs/DocCheck.tsx money time
+controller-service/src/components/admin/ecom/tabs/InfrastructureTab.tsx money time
+controller-service/src/components/admin/ecom/tabs/KybGate.tsx money time
+controller-service/src/components/admin/ecom/tabs/KybSection.tsx money time
+controller-service/src/components/admin/ecom/tabs/KycTab.tsx money time
+controller-service/src/components/admin/ecom/tabs/OverviewTab.tsx money time
+controller-service/src/components/admin/ecom/tabs/ServiceApprovals.tsx money time
+controller-service/src/components/controller/CentralProviders.tsx money time
 controller-service/src/components/controller/home/ControllerHome.tsx money
+controller-service/src/components/controller/infrastructure/NodesPanel.tsx money time
+controller-service/src/components/controller/infrastructure/ProvisioningPanel.tsx money time
 controller-service/src/components/controller/infrastructure/format.ts money
-controller-service/src/components/controller/support/Tenant360View.tsx money
-controller-service/src/components/ecom/KeepOnline.tsx money
+controller-service/src/components/controller/registry/parts.tsx money time
+controller-service/src/components/controller/support/OwnerConversation.tsx money time
+controller-service/src/components/controller/support/TeamWaContact.tsx money time
+controller-service/src/components/controller/support/TeamWaMessageRow.tsx money time
+controller-service/src/components/controller/support/Tenant360View.tsx money time
+controller-service/src/components/ecom/KeepOnline.tsx money time
 controller-service/src/components/ecom/OwnerHelpChat.tsx time
 controller-service/src/lib/controller-agent/kit.ts money time
 controller-service/src/lib/costs/call-prices.ts money

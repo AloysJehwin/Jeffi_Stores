@@ -9,7 +9,10 @@ messaging-service/src/send.ts money time
 messaging-service/src/server.ts money
 packages/store-core/src/lib/email/lifecycle.ts money
 packages/store-core/src/lib/email/order-confirmation.ts money
+packages/store-core/src/lib/email/recipient.ts money time
+packages/store-core/src/lib/email/referral.ts money time
 packages/store-core/src/lib/messaging/broadcast-shared.ts money
 packages/store-core/src/lib/messaging/dlt-sender.ts money
 packages/store-core/src/lib/messaging/meta-token.ts money time
 packages/store-core/src/lib/orders/customer-mail.ts money time
+packages/store-core/src/lib/shared/send-by-template.ts money time

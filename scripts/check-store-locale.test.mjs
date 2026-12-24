@@ -63,6 +63,37 @@ test('time: leaves the store zone, other offsets and lookalikes alone', () => {
   ]), [])
 })
 
+const I18N = "import { createFormatters, formatDate as day, formatMoney, TIME_ZONE } from '@jeffi/i18n'"
+
+test('formatters that name no zone or currency fall back to India', () => {
+  const src = [
+    I18N,
+    "day(o.at, locale, { day: 'numeric' })",
+    "day(o.at, locale, { day: 'numeric' }, zone)",
+    "day(o.at, locale, { dateStyle: 'medium', timeZone: 'UTC' })",
+    'const a = <b>{day(',
+    "  pick(o, '),'),",
+    '  `${locale}, ${zone}`,',
+    ')}</b>',
+    'formatMoney(total)',
+    'formatMoney(sum(a, b), { fractionDigits: 0 })',
+    'formatMoney(total, { currency, fractionDigits: 0 })',
+    'formatMoney(total, { ...money })',
+    'formatMoney(total, options)',
+    'const f = createFormatters(await getLocale())',
+    'createFormatters(locale, { timeZone, currency })',
+    'fmt.formatDate(x)',
+    '// day(x)',
+  ]
+  assert.deepEqual(rules('time', src), [[2, 'india-default'], [5, 'india-default'], [14, 'india-default']])
+  assert.deepEqual(rules('money', src), [[9, 'india-default'], [10, 'india-default'], [14, 'india-default']])
+})
+
+test('other modules’ formatters are not the shared ones', () => {
+  assert.deepEqual(rules('time', ["import { formatDate } from '@/lib/shared/format'", 'formatDate(x)']), [])
+  assert.deepEqual(rules('money', ["import type { Formatters } from '@jeffi/i18n'", 'formatMoney(x)']), [])
+})
+
 test('scans store code only', () => {
   for (const f of [
     'packages/store-core/src/lib/orders/totals.ts',

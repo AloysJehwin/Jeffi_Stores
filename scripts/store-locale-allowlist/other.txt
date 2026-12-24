@@ -2,8 +2,12 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
+admin-service/src/app/(admin)/admin/agent/logs/page.tsx time
+admin-service/src/app/(admin)/admin/agent/proposed-tools/page.tsx time
+admin-service/src/app/(admin)/admin/service-accounts/_components/ServiceAccountsMobileList.tsx time
+admin-service/src/app/(admin)/admin/service-accounts/_components/ServiceAccountsTable.tsx time
 admin-service/src/app/api/(internal)/cron/sweep-auto-tasks/route.ts money
-controller-service/src/app/(studio)/_preview/ThemedSample.tsx money
+controller-service/src/app/(studio)/_preview/ThemedSample.tsx money time
 controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/shipments/[orderId]/correct/route.ts money
 controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/wallet/route.ts money
 controller-service/src/app/api/(admin)/admin/ecom/message-pricing/route.ts money
@@ -46,6 +50,7 @@ packages/list-filters/src/entities/purchase-orders.fields.ts money
 packages/list-filters/src/entities/purchase-orders.ts money time
 packages/list-filters/src/entities/quotations.fields.ts money
 packages/list-filters/src/entities/quotations.ts money time
+packages/store-core/src/components/vault/access-text.ts time
 packages/store-core/src/lib/business/rfq-notify.ts money
 packages/store-core/src/lib/campaigns/default-templates.ts money
 packages/store-core/src/lib/campaigns/headlines.ts money
@@ -97,3 +102,4 @@ packages/store-core/src/lib/team-hub/meetings.ts time
 packages/store-core/src/lib/team-hub/reminders.ts money
 public-api-service/src/server.ts money
 showcase-service/src/lib/geo.ts time
+showcase-service/src/lib/notify.ts money time
