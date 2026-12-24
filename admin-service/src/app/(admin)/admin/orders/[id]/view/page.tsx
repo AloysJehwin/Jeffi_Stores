@@ -47,6 +47,7 @@ import AskItemUnavailableButton from '@admin/app/(admin)/admin/orders/[id]/_comp
 import ItemUnavailableCard from '@admin/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard'
 import FirstItems, { FoldedCard } from '@admin/app/(admin)/admin/orders/[id]/_components/Folding'
 import { listAddressChangeRequests, addressChangeBlockReason } from '@/lib/orders/address-change'
+import { addressZoneCharge } from '@/lib/orders/address-change-request'
 import CustomerMailPanel from '@admin/app/(admin)/admin/orders/[id]/_components/CustomerMailPanel'
 import MailLogsPanel from '@admin/app/(admin)/admin/orders/[id]/_components/MailLogsPanel'
 import ExtendEddButton from '@admin/app/(admin)/admin/orders/[id]/_components/ExtendEddButton'
@@ -226,6 +227,12 @@ export default async function OrderDetailsPage({
     ? await queryMany<{ open: boolean }>('SELECT handled_at IS NULL AS open FROM withdrawal_requests WHERE order_id = $1', [order.id]).catch(() => [])
     : []
   const withdrawalOpen = withdrawals.some(w => w.open)
+  // Abroad, a pending address change shows the new address's zone charge beside what the order paid; the price stays.
+  const pendingChange = !india ? addressChangeRequests.find(r => r.status === 'pending') : undefined
+  const changeQuote = pendingChange ? await addressZoneCharge(order.id, pendingChange.newAddress, Number(order.subtotal) || 0).catch(() => null) : null
+  const changeDelivery = pendingChange
+    ? { paid: Number(order.shipping_amount) || 0, charge: changeQuote ? changeQuote.charge : null, currency: order.currency || region.currency }
+    : null
   // Redraws the tracking widget after an edit.
   const manualKey = manualShipment
     ? [manualShipment.carrier, manualShipment.number, manualShipment.url, ...manualUpdates.map(u => [u.id, u.status, u.happenedAt, u.location, u.note].join(':'))].join('|')
@@ -853,6 +860,7 @@ export default async function OrderDetailsPage({
             requests={addressChangeRequests}
             canWrite={canWrite}
             blockReason={addressChangeBlockReason(order)}
+            delivery={changeDelivery}
           />
           )}
 

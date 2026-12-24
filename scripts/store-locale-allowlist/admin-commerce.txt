@@ -20,7 +20,6 @@ admin-service/src/app/(admin)/admin/invoices/_components/InvoicesMobileList.tsx 
 admin-service/src/app/(admin)/admin/invoices/_components/invoices-insights.ts money
 admin-service/src/app/(admin)/admin/offers/OffersClient.tsx money time
 admin-service/src/app/(admin)/admin/offers/OffersOverview.tsx money time
-admin-service/src/app/(admin)/admin/orders/[id]/_components/AddressChangeReview.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/AskItemUnavailableButton.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/CodRemittanceButton.tsx money time
 admin-service/src/app/(admin)/admin/orders/[id]/_components/DigitalAccessCard.tsx money time

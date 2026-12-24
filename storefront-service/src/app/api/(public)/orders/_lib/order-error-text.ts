@@ -14,6 +14,7 @@ export async function orderErrorText(message: string): Promise<string> {
     'Address not found': () => t('errors.orders.addressNotFound'),
     'This is already the delivery address for this order.': () => t('errors.orders.sameAddress'),
     'Delivery is not available to this pincode.': () => t('errors.orders.noDelivery'),
+    'Delivery is not available to this address.': () => t('errors.orders.noDeliveryAddress'),
     'Cash on delivery is not available to this pincode.': () => t('errors.orders.noCod'),
     'An address change request is already pending for this order.': () => t('errors.orders.addressPending'),
     'Change request not found.': () => t('errors.orders.changeNotFound'),

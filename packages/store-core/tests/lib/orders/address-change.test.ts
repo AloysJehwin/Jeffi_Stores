@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 
@@ -19,6 +19,13 @@ vi.mock('@/lib/shipping/edd', () => ({
   transitDays: vi.fn((pin: string) => (pin === '110001' ? 5 : 2)),
   eddSettingsFromValues: vi.fn(() => ({})),
 }))
+// India unless a test sets a store abroad; plain values, so clearAllMocks leaves them alone.
+const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown>, zones: [] as unknown[] }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
+vi.mock('@/lib/shipping/zones-load', () => ({ loadShippingZones: async () => store.zones }))
 
 import {
   snapshotAddress,
@@ -32,6 +39,9 @@ import {
 } from '@/lib/orders/address-change'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { transitDays, eddSettingsFromValues } from '@/lib/shipping/edd'
+import { defaultsForCountry } from '@/lib/region/store-region'
+import { zoneFromRow } from '@/lib/shipping/zones'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -154,5 +164,57 @@ describe('applyAddressChange', () => {
     script({ live: { ...addr, state: 'Delhi', postal_code: '110001' }, req: { ...req, new_address_snapshot: { ...addr, state: 'Delhi', postal_code: '110001' } } })
     const r = await applyAddressChange({ requestId: 'r1', orderId: 'o1', adminId: 'adm' })
     expect(r).toMatchObject({ applied: true, gstSplitChanged: false })
+  })
+})
+
+describe('applyAddressChange in a store abroad', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+  const berlin = { ...addr, city: 'Berlin', state: '', postal_code: '10117', country: 'Germany' }
+  const zurich = { ...addr, city: 'Zürich', state: 'ZH', postal_code: '8001', country: 'Switzerland' }
+  const req = { id: 'r1', status: 'pending', new_address_id: 'a2', new_address_snapshot: zurich, old_address_snapshot: berlin }
+  const order = { id: 'o1', order_number: 'ORD-1', user_id: 'u1', status: 'confirmed', awb_number: null, irn: null, irn_status: null, eway_bill_no: null, is_igst: false, cgst_amount: 0, sgst_amount: 0, igst_amount: 0 }
+
+  function script(to: typeof zurich = zurich) {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (/FROM address_change_requests WHERE id = \$1 AND order_id/.test(sql)) return { rows: [{ ...req, new_address_snapshot: to }] }
+      if (/FROM orders WHERE id = \$1 FOR UPDATE/.test(sql)) return { rows: [order] }
+      if (/FROM addresses WHERE id/.test(sql)) return { rows: [to] }
+      return { rows: [] }
+    })
+  }
+  const shift = () => mockClient.query.mock.calls.find(c => /UPDATE orders SET\s+shipping_address_id/.test(c[0]))![1][2]
+
+  beforeEach(() => {
+    store.region = GERMANY
+    store.zones = [
+      zoneFromRow({ id: 'de', name: 'Germany', countries: ['DE'], base_rate: '4.90', transit_days_min: 1, transit_days_max: 3 }),
+      zoneFromRow({ id: 'ch', name: 'Switzerland', countries: ['CH'], base_rate: '24.90', transit_days_min: 4, transit_days_max: 7 }),
+    ]
+  })
+  afterEach(() => {
+    store.region = null
+    store.zones = []
+  })
+
+  it("moves the delivery estimate by the zones' transit days, not India's pincode table", async () => {
+    script()
+    vi.mocked(eddSettingsFromValues).mockReturnValueOnce({ restDays: 10 } as any)
+    const r = await applyAddressChange({ requestId: 'r1', orderId: 'o1', adminId: 'adm' })
+    expect(r).toMatchObject({ applied: true, gstSplitChanged: false })
+    // Switzerland's 7 days less Germany's 3.
+    expect(shift()).toBe(4)
+    expect(transitDays).not.toHaveBeenCalled()
+  })
+  it('counts the rest-of-country days for an address no zone takes', async () => {
+    script({ ...zurich, city: 'New York', state: 'NY', postal_code: '10001', country: 'United States' })
+    vi.mocked(eddSettingsFromValues).mockReturnValueOnce({ restDays: 10 } as any)
+    expect(await applyAddressChange({ requestId: 'r1', orderId: 'o1', adminId: 'adm' })).toMatchObject({ applied: true })
+    expect(shift()).toBe(7)
+  })
+  it('splits no GST when the state changes', async () => {
+    script()
+    vi.mocked(eddSettingsFromValues).mockReturnValueOnce({ restDays: 10 } as any)
+    await applyAddressChange({ requestId: 'r1', orderId: 'o1', adminId: 'adm' })
+    expect(mockClient.query.mock.calls.some(c => /UPDATE orders SET is_igst/.test(c[0]))).toBe(false)
   })
 })

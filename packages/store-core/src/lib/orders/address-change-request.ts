@@ -5,6 +5,10 @@ import { zoneServiceability } from '@/lib/shipping/zone-check'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 import { logActivity } from '@/lib/shared/activity'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { zoneCharge, zoneFor, type ZoneCharge } from '@/lib/shipping/zones'
+import { loadShippingZones } from '@/lib/shipping/zones-load'
 import { addressChangeBlockReason, snapshotAddress, sameAddress, ADDRESS_SNAPSHOT_COLUMNS, type AddressSnapshot } from './address-change'
 
 // A customer's request to deliver a confirmed order to another saved address (storefront route and
@@ -40,6 +44,19 @@ async function orderParcelGrams(orderId: string): Promise<number | null> {
   } catch {
     return null
   }
+}
+
+/** Outside India: what the zone that takes the address would charge for the order's parcel, in the store's currency,
+ *  for staff to set beside what the order paid (the order keeps that price). Null in India, or when no zone takes the
+ *  address or a parcel this heavy. */
+export async function addressZoneCharge(orderId: string, address: unknown, subtotal: number): Promise<ZoneCharge | null> {
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  if (region.isIndia) return null
+  const postcode = String((address as { postal_code?: unknown } | null)?.postal_code ?? '')
+  const found = zoneFor(await loadShippingZones(), addressCountryCode(address, region.country), postcode)
+  if (!found.zone) return null
+  const grams = await orderParcelGrams(orderId)
+  return zoneCharge(found.zone, { weightGrams: grams ?? 0, subtotal, currency: region.currency })
 }
 
 export async function submitAddressChange(order: any, addressId: string, userId: string): Promise<AddressChangeSubmit> {

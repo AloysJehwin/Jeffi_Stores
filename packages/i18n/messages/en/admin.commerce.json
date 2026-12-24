@@ -3793,7 +3793,13 @@
       "approve": "Approve Address Change",
       "reject": "Reject (Keep Address)",
       "earlier": "Earlier requests",
-      "note": "Note: {note}"
+      "note": "Note: {note}",
+      "abroad": {
+        "paid": "Delivery paid on this order: {amount}",
+        "newCharge": "Delivery to the requested address would cost {amount}.",
+        "noZone": "None of your shipping zones delivers this parcel to the requested address.",
+        "kept": "The order keeps the delivery price it paid. On approval the delivery estimate follows the new zone's transit days."
+      }
     },
     "update": {
       "status": {
