@@ -621,7 +621,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && (
             <BankTransferCard orderId={order.id} headers={PH} href={bp(`/business/pay/bank/${order.id}`)} />
           )}
-          {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && (
+          {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && order.status !== 'cancel_requested' && (
             <ManualPayCard orderId={order.id} headers={PH} href={bp(`/business/pay/manual/${order.id}`)} />
           )}
           {order.paymentStatus === 'paid' && (

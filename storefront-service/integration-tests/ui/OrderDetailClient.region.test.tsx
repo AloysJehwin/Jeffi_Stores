@@ -23,6 +23,7 @@ vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null
 vi.mock('@/components/shared/OrderAddressChange', () => ({ default: () => null }))
 vi.mock('@/components/visitor/skeletons/account', () => ({ OrderDetailSkeleton: () => null }))
 vi.mock('@storefront/app/(storefront)/account/orders/[id]/ReviewModal', () => ({ default: () => null }))
+vi.mock('@/components/payments/ManualPayCard', () => ({ default: () => <p>pay card</p> }))
 vi.mock('@/components/payments', () => ({
   PaymentSections: () => null,
   UpiManualDialog: () => null,
@@ -73,5 +74,17 @@ describe('OrderDetailClient shipping address by country', () => {
     expect((await screen.findAllByText('10115 Berlin')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Germany').length).toBeGreaterThan(0)
     expect(screen.queryByText(/Berlin,/)).not.toBeInTheDocument()
+  })
+
+  it('asks for a hand-made payment until the shopper wants to cancel', async () => {
+    const unpaid = { ...order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', postal_code: '10115', country_code: 'DE' }), paymentStatus: 'pending', paymentMode: 'manual_method' }
+    load(unpaid)
+    const { unmount } = mount()
+    expect(await screen.findByText('pay card')).toBeInTheDocument()
+    unmount()
+    load({ ...unpaid, status: 'cancel_requested' })
+    mount()
+    expect((await screen.findAllByText(/ORD-1001/)).length).toBeGreaterThan(0)
+    expect(screen.queryByText('pay card')).not.toBeInTheDocument()
   })
 })

@@ -1086,7 +1086,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
             )}
 
             {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && <BankTransferCard orderId={order.id} href={`/pay/bank/${order.id}`} />}
-            {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && <ManualPayCard orderId={order.id} href={`/pay/manual/${order.id}`} />}
+            {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && order.status !== 'cancel_requested' && <ManualPayCard orderId={order.id} href={`/pay/manual/${order.id}`} />}
 
             {order.upiConfirmation && order.status !== 'cancelled' && order.status !== 'cancel_requested' && (
               <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
