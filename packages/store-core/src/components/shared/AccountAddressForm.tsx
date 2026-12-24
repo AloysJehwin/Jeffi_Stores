@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CustomSelect from '@/components/visitor/CustomSelect'
+import PhoneInput from '@/components/shared/PhoneInput'
 import { useLocale, useTranslations } from 'next-intl'
 import { COUNTRIES } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -257,13 +258,14 @@ export default function AccountAddressForm({
   const t = useTranslations('ui.address')
   const tc = useTranslations('common')
   const ta = useTranslations('account')
+  const tauth = useTranslations('auth')
   const pinLookupDone = pinLookupState === 'found'
   // New addresses start in the store's country; an edited one keeps its own.
   const storeCountry = useStoreCountry()
   const country = countryCodeFor(formData.country_code) ?? (editing ? countryCodeFor(formData.country) : null) ?? storeCountry
   const isIndia = country === 'IN'
   const showCountry = storeCountry !== 'IN' || !isIndia
-  // A store abroad takes any number as typed, with no +91; W15 brings a country picker.
+  // A store abroad picks the number's country and keeps it as E.164; India keeps its +91 field.
   const intlPhone = storeCountry !== 'IN'
   const format = addressFormat(country)
 
@@ -325,16 +327,14 @@ export default function AccountAddressForm({
             {t('form.phone')}
           </label>
           {intlPhone ? (
-            <input
-              autoComplete="tel"
+            <PhoneInput
               id="phone"
-              type="tel"
-              inputMode="tel"
-              maxLength={24}
               value={formData.phone}
-              onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/[^\d+\s()-]/g, '') })}
-              className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+              onChange={phone => setFormData({ ...formData, phone })}
+              defaultCountry={country}
               required
+              countryLabel={tauth('phone.countryCode')}
+              inputClassName="min-w-0 flex-1 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
           ) : (
             <div className="flex">
