@@ -1,5 +1,7 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import type { StoreRegion } from '@jeffi/i18n'
 import {
   BUILTIN_TEMPLATE_VARIABLES,
   BUILTIN_VARIABLE_KEYS,
@@ -110,7 +112,15 @@ async function loadStore(given: Partial<StoreValues> | undefined): Promise<Store
   return s
 }
 
-function varMap(ctx: TemplateVariableContext, store: StoreValues, custom: CustomTemplateVariable[]) {
+// India's {date} as always (en-IN, on the server's clock); abroad the store's own day.
+const dateText = (region: StoreRegion | null) =>
+  region && !region.isIndia
+    ? new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: region.timeZone })
+    : new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+
+const storeRegion = () => getStoreRegion().catch(() => null)
+
+function varMap(ctx: TemplateVariableContext, store: StoreValues, custom: CustomTemplateVariable[], region: StoreRegion | null) {
   const r = ctx.recipient
   const first = (r.first_name || '').trim()
   const last = (r.last_name || '').trim()
@@ -124,7 +134,7 @@ function varMap(ctx: TemplateVariableContext, store: StoreValues, custom: Custom
     store_phone: store.phone,
     store_web: store.web,
     current_year: String(new Date().getFullYear()),
-    date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+    date: dateText(region),
     order_number: '',
   }
   for (const c of custom) vars[c.key] = c.value
@@ -132,16 +142,16 @@ function varMap(ctx: TemplateVariableContext, store: StoreValues, custom: Custom
 }
 
 export async function resolveTemplateVariables(ctx: TemplateVariableContext): Promise<Record<string, string>> {
-  const [store, custom] = await Promise.all([loadStore(ctx.store), enabledCustom()])
-  return varMap(ctx, store, custom)
+  const [store, custom, region] = await Promise.all([loadStore(ctx.store), enabledCustom(), storeRegion()])
+  return varMap(ctx, store, custom, region)
 }
 
 /** Loads store identity + custom vars once; returns a per-recipient resolver for bulk sends. */
 export async function createTemplateVariableResolver(
   store?: Partial<StoreValues>
 ): Promise<(ctx: Omit<TemplateVariableContext, 'store'>) => Record<string, string>> {
-  const [s, custom] = await Promise.all([loadStore(store), enabledCustom()])
-  return ctx => varMap(ctx, s, custom)
+  const [s, custom, region] = await Promise.all([loadStore(store), enabledCustom(), storeRegion()])
+  return ctx => varMap(ctx, s, custom, region)
 }
 
 export interface OutgoingMail {

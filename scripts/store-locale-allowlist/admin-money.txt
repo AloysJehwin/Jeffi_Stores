@@ -33,5 +33,5 @@ admin-service/src/app/api/(admin)/admin/google-ads/manage/campaign-options/route
 admin-service/src/app/api/(admin)/admin/google-ads/manage/campaigns/route.ts money  # masked abroad (NOT_YET_INTL_SCOPES); Google Ads bills this account in INR
 admin-service/src/app/api/(admin)/admin/gst/gstr1/route.ts money  # India-only: GST
 admin-service/src/app/api/(admin)/admin/gst/itc/route.ts money  # India-only: GST
-admin-service/src/app/api/(admin)/admin/mailer/products/route.ts money  # en-IN prices for a mail's product block, whose sign lib/templates/blocks.ts adds; changes with it
+admin-service/src/app/api/(admin)/admin/mailer/products/route.ts money  # India's en-IN prices for a mail's product block; abroad grouped as the store's currency, which the pick carries
 admin-service/src/app/api/(admin)/admin/reviews/overview/route.ts time  # IST day bounds, held by the route's existing test; store_tz() later
