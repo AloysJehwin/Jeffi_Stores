@@ -71,7 +71,7 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
         ) : (
           <>
             {t.rich(isReturn ? 'orders.refund.owedReturned' : 'orders.refund.owedCancelled', { amount: amountText(amount), b: bold })}{' '}
-            {gateway ? t('orders.refund.gatewayNote') : t('orders.refund.manualNote')}
+            {gateway ? t('orders.refund.gatewayNote') : india ? t('orders.refund.manualNote') : t('orders.refund.abroad.manualNote')}
           </>
         )}
       </p>

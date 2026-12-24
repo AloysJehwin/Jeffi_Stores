@@ -425,7 +425,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                 <Field label={t('invoices.form.name')} value={o.customer_name} />
                 <Field label={t('invoices.cols.phone')} value={o.customer_phone} />
                 <Field label={t('invoices.detail.email')} value={o.customer_email} />
-                {o.buyer_gstin && <Field label="GSTIN" value={o.buyer_gstin} mono />}
+                {o.buyer_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={o.buyer_gstin} mono />}
                 {o.address_line1 && <Field label={t('invoices.detail.address')} value={[o.address_line1, o.address_line2, o.city, o.state, o.postal_code].filter(Boolean).join(', ')} />}
               </Fields>
             </Card>

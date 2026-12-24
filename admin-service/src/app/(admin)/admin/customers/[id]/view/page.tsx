@@ -204,7 +204,7 @@ export default async function CustomerDetailPage({
           <Fields cols={1}>
             {customer.company_name && <Field label={t('customers.field.company')} value={customer.company_name} />}
             {customer.gst_number && (
-              <Field label={t('customers.detail.gstNumber')} value={customer.gst_number} mono copy={customer.gst_number} />
+              <Field label={india ? t('customers.detail.gstNumber') : t('business.abroad.taxId')} value={customer.gst_number} mono copy={customer.gst_number} />
             )}
             {customer.credit_limit && (
               <Field label={t('customers.detail.creditLimit')} value={india ? `₹${formatNumber(Number(customer.credit_limit))}` : f.money(Number(customer.credit_limit))} />
@@ -221,7 +221,7 @@ export default async function CustomerDetailPage({
           <Fields cols={1}>
             <Field label={t('customers.field.company')} value={customer.bp_company_name} />
             {customer.bp_gst_number && (
-              <Field label={t('customers.detail.gstNumber')} value={customer.bp_gst_number} mono copy={customer.bp_gst_number} />
+              <Field label={india ? t('customers.detail.gstNumber') : t('business.abroad.taxId')} value={customer.bp_gst_number} mono copy={customer.bp_gst_number} />
             )}
             {customer.bp_industry && <Field label={t('customers.detail.industry')} value={customer.bp_industry} />}
             {customer.bp_business_address && <Field label={t('customers.detail.businessAddress')} value={customer.bp_business_address} />}

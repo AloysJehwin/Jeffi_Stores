@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { moneyText } from '@/lib/orders/store-money'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -29,14 +30,15 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const currency = useStoreConfig().region?.currency
+  const india = useStoreIsIndia()
   const referenceHints: Partial<Record<ExternalRefundMethod, string>> = {
     razorpay_dispute: t('orders.externalRefund.hintDispute'),
     razorpay_dashboard: t('orders.externalRefund.hintDashboard'),
-    bank_transfer: t('orders.externalRefund.hintBank'),
+    bank_transfer: india ? t('orders.externalRefund.hintBank') : t('orders.externalRefund.abroad.hintBank'),
     upi: t('orders.externalRefund.hintUpi'),
     cheque: t('orders.externalRefund.hintCheque'),
   }
-  const methods = (Object.keys(EXTERNAL_REFUND_METHODS) as ExternalRefundMethod[]).filter(m => razorpayPaid || !RAZORPAY_ONLY_METHODS.includes(m))
+  const methods = (Object.keys(EXTERNAL_REFUND_METHODS) as ExternalRefundMethod[]).filter(m => (razorpayPaid || !RAZORPAY_ONLY_METHODS.includes(m)) && (india || m !== 'upi'))
   const [method, setMethod] = useState<ExternalRefundMethod>(methods[0])
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
@@ -117,12 +119,13 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
 /** Payment card link: a refund made outside the app on an order that isn't cancelled or returned (e.g. a lost dispute). */
 export function RecordRefundLink({ orderId, amount, razorpayPaid }: { orderId: string; amount: number; razorpayPaid: boolean }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const [open, setOpen] = useState(false)
   return (
     <RequireWrite scope="orders:write">
       {open ? (
         <div className="mt-3 space-y-2">
-          <p className="text-xs text-foreground-muted">{t('orders.externalRefund.linkNote')}</p>
+          <p className="text-xs text-foreground-muted">{india ? t('orders.externalRefund.linkNote') : t('orders.externalRefund.abroad.linkNote')}</p>
           <ExternalRefundForm endpoint={`/api/orders/${orderId}/refund`} amount={amount} razorpayPaid={razorpayPaid} amountEditable notifyOption onCancel={() => setOpen(false)} />
         </div>
       ) : (

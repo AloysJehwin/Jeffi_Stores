@@ -10,6 +10,7 @@ import SacField from '@/components/admin/tax/SacField'
 import Toggle from '@/components/ui/Toggle'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import {
   DOCUMENT_ADDON_UNIT_MAX,
   blankDocumentAddon,
@@ -40,6 +41,7 @@ const money = (n: number) => (Number.isFinite(n) ? n.toFixed(2) : '0.00')
 
 function AddonCard({ card, canWrite, onChange, onSaved, onRemoved }: { card: Card; canWrite: boolean; onChange: (data: DocumentAddonInput) => void; onSaved: (c: Card) => void; onRemoved: () => void }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const confirm = useConfirm()
   const uid = useId()
   const [busy, setBusy] = useState(false)
@@ -119,18 +121,18 @@ function AddonCard({ card, canWrite, onChange, onSaved, onRemoved }: { card: Car
         <TextArea id={`${uid}-desc`} rows={2} value={a.description ?? ''} disabled={disabled} maxLength={2000} onChange={e => set({ description: e.target.value || null })} className="resize-y" />
       </FormField>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <FormField label={t('documentAddons.price')} htmlFor={`${uid}-price`} hint={counterpart}>
+        <FormField label={t('documentAddons.price')} htmlFor={`${uid}-price`} hint={india ? counterpart : undefined}>
           <MoneyInput id={`${uid}-price`} min={0} value={Number.isFinite(a.price) ? a.price : ''} disabled={disabled} onChange={e => set({ price: e.target.value === '' ? NaN : Number(e.target.value) })} />
         </FormField>
         <FormField label={t('documentAddons.unit')} htmlFor={`${uid}-unit`}>
           <TextInput id={`${uid}-unit`} value={a.unit} disabled={disabled} maxLength={DOCUMENT_ADDON_UNIT_MAX} onChange={e => set({ unit: e.target.value.toUpperCase() })} />
         </FormField>
-        <span className="col-span-2 flex items-center gap-2 self-center text-sm text-foreground">
+        {india && <span className="col-span-2 flex items-center gap-2 self-center text-sm text-foreground">
           <Toggle size="sm" checked={a.price_includes_gst} disabled={disabled} onChange={v => set({ price_includes_gst: v })} ariaLabel={t('documentAddons.priceIncludesGst')} />
           {t('documentAddons.priceIncludesGst')}
-        </span>
+        </span>}
       </div>
-      <div className="space-y-2">
+      {india && <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-foreground-secondary">{t('documentAddons.taxMode')}</span>
           <SegmentedControl
@@ -167,7 +169,7 @@ function AddonCard({ card, canWrite, onChange, onSaved, onRemoved }: { card: Car
             options={gstSlabsWith(a.gst_rate).map(r => ({ value: String(r), label: t('documentAddons.gstSlab', { rate: r }) }))}
           />
         </div>
-      </div>
+      </div>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm text-foreground">
           <Toggle size="sm" checked={a.is_active} disabled={disabled} onChange={v => set({ is_active: v })} ariaLabel={t('documentAddons.active')} />

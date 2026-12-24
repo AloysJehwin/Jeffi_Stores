@@ -136,7 +136,7 @@ export default function AddressChangeReview({
       if (!res.ok) throw new Error(data.error || t('orders.addressChange.failed'))
       toast.success(
         action === 'approve'
-          ? data.gstSplitChanged
+          ? india && data.gstSplitChanged
             ? t('orders.addressChange.approvedGst')
             : t('orders.addressChange.approved')
           : t('orders.addressChange.rejected')

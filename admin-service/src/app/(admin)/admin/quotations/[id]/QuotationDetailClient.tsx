@@ -253,7 +253,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <Field label={t('quotations.detail.name')} value={q.consignee_name} />
               {q.consignee_phone && <Field label={t('quotations.cols.phone')} value={q.consignee_phone} />}
               {q.consignee_email && <Field label={t('quotations.detail.email')} value={q.consignee_email} />}
-              {q.consignee_gstin && <Field label="GSTIN" value={q.consignee_gstin} mono />}
+              {q.consignee_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={q.consignee_gstin} mono />}
               {q.consignee_addr1 && <Field label={t('quotations.form.address')} value={addr(q.consignee_addr1, q.consignee_addr2, q.consignee_city, q.consignee_state, q.consignee_pincode)} />}
             </Fields>
           </Card>
@@ -262,7 +262,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <Fields cols={1}>
                 <Field label={t('quotations.detail.name')} value={q.buyer_name} />
                 {q.buyer_phone && <Field label={t('quotations.cols.phone')} value={q.buyer_phone} />}
-                {q.buyer_gstin && <Field label="GSTIN" value={q.buyer_gstin} mono />}
+                {q.buyer_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={q.buyer_gstin} mono />}
                 {q.buyer_addr1 && <Field label={t('quotations.form.address')} value={addr(q.buyer_addr1, q.buyer_addr2, q.buyer_city, q.buyer_state, q.buyer_pincode)} />}
               </Fields>
             </Card>

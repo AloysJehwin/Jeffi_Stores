@@ -1518,7 +1518,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                     <div>
                       <p className="text-sm font-medium text-foreground">{t('quotations.convert.enableTracking')}</p>
                       <p className="text-xs text-foreground-secondary">
-                        {t('quotations.convert.delhiveryNote')}
+                        {india ? t('quotations.convert.delhiveryNote') : t('quotations.convert.abroad.trackingNote')}
                       </p>
                     </div>
                   </label>
@@ -1556,7 +1556,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
         <PageHeader back={{ href: ap('/admin/quotations'), label: t('quotations.noun') }} title={t('quotations.single')} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <LoadingForm footer={false} sections={[{ title: t('quotations.form.quoteDetails'), fields: [t('quotations.form.quoteNumber'), t('quotations.cols.date'), t('quotations.form.notesOptional')], cols: 1 }]} />
-          <LoadingForm footer={false} sections={[{ title: t('quotations.form.consigneeTitle'), fields: [t('quotations.form.nameCompany'), t('quotations.form.address'), t('quotations.form.phoneEmail'), 'GSTIN'], cols: 1 }]} />
+          <LoadingForm footer={false} sections={[{ title: t('quotations.form.consigneeTitle'), fields: [t('quotations.form.nameCompany'), t('quotations.form.address'), t('quotations.form.phoneEmail'), india ? 'GSTIN' : t('financial.abroad.taxId')], cols: 1 }]} />
           <LoadingForm footer={false} sections={[{ title: t('quotations.form.buyerTitle'), fields: [], cols: 1 }]} />
         </div>
         <LoadingForm sections={[{ title: t('quotations.form.lineItems'), fields: [t('quotations.form.product'), t('quotations.form.quantity'), t('quotations.form.rate')], cols: 3 }]} />
@@ -2375,7 +2375,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   <div>
                     <p className="text-sm font-medium text-foreground">{t('quotations.convert.enableTracking')}</p>
                     <p className="text-xs text-foreground-secondary">
-                      {t('quotations.convert.delhiveryNote')}
+                      {india ? t('quotations.convert.delhiveryNote') : t('quotations.convert.abroad.trackingNote')}
                     </p>
                   </div>
                 </label>

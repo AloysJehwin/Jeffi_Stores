@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, renderHook, screen } from '@testing-library/react'
+import { render, renderHook, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => '/admin/orders/o1' }))
 vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({
@@ -18,6 +18,7 @@ const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', tax
 
 import { useOrderMoney } from '@admin/app/(admin)/admin/orders/_components/order-money'
 import InitiateRefundButton from '@admin/app/(admin)/admin/orders/[id]/_components/InitiateRefundButton'
+import ExternalRefundForm from '@admin/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm'
 
 describe('order amounts', () => {
   beforeEach(() => {
@@ -46,5 +47,21 @@ describe('order amounts', () => {
   it('a refund in India keeps the rupee figure', () => {
     render(<InitiateRefundButton orderId="o1" orderNumber="ORD-1" amount={1180} />)
     expect(screen.getAllByText(/₹1,180\.00/).length).toBeGreaterThan(0)
+  })
+
+  it('a refund made outside the app offers UPI in India only', () => {
+    const ways = () => {
+      fireEvent.click(screen.getByRole('combobox'))
+      return screen.getAllByRole('option').map(o => o.textContent).join(' | ')
+    }
+    const { unmount } = render(<ExternalRefundForm endpoint="/x" amount={100} razorpayPaid={false} onCancel={() => {}} />)
+    expect(ways()).toMatch(/UPI/)
+    unmount()
+    region = GERMANY
+    const { container } = render(<ExternalRefundForm endpoint="/x" amount={100} razorpayPaid={false} onCancel={() => {}} />)
+    const abroad = ways()
+    expect(abroad).toMatch(/Bank transfer/)
+    expect(abroad).not.toMatch(/UPI/)
+    expect(container.innerHTML).not.toMatch(/UTR|₹/)
   })
 })

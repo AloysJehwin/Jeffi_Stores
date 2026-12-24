@@ -2,6 +2,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import MergeDialog, { publishWithResolutions } from '@/components/admin/drafts/MergeDialog'
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
+
 const conflicts = [
   { path: 'title', label: 'Title', base: 'Old', mine: 'Mine title', theirs: 'Their title', theirsBy: 'Asha', theirsAt: null },
   { path: 'active', label: 'Active', base: true, mine: false, theirs: true, theirsBy: null, theirsAt: null },
@@ -80,5 +90,14 @@ describe('MergeDialog', () => {
     render(<MergeDialog open conflicts={conflicts} publishPath="/api/p" onClose={onClose} onDone={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('abroad gives the server\'s Indian field names in the store\'s words', () => {
+    region = GERMANY
+    const c = [{ path: 'mrp', label: 'MRP', base: 1, mine: 2, theirs: 3, theirsBy: null, theirsAt: null }, { path: 'hsn', label: 'HSN code', base: 'a', mine: 'b', theirs: 'c', theirsBy: null, theirsAt: null }] as never
+    render(<MergeDialog open conflicts={c} publishPath="/api/p" onClose={() => {}} onDone={() => {}} />)
+    expect(screen.getByText('List price')).toBeInTheDocument()
+    expect(screen.getByText('Customs code')).toBeInTheDocument()
+    expect(screen.queryByText('MRP')).toBeNull()
   })
 })

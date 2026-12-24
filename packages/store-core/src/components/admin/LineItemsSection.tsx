@@ -1558,7 +1558,7 @@ export default function LineItemsSection({
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-                <div>
+                {india && <div>
                   <label className={labelCls}>{t('lineItems.hsnCode')}</label>
                   <input
                     type="text"
@@ -1567,7 +1567,7 @@ export default function LineItemsSection({
                     className={inputCls + ' font-mono'}
                     placeholder="9999"
                   />
-                </div>
+                </div>}
                 {gstEnabled && (
                   <div>
                     {/* i18n-ignore */}
@@ -1765,7 +1765,7 @@ export default function LineItemsSection({
                 </div>
                 <div>
                   <label className={labelCls}>
-                    {custom ? (gstEnabled ? t('lineItems.rateInclGst') : t('lineItems.rate')) : gstEnabled ? t('lineItems.mrpInclGst') : 'MRP'}{' '}
+                    {custom ? (gstEnabled ? t('lineItems.rateInclGst') : t('lineItems.rate')) : gstEnabled ? t('lineItems.mrpInclGst') : india ? 'MRP' : t('products.abroad.listPrice')}{' '}
                     <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -1810,7 +1810,7 @@ export default function LineItemsSection({
                       const perPiece = pack ? calcLine({ ...item, quantity: 1 / pack.factor }, gstEnabled) : calcLine({ ...item, quantity: 1 }, gstEnabled)
                       return (
                         <span>
-                          MRP: <span className="line-through text-foreground-muted">{money(Number(item.unit_price))}</span>
+                          {india ? 'MRP' : t('products.abroad.listPrice')}: <span className="line-through text-foreground-muted">{money(Number(item.unit_price))}</span>
                           {pack ? t('lineItems.perPiece') : ''}
                           {' · '}{t('lineItems.disc')}{' '}
                           <span className="text-green-700 dark:text-green-400 font-medium">{item.discount_pct}%</span>

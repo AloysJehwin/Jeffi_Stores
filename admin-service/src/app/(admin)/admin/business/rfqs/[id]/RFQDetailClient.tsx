@@ -101,11 +101,13 @@ function fmtTime(iso: string, sf: Formatters) {
   )
 }
 
-function resolveItemMrp(item: RFQItem): number | null {
+function resolveItemMrp(item: RFQItem, india: boolean): number | null {
   const unitFactor = item.unit_factor > 1 ? item.unit_factor : 1
   const rawMrp = item.sub_variant_mrp ?? item.variant_mrp ?? item.product_mrp ?? null
   if (rawMrp == null) return null
   const mrp = Number(rawMrp) * unitFactor
+  // Abroad the list price is on the selling price's basis.
+  if (!india) return round2(mrp)
   // Detect Unbrako-style data: MRP column stores ex-GST value (equals price_ex_gst).
   // In that case convert to incl-GST so it's comparable to selling price.
   const rawPriceExGst = item.sub_variant_price ?? item.variant_price ?? item.base_price ?? null
@@ -124,8 +126,8 @@ function resolveItemSellingPrice(item: RFQItem): number | null {
   return raw != null ? round2(Number(raw) * unitFactor) : null
 }
 
-function resolveItemPrice(item: RFQItem): number | null {
-  return resolveItemMrp(item) ?? resolveItemSellingPrice(item)
+function resolveItemPrice(item: RFQItem, india: boolean): number | null {
+  return resolveItemMrp(item, india) ?? resolveItemSellingPrice(item)
 }
 
 function resolveItemSku(item: RFQItem): string | null {
@@ -391,13 +393,13 @@ export default function RFQDetailClient({ id }: { id: string }) {
     return sum + (p != null ? p * i.quantity : 0)
   }, 0)
   const totalMrp = items.reduce((sum, i) => {
-    const mrp = resolveItemMrp(i)
+    const mrp = resolveItemMrp(i, india)
     return sum + (mrp != null ? mrp * i.quantity : 0)
   }, 0)
   // Only count selling/business price for items that actually have a target price (for discount comparison)
   const totalSellingForDiscountedItems = items.reduce((sum, i) => {
     if (reqInclGst(i) == null) return sum
-    const p = resolveItemSellingPrice(i) ?? resolveItemMrp(i)
+    const p = resolveItemSellingPrice(i) ?? resolveItemMrp(i, india)
     return sum + (p != null ? p * i.quantity : 0)
   }, 0)
   const totalBusinessPriceForRequestedItems = items.reduce((sum, i) => {
@@ -662,9 +664,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
           ) : (
             <div className="space-y-3">
               {items.map((item, i) => {
-                const mrpPrice = resolveItemMrp(item)
+                const mrpPrice = resolveItemMrp(item, india)
                 const sellingPrice = resolveItemSellingPrice(item)
-                const catalogPrice = resolveItemPrice(item)
+                const catalogPrice = resolveItemPrice(item, india)
                 const sku = resolveItemSku(item)
                 const catId = item.product_category_id
                 const businessDiscountPct = catId ? (discountMap[catId] ?? 0) : 0
@@ -705,7 +707,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                           <div className="flex items-center gap-1.5 px-4 py-1.5 bg-surface-secondary border-l border-border-default/40 first:border-l-0">
                             <span className="text-foreground-muted">{t('business.rfqs.detail.defaultLabel')}</span>
                             <span className="font-semibold text-foreground-secondary">
-                              {t('business.rfqs.detail.offMrp', { pct: defaultDiscountPct })}
+                              {t(india ? 'business.rfqs.detail.offMrp' : 'business.abroad.offList', { pct: defaultDiscountPct })}
                             </span>
                           </div>
                         )}
@@ -748,7 +750,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             return (
                               <div className="w-full md:w-auto md:ml-auto flex items-center gap-1.5 px-4 py-1.5 bg-accent-500/10 border-l border-border-default/40 first:border-l-0">
                                 <span className="text-foreground-muted">{t('business.rfqs.detail.effectiveLabel')}</span>
-                                <span className="font-semibold text-accent-500">{t('business.rfqs.detail.offMrp', { pct: effPct })}</span>
+                                <span className="font-semibold text-accent-500">{t(india ? 'business.rfqs.detail.offMrp' : 'business.abroad.offList', { pct: effPct })}</span>
                               </div>
                             )
                           }
@@ -833,7 +835,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             {/* MRP — only show if higher than selling price (guards bad data) */}
                             {mrpPrice != null && (sellingPrice == null || mrpPrice >= sellingPrice) && (
                               <div>
-                                <p className="text-[10px] text-foreground-muted uppercase tracking-wide">{t('business.rfqs.detail.mrp')}</p>
+                                <p className="text-[10px] text-foreground-muted uppercase tracking-wide">{india ? t('business.rfqs.detail.mrp') : t('business.abroad.listPrice')}</p>
                                 <p className="text-sm text-foreground-muted line-through decoration-foreground-muted/50">
                                   {cur(mrpPrice)}
                                 </p>
@@ -941,7 +943,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
             <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6 tabular-nums">
               {totalMrp > 0 && (
                 <div>
-                  <p className="text-xs text-foreground-muted mb-0.5">{t('business.rfqs.detail.totalMrp')}</p>
+                  <p className="text-xs text-foreground-muted mb-0.5">{india ? t('business.rfqs.detail.totalMrp') : t('business.abroad.totalList')}</p>
                   <p className="font-medium text-foreground-secondary line-through decoration-foreground-muted/50">
                     {cur(totalMrp)}
                   </p>
