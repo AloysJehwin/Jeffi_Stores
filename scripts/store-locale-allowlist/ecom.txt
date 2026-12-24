@@ -2,46 +2,36 @@
 # Fix a file, then delete its line or drop its check (or run the check with --prune). Never add a line.
 # <path> <money|time|money time>  # reason (scripts/lib/store-locale.mjs)
 
-controller-service/src/app/(ecom)/ecom/_compute/ComputeConfigurator.tsx money
-controller-service/src/app/(ecom)/ecom/_demo/AdminSurface.tsx money
-controller-service/src/app/(ecom)/ecom/_demo/AdminViews.tsx money
-controller-service/src/app/(ecom)/ecom/_demo/StorefrontSurface.tsx money
-controller-service/src/app/(ecom)/ecom/_domains/types.ts money
-controller-service/src/app/(ecom)/ecom/_sections/faq-items.ts money
-controller-service/src/app/(ecom)/ecom/_sections/plan-facts.tsx money
-controller-service/src/app/(ecom)/ecom/_ui/motion.tsx money
-controller-service/src/app/(ecom)/ecom/_ui/service-previews.tsx money time
-controller-service/src/app/(ecom)/ecom/apps/_demos/GoogleAdsDemo.tsx money
-controller-service/src/app/(ecom)/ecom/apps/_demos/MailerDemo.tsx time
-controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx money time
-controller-service/src/app/(ecom)/ecom/dashboard/_components/Pager.tsx money
-controller-service/src/app/(ecom)/ecom/dashboard/_components/PlayDialog.tsx money
-controller-service/src/app/(ecom)/ecom/dashboard/_components/finance.tsx money
-controller-service/src/app/(ecom)/ecom/dashboard/_components/overview/StoreOverview.tsx money
-controller-service/src/app/(ecom)/ecom/dashboard/billing/AdFreeCard.tsx money time
-controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money time
-controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time
-controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time
+controller-service/src/app/(ecom)/ecom/_demo/AdminSurface.tsx money  # sample Indian store
+controller-service/src/app/(ecom)/ecom/_demo/AdminViews.tsx money  # sample Indian store
+controller-service/src/app/(ecom)/ecom/_demo/StorefrontSurface.tsx money  # sample Indian store
+controller-service/src/app/(ecom)/ecom/_ui/service-previews.tsx money time  # sample Indian invoice
+controller-service/src/app/(ecom)/ecom/apps/_demos/GoogleAdsDemo.tsx money  # sample Indian store
+controller-service/src/app/(ecom)/ecom/apps/_demos/MailerDemo.tsx time  # sample Indian store
+controller-service/src/app/(ecom)/ecom/apps/_demos/kit.tsx money time  # sample Indian store
+controller-service/src/app/(ecom)/ecom/dashboard/_components/PlayDialog.tsx money  # a store's order amounts: need the store's currency
+controller-service/src/app/(ecom)/ecom/dashboard/_components/finance.tsx money  # fmt shows Jeffi charges and a store's own sales and payouts; the store side needs its currency
+controller-service/src/app/(ecom)/ecom/dashboard/billing/AdFreeCard.tsx money time  # Jeffi's billing (W28)
+controller-service/src/app/(ecom)/ecom/dashboard/billing/BillingClient.tsx money time  # Jeffi's billing (W28)
+controller-service/src/app/(ecom)/ecom/dashboard/billing/Invoices.tsx time  # Jeffi's billing (W28)
+controller-service/src/app/(ecom)/ecom/dashboard/billing/MessagingAddonCard.tsx money time  # Jeffi's billing (W28)
+controller-service/src/app/(ecom)/ecom/dashboard/billing/subscribe/page.tsx money time  # Jeffi's billing (W28)
 controller-service/src/app/(ecom)/ecom/dashboard/business/BusinessClient.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/business/DocCard.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/compute/ComputeClient.tsx money
-controller-service/src/app/(ecom)/ecom/dashboard/documents/BulkDocuments.tsx money
+controller-service/src/app/(ecom)/ecom/dashboard/documents/BulkDocuments.tsx money  # a store's invoice amounts: need the store's currency
 controller-service/src/app/(ecom)/ecom/dashboard/layout.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/licences/LicencesClient.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/page.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/MultilingualCard.tsx money time
+controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/MultilingualCard.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/analytics/_components/shared.tsx time
 controller-service/src/app/(ecom)/ecom/dashboard/showcase/[siteId]/leads/LeadCard.tsx time
-controller-service/src/app/(ecom)/ecom/dashboard/showcase/hosting-text.ts money time
+controller-service/src/app/(ecom)/ecom/dashboard/showcase/hosting-text.ts time
 controller-service/src/app/(ecom)/ecom/onboard/OnboardWizard.tsx money time
 controller-service/src/app/(ecom)/ecom/onboard/ServicePicker.tsx money
 controller-service/src/app/(ecom)/ecom/onboard/StoreStep.tsx money
 controller-service/src/app/(ecom)/ecom/onboard/_studio/BuildStep.tsx money
 controller-service/src/app/(ecom)/ecom/onboard/_studio/VisualStudio.tsx money
-controller-service/src/app/(ecom)/ecom/onboard/page.tsx money
-controller-service/src/app/(ecom)/ecom/pricing/PricingCards.tsx money
-controller-service/src/app/(ecom)/ecom/tools/_lib/invoice.ts money
-controller-service/src/app/(ecom)/ecom/tools/_lib/money.ts money
-controller-service/src/lib/ecom/cost.ts time
-controller-service/src/lib/ecom/seo.ts money
+controller-service/src/app/(ecom)/ecom/tools/_lib/invoice.ts money  # India-only GST invoice tool
+controller-service/src/app/(ecom)/ecom/tools/_lib/money.ts money  # the free tools work in rupees; their pages stay as they are
+controller-service/src/lib/ecom/cost.ts time  # Jeffi's billing day runs on India time
+controller-service/src/lib/ecom/seo.ts money  # stays as it is: the server always sends India's page

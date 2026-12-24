@@ -1,11 +1,12 @@
 import { intlTag } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { DomainContact } from '@controller/lib/domains/providers/types'
 import type { SearchResult } from '@controller/lib/domains/orders'
 import type { OwnerOrderView } from '@controller/lib/domains/owner-api'
 
 export type { DomainContact, SearchResult, OwnerOrderView }
 
-export const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+export const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 export const fmtDate = (iso: string, locale = 'en') => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
 
 export const EMPTY_CONTACT: DomainContact = {

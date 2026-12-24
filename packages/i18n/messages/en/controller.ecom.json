@@ -1666,8 +1666,8 @@
     "walletBalance": "Wallet balance",
     "created": "Created",
     "plan": "Plan",
-    "priceMonth": "₹{amount}/mo",
-    "priceYear": "₹{amount}/yr",
+    "priceMonth": "{amount}/mo",
+    "priceYear": "{amount}/yr",
     "billingStartsLater": "Billing starts later",
     "store": {
       "title": "Store",
