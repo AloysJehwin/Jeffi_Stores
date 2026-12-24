@@ -519,7 +519,7 @@ describe('invoice-pdf', () => {
 
     it('prints a plain euro Invoice abroad, with no GST, HSN, place of supply or amount in words, on the store day', async () => {
       const euroOrder: InvoiceOrder = {
-        ...mockOrder, invoice_date: AT, order_date: AT, currency: 'EUR',
+        ...mockOrder, invoice_date: AT, order_date: AT, currency: 'EUR', payment_mode: 'PayPal (EUR)',
         tax_amount: 0, taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000,
       }
       const euroItems = [{ ...mockItems[0], gst_rate: 0, taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0 }]
@@ -549,6 +549,14 @@ describe('invoice-pdf', () => {
       expect(abroad).not.toContain('Rs.')
       expect(india).toContain('Rs.')
       expect(india).toContain('1,180.00')
+
+      // Paid with a method the store set up: its name. Not paid online: nothing says so, while India keeps its words.
+      expect(abroad).toContain('PayPal (EUR)')
+      expect(abroad).not.toContain('Online Payment')
+      expect(india).toContain('Online Payment')
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF({ ...euroOrder, payment_mode: '' }, euroItems, { ...mockBusiness, region: DE }, berlin)
+      expect(printed()).not.toContain('Online Payment')
 
       expect(abroad).toContain('31-Dec-26')
       expect(abroad).not.toContain('1-Jan-27')

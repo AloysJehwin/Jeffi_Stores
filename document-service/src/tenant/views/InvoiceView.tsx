@@ -2,6 +2,7 @@ import { INDIA_REGION } from '@jeffi/i18n'
 import { fmtQty } from '../../lib/number-display'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
+import { paymentModeText } from '../../lib/invoice-dispatch'
 import { addressLine, chargesGst, documentDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 
 interface Props {
@@ -39,6 +40,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
 
   const tradeName = settings.business_trade_name || settings.business_legal_name || ''
   const isCashSale = order.source === 'cash_sale'
+  const trackingNumber = order.tracking_number || (!india && order.awb_number)
   const isCancelled = order.status === 'cancelled' || order.status === 'returned'
 
   // A buyer with no country is where the store is. Outside India the town line follows the buyer's country, which then
@@ -149,7 +151,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               <span>
                 {text.t('page.mode')}{' '}
                 <span className="font-medium">
-                  {order.payment_mode || (order.payment_status === 'paid' ? text.t('page.online') : text.t('page.pending'))}
+                  {paymentModeText(order) || (order.payment_status === 'paid' ? text.t('page.online') : text.t('page.pending'))}
                 </span>
               </span>
               <span>
@@ -160,9 +162,9 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                   {order.payment_status ? paymentStatus(order.payment_status) : text.t('page.pending')}
                 </span>
               </span>
-              {order.tracking_number && (
+              {trackingNumber && (
                 <span>
-                  {text.t('page.tracking')} <span className="font-medium font-mono">{order.tracking_number}</span>
+                  {text.t('page.tracking')} <span className="font-medium font-mono">{trackingNumber}</span>
                 </span>
               )}
             </div>

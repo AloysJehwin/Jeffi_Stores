@@ -56,6 +56,32 @@ describe('public documents carry the store region and the row currency', () => {
     expect(abroad[3].country_code).toBe('DE')
   })
 
+  it('invoice: names the hand-paid method and the typed carrier abroad, and keeps the Indian words', async () => {
+    const order = {
+      id: 'o1', source: 'online', order_number: 'O-1', invoice_number: 'INV/2026/1', created_at: '2026-12-31', status: 'shipped', payment_status: 'paid',
+      payment_mode: 'manual_method', courier_name: 'DHL Paket', awb_number: '00340434161094000001', tax_amount: '0',
+    }
+    vi.mocked(queryOne).mockResolvedValue({ name: 'PayPal (EUR)' } as any)
+    await twice(() => invoicePdf({ order, items: [], settings: {} } as any))
+    const [abroad, india] = vi.mocked(generateInvoicePDF).mock.calls.map(c => c[0])
+    expect(abroad).toMatchObject({ payment_mode: 'PayPal (EUR)', tracking_number: '00340434161094000001', shipping_method: 'DHL Paket' })
+    expect(india).toMatchObject({ payment_mode: 'Online Payment', tracking_number: '', shipping_method: '' })
+
+    // Paid on the counter: no method to name, and nothing made up in its place.
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(DE)
+    await invoicePdf({ order: { ...order, payment_mode: 'cash', courier_name: null, awb_number: null }, items: [], settings: {} } as any)
+    expect(vi.mocked(generateInvoicePDF).mock.calls[2][0]).toMatchObject({ payment_mode: '', tracking_number: '', shipping_method: '' })
+  })
+
+  it('invoice page: the order comes with the name of the method it is paid by hand with', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce({ id: 'o1', payment_mode: 'manual_method' } as any).mockResolvedValueOnce({ name: 'Wise' } as any)
+    expect((await loadInvoice('tok'))?.order.payment_method_name).toBe('Wise')
+    expect(vi.mocked(queryOne).mock.calls[1][1]).toEqual(['o1', 'manual_method'])
+    vi.mocked(queryOne).mockResolvedValueOnce({ id: 'o2', payment_mode: 'cod' } as any)
+    expect((await loadInvoice('tok'))?.order).toMatchObject({ payment_mode: 'cod', payment_method_name: null })
+    expect(queryOne).toHaveBeenCalledTimes(3)
+  })
+
   it('cash sale receipt: the region on the seller and the sale currency', async () => {
     const order = { source: 'cash_sale', invoice_number: 'CS/1', invoice_date: '2026-12-31T20:00:00Z', total_amount: '10', currency: 'EUR' }
     await twice(() => invoicePdf({ order, items: [], settings: {} } as any))

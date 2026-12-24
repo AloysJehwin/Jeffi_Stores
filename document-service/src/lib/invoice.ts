@@ -19,6 +19,7 @@ import { getFeatureFlags } from './site-controls'
 import { localeColumns } from './doc-text'
 import { inDocumentLanguage } from './item-names'
 import { loadAddonRows, withAddonLines } from './invoice-addons'
+import { invoiceDispatch } from './invoice-dispatch'
 import { documentFinancialYear, getStoreRegion, lineGstRate } from './store-region'
 
 // A row that belongs to an order is in the order's currency; the store's when the order has none.
@@ -286,10 +287,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     is_igst: invoiceData.isIgst,
     buyer_gstin: order.buyer_gstin || null,
     order_date: order.created_at,
-    payment_mode: order.payment_status === 'paid' ? 'Online Payment' : '',
-    tracking_number: order.tracking_number || '',
+    ...(await invoiceDispatch(order, region)),
     shipped_at: order.shipped_at || '',
-    shipping_method: order.shipping_method || '',
     destination: [order.city, order.state].filter(Boolean).join(', '),
     irn: order.irn || null,
     irn_ack_no: order.irn_ack_no || null,

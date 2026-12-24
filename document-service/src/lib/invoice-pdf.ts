@@ -375,7 +375,9 @@ export async function generateInvoicePDF(
         left: t('tally.deliveryNote'),
         leftVal: order.payment_transaction_id || order.tracking_number || '',
         right: t('tally.paymentTerms'),
-        rightVal: local && (!order.payment_mode || order.payment_mode === 'Online Payment') ? t('tally.onlinePayment') : order.payment_mode || 'Online Payment',
+        rightVal: !india
+          ? order.payment_mode || ''
+          : local && (!order.payment_mode || order.payment_mode === 'Online Payment') ? t('tally.onlinePayment') : order.payment_mode || 'Online Payment',
       },
       { left: t('tally.referenceNoDate'), leftVal: '', right: t('tally.otherReferences'), rightVal: '' },
       {
