@@ -13,7 +13,8 @@ vi.mock('@/contexts/StoreConfigContext', async importOriginal => ({
 
 const beacon = vi.fn()
 const sent = () => beacon.mock.calls.map(c => JSON.parse(c[1]))
-const attrCookie = () => document.cookie.includes(`${ATTRIBUTION_COOKIE}=`)
+// With a value: happy-dom keeps a cookie set with Max-Age=0, empty, until the next millisecond.
+const attrCookie = () => new RegExp(`${ATTRIBUTION_COOKIE}=[^;]`).test(document.cookie)
 
 // A fresh module per test: the visit id and the landing URL live in module memory for the page's life.
 async function load() {
