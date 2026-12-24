@@ -12,5 +12,14 @@ export function isEuropeanStore(country?: string | null): boolean {
 /** The fewest days a shopper has to send goods back: 14 in Europe, where they may withdraw from the purchase. */
 export const minReturnDays = (country?: string | null): number => (isEuropeanStore(country) ? 14 : 0)
 
+/** Whether a delivery crosses a customs border, so the buyer may owe import duties on arrival: another country, unless
+ *  both are in the EU (store-core lib/shipping/zones.ts). */
+export function crossesCustoms(storeCountry: string, destination: string): boolean {
+  const from = String(storeCountry ?? '').trim().toUpperCase()
+  const to = String(destination ?? '').trim().toUpperCase()
+  if (!from || !to || from === to) return false
+  return !(countryInfo(from)?.eu && countryInfo(to)?.eu)
+}
+
 /** A shop in Europe may ask for a birth date but not insist on it. */
 export const birthDateOptional = (country?: string | null): boolean => isEuropeanStore(country)

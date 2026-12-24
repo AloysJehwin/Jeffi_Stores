@@ -1,4 +1,4 @@
-import { addressFormat, countryNameFor } from '../../../../packages/store-core/src/lib/shared/address-formats'
+import { addressCountryCode, addressFormat, countryNameFor } from '../../../../packages/store-core/src/lib/shared/address-formats'
 
 // store-core lib/site/address-lines.ts, which reaches the formats through an alias the app can't resolve.
 
@@ -16,6 +16,9 @@ export function localityLine(a: { city?: string | null; state?: string | null; p
   }
   return line
 }
+
+/** The address's two-letter country: its code, else the country its name gives, else `fallback` (the store's). */
+export const addressCountry = (a: { country_code?: string | null; country?: string | null }, fallback: string): string => addressCountryCode(a, fallback)
 
 /** The country's name: the address's own text when it names that country, else the English name. */
 export const countryLine = (country: string, current?: string | null): string => countryNameFor(country, current)

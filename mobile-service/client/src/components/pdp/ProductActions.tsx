@@ -12,6 +12,8 @@ import { MODE_LABELS, type ProductPurchase } from './useProductPurchase'
 import { unitText } from './pdp'
 import { listAddresses } from '../../api/addresses'
 import { getEddForPin } from '../../api/pdp'
+import { addressCountry } from '../../lib/addressLines'
+import { currentRegion } from '../../stores/regionStore'
 import { resolveEdd } from '../../lib/edd'
 import { optionDelivery } from '../../lib/option-delivery'
 import { fmtDate, inr, money, shortDate } from '../../lib/format'
@@ -94,7 +96,10 @@ export default function ProductActions({
   const pickAddress = (pin: string) => {
     setSelectedPin(pin)
     setShowAddressPicker(false)
-    getEddForPin(pin, handlingDays, eddDays).then(v => {
+    // Abroad the picked address's country finds the zone that dates it.
+    const region = currentRegion()
+    const picked = region.isIndia ? null : addresses.find(a => a.postal_code === pin)
+    getEddForPin(pin, handlingDays, eddDays, picked ? addressCountry(picked, region.country) : null).then(v => {
       if (v) setEdd(v)
     })
   }

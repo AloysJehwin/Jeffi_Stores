@@ -262,7 +262,9 @@
     "support": "Support",
     "returnPolicy": "Return policy",
     "legal": "Legal",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "withdrawal": "Withdraw from contract here",
+    "legalNotice": "Legal notice"
   },
   "inbox": {
     "title": "Notifications",
@@ -1260,7 +1262,15 @@
     "backToCart": "Back to Cart",
     "secure": "Secure Checkout",
     "bankNotice": "After placing the order you will see our account details. Transfer the amount and upload the receipt.",
-    "orderAndPay": "Order and pay"
+    "orderAndPay": "Order and pay",
+    "zones": {
+      "countryNotServed": "We don't deliver to this country. Please use a different delivery address.",
+      "areaNotServed": "We don't deliver to this area. Please use a different delivery address.",
+      "tooHeavy": "This order is too heavy for us to ship to this address. Please remove some items.",
+      "dateUnavailable": "Delivery date unavailable for this address",
+      "dutyTitle": "Import duties and taxes",
+      "dutyBody": "This order crosses a border. Duties, taxes and customs fees aren't included in this total and may be collected from you on delivery."
+    }
   },
   "confirmation": {
     "celebration": {
