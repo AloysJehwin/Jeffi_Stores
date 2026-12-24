@@ -2,11 +2,11 @@ import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { postcodeLabel } from '@/lib/shared/address-formats'
 import type { StoreRegion } from '@/lib/region/store-region'
 import type { ExportSection } from './define'
-import type { CellFormat } from './format'
+import { DEFAULT_CELLS, type CellFormat } from './format'
 import type { ExportColumn, ExportFilter } from './types'
 
 // An export for a store outside India: the columns only an Indian business keeps (the GST rate and its split, HSN
-// and SAC codes, the taxable value) are left out, and Indian words in the rest become the store's own. Every rate is
+// and SAC codes, the taxable value, the e-invoice IRN) are left out, and Indian words in the rest become the store's own. Every rate is
 // 0 there, so a price written "ex-GST" is simply the price. An Indian store's export keeps every column and label.
 
 // The postcode's name opening a label, and inside one.
@@ -18,14 +18,14 @@ const POSTCODE: Record<ReturnType<typeof postcodeLabel>, [string, string]> = {
 }
 
 const QUALIFIER = String.raw`\s*\(?\b(?:ex|excl\.?|excluding|incl\.?|including)[- ]GST\b\)?`
-const INDIAN_TAX = /\b(?:[CSI]?GST|HSN|SAC|Taxable)\b/i
+const INDIAN_TAX = /\b(?:[CSI]?GST|HSN|SAC|Taxable|IRN)\b/i
 const INDIA_SIGN = currencySymbol(DEFAULT_CURRENCY)
 
 const qualified = (label: string) => new RegExp(QUALIFIER, 'i').test(label)
 const unqualified = (label: string) => label.replace(new RegExp(QUALIFIER, 'gi'), '')
 
-/** The store's money and clock for the cells of its export. */
-export const cellsOf = (region: StoreRegion): CellFormat => ({ currency: region.currency, timeZone: region.timeZone })
+/** The store's money and clock for the cells of its export; India's while no region is known. */
+export const cellsOf = (region?: StoreRegion): CellFormat => (region ? { currency: region.currency, timeZone: region.timeZone } : DEFAULT_CELLS)
 
 /** "Berlin time" for Europe/Berlin. */
 export const zoneWords = (timeZone: string) => `${(timeZone.split('/').pop() || timeZone).replace(/_/g, ' ')} time`
@@ -54,7 +54,7 @@ export const indianTaxLabel = (label: string) => INDIAN_TAX.test(unqualified(lab
  * The columns a store abroad exports: Indian tax columns dropped, the rest relabelled. A column written as the
  * "ex-GST" twin of another ("Price (ex-GST)" beside "Price") goes too, so no two columns share a label.
  */
-export function regionColumns(cols: ExportColumn[], region: StoreRegion): ExportColumn[] {
+export function regionColumns<C extends Pick<ExportColumn, 'label'>>(cols: C[], region: StoreRegion): C[] {
   if (region.isIndia) return cols
   const kept = cols.filter(c => !indianTaxLabel(c.label)).map(c => ({ col: { ...c, label: regionLabel(c.label, region) }, twin: qualified(c.label) }))
   const owner = new Map<string, (typeof kept)[number]>()

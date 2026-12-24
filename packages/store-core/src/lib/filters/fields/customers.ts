@@ -1,4 +1,5 @@
 import { defineFields, type FilterOption } from '@jeffi/list-filters/client'
+import { MONEY_UNIT } from '../region'
 
 // Customers list filters (client-safe; the SQL is in ../entities/customers.ts).
 
@@ -54,7 +55,7 @@ export const CUSTOMER_FIELDS = defineFields({
   joined: { name: ['from', 'to'], label: 'Joined', type: 'date-range', section: 'Account' },
   last_order: { label: 'Last order', type: 'date-range', section: 'Orders' },
   orders: { label: 'Orders', type: 'range', section: 'Orders' },
-  lifetime_value: { label: 'Lifetime value', type: 'range', unit: '₹', section: 'Orders' },
+  lifetime_value: { label: 'Lifetime value', type: 'range', unit: MONEY_UNIT, section: 'Orders' },
 
   user_type: {
     label: 'Account type',

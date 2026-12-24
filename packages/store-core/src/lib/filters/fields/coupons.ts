@@ -1,4 +1,5 @@
 import { defineFields, type FilterAlias, type FilterOption } from '@jeffi/list-filters/client'
+import { MONEY_UNIT } from '../region'
 
 // Coupons list filters (client-safe; the SQL is in ../entities/coupons.ts).
 
@@ -49,7 +50,7 @@ export const COUPON_FIELDS = defineFields({
     ]),
   },
   value: { label: 'Discount value', type: 'range', section: 'Discount' },
-  min_purchase: { label: 'Minimum purchase', type: 'range', unit: '₹', section: 'Discount' },
+  min_purchase: { label: 'Minimum purchase', type: 'range', unit: MONEY_UNIT, section: 'Discount' },
   used: { label: 'Times used', type: 'range', section: 'Discount' },
 
   created: { name: ['from', 'to'], label: 'Created', type: 'date-range', section: 'Dates' },

@@ -1,6 +1,7 @@
 import { buildVectorSearchClause, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
 import { PACKING_DEFAULT_DAYS, PACKING_FIELDS } from '../fields/packing-slips'
+import { localTime } from './shared'
 
 // Orders with at least one physical item (what a packing slip is printed for).
 
@@ -8,7 +9,6 @@ type PackingKey = FieldKeys<typeof PACKING_FIELDS>
 
 const shipTo = (key: string, col: string) =>
   `COALESCE(NULLIF(btrim(o.shipping_address_snapshot->>'${key}'), ''), (SELECT a.${col} FROM addresses a WHERE a.id = o.shipping_address_id))`
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 
 export const PHYSICAL_ITEMS_SQL =
   'EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE)'
@@ -56,7 +56,7 @@ export const PACKING_ENTITY: FilterEntity<PackingKey> = {
   export: {
     columns: [
       { key: 'order_number', label: 'Order no', sql: 'o.order_number' },
-      { key: 'created_at', label: 'Order date', sql: IST('o.created_at') },
+      { key: 'created_at', label: 'Order date', sql: localTime('o.created_at') },
       { key: 'status', label: 'Status', sql: 'o.status' },
       { key: 'source', label: 'Source', sql: 'o.source' },
       { key: 'customer', label: 'Customer', sql: 'o.customer_name' },

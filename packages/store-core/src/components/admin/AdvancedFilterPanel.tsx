@@ -12,6 +12,8 @@ import FilterValueHelp from './FilterValueHelp'
 import AdminSelect from './AdminSelect'
 import AdminTypeahead from './AdminTypeahead'
 import { RESERVED_PARAMS, joinFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { regionFields } from '@/lib/filters/region'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 
 interface Props {
@@ -276,7 +278,7 @@ export function AdvancedFilterTrigger({
 }
 
 export default function AdvancedFilterPanel({
-  fields,
+  fields: givenFields,
   paramNames,
   mode = 'both',
   forceExpanded,
@@ -290,6 +292,9 @@ export default function AdvancedFilterPanel({
   onQueryChange,
   compact,
 }: Props) {
+  // The store's money sign and words; ListFilters has mostly done this already, and a second pass changes nothing.
+  const region = useStoreConfig().region
+  const fields = useMemo(() => regionFields(givenFields, region), [givenFields, region])
   const router = useListNav()
   const urlParams = useSearchParams()
   // Keyed by the query string, so the sync effect below runs only when the filters change.

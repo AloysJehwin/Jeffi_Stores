@@ -1,5 +1,6 @@
 import type { FilterField, FilterOption } from '@jeffi/list-filters/client'
 import { ADMIN_PRODUCT_FILTER_FIELDS } from '@/lib/catalog/product-attribute-filters-shared'
+import { priceUnits } from '../region'
 
 // Products list filters (client-safe). Category and brand options and the technical-spec fields
 // come from the store, so the page builds the list; the SQL is in ../entities/products.ts.
@@ -36,7 +37,7 @@ export function productFields(
         { value: 'out', label: 'Out of Stock' },
       ],
     },
-    ...ADMIN_PRODUCT_FILTER_FIELDS,
+    ...priceUnits(ADMIN_PRODUCT_FILTER_FIELDS),
     ...specFields,
   ]
 }

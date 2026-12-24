@@ -1,4 +1,5 @@
 import { defineFields, type FilterOption } from '@jeffi/list-filters/client'
+import { MONEY_UNIT } from '../region'
 
 // Suppliers list filters (client-safe; the SQL is in ../entities/suppliers.ts).
 
@@ -28,7 +29,7 @@ export const SUPPLIER_FIELDS = defineFields({
   },
   pos: { label: 'Purchase orders', type: 'range', section: 'Purchasing' },
   open_pos: { label: 'Has open POs', type: 'boolean', section: 'Purchasing' },
-  payable: { label: 'Payable', type: 'range', unit: '₹', section: 'Purchasing' },
+  payable: { label: 'Payable', type: 'range', unit: MONEY_UNIT, section: 'Purchasing' },
   created: { name: ['from', 'to'], label: 'Added on', type: 'date-range', section: 'Purchasing' },
 })
 

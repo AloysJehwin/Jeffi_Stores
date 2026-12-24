@@ -6,6 +6,10 @@ vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/filters/registry', () => ({ getEntity: vi.fn() }))
 vi.mock('@/lib/filters/run', () => ({ getFilterValues: vi.fn() }))
 vi.mock('@/lib/filters/window', () => ({ withDefaultWindow: vi.fn((_e: unknown, q: unknown) => q) }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 import { GET } from '@admin/app/api/(admin)/admin/filters/[entity]/values/route'
 import { isValuesField } from '@jeffi/list-filters'

@@ -1,5 +1,6 @@
 import { escapeLike, type ExportColumn, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { REPLACEMENT_FIELDS, RETURN_FIELDS } from '../fields/returns'
+import { localTime } from './shared'
 
 // return_requests rows of one type (refund = Returns, replacement = Replacements).
 
@@ -7,7 +8,6 @@ type RequestKey = FieldKeys<typeof RETURN_FIELDS>
 
 const ITEMS = (agg: string) => `(SELECT COALESCE(SUM(i.${agg}), 0) FROM return_request_items i WHERE i.return_request_id = rr.id)`
 const ORDER = (col: string) => `(SELECT o.${col} FROM orders o WHERE o.id = rr.order_id)`
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 
 const SQL: Record<RequestKey, FieldSql> = {
   reason: { kind: 'enum', expr: 'rr.reason' },
@@ -26,16 +26,16 @@ const SQL: Record<RequestKey, FieldSql> = {
 
 const COLUMNS: ExportColumn[] = [
   { key: 'order_number', label: 'Order no', sql: ORDER('order_number') },
-  { key: 'raised_at', label: 'Raised on', sql: IST('rr.created_at') },
+  { key: 'raised_at', label: 'Raised on', sql: localTime('rr.created_at') },
   { key: 'status', label: 'Status', sql: 'rr.status' },
   { key: 'reason', label: 'Reason', sql: 'rr.reason' },
   { key: 'customer', label: 'Customer', sql: ORDER('customer_name') },
   { key: 'units', label: 'Units', sql: ITEMS('quantity') },
   { key: 'amount', label: 'Amount', sql: ITEMS('refund_amount') },
   { key: 'pickup_awb', label: 'Pickup AWB', sql: 'rr.rvp_awb_number' },
-  { key: 'received_at', label: 'Received on', sql: IST('rr.received_at') },
+  { key: 'received_at', label: 'Received on', sql: localTime('rr.received_at') },
   { key: 'condition', label: 'Inspection', sql: 'rr.valuation_condition' },
-  { key: 'resolved_at', label: 'Closed on', sql: IST('rr.resolved_at') },
+  { key: 'resolved_at', label: 'Closed on', sql: localTime('rr.resolved_at') },
 ]
 
 function requestEntity(type: 'refund' | 'replacement'): FilterEntity<RequestKey> {

@@ -1,0 +1,73 @@
+import { describe, it, expect } from 'vitest'
+import type { FilterField } from '@jeffi/list-filters/client'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
+import { MONEY_UNIT, priceUnits, regionFields, regionPlaceholder } from '@/lib/filters/region'
+
+const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } as StoreRegion
+
+const FIELDS: FilterField[] = [
+  { name: 'total', label: 'Order total', type: 'range', unit: MONEY_UNIT },
+  { name: 'qty', label: 'Quantity', type: 'range' },
+  { name: 'gst', label: 'GST %', type: 'multi-select', options: [{ value: '5', label: '5%' }] },
+  { name: 'pincode', label: 'Pincode', type: 'text', placeholder: 'Pincode or city' },
+  { name: 'created', label: 'Created (IST)', type: 'date-range' },
+  {
+    name: 'tier',
+    label: 'Tier',
+    type: 'select',
+    options: [
+      { value: 'vip', label: 'VIP (₹50k+)' },
+      { value: 'new', label: 'New' },
+    ],
+  },
+]
+
+const byName = (fields: FilterField[], name: string) => fields.find(f => f.name === name)
+
+describe('regionFields', () => {
+  it('signs money ranges in rupees and changes nothing else for an Indian store or none', () => {
+    for (const region of [INDIA_REGION, undefined]) {
+      const out = regionFields(FIELDS, region)
+      expect(byName(out, 'total')!.unit).toBe('₹')
+      expect(out.map(f => f.label)).toEqual(FIELDS.map(f => f.label))
+      expect(byName(out, 'tier')!.options).toHaveLength(2)
+    }
+  })
+
+  it('hands back the same list when nothing is money', () => {
+    const plain = FIELDS.filter(f => f.unit !== MONEY_UNIT)
+    expect(regionFields(plain, INDIA_REGION)).toBe(plain)
+  })
+
+  it('abroad signs money in the store currency, drops the GST rate and rupee-sized choices, and uses local words', () => {
+    const out = regionFields(FIELDS, DE)
+    expect(byName(out, 'total')!.unit).toBe('€')
+    expect(byName(out, 'gst')).toBeUndefined()
+    expect(byName(out, 'pincode')).toMatchObject({ label: 'Postal code', placeholder: 'Postal code or city' })
+    expect(byName(out, 'created')!.label).toBe('Created (Berlin time)')
+    expect(byName(out, 'tier')!.options).toEqual([{ value: 'new', label: 'New' }])
+  })
+
+  it('gives the same result when run twice', () => {
+    const once = regionFields(FIELDS, DE)
+    expect(regionFields(once, DE)).toEqual(once)
+  })
+})
+
+describe('priceUnits', () => {
+  it('turns ranges written in rupees into money ranges and leaves the rest', () => {
+    const out = priceUnits([
+      { name: ['price_min', 'price_max'], label: 'Price Range', type: 'range', unit: '₹' },
+      { name: ['discount_min', 'discount_max'], label: 'Discount (%)', type: 'range' },
+    ] as FilterField[])
+    expect(out.map(f => f.unit)).toEqual([MONEY_UNIT, undefined])
+  })
+})
+
+describe('regionPlaceholder', () => {
+  it('keeps an Indian hint and words a tax number as a tax ID abroad', () => {
+    expect(regionPlaceholder('Name, GSTIN, phone', INDIA_REGION)).toBe('Name, GSTIN, phone')
+    expect(regionPlaceholder('Name, GSTIN, phone', DE)).toBe('Name, tax ID, phone')
+    expect(regionPlaceholder('Search by GST number', DE)).toBe('Search by tax ID number')
+  })
+})

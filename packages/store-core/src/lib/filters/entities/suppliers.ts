@@ -2,7 +2,7 @@ import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { buildSearchClause } from '@/lib/catalog/search'
 import { PAYABLES } from '@/lib/overviews/suppliers'
 import { SUPPLIER_FIELDS } from '../fields/suppliers'
-import { col, ist, nullableTs, yesNo } from './shared'
+import { col, localTime, nullableTs, yesNo } from './shared'
 
 type SupplierKey = FieldKeys<typeof SUPPLIER_FIELDS>
 
@@ -59,7 +59,7 @@ export const SUPPLIERS_ENTITY: FilterEntity<SupplierKey> = {
       col('pos', 'Purchase orders', PO_COUNT),
       col('open_pos', 'Has open POs', yesNo(OPEN_POS)),
       col('payable', 'Payable', SUPPLIER_PAYABLE_SQL),
-      col('created', 'Added on', ist('s.created_at')),
+      col('created', 'Added on', localTime('s.created_at')),
     ],
     keyset: [nullableTs('s.created_at'), 's.id'],
   },

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SlidersHorizontal, X } from 'lucide-react'
@@ -24,6 +24,8 @@ import { fitLabel } from './fit-label'
 import { ListPeriodBar } from './period'
 import { useListNav } from './list-busy'
 import { isDate, type Period } from '@/lib/overview/period'
+import { regionFields, regionPlaceholder } from '@/lib/filters/region'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 // One filter bar for every registered admin list: search, quick selects, a Filters toggle over the
 // full panel (a sheet on phones) and a chip per active filter, all kept in the URL.
@@ -55,7 +57,7 @@ const chipCls =
 
 export function ListFilters({
   entity,
-  fields: allFields,
+  fields: listFields,
   aliases,
   search,
   period,
@@ -71,6 +73,10 @@ export function ListFilters({
   const pathname = usePathname()
   const nav = useListNav()
   const t = useTranslations('admin.kit')
+  // A store abroad sees its own currency sign and words, and no Indian tax filters.
+  const region = useStoreConfig().region
+  const allFields = useMemo(() => regionFields(listFields, region), [listFields, region])
+  const searchBox = useMemo(() => search && { ...search, placeholder: regionPlaceholder(search.placeholder, region) }, [search, region])
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
   // One Share per page: the header's takes this list's link; the toolbar shows its own only without one.
@@ -166,7 +172,7 @@ export function ListFilters({
         />
       )}
       <DataToolbar
-        search={search}
+        search={searchBox}
         filters={quick}
         activeExtra={nAdvanced}
         clear={listParamNames(fields, { search: searchParam, aliases })}

@@ -1,6 +1,7 @@
 import { defineFields, type FilterAlias, type FilterOption } from '@jeffi/list-filters/client'
 import { MARKETPLACE_LABELS, MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import { BUCKET_LABELS, QUEUE_BUCKETS } from '@/lib/marketplace/queue-buckets'
+import { MONEY_UNIT } from '../region'
 
 // Orders list filters (client-safe; the SQL is in ../entities/orders.ts).
 
@@ -93,8 +94,8 @@ export const ORDER_FIELDS = defineFields({
   created: { name: ['from', 'to'], label: 'Order date', type: 'date-range', section: 'Date & amount' },
   shipped: { label: 'Shipped on', type: 'date-range', section: 'Date & amount' },
   delivered: { label: 'Delivered on', type: 'date-range', section: 'Date & amount' },
-  amount: { label: 'Order total', type: 'range', unit: '₹', section: 'Date & amount' },
-  discount: { label: 'Discount', type: 'range', unit: '₹', section: 'Date & amount' },
+  amount: { label: 'Order total', type: 'range', unit: MONEY_UNIT, section: 'Date & amount' },
+  discount: { label: 'Discount', type: 'range', unit: MONEY_UNIT, section: 'Date & amount' },
   units: { label: 'Units', type: 'range', section: 'Date & amount' },
 
   payment_mode: { label: 'Payment mode', type: 'multi-select', options: PAYMENT_MODE_OPTIONS, section: 'Payment' },

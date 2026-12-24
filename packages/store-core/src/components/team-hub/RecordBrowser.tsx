@@ -8,7 +8,10 @@ import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import { Dialog, EmptyState, ErrorState, FormButton, api } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useHasScopes } from '@/contexts/AdminScopesContext'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, numberTagFor } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { regionFields, regionPlaceholder } from '@/lib/filters/region'
 import { BROWSE_KINDS, KIND_FILTERS, KIND_SCOPE, type BrowseKind } from '@/lib/team-hub/kinds'
 import type { RecordBrowsePage, RecordCard, RecordHit, RecordKind, RecordRef } from '@/lib/team-hub/types'
 import { pill, RecordChip } from './RecordCards'
@@ -140,9 +143,12 @@ function KindPane({ kind, query, onQuery, apiBase, filtersBase, picked, addedKey
   const cfg = KIND_FILTERS[kind]
   const meta = KIND_META[kind]
   const phone = useIsMobile()
-  const { param, placeholder } = cfg.search
+  const region = useStoreConfig().region
+  const { param } = cfg.search
+  const placeholder = regionPlaceholder(cfg.search.placeholder, region)
   const [term, setTerm] = useState(() => new URLSearchParams(query).get(param) ?? '')
-  const [fields, setFields] = useState<FilterField[]>(cfg.fields)
+  const [listFields, setFields] = useState<FilterField[]>(cfg.fields)
+  const fields = useMemo(() => regionFields(listFields, region), [listFields, region])
   const [showFilters, setShowFilters] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [data, setData] = useState<Loaded>(FRESH)
@@ -265,7 +271,7 @@ function KindPane({ kind, query, onQuery, apiBase, filtersBase, picked, addedKey
           />
         ) : (
           <>
-            <p className="mb-2 px-1 text-xs text-foreground-muted" aria-live="polite">{`${data.count.toLocaleString('en-IN')}${data.capped ? '+' : ''} ${data.count === 1 && !data.capped ? lower(meta.label) : plural}`}</p>
+            <p className="mb-2 px-1 text-xs text-foreground-muted" aria-live="polite">{`${data.count.toLocaleString(numberTagFor(region?.currency ?? DEFAULT_CURRENCY, DEFAULT_LOCALE))}${data.capped ? '+' : ''} ${data.count === 1 && !data.capped ? lower(meta.label) : plural}`}</p>
             <ul className="space-y-2">
               {shown.map(c => {
                 const key = recordKey(c)

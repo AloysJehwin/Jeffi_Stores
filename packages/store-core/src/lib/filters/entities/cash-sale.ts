@@ -2,10 +2,10 @@ import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 // The cash-sale list route's tests mock this module's search builder.
 import { buildVectorSearchClause } from '@/lib/catalog/search'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS } from '../fields/cash-sale'
+import { localTime } from './shared'
 
 type CashSaleKey = FieldKeys<typeof CASH_SALE_FIELDS>
 
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 
 const SQL: Record<CashSaleKey, FieldSql> = {
   payment_status: { kind: 'enum', expr: 'cs.payment_status' },
@@ -45,7 +45,7 @@ export const CASH_SALE_ENTITY: FilterEntity<CashSaleKey> = {
     columns: [
       { key: 'sale_number', label: 'Sale no', sql: 'cs.sale_number' },
       { key: 'invoice_number', label: 'Receipt no', sql: 'cs.invoice_number' },
-      { key: 'invoice_date', label: 'Bill date', sql: IST('cs.invoice_date') },
+      { key: 'invoice_date', label: 'Bill date', sql: localTime('cs.invoice_date') },
       { key: 'customer', label: 'Customer', sql: 'cs.customer_name' },
       { key: 'phone', label: 'Phone', sql: 'cs.customer_phone' },
       { key: 'payment_mode', label: 'Payment mode', sql: 'cs.payment_mode' },

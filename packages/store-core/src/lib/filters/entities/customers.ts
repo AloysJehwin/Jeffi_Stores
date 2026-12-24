@@ -1,6 +1,7 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { buildSearchClause } from '@/lib/catalog/search'
 import { CUSTOMER_FIELDS } from '../fields/customers'
+import { localTime } from './shared'
 
 type CustomerKey = FieldKeys<typeof CUSTOMER_FIELDS>
 
@@ -12,7 +13,6 @@ const stats = (cond: string) =>
     FROM orders x WHERE x.user_id = u.id) o)`
 const health = (cond: string) =>
   `(SELECT ${cond} FROM (SELECT (SELECT h.score FROM customer_health h WHERE h.user_id = u.id) AS score) ch)`
-const ist = (e: string) => `to_char(${e} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 
 const SQL: Record<CustomerKey, FieldSql> = {
   status: {
@@ -115,10 +115,10 @@ export const CUSTOMERS_ENTITY: FilterEntity<CustomerKey> = {
         sql: `COALESCE((SELECT bp.gst_number FROM business_profiles bp WHERE bp.user_id = u.id),
           (SELECT cp.gst_number FROM customer_profiles cp WHERE cp.user_id = u.id))`,
       },
-      { key: 'joined', label: 'Joined (IST)', sql: ist('u.created_at') },
+      { key: 'joined', label: 'Joined (IST)', sql: localTime('u.created_at') },
       { key: 'orders', label: 'Orders', sql: userOrders('COUNT(*)') },
       { key: 'lifetime_value', label: 'Lifetime value', sql: userOrders('COALESCE(SUM(x.total_amount), 0)') },
-      { key: 'last_order', label: 'Last order (IST)', sql: ist(userOrders('MAX(x.created_at)')) },
+      { key: 'last_order', label: 'Last order (IST)', sql: localTime(userOrders('MAX(x.created_at)')) },
       { key: 'health', label: 'Health score', sql: '(SELECT h.score FROM customer_health h WHERE h.user_id = u.id)' },
       {
         key: 'tags',

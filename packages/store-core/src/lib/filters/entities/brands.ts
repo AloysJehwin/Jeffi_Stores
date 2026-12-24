@@ -1,6 +1,6 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { BRAND_ALIASES, BRAND_FIELDS } from '../fields/brands'
-import { col, containsSearch, ist, nullableTs, yesNo } from './shared'
+import { col, containsSearch, localTime, nullableTs, yesNo } from './shared'
 
 type BrandKey = FieldKeys<typeof BRAND_FIELDS>
 
@@ -43,7 +43,7 @@ export const BRANDS_ENTITY: FilterEntity<BrandKey> = {
       col('return_days', 'Return window (days)', 'b.return_window_days'),
       col('replacements', 'Replacements allowed', yesNo('b.replacement_allowed')),
       col('replacement_days', 'Replacement window (days)', 'b.replacement_window_days'),
-      col('created', 'Created', ist('b.created_at')),
+      col('created', 'Created', localTime('b.created_at')),
     ],
     keyset: [nullableTs('b.created_at'), 'b.id'],
   },
