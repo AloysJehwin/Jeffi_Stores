@@ -21,7 +21,8 @@ export const getLead: ToolDef<typeof getLeadArgs> = {
   effect: 'read',
   args: getLeadArgs,
   inputSchema: { type: 'object', properties: {} },
-  async run({ contact, call, job, now }) {
+  async run(ctx) {
+    const { contact, call, job, now } = ctx
     if (contact.kind === 'shopper' || contact.kind === 'owner') {
       const last = await outreachPool()
         .query(`SELECT outcome, status FROM outreach_calls WHERE contact_id = $1 AND ended_at IS NOT NULL AND id IS DISTINCT FROM $2 ORDER BY created_at DESC LIMIT 1`, [contact.id, call?.id ?? null])
@@ -67,7 +68,7 @@ export const getLead: ToolDef<typeof getLeadArgs> = {
         attempts: contact.attempts,
         known,
         ...(Object.keys(onFile).length ? { onFile } : {}),
-        site: { started: !!contact.showcase_site_id, status: site?.status ?? null, published: siteLive(ctx, site), claimed: contact.status === 'claimed' },
+        site: { started: !!contact.showcase_site_id, status: site?.status ?? null, published: await siteLive(ctx, site), claimed: contact.status === 'claimed' },
         whatsappWindowOpen: windowOpen(contact, now),
         lastCall: last ? { outcome: last.outcome, status: last.status } : null,
       },

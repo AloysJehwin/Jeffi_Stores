@@ -131,11 +131,13 @@ function shortKind(account: string): string {
 }
 const parts = (s: string) => (s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(sound)
 const flat = (s: string) => sound(parts(s).join(''))
+// "Trichy Road, Coimbatore" is not in Trichy: such a road is named after where it leads.
+const ROADS = new Set('road rd salai highway hwy bypass'.split(' ').map(sound))
 /** The address names the place, however its words are spaced ("K.K. Nagar", "KK Nagar"); of "Anna Nagar, Madurai" the first part counts. */
 function inAddress(address: string, place: string): boolean {
   const want = flat(place.split(',')[0])
   const all = parts(address)
-  return !!want && all.some((_, i) => [1, 2, 3, 4].some(n => sound(all.slice(i, i + n).join('')) === want))
+  return !!want && all.some((_, i) => [1, 2, 3, 4].some(n => sound(all.slice(i, i + n).join('')) === want && !ROADS.has(all[i + n])))
 }
 /** Another place than the lead came with. The area its own address names is the same place. */
 function otherPlace(was: string, now: string, address: string): boolean {
@@ -360,7 +362,7 @@ export async function forgetSaid(db: Db, c: FactsRow & { id: string }): Promise<
   const params: unknown[] = [c.id]
   const bind = (v: unknown) => `$${params.push(v)}`
   const sets = Object.entries(columns).map(([column, v]) => `${column} = ${bind(v)}`)
-  const drop = ['brief', 'inferred', 'facts', 'provenance'].map(k => ` - '${k}'`).join('')
+  const drop = ['brief', 'inferred', 'facts', 'provenance', 'leftOut'].map(k => ` - '${k}'`).join('')
   sets.push(`extra = (COALESCE(extra, '{}'::jsonb)${drop}) || jsonb_build_object('provenance', ${bind(JSON.stringify(kept))}::jsonb)`)
   await db.query(`UPDATE outreach_contacts SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, params)
   return true

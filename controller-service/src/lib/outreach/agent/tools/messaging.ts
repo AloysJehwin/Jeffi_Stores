@@ -9,7 +9,7 @@ import { LINES } from '../../prompt'
 import { sendOutreachTemplate, sendOutreachText } from '../../whatsapp'
 import { isShopperTemplate, SHOPPER_SMS_TEMPLATES, SHOPPER_TEMPLATES } from '../store/template-slugs'
 import { deniesBeingAi, sendQuota } from '../guards'
-import { isPublished, isUp, siteLinkSent, siteOf } from '../site-state'
+import { isPublished, isUp, siteLinkSent, siteLive, siteOf } from '../site-state'
 import type { ToolDef, ToolResult } from '../types'
 import { advance, ALL, jobFacts, lastMessages, linkFor, liveUrlOf, refusal, str } from './common'
 
@@ -45,8 +45,8 @@ export const sendLink: ToolDef<typeof sendLinkArgs> = {
     let url: string | null
     if (a.kind === 'preview') {
       if (!contact.showcase_site_id) return refusal('no_draft', ctx)
-      // By the status alone: a workflow's step may still ask for the preview of a site that went live meanwhile, and that is no failure.
-      if (isPublished(contact)) return refusal('already_published', ctx)
+      // Not by the site alone: a workflow's step may still ask for the preview of a site that went live meanwhile, and that is no failure.
+      if (isPublished(contact) && (await siteLive(ctx, site))) return refusal('already_published', ctx)
       // No second message for the same site, unless asked to resend.
       if (!a.resend && (await siteLinkSent(ctx, site)))
         return { ok: true, data: { sent: false, alreadySent: true, kind: 'preview' }, detail: { alreadySent: true } }

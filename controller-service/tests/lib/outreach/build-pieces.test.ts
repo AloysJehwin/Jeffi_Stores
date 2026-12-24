@@ -197,6 +197,16 @@ describe('what came with the lead', () => {
       expect(takenOff(text), text).toEqual([])
   })
 
+  it('takes off nothing they asked to keep, or told us is missing', () => {
+    const asked: Record<string, string[]> = {
+      "Don't remove the address": [], 'Never remove the address': [], 'Do not remove our location from the page': [], "Don't delete the timings": [], "Please don't leave out the address": [],
+      'The address is not visible on the site': [], "Our address isn't shown on the site, please add it": [], 'Why is the address not shown?': [], 'The hours are not listed, please put them': [],
+      'No need to change the address, only the phone number': [], 'Drop a pin at our location': [], 'Remove hours but keep the address': ['hours'],
+      'Remove the address': ['address'], "Don't show our opening hours": ['hours'], "They don't want the address on the site": ['address'], 'The address should not be shown': ['address'], 'Hide the timings': ['hours'],
+    }
+    for (const [text, off] of Object.entries(asked)) expect(takenOff(text), text).toEqual(off)
+  })
+
   it('knows when they want it shown again', () => {
     expect(askedBack('Put the address back and make the headline bigger')).toEqual(['address'])
     expect(besides('Put the address back and make the headline bigger', 'back')).toBe('make the headline bigger')

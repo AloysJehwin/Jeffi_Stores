@@ -23,11 +23,13 @@ export function testSince({ job, unlimited }: Pick<ToolContext, 'job' | 'unlimit
   return Number.isNaN(at) ? null : new Date(at).toISOString()
 }
 
-/** Whether their site is live, as far as this run is concerned. */
-export function siteLive(ctx: For, site: Pick<ShowcaseSiteRow, 'status' | 'publishedAt'> | null | undefined): boolean {
-  if (isPublished(ctx.contact)) return true
+/** Whether their site is live, as far as this run is concerned. For a test number only a publish of this run counts, by its event: a live site published again keeps its first date. */
+export async function siteLive(ctx: For, site: Pick<ShowcaseSiteRow, 'status'> | null | undefined): Promise<boolean> {
+  if (!isUp(ctx.contact, site)) return false
   const since = testSince(ctx)
-  return isUp(ctx.contact, site) && (!since || !site?.publishedAt || Date.parse(site.publishedAt) >= Date.parse(since))
+  if (!since || ctx.contact.status === 'claimed') return true
+  const r = await outreachPool().query(`SELECT 1 FROM outreach_events WHERE contact_id = $1 AND kind = 'published' AND created_at >= $2 LIMIT 1`, [ctx.contact.id, since])
+  return (r?.rows?.length ?? 0) > 0
 }
 
 /** True when a preview_ready message to this contact went out (did not fail), since `since` when given. */

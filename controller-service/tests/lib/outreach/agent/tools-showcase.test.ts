@@ -77,6 +77,8 @@ describe('requestChange', () => {
     expect(await ask('Make the headline bigger')).toMatchObject({ ok: true, say: LINES.en.changeDone })
     h.requestChange.mockResolvedValueOnce({ ok: true, tell: true, summary: 'Noted for the full design.' })
     expect(await ask('Show the hours at the top')).toEqual({ ok: true, data: { changed: false, note: 'Noted for the full design.' }, detail: { summary: 'Noted for the full design.' } })
+    h.requestChange.mockResolvedValueOnce({ ok: true, tell: true, changed: true, summary: 'The address is off. The rest is noted.' })
+    expect(await ask('Remove the address and make the photos bigger')).toMatchObject({ ok: true, data: { changed: true, note: 'The address is off. The rest is noted.' } })
     h.requestChange.mockResolvedValueOnce({ ok: false, tell: true, summary: 'Ask for the hours.' })
     expect(await ask('Show the hours again')).toEqual({ ok: false, error: 'Ask for the hours.', detail: { summary: 'Ask for the hours.' } })
   })
@@ -86,6 +88,9 @@ describe('requestChange', () => {
 const linksSent = (n: number) =>
   h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT status') ? { rows: [{ status }] } : { rows: sql.includes('outreach_messages') ? Array(n).fill({}) : [], rowCount: 1 }))
 const linksAskedSince = () => h.query.mock.calls.find(c => String(c[0]).includes('outreach_messages'))![1]
+/** The site was published since the time asked about. */
+const publishedSince = () =>
+  h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT status') ? { rows: [{ status }] } : { rows: /outreach_events[\s\S]*'published'/.test(sql) ? [{}] : [], rowCount: 1 }))
 const LIVE = { status: 'live', publishedAt: '2026-11-27T04:00:00.000Z', createdAt: '2026-11-27T03:00:00.000Z' }
 /** A workflow's test number whose run began at `at`. */
 const testRun = (at: string) => ({ unlimited: true, job: { id: 'j1', created_at: at, context: { testSince: at } } })
@@ -94,7 +99,7 @@ describe('startPreview twice', () => {
   // The step after a call asks again, for a workflow's contact that still has the status it came with.
   it('answers ok without a second build or link once the link went, whatever the contact\'s status', async () => {
     linksSent(1)
-    for (const [o, st] of [[{}, 'preview_sent'], [{ channel: 'follow_up' }, 'new']] as const) {
+    for (const [o, st] of [[{}, 'preview_sent'], [{ channel: 'follow_up' }, 'new'], [{ channel: 'follow_up' }, 'queued']] as const) {
       const r = await startPreview.run(ctx(o, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
       expect(r).toMatchObject({ ok: true, say: LINES.en.previewSent, data: { sent: false, alreadySent: true, kind: 'preview' } })
     }
@@ -121,12 +126,15 @@ describe('startPreview twice', () => {
     h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
     h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
     h.getShowcaseById.mockResolvedValue(LIVE)
-    const before = await startPreview.run(ctx({ channel: 'follow_up', ...testRun('2026-11-27T05:30:00.000Z') }, { status: 'new', showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
-    expect(before).toMatchObject({ ok: true, detail: { messageId: 'm1' } })
+    const run = (st: string) => startPreview.run(ctx({ channel: 'follow_up', ...testRun('2026-11-27T05:30:00.000Z') }, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
+    // An earlier test put it live, and may have left the contact published.
+    for (const st of ['new', 'published']) expect(await run(st)).toMatchObject({ ok: true, detail: { messageId: 'm1' } })
     expect(linksAskedSince()).toEqual(['k1', '2026-11-27T05:30:00.000Z'])
-    const during = await startPreview.run(ctx({ channel: 'follow_up', ...testRun('2026-11-27T03:30:00.000Z') }, { status: 'new', showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
-    expect(during.detail).toMatchObject({ alreadyLive: true })
-    expect(h.send).toHaveBeenCalledTimes(1)
+    // Published again on this run: the site keeps its first date, so the event tells.
+    publishedSince()
+    for (const st of ['new', 'published']) expect((await run(st)).detail).toMatchObject({ alreadyLive: true })
+    expect(h.query.mock.calls.findLast(c => String(c[0]).includes('outreach_events'))![1]).toEqual(['k1', '2026-11-27T05:30:00.000Z'])
+    expect(h.send).toHaveBeenCalledTimes(2)
   })
 
   it('answers ok to a second call while the first is still making the draft', async () => {
@@ -175,7 +183,7 @@ describe('startPreview on a later call', () => {
 
   it('sends none twice on one call, nor when the line dropped and we rang straight back', async () => {
     linksSent(1)
-    for (const st of ['preview_sent', 'new']) expect(await startPreview.run(ctx(call('2026-11-27T05:58:00Z'), { ...sent, status: st }), { business_name: 'Ravi Stores' })).toMatchObject({ ok: true, detail: { alreadySent: true } })
+    for (const st of ['preview_sent', 'new', 'queued']) expect(await startPreview.run(ctx(call('2026-11-27T05:58:00Z'), { ...sent, status: st }), { business_name: 'Ravi Stores' })).toMatchObject({ ok: true, detail: { alreadySent: true } })
     expect(linksAskedSince()).toEqual(['k1', '2026-11-27T05:50:00.000Z'])
     expect(h.send).not.toHaveBeenCalled()
   })
@@ -194,8 +202,12 @@ describe('publishSite twice', () => {
   it('publishes again for a test number whose site an earlier test left live', async () => {
     h.getShowcaseById.mockResolvedValue(LIVE)
     h.publishOrQueue.mockResolvedValue({ queued: true, started: false })
-    await publishSite.run(ctx(testRun('2026-11-27T05:30:00.000Z'), { status: 'new', showcase_site_id: 's1' }), {})
-    expect(h.publishOrQueue).toHaveBeenCalledTimes(1)
+    const run = (st: string) => publishSite.run(ctx(testRun('2026-11-27T05:30:00.000Z'), { status: st, showcase_site_id: 's1' }), {})
+    for (const st of ['new', 'published']) await run(st)
+    expect(h.publishOrQueue).toHaveBeenCalledTimes(2)
+    publishedSince()
+    expect(await run('new')).toMatchObject({ data: { alreadyPublished: true } })
+    expect(h.publishOrQueue).toHaveBeenCalledTimes(2)
   })
 
   it('answers ok when the publish is already queued for the end of the design', async () => {

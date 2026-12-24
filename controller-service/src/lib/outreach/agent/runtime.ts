@@ -137,8 +137,8 @@ async function siteState(ctx: Pick<ToolContext, 'contact' | 'job' | 'unlimited'>
   const c = ctx.contact
   if (!c.showcase_site_id) return { previewStarted: false, previewSent: false, published: isPublished(c) }
   const site = await siteOf(c)
-  const sent = testSince(ctx) ? siteLinkSent(ctx, site) : LINK_STATES.has(c.status) || previewLinkSent(c.id)
-  return { previewStarted: true, previewSent: await sent, published: siteLive(ctx, site) }
+  const [sent, published] = await Promise.all([testSince(ctx) ? siteLinkSent(ctx, site) : LINK_STATES.has(c.status) || previewLinkSent(c.id), siteLive(ctx, site)])
+  return { previewStarted: true, previewSent: sent, published }
 }
 
 const asSchema = (t: LlmToolSchema, m?: ToolMeta): LlmToolSchema => ({ ...t, ...(m?.timeoutS ? { timeoutS: m.timeoutS } : {}), ...(m?.filler ? { filler: m.filler } : {}), ...(typeof m?.cancelOnInterrupt === 'boolean' ? { cancelOnInterrupt: m.cancelOnInterrupt } : {}), ...(m?.background ? { background: true } : {}) })

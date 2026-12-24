@@ -80,6 +80,11 @@ describe('sendLink', () => {
     expect(h.send).not.toHaveBeenCalled()
   })
 
+  it('preview: a test number published by an earlier test gets it again', async () => {
+    const run = { unlimited: true, job: { id: 'j1', created_at: '2026-11-27T05:20:00.000Z', context: { testSince: '2026-11-27T05:20:00.000Z' } } }
+    expect(await sendLink.run(ctx({ status: 'published' }, run), { kind: 'preview' })).toMatchObject({ ok: true, data: { sent: true, kind: 'preview' } })
+  })
+
   it('live: needs a published site and sends the live address', async () => {
     expect(await sendLink.run(ctx(), { kind: 'live' })).toMatchObject({ ok: false, error: 'not_published' })
     const r = await sendLink.run(ctx({ status: 'published' }), { kind: 'live' })

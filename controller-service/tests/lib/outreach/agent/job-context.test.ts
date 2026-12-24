@@ -160,12 +160,15 @@ describe('buildVoiceSession with a job context', () => {
     const at = '2026-12-04T05:55:00.000Z'
     h.loadCallContext.mockResolvedValue({ call: { id: CALL, contact_id: 'k1', language: 'en' }, contact: { ...contact, showcase_site_id: 's1' } })
     h.getShowcaseById.mockResolvedValue({ status: 'live', publishedAt: '2026-12-03T06:00:00.000Z', createdAt: '2026-12-03T05:00:00.000Z' })
-    const prompt = async (context: Record<string, unknown>) => {
-      h.query.mockImplementation(async (sql: string) => (sql.startsWith('SELECT * FROM outreach_jobs WHERE id') ? { rows: [{ id: 'j1', skill_id: 's1', contact_id: 'k1', source: 'api', inputs: {}, refs: {}, context: { facts: {}, ...context }, due_at: NOW, created_at: NOW, updated_at: NOW, ended_at: null }] } : { rows: [] }))
+    const prompt = async (context: Record<string, unknown>, published = false) => {
+      const job = { id: 'j1', skill_id: 's1', contact_id: 'k1', source: 'api', inputs: {}, refs: {}, context: { facts: {}, ...context }, due_at: NOW, created_at: NOW, updated_at: NOW, ended_at: null }
+      h.query.mockImplementation(async (sql: string) => ({ rows: sql.startsWith('SELECT * FROM outreach_jobs WHERE id') ? [job] : published && /outreach_events[\s\S]*'published'/.test(sql) ? [{}] : [] }))
       return (await buildVoiceSession(CALL, NOW))!.systemPrompt
     }
     expect(await prompt({ testRecipient: true, testSince: at })).toContain('a draft exists, but its link has not reached them yet')
     expect(h.query.mock.calls.find(c => String(c[0]).includes('outreach_messages'))![1]).toEqual(['k1', at])
+    // Published again on this run: the site keeps its first date.
+    expect(await prompt({ testRecipient: true, testSince: at }, true)).toContain('- Preview site: already live')
     expect(await prompt({})).toContain('- Preview site: already live')
   })
 

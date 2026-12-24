@@ -206,7 +206,7 @@ export async function startDraft(contactId: string, input: { businessName: strin
 }
 
 /** The sketch follows the brief: details (shown live by the page), the studio's answers, and the look before the full design. */
-export async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState, seed?: BuildSeed, opts?: { photos?: boolean }): Promise<void> {
+export async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState, seed?: BuildSeed, opts?: { photos?: boolean; starting?: boolean }): Promise<void> {
   const stale = corrections(c)
   const category = tradeOf(c, seedText(seed?.whatTheyDo))
   const city = c.city || seedText(seed?.city) || null
@@ -225,7 +225,8 @@ export async function updateSketch(c: OutreachContact, brief: StoredBrief, build
   // Filled until a design exists (a run takes minutes, and the caller watches the sketch meanwhile); a finished design is never touched.
   if (build.builtAt) return
   await fillSketch(fresh, brief, { id: c.id, category, city, inferred }, factsFor(c, seed), { photos: opts?.photos }).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
-  if (!brief.style || isRunning(build) || buildRunning(synced)) return
+  // Before the run now starting (`starting`) begins: it keeps the look worn then.
+  if (!brief.style || (isRunning(build) && !opts?.starting) || buildRunning(synced)) return
   const worn = wornTheme(synced.direction)
   const want = pickTheme(brief.style, c.id, worn)
   if (want !== worn) await applyTheme(synced, want, { replace: true })
@@ -285,7 +286,7 @@ export async function mergeBrief(contactId: string, partial: BriefPatch, seed?: 
   })
   // The sketch's photos were searched for the old trade (a claimed site's new version drops them instead).
   if (r.newTrade && !owned && !r.plan.next.builtAt && r.contact.showcase_site_id) await dropSketchPhotos(r.contact.showcase_site_id).catch(err => console.warn(`[outreach-build] old photos not dropped for ${contactId}: ${errText(err)}`))
-  if (opts?.sketch !== false && !owned) await updateSketch(r.contact, r.brief, r.plan.next, seed).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
+  if (opts?.sketch !== false && !owned) await updateSketch(r.contact, r.brief, r.plan.next, seed, { starting: r.plan.action === 'start' }).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
   const asked = owned && !opts?.hold && (opts?.source === 'call' || opts?.source === 'chat')
   const revision = asked
@@ -302,10 +303,13 @@ const detailNames = (keys: LeftOut[]) => keys.map(k => (k === 'hours' ? 'opening
 /** Details they want off the site: the brief remembers it, and the page stops showing them. */
 async function takeOff(contactId: string, leaveOut: LeftOut[]): Promise<ChangeResult> {
   const c = await withContact(contactId, async (c0, tx) => {
-    const brief = mergeBriefs(readBrief(c0.extra), { leaveOut })
-    await writeExtra(tx, c0.id, { brief })
+    const before = readBrief(c0.extra)
+    // Beside the brief for when they want it again (putBack).
+    const kept = Object.fromEntries(leaveOut.filter(k => before[k]).map(k => [k, before[k]]))
+    const extra = { brief: mergeBriefs(before, { leaveOut }), leftOut: { ...rec(rec(c0.extra).leftOut), ...kept } }
+    await writeExtra(tx, c0.id, extra)
     await recordEvent(c0.id, 'change_applied', { actor: 'build', data: { leftOut: leaveOut } }, tx)
-    return { ...c0, extra: { ...rec(c0.extra), brief } }
+    return { ...c0, extra: { ...rec(c0.extra), ...extra } }
   })
   await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
   return { ok: true, summary: `Done. The ${detailNames(leaveOut)} won't show on your website.` }
@@ -317,21 +321,36 @@ async function putBack(contactId: string, keys: LeftOut[]): Promise<ChangeResult
     const stored = readBrief(c0.extra)
     const shown = { ...stored, leaveOut: (stored.leaveOut ?? []).filter(k => !keys.includes(k)) }
     const held = heldBrief({ ...c0, extra: { ...rec(c0.extra), brief: shown } })
+    const kept = rec(rec(c0.extra).leftOut)
+    const { name, place } = corrections(c0)
     const back: Pick<StoredBrief, LeftOut> = {}
-    for (const k of keys) if (held[k]) back[k] = held[k]
+    for (const k of keys) {
+      // What came with the lead was for the business or place it named, not for one they gave since.
+      const v = (personSaid(c0, k) || !(name || place) ? seedText(kept[k]) : '') || held[k]
+      if (v) back[k] = v
+    }
     const brief = mergeBriefs(shown, back)
     await writeExtra(tx, c0.id, { brief })
     if (Object.keys(back).length) await recordEvent(c0.id, 'change_applied', { actor: 'build', data: { shownAgain: Object.keys(back) } }, tx)
-    return { c: { ...c0, extra: { ...rec(c0.extra), brief } }, lost: keys.filter(k => !held[k]) }
+    return { c: { ...c0, extra: { ...rec(c0.extra), brief } }, lost: keys.filter(k => !back[k]) }
   })
   await updateSketch(c, readBrief(c.extra), readBuild(c.extra))
   if (lost.length) return { ok: false, tell: true, summary: `We no longer have their ${detailNames(lost)}: ask, then save the answer with addDetails.` }
   return { ok: true, summary: `Done. The ${detailNames(keys)} will show on your website again.` }
 }
 
+/** The parts of one request told as one: what was taken off or shown again stands, whatever becomes of the rest. */
+function together(a: ChangeResult | null, b: ChangeResult): ChangeResult {
+  if (!a) return b
+  const shows = (r: ChangeResult) => !!r.changed || (r.ok && !r.tell)
+  const plain = [a, b].every(r => r.ok && !r.tell)
+  return { ok: a.ok || b.ok, summary: `${a.summary} ${b.summary}`, ...(plain ? {} : { tell: true, changed: shows(a) || shows(b) }) }
+}
+
 export async function requestChange(contactId: string, instruction: string, opts?: { unlimited?: boolean }): Promise<ChangeResult> {
   let text = (typeof instruction === 'string' ? instruction : '').replace(/\s+/g, ' ').trim().slice(0, 300)
   if (text.length < 3) return { ok: false, summary: 'What would you like me to change on the site?' }
+  let done: ChangeResult | null = null
   try {
     const contact = await getContact(contactId)
     if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return { ok: false, summary: 'Nothing more can be changed for this business.' }
@@ -339,7 +358,6 @@ export async function requestChange(contactId: string, instruction: string, opts
     if (!contact || !site) return { ok: false, summary: "I haven't started your site yet. Let me do that first." }
     if (contact.status === 'claimed' || site.ownerId !== (await siteHolderId(contact))) return { ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }
     await recordEvent(contactId, 'change_requested', { actor: 'build', data: { instruction: text } })
-    let done: ChangeResult | null = null
     const off = takenOff(text)
     if (off.length) {
       done = await takeOff(contactId, off)
@@ -347,20 +365,20 @@ export async function requestChange(contactId: string, instruction: string, opts
     }
     const back = askedBack(text).filter(k => readBrief(contact.extra).leaveOut?.includes(k))
     if (back.length) {
-      done = await putBack(contactId, back)
+      done = together(done, await putBack(contactId, back))
       text = besides(text, 'back')
     }
-    if (done && (!text || !done.ok)) return done
+    if (done && !text) return done
     if (done) site = (await getShowcaseById(site.id)) ?? site
     const build = readBuild(contact.extra)
     const session = await getStudioSession(site.ownerId, 'showcase', site.id)
     // Before the full design, or while one runs, the change goes into it.
-    if (!build.builtAt || isRunning(build) || !session || buildRunning(session)) return await noteChange(contactId, text, opts)
-    return await applyChange(contactId, site, session, text, opts)
+    if (!build.builtAt || isRunning(build) || !session || buildRunning(session)) return together(done, await noteChange(contactId, text, opts))
+    return together(done, await applyChange(contactId, site, session, text, opts))
   } catch (err) {
     console.warn(`[outreach-build] change failed for ${contactId}: ${errText(err)}`)
     await recordEvent(contactId, 'change_failed', { actor: 'build', data: { error: errText(err) } }).catch(() => {})
-    return SORRY
+    return together(done, SORRY)
   }
 }
 

@@ -324,7 +324,7 @@ function whatsappPrompt(skill: ParsedSkill, ctx: RenderContext): string {
   }
   const stage =
     ctx.status === 'claimed' ? 'The owner has claimed the site.'
-    : ctx.status === 'published' || ctx.published ? 'The site is live; the owner has not claimed it yet.'
+    : ctx.published ? 'The site is live; the owner has not claimed it yet.'
     : 'The site is a draft preview the owner is helping us fill in.'
   return [
     `You are the WhatsApp assistant of Jeffi Stores, chatting with ${who(ctx)}.`,

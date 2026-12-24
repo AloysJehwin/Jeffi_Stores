@@ -228,8 +228,10 @@ describe('whatsapp and follow-up rendering', () => {
   })
 
   it('whatsapp stage lines and the missing-owner wording', () => {
-    expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'published', owner: null, city: null, windowOpen: false }))).toContain('chatting with the owner of "Ravi Stores".\nThe site is live; the owner has not claimed it yet.')
+    expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'published', published: true, owner: null, city: null, windowOpen: false }))).toContain('chatting with the owner of "Ravi Stores".\nThe site is live; the owner has not claimed it yet.')
     expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'new', published: true }))).toContain('The site is live; the owner has not claimed it yet.')
+    // A test number an earlier test published: this run starts from the draft.
+    expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'published', published: false }))).toContain('The site is a draft preview')
     expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', status: 'claimed' }))).toContain('The owner has claimed the site.')
     expect(renderSystemPrompt(skill, ctx({ channel: 'whatsapp', windowOpen: false }))).toContain('closed (approved templates only)')
   })

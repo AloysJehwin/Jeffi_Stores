@@ -319,7 +319,7 @@ describe('mergeBrief', () => {
   })
 
   it('keeps the trade they gave as a lead detail (updateLead) over the one the run came with', async () => {
-    h.db.contacts.set(CONTACT, { ...row(), category: 'Phone shop', extra: { ...row().extra, provenance: { whatTheyDo: { source: 'call', at: 'a', was: 'Photographer' } } } })
+    h.db.contacts.set(CONTACT, { ...row(), category: 'Phone shop', extra: { ...row().extra, brief: {}, provenance: { whatTheyDo: { source: 'call', at: 'a', was: 'Photographer' } } } })
     await mergeBrief(CONTACT, {}, { whatTheyDo: 'Sweet shop' })
     expect(row()).toMatchObject({ category: 'Phone shop', extra: { brief: { whatTheyDo: 'Phone shop' } } })
     expect(JSON.stringify(h.site.business)).not.toMatch(/sweet/i)
@@ -433,7 +433,7 @@ describe('requestChange', () => {
     expect(h.site.business.address).toBe('14 Lake Road')
   })
 
-  it('shows it again when they want it back, and asks for one we no longer have', async () => {
+  it('shows it again when they want it back', async () => {
     h.db.contacts.set(CONTACT, { ...row(), address: '12 Anna Salai' })
     await mergeBrief(CONTACT, { hours: '9-9' }, undefined, { source: 'call' })
     await requestChange(CONTACT, 'Remove the address and the hours')
@@ -442,18 +442,40 @@ describe('requestChange', () => {
     h.site.status = 'live'
     expect(await requestChange(CONTACT, 'No, put the address back')).toEqual({ ok: true, summary: 'Done. The address will show on your website again.' })
     expect(h.site.business.address).toBe('12 Anna Salai')
-    expect(await requestChange(CONTACT, 'Show the opening hours again')).toMatchObject({ ok: false, tell: true, summary: expect.stringContaining('ask') })
+    expect(await requestChange(CONTACT, 'Show the opening hours again')).toEqual({ ok: true, summary: 'Done. The opening hours will show on your website again.' })
+    expect(h.site.business.hours).toBe('9-9')
     expect(row().extra.brief.leaveOut).toBeUndefined()
     expect(h.tweakSection).not.toHaveBeenCalled()
+  })
+
+  it('asks for one we never had, or had only for the business they renamed', async () => {
+    const ask = 'We no longer have their opening hours: ask, then save the answer with addDetails.'
+    h.site.business = { ...h.site.business, hours: '9-9' }
+    await requestChange(CONTACT, 'Remove the hours')
+    expect(await requestChange(CONTACT, 'Remove the address and show the opening hours again')).toEqual({ ok: true, tell: true, changed: true, summary: `Done. The address won't show on your website. ${ask}` })
+    await mergeBrief(CONTACT, { hours: '9-9' })
+    await requestChange(CONTACT, 'Remove the hours')
+    row().extra.provenance = { ...row().extra.provenance, businessName: { source: 'call', at: 'a', was: 'Apple Store' } }
+    expect(await requestChange(CONTACT, 'Show the opening hours again')).toEqual({ ok: false, tell: true, summary: ask })
   })
 
   it('makes the other change of a request that also takes a detail off', async () => {
     h.site.business = { ...h.site.business, hours: '9-9' }
     h.askJson.mockResolvedValue({ target: 'section', section: 1 })
     h.tweakSection.mockResolvedValue({ id: 'new', type: 'code_section', props: { label: 'Opening', source: 'y' } })
-    expect((await requestChange(CONTACT, 'Hide the timings and make the headline bigger')).ok).toBe(true)
+    expect(await requestChange(CONTACT, 'Hide the timings and make the headline bigger')).toEqual({ ok: true, summary: expect.stringMatching(/^Done\. The opening hours won't show on your website\. Done\. I've updated/) })
     expect(h.site.business.hours).toBeFalsy()
     expect(h.tweakSection.mock.calls[0][2]).toBe('make the headline bigger')
+  })
+
+  it('says the detail is off also when the other change fails, or has to wait', async () => {
+    const off = "Done. The opening hours won't show on your website."
+    h.askJson.mockRejectedValue(new Error('gateway down'))
+    h.tweakSection.mockRejectedValue(new Error('could not compile'))
+    expect(await requestChange(CONTACT, 'Hide the timings and change the services layout')).toEqual({ ok: true, tell: true, changed: true, summary: expect.stringContaining(`${off} I couldn't make that change`) })
+    h.ai.down = true
+    h.db.contacts.get(CONTACT).extra.build = { state: 'failed', builds: 3, hash: 'x' }
+    expect(await requestChange(CONTACT, 'Hide the timings and make the photos bigger')).toEqual({ ok: true, tell: true, changed: true, summary: expect.stringContaining(`${off} Noted`) })
   })
 
   it('folds a change into the next design while the first is not done', async () => {

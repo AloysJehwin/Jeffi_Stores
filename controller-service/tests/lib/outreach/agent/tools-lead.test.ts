@@ -62,6 +62,10 @@ describe('getLead', () => {
     h.getShowcaseById.mockResolvedValue({ status: 'live' })
     const r = await getLead.run(ctx({}, { status: 'new', showcase_site_id: 's1' }), {})
     expect(r.data).toMatchObject({ site: { started: true, status: 'live', published: true, claimed: false } })
+    // A test number's site from an earlier test is not live for this one.
+    const at = '2026-11-27T05:20:00.000Z'
+    const test = await getLead.run(ctx({ unlimited: true, job: { id: 'j1', created_at: at, context: { testSince: at } } }, { status: 'new', showcase_site_id: 's1' }), {})
+    expect(test.data).toMatchObject({ site: { started: true, status: 'live', published: false } })
   })
 
   it('reports a hand-off and an opted-out contact', async () => {

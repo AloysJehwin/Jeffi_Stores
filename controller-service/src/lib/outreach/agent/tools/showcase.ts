@@ -27,7 +27,7 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
     const { contact, job } = ctx
     const b = readBuild(contact.extra)
     const site = await siteOf(contact)
-    const published = siteLive(ctx, site)
+    const published = await siteLive(ctx, site)
     return {
       ok: true,
       data: {
@@ -105,7 +105,7 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
     if (previewing.has(contact.id)) return already()
     const site = await siteOf(contact)
     // No fixed line for a live site: none was sent now.
-    if (siteLive(ctx, site)) return { ok: true, data: { sent: false, linkSent: false, alreadyLive: true }, detail: { alreadySent: true, alreadyLive: true, siteId: contact.showcase_site_id } }
+    if (await siteLive(ctx, site)) return { ok: true, data: { sent: false, linkSent: false, alreadyLive: true }, detail: { alreadySent: true, alreadyLive: true, siteId: contact.showcase_site_id } }
     if (await linkWent(ctx, site)) return already()
     // The name is confirmed whatever happens to the link: the contact, the site and the messages all use it.
     await setFacts(outreachPool(), contact, { businessName: a.business_name }, toolSource({ channel, actor }))
@@ -300,7 +300,7 @@ export const requestChange: ToolDef<typeof requestChangeArgs> = {
   async run({ contact, language, channel, unlimited }, a) {
     const r = await build.requestChange(contact.id, a.instruction, { unlimited })
     // Only noted, or something to ask: the "done" line would not be true.
-    if (r.tell) return { ok: r.ok, ...(r.ok ? { data: { changed: false, note: r.summary } } : { error: r.summary }), detail: { summary: r.summary } }
+    if (r.tell) return { ok: r.ok, ...(r.ok ? { data: { changed: !!r.changed, note: r.summary } } : { error: r.summary }), detail: { summary: r.summary } }
     if (r.ok) return { ok: true, say: LINES[language].changeDone, ...nv({ channel }, { changed: true, summary: r.summary }), detail: { summary: r.summary } }
     // build.ts words its refusals in English: spoken as they are on an English call.
     return { ok: false, say: language === 'en' && r.summary ? r.summary : LINES[language].changeFailed, error: 'change_failed', ...nv({ channel }, { summary: r.summary }), detail: { summary: r.summary } }
@@ -319,7 +319,7 @@ export const publishSite: ToolDef<typeof publishSiteArgs> = {
     const { contact, language, channel } = ctx
     const L = LINES[language]
     // Asked twice: already live (its links went out and the trial began then: L.published says today), already queued for the end of the design, or being published now.
-    if (siteLive(ctx, await siteOf(contact))) return { ok: true, data: { published: true, alreadyPublished: true }, detail: { alreadyPublished: true } }
+    if (await siteLive(ctx, await siteOf(contact))) return { ok: true, data: { published: true, alreadyPublished: true }, detail: { alreadyPublished: true } }
     if (readBuild(contact.extra).publishWhenReady || publishing.has(contact.id))
       return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true, alreadyQueued: true, design: 'designing' }), detail: { queued: true, alreadyQueued: true } }
     if (!contact.consent_whatsapp_at) return { ok: false, say: L.publishNeedsConsent, error: 'no_whatsapp_consent', detail: { reason: 'no_whatsapp_consent' } }

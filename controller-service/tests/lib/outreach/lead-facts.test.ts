@@ -39,6 +39,10 @@ describe('which value wins', () => {
     for (const city of ['Anna Nagar', 'Annanagar, Madurai', 'Madhurai']) expect(moved(c, city), city).toBe(false)
     for (const city of ['Whitefield, Bangalore', 'Chennai']) expect(moved(c, city), city).toBe(true)
     expect(leadScope(write(c, { city: 'Anna Nagar' }, 'call'), {})).toMatchObject({ city: 'Anna Nagar', address: c.address, hours: '9-9' })
+    // A road is named after where it leads, a main road or a cross after the area it is in.
+    const on = (address: string, city: string) => moved({ ...listed, address }, city)
+    expect([on('45 Trichy Road, Madurai', 'Trichy'), on('8 Old Madras Road', 'Madras')]).toEqual([true, true])
+    expect([on('12 Velachery Main Road', 'Velachery'), on('3 Anna Nagar 2nd Cross', 'Anna Nagar')]).toEqual([false, false])
     // An address they gave themselves does not say where the listed one is.
     expect(moved(write(c, { address: '5 Lake Road, Kodaikanal' }, 'call'), 'Kodaikanal')).toBe(true)
   })
