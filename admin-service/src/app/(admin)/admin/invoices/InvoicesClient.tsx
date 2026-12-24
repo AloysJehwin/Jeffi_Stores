@@ -14,6 +14,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { addressFormat } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -156,6 +157,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   // Abroad the state field takes the country's region label and the GSTIN field is an optional tax ID.
   const stateLabel = india ? t('invoices.form.state') : ta(`addressFormat.region.${addressFormat(region?.country ?? 'IN').regionLabel}`)
   const paymentModes = india ? PAYMENT_MODES : PAYMENT_MODES_ABROAD
+  // A loaded phone: India keeps its 10 digits, abroad the saved E.164 number stays whole.
+  const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : raw)
   // Amounts in the store's currency; India keeps its rupee text.
   const cur = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const owed = (n: number) => moneyText(n, currency, f.number(n, { maximumFractionDigits: 2 }))
@@ -510,14 +513,26 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     }, 300)
   }
 
+  async function checkCredit() {
+    if (paymentMode !== 'credit' || !customerPhone.trim()) {
+      setCreditWarning(null)
+      return
+    }
+    const res = await fetch(`/api/admin/financial/receivables?customerPhone=${encodeURIComponent(customerPhone.trim())}`)
+    const json = await res.json()
+    if (json.summary?.total > 0 || json.rows?.[0]?.credit_limit > 0) {
+      setCreditWarning({
+        outstanding: json.summary.total,
+        creditLimit: json.rows?.[0]?.credit_limit || 0,
+      })
+    } else {
+      setCreditWarning(null)
+    }
+  }
+
   function selectCustomer(c: any) {
     setCustomerName(c.addr_name || c.full_name || '')
-    setCustomerPhone(
-      (c.phone || '')
-        .replace(/^\+?91/, '')
-        .replace(/\D/g, '')
-        .slice(-10)
-    )
+    setCustomerPhone(loadedPhone(c.phone || ''))
     setCustomerEmail(c.email || '')
     setAddressLine1(c.address_line1 || '')
     setAddressLine2(c.address_line2 || '')
@@ -548,12 +563,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
   function selectBuyer(c: any) {
     setBuyerName(c.addr_name || c.full_name || '')
-    setBuyerPhone(
-      (c.phone || '')
-        .replace(/^\+?91/, '')
-        .replace(/\D/g, '')
-        .slice(-10)
-    )
+    setBuyerPhone(loadedPhone(c.phone || ''))
     setBuyerEmail(c.email || '')
     setBuyerAddr1(c.address_line1 || '')
     setBuyerAddr2(c.address_line2 || '')
@@ -617,12 +627,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
       setEditId(inv.id)
       setCustomerName(order.customer_name || '')
-      setCustomerPhone(
-        (order.customer_phone || '')
-          .replace(/^\+?91/, '')
-          .replace(/\D/g, '')
-          .slice(-10)
-      )
+      setCustomerPhone(loadedPhone(order.customer_phone || ''))
       setCustomerEmail(order.customer_email || '')
       setBuyerGstin(order.buyer_gstin || '')
       setPaymentMode(order.payment_status === 'paid' ? 'cash' : 'credit')
@@ -1474,6 +1479,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 <div>
                   <label className={labelCls}>{t('invoices.form.phoneEmail')}</label>
                   <div className="flex flex-wrap gap-2">
+                    {india ? (
                     <div className="flex min-w-[11rem] flex-1">
                       <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                         +91
@@ -1484,29 +1490,17 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         maxLength={10}
                         value={customerPhone}
                         onChange={e => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        onBlur={async () => {
-                          if (paymentMode !== 'credit' || !customerPhone.trim()) {
-                            setCreditWarning(null)
-                            return
-                          }
-                          const res = await fetch(
-                            `/api/admin/financial/receivables?customerPhone=${encodeURIComponent(customerPhone.trim())}`
-                          )
-                          const json = await res.json()
-                          if (json.summary?.total > 0 || json.rows?.[0]?.credit_limit > 0) {
-                            setCreditWarning({
-                              outstanding: json.summary.total,
-                              creditLimit: json.rows?.[0]?.credit_limit || 0,
-                            })
-                          } else {
-                            setCreditWarning(null)
-                          }
-                        }}
+                        onBlur={checkCredit}
                         className={inputCls + ' rounded-l-none min-w-0'}
                         // i18n-ignore
                         placeholder="XXXXXXXXXX"
                       />
                     </div>
+                    ) : (
+                      <div className="min-w-[11rem] flex-1" onBlur={checkCredit}>
+                        <CountryPhoneInput value={customerPhone} onChange={setCustomerPhone} country={region?.country ?? 'IN'} />
+                      </div>
+                    )}
                     <input
                       type="email"
                       value={customerEmail}
@@ -1630,6 +1624,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     <div>
                       <label className={labelCls}>{t('invoices.form.phoneEmail')}</label>
                       <div className="flex flex-wrap gap-2">
+                        {india ? (
                         <div className="flex min-w-[11rem] flex-1">
                           <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                             +91
@@ -1645,6 +1640,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             placeholder="XXXXXXXXXX"
                           />
                         </div>
+                        ) : (
+                          <div className="min-w-[11rem] flex-1">
+                            <CountryPhoneInput value={buyerPhone} onChange={setBuyerPhone} country={region?.country ?? 'IN'} />
+                          </div>
+                        )}
                         <input
                           type="email"
                           value={buyerEmail}
@@ -1949,7 +1949,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             {draft.lock && <span className="ml-2"><DraftLockBadge lock={draft.lock} mine={draft.lock.mine} /></span>}
                           </td>
                           <td className="px-4 py-3 text-foreground">{draft.customer_name}</td>
-                          <td className="px-4 py-3 text-xs text-foreground-secondary">{draft.customer_phone ? `+91 ${draft.customer_phone}` : '—'}</td>
+                          <td className="px-4 py-3 text-xs text-foreground-secondary">{draft.customer_phone ? (india ? `+91 ${draft.customer_phone}` : draft.customer_phone) : '—'}</td>
                           <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{cur(draft.total_amount)}</td>
                           <td className="whitespace-nowrap px-4 py-3">
                             <DraftStockPill draft={draft} />
@@ -1998,7 +1998,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         <span className="min-w-0 break-words text-sm text-foreground">{draft.customer_name}</span>
                         <span className="shrink-0 text-xs text-foreground-secondary">{fmtDate(draft.created_at)}</span>
                       </div>
-                      {draft.customer_phone && <p className="text-xs text-foreground-secondary">+91 {draft.customer_phone}</p>}
+                      {draft.customer_phone && <p className="text-xs text-foreground-secondary">{india && '+91 '}{draft.customer_phone}</p>}
                       <div className="pt-1">
                         <DraftStockPill draft={draft} />
                       </div>
@@ -2068,7 +2068,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                                 {inv.customer_phone && (
                                   <>
                                     <span className="text-foreground-muted">{t('invoices.cols.phone')}</span>
-                                    <span className="text-foreground">+91 {inv.customer_phone}</span>
+                                    <span className="text-foreground">{india && '+91 '}{inv.customer_phone}</span>
                                   </>
                                 )}
                                 <span className="text-foreground-muted">{t('invoices.cols.date')}</span>
@@ -2089,7 +2089,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="font-medium text-foreground">{inv.customer_name}</div>
-                          {inv.customer_phone && <div className="mt-0.5 text-xs text-foreground-muted">+91 {inv.customer_phone}</div>}
+                          {inv.customer_phone && <div className="mt-0.5 text-xs text-foreground-muted">{india && '+91 '}{inv.customer_phone}</div>}
                           {inv.buyer_gstin && <div className="mt-0.5 font-mono text-xs text-foreground-muted">{inv.buyer_gstin}</div>}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(inv.invoice_date)}</td>
@@ -2240,7 +2240,7 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
               value={
                 <span className="block">
                   <span className="font-semibold">{inv.customer_name}</span>
-                  {inv.customer_phone && <span className="block text-xs text-foreground-secondary">+91 {inv.customer_phone}</span>}
+                  {inv.customer_phone && <span className="block text-xs text-foreground-secondary">{india && '+91 '}{inv.customer_phone}</span>}
                   {inv.customer_email && <span className="block text-xs text-foreground-secondary">{inv.customer_email}</span>}
                   {inv.buyer_gstin && <span className="block font-mono text-xs text-foreground-secondary">{inv.buyer_gstin}</span>}
                 </span>

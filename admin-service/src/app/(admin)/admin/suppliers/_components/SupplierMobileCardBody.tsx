@@ -21,7 +21,7 @@ export default function SupplierMobileCardBody({ supplier }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const india = useStoreIsIndia()
-  const contact = supplier.contact_name || supplier.phone ? `${supplier.contact_name || ''}${supplier.contact_name && supplier.phone ? ' · ' : ''}${supplier.phone ? `+91 ${supplier.phone}` : ''}` : t('suppliers.mobile.noContact')
+  const contact = supplier.contact_name || supplier.phone ? `${supplier.contact_name || ''}${supplier.contact_name && supplier.phone ? ' · ' : ''}${supplier.phone ? (india ? `+91 ${supplier.phone}` : supplier.phone) : ''}` : t('suppliers.mobile.noContact')
   return (
     <>
       <div className="flex items-start justify-between gap-3 mb-2">

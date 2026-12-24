@@ -230,7 +230,7 @@ export default function SupplierDetailClient({
         <Card title={t('suppliers.detail.contact')}>
           <Fields cols={1}>
             <Field label={t('suppliers.detail.contact')} value={s.contact_name} />
-            <Field label={t('suppliers.detail.phone')} value={s.phone ? link(`tel:+91${s.phone}`, `+91 ${s.phone}`) : null} />
+            <Field label={t('suppliers.detail.phone')} value={s.phone ? (india ? link(`tel:+91${s.phone}`, `+91 ${s.phone}`) : link(`tel:${s.phone}`, s.phone)) : null} />
             <Field label={t('suppliers.detail.email')} value={s.email ? link(`mailto:${s.email}`, s.email) : null} />
             <Field label={t('suppliers.detail.address')} value={s.address} />
           </Fields>

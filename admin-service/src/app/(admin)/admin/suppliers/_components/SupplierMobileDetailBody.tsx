@@ -41,7 +41,7 @@ export default function SupplierMobileDetailBody({ supplier }: Props) {
       </div>
       <Row label={india ? 'GSTIN' : t('suppliers.form.taxId')} value={supplier.gstin} />
       <Row label={t('suppliers.mobile.contact')} value={supplier.contact_name} />
-      <Row label={t('suppliers.mobile.phone')} value={supplier.phone ? `+91 ${supplier.phone}` : null} />
+      <Row label={t('suppliers.mobile.phone')} value={supplier.phone ? (india ? `+91 ${supplier.phone}` : supplier.phone) : null} />
       <Row label={t('suppliers.mobile.email')} value={supplier.email} />
       <Row label={t('suppliers.mobile.paymentTerms')} value={t('suppliers.mobile.days', { days: supplier.payment_terms })} />
       <Row label={t('suppliers.mobile.purchaseOrders')} value={String(supplier.po_count)} />

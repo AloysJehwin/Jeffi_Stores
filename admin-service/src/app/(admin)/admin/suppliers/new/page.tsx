@@ -11,6 +11,8 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import MobileEditBlock from '@/components/admin/MobileEditBlock'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 
 
 const emptyForm = {
@@ -33,6 +35,7 @@ export default function NewSupplierPage() {
   const tc = useTranslations('common')
   // Abroad: a tax ID in any form, a BIC without the IFSC lookup, and no UPI.
   const india = useStoreIsIndia()
+  const country = useStoreConfig().region?.country ?? 'IN'
   const router = useRouter()
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
@@ -122,6 +125,7 @@ export default function NewSupplierPage() {
                 <TextInput id="sup-contact" value={form.contact_name} onChange={e => setForm(f => ({ ...f, contact_name: e.target.value }))} />
               </FormField>
               <FormField label={t('suppliers.form.phone')} htmlFor="sup-phone">
+                {india ? (
                 <div className="flex">
                   <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
                   <TextInput
@@ -136,6 +140,9 @@ export default function NewSupplierPage() {
                     placeholder="XXXXXXXXXX"
                   />
                 </div>
+                ) : (
+                  <CountryPhoneInput id="sup-phone" value={form.phone} onChange={phone => setForm(f => ({ ...f, phone }))} country={country} />
+                )}
               </FormField>
               <FormField label={t('suppliers.form.email')} htmlFor="sup-email">
                 <TextInput id="sup-email" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />

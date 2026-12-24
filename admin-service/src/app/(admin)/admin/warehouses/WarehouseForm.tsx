@@ -1,10 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import AdminSelect from '@/components/admin/AdminSelect'
-import { api, btnPrimary, fieldInputCls, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
-import PhoneInput from '@/components/shared/PhoneInput'
+import { useTranslations } from 'next-intl'
+import { api, btnPrimary, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
+import CountryPhoneInput from './CountryPhoneInput'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
@@ -39,7 +38,6 @@ export default function WarehouseForm({ warehouse, onSaved, onCancel }: { wareho
   const t = useTranslations('admin.warehouses')
   const ta = useTranslations('account')
   const tw = useTranslations('admin.commerce')
-  const locale = useLocale()
   const region = useStoreConfig().region
   // Abroad: the country's region and postcode labels, an international phone and an optional tax ID; the 6- and 10-digit
   // checks and GSTIN are India's.
@@ -93,24 +91,7 @@ export default function WarehouseForm({ warehouse, onSaved, onCancel }: { wareho
         {abroad ? text('pincode', ta(`addressFormat.postcode.${postcodeLabel(country)}`)) : text('pincode', t('form.pincode'), { max: 6 })}
         {abroad ? (
           <FormField label={tw('warehouseAbroad.phone')} htmlFor="wh-phone" error={errors.phone}>
-            <PhoneInput
-              id="wh-phone"
-              value={f.phone}
-              onChange={phone => setF(x => ({ ...x, phone }))}
-              defaultCountry={country}
-              inputClassName={`${fieldInputCls} min-w-0 flex-1`}
-              picker={p => (
-                <AdminSelect
-                  ariaLabel={tw('warehouseAbroad.countryCode')}
-                  className="w-40 shrink-0"
-                  options={p.countries
-                    .map(c => ({ value: c.iso, label: `${p.nameOf(c)} +${c.code}` }))
-                    .sort((a, b) => a.label.localeCompare(b.label, locale))}
-                  value={p.value}
-                  onChange={p.onChange}
-                />
-              )}
-            />
+            <CountryPhoneInput id="wh-phone" value={f.phone} onChange={phone => setF(x => ({ ...x, phone }))} country={country} />
           </FormField>
         ) : (
           text('phone', t('form.phone'), { max: 10 })

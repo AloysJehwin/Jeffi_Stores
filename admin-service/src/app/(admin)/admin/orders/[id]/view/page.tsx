@@ -977,7 +977,7 @@ export default async function OrderDetailsPage({
               <Fields cols={1}>
                 <Field label={t('orders.view.name')} value={<span className="font-medium">{customerName}</span>} />
                 <Field label={t('orders.view.email')} value={order.users?.email || order.billing_email} copy={order.users?.email || order.billing_email || undefined} />
-                {order.users?.phone && <Field label={t('orders.view.phone')} value={`+91 ${order.users.phone.replace(/^\+91|^91/, '')}`} />}
+                {order.users?.phone && <Field label={t('orders.view.phone')} value={india ? `+91 ${order.users.phone.replace(/^\+91|^91/, '')}` : order.users.phone} />}
               </Fields>
             </Card></div>
 
@@ -995,7 +995,7 @@ export default async function OrderDetailsPage({
                   </p>
                   <p>{order.billing_address.country || 'India'}</p>
                   {order.billing_address.phone && (
-                    <p className="mt-2">{t('orders.addressChange.phone', { phone: `+91 ${order.billing_address.phone.replace(/^\+91|^91/, '')}` })}</p>
+                    <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.billing_address.phone.replace(/^\+91|^91/, '')}` : order.billing_address.phone })}</p>
                   )}
                 </div>
               ) : (
@@ -1017,7 +1017,7 @@ export default async function OrderDetailsPage({
                   </p>
                   <p>{order.shipping_address.country || 'India'}</p>
                   {order.shipping_address.phone && (
-                    <p className="mt-2">{t('orders.addressChange.phone', { phone: `+91 ${order.shipping_address.phone.replace(/^\+91|^91/, '')}` })}</p>
+                    <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.shipping_address.phone.replace(/^\+91|^91/, '')}` : order.shipping_address.phone })}</p>
                   )}
                   {!isAllDigital && (
                     <div className="mt-4 rounded-lg border border-border-default bg-surface p-3">

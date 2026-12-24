@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { useAp } from '@/contexts/AdminHostContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -58,6 +59,7 @@ export default function InvoicesMobileList({
   const [selected, setSelected] = useState<Invoice | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
   const confirm = useConfirm()
+  const india = useStoreIsIndia()
 
   async function cancelInvoice(inv: Invoice) {
     if (!(await confirm({ title: t('invoices.cancelConfirm.title'), message: t('invoices.cancelConfirm.message', { number: inv.invoice_number }), confirmLabel: t('invoices.cancelConfirm.title'), cancelLabel: t('invoices.discard.keep'), variant: 'danger' }))) return
@@ -210,7 +212,7 @@ export default function InvoicesMobileList({
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
               <Field label={t('invoices.cols.customer')} value={selected.customer_name || '—'} />
-              <Field label={t('invoices.cols.phone')} value={selected.customer_phone ? `+91 ${selected.customer_phone}` : '—'} />
+              <Field label={t('invoices.cols.phone')} value={selected.customer_phone ? (india ? `+91 ${selected.customer_phone}` : selected.customer_phone) : '—'} />
               <Field label={t('invoices.modal.order')} value={selected.order_number || '—'} />
               <Field label="GSTIN" value={selected.buyer_gstin || '—'} />
               {selected.ajio_invoice && <Field label={t('invoices.badges.ajioInvoice')} value={selected.invoice_number} />}

@@ -145,6 +145,16 @@ describe('EditSupplierClient', () => {
     expect(screen.queryByLabelText('UPI ID')).not.toBeInTheDocument()
   })
 
+  it('loads a German supplier phone whole, with its country code', async () => {
+    region = GERMANY
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/admin/suppliers/s1' ? json(true, { supplier: { ...supplier, phone: '+4915123456789' } }) : route(url, init)
+    )
+    render(asAdmin(<EditSupplierClient id="s1" draftId="d1" />))
+    expect(await screen.findByDisplayValue('15123456789')).toBeInTheDocument()
+    expect(screen.queryByText('+91')).not.toBeInTheDocument()
+  })
+
   it('autosaves through the draft hook when the form changes after hydrate', async () => {
     render(asAdmin(<EditSupplierClient id="s1" draftId="d1" />))
     fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Acme Two' } })

@@ -11,6 +11,8 @@ import { Badge, DraftLockBanner, LockedFieldset } from '@/components/admin/kit'
 import { FormButton, FormField, FormFooter, FormGrid, FormPage, FormSection, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import MobileEditBlock from '@/components/admin/MobileEditBlock'
@@ -46,12 +48,13 @@ function normalizePhone(raw: string) {
   return (raw || '').replace(/^\+?91/, '').replace(/\D/g, '').slice(-10)
 }
 
-function liveToForm(s: any): SupplierForm {
+// Abroad a saved number stays whole, with its country code.
+function liveToForm(s: any, india = true): SupplierForm {
   return {
     name: s.name || '',
     gstin: s.gstin || '',
     contact_name: s.contact_name || '',
-    phone: normalizePhone(s.phone || ''),
+    phone: india ? normalizePhone(s.phone || '') : s.phone || '',
     email: s.email || '',
     address: s.address || '',
     payment_terms: String(s.payment_terms ?? '30'),
@@ -99,6 +102,7 @@ export default function EditSupplierClient({
   const router = useRouter()
   // Abroad: a tax ID in any form, a BIC without the IFSC lookup, and no UPI.
   const india = useStoreIsIndia()
+  const country = useStoreConfig().region?.country ?? 'IN'
   const [form, setForm] = useState<SupplierForm>(emptyForm)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -159,7 +163,7 @@ export default function EditSupplierClient({
         setLoadError(t('suppliers.edit.notFound'))
         return
       }
-      const live = liveToForm(s)
+      const live = liveToForm(s, india)
       const df = draftJson.draft_fields
       if (df) {
         setHasDraft(true)
@@ -383,6 +387,7 @@ export default function EditSupplierClient({
                   <TextInput id="sup-contact" value={form.contact_name} onChange={e => setForm(f => ({ ...f, contact_name: e.target.value }))} />
                 </FormField>
                 <FormField label={t('suppliers.form.phone')} htmlFor="sup-phone">
+                  {india ? (
                   <div className="flex">
                     <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
                     <TextInput
@@ -397,6 +402,9 @@ export default function EditSupplierClient({
                       placeholder="XXXXXXXXXX"
                     />
                   </div>
+                  ) : (
+                    <CountryPhoneInput id="sup-phone" value={form.phone} onChange={phone => setForm(f => ({ ...f, phone }))} country={country} />
+                  )}
                 </FormField>
                 <FormField label={t('suppliers.form.email')} htmlFor="sup-email">
                   <TextInput id="sup-email" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />

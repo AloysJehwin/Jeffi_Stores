@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { asAdmin } from '../_support'
 
 vi.mock('next/navigation', () => ({
@@ -49,5 +49,17 @@ describe('NewSupplierPage', () => {
     expect(fetchMock.mock.calls.some(c => String(c[0]).includes('ifsc.razorpay.com'))).toBe(false)
     expect(screen.queryByLabelText('IFSC Code')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('UPI ID')).not.toBeInTheDocument()
+  })
+
+  it('takes a German phone with its country code and sends it whole', async () => {
+    region = GERMANY
+    const { container } = render(asAdmin(<NewSupplierPage />))
+    expect(screen.queryByText('+91')).not.toBeInTheDocument()
+    fireEvent.change(container.querySelector('#sup-name')!, { target: { value: 'Schrauben GmbH' } })
+    fireEvent.change(container.querySelector('#sup-phone')!, { target: { value: '015123456789' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/inventory/suppliers')).toBe(true))
+    const sent = fetchMock.mock.calls.find(c => c[0] === '/api/admin/inventory/suppliers')!
+    expect(JSON.parse(sent[1].body).phone).toBe('+4915123456789')
   })
 })

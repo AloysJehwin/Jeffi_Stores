@@ -15,6 +15,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
 import RowActions from '@/components/admin/RowActions'
@@ -137,6 +138,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
   const statePlaceholder = india ? t('quotations.form.state') : ta(`addressFormat.region.${addressFormat(region?.country ?? 'IN').regionLabel}`)
   const pinPlaceholder = india ? t('quotations.form.pincode') : ta(`addressFormat.postcode.${postcodeLabel(region?.country ?? 'IN')}`)
   const cur = (v: number | string) => moneyText(Number(v), currency, fmt2(v))
+  // A loaded phone: India keeps its 10 digits, abroad the saved E.164 number stays whole.
+  const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : raw)
+  const phoneCountry = region?.country ?? 'IN'
   // i18n-keys: admin.commerce.quotations.cols.*
   const quoteCols = QUOTE_SORT_COLS.map(c => ({ ...c, label: t(`quotations.cols.${c.label}`) }))
   // The convert dialog's payment choices (values go to the server).
@@ -390,12 +394,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       setCCity(q.consignee_city || '')
       setCState(q.consignee_state || originState)
       setCGstin(q.consignee_gstin || '')
-      setCPhone(
-        (q.consignee_phone || '')
-          .replace(/^\+?91/, '')
-          .replace(/\D/g, '')
-          .slice(-10)
-      )
+      setCPhone(loadedPhone(q.consignee_phone || ''))
       setCPincode(q.consignee_pincode || '')
       setCEmail(q.consignee_email || '')
       setBuyerSame(q.buyer_same)
@@ -405,12 +404,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       setBCity(q.buyer_city || '')
       setBState(q.buyer_state || originState)
       setBGstin(q.buyer_gstin || '')
-      setBPhone(
-        (q.buyer_phone || '')
-          .replace(/^\+?91/, '')
-          .replace(/\D/g, '')
-          .slice(-10)
-      )
+      setBPhone(loadedPhone(q.buyer_phone || ''))
       setBPincode(q.buyer_pincode || '')
       setBEmail(q.buyer_email || '')
       const loadedItems: LineItem[] = (data.items || []).map((i: any) => {
@@ -889,12 +883,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
     setCCity(c.city || '')
     setCState(c.state || originState)
     setCGstin(c.gst_number || '')
-    setCPhone(
-      (c.phone || '')
-        .replace(/^\+?91/, '')
-        .replace(/\D/g, '')
-        .slice(-10)
-    )
+    setCPhone(loadedPhone(c.phone || ''))
     setCPincode(c.postal_code || '')
     setCEmail(c.email || '')
     setCustSearch('')
@@ -924,12 +913,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
     setBCity(c.city || '')
     setBState(c.state || originState)
     setBGstin(c.gst_number || '')
-    setBPhone(
-      (c.phone || '')
-        .replace(/^\+?91/, '')
-        .replace(/\D/g, '')
-        .slice(-10)
-    )
+    setBPhone(loadedPhone(c.phone || ''))
     setBPincode(c.postal_code || '')
     setBEmail(c.email || '')
     setBuyerSearch('')
@@ -1747,6 +1731,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
               />
             </div>
             <div className="flex flex-wrap gap-2">
+              {india ? (
               <div className="flex min-w-[11rem] flex-1">
                 <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                   +91
@@ -1763,6 +1748,11 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   className={inputCls + ' rounded-l-none min-w-0'}
                 />
               </div>
+              ) : (
+                <div className="min-w-[11rem] flex-1">
+                  <CountryPhoneInput value={cPhone} onChange={setCPhone} country={phoneCountry} disabled={isFinal} />
+                </div>
+              )}
               <input
                 type="email"
                 value={cEmail}
@@ -1867,6 +1857,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                 />
               </div>
               <div className="flex flex-wrap gap-2">
+                {india ? (
                 <div className="flex min-w-[11rem] flex-1">
                   <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                     +91
@@ -1883,6 +1874,11 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                     className={inputCls + ' rounded-l-none min-w-0'}
                   />
                 </div>
+                ) : (
+                  <div className="min-w-[11rem] flex-1">
+                    <CountryPhoneInput value={bPhone} onChange={setBPhone} country={phoneCountry} disabled={isFinal} />
+                  </div>
+                )}
                 <input
                   type="email"
                   value={bEmail}

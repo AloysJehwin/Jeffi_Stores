@@ -240,6 +240,7 @@ describe('InvoicesClient', () => {
       expect(screen.getByLabelText(/^Credit/)).toBeInTheDocument()
       expect(screen.queryByText('GSTIN')).not.toBeInTheDocument()
       expect(screen.getAllByText('Tax ID').length).toBeGreaterThan(0)
+      expect(screen.queryByText('+91')).not.toBeInTheDocument()
       const fill = (label: RegExp, v: string) => fireEvent.change(screen.getByText(label).closest('div')!.querySelector('input')!, { target: { value: v } })
       fill(/^Name/, 'Lena Graf')
       fill(/^Phone/, '+49 30 1234567')
@@ -250,7 +251,7 @@ describe('InvoicesClient', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create Invoice' }))
       await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/orders/create')).toBe(true))
       const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/orders/create')!
-      expect(JSON.parse(post[1].body)).toMatchObject({ customerName: 'Lena Graf', paymentMode: 'card' })
+      expect(JSON.parse(post[1].body)).toMatchObject({ customerName: 'Lena Graf', paymentMode: 'card', customerPhone: '+49301234567' })
       expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/payments/qr-intents')).toBe(false)
     })
   })
