@@ -119,6 +119,7 @@ async function submitProof(input: ProofInput, mode: 'bank_transfer' | typeof MAN
     typedAmount: input.amount,
     orderTotal: Number(order.total_amount),
     accountNumber: (manual ? method?.payee.account : bank?.accountNumber) ?? null,
+    currency: moneyCurrency(order.currency),
   }
   const proof = await insertProof({ id, orderId: input.orderId, utr, amount: input.amount, paidOn: input.paidOn, files: stored, checks: typedChecks(expected), method })
   if (!proof) {
