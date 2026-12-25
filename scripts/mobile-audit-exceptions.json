@@ -91,6 +91,11 @@
       "path": "^/tasks\\?tab=board",
       "text": "^TO DO ",
       "reason": "the board keeps its white frame so the grey lanes and the white task cards on them stand out from the grey page; the lanes are columns, not cards"
+    },
+    {
+      "rule": "nested",
+      "text": "^[A-Z][A-Z0-9 &'-]* Press and hold a card",
+      "reason": "the inner box is the hold hint above the card's adjustable figures (its 44 px dismiss button makes it measure as a box); it shows on touch screens until it is dismissed and is not a card"
     }
   ],
   "limits": {}
