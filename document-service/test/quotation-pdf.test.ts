@@ -320,7 +320,9 @@ describe('quotation-pdf', () => {
       expect(abroad).toContain('Tax ID : DE123456789')
       expect(has(abroad, /invoice/i)).toBe(false)
       expect(abroad).toContain('Quotation No.')
-      expect(india).toContain('Invoice No.')
+      // An Indian quotation is a quotation too: its number, declaration and footer.
+      expect(india).toContain('Quotation No.')
+      expect(has(india, /invoice/i)).toBe(false)
       expect(india).toContain('Raipur')
     })
 

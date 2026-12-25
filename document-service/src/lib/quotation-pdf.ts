@@ -262,7 +262,7 @@ export async function generateQuotationPDF(
     rect(doc, metaX + c3w, topY, c3bw, metaRowH)
     rect(doc, metaX + c3w + c3bw, topY, c3cw, metaRowH)
     doc.font(F).fontSize(6.5)
-    doc.text(t(india ? 'tally.invoiceNo' : 'tally.quoteNo'), metaX + 2, topY + 2, { width: c3w - 4 })
+    doc.text(t('tally.quoteNo'), metaX + 2, topY + 2, { width: c3w - 4 })
     if (gst) doc.text(both('tally.ewayBill'), metaX + c3w + 2, topY + 2, { width: c3bw - 4 })
     doc.text(t('tally.dated'), metaX + c3w + c3bw + 2, topY + 2, { width: c3cw - 4 })
 
@@ -842,7 +842,7 @@ export async function generateQuotationPDF(
     doc
       .font(F)
       .fontSize(6.5)
-      .text(t(india ? 'tally.declarationText' : 'tally.quoteDeclarationText'), LM + 3, y, { width: (showBank ? declW : pw) - 6 })
+      .text(t('tally.quoteDeclarationText'), LM + 3, y, { width: (showBank ? declW : pw) - 6 })
 
     let by = botY + 3
     if (showBank) doc.font(F).fontSize(7).text(t('tally.bankDetails'), bankX + 3, by, { width: bankW - 6 })
@@ -884,7 +884,7 @@ export async function generateQuotationPDF(
       doc.font(F).fontSize(7).text(both('tally.jurisdiction', { place: jurisdiction }), LM, y, { width: pw, align: 'center' })
       y += local ? 12 : 9
     }
-    doc.font(F).fontSize(6.5).text(t(india ? 'tally.computerInvoice' : 'tally.computerQuote'), LM, y, { width: pw, align: 'center' })
+    doc.font(F).fontSize(6.5).text(t('tally.computerQuote'), LM, y, { width: pw, align: 'center' })
 
     doc.end()
   })
