@@ -5,7 +5,7 @@ PostgreSQL flexible server, `jeffi-prod-pg`, with a private address in the core'
 
 | Part | Where |
 | --- | --- |
-| The server (template, apply) | `deploy/azure/postgres/` (`apply.sh`: what-if, then a typed yes) |
+| The server (template, apply) | `deploy/azure/postgres/` (`apply.sh`: whether the region offers the size, what-if, then a typed yes) |
 | The switch every script reads | `deploy/k8s/db/target.sh`: `FLAGSHIP_DB=pod\|managed`, else the Key Vault secret `flagship-db-target`, else `pod` |
 | The move | `deploy/azure/pg-managed/` (`rehearse.sh`, `switch.sh`, `back.sh`) |
 | Alerts | `deploy/azure/postgres/alerts.bicep`, made by `apply.sh` once `PG_ALERT_EMAILS` names who gets them |
@@ -197,7 +197,8 @@ founder tells to. Each live change waits for its typed word.
 
 | When | Step | Who | Takes | Shoppers |
 | --- | --- | --- | --- | --- |
-| first | the decisions below; Microsoft lets the subscription create the size (request 2611260030001583) | founder, main session | | |
+| first | the founder's yes on the price: about $192 a month with storage, against about $72 planned in November for B2s, which Central India doesn't offer ([Size](#size-what-azure-offers-not-what-validate-says)); then the other decisions below | founder | | |
+| first | Microsoft's answer to the region access request filed 25 Dec (November's asked for zonal access and was declined). The API already lists `Standard_D2ds_v5` with no restriction, so after the price yes the create may go first: a refused one leaves nothing | main session | Microsoft's pace | |
 | a week before | `PG_ALERT_EMAILS=... bash deploy/azure/postgres/apply.sh`, the what-if read, then again with `--apply` (typed `yes`) | operator | 10 min, then 10 to 20 for Azure | nothing |
 | a week before | the release that ships this folder (`azure-db-roots`, the pods' `DB_SSL_CA`), then the stores reconciled once | operator | a release | nothing |
 | a week before | the tailnet rules | founder | 5 min | nothing |
@@ -234,16 +235,38 @@ price list, 25 Dec 2026):
 
 | Decision | Default | Why | Price |
 | --- | --- | --- | --- |
-| Size | `Standard_D2ds_v5`: General Purpose, 2 vCores, 8 GiB, 844 usable connections | Central India offers no Burstable; the platform takes about 315 connections at a rollout's peak and each store about 16, so room for about 30 stores before PgBouncer | $0.251 an hour, about $183 a month (D4ds_v5: $366) |
-| Storage | 64 GiB Premium SSD, autogrow | the data is under 1 GB; 240 IOPS, bursting to 3,500; grows online, never shrinks | $0.131 a GB-month, about $8 |
+| Size | `Standard_D2ds_v5`: General Purpose, 2 vCores, 8 GiB, 844 usable connections; any B, D or E size by `PG_SIZE` | Central India offers no Burstable (B2s refused 25 Dec, [below](#size-what-azure-offers-not-what-validate-says)); the platform takes about 315 connections at a rollout's peak and each store about 16, so room for about 30 stores before PgBouncer | $0.251 an hour, about $183 a month (D4ds_v5: $366; November's plan, B2s: about $72) |
+| Storage | 64 GiB Premium SSD, autogrow (`PG_STORAGE_GB`: 32, 64, 128 … 32767) | the data is under 1 GB; 240 IOPS, bursting to 3,500; grows online, never shrinks | $0.131 a GB-month, about $8 |
 | Backups | 14 days, geo-redundant | the only copy outside Central India (our dumps are in the same region); chosen only at creation | free up to 64 GiB counted (geo counts twice), then $0.095 a GB-month |
-| High availability | off | zone-redundant is closed to new servers in Central India; same-zone doubles the bill and guards one machine, not the zone | |
+| Zone | none: Azure places the server | November's request for zonal access was declined; `apply.sh` takes no `PG_ZONE` | |
+| High availability | off | zone-redundant is closed to new servers in Central India; same-zone doubles the bill and guards one machine, not the zone; `apply.sh` takes no `PG_HA` | |
 | Maintenance | Sunday 20:30 UTC, Monday 02:00 IST | quiet hours; a change takes effect from the month after the next notice | |
 | The switch | a weekday night at 02:00 IST, not the maintenance night, a release day or a sale; founder reachable | about 15 minutes without shops | |
 | Alert mail | nobody (no alert rules) | the founder names who gets them | under $1 a month |
 | Retiring the pod | 14 days after the switch | until then `back.sh` copies back without loss | the pod's disk, about $10 a month |
 
-Server and storage come to about $192 a month; the pod costs only its disk today.
+Server and storage come to about $192 a month, against about $72 planned in November for B2s; the pod costs only its
+disk today.
+
+### Size: what Azure offers, not what validate says
+
+On 25 Dec 2026 at 11:38 a real create of `Standard_B2s` (Burstable, PostgreSQL 16, 64 GB, the private subnet and DNS
+zone) was refused with `SkuNotAvailable` ("Specified SKU is not supported in this region"); Azure removed the failed
+server by itself. Three checks had passed it: `az deployment group validate`, what-if, and the region's capability list
+(`az postgres flexible-server list-skus`), which still lists all eight Burstable sizes for this subscription in Central
+India, with zones 1 to 3 and no restriction. Microsoft's
+[region table](https://learn.microsoft.com/azure/postgresql/overview#azure-regions) was right: no Burstable in Central
+India, but Intel v3 to v6 and AMD v5 and v6 sizes. For that error Microsoft's
+[answer](https://learn.microsoft.com/azure/postgresql/troubleshoot/how-to-resolve-capacity-errors#sku-not-available) is
+another size; a subscription refused the region itself files a **Region access** request naming the vCores.
+
+So `apply.sh` prints what the API lists for the size and stops `--apply` on a size it doesn't list, a restricted
+region, or a tier the region table leaves out (`PG_NOT_OFFERED`, by default `centralindia:Burstable`); `FORCE_SIZE=1`
+tries anyway, and a re-run on a server already at that size isn't stopped. A listed size is still only likely: the
+first real create is the proof, and a refused one leaves no server behind.
+
+Any size of the three families goes by `PG_SIZE` (`--tier` and `--connections` print its tier and `max_connections`
+without calling Azure). `Standard_D2ds_v5` is the plan; B2s stays an option for a region that offers Burstable.
 
 ## Afterwards
 
