@@ -5,7 +5,6 @@ import { Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { delta, ratio } from '@/lib/overview/period'
 import type { AttentionItem } from '@/components/admin/overview/kit'
 import { OverviewTab } from '../products/_components/catalog-overview'
-import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import EnrichmentOverviewSkeleton from './EnrichmentOverviewSkeleton'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
@@ -51,41 +50,47 @@ export default function EnrichmentOverview() {
       endpoint="/api/admin/catalog-enrichment/overview"
       skeleton={<EnrichmentOverviewSkeleton />}
       kpis={d => (
-        <WidgetArea area="catalog_enrichment.overview.cards">
+        <>
           <Kpi
+            key="products_enriched"
             label={t('enrichment.overview.productsEnriched')}
             value={count(d.current.products)}
             delta={delta(d.current.products, d.previousStats.products)}
             sub={t('enrichment.overview.suggestions', { count: count(d.current.proposed) })}
           />
           <Kpi
+            key="pending_approval"
             label={t('enrichment.overview.pendingApproval')}
             value={count(d.state.pending)}
             sub={d.state.pendingStale ? t('enrichment.overview.stale', { count: count(d.state.pendingStale) }) : undefined}
           />
           <Kpi
+            key="approval_rate"
             label={t('enrichment.overview.approvalRate')}
             value={pct(d.current.approvalRate, 0)}
             sub={t('enrichment.overview.decided', { approved: count(d.current.approved), rejected: count(d.current.rejected) })}
           />
           <Kpi
+            key="failed"
             label={t('enrichment.overview.failed')}
             value={count(d.current.failed)}
             delta={delta(d.current.failed, d.previousStats.failed)}
             invert
           />
           <Kpi
+            key="coverage"
             label={t('enrichment.overview.coverage')}
             value={pct(ratio(d.state.enriched, d.state.active), 0)}
             sub={t('enrichment.overview.coverageOf', { enriched: count(d.state.enriched), active: count(d.state.active) })}
             highlight
           />
           <Kpi
+            key="fields_filled"
             label={t('enrichment.overview.fieldsFilled')}
             value={pct(d.state.fieldsFilled, 0)}
             sub={t('enrichment.overview.tokens', { count: count(d.current.tokens) })}
           />
-        </WidgetArea>
+        </>
       )}
       extra={d => (
         <Section title={t('enrichment.overview.aiFields')}>

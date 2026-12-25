@@ -1,11 +1,26 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { Info } from 'lucide-react'
+import Tooltip from '@/components/ui/Tooltip'
 import { CardSlotContext, cardProps, tintOf, useCardSlot, type CardLook } from './card-slot'
-import { NoteMark, TitleIcon } from './core'
 
 // A page's own card in an area (widgets/WidgetArea) draws what its settings chose, as the kit's Kpi, Section and
 // ChartCard do. Outside an area there is no slot and nothing changes.
+
+/** An info mark that shows `text`. */
+export function NoteMark({ text }: { text: string }) {
+  return (
+    <Tooltip content={text}>
+      <span role="img" aria-label={text} tabIndex={0} className="ms-1 inline-flex align-middle text-foreground-muted">
+        <Info className="h-3 w-3" aria-hidden />
+      </span>
+    </Tooltip>
+  )
+}
+
+/** The icon chosen for a card, before its title. */
+export const TitleIcon = ({ look }: { look?: CardLook }) => (look?.icon && !look.hideIcon ? <span className="me-1.5 inline-flex align-[-0.15em] text-foreground-muted [&_svg]:h-4 [&_svg]:w-4">{look.icon}</span> : null)
 
 /** `attrs` go on the card's outermost element; a KPI-like card also draws `look` as Kpi in ./core does. */
 export function useOwnCard() {

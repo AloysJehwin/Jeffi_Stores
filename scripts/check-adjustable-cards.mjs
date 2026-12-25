@@ -2,7 +2,8 @@
 // Every KPI card and chart of the store admin and the staff console stands in an adjustable area (WidgetArea), so a
 // shop can change, hide or add to each card. A small JSX scanner (no parser: the conventions job installs nothing)
 // follows each card up to its page, through the variable or helper holding it and every use of its component, until it
-// meets a <WidgetArea> or <ListCards>. An area's child that draws two cards or more is reported too.
+// meets a <WidgetArea> or <ListCards>. An area's child that draws two cards or more is reported too (a fragment's
+// children are the area's own).
 // Allowlist: scripts/adjustable-cards-allowlist.txt, `<path> <Component|*> # why`.
 //   node scripts/check-adjustable-cards.mjs [--all: allowlisted findings too] [--prune: drop stale allowlist lines]
 import { execFileSync } from 'node:child_process'
@@ -474,13 +475,15 @@ export function analyse(files, inScope = () => true) {
   const component = (file, el) => (/^[A-Z]/.test(el.name) && !el.name.includes('.') ? resolveTag(file, el.name) : null)
 
   const holdsChart = (it, el) => it.elements.some(e => e.start > el.start && e.start < el.end && isChart(tagOf(e.name)))
+  const inHolder = el => {
+    for (let e = el.parent; e; e = e.parent) if (CARD_TAGS.has(tagOf(e.name)) || HOLDER_TAGS.has(tagOf(e.name))) return true
+    return false
+  }
   const cardLike = (it, el) => {
     const tag = tagOf(el.name)
     if (CARD_TAGS.has(tag)) return true
     if (HOLDER_TAGS.has(tag)) return holdsChart(it, el)
-    if (!isChart(tag)) return false
-    for (let e = el.parent; e; e = e.parent) if (CARD_TAGS.has(tagOf(e.name)) || HOLDER_TAGS.has(tagOf(e.name))) return false
-    return true
+    return isChart(tag) && !inHolder(el)
   }
   // A component that draws one card and nothing around it (SummaryCard -> Kpi): its uses are the cards.
   const derivedMemo = new Map()
@@ -499,17 +502,28 @@ export function analyse(files, inScope = () => true) {
     derivedMemo.set(k, ok)
     return ok
   }
-  const isCard = (file, it, el) => cardLike(it, el) || derived(component(file, el))
-  // A component that puts what it is given (children) into an area.
+  const isCard = (file, it, el) => cardLike(it, el) || (!(isChart(tagOf(el.name)) && inHolder(el)) && derived(component(file, el)))
+  // The prop of `e` that `at` stands in: `kpis` in <Tab kpis={d => …at…}>, else its children.
+  const propAt = (it, e, at) => {
+    if (e.openEnd < 0 || at >= e.openEnd) return 'children'
+    for (const m of it.code.slice(e.start, at).matchAll(/\s([A-Za-z_][\w$]*)=\{/g)) {
+      const rest = it.code.slice(e.start + m.index + m[0].length, at)
+      let depth = 1
+      for (const c of rest) if (depth > 0) depth += c === '{' ? 1 : c === '}' ? -1 : 0
+      if (depth > 0) return m[1]
+    }
+    return 'children'
+  }
+  // A component that puts what it is given (its children, or the prop named) into an area.
   const wrapsMemo = new Map()
-  const wrapsInArea = def => {
+  const wrapsInArea = (def, prop) => {
     if (!def) return false
-    const k = `${def.file}#${def.name}`
+    const k = `${def.file}#${def.name}#${prop}`
     if (wrapsMemo.has(k)) return wrapsMemo.get(k)
     const span = spanOf(def.file, def.name)
     const it = info(def.file)
     let ok = false
-    if (span) for (const m of it.code.slice(span.start, span.end).matchAll(/(?<![\w$])children(?![\w$])/g)) if (inArea(it, span.start + m.index)) ok = true
+    if (span) for (const m of it.code.slice(span.start, span.end).matchAll(new RegExp(`(?<![\\w$])${escapeRe(prop)}(?![\\w$])`, 'g'))) if (inArea(it, span.start + m.index)) ok = true
     wrapsMemo.set(k, ok)
     return ok
   }
@@ -535,7 +549,7 @@ export function analyse(files, inScope = () => true) {
     if (inArea(it, at)) return true
     const el = elementAt(it, at)
     if (el && inOverlay(el)) return true
-    for (let e = el && el.start === at ? el.parent : el; e; e = e.parent) if (wrapsInArea(component(file, e))) return true
+    for (let e = el && el.start === at ? el.parent : el; e; e = e.parent) if (wrapsInArea(component(file, e), propAt(it, e, at))) return true
     const decl = declAt(it, at)
     let h = null
     for (const x of it.holders) if (x.start <= at && at < x.end && (!h || x.start >= h.start)) h = x
@@ -555,7 +569,8 @@ export function analyse(files, inScope = () => true) {
   // Inside a card's own definition, or a loading twin: not a card of the page.
   const ownCard = (file, name) => CARD_TAGS.has(name) || isChart(name) || TWIN_RE.test(name) || TWIN_FILE.test(file) || derived({ file, name })
 
-  // How many cards an element draws: its own, those inside it, those of the components it renders.
+  // How many cards an element draws: its own, those inside it, those of the components it renders. What stands in for a
+  // card while it loads (a Suspense fallback) is not one more.
   const countMemo = new Map()
   const cardsIn = (file, el, depth) => {
     const it = info(file)
@@ -566,7 +581,7 @@ export function analyse(files, inScope = () => true) {
       if (e.start <= el.start || e.start >= el.end) continue
       let blocked = false
       for (let p = e.parent; p && p !== el; p = p.parent) if (AREA_TAGS.has(tagOf(p.name)) || isCard(file, it, p)) blocked = true
-      if (blocked || AREA_TAGS.has(tagOf(e.name))) continue
+      if (blocked || AREA_TAGS.has(tagOf(e.name)) || TWIN_RE.test(tagOf(e.name)) || (isChart(tagOf(e.name)) && inHolder(e))) continue
       if (isCard(file, it, e)) n++
       else if (depth < 3) n += componentCards(component(file, e), depth + 1)
     }
@@ -587,7 +602,7 @@ export function analyse(files, inScope = () => true) {
         if (e.start < span.start || e.start >= span.end) continue
         let p = e.parent
         while (p && p.start >= span.start && !AREA_TAGS.has(tagOf(p.name)) && !isCard(def.file, it, p)) p = p.parent
-        if (p && p.start >= span.start) continue
+        if ((p && p.start >= span.start) || TWIN_RE.test(tagOf(e.name)) || (isChart(tagOf(e.name)) && inHolder(e))) continue
         if (isCard(def.file, it, e)) n++
         else if (depth < 3 && e.name !== def.name) n += componentCards(component(def.file, e), depth + 1)
       }
@@ -603,7 +618,7 @@ export function analyse(files, inScope = () => true) {
       const tag = tagOf(el.name)
       if (AREA_TAGS.has(tag) && el.name === tag) {
         for (const child of it.elements) {
-          if (child.parent !== el || tagOf(child.name) === 'SplitRow') continue
+          if ((child.parent !== el && !(child.parent?.parent === el && child.parent.name === '')) || child.name === '' || tagOf(child.name) === 'SplitRow') continue
           const n = cardsIn(file, child, 0)
           if (n > 1) {
             const decl = declAt(it, child.start)

@@ -1,9 +1,9 @@
 'use client'
 
-import { Children, Suspense, cloneElement, isValidElement, lazy, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactElement, type ReactNode } from 'react'
+import { Children, Fragment, Suspense, cloneElement, isValidElement, lazy, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactElement, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { SplitRow } from '@/components/admin/kit/layout'
+import { SplitRow } from '@/components/admin/kit/split-row'
 import type { AreaLayout, CardWidth, Compare, WidgetConfig } from '@/lib/dashboards/types'
 import { parsePeriod, type Period } from '@/lib/overview/period'
 import { pageCard, type BuiltinInfo } from './adjust/edit'
@@ -51,12 +51,14 @@ interface Item extends BuiltinInfo {
   el: El
 }
 
-/** A child of the area: one card, or a SplitRow, which holds two. */
+/** A child of the area: one card, or a SplitRow or a group (a fragment), which hold several. */
 interface Child {
   id: string
   items: Item[]
-  /** Puts the cards of a SplitRow back into it. */
+  /** Puts the cards of a SplitRow or a group back into it. */
   row?: (cards: ReactNode[]) => ReactNode
+  /** A group has no box of its own: its cards are the container's elements. */
+  group?: boolean
 }
 
 const isEl = (v: unknown): v is El => isValidElement<Record<string, unknown>>(v)
@@ -83,14 +85,23 @@ function sidesOf(el: El): { side: 'wide' | 'narrow'; card: El }[] | null {
   return sides.length === 2 && sides.every((s) => isEl(s.card)) ? (sides as { side: 'wide' | 'narrow'; card: El }[]) : null
 }
 
+/** A child's name, by React's key: '.$name' for a keyed child, '.2' by position (counting conditionals that rendered nothing). */
+function idOf(c: El, i: number, place = 'i'): string {
+  const key = String(c.key ?? '').replace(/^\./, '')
+  const raw = key.startsWith('$') ? key.slice(1) : `${place}${key || i}`
+  return raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40)
+}
+
 function childrenOf(children: ReactNode, w: CardWidth): Child[] {
   const out: Child[] = []
   Children.toArray(children).forEach((c, i) => {
     if (!isEl(c)) return
-    // React's key: '.$name' for a keyed child, '.2' by position (counting conditionals that rendered nothing).
-    const key = String(c.key ?? '').replace(/^\./, '')
-    const raw = key.startsWith('$') ? key.slice(1) : `i${key || i}`
-    const id = raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40)
+    const id = idOf(c, i)
+    const group = c.type === Fragment ? Children.toArray(c.props.children as ReactNode).filter(isEl) : []
+    if (group.length > 1) {
+      out.push({ id, group: true, items: group.map((g, n) => itemOf(idOf(g, n, `${id}_`), g, w)), row: (cards) => <Fragment key={id}>{cards}</Fragment> })
+      return
+    }
     const sides = sidesOf(c)
     if (!sides) {
       out.push({ id, items: [itemOf(id, c, w)] })
@@ -108,7 +119,7 @@ function childrenOf(children: ReactNode, w: CardWidth): Child[] {
   return out
 }
 
-/** A saved layout on the page as it is now: a row saved as one card is its two, and a card the page got since comes last. */
+/** A saved layout on the page as it is now: a row or group saved as one card is its own cards, and a card the page got since comes last. */
 export function currentWidgets(layout: AreaLayout, kids: { id: string; row?: unknown; items: { id: string }[] }[], defaults: WidgetConfig[]): WidgetConfig[] {
   const own = new Map(defaults.map((d) => [d.id, d]))
   const rows = new Map(kids.filter((k) => k.row).map((k) => [k.id, k.items]))
@@ -161,9 +172,10 @@ export function WidgetArea({ area, kind = 'kpis', fill, className = '', outside,
   // Cards that don't name themselves (kit/card-slot): the page's nth card is the container's nth element.
   useEffect(() => {
     const own = [...(cards.current?.children ?? [])].filter((el): el is HTMLElement => el instanceof HTMLElement && el.dataset.adjustUi === undefined)
-    if (!inPlace || own.length !== kids.length) return
+    const names = kids.flatMap((k) => (k.group ? k.items.map((it) => it.id) : [k.row ? '' : k.id]))
+    if (!inPlace || own.length !== names.length) return
     own.forEach((el, i) => {
-      if (!kids[i].row && !el.dataset.widget && !el.querySelector('[data-widget]')) el.dataset.widget = kids[i].id
+      if (names[i] && !el.dataset.widget && !el.querySelector('[data-widget]')) el.dataset.widget = names[i]
     })
   })
 

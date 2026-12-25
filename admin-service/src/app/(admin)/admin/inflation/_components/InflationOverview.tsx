@@ -2,12 +2,11 @@
 
 import { useTranslations } from 'next-intl'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
-import { Badge, Kpi, Section, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, when } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
 import type { AttentionItem } from '@/components/admin/overview/kit'
 import { OverviewTab } from '../../products/_components/catalog-overview'
-import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import InflationOverviewSkeleton from './InflationOverviewSkeleton'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -52,22 +51,25 @@ export default function InflationOverview() {
       endpoint="/api/admin/inflation/overview"
       skeleton={<InflationOverviewSkeleton />}
       kpis={d => (
-        <WidgetArea area="inflation.overview.cards">
+        <>
           <Kpi
+            key="runs"
             label={t('inflation.kpi.runs')}
             value={count(d.current.runs)}
             delta={delta(d.current.runs, d.previousStats.runs)}
             sub={t('inflation.categoriesCount', { count: count(d.current.categories) })}
           />
           <Kpi
+            key="products_affected"
             label={t('inflation.kpi.productsAffected')}
             value={count(d.current.products)}
             delta={delta(d.current.products, d.previousStats.products)}
             highlight
           />
-          <Kpi label={t('inflation.kpi.averageChange')} value={percent(d.current.avgChange)} sub={t('inflation.perProduct')} />
-          <Kpi label={t('inflation.rolledBack')} value={count(d.current.rollbacks)} />
+          <Kpi key="average_change" label={t('inflation.kpi.averageChange')} value={percent(d.current.avgChange)} sub={t('inflation.perProduct')} />
+          <Kpi key="rolled_back" label={t('inflation.rolledBack')} value={count(d.current.rollbacks)} />
           <Kpi
+            key="last_run"
             label={t('inflation.kpi.lastRun')}
             value={
               d.lastRun?.at
@@ -76,8 +78,8 @@ export default function InflationOverview() {
             }
             sub={d.lastRun ? `${d.lastRun.categoryName} ${percent(d.lastRun.percentage)}` : undefined}
           />
-          <Kpi label={t('inflation.kpi.notRepriced')} value={count(d.staleCount)} sub={t('inflation.staleSub')} />
-        </WidgetArea>
+          <Kpi key="not_repriced" label={t('inflation.kpi.notRepriced')} value={count(d.staleCount)} sub={t('inflation.staleSub')} />
+        </>
       )}
       extra={d => (
         <Section title={t('inflation.recentRuns')}>

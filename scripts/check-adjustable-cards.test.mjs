@@ -103,6 +103,56 @@ test('a wrapper that puts its children into an area covers them', () => {
   assert.deepEqual(findings, [])
 })
 
+test('a wrapper that puts one of its props into an area covers what that prop holds, not its other props', () => {
+  const findings = run({
+    [`${A}/w/tab.tsx`]: [
+      'export function Tab({ kpis, extra }: { kpis: (d: D) => React.ReactNode; extra?: React.ReactNode }) {',
+      "  return <div><WidgetArea area='w.kpis'>{kpis(data)}</WidgetArea>{extra}</div>",
+      '}',
+    ].join('\n'),
+    [`${A}/w/page.tsx`]: [
+      "import { Tab } from './tab'",
+      'export default function Page() {',
+      '  return (',
+      '    <Tab',
+      '      skeleton={<p>{1}</p>}',
+      "      kpis={d => (<><Kpi label='a' value='1' /><Kpi label='b' value='2' /></>)}",
+      "      extra={<ChartCard title='c'>x</ChartCard>}",
+      '    />',
+      '  )',
+      '}',
+    ].join('\n'),
+  })
+  assert.deepEqual(findings, ['outside page.tsx Page ChartCard'])
+})
+
+test("a fragment's children are the area's own cards; one of them that draws several is reported", () => {
+  const files = {
+    [`${A}/f/page.tsx`]: "export default function Page() {\n  return <WidgetArea area='f.kpis'>{on && <><Kpi label='a' value='1' /><Kpi label='b' value='2' /></>}</WidgetArea>\n}\n",
+  }
+  assert.deepEqual(run(files), [])
+  files[`${A}/f/page.tsx`] = files[`${A}/f/page.tsx`].replace("<Kpi label='b' value='2' />", "<div><Kpi label='b' value='2' /><Kpi label='c' value='3' /></div>")
+  assert.deepEqual(run(files), ['several page.tsx Page div'])
+})
+
+test('a loading fallback and a chart in its section are no further cards', () => {
+  const findings = run({
+    [`${A}/l/page.tsx`]: [
+      "function CardLoading() {\n  return <DashCard title='x' />\n}",
+      'function GrowBars() {\n  return <BarSeries rows={[]} />\n}',
+      'export default function Page() {',
+      '  return (',
+      "    <WidgetArea area='l.blocks'>",
+      "      <Suspense fallback={<CardLoading />}><RevenueCard /></Suspense>",
+      "      <Section title='a'><GrowBars /></Section>",
+      '    </WidgetArea>',
+      '  )',
+      '}',
+    ].join('\n'),
+  })
+  assert.deepEqual(findings, [])
+})
+
 test('a section counts as a card when it holds a chart; dialogs and loading twins are left out', () => {
   const findings = run({
     [`${A}/v/page.tsx`]: [

@@ -3,8 +3,11 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { CardSlotContext, type CardLook } from '@/components/admin/kit/card-slot'
 import { LookIcon, LookNote, NoSlot, iconOf, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
 
+// The test DOM drops color-mix(), so the tint is read as handed over.
+let tint: React.CSSProperties | undefined
 function Probe({ label = 'Revenue' }: { label?: string }) {
   const { look, attrs } = useOwnCard()
+  tint = attrs.style
   return (
     <div {...attrs} data-testid={label}>
       {label}
@@ -28,10 +31,10 @@ describe('own cards', () => {
   })
 
   it('carry their name and the look chosen for them', () => {
-    inSlot({ color: 'rgb(22 163 74)', tint: true, size: 'l', note: 'Paid orders only' }, <Probe />)
+    inSlot({ color: 'rgb(22, 163, 74)', tint: true, size: 'l', note: 'Paid orders only' }, <Probe />)
     const card = screen.getByTestId('Revenue')
     expect(card.dataset.widget).toBe('revenue')
-    expect(card.style.backgroundColor).toContain('color-mix')
+    expect(tint?.backgroundColor).toContain('color-mix')
     expect(screen.getByText('9').className).toBe('large')
     expect(screen.getByText('9').style.color).toBe('rgb(22, 163, 74)')
     expect(screen.getByRole('img', { name: 'Paid orders only' })).toBeTruthy()
