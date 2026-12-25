@@ -10,6 +10,8 @@ export interface TourStep {
   placement?: TourPlacement
   /** false = skipped on phones (<640px). */
   mobile?: boolean
+  /** Skipped by a store outside India. */
+  indiaOnly?: true
 }
 
 export interface AdminTour {

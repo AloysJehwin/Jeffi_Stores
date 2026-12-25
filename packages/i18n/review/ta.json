@@ -43280,5 +43280,8 @@
   "controller.ecom.onboard.intl.review.afterSubmit": "claude (session translation)",
   "controller.ecom.onboard.intl.page.nextBody": "claude (session translation)",
   "controller.ecom.onboard.intl.page.rejectedBody": "claude (session translation)",
-  "controller.ecom.onboard.intl.payment.body": "claude (session translation)"
+  "controller.ecom.onboard.intl.payment.body": "claude (session translation)",
+  "admin.commerce.packingSlips.ownCarrier": "claude (session translation)",
+  "admin.core.siteControls.dailyEmail.sendAtZone": "claude (session translation)",
+  "admin.core.siteBuilder.redesign.quoteAbroad": "claude (session translation)"
 }

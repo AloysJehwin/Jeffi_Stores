@@ -1223,7 +1223,7 @@
     "attachSlow": "Los documentos tardaron demasiado en generarse. Descárgalos desde Albaranes: {url}",
     "attachTooBig": "Los documentos de {count} pedidos superan los {mb} MB. Descárgalos desde Albaranes: {url}",
     "attached": "{count, plural, one {Adjunto: documentos de {count} pedido pendiente de envío.} many {Adjunto: documentos de {count} pedidos pendientes de envío.} other {Adjunto: documentos de {count} pedidos pendientes de envío.}}",
-    "attachedSkipped": "{count, plural, one {Adjunto: documentos de {count} pedido pendiente de envío ({skipped} aún no disponibles, como las etiquetas antes de reservar el envío).} many {Adjunto: documentos de {count} pedidos pendientes de envío ({skipped} aún no disponibles, como las etiquetas antes de reservar el envío).} other {Adjunto: documentos de {count} pedidos pendientes de envío ({skipped} aún no disponibles, como las etiquetas antes de reservar el envío).}}",
+    "attachedSkipped": "{count, plural, one {Adjunto: documentos de {count} pedido pendiente de envío ({skipped} aún no disponibles, como facturas todavía sin emitir).} many {Adjunto: documentos de {count} pedidos pendientes de envío ({skipped} aún no disponibles, como facturas todavía sin emitir).} other {Adjunto: documentos de {count} pedidos pendientes de envío ({skipped} aún no disponibles, como facturas todavía sin emitir).}}",
     "attachNone": "Ninguno de los pedidos pendientes tiene aún estos documentos.",
     "attachFailed": "No se pudieron generar los documentos. Descárgalos desde Albaranes: {url}"
   },

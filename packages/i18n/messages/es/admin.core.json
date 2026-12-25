@@ -941,19 +941,19 @@
         "b2": "Comprueba a quién llega una campaña antes de enviarla"
       },
       "templates": {
-        "b1": "Plantillas de mensajes de correo electrónico, SMS y WhatsApp en una sola biblioteca",
-        "b2": "Envía plantillas de WhatsApp para su aprobación"
+        "b1": "Todas tus plantillas de correo electrónico en una sola biblioteca",
+        "b2": "Una vista previa de cada mensaje antes de usarlo"
       },
       "campaigns": {
         "b1": "Campañas automatizadas y programas de fidelización y de recomendación",
-        "b2": "Llega a tus clientes por correo electrónico, SMS y WhatsApp"
+        "b2": "Llega a tus clientes por correo electrónico"
       },
       "social": {
         "b1": "Escribe, programa y publica entradas en tus cuentas de redes sociales",
         "b2": "Un calendario, estadísticas y una bandeja de entrada social"
       },
       "coupons": {
-        "b1": "Cupones de descuento y ofertas bancarias al finalizar la compra",
+        "b1": "Cupones de descuento al finalizar la compra y ofertas en los productos que elijas",
         "b2": "Limita los códigos por producto, cliente, fecha o uso"
       },
       "reviewForms": {
@@ -1219,7 +1219,7 @@
       },
       "markShipped": {
         "label": "Marcar como enviado",
-        "prompt": "Marca este pedido como enviado con el AWB "
+        "prompt": "Marca este pedido como enviado. Transportista y número de seguimiento: "
       },
       "cancelOrder": {
         "label": "Cancelar este pedido",
@@ -2986,8 +2986,8 @@
       "description": "Procesar solicitudes de reemplazo y emitir pedidos de reemplazo"
     },
     "delhiveryRead": {
-      "label": "Solicitudes de recogida (Lectura)",
-      "description": "Ver solicitudes de recogida de Delhivery y su programación"
+      "label": "Monedero (Lectura)",
+      "description": "Ver el monedero de la tienda: su saldo y lo que cuestan los mensajes y la IA"
     },
     "delhiveryWrite": {
       "label": "Solicitudes de recogida (Escritura)",
@@ -3075,7 +3075,7 @@
     },
     "couponsRead": {
       "label": "Cupones (lectura)",
-      "description": "Ver cupones de descuento y ofertas bancarias de Razorpay"
+      "description": "Ver cupones de descuento y ofertas de productos"
     },
     "couponsWrite": {
       "label": "Cupones (escritura)",
@@ -3099,11 +3099,11 @@
     },
     "templatesRead": {
       "label": "Plantillas de mensajes (lectura)",
-      "description": "Ver plantillas de mensajes de correo electrónico, SMS y WhatsApp"
+      "description": "Ver plantillas de mensajes de correo electrónico"
     },
     "templatesWrite": {
       "label": "Plantillas de mensajes (escritura)",
-      "description": "Editar plantillas de mensajes y enviar plantillas de WhatsApp para su aprobación"
+      "description": "Editar plantillas de mensajes de correo electrónico"
     },
     "campaignsRead": {
       "label": "Campañas (lectura)",
@@ -3295,7 +3295,7 @@
     },
     "credentialsWrite": {
       "label": "Credenciales (escritura)",
-      "description": "Cambiar los proveedores, las claves de la pasarela de pago, el ID de UPI y la cuenta bancaria, las credenciales de la propia aplicación de la tienda y el enlace del número de WhatsApp"
+      "description": "Cambiar los proveedores, las claves del proveedor de pagos, los datos de pago de la propia tienda y las credenciales de su aplicación"
     },
     "controlsRead": {
       "label": "Controles del sitio (lectura)",
@@ -4933,7 +4933,8 @@
       "previewFailed": "No se pudo generar la vista previa",
       "preview": "Vista previa",
       "previewSubject": "<muted>Asunto:</muted> {subject}",
-      "previewFrame": "Vista previa del correo diario"
+      "previewFrame": "Vista previa del correo diario",
+      "sendAtZone": "Zona horaria de tu tienda: {zone}"
     },
     "toast": {
       "saveFailed": "No se pudo guardar"
@@ -6136,7 +6137,7 @@
       "cardCopy": "Texto de la tarjeta",
       "subtitlePlaceholder": "Línea breve que se muestra debajo del título",
       "badgeText": "Texto del distintivo",
-      "badgePlaceholder": "Diwali",
+      "badgePlaceholder": "Verano",
       "badgeColor": "Color de la insignia",
       "ctaLabel": "Texto del botón de acción",
       "ctaPlaceholder": "Ver la oferta"
@@ -6970,6 +6971,7 @@
       "noCharge": "Sin cargo: todo el importe retenido se devolvió a tu monedero de IA.",
       "charged": "Se cargaron ₹{amount} a tu monedero de IA; el resto de los ₹{cap} retenidos se devolvió.",
       "quote": "Aproximadamente ₹{low}–₹{high} de tu monedero de IA, como máximo ₹{cap}: lo que usa la IA, nunca más. Los ₹{cap} se retienen mientras trabaja y lo que no use se devuelve. Saldo: ₹{balance}. Los precios no incluyen el 18 % de GST, que pagas al recargar.",
+      "quoteAbroad": "Aproximadamente ₹{low}–₹{high} de tu monedero de IA, como máximo ₹{cap}: lo que usa la IA, nunca más. Los ₹{cap} se retienen mientras trabaja y lo que no use se devuelve. Saldo: ₹{balance}.",
       "short": "Añade ₹{amount} a tu monedero de IA para empezar. <link>Recarga</link> y luego <again>vuelve a comprobarlo</again>."
     },
     "editor": {

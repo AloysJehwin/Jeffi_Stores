@@ -1223,7 +1223,7 @@
     "attachSlow": "Pembuatan dokumen memakan waktu terlalu lama. Unduh dari Slip pengemasan: {url}",
     "attachTooBig": "Dokumen untuk {count} pesanan melebihi {mb} MB. Unduh dari Slip pengemasan: {url}",
     "attached": "{count, plural, other {Terlampir: dokumen untuk {count} pesanan yang menunggu dikirim.}}",
-    "attachedSkipped": "{count, plural, other {Terlampir: dokumen untuk {count} pesanan yang menunggu dikirim ({skipped} belum siap, misalnya label sebelum pengiriman dipesan).}}",
+    "attachedSkipped": "{count, plural, other {Terlampir: dokumen untuk {count} pesanan yang menunggu dikirim ({skipped} belum siap, misalnya faktur yang belum diterbitkan).}}",
     "attachNone": "Belum ada pesanan yang menunggu yang memiliki dokumen ini.",
     "attachFailed": "Dokumen tidak dapat dibuat. Unduh dari Slip pengemasan: {url}"
   },

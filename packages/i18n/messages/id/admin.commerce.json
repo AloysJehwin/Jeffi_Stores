@@ -431,12 +431,12 @@
       "inclusiveTax": "Harga sudah termasuk pajak (pajak inklusif)"
     },
     "compliance": {
-      "declarationsNote": "Pernyataan wajib dicantumkan pada barang kemasan (Legal Metrology (Packaged Commodities) Rules).",
+      "declarationsNote": "Keterangan yang harus dicantumkan pada produk kemasan: siapa yang membuat, mengemas, atau mengimpornya, dan berapa isinya.",
       "certificationsTitle": "Sertifikasi & Standar",
       "certifications": "Sertifikasi",
-      "certificationsPlaceholder": "BIS, CE, RoHS, ISO9001, FSSAI (dipisahkan koma)",
+      "certificationsPlaceholder": "CE, RoHS, ISO 9001 (dipisahkan koma)",
       "standard": "Standar Kepatuhan",
-      "standardExample": "mis. DIN, ISO, IS, ASTM",
+      "standardExample": "mis. DIN, ISO, EN, ASTM",
       "safetyRating": "Penilaian Keamanan",
       "safetyExample": "mis. IP65, Class I",
       "warrantyMonths": "Garansi (bulan)",
@@ -3482,7 +3482,7 @@
       "pending": "Pengembalian Dana Tertunda",
       "owedReturned": "Pesanan ini telah dikembalikan, tetapi pembayaran sebesar <b>{amount}</b> belum dikembalikan.",
       "owedCancelled": "Pesanan ini telah dibatalkan, tetapi pembayaran sebesar <b>{amount}</b> belum dikembalikan.",
-      "gatewayNote": "Memulai pengembalian dana akan memprosesnya melalui Razorpay dan memberi tahu pelanggan melalui email. Jika dana sudah dikembalikan dengan cara lain (sengketa Razorpay, dasbor Razorpay, transfer bank), catat saja pengembalian tersebut.",
+      "gatewayNote": "Pengembalian dana dikirim ke pelanggan melalui cara mereka membayar, dan mereka menerima email. Jika Anda sudah mengembalikan uangnya dengan cara lain, catat saja.",
       "manualNote": "Pembayaran ini tidak diterima melalui Razorpay (COD, tunai, atau ditandai lunas secara manual), jadi kembalikan dana langsung kepada pelanggan dan catat di sini.",
       "processing": "Memproses...",
       "confirm": "Konfirmasi Pengembalian Dana",
@@ -5499,7 +5499,7 @@
       "bank": "Bank:",
       "account": "No. Rek.:",
       "paymentDate": "Tanggal Pembayaran",
-      "referenceUtr": "Referensi / UTR"
+      "referenceUtr": "Referensi"
     },
     "aging": {
       "d0to30": "0-30 hari",
@@ -6691,7 +6691,7 @@
         "status": "Status"
       },
       "noImage": "Tanpa gambar",
-      "intro": "Penawaran mengelompokkan produk dalam satu tema (misalnya penawaran Diwali) dengan tanggal mulai dan berakhir sendiri. Buka penawaran untuk mengatur judul, tanggal, dan produk di dalamnya.",
+      "intro": "Penawaran mengelompokkan produk dalam satu tema (misalnya promo musim panas) dengan tanggal mulai dan berakhir sendiri. Buka penawaran untuk mengatur judul, tanggal, dan produk di dalamnya.",
       "cardHint": "Gambar kartu, warna, dan lencana diatur di Pengaturan > Beranda > Slider Penawaran.",
       "search": "Cari penawaran...",
       "adding": "Menambahkan…",
@@ -7721,7 +7721,8 @@
       "abroad": {
         "a4": "Label A4"
       }
-    }
+    },
+    "ownCarrier": "Dikirim dengan kurir Anda sendiri: cetak labelnya di situs kurir"
   },
   "productMedia": {
     "uploadFailed": "Gagal mengunggah",
@@ -7775,7 +7776,7 @@
     "altPlaceholder": "Deskripsikan untuk pembaca layar",
     "title": "Judul",
     "caption": "Keterangan",
-    "documentPlaceholder": "mis. Lembar data, Panduan pengguna, Sertifikat BIS",
+    "documentPlaceholder": "mis. Lembar data, Panduan pengguna, Sertifikat CE",
     "documentType": "Jenis dokumen",
     "docTypes": {
       "other": "Lainnya",

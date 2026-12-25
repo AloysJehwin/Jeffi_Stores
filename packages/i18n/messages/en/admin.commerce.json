@@ -7721,7 +7721,8 @@
       "abroad": {
         "a4": "A4 label"
       }
-    }
+    },
+    "ownCarrier": "Sent with your own carrier: print the label on its site"
   },
   "productMedia": {
     "uploadFailed": "Upload failed",

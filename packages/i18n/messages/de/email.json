@@ -1223,7 +1223,7 @@
     "attachSlow": "Die Erstellung der Dokumente hat zu lange gedauert. Laden Sie sie unter Lieferscheine herunter: {url}",
     "attachTooBig": "Die Dokumente für {count} Bestellungen sind größer als {mb} MB. Laden Sie sie unter Lieferscheine herunter: {url}",
     "attached": "{count, plural, one {Angehängt: Dokumente für {count} Bestellung, die auf den Versand wartet.} other {Angehängt: Dokumente für {count} Bestellungen, die auf den Versand warten.}}",
-    "attachedSkipped": "{count, plural, one {Angehängt: Dokumente für {count} Bestellung, die auf den Versand wartet ({skipped} noch nicht bereit, z. B. Etiketten, bevor die Sendung gebucht ist).} other {Angehängt: Dokumente für {count} Bestellungen, die auf den Versand warten ({skipped} noch nicht bereit, z. B. Etiketten, bevor die Sendung gebucht ist).}}",
+    "attachedSkipped": "{count, plural, one {Angehängt: Dokumente für {count} Bestellung, die auf den Versand wartet ({skipped} noch nicht bereit, z. B. noch nicht ausgestellte Rechnungen).} other {Angehängt: Dokumente für {count} Bestellungen, die auf den Versand warten ({skipped} noch nicht bereit, z. B. noch nicht ausgestellte Rechnungen).}}",
     "attachNone": "Für keine der wartenden Bestellungen liegen diese Dokumente bereits vor.",
     "attachFailed": "Die Dokumente konnten nicht erstellt werden. Laden Sie sie unter Lieferscheine herunter: {url}"
   },

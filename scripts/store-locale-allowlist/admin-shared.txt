@@ -11,7 +11,7 @@ packages/store-core/src/components/admin/messaging-templates/ScenarioFillDialog.
 packages/store-core/src/components/admin/product-preview/ProductPreviewDialog.tsx money  # India's preview keeps "Rs."; abroad the store's sign
 packages/store-core/src/components/admin/providers/model.ts money  # platform: AI usage is charged in rupees
 packages/store-core/src/components/admin/purchasing/shared.tsx money  # helper names kept for the inventory and purchase-order pages; both take a currency, India by default
-packages/store-core/src/components/admin/site-controls/OpsEmailCard.tsx time  # the daily email goes out on India's hour (lib/shared/daily-briefing); the label says so until the sender reads the store's clock
+packages/store-core/src/components/admin/site-controls/OpsEmailCard.tsx time  # India's hours read "IST"; abroad the card names the store's own time zone
 packages/store-core/src/components/admin/translations/run.ts money  # platform: AI usage is charged in rupees
 packages/store-core/src/lib/export/render/pdf.ts money  # India-only: "Rs." for ₹ when the PDF font is missing, as Indian PDFs always printed
 packages/store-core/src/lib/filters/entities/coupons.ts time  # India's header names IST; lib/export/region renames it abroad

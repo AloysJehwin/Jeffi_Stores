@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, hasDynamicFields, idColumnOf, isContentEntity, queuedFields } from '@/lib/i18n/content/registry'
+import { CONTENT_ENTITY_NAMES, contentEntity, contextFor, fieldOf, hasDynamicFields, idColumnOf, isContentEntity, queuedFields } from '@/lib/i18n/content/registry'
+import { countryLocale } from '@/lib/ai/prompt-locale'
 
 describe('content registry', () => {
   it('registers products, categories and site content', () => {
@@ -15,6 +16,16 @@ describe('content registry', () => {
     expect(contentEntity('product')).toMatchObject({ table: 'products', scopes: { read: 'products:read', write: 'products:write' } })
     expect(contentEntity('category')).toMatchObject({ table: 'categories', scopes: { read: 'categories:read', write: 'categories:write' } })
     expect(idColumnOf('product')).toBe('id')
+  })
+
+  it("names the store's country to the AI abroad, and keeps India's lines as written", () => {
+    for (const name of CONTENT_ENTITY_NAMES) {
+      expect(contextFor(name, countryLocale('IN')), name).toBe(contentEntity(name).context)
+      expect(contextFor(name, countryLocale('DE')), name).toContain('an online store in Germany')
+      expect(contextFor(name, countryLocale('DE')), name).not.toMatch(/India|GST/)
+    }
+    expect(contextFor('store_policy', countryLocale('IN'))).toContain('address, GSTIN, emails')
+    expect(contextFor('store_policy', countryLocale('DE'))).toContain('address, tax ID, emails')
   })
 
   it('queues only text fields, never prices, SKUs or codes', () => {

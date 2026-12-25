@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Check, CloudOff, Loader2, Minus, RotateCcw, Sparkles, X } from 'lucide-react'
 import { api } from '@/components/admin/kit/core'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import { UI_STYLES } from '@/lib/site/studio/ui-styles'
 
@@ -353,12 +354,15 @@ function chargeNote(t: ReturnType<typeof useTranslations>, c: Charge): string {
 /** Before a build: free, or about what it costs from the AI wallet, with a top-up link when the wallet can't hold the cap. */
 function GenerationCost({ quote, onRecheck }: { quote: Quote; onRecheck: () => void }) {
   const t = useTranslations('admin.core')
+  const india = useStoreIsIndia()
   if (quote.free) return <p className="text-xs text-foreground-secondary">{t('siteBuilder.redesign.free')}</p>
   const r = quote.range
+  const cost = { low: r.lowInr, high: r.highInr, cap: quote.capInr, balance: quote.balanceInr.toFixed(2) }
   return (
     <div className="space-y-2">
       <p className="text-xs text-foreground-secondary">
-        {t('siteBuilder.redesign.quote', { low: r.lowInr, high: r.highInr, cap: quote.capInr, balance: quote.balanceInr.toFixed(2) })}
+        {/* A top-up from abroad carries no GST. */}
+        {india ? t('siteBuilder.redesign.quote', cost) : t('siteBuilder.redesign.quoteAbroad', cost)}
       </p>
       {quote.shortInr > 0 && (
         <div className="rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">

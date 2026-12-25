@@ -25,7 +25,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 `packages/store-core/src/lib/region/country-policy.ts` holds the lists: scopes, Site Controls switches, carriers and setup steps. Plan scopes, site controls, the setup guide and the admin menu read them, so a screen doesn't test the country itself for what a store may do.
 
 - GST, Delhivery, Shiprocket, the Indian marketplaces and their ads, Razorpay, UPI, cash on delivery and subscriptions are India's.
-- `NOT_YET_INTL_SCOPES`: Google Ads, Meta ads and Merchant Center. Take a scope out once its screens have been checked on a store abroad.
+- `NOT_YET_INTL_SCOPES`: Google Ads, Meta ads, Merchant Center and the WhatsApp inbox. Take a scope out once its screens have been checked on a store abroad.
 - Digital products come back once the store takes an online payment (`ONLINE_PAYMENT_FLAGS`).
 - Menu entries carry `indiaOnly` or `abroadOnly` (`packages/store-core/src/lib/admin/nav.ts`).
 

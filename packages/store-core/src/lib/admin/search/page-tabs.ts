@@ -59,7 +59,7 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
 
   '/admin/offers': [
     overview(),
-    { id: 'bank', label: 'Bank Offers', keywords: ['card', 'emi', 'cashback'] },
+    { id: 'bank', label: 'Bank Offers', keywords: ['card', 'emi', 'cashback'], indiaOnly: true },
     { id: 'offers', label: 'Offers', keywords: ['deals', 'discounts'] },
     drafts(),
   ],
@@ -228,11 +228,11 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'valuation', label: 'Valuation', keywords: ['stock value'] },
   ],
 
-  // ?channel= picks the tab; sms and whatsapp show only when Site Controls leaves that channel on.
+  // ?channel= picks the tab; sms and whatsapp show only when Site Controls leaves that channel on, so never abroad.
   '/admin/marketing/messaging-templates': [
     { id: 'email', label: 'Email', href: '/admin/marketing/messaging-templates?channel=email' },
-    { id: 'sms', label: 'SMS', href: '/admin/marketing/messaging-templates?channel=sms' },
-    { id: 'whatsapp', label: 'WhatsApp', href: '/admin/marketing/messaging-templates?channel=whatsapp' },
+    { id: 'sms', label: 'SMS', href: '/admin/marketing/messaging-templates?channel=sms', indiaOnly: true },
+    { id: 'whatsapp', label: 'WhatsApp', href: '/admin/marketing/messaging-templates?channel=whatsapp', indiaOnly: true },
   ],
 
   '/admin/social-posts': [

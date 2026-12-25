@@ -941,19 +941,19 @@
         "b2": "Pratinjau siapa saja yang dijangkau kampanye sebelum dikirim"
       },
       "templates": {
-        "b1": "Template pesan email, SMS, dan WhatsApp dalam satu pustaka",
-        "b2": "Ajukan template WhatsApp untuk disetujui"
+        "b1": "Semua template email Anda dalam satu pustaka",
+        "b2": "Pratinjau setiap pesan sebelum Anda menggunakannya"
       },
       "campaigns": {
         "b1": "Kampanye otomatis, program loyalitas, dan program referensi",
-        "b2": "Jangkau pelanggan melalui email, SMS, dan WhatsApp"
+        "b2": "Jangkau pelanggan melalui email"
       },
       "social": {
         "b1": "Tulis, jadwalkan, dan publikasikan postingan ke akun media sosial Anda",
         "b2": "Kalender, wawasan, dan kotak masuk media sosial"
       },
       "coupons": {
-        "b1": "Kupon diskon dan penawaran bank saat checkout",
+        "b1": "Kupon diskon saat checkout dan penawaran untuk produk yang Anda pilih",
         "b2": "Batasi kode berdasarkan produk, pelanggan, tanggal, atau penggunaan"
       },
       "reviewForms": {
@@ -1219,7 +1219,7 @@
       },
       "markShipped": {
         "label": "Tandai sebagai dikirim",
-        "prompt": "Tandai pesanan ini sebagai dikirim dengan AWB "
+        "prompt": "Tandai pesanan ini sebagai dikirim. Kurir dan nomor resi: "
       },
       "cancelOrder": {
         "label": "Batalkan pesanan ini",
@@ -2986,8 +2986,8 @@
       "description": "Proses permintaan penggantian dan terbitkan pesanan pengganti"
     },
     "delhiveryRead": {
-      "label": "Permintaan Penjemputan (Baca)",
-      "description": "Lihat permintaan penjemputan dan penjadwalan Delhivery"
+      "label": "Dompet (Baca)",
+      "description": "Lihat dompet toko: saldonya serta biaya pesan dan AI"
     },
     "delhiveryWrite": {
       "label": "Permintaan Penjemputan (Tulis)",
@@ -3075,7 +3075,7 @@
     },
     "couponsRead": {
       "label": "Kupon (Baca)",
-      "description": "Lihat kupon diskon dan penawaran bank Razorpay"
+      "description": "Lihat kupon diskon dan penawaran produk"
     },
     "couponsWrite": {
       "label": "Kupon (Tulis)",
@@ -3099,11 +3099,11 @@
     },
     "templatesRead": {
       "label": "Template Pesan (Baca)",
-      "description": "Lihat template pesan email, SMS, dan WhatsApp"
+      "description": "Lihat template pesan email"
     },
     "templatesWrite": {
       "label": "Template Pesan (Tulis)",
-      "description": "Edit template pesan dan ajukan template WhatsApp untuk disetujui"
+      "description": "Edit template pesan email"
     },
     "campaignsRead": {
       "label": "Kampanye (Baca)",
@@ -3295,7 +3295,7 @@
     },
     "credentialsWrite": {
       "label": "Kredensial (Tulis)",
-      "description": "Ubah penyedia, kunci gateway pembayaran, ID UPI dan rekening bank, kredensial aplikasi milik toko, serta tautan nomor WhatsApp"
+      "description": "Ubah penyedia, kunci penyedia pembayaran, detail pembayaran milik toko, serta kredensial aplikasinya"
     },
     "controlsRead": {
       "label": "Kontrol Situs (Baca)",
@@ -4933,7 +4933,8 @@
       "previewFailed": "Tidak dapat membuat pratinjau",
       "preview": "Pratinjau",
       "previewSubject": "<muted>Subjek:</muted> {subject}",
-      "previewFrame": "Pratinjau email harian"
+      "previewFrame": "Pratinjau email harian",
+      "sendAtZone": "Zona waktu toko Anda: {zone}"
     },
     "toast": {
       "saveFailed": "Gagal menyimpan"

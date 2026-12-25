@@ -2,7 +2,8 @@
 // row was queued for, writes guarded. A row with no engine was never asked for and is never translated.
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany } from '@/lib/shared/db'
-import { contentEntity, fieldOf, isContentEntity, type ContentEntityName, type FieldPolicy } from './registry'
+import { storeLocaleForPrompt } from '@/lib/catalog/brand'
+import { contentEntity, contextFor, fieldOf, isContentEntity, type ContentEntityName, type FieldPolicy } from './registry'
 import { detectScriptLocale } from './language'
 import { brandGlossary, getContentLocales, loadSources, sourceHash } from './source'
 import { CHARS_PER_CALL, translateFree } from './mt'
@@ -180,7 +181,7 @@ export async function drainTranslationQueue(opts: DrainScope & { cacheNamespace:
               : await translateBatch({
                   locale,
                   policy,
-                  context: contentEntity(entity).context,
+                  context: contextFor(entity, await storeLocaleForPrompt()),
                   glossary,
                   items,
                   cacheNamespace: opts.cacheNamespace,

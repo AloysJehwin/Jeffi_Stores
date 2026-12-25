@@ -8,13 +8,26 @@ const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 const canWriteMock = vi.fn<(...a: any[]) => any>(() => true)
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWriteMock() }))
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Jeffi' } }) }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Jeffi' }, region }) }))
 vi.mock('@/components/admin/media/MediaField', () => ({
   default: ({ label }: any) => <div data-testid="media">{label}</div>,
 }))
-vi.mock('@/components/admin/ai/AiCopyButton', () => ({ default: () => <div data-testid="aicopy" /> }))
+// What the AI buttons are told.
+let told: string[] = []
+vi.mock('@/components/admin/ai/AiCopyButton', () => ({
+  default: ({ fields }: any) => {
+    told.push(...fields.map((f: any) => f.label))
+    return <div data-testid="aicopy" />
+  },
+}))
 // Render only the wrapped child field; the sparkle overlay is not under test.
-vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <>{children}</> }))
+vi.mock('@/components/admin/AIEnrichButton', () => ({
+  default: ({ context, children }: any) => {
+    told.push(context)
+    return <>{children}</>
+  },
+}))
 
 import OfferSlideDisplayEditor, { type OfferSlide } from '@/components/admin/homepage/OfferSlideDisplayEditor'
 
@@ -35,6 +48,8 @@ const offer = (over: Partial<OfferSlide> = {}): OfferSlide => ({
 describe('OfferSlideDisplayEditor (render + branches)', () => {
   beforeEach(() => {
     canWriteMock.mockReturnValue(true)
+    region = undefined
+    told = []
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({}) })) as any)
   })
 
@@ -92,6 +107,21 @@ describe('OfferSlideDisplayEditor (render + branches)', () => {
       '/api/admin/product-offers/off_1',
       expect.objectContaining({ body: JSON.stringify({ badgeColor: 'bg-blue-600' }) })
     )
+  })
+
+  it("gives the AI Diwali as a badge's example in India and Summer abroad", () => {
+    const instructions = () => {
+      told = []
+      render(<OfferSlideDisplayEditor offer={offer({ title: 'Big sale' })} onChange={() => {}} />).unmount()
+      return told.join('\n')
+    }
+    const india = instructions()
+    expect(india).toContain('Tiny uppercase badge, 1-2 words e.g. Diwali')
+    expect(india).toContain('A tiny uppercase badge, 1-2 words, e.g. Diwali.')
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    const abroad = instructions()
+    expect(abroad).toContain('A tiny uppercase badge, 1-2 words, e.g. Summer.')
+    expect(abroad).not.toContain('Diwali')
   })
 
   it('disables the text inputs and colour swatches when the user cannot write', () => {

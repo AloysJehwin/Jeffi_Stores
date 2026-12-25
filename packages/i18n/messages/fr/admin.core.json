@@ -941,19 +941,19 @@
         "b2": "Visualisez les destinataires d’une campagne avant son envoi"
       },
       "templates": {
-        "b1": "Modèles de messages e-mail, SMS et WhatsApp réunis dans une seule bibliothèque",
-        "b2": "Soumettez vos modèles WhatsApp pour approbation"
+        "b1": "Tous vos modèles d'e-mails réunis dans une seule bibliothèque",
+        "b2": "Un aperçu de chaque message avant de l'utiliser"
       },
       "campaigns": {
         "b1": "Campagnes automatisées, programmes de fidélité et de parrainage",
-        "b2": "Contactez vos clients par e-mail, SMS et WhatsApp"
+        "b2": "Contactez vos clients par e-mail"
       },
       "social": {
         "b1": "Rédigez, programmez et publiez des posts sur vos comptes de réseaux sociaux",
         "b2": "Un calendrier, des statistiques et une messagerie sociale"
       },
       "coupons": {
-        "b1": "Coupons de remise et offres bancaires lors de la validation de la commande",
+        "b1": "Coupons de remise lors de la validation de la commande et offres sur les produits de votre choix",
         "b2": "Limitez les codes par produit, client, date ou utilisation"
       },
       "reviewForms": {
@@ -1219,7 +1219,7 @@
       },
       "markShipped": {
         "label": "Marquer comme expédiée",
-        "prompt": "Marquer cette commande comme expédiée avec la lettre de transport aérien (AWB) "
+        "prompt": "Marquer cette commande comme expédiée. Transporteur et numéro de suivi : "
       },
       "cancelOrder": {
         "label": "Annuler cette commande",
@@ -2986,8 +2986,8 @@
       "description": "Traiter les demandes de remplacement et émettre des commandes de remplacement"
     },
     "delhiveryRead": {
-      "label": "Demandes de retrait (lecture)",
-      "description": "Consulter les demandes de retrait Delhivery et leur planification"
+      "label": "Portefeuille (lecture)",
+      "description": "Consulter le portefeuille de la boutique : son solde et ce que coûtent les messages et l'IA"
     },
     "delhiveryWrite": {
       "label": "Demandes de retrait (écriture)",
@@ -3075,7 +3075,7 @@
     },
     "couponsRead": {
       "label": "Coupons (lecture)",
-      "description": "Consulter les coupons de remise et les offres bancaires Razorpay"
+      "description": "Consulter les coupons de remise et les offres sur les produits"
     },
     "couponsWrite": {
       "label": "Coupons (écriture)",
@@ -3099,11 +3099,11 @@
     },
     "templatesRead": {
       "label": "Modèles de messages (lecture)",
-      "description": "Consulter les modèles de messages e-mail, SMS et WhatsApp"
+      "description": "Consulter les modèles de messages e-mail"
     },
     "templatesWrite": {
       "label": "Modèles de messages (écriture)",
-      "description": "Modifier les modèles de messages et soumettre les modèles WhatsApp pour approbation"
+      "description": "Modifier les modèles de messages e-mail"
     },
     "campaignsRead": {
       "label": "Campagnes (lecture)",
@@ -3295,7 +3295,7 @@
     },
     "credentialsWrite": {
       "label": "Identifiants (écriture)",
-      "description": "Modifier les fournisseurs, les clés de passerelle de paiement, l'identifiant UPI et le compte bancaire, les identifiants de l'application de la boutique et le lien du numéro WhatsApp"
+      "description": "Modifier les fournisseurs, les clés du prestataire de paiement, les coordonnées de paiement de la boutique et les identifiants de son application"
     },
     "controlsRead": {
       "label": "Contrôles du site (lecture)",
@@ -4933,7 +4933,8 @@
       "previewFailed": "Impossible de générer l'aperçu",
       "preview": "Aperçu",
       "previewSubject": "<muted>Objet :</muted> {subject}",
-      "previewFrame": "Aperçu de l'e-mail quotidien"
+      "previewFrame": "Aperçu de l'e-mail quotidien",
+      "sendAtZone": "Fuseau horaire de votre boutique : {zone}"
     },
     "toast": {
       "saveFailed": "Échec de l'enregistrement"

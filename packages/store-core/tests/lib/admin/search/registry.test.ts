@@ -122,6 +122,15 @@ describe('buildAdminSearchIndex: region', () => {
     expect(tabs({ isIndia: true })).toEqual(tabs())
     expect(tabs({ isIndia: false })).toEqual(tabs().filter(id => !indian.includes(id)))
   })
+
+  it('leaves the bank offers and the SMS and WhatsApp templates out for a store elsewhere', () => {
+    const tabs = (region?: { isIndia: boolean }) =>
+      ids(build('super_admin', ['coupons:read', 'templates:read'], { region })).filter(id => /^tab:\/admin\/(?:offers|marketing\/messaging-templates):/.test(id))
+    const indian = ['offers:bank', 'marketing/messaging-templates:sms', 'marketing/messaging-templates:whatsapp'].map(id => `tab:/admin/${id}`)
+    expect(tabs()).toEqual(expect.arrayContaining(indian))
+    expect(tabs({ isIndia: true })).toEqual(tabs())
+    expect(tabs({ isIndia: false })).toEqual(tabs().filter(id => !indian.includes(id)))
+  })
 })
 
 describe('buildAdminSearchIndex: wallet', () => {

@@ -38,7 +38,7 @@ export const messagingTemplatesTour: AdminTour = {
   id: 'messagingTemplates', match: '/admin/marketing/messaging-templates', version: 1, scope: 'templates:read',
   steps: [
     { title: 'messagingTemplates.1.title', body: 'messagingTemplates.1.body' },
-    { target: 'templates.tabs', title: 'messagingTemplates.2.title', body: 'messagingTemplates.2.body', placement: 'bottom' },
+    { target: 'templates.tabs', title: 'messagingTemplates.2.title', body: 'messagingTemplates.2.body', placement: 'bottom', indiaOnly: true },
     { target: 'templates.filter', title: 'messagingTemplates.3.title', body: 'messagingTemplates.3.body', placement: 'bottom' },
     { target: 'templates.list', title: 'messagingTemplates.4.title', body: 'messagingTemplates.4.body', placement: 'right', mobile: false },
     { target: 'templates.editor', title: 'messagingTemplates.5.title', body: 'messagingTemplates.5.body', placement: 'left' },

@@ -2315,7 +2315,7 @@
   "email.briefing.attachSlow": "claude-opus-5-5",
   "email.briefing.attachTooBig": "claude-opus-5-5",
   "email.briefing.attached": "claude-opus-5-5",
-  "email.briefing.attachedSkipped": "claude-opus-5-5",
+  "email.briefing.attachedSkipped": "claude (session translation)",
   "email.briefing.campaign": "claude-opus-5-5",
   "email.briefing.campaigns": "claude-opus-5-5",
   "email.briefing.cancelled": "claude-opus-5-5",

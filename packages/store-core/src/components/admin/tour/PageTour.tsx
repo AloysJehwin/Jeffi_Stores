@@ -8,6 +8,7 @@ import Popover from '@/components/ui/Popover'
 import { FormButton } from '@/components/admin/kit/form'
 import { arrowStep } from '@/lib/shared/reading-direction'
 import { useHasScopes } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ALL_TOURS, TOUR_SCOPES, shouldAutoStart, tourForPath, visibleSteps, type AdminTour, type TourProgress, type TourStep } from '@/lib/admin/tours'
 import {
   TOUR_RESET_EVENT,
@@ -51,6 +52,7 @@ export default function PageTour() {
   const t = useTranslations('admin.tours')
   const pathname = usePathname() || ''
   const scopes = useHasScopes(TOUR_SCOPES)
+  const india = useStoreIsIndia()
   const [session, setSession] = useState<Session | null>(null)
   const [box, setBox] = useState<Box | null>(null)
   const [phone, setPhone] = useState(false)
@@ -83,7 +85,7 @@ export default function PageTour() {
       const found = await waitForTargets(names, { minMs: mode.auto ? AUTO_SETTLE_MS : 0, maxMs: MAX_WAIT_MS, firstMs: mode.auto ? FIRST_TARGET_MS : undefined, signal })
       if (signal?.cancelled) return false
       const small = isPhone()
-      const steps = visibleSteps(target.steps, found, small)
+      const steps = visibleSteps(target.steps, found, small, india)
       // A page that never rendered its parts (still loading) gets no tour of its own accord this time.
       if (!steps.length || (mode.auto && !steps.some(s => s.target))) return false
       opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -91,7 +93,7 @@ export default function PageTour() {
       setSession({ tour: target, steps, index: 0 })
       return true
     },
-    []
+    [india]
   )
 
   // A page opened or navigated to: start its tour when the rule allows.

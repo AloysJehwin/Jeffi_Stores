@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import MediaField, { type MediaSize, type MediaValue } from '@/components/admin/media/MediaField'
 import AiCopyButton from '@/components/admin/ai/AiCopyButton'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
@@ -58,9 +59,9 @@ const SLOTS: Slot[] = [
   },
 ]
 
-const COPY_FIELDS = [
+const copyFields = (badge: string) => [
   { name: 'subtitle', label: 'Short line under the offer title, one concise sentence', type: 'text' as const },
-  { name: 'badge_text', label: 'Tiny uppercase badge, 1-2 words e.g. Diwali', type: 'text' as const },
+  { name: 'badge_text', label: `Tiny uppercase badge, 1-2 words e.g. ${badge}`, type: 'text' as const },
   { name: 'cta_label', label: 'Button label, 1-3 words e.g. Shop the offer', type: 'text' as const },
 ]
 
@@ -89,6 +90,8 @@ export default function OfferSlideDisplayEditor({
   const { showToast } = useToast()
   const canWrite = useCanWrite('coupons:write')
   const storeName = useStoreConfig().identity.name || 'an online store'
+  // The AI's example, which it may take over as it stands.
+  const badge = useStoreIsIndia() ? 'Diwali' : 'Summer'
   const [saving, setSaving] = useState(false)
   const aiContext = `Homepage offer card for "${offer.title}" at ${storeName}.`
 
@@ -174,7 +177,7 @@ export default function OfferSlideDisplayEditor({
         scope="coupons:write"
         context={aiContext}
         defaultBrief={offer.title}
-        fields={COPY_FIELDS}
+        fields={copyFields(badge)}
         onFill={fillCopy}
       />
 
@@ -217,7 +220,7 @@ export default function OfferSlideDisplayEditor({
             scope="coupons:write"
             maxLength={100}
             write
-            context={`${aiContext} A tiny uppercase badge, 1-2 words, e.g. Diwali.`}
+            context={`${aiContext} A tiny uppercase badge, 1-2 words, e.g. ${badge}.`}
           >
             <input
               type="text"

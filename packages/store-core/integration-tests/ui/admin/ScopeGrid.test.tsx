@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { storeAbroad } from '../../../tests/helpers/next-intl'
 
 import ScopeGrid from '@/components/admin/ScopeGrid'
 
@@ -7,6 +8,8 @@ import ScopeGrid from '@/components/admin/ScopeGrid'
 // Uses the real scope catalogue; allowedKeys narrows it to a small, predictable set.
 
 const allowed = ['products:read', 'products:write', 'orders:read', 'orders:write']
+
+afterEach(() => storeAbroad(false))
 
 describe('ScopeGrid', () => {
   it('lists groups collapsed with a picked-of-total count', () => {
@@ -62,6 +65,20 @@ describe('ScopeGrid', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear All' }))
     expect(onSelectAll).toHaveBeenCalledTimes(1)
     expect(onClearAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the wallet abroad, which is what the pickup right opens there', () => {
+    const right = () => {
+      const { unmount } = render(<ScopeGrid selected={[]} onToggle={() => {}} allowedKeys={['delhivery:read']} />)
+      fireEvent.change(screen.getByPlaceholderText('Find a permission'), { target: { value: 'delhivery:read' } })
+      const text = screen.getByRole('button', { name: /\(Read\)/ }).textContent
+      unmount()
+      return text
+    }
+    expect(right()).toBe('Pickup Requests (Read)View Delhivery pickup requests and scheduling')
+    storeAbroad()
+    expect(right()).toMatch(/^Wallet \(Read\)/)
+    expect(right()).not.toMatch(/pickup|Delhivery/i)
   })
 
   it('shows the full catalogue (more groups) when allowedKeys is omitted', () => {

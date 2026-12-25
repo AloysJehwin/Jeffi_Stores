@@ -1,0 +1,22 @@
+{
+  "ai": {
+    "copy": {
+      "briefPlaceholder": "What is it about? e.g. Summer sale on power tools"
+    }
+  },
+  "composer": {
+    "block": {
+      "couponHeadingPlaceholder": "Line above the code (e.g. Your summer code)"
+    }
+  },
+  "scenarios": {
+    "builder": {
+      "pincodePrefix": "Postcode starts with"
+    }
+  },
+  "campaignEditors": {
+    "push": {
+      "titlePlaceholder": "e.g. Summer sale is live"
+    }
+  }
+}

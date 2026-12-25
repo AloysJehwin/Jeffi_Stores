@@ -24,11 +24,13 @@ export const INDIA_ONLY_SCOPES: readonly string[] = Object.freeze([
 // Built for India first and not yet ready elsewhere. Google Ads: the admin's account form and campaign wizard still default
 // to rupees, India's clock and Indian targeting. Meta ads: budgets go out in hundredths and against India's minimum, wrong
 // for currencies Meta counts in whole units (yen, won). Merchant Center: the promotion form words a money-off title in
-// rupees. The product feed needs none of these scopes and already follows the store's country and currency.
+// rupees. The product feed needs none of these scopes and already follows the store's country and currency. WhatsApp: the
+// inbox and its number are linked for Indian stores alone.
 export const NOT_YET_INTL_SCOPES: readonly string[] = Object.freeze([
   'google_ads:read', 'google_ads:write', 'google_ads_campaigns:write',
   'meta_ads:read', 'meta_ads:write', 'meta_ads_campaigns:write',
   'merchant_sync:read', 'merchant_sync:write', 'merchant_sync:settings_write',
+  'whatsapp:read', 'whatsapp:write',
 ])
 
 // Site Controls switches that read false outside India: Indian payment rails, GST, Delhivery AWBs, Razorpay

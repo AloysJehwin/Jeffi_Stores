@@ -40,6 +40,11 @@ describe('visibleSteps', () => {
   it('drops mobile:false steps on phones', () => {
     expect(visibleSteps(steps, ['x.one', 'x.two'], true).map(s => s.title)).toEqual(['a', 'b'])
   })
+  it('drops indiaOnly steps abroad', () => {
+    const own = [...steps, { target: 'x.one', title: 'e', body: 'e', indiaOnly: true as const }]
+    expect(visibleSteps(own, ['x.one', 'x.two'], false).map(s => s.title)).toEqual(['a', 'b', 'c', 'e'])
+    expect(visibleSteps(own, ['x.one', 'x.two'], false, false).map(s => s.title)).toEqual(['a', 'b', 'c'])
+  })
 })
 
 describe('auto-start rule', () => {

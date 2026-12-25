@@ -431,12 +431,12 @@
       "inclusiveTax": "El precio incluye impuestos (impuestos incluidos)"
     },
     "compliance": {
-      "declarationsNote": "Declaraciones obligatorias en productos envasados (Legal Metrology (Packaged Commodities) Rules).",
+      "declarationsNote": "Lo que un producto envasado debe indicar sobre sí mismo: quién lo fabrica, envasa o importa y qué cantidad contiene.",
       "certificationsTitle": "Certificaciones y normas",
       "certifications": "Certificaciones",
-      "certificationsPlaceholder": "BIS, CE, RoHS, ISO9001, FSSAI (separadas por comas)",
+      "certificationsPlaceholder": "CE, RoHS, ISO 9001 (separadas por comas)",
       "standard": "Norma de cumplimiento",
-      "standardExample": "p. ej., DIN, ISO, IS, ASTM",
+      "standardExample": "p. ej., DIN, ISO, EN, ASTM",
       "safetyRating": "Clasificación de seguridad",
       "safetyExample": "p. ej., IP65, Clase I",
       "warrantyMonths": "Garantía (meses)",
@@ -3482,7 +3482,7 @@
       "pending": "Reembolso pendiente",
       "owedReturned": "Este pedido se devolvió, pero el pago de <b>{amount}</b> aún no se ha reembolsado.",
       "owedCancelled": "Este pedido se canceló, pero el pago de <b>{amount}</b> aún no se ha reembolsado.",
-      "gatewayNote": "Al iniciar un reembolso, se procesará a través de Razorpay y se notificará al cliente por correo. Si el dinero ya se devolvió de otra forma (una disputa de Razorpay, el panel de Razorpay, transferencia bancaria), regístralo en su lugar.",
+      "gatewayNote": "El reembolso le llega al cliente por el mismo medio con el que pagó, y recibe un correo. Si ya devolviste el dinero de otra forma, regístralo en su lugar.",
       "manualNote": "No se cobró a través de Razorpay (contra reembolso, en efectivo o marcado como pagado manualmente), así que reembolsa directamente al cliente y regístralo aquí.",
       "processing": "Procesando...",
       "confirm": "Confirmar reembolso",
@@ -5499,7 +5499,7 @@
       "bank": "Banco:",
       "account": "Cuenta:",
       "paymentDate": "Fecha de pago",
-      "referenceUtr": "Referencia / UTR"
+      "referenceUtr": "Referencia"
     },
     "aging": {
       "d0to30": "0-30 días",
@@ -6691,7 +6691,7 @@
         "status": "Estado"
       },
       "noImage": "Sin imagen",
-      "intro": "Una oferta agrupa productos bajo un tema (por ejemplo, una oferta de Diwali) con sus propias fechas de inicio y fin. Abre una oferta para definir su título, sus fechas y los productos que incluye.",
+      "intro": "Una oferta agrupa productos bajo un tema (por ejemplo, unas rebajas de verano) con sus propias fechas de inicio y fin. Abre una oferta para definir su título, sus fechas y los productos que incluye.",
       "cardHint": "La imagen de la tarjeta, el color y la insignia se configuran en Ajustes > Página de inicio > Carrusel de ofertas.",
       "search": "Buscar ofertas...",
       "adding": "Añadiendo…",
@@ -7721,7 +7721,8 @@
       "abroad": {
         "a4": "Etiqueta A4"
       }
-    }
+    },
+    "ownCarrier": "Enviado con tu propio transportista: imprime la etiqueta en su sitio web"
   },
   "productMedia": {
     "uploadFailed": "Error al subir el archivo",
@@ -7775,7 +7776,7 @@
     "altPlaceholder": "Descríbelo para lectores de pantalla",
     "title": "Título",
     "caption": "Texto",
-    "documentPlaceholder": "p. ej., Ficha técnica, Manual de usuario, Certificado BIS",
+    "documentPlaceholder": "p. ej., Ficha técnica, Manual de usuario, Certificado CE",
     "documentType": "Tipo de documento",
     "docTypes": {
       "other": "Otro",

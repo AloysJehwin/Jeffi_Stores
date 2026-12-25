@@ -1223,7 +1223,7 @@
     "attachSlow": "A geração dos documentos demorou demais. Baixe-os em Guias de remessa: {url}",
     "attachTooBig": "Os documentos de {count} pedidos ultrapassam {mb} MB. Baixe-os em Guias de remessa: {url}",
     "attached": "{count, plural, one {Anexo: documentos de {count} pedido aguardando envio.} many {Anexo: documentos de {count} pedidos aguardando envio.} other {Anexo: documentos de {count} pedidos aguardando envio.}}",
-    "attachedSkipped": "{count, plural, one {Anexo: documentos de {count} pedido aguardando envio ({skipped} ainda não prontos, como etiquetas antes de o envio ser agendado).} many {Anexo: documentos de {count} pedidos aguardando envio ({skipped} ainda não prontos, como etiquetas antes de o envio ser agendado).} other {Anexo: documentos de {count} pedidos aguardando envio ({skipped} ainda não prontos, como etiquetas antes de o envio ser agendado).}}",
+    "attachedSkipped": "{count, plural, one {Anexo: documentos de {count} pedido aguardando envio ({skipped} ainda não prontos, como faturas ainda não emitidas).} many {Anexo: documentos de {count} pedidos aguardando envio ({skipped} ainda não prontos, como faturas ainda não emitidas).} other {Anexo: documentos de {count} pedidos aguardando envio ({skipped} ainda não prontos, como faturas ainda não emitidas).}}",
     "attachNone": "Nenhum dos pedidos em espera tem esses documentos ainda.",
     "attachFailed": "Não foi possível gerar os documentos. Baixe-os em Guias de remessa: {url}"
   },

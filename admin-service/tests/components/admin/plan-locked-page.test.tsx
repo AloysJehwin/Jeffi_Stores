@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { storeAbroad } from '../../../../packages/store-core/tests/helpers/next-intl'
 
 let hdrs: Record<string, string> = {}
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (k: string) => hdrs[k] ?? null }) }))
@@ -17,6 +18,7 @@ describe('/admin/plan-locked page', () => {
   beforeEach(() => {
     hdrs = {}
   })
+  afterEach(() => storeAbroad(false))
 
   it('is a 404 without the plan-locked header', async () => {
     await expect(PlanLockedPage()).rejects.toThrow('NEXT_NOT_FOUND')
@@ -35,5 +37,17 @@ describe('/admin/plan-locked page', () => {
     hdrs = { 'x-plan-locked-scope': 'crm:read', 'x-pathname': '/admin/crm', 'x-user-role': 'admin' }
     const el: any = await PlanLockedPage()
     expect(el.props.upgradeUrl).toBeNull()
+  })
+
+  it('promises a store abroad no bank offers, SMS or WhatsApp', async () => {
+    const words = async (scope: string) => {
+      hdrs = { 'x-plan-locked-scope': scope, 'x-user-role': 'super_admin' }
+      const el: any = await PlanLockedPage()
+      return [el.props.description, ...el.props.benefits].join(' ')
+    }
+    expect(await words('coupons:read')).toMatch(/Razorpay bank offers.*bank offers at checkout/)
+    storeAbroad()
+    expect(await words('coupons:read')).toContain('View discount coupons')
+    for (const scope of ['coupons:read', 'templates:read', 'campaigns:read']) expect(await words(scope), scope).not.toMatch(/Razorpay|bank|SMS|WhatsApp/)
   })
 })

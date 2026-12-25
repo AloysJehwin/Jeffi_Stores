@@ -4,6 +4,11 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 let path = '/admin/orders'
 vi.mock('next/navigation', () => ({ usePathname: () => path }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useHasScopes: (list: string[]) => Object.fromEntries(list.map(s => [s, true])) }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import PageTour from '@/components/admin/tour/PageTour'
 import { startPageTour } from '@/components/admin/tour/tour-client'
@@ -14,6 +19,7 @@ let calls: { url: string; init?: RequestInit }[]
 let meta: { progress: Record<string, unknown>; autoStart: boolean } | 'fail'
 
 beforeEach(() => {
+  region = undefined
   path = '/admin/orders'
   present = ['orders.tabs', 'orders.filters', 'orders.table']
   calls = []
@@ -145,6 +151,22 @@ describe('PageTour', () => {
     page()
     await screen.findByRole('dialog', {}, { timeout: 3000 })
     expect(screen.getByText('1 of 3')).toBeTruthy()
+  })
+
+  it('leaves out the channel tabs of the message templates abroad, where email is the only one', async () => {
+    path = '/admin/marketing/messaging-templates'
+    present = ['templates.tabs', 'templates.filter', 'templates.list', 'templates.editor', 'templates.new']
+    const secondStep = async (count: string, title: string) => {
+      const { unmount } = page()
+      await screen.findByRole('dialog', {}, { timeout: 3000 })
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+      expect(await screen.findByText(count)).toBeTruthy()
+      expect(screen.getByRole('heading', { name: title })).toBeTruthy()
+      unmount()
+    }
+    await secondStep('2 of 6', 'Channels')
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    await secondStep('2 of 5', 'Find a template')
   })
 
   it('a manual start works even when the API is down', async () => {

@@ -1,8 +1,19 @@
 {
   "cashSale": { "receipt": { "subtotalInclTax": "Subtotal" } },
   "enrichment": { "entity": { "emptyBody": "Run enrichment to have AI suggest taglines, stories, SEO copy and other empty fields." } },
+  "financial": { "payModal": { "referenceUtr": "Reference" } },
+  "offers": { "list": { "intro": "An offer groups products under a theme (e.g. a summer sale) with its own launch and end dates. Open an offer to set its title, dates and the products it holds." } },
   "orders": {
+    "refund": { "gatewayNote": "The refund goes back to the customer the way they paid, and they get an email. If you already sent the money back another way, record it instead." },
     "retryRefund": { "confirmMessage": "Refund {amount} to the customer again?" },
     "update": { "payment": { "codPending": "Cash Pending", "codCollected": "Cash Collected" } }
-  }
+  },
+  "productForm": {
+    "compliance": {
+      "certificationsPlaceholder": "CE, RoHS, ISO 9001 (comma-separated)",
+      "standardExample": "e.g. DIN, ISO, EN, ASTM",
+      "declarationsNote": "What a packaged product has to say about itself: who makes, packs or imports it, and how much is inside."
+    }
+  },
+  "productMedia": { "documentPlaceholder": "e.g. Datasheet, User manual, CE certificate" }
 }

@@ -1,0 +1,46 @@
+{
+  "planLocked": {
+    "benefits": {
+      "templates": {
+        "b1": "All your email templates in one library",
+        "b2": "A preview of every message before you use it"
+      },
+      "campaigns": {
+        "b2": "Reach customers by email"
+      },
+      "coupons": {
+        "b1": "Discount coupons at checkout and offers on the products you pick"
+      }
+    }
+  },
+  "agent": {
+    "suggest": {
+      "markShipped": {
+        "prompt": "Mark this order as shipped. Carrier and tracking number: "
+      }
+    }
+  },
+  "scopes": {
+    "delhiveryRead": {
+      "label": "Wallet (Read)",
+      "description": "View the store's wallet: its balance and what messages and AI cost"
+    },
+    "couponsRead": {
+      "description": "View discount coupons and product offers"
+    },
+    "templatesRead": {
+      "description": "View email message templates"
+    },
+    "templatesWrite": {
+      "description": "Edit email message templates"
+    },
+    "credentialsWrite": {
+      "description": "Change providers, payment provider keys, the store's own payment details and its app credentials"
+    }
+  },
+  "homepage": {
+    "offerDisplay": {
+      "badgePlaceholder": "Summer"
+    }
+  }
+}

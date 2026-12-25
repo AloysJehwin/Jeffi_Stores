@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { screen, fireEvent, waitFor, act } from '@testing-library/react'
+
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+
 import AiSiteBuilder from '@/components/admin/site-builder/AiSiteBuilder'
 import { UI_STYLES } from '@/lib/site/studio/ui-styles'
 import { renderAs, res, routeFetch, bodyOf, callsTo } from '../admin-marketplace/marketplace-kit'
@@ -27,6 +34,7 @@ const loaded = () => screen.findByText('Free: your store’s first full AI gener
 
 afterEach(() => {
   vi.useRealTimers()
+  region = undefined
 })
 
 describe('AiSiteBuilder', () => {
@@ -62,6 +70,15 @@ describe('AiSiteBuilder', () => {
     expect(screen.getByText(/Add ₹50.00 to your AI wallet to start/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Top up' })).toHaveAttribute('href', expect.stringContaining('/admin/wallet'))
     expect(screen.getByRole('button', { name: 'Redesign my site' })).toBeDisabled()
+  })
+
+  it('speaks of no GST abroad, where a top-up carries none', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    routeFetch([[SITE_AI, res(overview({ quote: { free: false, capInr: 60, range: { lowInr: 30, highInr: 50 }, balanceInr: 100, shortInr: 0 } }))]])
+    setup()
+    const quote = await screen.findByText(/About ₹30–₹50 from your AI wallet, at most ₹60/)
+    expect(quote).toHaveTextContent('Balance ₹100.00.')
+    expect(quote).not.toHaveTextContent('GST')
   })
 
   it('asks for a reference site once a style is chosen, and starts the build', async () => {

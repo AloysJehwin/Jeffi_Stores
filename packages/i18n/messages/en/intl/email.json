@@ -1,4 +1,7 @@
 {
+  "briefing": {
+    "attachedSkipped": "{count, plural, one {Attached: documents for {count} order waiting to ship ({skipped} not ready yet, such as invoices not issued yet).} other {Attached: documents for {count} orders waiting to ship ({skipped} not ready yet, such as invoices not issued yet).}}"
+  },
   "phoneOtp": {
     "enterCode": "Enter this code to verify your mobile number <strong>{phone}</strong>.",
     "textLead": "Your {brand} code to verify {phone} is {otp}."
