@@ -12,17 +12,20 @@ import { themeSite } from '@/lib/site/themes/apply'
 import { themePages } from '@/lib/site/themes/pages'
 import { STORE_TEMPLATES } from '@/lib/site/themes/templates/index'
 import { GENERIC_SAMPLE, themeSample } from '@/lib/site/themes/sample'
+import { SAMPLE_CATALOGS } from '@/lib/site/themes/samples/index'
 
 const INDIAN = /pin ?codes?|\bGST|\bUPI\b|cash on delivery|\bCOD\b|net ?banking|(?!\$)\p{Sc}|\bIndian?\b|\blakh\b|\bcrore\b|PCI-compliant/iu
+/** Goods, words and places of the sample catalogues that only India knows. */
+const INDIAN_GOODS = /kurta|saree|dupatta|kadai|tawa|thali|\btope\b|dosa|\bdals?\b|katori|sooji|\batta\b|\bchai\b|kheer|chikankari|handloom|neem|amla|bhringraj|kokum|jaipur|patna|himalaya|gharana/i
 
 /** Every text in the data with an Indian word, with its path. */
-function indianTexts(value: unknown, at = ''): string[] {
+function indianTexts(value: unknown, at = '', words = [INDIAN]): string[] {
   if (typeof value === 'string') {
-    const m = INDIAN.exec(value)
+    const m = words.map(w => w.exec(value)).find(Boolean)
     return m ? [`${at}: …${value.slice(Math.max(0, m.index - 40), m.index + 40)}…`] : []
   }
   if (!value || typeof value !== 'object') return []
-  return Object.entries(value).flatMap(([k, v]) => indianTexts(v, `${at}/${k}`))
+  return Object.entries(value).flatMap(([k, v]) => indianTexts(v, `${at}/${k}`, words))
 }
 
 describe('starter content of a store abroad', () => {
@@ -32,7 +35,7 @@ describe('starter content of a store abroad', () => {
   })
 
   it('keeps none in the ready-made themes, their design notes included', () => {
-    for (const [style, file] of Object.entries(STORE_TEMPLATES)) expect({ style, left: indianTexts(sayAbroad(file)) }).toEqual({ style, left: [] })
+    for (const [style, file] of Object.entries(STORE_TEMPLATES)) expect({ style, left: indianTexts(sayAbroad(file), '', [INDIAN, INDIAN_GOODS]) }).toEqual({ style, left: [] })
   })
 
   it('compiles every theme page in those words, section for section', async () => {
@@ -59,6 +62,22 @@ describe('starter content of a store abroad', () => {
     const names = (india: boolean) => themeSample(null, { name: 'S' }, null, india).reviews.map(r => r.author)
     expect(names(true)).toEqual(GENERIC_SAMPLE.reviews.map(r => r.author))
     expect(names(false).filter(n => names(true).includes(n))).toEqual([])
+  })
+
+  it('shows sample products any shopper knows, each with its category, brand and picture', () => {
+    for (const category of Object.keys(SAMPLE_CATALOGS)) {
+      const of = (india: boolean) => themeSample(category, { name: 'S' }, null, india)
+      const { categories, brands, products, reviews, offers = [] } = of(false)
+      expect({ category, left: indianTexts({ categories, brands, products, reviews, offers }, '', [INDIAN, INDIAN_GOODS]) }).toEqual({ category, left: [] })
+      expect(products.length).toBeGreaterThanOrEqual(12)
+      expect(products.filter(p => p.featured).length).toBeGreaterThanOrEqual(4)
+      expect(products.filter(p => !categories.some(c => c.slug === p.category) || !brands.some(b => b.slug === p.brand) || !p.images?.length)).toEqual([])
+      expect(categories.filter(c => !products.some(p => p.category === c.slug))).toEqual([])
+      expect(reviews.length).toBeGreaterThanOrEqual(3)
+      expect(products.some(p => p.attributes && 'Origin' in p.attributes)).toBe(false)
+      const stored = SAMPLE_CATALOGS[category] as { products: unknown; reviews: unknown }
+      expect(of(true)).toMatchObject({ products: stored.products, reviews: stored.reviews })
+    }
   })
 
   it('leaves an Indian store its own words', () => {
