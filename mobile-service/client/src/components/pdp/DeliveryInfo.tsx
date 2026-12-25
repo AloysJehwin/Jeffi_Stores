@@ -11,6 +11,7 @@ import { useUpdateChannelsLabel } from '../account/hooks'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useIsEuropeanStore, useStoreIsIndia } from '../../stores/regionStore'
 import { primary, status, useTokens } from '../../theme'
+import { ltr } from '../../i18n/bidi'
 
 // Mirror of the DeliveryInfo perks grid + policy popup and the PincodeChecker in ProductDetailClient.tsx.
 // i18n-keys: mobile.delivery.pincode.*
@@ -114,7 +115,7 @@ export function DeliveryInfo({
             tr('noReplacement.damaged'),
             tr('noReplacement.incorrect'),
             tr('noReplacement.warranty'),
-            ...(storeEmail ? [tr('noReplacement.contact', { email: storeEmail })] : []),
+            ...(storeEmail ? [tr('noReplacement.contact', { email: ltr(storeEmail) })] : []),
           ],
       tone: replacementAllowed ? 'orange' : 'red',
       href: '/legal/return-refund-policy',

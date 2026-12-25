@@ -1,5 +1,6 @@
 import { View } from 'react-native'
-import { Calendar, Truck, Undo2 } from 'lucide-react-native'
+import { Calendar, Truck } from 'lucide-react-native'
+import { Undo2 } from '../../ui/dir-icons'
 import { useTranslations } from 'use-intl'
 import OrderTracking from '../account/OrderTracking'
 import { useTokens } from '../../theme'

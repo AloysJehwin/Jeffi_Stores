@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { ChevronRight } from 'lucide-react-native'
+import { ChevronRight } from '../../ui/dir-icons'
 import { useTranslations } from 'use-intl'
 import { Badge, Button, Chip, ChipGroup, Text, cn, statusTone } from '../../ui'
 import { useTokens } from '../../theme'

@@ -37,6 +37,7 @@ import type {
   RewardsGamePrize,
   SectionProps,
 } from '../../types/home'
+import { ltr } from '../../i18n/bidi'
 
 // The homepage rewards game (spin a wheel or scratch a card for a personal coupon), mirroring the
 // server contract in lib/rewards/game.ts: one play per period, the server picks the prize, the
@@ -591,7 +592,7 @@ function Scratch({
                 {play.prizeLabel}
               </Text>
               {play.coupon ? (
-                <Text className="mt-2 font-mono text-sm font-semibold text-accent-600 dark:text-accent-400">{play.coupon.code}</Text>
+                <Text className="mt-2 font-mono text-sm font-semibold text-accent-600 dark:text-accent-400">{ltr(play.coupon.code)}</Text>
               ) : null}
             </>
           ) : (

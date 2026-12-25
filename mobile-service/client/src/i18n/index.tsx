@@ -5,6 +5,8 @@ import { onIntlError, translatorFor, type Translate } from '@jeffi/i18n'
 import { currentRegion, useStoreRegion } from '../stores/regionStore'
 import { messagesFor } from './catalogs'
 import { currentLocale, useLocaleStore } from './store'
+import { joinsLetters } from '../lib/rtl'
+import { JoinedScript } from '../ui/Text'
 
 export { currentLocale, deviceLocale, useLocaleStore } from './store'
 
@@ -16,7 +18,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const formats = useMemo(() => ({ number: { money: { style: 'currency' as const, currency } } }), [currency])
   return (
     <IntlProvider locale={locale} messages={messagesFor(locale, !isIndia)} timeZone={timeZone} formats={formats} onError={onIntlError}>
-      {children}
+      <JoinedScript.Provider value={joinsLetters(locale)}>{children}</JoinedScript.Provider>
     </IntlProvider>
   )
 }

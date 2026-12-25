@@ -1,5 +1,6 @@
 import { Linking } from 'react-native'
-import { Archive, BadgeCheck, CircleHelp, CircleX, FileText, Phone, ShieldCheck, Undo2 } from 'lucide-react-native'
+import { Archive, BadgeCheck, CircleHelp, CircleX, FileText, Phone, ShieldCheck } from 'lucide-react-native'
+import { Undo2 } from '../../ui/dir-icons'
 import type { IconComponent } from '../../ui'
 import { absUrl } from '../../lib/links'
 import { currentLocale } from '../../i18n'

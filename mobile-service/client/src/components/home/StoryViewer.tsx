@@ -27,8 +27,11 @@ import { absUrl, openHref } from '../../lib/links'
 import { useStoryStore } from '../../stores/storyStore'
 import { status } from '../../theme'
 import type { StoryGroup } from '../../types/home'
+import { tapStep } from '../../lib/rtl'
+import { RTL } from '../../ui/rtl'
 
-// Full-screen story viewer: tap right for next, left 30% for previous, hold to pause, drag down to close.
+// Full-screen story viewer: tap right for next, left 30% for previous (mirrored right to left), hold to pause, drag
+// down to close.
 // One instance lives at the root (StoryViewerHost); the home rings open it through storyStore.
 
 const CLOSE_DRAG = 120
@@ -185,10 +188,11 @@ function Viewer({ groups, start }: { groups: StoryGroup[]; start: number }) {
     openHref(router, url)
   }
 
+  const rtl = RTL
   const tap = Gesture.Tap()
     .maxDuration(400)
     .onEnd(e => {
-      runOnJS(go)(e.x < width * PREV_ZONE ? -1 : 1)
+      runOnJS(go)(tapStep(e.x, width, PREV_ZONE, rtl))
     })
   const pan = Gesture.Pan()
     .activeOffsetY([-24, 24])

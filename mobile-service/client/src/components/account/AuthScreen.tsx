@@ -15,6 +15,8 @@ import { listCategories } from '../../api/categories'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useLeaveAuth } from './hooks'
 import { accent } from '../../theme'
+import { towardsEnd } from '../../lib/rtl'
+import { RTL } from '../../ui/rtl'
 
 // The app's own sign-in frame (not the web card): a brand panel with a drifting mosaic of what the
 // store sells, and a sheet below it with the form. The modal presentation is the only entrance, so
@@ -107,13 +109,15 @@ function MosaicRow({ images, direction, offset }: { images: string[]; direction:
   const { reduced: reduceMotion } = useMotion()
   const span = images.length * (TILE + GAP)
   const x = useSharedValue(0)
+  // The row starts at the right in a right-to-left layout: it moves the mirrored way, so it stays covered.
+  const rtl = RTL
   useEffect(() => {
     if (reduceMotion) return
     x.value = 0
     x.value = withRepeat(withTiming(direction * span, { duration: images.length * 4500, easing: Easing.linear }), -1, false)
   }, [direction, images.length, reduceMotion, span, x])
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: direction === -1 ? x.value - offset : x.value - span - offset }],
+    transform: [{ translateX: towardsEnd(direction === -1 ? x.value - offset : x.value - span - offset, rtl) }],
   }))
   // Three copies: the row is always covered while one span scrolls past.
   const strip = [...images, ...images, ...images]

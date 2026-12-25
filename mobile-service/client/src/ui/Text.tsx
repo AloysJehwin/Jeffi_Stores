@@ -22,23 +22,32 @@ function withDefaults(className = '', colour = 'text-foreground', family = 'font
 // Nested Text inherits its parent's colour and family, so only the outermost one gets the defaults.
 const Nested = createContext(false)
 
+/** True while the app reads a script whose letters join (Arabic): no letter spacing, no italics. The phone draws
+ *  those letters itself behind Inter, as it does for Hindi and Tamil. Set by the i18n provider. */
+export const JoinedScript = createContext(false)
+const PLAIN = { letterSpacing: 0, fontStyle: 'normal' } as const
+const plain = (joined: boolean, style: RNTextProps['style']) => (joined ? [style, PLAIN] : style)
+
 /** React Native's Text in the app's body face (Inter). Use it wherever a raw Text would go. */
-export const Text = forwardRef<HostInstance, TextProps>(function Text({ className, children, ...props }, ref) {
+export const Text = forwardRef<HostInstance, TextProps>(function Text({ className, children, style, ...props }, ref) {
   const nested = useContext(Nested)
+  const joined = useContext(JoinedScript)
   return (
-    <RNText ref={ref} className={nested ? className : withDefaults(className)} {...props}>
+    <RNText ref={ref} className={nested ? className : withDefaults(className)} style={plain(joined, style)} {...props}>
       <Nested.Provider value>{children}</Nested.Provider>
     </RNText>
   )
 })
 
 function preset(base: string, opts: { colour?: string; family?: string; header?: boolean } = {}) {
-  return forwardRef<HostInstance, TextProps>(function Preset({ className, children, ...props }, ref) {
+  return forwardRef<HostInstance, TextProps>(function Preset({ className, children, style, ...props }, ref) {
+    const joined = useContext(JoinedScript)
     return (
       <RNText
         ref={ref}
         accessibilityRole={opts.header ? 'header' : undefined}
         className={cn(base, withDefaults(className, opts.colour, opts.family))}
+        style={plain(joined, style)}
         {...props}
       >
         <Nested.Provider value>{children}</Nested.Provider>

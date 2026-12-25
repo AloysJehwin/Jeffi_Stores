@@ -8,8 +8,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
 import {
   Bell, BellRing, Briefcase, Building2, CircleUser, FilePlus2, FileText, GitCompareArrows, Heart, House, Info, LayoutGrid, LifeBuoy,
-  LogIn, LogOut, Mail, MonitorSmartphone, Moon, Package, RotateCcw, Scale, ShoppingBag, ShoppingCart, Smartphone, Sun, Tag, Undo2, UserPlus, X,
+  Mail, MonitorSmartphone, Moon, Package, RotateCcw, Scale, ShoppingBag, ShoppingCart, Smartphone, Sun, Tag, UserPlus, X,
 } from 'lucide-react-native'
+import { LogIn, LogOut, Undo2 } from '../../ui/dir-icons'
 import { logout } from '../../api/auth'
 import { getWishlist } from '../../api/wishlist'
 import { useStoreConfig } from '../../hooks/useStoreConfig'

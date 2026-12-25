@@ -14,6 +14,7 @@ import { trackPurchase } from '../../src/lib/analytics'
 import { countryUnder, townLine } from '../../src/lib/addressLines'
 import { fmtDate } from '../../src/lib/format'
 import { useStoreRegion } from '../../src/stores/regionStore'
+import { ltr } from '../../src/i18n/bidi'
 
 // Mirror of controller-service app/(storefront)/account/orders/confirmation/page.tsx (the order placed page).
 
@@ -178,7 +179,7 @@ export default function OrderConfirmationScreen() {
           {townLine(place, home)}
         </Text>
         {country ? <Text className="text-foreground-secondary">{country}</Text> : null}
-        <Text className="mt-2 text-foreground-secondary">{tr('phone', { phone: addr.phone ?? '' })}</Text>
+        <Text className="mt-2 text-foreground-secondary">{tr('phone', { phone: ltr(addr.phone) })}</Text>
       </Card>
 
       <Card className="mb-8">
