@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
+// The store's region: India (no region yet) unless a test sets one.
+const store = vi.hoisted(() => ({ region: undefined as Record<string, unknown> | undefined }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: store.region as never }) }
+})
 
 import ManualPayCard from '@/components/payments/ManualPayCard'
 import ManualPayClient from '@/components/payments/ManualPayClient'
@@ -35,6 +41,7 @@ describe('ManualPayClient', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
+    store.region = undefined
   })
 
   it('shows where to pay, then sends the transaction ID without a file', async () => {
@@ -57,6 +64,37 @@ describe('ManualPayClient', () => {
     expect(body.getAll('files')).toHaveLength(0)
   })
 
+  it("shows the code made for the order and the reference the method's format takes", async () => {
+    const sepa = { ...method, type: 'sepa', name: 'SEPA', payee: { holder: 'Shop GmbH', account: 'DE89370400440532013000' }, link: '', instructions: '' }
+    const qr = { kind: 'epc', image: 'data:image/png;base64,iVBORw0KGgo=', hint: 'Scan it' }
+    fetchMock.mockResolvedValue(json(true, { ...view, order: { ...view.order, number: 'ORD-77#1' }, method: sepa, qr, reference: 'ORD-771' }))
+    render(screenFor())
+    expect((await screen.findByAltText('QR code to pay with SEPA')).getAttribute('src')).toBe(qr.image)
+    expect(screen.getByText('Scan it with your banking app: the amount is filled in.')).toBeTruthy()
+    expect(screen.getByText('ORD-771')).toBeTruthy()
+    expect(screen.queryByText('ORD-77#1')).toBeNull()
+  })
+
+  it("lets the shopper copy a Pix code's text", async () => {
+    const pix = { ...method, type: 'pix', name: 'Pix', payee: { account: '52998224725' }, link: '', instructions: '' }
+    const text = '00020126330014br.gov.bcb.pix0111529982247255204000053039865406123.405802BR'
+    fetchMock.mockResolvedValue(json(true, { ...view, method: pix, qr: { kind: 'pix', image: 'data:image/png;base64,iVBORw0KGgo=', hint: 'Scan it', copy: { label: 'Pix', text } } }))
+    render(screenFor())
+    expect(await screen.findByText('Pix copy and paste code')).toBeTruthy()
+    expect(screen.getByText(`${text.slice(0, 24)}…`)).toBeTruthy()
+  })
+
+  it("sends and copies the amount in the order's currency's digits", async () => {
+    const yen = { ...view, order: { ...view.order, total: 4950, currency: 'JPY' } }
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, yen)))
+    render(screenFor())
+    expect(((await screen.findByLabelText('Amount paid')) as HTMLInputElement).value).toBe('4950')
+    fireEvent.change(screen.getByLabelText('Transaction ID'), { target: { value: '9XK12345' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    expect((posts()[0][1].body as FormData).get('amount')).toBe('4950')
+  })
+
   it('asks for the transaction ID the method requires', async () => {
     fetchMock.mockResolvedValue(json(true, view))
     render(screenFor())
@@ -71,6 +109,43 @@ describe('ManualPayClient', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Send payment details' }))
     expect((await screen.findByRole('alert')).textContent).toContain('Enter the transaction ID or add a screenshot of the payment.')
     expect(posts()).toHaveLength(0)
+  })
+
+  it('holds a reference abroad to one rule, and an Indian store to nothing new', async () => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
+    store.region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'vat', fyStartMonth: 1, isIndia: false }
+    const { unmount } = render(screenFor())
+    fireEvent.change(await screen.findByLabelText('Transaction ID'), { target: { value: 'ref;1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('A transaction ID has 4 to 64 characters')
+    expect(posts()).toHaveLength(0)
+    unmount()
+
+    store.region = undefined
+    render(screenFor())
+    fireEvent.change(await screen.findByLabelText('Transaction ID'), { target: { value: 'ref;1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    expect((posts()[0][1].body as FormData).get('reference')).toBe('ref;1')
+  })
+
+  it('tells a shopper abroad how to pay by PayPal and that Zelle has no buyer protection; India reads nothing new', async () => {
+    const paypal = 'In PayPal, pay for goods and services, never with Friends and Family.'
+    const zelle = 'A payment this way is not covered by a buyer protection of the payment service.'
+    fetchMock.mockResolvedValue(json(true, view))
+    const india = render(screenFor())
+    await screen.findByText('pay@shop.example')
+    expect(screen.queryByText(paypal)).toBeNull()
+    india.unmount()
+
+    store.region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'sales_tax', fyStartMonth: 1, isIndia: false }
+    const us = render(screenFor())
+    expect(await screen.findByText(paypal)).toBeTruthy()
+    us.unmount()
+    fetchMock.mockResolvedValue(json(true, { ...view, method: { ...method, type: 'zelle', name: 'Zelle', link: '' } }))
+    render(screenFor())
+    expect(await screen.findByText(zelle)).toBeTruthy()
+    expect(screen.queryByText(paypal)).toBeNull()
   })
 
   it('shows a payment that is being checked instead of the form', async () => {
@@ -92,6 +167,7 @@ describe('ManualPayCard', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
+    store.region = undefined
   })
 
   it('names the method and links to the pay screen while the payment is owed', async () => {

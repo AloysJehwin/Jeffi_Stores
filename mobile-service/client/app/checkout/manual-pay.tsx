@@ -8,16 +8,28 @@ import * as DocumentPicker from 'expo-document-picker'
 import * as ImagePicker from 'expo-image-picker'
 import { Calendar, Camera, CircleCheck, CircleX, Clock, Copy, ExternalLink, FileText, Images, X } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
+import { currencyDigits } from '@jeffi/i18n'
 import {
   Button, Card, DateField, EmptyState, ErrorState, FieldError, FieldFrame, IconButton, Label, Notice, Screen, ScreenHeader, Text, TextField,
   formatDate, toast,
 } from '../../src/ui'
 import type { ProofFile } from '../../src/api/bankTransfer'
-import { getManualPay, sendManualProof, type ManualMethod, type ManualPayInfo, type PayeeField } from '../../src/api/manualPay'
+import {
+  CLASSIC_TYPES,
+  getManualPay,
+  NEWER_FIELDS,
+  normalizeReference,
+  REFERENCE_MAX,
+  referenceOk,
+  sendManualProof,
+  type ManualMethod,
+  type ManualPayInfo,
+  type PayeeField,
+} from '../../src/api/manualPay'
 import { useRequireAuth } from '../../src/components/account/hooks'
 import { moneyIn } from '../../src/lib/format'
 import { absUrl } from '../../src/lib/links'
-import { useStoreIsIndia } from '../../src/stores/regionStore'
+import { useStoreIsIndia, useStoreRegion } from '../../src/stores/regionStore'
 import { useTokens } from '../../src/theme'
 
 // Mirror of the web's components/payments/ManualPayClient: where to pay with the order's manual method (PayPal, Wise…),
@@ -38,6 +50,9 @@ const fromAsset = (a: ImagePicker.ImagePickerAsset): ProofFile => {
   const type = a.mimeType || 'image/jpeg'
   return { uri: a.uri, name: a.fileName || `payment-${Date.now()}.${type === 'image/png' ? 'png' : 'jpg'}`, type, size: a.fileSize ?? null }
 }
+
+// An amount as a shopper copies or types it: the currency's digits, none for yen.
+const plainAmount = (n: number, currency: string) => n.toFixed(currencyDigits(currency))
 
 export default function ManualPayScreen() {
   const router = useRouter()
@@ -103,21 +118,30 @@ function Payee({ data, method }: { data: ManualPayInfo; method: ManualMethod }) 
   const tr = useTranslations('mobile.manualPay')
   const bt = useTranslations('mobile.bankTransfer')
   const isIndia = useStoreIsIndia()
+  const storeCurrency = useStoreRegion().currency
   const { order } = data
   const total = moneyIn(order.total, order.currency)
+  const newer = !CLASSIC_TYPES.includes(method.type)
   // i18n-keys: mobile.manualPay.fields.*
   const label = (f: PayeeField) =>
-    f !== 'account' ? tr(`fields.${f}`) : tr.has(`fields.account.${method.type}`) ? tr(`fields.account.${method.type}`) : tr('fields.account.other')
-  const rows: [string, string, string?][] = (method.type === 'intl_bank' ? BANK_FIELDS : OTHER_FIELDS).map(f => [label(f), method.payee[f] ?? ''])
-  rows.push([tr('amountLabel'), total, order.total.toFixed(2)])
+    newer && data.labels?.[f]
+      ? data.labels[f]
+      : f !== 'account' ? tr(`fields.${f}`) : tr.has(`fields.account.${method.type}`) ? tr(`fields.account.${method.type}`) : tr('fields.account.other')
+  const fields = NEWER_FIELDS[method.type] ?? (method.type === 'intl_bank' ? BANK_FIELDS : OTHER_FIELDS)
+  const rows: [string, string, string?][] = fields.map(f => [label(f), method.payee[f] ?? ''])
+  rows.push([tr('amountLabel'), total, plainAmount(order.total, order.currency ?? storeCurrency)])
   // Outside India the payer may hold several currencies: name the one to send.
   if (!isIndia && order.currency) rows.push([tr('currencyLabel'), order.currency])
-  rows.push([bt('remarkLabel'), order.number])
+  const remark = data.reference ?? order.number
+  rows.push([bt('remarkLabel'), remark])
+  if (data.qr?.copy) rows.push([data.qr.copy.label, `${data.qr.copy.text.slice(0, 24)}…`, data.qr.copy.text])
   const copy = async (value: string) => {
     await Clipboard.setStringAsync(value)
     toast.success(bt('copied'))
   }
   const link = /^https?:\/\//i.test(method.link) ? method.link : ''
+  // The owner's QR wins; the server's carries the amount.
+  const qrUri = method.qrUrl ? absUrl(method.qrUrl) ?? undefined : data.qr?.image
   return (
     <Card>
       <Text className="text-center text-xs text-foreground-muted">{tr('amountLabel')}</Text>
@@ -133,15 +157,21 @@ function Payee({ data, method }: { data: ManualPayInfo; method: ManualMethod }) 
             <IconButton icon={Copy} label={bt('copy', { label: name })} size="sm" variant="tinted" onPress={() => copy(raw ?? value)} />
           </View>
         ))}
-      <Text className="mt-2 text-sm text-foreground-secondary">{tr('orderRef', { number: order.number })}</Text>
-      {method.qrUrl ? (
+      <Text className="mt-2 text-sm text-foreground-secondary">{tr('orderRef', { number: remark })}</Text>
+      {qrUri ? (
         // A QR code needs a white ground to scan, in either theme.
         <View className="mt-3 self-center rounded-xl bg-white p-2">
-          <Image source={{ uri: absUrl(method.qrUrl) ?? undefined }} style={{ width: 176, height: 176 }} contentFit="contain" accessibilityLabel={tr('qrAlt', { method: method.name })} />
+          <Image source={{ uri: qrUri }} style={{ width: 176, height: 176 }} contentFit="contain" accessibilityLabel={tr('qrAlt', { method: method.name })} />
         </View>
       ) : null}
+      {!method.qrUrl && data.qr ? <Text className="mt-2 text-center text-xs text-foreground-muted">{data.qr.hint}</Text> : null}
       {link ? <Button label={tr('openLink')} icon={ExternalLink} variant="outline" size="md" className="mt-3" onPress={() => Linking.openURL(link)} /> : null}
       {method.instructions ? <Text className="mt-2 text-sm text-foreground-secondary">{method.instructions}</Text> : null}
+      {data.notes?.map(n => (
+        <Text key={n} className="mt-2 text-sm text-foreground-secondary">
+          {n}
+        </Text>
+      ))}
     </Card>
   )
 }
@@ -153,9 +183,12 @@ function RecordForm({ data, method }: { data: ManualPayInfo; method: ManualMetho
   const qc = useQueryClient()
   const t = useTokens()
   const { order, limits } = data
+  // Abroad one rule for a reference, in the server's words; an Indian store takes what it always took.
+  const strict = !useStoreIsIndia() && !!data.referenceFormat
   const [files, setFiles] = useState<ProofFile[]>([])
   const [reference, setReference] = useState('')
-  const [amount, setAmount] = useState(order.total.toFixed(2))
+  const storeCurrency = useStoreRegion().currency
+  const [amount, setAmount] = useState(() => plainAmount(order.total, order.currency ?? storeCurrency))
   const [paidOn, setPaidOn] = useState(today)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -198,8 +231,9 @@ function RecordForm({ data, method }: { data: ManualPayInfo; method: ManualMetho
 
   const submit = async () => {
     if (busy) return
-    const ref = reference.trim()
+    const ref = strict ? normalizeReference(reference) : reference.trim()
     if (method.requireReference && !ref) return setError(tr('errors.reference'))
+    if (strict && ref && !referenceOk(ref)) return setError(data.referenceFormat ?? '')
     if (!ref && !files.length) return setError(tr('errors.referenceOrFile'))
     if (method.requireScreenshot && !files.length) return setError(bt('errors.files'))
     if (!(Number(amount.trim().replace(/,/g, '')) > 0)) return setError(bt('errors.amount'))
@@ -232,7 +266,7 @@ function RecordForm({ data, method }: { data: ManualPayInfo; method: ManualMetho
         onChangeText={setReference}
         autoCapitalize="none"
         autoCorrect={false}
-        maxLength={100}
+        maxLength={strict ? REFERENCE_MAX : 100}
       />
       <TextField label={tr('amountField')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
       <View>

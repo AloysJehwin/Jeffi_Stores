@@ -7947,7 +7947,26 @@
       "name": "Give each method that is on the name customers will see.",
       "payee": "Add where to pay (the account, a payment link or a QR code) for each method that is on.",
       "link": "The payment link must start with https://.",
-      "qr": "The QR code must be an image link that starts with https://."
+      "qr": "The QR code must be an image link that starts with https://.",
+      "details": "Correct the details marked in each method that is on."
+    },
+    "check": {
+      "missing": "Required for this method.",
+      "iban": "This does not look like a valid IBAN. Check the country code, the length and the digits.",
+      "sepaIban": "This is not a valid IBAN of a SEPA country. Check the country code, the length and the digits.",
+      "bic": "A BIC has 8 or 11 letters and digits.",
+      "sortCode": "A sort code has 6 digits.",
+      "ukAccount": "A UK account number has 6 to 10 digits.",
+      "clabe": "This is not a valid CLABE. It has 18 digits, and the last one must match the others.",
+      "bsb": "A BSB has 6 digits.",
+      "aba": "This routing number does not add up. A US routing number has 9 digits, the last one a check digit.",
+      "pix": "This does not look like a Pix key: a CPF, a CNPJ, an email, a phone number starting with +55 or a random key.",
+      "promptpay": "Enter a Thai mobile number, a 13-digit national ID or tax ID, or a 15-digit e-wallet ID.",
+      "paynow": "Enter a Singapore mobile number or a UEN."
+    },
+    "notes": {
+      "paypal": "The pay page asks customers to pay in PayPal for goods and services, never with Friends and Family.",
+      "noProtection": "The pay page tells customers that a payment this way is not covered by a buyer protection of the payment service."
     }
   }
 }

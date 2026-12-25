@@ -1,5 +1,6 @@
 // Manual payment methods (PayPal, Wise, Zelle…): the owner's payee details shown to shoppers, paid outside any
 // gateway and confirmed by a proof an admin approves. Stored as one JSON array in site_settings. Client-safe.
+import { payeeErrors, SEPA_COUNTRIES } from './payee-checks'
 
 export const MANUAL_PAYMENTS_SWITCH = 'feature_manual_payments_enabled'
 export const MANUAL_METHODS_KEY = 'manual_payment_methods'
@@ -7,8 +8,13 @@ export const MANUAL_METHODS_KEY = 'manual_payment_methods'
 export const MANUAL_MODE = 'manual_method'
 export const MAX_MANUAL_METHODS = 10
 
-export const MANUAL_METHOD_TYPES = ['paypal', 'wise', 'intl_bank', 'zelle', 'venmo', 'cash_app', 'interac', 'pix', 'mpesa', 'other'] as const
+export const MANUAL_METHOD_TYPES = [
+  'paypal', 'wise', 'intl_bank', 'zelle', 'venmo', 'cash_app', 'interac', 'pix', 'mpesa', 'other',
+  'sepa', 'uk_bank', 'promptpay', 'paynow', 'duitnow', 'qrph', 'spei', 'payid', 'twint', 'swish',
+] as const
 export type ManualMethodType = (typeof MANUAL_METHOD_TYPES)[number]
+/** The first ten, all a store had before: an Indian store's list offers these alone, in this order. */
+export const CLASSIC_METHOD_TYPES: readonly ManualMethodType[] = MANUAL_METHOD_TYPES.slice(0, 10)
 
 export const PAYEE_FIELDS = ['account', 'holder', 'bankName', 'swift', 'routing', 'bankAddress'] as const
 export type PayeeField = (typeof PAYEE_FIELDS)[number]
@@ -26,6 +32,79 @@ export const METHOD_FIELDS: Record<ManualMethodType, readonly PayeeField[]> = {
   pix: ['account', 'holder'],
   mpesa: ['account', 'holder'],
   other: ['account', 'holder'],
+  sepa: ['holder', 'account', 'swift'],
+  uk_bank: ['holder', 'routing', 'account'],
+  promptpay: ['account', 'holder'],
+  paynow: ['account', 'holder'],
+  duitnow: ['account', 'holder'],
+  qrph: ['account', 'holder'],
+  spei: ['holder', 'account', 'bankName'],
+  payid: ['account', 'holder'],
+  twint: ['account', 'holder'],
+  swish: ['account', 'holder'],
+}
+
+/** What a newer type can't go without. QR Ph and TWINT, like the classic types, take an account, a link or a QR. */
+export const REQUIRED_FIELDS: Partial<Record<ManualMethodType, readonly PayeeField[]>> = {
+  sepa: ['holder', 'account'],
+  uk_bank: ['holder', 'routing', 'account'],
+  promptpay: ['account'],
+  paynow: ['account'],
+  duitnow: ['account'],
+  spei: ['holder', 'account'],
+  payid: ['account'],
+  swish: ['account'],
+}
+
+// Labels that differ by type; `account` always reads fields.account.<type>, the rest fields.<field>.
+const LABEL_KEYS: Partial<Record<ManualMethodType, Partial<Record<PayeeField, string>>>> = { uk_bank: { routing: 'sortCode' } }
+
+/** The key of a payee field's label under checkout.manualPay.fields. */
+export const payeeLabelKey = (type: ManualMethodType, f: PayeeField): string => (f === 'account' ? `account.${type}` : LABEL_KEYS[type]?.[f] ?? f)
+
+/** Where a type is at home: a store there finds it at the top of the list. */
+export const TYPE_COUNTRIES: Partial<Record<ManualMethodType, readonly string[]>> = {
+  zelle: ['US'],
+  venmo: ['US'],
+  cash_app: ['US'],
+  interac: ['CA'],
+  pix: ['BR'],
+  mpesa: ['KE', 'TZ'],
+  sepa: SEPA_COUNTRIES,
+  uk_bank: ['GB', 'GG', 'JE', 'IM'],
+  promptpay: ['TH'],
+  paynow: ['SG'],
+  duitnow: ['MY'],
+  qrph: ['PH'],
+  spei: ['MX'],
+  payid: ['AU'],
+  twint: ['CH', 'LI'],
+  swish: ['SE'],
+}
+
+/**
+ * The types the admin's list offers. An Indian store (or one whose region is not known yet): the ten classic ones in
+ * their order. A store abroad: its own country's first (a national scheme before SEPA), then the rest, 'other' last.
+ * `keep` (a saved method's type, the one picked now) always stays in the list.
+ */
+export type MethodNote = 'paypal' | 'noProtection'
+
+// Payments these ways have no buyer protection of the payment service.
+const NO_PROTECTION: readonly ManualMethodType[] = ['intl_bank', 'sepa', 'uk_bank', 'spei', 'payid', 'zelle', 'wise', 'cash_app', 'venmo']
+
+/** The notes shoppers and owners abroad read with a method: PayPal's goods and services, no buyer protection. */
+export const methodNotes = (type: ManualMethodType): MethodNote[] => (type === 'paypal' ? ['paypal'] : NO_PROTECTION.includes(type) ? ['noProtection'] : [])
+
+export function offeredMethodTypes(region: { country: string; isIndia: boolean } | null | undefined, keep: readonly ManualMethodType[] = []): ManualMethodType[] {
+  let list: ManualMethodType[]
+  if (!region || region.isIndia) list = [...CLASSIC_METHOD_TYPES]
+  else {
+    const wide = (t: ManualMethodType) => ((TYPE_COUNTRIES[t]?.length ?? 0) > 4 ? 1 : 0)
+    const own = MANUAL_METHOD_TYPES.filter(t => TYPE_COUNTRIES[t]?.includes(region.country)).sort((a, b) => wide(a) - wide(b))
+    list = [...own, ...MANUAL_METHOD_TYPES.filter(t => t !== 'other' && !own.includes(t)), 'other']
+  }
+  for (const t of keep) if (isManualType(t) && !list.includes(t)) list.push(t)
+  return list
 }
 
 export const MANUAL_LIMITS = { name: 60, field: 200, link: 300, qr: 500, instructions: 1000 } as const
@@ -51,7 +130,11 @@ export type ManualChoice = `method:${string}`
 export const manualChoice = (id: string): ManualChoice => `method:${id}`
 export const manualMethodIdOf = (v: string | null | undefined): string | null => (v?.startsWith('method:') ? v.slice(7) : null)
 
-export type MethodProblem = 'name' | 'payee' | 'link' | 'qr'
+/** 'details': a newer type's value is wrong (payeeErrors names the field). */
+export type MethodProblem = 'name' | 'payee' | 'link' | 'qr' | 'details'
+
+/** A newer type's required fields still empty. */
+export const missingFields = (m: Pick<ManualMethod, 'type' | 'payee'>): PayeeField[] => (REQUIRED_FIELDS[m.type] ?? []).filter(f => !m.payee[f])
 
 const ID_RE = /^[A-Za-z0-9-]{4,40}$/
 
@@ -109,6 +192,7 @@ export function methodProblem(m: ManualMethod): MethodProblem | null {
   if (m.link && !isHttpsUrl(m.link)) return 'link'
   if (m.qrUrl && !isHttpsUrl(m.qrUrl)) return 'qr'
   const p = m.payee
+  if (REQUIRED_FIELDS[m.type]) return missingFields(m).length ? 'payee' : Object.keys(payeeErrors(m)).length ? 'details' : null
   const ok = m.type === 'intl_bank' ? !!(p.holder && p.account) : !!(p.account || m.link || m.qrUrl || (m.type === 'other' && m.instructions))
   return ok ? null : 'payee'
 }

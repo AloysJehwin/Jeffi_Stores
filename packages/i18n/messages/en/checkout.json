@@ -841,6 +841,12 @@
     "orderRef": "If you can add a note to the payment, write {number}.",
     "qrAlt": "QR code to pay with {method}",
     "openLink": "Open payment link",
+    "codeHint": "Scan it with your banking app: the amount is filled in.",
+    "pixCopy": "Pix copy and paste code",
+    "notes": {
+      "paypal": "In PayPal, pay for goods and services, never with Friends and Family.",
+      "noProtection": "A payment this way is not covered by a buyer protection of the payment service."
+    },
     "unavailable": "This payment method is not available any more. Please contact the store.",
     "recordTitle": "Tell us about your payment",
     "referenceLabel": "Transaction ID",
@@ -859,6 +865,7 @@
     "errors": {
       "reference": "Enter the transaction ID from your payment.",
       "referenceOrFile": "Enter the transaction ID or add a screenshot of the payment.",
+    "referenceFormat": "A transaction ID has 4 to 64 characters: letters, digits, spaces and # / . _ -",
       "notManual": "This order is not waiting for a payment by this method.",
       "unavailable": "This payment method is not available right now. Please choose another."
     },
@@ -872,7 +879,17 @@
       "interac": "Interac e-Transfer",
       "pix": "PIX",
       "mpesa": "M-Pesa",
-      "other": "Other"
+      "other": "Other",
+      "sepa": "SEPA bank transfer",
+      "uk_bank": "UK bank transfer",
+      "promptpay": "PromptPay",
+      "paynow": "PayNow",
+      "duitnow": "DuitNow",
+      "qrph": "QR Ph",
+      "spei": "SPEI",
+      "payid": "PayID",
+      "twint": "TWINT",
+      "swish": "Swish"
     },
     "fields": {
       "account": {
@@ -885,13 +902,24 @@
         "interac": "Interac e-Transfer email",
         "pix": "PIX key",
         "mpesa": "M-Pesa number or till",
-        "other": "Pay to"
+        "other": "Pay to",
+        "sepa": "IBAN",
+        "uk_bank": "Account number",
+        "promptpay": "PromptPay ID (mobile number or ID number)",
+        "paynow": "PayNow UEN or mobile number",
+        "duitnow": "DuitNow ID",
+        "qrph": "Account or mobile number",
+        "spei": "CLABE",
+        "payid": "PayID",
+        "twint": "TWINT mobile number",
+        "swish": "Swish number"
       },
       "holder": "Account holder",
       "bankName": "Bank",
       "swift": "SWIFT / BIC",
       "routing": "Routing number / sort code",
-      "bankAddress": "Bank address"
+      "bankAddress": "Bank address",
+      "sortCode": "Sort code"
     }
   },
   "reviewAmounts": {

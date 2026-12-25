@@ -42,6 +42,15 @@ export async function orderManualMethod(orderId: string): Promise<PublicManualMe
   return live ? publicManualMethod(live) : copy
 }
 
+/** The name and city a Pix or PayNow code carries when the owner typed no holder: the store's legal name, else its name. */
+export async function storePayee(): Promise<{ name: string; city: string }> {
+  const res = await query<{ key: string; value: string | null }>(
+    `SELECT key, value FROM site_settings WHERE key IN ('business_legal_name', 'business_name', 'business_city')`
+  )
+  const v = (k: string) => res.rows?.find(r => r.key === k)?.value?.trim() ?? ''
+  return { name: v('business_legal_name') || v('business_name'), city: v('business_city') }
+}
+
 export type ManualMethodsRefusal = 'owner' | 'invalid' | 'tooMany' | MethodProblem
 
 // Where the money goes: changing any of these (or adding a method) is the owner's call.
