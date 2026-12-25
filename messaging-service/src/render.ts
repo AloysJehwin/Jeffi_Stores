@@ -19,12 +19,22 @@ export function currencyPrefix(currency: string): string {
 const DEFAULT_SIGN = currencyPrefix(DEFAULT_CURRENCY)
 const SIGN_BEFORE_TOKEN = new RegExp(`${DEFAULT_SIGN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=${TOKEN_RE.source})`, 'gi')
 
-/** A template as a store in `currency` reads it: its sign in place of the default one before each amount token. */
+// What the standard copy words for India, as a store abroad says it (test/render.test.ts reads the whole catalog).
+const SAID_ABROAD: [string, string][] = [
+  ['such as a flat number, landmark or PIN code, ', 'such as an apartment number or the postcode, '],
+  ['Check that the address and landmark on your order are complete', 'Check that the address on your order is complete'],
+  ['Track it with AWB {{awb}}', 'Track it with number {{awb}}'],
+  ['Tracking number (AWB)', 'Tracking number'],
+  ['. AWB {{awb}}. ', '. Tracking number {{awb}}. '],
+]
+
+/** A template as a store in `currency` reads it: outside India its own sign before each amount token, and no words only
+ *  India uses. */
 export function withStoreCurrency<T extends string | null | undefined>(text: T, currency?: string | null): T {
   const code = (currency ?? '').trim().toUpperCase()
   if (!text || !code || code === DEFAULT_CURRENCY) return text
   const prefix = currencyPrefix(code)
-  return (text as string).replace(SIGN_BEFORE_TOKEN, () => prefix) as T
+  return SAID_ABROAD.reduce((s, [india, abroad]) => s.replaceAll(india, abroad), (text as string).replace(SIGN_BEFORE_TOKEN, () => prefix)) as T
 }
 
 const RS_BEFORE_TOKEN = new RegExp(`Rs\\.\\s?(?=${TOKEN_RE.source})`, 'gi')

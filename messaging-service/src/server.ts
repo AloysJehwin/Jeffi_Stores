@@ -462,12 +462,16 @@ const SAMPLES: Record<string, string> = {
   product_url: 'https://example.com/p/classic-cotton-kurta', vault_url: 'https://example.com/vault/abc',
   discount: '20%', festival: 'Diwali', ticket: 'T-4521', items: '2 items', reason: '',
 }
+const SAMPLES_ABROAD: Record<string, string> = {
+  customer_name: 'Alex Morgan', customer_first_name: 'Alex', first_name: 'Alex', product_name: 'Classic Cotton Shirt',
+  courier: 'DHL', product_url: 'https://example.com/p/classic-cotton-shirt', festival: 'New Year',
+}
 // A store abroad gets bare amounts in its own currency, as real sends pass them (its templates carry the sign).
 const MONEY_SAMPLES = new Set(['total', 'amount'])
 const sampleAmount = (currency: string) =>
   createFormatters('en', { currency }).number(2499, { minimumFractionDigits: currencyDigits(currency), maximumFractionDigits: currencyDigits(currency) })
 const sampleFor = (key: string, currency?: string | null) =>
-  currency && MONEY_SAMPLES.has(key) ? sampleAmount(currency) : SAMPLES[key] ?? (/^\d+$/.test(key) ? `Sample ${key}` : `[${key.replace(/_/g, ' ')}]`)
+  currency && MONEY_SAMPLES.has(key) ? sampleAmount(currency) : (currency ? SAMPLES_ABROAD[key] : undefined) ?? SAMPLES[key] ?? (/^\d+$/.test(key) ? `Sample ${key}` : `[${key.replace(/_/g, ' ')}]`)
 
 app.post<{ Body: { channel: string; slug: string; locale?: string; versionId?: string; variables?: Record<string, any> } }>(
   '/v2/templates/preview',

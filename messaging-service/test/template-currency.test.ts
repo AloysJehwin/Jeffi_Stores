@@ -80,16 +80,19 @@ describe('templates in the store currency', () => {
     expect(versions.items[0]).toMatchObject({ subject: 'Paid €{{total}}', body: '<p>Total €{{total}}</p>' })
   })
 
-  it('previews a store abroad with its own sign and a bare sample amount', async () => {
+  it('previews a store abroad with its own sign, a bare sample amount and samples known there', async () => {
     vi.mocked(tplv2.findBySlugWithDefaults).mockResolvedValue({
       ...standard,
       template: { id: 't2', channel: 'sms', status: 'active' },
-      version: { ...standard.version, subject: null, preheader: null, body: 'Paid ₹{{total}}', layout: 'none' },
+      version: { ...standard.version, subject: null, preheader: null, body: 'Paid ₹{{total}}, {{first_name}}. {{product_name}} comes with {{courier}}', layout: 'none' },
     } as any)
+    const preview = async () => (await app.inject({ method: 'POST', url: '/v2/templates/preview', headers: auth(), payload: { channel: 'sms', slug: 'order_paid' } })).json()
     region.current = GERMANY
-    const res = (await app.inject({ method: 'POST', url: '/v2/templates/preview', headers: auth(), payload: { channel: 'sms', slug: 'order_paid' } })).json()
-    expect(res.body).toBe('Paid €2,499.00')
-    expect(res.missing).toEqual(['total'])
+    const res = await preview()
+    expect(res.body).toBe('Paid €2,499.00, Alex. Classic Cotton Shirt comes with DHL')
+    expect(res.missing).toEqual(['total', 'first_name', 'product_name', 'courier'])
+    region.current = INDIA_REGION
+    expect((await preview()).body).toContain('Priya. Classic Cotton Kurta comes with Delhivery')
   })
 
   it('keeps a template as stored when the region cannot be read', async () => {

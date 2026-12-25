@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { render, missingKeys, withStoreCurrency, currencyPrefix } from '../src/render.js'
 import { messagePriceInr, withMargin } from '@jeffi/pricing'
 import { formatMoney } from '@jeffi/i18n'
+import { CATALOG } from '../seed/catalog.js'
 
 describe('render', () => {
   it('substitutes both token syntaxes, case-insensitively, and escapes html when asked', () => {
@@ -25,6 +26,13 @@ describe('withStoreCurrency', () => {
     expect(withStoreCurrency('₹{{total}}', 'JPY')).toBe('¥{{total}}')
     expect(withStoreCurrency(null, 'EUR')).toBeNull()
     expect(render(withStoreCurrency('Paid ₹{{total}}', 'EUR'), { total: '49.90' })).toBe('Paid €49.90')
+  })
+  it("says India's words another way abroad, in every standard mail and SMS", () => {
+    const indian = (text: string) => /\bAWB\b|\bPIN code\b|pincode|landmark|GSTIN|Delhivery/i.test(text.replace(/\{\{\w+\}\}/g, ''))
+    const copy = CATALOG.filter(t => t.channel === 'email' || t.channel === 'sms').flatMap(t => [t.subject, t.preheader, t.body].filter(Boolean).map(text => [t.slug, text as string] as const))
+    expect(copy.filter(([, text]) => indian(withStoreCurrency(text, 'EUR'))).map(([slug]) => slug)).toEqual([])
+    expect(new Set(copy.filter(([, text]) => indian(text)).map(([slug]) => slug))).toEqual(new Set(['order/shipped', 'order/address-confirm', 'order/delivery-attempt-failed']))
+    expect(withStoreCurrency('Shipped with {{courier}}. Track it with AWB {{awb}}.', 'EUR')).toBe('Shipped with {{courier}}. Track it with number {{awb}}.')
   })
   it('uses the prefix formatMoney prints', () => {
     for (const currency of ['INR', 'EUR', 'USD', 'CHF', 'GBP', 'JPY', 'AUD']) {
