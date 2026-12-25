@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto'
 import { normalizeDoc, topBlocks, validateDoc, type Block, type FieldMeta, type PageDoc, type PageRef } from '@jeffi/site-blocks'
 import { aiChat } from '@/lib/shared/ai-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
-import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
+import { storeDescriptorForPrompt, storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { HOME_FEED } from '@/lib/catalog/home-feed-config'
 import { keepFeedBlock } from './feed-block'
 import { coreBlockFor, isSectionBlock, siteRegistry } from './blocks'
@@ -11,10 +11,10 @@ import { coreBlockFor, isSectionBlock, siteRegistry } from './blocks'
 // picked with the arrow tool, with what they pointed at). The model only ever returns block types and settings; the
 // result is validated against the registry before the editor applies it as an ordinary, undoable edit.
 
-const CONFIG_HINTS = `Settings ("config") you may set when you know them; otherwise leave config {}:
+const configHints = (english: string) => `Settings ("config") you may set when you know them; otherwise leave config {}:
 - product_row: { "source": "featured" | "new_arrivals" | "best_sellers" | "on_sale" | "category", "limit": 4-12, "layout": "grid" | "carousel", "categorySlug"?: string }
 - any image block: { "aspect": "auto" | "21:9" | "16:9" | "3:1" | "5:3" | "4:3" | "1:1" | "4:5" | "3:4" }
-Copy: short, specific to what the store sells, Indian English, no emoji, no prices you were not given.`
+Copy: short, specific to what the store sells, ${english}, no emoji, no prices you were not given.`
 
 const COPY_KEYS = ['title', 'subtitle', 'eyebrow', 'ctaLabel', 'ctaUrl'] as const
 
@@ -85,12 +85,12 @@ export async function aiCorrectBlock(doc: PageDoc, ref: Pick<PageRef, 'audience'
   const block = doc.blocks[blockId]
   const def = block && siteRegistry.get(block.type)
   if (!block || !def) throw new SiteAiError('That block is not on this page any more')
-  const store = await storeDescriptorForPrompt()
+  const [store, where] = await Promise.all([storeDescriptorForPrompt(), storeLocaleForPrompt()])
   const out = await ask(
     `You edit one block of an online store's ${ref.page} page (${ref.surface === 'web' ? 'desktop website' : ref.surface === 'web_mobile' ? 'phone browsers' : 'mobile app'}). ${store}
 The block is "${def.label}": ${def.description ?? ''}
 Return JSON {"block": {${isSectionBlock(block.type) ? '"title"?, "subtitle"?, "eyebrow"?, "ctaLabel"?, "ctaUrl"?, "config"?' : fieldList(block.type)}}, "summary": "one sentence on what you changed"}. Include ONLY the keys the request changes, and inside "config" only the changed keys: never repeat unchanged values or lists. Use null to clear a text.
-${CONFIG_HINTS}`,
+${configHints(where.english)}`,
     `Current settings: ${JSON.stringify(settingsSummary(block.props)).slice(0, 4000)}
 ${hint ? `The owner pointed at: "${hint}"\n` : ''}Request: ${prompt}`
   )
@@ -108,14 +108,14 @@ ${hint ? `The owner pointed at: "${hint}"\n` : ''}Request: ${prompt}`
 export async function aiBuildPage(doc: PageDoc, ref: Pick<PageRef, 'audience' | 'surface' | 'page'>, prompt: string, planTypes: string[] | null) {
   // The endless feed is the owner's to set up: its block is kept, never written by the AI.
   const allowed = siteRegistry.allowedOn(ref).filter(d => d.type !== HOME_FEED && (!planTypes || !isSectionBlock(d.type) || planTypes.includes(d.type)))
-  const store = await storeDescriptorForPrompt()
+  const [store, where] = await Promise.all([storeDescriptorForPrompt(), storeLocaleForPrompt()])
   const current = topBlocks(doc).map(b => ({ type: b.type, title: (b.props as { title?: unknown }).title ?? null }))
   const out = await ask(
-    `You lay out an online store's ${ref.page} page for ${ref.surface === 'web' ? 'the desktop website' : ref.surface === 'web_mobile' ? 'phone browsers (keep it short and scannable)' : 'the mobile app'}${ref.audience === 'business' ? ' for business (B2B) buyers: favour quotes, reorder, GST/tax and account blocks' : ''}. ${store}
+    `You lay out an online store's ${ref.page} page for ${ref.surface === 'web' ? 'the desktop website' : ref.surface === 'web_mobile' ? 'phone browsers (keep it short and scannable)' : 'the mobile app'}${ref.audience === 'business' ? ' for business (B2B) buyers: favour quotes, reorder, ${where.isIndia ? 'GST/tax' : 'tax'} and account blocks' : ''}. ${store}
 Use only these block types (type: what it is):
 ${allowed.map(d => `- ${d.type}: ${d.label}. ${d.description ?? ''}${d.locked ? ' (REQUIRED: include it exactly once)' : d.singleton ? ' (at most once)' : ''}${isSectionBlock(d.type) ? '' : ` Settings: ${fieldList(d.type)}.`}`).join('\n')}
 Return JSON {"blocks": [{"type", ...settings}], "summary": "one or two sentences"}. Section blocks take "title"?, "subtitle"?, "eyebrow"?, "ctaLabel"?, "ctaUrl"?, "config"?; other blocks take the settings listed for them. Leave image settings empty (the owner adds pictures). 6 to 14 blocks, a strong first block, varied rhythm (do not stack similar blocks), real-sounding copy for this store.
-${CONFIG_HINTS}`,
+${configHints(where.english)}`,
     `The page now: ${JSON.stringify(current)}
 Request: ${prompt}`,
     'agent',

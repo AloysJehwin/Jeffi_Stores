@@ -139,14 +139,14 @@ export async function themePreviewSession(session: StudioSession, themeId: unkno
   if (!t) return null
   const product: ThemeProduct = session.product === 'showcase' ? 'showcase' : 'store'
   const keys = product === 'showcase' ? [SHOWCASE_HOME] : [key, 'store:home', 'store:header', 'store:footer', 'store:announcement', 'store:card', 'store:products']
-  const pages = await themePages(t.style, product, keys)
+  const ctx = product === 'store' ? await studioStoreContext(session.owner_id) : null
+  const pages = await themePages(t.style, product, keys, !ctx?.country)
   if (!pages || !Object.keys(pages).length) return null
   const direction = themeDirection(t.style, t.palette)
   const preview: StudioSession = { ...session, pages, theme: themeTokens(t.style, t.palette), direction, plan: templateFile(t.style, product)?.plan ?? session.plan }
-  if (product === 'store') {
-    const ctx = await studioStoreContext(session.owner_id)
+  if (ctx) {
     const category = ctx.categories[0] ?? null
-    preview.catalog = themeSample(category, sampleStore(ctx), starterSample(category))
+    preview.catalog = themeSample(category, sampleStore(ctx), starterSample(category), !ctx.country)
   }
   return preview
 }

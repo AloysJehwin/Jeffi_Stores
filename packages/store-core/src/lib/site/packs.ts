@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { normalizeDoc, type Archetype, type PageDoc, type PageKey, type SiteAudience, type SiteSurface, type SiteTemplate, type TemplatePage, type ThemeTokens } from '@jeffi/site-blocks'
 import { siteRegistry } from './blocks'
 import { DEFAULT_FOOTER_COLUMNS, DEFAULT_NAV } from './chrome-types'
+import { sayAbroad } from './abroad-words'
 
 // Site packs: a whole site in one style. A theme, the home page for desktop and phones, About, Contact, the product
 // page, cart, sign-in and sign-up, and the header, footer and announcement bar. Copy is a starting point in the
@@ -225,10 +226,11 @@ const SPECS: PackSpec[] = [
 ]
 
 let cache: SiteTemplate[] | null = null
-/** The built-in site packs (built once per process). */
-export function sitePacks(): SiteTemplate[] {
+let abroad: SiteTemplate[] | null = null
+/** The built-in site packs (built once per process); `india` false: in the words of a store abroad. */
+export function sitePacks(india = true): SiteTemplate[] {
   cache ??= SPECS.map(build)
-  return cache
+  return india ? cache : (abroad ??= sayAbroad(cache))
 }
 
 /** The pack builders, for pages assembled elsewhere (a home page laid out from a reference site). */

@@ -3,6 +3,7 @@ import { pictureFor, searchTerms } from '@/lib/ai/stock'
 import { askJson, listOf, orNull, pick, rng, shuffle, str, studioBudgetLeft } from './ai'
 import type { StudioBrief } from './types'
 import { placeOf } from './place'
+import { PEOPLE_ABROAD } from '../abroad-words'
 import { INDIA_REGION } from '@/lib/region/store-region'
 
 // The sample catalogue the studio previews the site with: categories, 12-24 believable products priced in rupees (sample-prices.ts converts them for a store abroad) with
@@ -16,8 +17,7 @@ const MIN_PRODUCTS = 12
 const MAX_PRODUCTS = 24
 const PRICE: Record<StudioBrief['priceTier'], [number, number]> = { value: [149, 1499], mid: [499, 4999], premium: [1499, 14999], luxury: [7999, 89999] }
 const NAMES = ['Ananya S.', 'Rohit K.', 'Meera P.', 'Arjun N.', 'Kavya R.', 'Farhan A.', 'Lakshmi V.', 'Ishaan M.', 'Priya D.', 'Sandeep G.']
-const NAMES_ABROAD = ['Anna S.', 'Lukas K.', 'Maria P.', 'David N.', 'Sofia R.', 'Daniel A.', 'Laura V.', 'Jonas M.', 'Emma D.', 'Paul G.']
-const names = (b: StudioBrief) => (placeOf(b).isIndia ? NAMES : NAMES_ABROAD)
+const names = (b: StudioBrief) => (placeOf(b).isIndia ? NAMES : PEOPLE_ABROAD)
 
 // 'Home Décor' → 'home-decor': NFKD splits off the accent, which is then dropped (not turned into a hyphen).
 export const slugify = (s: string) =>
