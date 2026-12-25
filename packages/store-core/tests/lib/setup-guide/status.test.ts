@@ -290,4 +290,11 @@ describe('setup guide: stores abroad', () => {
     expect((await run('wallet', seededStore(low as never))).detail).toContain('keep shipping and messaging running')
     expect((await run('wallet', seededStore({ ...low, region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as never))).detail).toContain('keep AI and messaging running')
   })
+
+  it('writes the balance in the wallet currency, the minus before the sign', async () => {
+    const at = async (w: object) => (await run('wallet', seededStore({ wallet: async () => w } as never))).detail
+    expect(await at({ balance: 1234.4, minBalance: 100 })).toContain('Balance ₹1,234')
+    expect(await at({ balance: -2, minBalance: 100 })).toContain('Balance -₹2.')
+    expect(await at({ balance: 1234.5, minBalance: 100, currency: 'EUR' })).toContain('Balance €1,234.50')
+  })
 })

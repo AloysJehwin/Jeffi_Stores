@@ -145,8 +145,18 @@ describe('POST /api/admin/suppliers/[id]/catalogue', () => {
     const sqls = client.query.mock.calls.map(c => String(c[0]))
     const insert = client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO product_suppliers'))!
     expect((insert[1] as unknown[]).slice(0, 5)).toEqual([PROD, null, SUB, SUP, 1200.5])
-    expect((insert[1] as unknown[]).slice(-1)).toEqual(['AC-1'])
+    expect((insert[1] as unknown[]).slice(-2)).toEqual(['AC-1', 'INR'])
     expect(sqls.some(s => s.includes('SET is_preferred = false'))).toBe(true)
     expect(sqls.some(s => s.includes('UPDATE product_sub_variants SET supplier_id'))).toBe(true)
+  })
+
+  it("prices a new link in the store's currency abroad", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    vi.mocked(queryOne).mockResolvedValueOnce({ id: SUP }).mockResolvedValueOnce({ variant_id: VAR, sub_variant_id: SUB })
+    const client = fakeClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    await post({ product_id: PROD, variant_id: VAR, sub_variant_id: SUB, unit_cost: '12.50' })
+    const insert = client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO product_suppliers'))!
+    expect((insert[1] as unknown[]).slice(-1)).toEqual(['EUR'])
   })
 })

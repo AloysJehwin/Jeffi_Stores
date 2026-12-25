@@ -43,26 +43,24 @@ packages/store-core/src/lib/business/rfq-notify.ts money  # India's quote mail k
 packages/store-core/src/lib/campaigns/default-templates.ts money  # India's loyalty template reads ₹{pointsWorth}; a store abroad's mail drops that sign and words the worth in its own currency (automation-emails storeTemplate, storeWorth)
 packages/store-core/src/lib/campaigns/kind-variables.ts money  # India's sample for the points value; a store abroad's editor shows it in its own currency (campaignVariables currency)
 packages/store-core/src/lib/campaigns/scenario-builder.ts money  # India's scenario summary keeps whole rupees; a store abroad words amounts in its own currency (describeScenarioSpec currency)
-packages/store-core/src/lib/catalog/product-attribute-filters-shared.ts money
-packages/store-core/src/lib/catalog/product-draft.ts money
-packages/store-core/src/lib/catalog/recommendations.ts money
-packages/store-core/src/lib/crm/overview.ts money
-packages/store-core/src/lib/drive/documents.ts money
-packages/store-core/src/lib/import/validate-row.ts money
+packages/store-core/src/lib/catalog/product-attribute-filters-shared.ts money  # the ₹ unit marks the price ranges as money: the product list turns it into the store's sign (priceUnits, regionFields) and drops the COD filter abroad (filters/fields/products.ts)
+packages/store-core/src/lib/catalog/product-draft.ts money  # INR is only the server fallback for a supplier cost row sent without a currency; the product editor always sends one, the store's by default
+packages/store-core/src/lib/catalog/recommendations.ts money  # the ₹ price only gives the AI context while it picks related items by number; its reply is numbers and no one reads this prompt
+packages/store-core/src/lib/import/validate-row.ts money  # the subscription cap's import error keeps its rupee wording: the import runs where the store's currency is not at hand (controller product-import); abroad the cap is the same number, which the product form words in the store's money
 packages/store-core/src/lib/packing/logic.ts time  # India's proof photos keep their IST mark; a store abroad stamps its own clock and city
 packages/store-core/src/lib/platform-audit/sources.ts money  # Jeffi's wallet entries in the staff audit, in rupees
-packages/store-core/src/lib/purchasing/supplier-catalogue.ts money
+packages/store-core/src/lib/purchasing/supplier-catalogue.ts money  # linkPatch strips a typed ₹ from a cost, harmless abroad; a new link takes the store's currency
 packages/store-core/src/lib/push/marketing.ts time  # quiet hours for a device row with no zone, which registration never leaves: push/devices.ts stores the app's zone or the store's
-packages/store-core/src/lib/setup-guide/how-to.ts money
-packages/store-core/src/lib/setup-guide/registry.ts money
-packages/store-core/src/lib/setup-guide/status.ts money
+packages/store-core/src/lib/setup-guide/how-to.ts money  # how-to texts of India-only steps: abroad the GSTIN step is hidden (INDIA_ONLY_SETUP_STEPS), the e-way bill and e-invoice steps need gst:read, which a store abroad never holds, and HOW_TO_ABROAD words the rest
+packages/store-core/src/lib/setup-guide/registry.ts money  # the e-way bill and e-invoice steps need gst:read, an India-only scope, so a store abroad never sees them
+packages/store-core/src/lib/setup-guide/status.ts money  # fmtDate's en-IN day month year ('5 Jan 2027') reads the same abroad; the wallet balance is written in the wallet's own currency
 packages/store-core/src/lib/shared/automation-emails.ts money  # India's mails keep their whole-rupee prices as rendered; a store abroad's are reworded per recipient in its own currency (wordPrices, storeTemplate, storeWorth)
 packages/store-core/src/lib/shared/crm-insights-attention.ts money  # India's attention list keeps its Rs figure; a store abroad reads its own currency (moneyText)
 packages/store-core/src/lib/shared/cron-jobs.ts time  # label of the platform's own onboarding-reminder job (no tenant scope), which writes to Jeffi's owners on India's clock
 packages/store-core/src/lib/shared/customer-notes-notify.ts money  # India's English note mail keeps its en-IN date; a store abroad words it on its own clock (m.f.date)
 packages/store-core/src/lib/shared/daily-briefing.ts money  # India's briefing keeps whole rupees; a store abroad words amounts in its own currency (fmtMoney with data.currency)
 packages/store-core/src/lib/shared/ecom-emails.ts money time  # Jeffi's mails to owners about plans, its invoices and the wallet: rupees, Indian time
-packages/store-core/src/lib/shared/format.ts money
+packages/store-core/src/lib/shared/format.ts money  # formatINR serves only the controller's home (Jeffi's own rupees); formatDate's en-IN day month year ('05 Jan 2027') reads the same abroad
 packages/store-core/src/lib/shared/sms.ts money  # SMS is India-only: smsEnabled is masked off for a store abroad (region/country-policy.ts INDIA_ONLY_FLAGS) and the DLT templates carry rupee amounts
 packages/store-core/src/lib/shared/template-vars.ts money  # buildVarMap has no caller outside its tests; the composer takes only TEMPLATE_VARS from here and fills values through lib/templates/variables
 packages/store-core/src/lib/shared/whatsapp.ts money  # WhatsApp order templates are India-only: whatsappEnabled is masked off for a store abroad (region/country-policy.ts INDIA_ONLY_FLAGS)

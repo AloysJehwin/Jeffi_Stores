@@ -1,6 +1,9 @@
 // A supplier's catalogue: its latest live product_suppliers row per leaf, with stock, stock on order and
 // recent sales for the PO form, and the writes that keep one live row per leaf (a new price is a new row).
 import type { PoolClient } from 'pg'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { num, reorderAdvice } from './reorder'
 
@@ -125,7 +128,7 @@ export function catalogueRow(r: Record<string, unknown>): CatalogueRow {
     sku: str(r.sku),
     supplier_sku: str(r.supplier_sku),
     unit_cost: num(r.unit_cost),
-    currency: String(r.currency || 'INR'),
+    currency: String(r.currency || DEFAULT_CURRENCY),
     gst_inclusive: r.gst_inclusive === true,
     moq: optNum(r.moq),
     lead_time_days: optNum(r.lead_time_days),
@@ -257,15 +260,17 @@ async function cacheLeafSupplier(client: PoolClient, leaf: Leaf, supplierId: str
 /** A new link at a leaf with no live one for this supplier. */
 export async function addLink(client: PoolClient, supplierId: string, leaf: Leaf, f: LinkFields): Promise<string> {
   if (f.is_preferred) await clearPreferred(client, leaf, NIL)
+  // A new link is priced in the store's currency.
+  const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
   const r = await client.query(
     `INSERT INTO product_suppliers
        (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days,
         is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku)
-     VALUES ($1, $2, $3, $4, $5, 'INR', $6, $7, $8, $9, $10, $11, $12, $13)
+     VALUES ($1, $2, $3, $4, $5, $14, $6, $7, $8, $9, $10, $11, $12, $13)
      RETURNING id`,
     [
       leaf.product_id, leaf.variant_id, leaf.sub_variant_id, supplierId, f.unit_cost, f.gst_inclusive, f.moq,
-      f.lead_time_days, f.is_preferred, f.notes, f.purchase_unit, f.purchase_unit_factor, f.supplier_sku,
+      f.lead_time_days, f.is_preferred, f.notes, f.purchase_unit, f.purchase_unit_factor, f.supplier_sku, currency,
     ]
   )
   if (f.is_preferred) await cacheLeafSupplier(client, leaf, supplierId, true)

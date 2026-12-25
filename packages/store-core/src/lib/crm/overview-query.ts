@@ -183,7 +183,7 @@ SELECT COALESCE(NULLIF(u.auth_provider, ''), 'email') AS method, COUNT(*) AS cus
 `
 
 export async function getCrmOverview(period: Period, now = new Date()): Promise<CrmOverviewData> {
-  const { timeZone } = await getStoreRegion()
+  const { timeZone, currency } = await getStoreRegion()
   const previous = previousPeriod(period)
   const bucket = bucketFor(period)
   const [cur, prev, trend, trendPrev, cohorts, top, att, rfmRows, channels, signups] = await Promise.all([
@@ -224,7 +224,8 @@ export async function getCrmOverview(period: Period, now = new Date()): Promise<
         newLeads: num(att?.new_leads),
       },
       current,
-      prior
+      prior,
+      currency
     ),
   }
 }
