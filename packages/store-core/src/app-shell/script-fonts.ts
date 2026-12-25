@@ -1,6 +1,8 @@
-// Noto Sans for the Indian scripts, behind the fonts a page already uses. Nothing is preloaded and a page only gets
-// the stack for its own language, so English pages download none of it.
+// Noto Sans for the Indian scripts and Arabic, behind the fonts a page already uses. Nothing is preloaded and a page
+// only gets the stack for its own language, so English pages download none of it. next/font copies the files into the
+// build, so they come from the store's own host, never Google's: a European shop needs no self-hosted-fonts route.
 import {
+  Noto_Sans_Arabic,
   Noto_Sans_Bengali,
   Noto_Sans_Devanagari,
   Noto_Sans_Gujarati,
@@ -19,6 +21,7 @@ const kannada = Noto_Sans_Kannada({ subsets: ['kannada'], display: 'swap', prelo
 const malayalam = Noto_Sans_Malayalam({ subsets: ['malayalam'], display: 'swap', preload: false, adjustFontFallback: false })
 const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], display: 'swap', preload: false, adjustFontFallback: false })
 const gujarati = Noto_Sans_Gujarati({ subsets: ['gujarati'], display: 'swap', preload: false, adjustFontFallback: false })
+const arabic = Noto_Sans_Arabic({ subsets: ['arabic'], display: 'swap', preload: false, adjustFontFallback: false })
 
 const SCRIPT_FONTS: Partial<Record<Locale, { style: { fontFamily: string } }>> = {
   hi: devanagari,
@@ -29,6 +32,7 @@ const SCRIPT_FONTS: Partial<Record<Locale, { style: { fontFamily: string } }>> =
   ml: malayalam,
   bn: bengali,
   gu: gujarati,
+  ar: arabic,
 }
 
 // The Noto files carry Latin too, so each stack names its own fonts first. `:root` out-ranks the single-class rules
