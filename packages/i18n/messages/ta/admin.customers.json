@@ -1347,10 +1347,12 @@
       "whatsapp_phone_number_id": "WhatsApp தொலைபேசி எண் ID",
       "sms_origination": "SMS தொடக்க அடையாளம்",
       "dlt_entity_id": "DLT நிறுவன ID",
-      "configuration_set": "கட்டமைப்புத் தொகுப்பு"
+      "configuration_set": "கட்டமைப்புத் தொகுப்பு",
+      "countries": "அனுப்பும் நாடுகள்"
     },
     "fieldHint": {
-      "region": "எ.கா. ap-south-1"
+      "region": "எ.கா. ap-south-1",
+      "countries": "இந்தியாவுக்கு வெளியே உள்ள அனுப்புநருக்கு மட்டும்: இரண்டு எழுத்துக் குறியீடுகள், எ.கா. DE, AT. இந்திய அனுப்புநருக்குக் காலியாக விடவும்."
     },
     "buy": {
       "requestFailed": "கோரிக்கை தோல்வியடைந்தது",

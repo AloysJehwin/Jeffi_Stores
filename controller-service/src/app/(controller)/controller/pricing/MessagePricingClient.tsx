@@ -3,14 +3,16 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { RotateCcw } from 'lucide-react'
+import type { AbroadRate } from '@jeffi/pricing'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { badgeCls } from '@/components/admin/kit/tones'
+import AbroadPrices from './AbroadPrices'
 import LiveUsdInr, { type FxRate } from './LiveUsdInr'
 
 type Rate = { costInr: number; feeInr: number; exact: boolean }
-type Sheet = { marginPct: number; mediaInr: number; rates: Record<string, Rate> }
+type Sheet = { marginPct: number; mediaInr: number; rates: Record<string, Rate>; abroad: Record<string, AbroadRate> }
 type Row = { key: string; provider: string; channel: 'sms' | 'whatsapp' | 'email'; label: string }
 type View = { sheet: Sheet; fx: FxRate; defaults: Sheet; rows: Row[]; active: Record<'sms' | 'whatsapp' | 'email', string> }
 
@@ -116,6 +118,13 @@ export default function MessagePricingClient() {
           </tbody>
         </table>
       </div>
+
+      <AbroadPrices
+        rates={sheet.abroad}
+        pays={usd => inr(storePays(usd * view.fx.rate))}
+        canWrite={canWrite}
+        onChange={(country, patch) => setSheet(s => (s ? { ...s, abroad: { ...s.abroad, [country]: { ...s.abroad[country], ...patch } } } : s))}
+      />
 
       {canWrite && (
         <div className="flex flex-wrap items-center gap-2">

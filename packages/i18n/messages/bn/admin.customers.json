@@ -1347,10 +1347,12 @@
       "whatsapp_phone_number_id": "WhatsApp ফোন নম্বর ID",
       "sms_origination": "SMS অরিজিনেশন আইডেন্টিটি",
       "dlt_entity_id": "DLT এন্টিটি ID",
-      "configuration_set": "কনফিগারেশন সেট"
+      "configuration_set": "কনফিগারেশন সেট",
+      "countries": "যে দেশগুলোতে পাঠায়"
     },
     "fieldHint": {
-      "region": "যেমন ap-south-1"
+      "region": "যেমন ap-south-1",
+      "countries": "শুধু ভারতের বাইরের সেন্ডারের জন্য: দুই অক্ষরের কোড, যেমন DE, AT। ভারতীয় সেন্ডারের জন্য খালি রাখুন।"
     },
     "buy": {
       "requestFailed": "অনুরোধ ব্যর্থ হয়েছে",

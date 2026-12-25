@@ -43101,5 +43101,12 @@
   "documents.paperTax.tax": "claude (session translation)",
   "documents.paperTax.net": "claude (session translation)",
   "documents.paperTax.amount": "claude (session translation)",
-  "documents.paperTax.including": "claude (session translation)"
+  "documents.paperTax.including": "claude (session translation)",
+  "controller.console.pricing.message.abroad.title": "claude (session translation)",
+  "controller.console.pricing.message.abroad.intro": "claude (session translation)",
+  "controller.console.pricing.message.abroad.country": "claude (session translation)",
+  "controller.console.pricing.message.abroad.sms": "claude (session translation)",
+  "controller.console.pricing.message.abroad.whatsapp": "claude (session translation)",
+  "admin.customers.senders.field.countries": "claude (session translation)",
+  "admin.customers.senders.fieldHint.countries": "claude (session translation)"
 }

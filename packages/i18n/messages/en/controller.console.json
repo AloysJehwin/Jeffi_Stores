@@ -4405,7 +4405,14 @@
       "discard": "Discard changes",
       "defaults": "Defaults",
       "saveFailed": "Could not save the message pricing.",
-      "saved": "Saved. New messages are priced with it within a minute."
+      "saved": "Saved. New messages are priced with it within a minute.",
+      "abroad": {
+        "title": "Other countries",
+        "intro": "What an SMS part and a WhatsApp message cost there, in US dollars. A store outside India pays this in rupees at the day's rate, plus the margin. WhatsApp adds Amazon's fee of {fee} per message. An SMS is corrected to Amazon's real price once it is delivered.",
+        "country": "Country",
+        "sms": "SMS ($ / part)",
+        "whatsapp": "WhatsApp ($ / message)"
+      }
     },
     "addon": {
       "title": "SMS & WhatsApp add-on",

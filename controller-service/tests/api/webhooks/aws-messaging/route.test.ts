@@ -14,10 +14,12 @@ const m = vi.hoisted(() => ({
   outreach: vi.fn(),
   ownerOutreach: vi.fn(),
   ownerInbound: vi.fn(),
+  service: vi.fn(),
 }))
 
 vi.mock('@controller/lib/shared/messaging/sns', () => ({ verifySns: m.verify, confirmSnsSubscription: m.confirm }))
 vi.mock('@controller/lib/shared/messaging/delivery-status', () => ({ applyDeliveryStatus: m.apply }))
+vi.mock('@/lib/ecom/service-client', () => ({ callService: m.service }))
 vi.mock('@/lib/tenant-registry/host-resolution', () => ({ lookupTenantContextById: m.lookup }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ runWithTenantContext: m.runWith }))
 vi.mock('@controller/lib/support/inbound', () => ({ handleInboundWhatsApp: m.inbound }))
@@ -69,6 +71,22 @@ describe('POST /api/webhooks/aws-messaging', () => {
     expect(res.status).toBe(204)
     expect(m.runWith).toHaveBeenCalledWith(ctx, expect.any(Function))
     expect(m.apply).toHaveBeenCalledWith({ providerSid: 'sms-1', status: 'delivered', provider: 'aws', error: null })
+  })
+
+  it("passes an SMS abroad on to messaging-service with Amazon's price, an Indian one not", async () => {
+    m.service.mockResolvedValue({ status: 200, body: {} })
+    const sms = { eventType: 'TEXT_DELIVERED', messageId: 'sms-1', isoCountryCode: 'IN', totalMessagePrice: 0.004, totalCarrierFee: 0 }
+    expect((await POST(req(env(sms)))).status).toBe(204)
+    expect(m.service).not.toHaveBeenCalled()
+    expect((await POST(req(env({ ...sms, messageId: 'sms-2', isoCountryCode: 'DE', totalMessagePrice: 0.11 })))).status).toBe(204)
+    expect(m.service).toHaveBeenCalledWith('messaging', expect.objectContaining({ slug: 'platform' }), '/messages/sms-event', {
+      method: 'POST',
+      internal: true,
+      body: { message_id: 'sms-2', status: 'delivered', price: 0.11, carrier_fee: 0, reason: null },
+    })
+    // Amazon sends the event again while messaging-service can't take it.
+    m.service.mockResolvedValue({ status: 500, body: '' })
+    expect((await POST(req(env({ ...sms, isoCountryCode: 'DE' })))).status).toBe(503)
   })
 
   it('204s an unknown ?t= tenant without handling the event', async () => {
