@@ -1,12 +1,12 @@
 #!/bin/bash
 # The managed flagship Postgres and its alerts (main.bicep beside this file), nothing else, in resource group $AZ_RG.
-# Without --apply: read-only checks (delegated subnet, private DNS zone and its link, the size in the region) and
-# what-if; --apply asks for a typed yes, then creates or updates. The admin password is Key Vault's
-# pg-managed-admin-password, in a 0600 file, never on argv: made when missing; a re-run resets the server to it;
-# --rotate-admin makes a new one and also rewrites the backup's Secret. Alerts mail PG_ALERT_EMAILS (comma list).
-# Usage: [PG_SIZE=Standard_D2ds_v5] [PG_STORAGE_GB=64] [PG_BACKUP_DAYS=14] [PG_GEO_BACKUP=true] [PG_ZONE=1|2|3]
-#   [PG_HA=Disabled|SameZone|ZoneRedundant] [PG_ALERT_EMAILS=...] bash deploy/azure/postgres/apply.sh [--rotate-admin] [--apply]
-#   bash deploy/azure/postgres/apply.sh --tier Standard_D2ds_v5   (the tier for a size; no Azure call)
+# Without --apply: read-only checks (subnet, DNS zone and link, Microsoft's verdict on the size here) and what-if,
+# which passes even for a size Azure then refuses; --apply stops on a refused size (FORCE_SIZE=1 goes on), asks for a
+# typed yes, deploys. No zone, no high availability. The admin password is Key Vault's pg-managed-admin-password, in a
+# 0600 file, never on argv: made when missing; a re-run resets the server to it; --rotate-admin makes a new one and
+# rewrites the backup's Secret. Usage: [PG_SIZE=Standard_D2ds_v5] [PG_STORAGE_GB=64] [PG_BACKUP_DAYS=14]
+#   [PG_GEO_BACKUP=true] [PG_ALERT_EMAILS=a@x,b@y] bash deploy/azure/postgres/apply.sh [--rotate-admin] [--apply]
+#   bash deploy/azure/postgres/apply.sh --tier|--connections <size>   (its tier, its max_connections; no Azure call)
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 SUBSCRIPTION=${AZ_SUBSCRIPTION:-Azure subscription 1}
@@ -25,6 +25,15 @@ tier_of() {
 t, s = json.load(open(sys.argv[1])), sys.argv[2]
 print(t.get(s[:10], "") if s.startswith("Standard_") and len(s) > 10 else "")' "$DIR/tiers.json" "$1"
 }
+# The max_connections Azure gives a size, by its memory (concepts-limits): D has 4 GiB a vCore, E 8, v6 alike.
+connections_of() {
+  python3 -I -c 'import re, sys
+s = sys.argv[1]
+b = {"B1ms": 2, "B2s": 4, "B2ms": 8, "B4ms": 16, "B8ms": 32, "B12ms": 48, "B16ms": 64, "B20ms": 80}
+m = re.fullmatch(r"Standard_([DE])(\d+)[a-z]*_v\d+", s)
+gb = b.get(s[9:], 0) if s.startswith("Standard_B") else int(m.group(2)) * (4 if m.group(1) == "D" else 8) if m else 0
+print(next((c for g, c in ((48, 5000), (32, 3437), (16, 1718), (8, 859), (4, 429), (2, 50)) if gb >= g), ""))' "$1"
+}
 
 while [ $# -gt 0 ]; do
   case $1 in
@@ -34,6 +43,10 @@ while [ $# -gt 0 ]; do
       t=$(tier_of "${2:?--tier needs a size}")
       [ -n "$t" ] || die "unknown size $2: tiers.json knows $(python3 -I -c 'import json, sys; print(" ".join(json.load(open(sys.argv[1]))))' "$DIR/tiers.json")"
       echo "$t"; exit 0 ;;
+    --connections)
+      c=$(connections_of "${2:?--connections needs a size}")
+      [ -n "$c" ] || die "unknown size $2"
+      echo "$c"; exit 0 ;;
     *) die "unknown argument $1" ;;
   esac
   shift
@@ -41,9 +54,13 @@ done
 
 TIER=$(tier_of "$SIZE")
 [ -n "$TIER" ] || die "PG_SIZE=$SIZE: no tier for that family in $DIR/tiers.json"
-case ${PG_HA:-Disabled} in Disabled|SameZone|ZoneRedundant) ;; *) die "PG_HA must be Disabled, SameZone or ZoneRedundant" ;; esac
+CONNECTIONS=$(connections_of "$SIZE")
+[ -n "$CONNECTIONS" ] || die "PG_SIZE=$SIZE: not a size name Azure uses (Standard_B2s, Standard_D2ds_v5, Standard_E2ads_v6 ...)"
+case ${PG_STORAGE_GB:-64} in 32|64|128|256|512|1024|2048|4095|4096|8192|16384|32767) ;; *) die "PG_STORAGE_GB must be a Premium SSD size: 32, 64, 128, 256, 512, 1024 ... 32767" ;; esac
+days=${PG_BACKUP_DAYS:-14}; case $days in ''|*[!0-9]*) days=0 ;; esac
+[ "$days" -ge 7 ] && [ "$days" -le 35 ] || die "PG_BACKUP_DAYS must be 7 to 35"
 case ${PG_GEO_BACKUP:-true} in true|false) ;; *) die "PG_GEO_BACKUP must be true or false" ;; esac
-[ "$TIER" != Burstable ] || [ "${PG_HA:-Disabled}" = Disabled ] || die "high availability needs General Purpose or Memory Optimized"
+[ -z "${PG_ZONE:-}" ] && [ "${PG_HA:-Disabled}" = Disabled ] || die "no zone, no high availability: PG_ZONE and PG_HA are not taken (README, Decisions)"
 for a in $(printf '%s' "${PG_ALERT_EMAILS:-}" | tr ',' ' '); do
   case $a in *@*.*) ;; *) die "PG_ALERT_EMAILS: '$a' is not a mail address" ;; esac
 done
@@ -65,23 +82,46 @@ say "Size $SIZE ($TIER) in $LOCATION"
 st=$(az provider show -n Microsoft.DBforPostgreSQL --query registrationState -o tsv 2>/dev/null || echo NotRegistered)
 echo "  provider Microsoft.DBforPostgreSQL: $st"
 [ "$st" = Registered ] || echo "  (--apply registers it after the typed yes)"
-skus=$(az postgres flexible-server list-skus --location "$LOCATION" -o json 2>/dev/null || echo '[]')
+skus=$(az postgres flexible-server list-skus --location "$LOCATION" -o json 2>/dev/null || true)
+verdict=0
 printf '%s' "$skus" | python3 -I -c '
 import json, sys
-size, hits = sys.argv[1], []
-def walk(o):
-    if isinstance(o, dict):
-        if o.get("name") == size: hits.append(o)
-        for v in o.values(): walk(v)
-    elif isinstance(o, list):
-        for v in o: walk(v)
-try: walk(json.load(sys.stdin))
-except ValueError: print("  could not read the region capabilities"); sys.exit(0)
-zones = ",".join(sorted({z for h in hits for z in (h.get("supportedZones") or [])})) or "none listed"
-print("  offered here, zones: " + zones if hits else "  NOT offered here: pick another PG_SIZE")
-print("  (the list can say offered while the subscription is still refused: SkuNotAvailable, Microsoft request 2611260030001583)")' "$SIZE"
+size, tier = sys.argv[1], sys.argv[2]
+def g(o, k):  # camelCase, or the snake_case some CLI versions print
+    return o.get(k, o.get("".join("_" + c.lower() if c.isupper() else c for c in k))) if isinstance(o, dict) else None
+try: caps = json.loads(sys.stdin.read() or "null")
+except ValueError: caps = None
+caps = [c for c in (caps if isinstance(caps, list) else [caps]) if g(c, "supportedServerEditions") is not None]
+if not caps: print("  could not read the region capabilities (retry in a minute)"); sys.exit(4)
+feats = [f for c in caps for f in g(c, "supportedFeatures") or []]
+restricted = any(g(c, "restricted") == "Enabled" for c in caps) or any(g(f, "name") == "Restricted" and g(f, "status") == "Enabled" for f in feats)
+eds = {g(e, "name"): e for c in caps for e in g(c, "supportedServerEditions") or []}
+print("  tiers here: " + (", ".join(sorted(n for n, e in eds.items() if g(e, "status") != "Disabled")) or "none"))
+ed = eds.get(tier)
+no_tier = ed is None or g(ed, "status") == "Disabled"
+sku = next((x for x in g(ed, "supportedServerSkus") or [] if g(x, "name") == size), None)
+st, why = (g(sku, "status") or "listed", g(sku, "reason") or g(ed, "reason") or "") if sku else ("", "")
+if restricted: print("  the region is restricted for this subscription: Microsoft has to open it (region access request)")
+if no_tier: print("  no " + tier + " sizes here: pick another PG_SIZE")
+elif not sku: print("  " + size + " is not offered here: pick another PG_SIZE")
+else:
+    print("  " + size + ": " + st + (" (" + why + ")" if why else "") + ", zones " + (",".join(map(str, g(sku, "supportedZones") or [])) or "none listed"))
+    if st == "Visible" and not why: print("  (Visible, not Available: Microsoft says no more; the create decides)")
+sys.exit(3 if restricted or no_tier or not sku or st == "Disabled" or why else 0)' "$SIZE" "$TIER" || verdict=$?
+echo "  (what-if and validate pass even for a size Azure then refuses, as B2s did on 25 Dec: only this verdict and a real create tell)"
 existing=$(az postgres flexible-server show -g "$RG" -n "$PREFIX-pg" --query '[state, sku.name, version]' -o tsv 2>/dev/null | tr '\t\n' '  ' || true)
 echo "  server $PREFIX-pg: ${existing:-not there yet}"
+if [ "$verdict" != 0 ] && $APPLY; then
+  if [[ " $existing " == *" $SIZE "* ]]; then
+    echo "  $PREFIX-pg already runs $SIZE: an update creates nothing new"
+  elif [ "${FORCE_SIZE:-}" = 1 ]; then
+    echo "  FORCE_SIZE=1: trying anyway"
+  elif [ "$verdict" = 4 ]; then
+    die "Stopped: the region's capabilities could not be read; retry, or FORCE_SIZE=1 tries anyway"
+  else
+    die "Stopped: by Microsoft's capabilities $SIZE can't be created here; FORCE_SIZE=1 tries anyway"
+  fi
+fi
 
 tmp=$(mktemp -d); chmod 700 "$tmp"; trap 'rm -rf "$tmp"' EXIT
 pwfile=$tmp/pw new_pw=$ROTATE
@@ -102,12 +142,12 @@ print(p, end="")' > "$pwfile")
   else echo "  $PW_SECRET: not in $KV yet; this what-if uses a throwaway one, --apply stores a new one"; fi
 fi
 
-PW_FILE=$pwfile SIZE=$SIZE python3 -I -c '
+PW_FILE=$pwfile SIZE=$SIZE CONNECTIONS=$CONNECTIONS python3 -I -c '
 import json, os
 e = os.environ.get
 p = {"size": e("SIZE"), "storageGb": int(e("PG_STORAGE_GB") or 64), "backupDays": int(e("PG_BACKUP_DAYS") or 14),
-     "geoBackup": (e("PG_GEO_BACKUP") or "true") == "true", "zone": e("PG_ZONE") or "",
-     "highAvailability": e("PG_HA") or "Disabled", "adminPassword": open(e("PW_FILE")).read().strip(),
+     "geoBackup": (e("PG_GEO_BACKUP") or "true") == "true", "maxConnections": int(e("CONNECTIONS")),
+     "adminPassword": open(e("PW_FILE")).read().strip(),
      "alertEmails": [a.strip() for a in (e("PG_ALERT_EMAILS") or "").split(",") if a.strip()]}
 print(json.dumps({"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0", "parameters": {k: {"value": v} for k, v in p.items()}}))' > "$tmp/params.json"

@@ -5,13 +5,15 @@ targetScope = 'resourceGroup'
 
 param prefix string = 'jeffi-prod'
 param location string = resourceGroup().location
-@description('General Purpose 2 vCores / 8 GiB. Central India offers no Burstable size.')
+@description('Any Standard_B (Burstable), Standard_D (General Purpose) or Standard_E (Memory Optimized) size the region offers; the tier follows from tiers.json. Default General Purpose 2 vCores / 8 GiB: Central India offers no Burstable size (B2s refused 25 Dec).')
 param size string = 'Standard_D2ds_v5'
 @description('Premium SSD GiB; grows by itself (doubling) when free space runs low, never shrinks.')
 param storageGb int = 64
 param backupDays int = 14
 param geoBackup bool = true
+@description('Left empty: no zone (Microsoft declined zonal access in Central India); apply.sh passes none.')
 param zone string = ''
+@description('Left Disabled: no high availability; apply.sh passes none.')
 param highAvailability string = 'Disabled'
 @description('Fixed once the server exists; the same name as the pod\'s superuser, so the scripts need no second name.')
 param adminLogin string = 'jeffiadmin'
@@ -30,19 +32,8 @@ param tags object = {
 @description('Who gets the server\'s alerts (alerts.bicep); none: no alert rules. apply.sh takes them from PG_ALERT_EMAILS.')
 param alertEmails array = []
 
-// max_connections Microsoft gives a size (learn.microsoft.com/azure/postgresql/configure-maintain/concepts-limits).
-var connectionsBySize = {
-  Standard_B1ms: 50
-  Standard_B2s: 429
-  Standard_B2ms: 859
-  Standard_D2ds_v5: 859
-  Standard_D2ads_v5: 859
-  Standard_D4ds_v5: 1718
-  Standard_D4ads_v5: 1718
-  Standard_D8ds_v5: 3437
-  Standard_E2ds_v5: 1718
-  Standard_E4ds_v5: 3437
-}
+@description('The max_connections Azure gives the size, for the connections alert; apply.sh works it out (concepts-limits).')
+param maxConnections int = 859
 
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' existing = {
   name: '${prefix}-vnet'
@@ -89,7 +80,7 @@ module alerts 'alerts.bicep' = if (!empty(alertEmails)) {
     prefix: prefix
     serverId: pg.outputs.id
     burstable: startsWith(size, 'Standard_B')
-    maxConnections: connectionsBySize[?size] ?? 859
+    maxConnections: maxConnections
     emails: alertEmails
     tags: tags
   }

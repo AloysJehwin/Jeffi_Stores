@@ -1,5 +1,5 @@
 // The size -> tier rule: apply.sh --tier and server.bicep both read tiers.json; the Azure roots the clients trust;
-// a dry run of apply.sh only reads (a fake az).
+// max_connections by size; a dry run of apply.sh only reads (a fake az), and --apply stops on a size Azure refuses.
 // Run: node --test deploy/azure/postgres/apply.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -65,29 +65,40 @@ case "$*" in
   (*"subnet show"*) echo Microsoft.DBforPostgreSQL/flexibleServers ;;
   (*"private-dns link vnet list"*) echo link ;;
   ("provider show"*) echo Registered ;;
-  (*list-skus*) echo '[{"name":"Standard_D2ds_v5","supportedZones":["1","2","3"]}]' ;;
+  (*list-skus*) echo '[{"name":"FlexibleServerCapabilities","restricted":"Disabled","supportedServerEditions":[{"name":"GeneralPurpose","supportedServerSkus":[{"name":"Standard_D2ds_v5","supportedZones":["1","2","3"],"status":"Available"}]},{"name":"MemoryOptimized","supportedServerSkus":[{"name":"Standard_E2ds_v5","status":"Available"}]}]}]' ;;
   (*"flexible-server show"*) exit 3 ;;
   (*what-if*) for a in "$@"; do case $a in (@*) cat "\${a#@}" >> "$FAKE_LOG" ;; esac; done ;;
   (*) echo "not expected: $*" >&2; exit 1 ;;
 esac
 `
 
-test('a dry run, --rotate-admin too, changes nothing and hands the alert addresses to what-if', () => {
+test('max_connections follows the size\'s memory, as Microsoft\'s limits table', () => {
+  const conns = size => execFileSync('bash', [path.join(dir, 'apply.sh'), '--connections', size], { encoding: 'utf8', stdio: 'pipe' }).trim()
+  for (const [size, n] of [['Standard_B1ms', '50'], ['Standard_B2s', '429'], ['Standard_B12ms', '5000'], ['Standard_D2ds_v5', '859'],
+    ['Standard_D4ads_v6', '1718'], ['Standard_D8ds_v5', '3437'], ['Standard_D16ds_v5', '5000'], ['Standard_E2ds_v5', '1718']]) assert.equal(conns(size), n, size)
+})
+
+test('a dry run changes nothing and hands what-if the alerts and connections; --apply stops on a refused size', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-apply-'))
   try {
     fs.mkdirSync(path.join(tmp, 'bin'))
     fs.writeFileSync(path.join(tmp, 'bin', 'az'), FAKE_AZ, { mode: 0o755 })
     const log = path.join(tmp, 'log')
-    const run = emails => execFileSync('bash', [path.join(dir, 'apply.sh'), '--rotate-admin'], {
+    const run = (env, args = []) => execFileSync('bash', [path.join(dir, 'apply.sh'), ...args], {
       encoding: 'utf8', stdio: 'pipe',
-      env: { PATH: `${path.join(tmp, 'bin')}:${process.env.PATH}`, HOME: tmp, FAKE_LOG: log, PG_ALERT_EMAILS: emails },
+      env: { PATH: `${path.join(tmp, 'bin')}:${process.env.PATH}`, HOME: tmp, FAKE_LOG: log, ...env },
     })
-    assert.match(run(' ops@example.com, ,dev@example.org'), /Dry run: nothing created or stored/)
+    const out = run({ PG_ALERT_EMAILS: ' ops@example.com, ,dev@example.org' }, ['--rotate-admin'])
+    assert.match(out, /Standard_D2ds_v5: Available/)
+    assert.match(out, /Dry run: nothing created or stored/)
+    assert.throws(() => run({ PG_SIZE: 'Standard_B2s' }, ['--apply']), /Stopped: by Microsoft's capabilities Standard_B2s/)
+    assert.throws(() => run({ PG_ZONE: '1' }), /no zone, no high availability/)
+    assert.throws(() => run({ PG_ALERT_EMAILS: 'ops@example' }), /not a mail address/)
     const lines = fs.readFileSync(log, 'utf8').split('\n')
     assert.deepEqual(lines.filter(l => /secret (set|show)|deployment group create|provider register/.test(l)), [])
     const params = JSON.parse(lines.find(l => l.startsWith('{')))
     assert.deepEqual(params.parameters.alertEmails.value, ['ops@example.com', 'dev@example.org'])
-    assert.throws(() => run('ops@example'), /not a mail address/)
+    assert.equal(params.parameters.maxConnections.value, 859)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
