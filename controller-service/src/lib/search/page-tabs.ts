@@ -37,7 +37,7 @@ export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'suppressions', label: 'Suppressions', keywords: ['dnd', 'opt out', 'blocked'] },
   ],
   '/support': [
-    { id: 'inbox', label: 'Inbox', href: '', keywords: ['conversations', 'tickets', 'owners'] },
+    { id: 'inbox', label: 'Inbox', href: '', keywords: ['conversations', 'tickets', 'owners', 'leads', 'team whatsapp', 'whatsapp', 'email', 'help chat'] },
     { id: 'canned', label: 'Canned replies', keywords: ['templates', 'saved replies'] },
   ],
   '/infrastructure': [

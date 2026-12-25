@@ -176,7 +176,7 @@ export const CONTACT_NODES: Record<string, NodeSpec> = needContact({
         kind: 'boolean',
         default: false,
         displayOptions: forOps(['hand_off']),
-        help: 'Opens their chat in Support → Team WhatsApp for the team below. Nothing is sent to them. Needs a Team WhatsApp number bound in Providers → Numbers; without one the hand-off still happens and the output says no_team_number.',
+        help: 'Opens their chat in Support for the team below. Nothing is sent to them. Needs a Team WhatsApp number bound in Providers → Numbers; without one the hand-off still happens and the output says no_team_number.',
       },
       {
         key: 'teamRole',
