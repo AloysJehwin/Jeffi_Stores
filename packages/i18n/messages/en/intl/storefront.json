@@ -12,6 +12,7 @@
     },
     "trust": { "gstInvoice": "Invoice with every order" }
   },
+  "preview": { "mobilePlaceholder": "Phone number", "paidByUpi": "Paid by card" },
   "skeleton": { "support": { "policies": { "grievance": "Complaints" } } },
   "siteProduct": { "preview": { "enterPincode": "Enter postcode" } }
 }

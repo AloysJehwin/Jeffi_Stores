@@ -1555,7 +1555,7 @@
     "firstName": "Nama Depan",
     "emailAddress": "Alamat Email",
     "mobileNumber": "Nomor Ponsel",
-    "mobilePlaceholder": "Nomor 10 digit",
+    "mobilePlaceholder": "Nomor telepon",
     "haveAccount": "Sudah punya akun? <link>Masuk</link>",
     "editProfile": "Ubah profil",
     "noOrders": "Belum ada pesanan",
@@ -1578,7 +1578,7 @@
     "payment": "Pembayaran",
     "delivery": "Pengantaran",
     "free": "Gratis",
-    "paidByUpi": "Dibayar dengan UPI",
+    "paidByUpi": "Dibayar dengan kartu",
     "addProduct": "+ Tambah produk",
     "policyText": {
       "privacy": "Cara kami mengumpulkan, menggunakan, dan melindungi informasi pribadi Anda.",

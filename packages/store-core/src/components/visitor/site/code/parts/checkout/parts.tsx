@@ -19,6 +19,9 @@ import { demoTotal, type DemoLine } from '../cart/demo'
 import { DemoTotals } from '../cart/demo-ui'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { DeliverySpeedPicker, OptionChargeNote } from '@/components/shared/DeliverySpeed'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { isEuropeanStore } from '@/lib/legals/europe'
+import { sampleShopper } from '@/lib/site/sample-shopper'
 
 // The checkout parts an AI checkout page places. They read the page's one checkout state (CheckoutProvider); only
 // PaymentStep submits, through the checkout's own form, button and payment flow. With no checkout (the studio
@@ -30,7 +33,15 @@ function useReady(): { c: CheckoutParts | null; outside: boolean } {
   return { c: c?.phase === 'ready' ? c : null, outside: c === null }
 }
 
-const DEMO_ADDRESS = { name: 'Asha Verma', line1: '12, Lake View Road, Indiranagar', city: 'Bengaluru, Karnataka 560038', phone: '+91 98450 12345', email: 'asha@example.com' }
+const DEMO_SHOPPER = { name: 'Asha Verma', address: ['12, Lake View Road, Indiranagar', 'Bengaluru, Karnataka 560038'], phone: '+91 98450 12345', email: 'asha@example.com' }
+const DEMO_METHODS = ['UPI', 'Cards, netbanking and wallets', 'Cash on delivery']
+const DEMO_METHODS_ABROAD = ['Card', 'PayPal', 'Bank transfer']
+
+/** The store's country when it is outside India, else null. */
+function useAbroad(): string | null {
+  const region = useStoreConfig().region
+  return region?.isIndia === false ? region.country : null
+}
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -45,14 +56,16 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 export function ContactFormPart({ className, demo = false }: { className?: string; demo?: boolean }) {
   const { c, outside } = useReady()
   const t = useTranslations('checkout')
+  const abroad = useAbroad()
   if (!c && !(outside && demo)) return null
-  const name = c ? c.address?.full_name || [c.user?.firstName, c.user?.lastName].filter(Boolean).join(' ') : DEMO_ADDRESS.name
+  const sample = abroad ? sampleShopper(abroad) : DEMO_SHOPPER
+  const name = c ? c.address?.full_name || [c.user?.firstName, c.user?.lastName].filter(Boolean).join(' ') : sample.name
   return (
     <div className={className}>
       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Field label={t('parts.contactName')} value={name} />
-        <Field label={t('parts.contactEmail')} value={c ? c.user?.email : DEMO_ADDRESS.email} />
-        <Field label={t('parts.contactPhone')} value={c ? c.address?.phone || c.user?.phone : DEMO_ADDRESS.phone} />
+        <Field label={t('parts.contactEmail')} value={c ? c.user?.email : sample.email} />
+        <Field label={t('parts.contactPhone')} value={c ? c.address?.phone || c.user?.phone : sample.phone} />
       </dl>
       <LocaleLink href="/checkout/review" className="inline-flex items-center min-h-11 sm:min-h-0 mt-3 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700">
         {t('parts.change')}
@@ -64,6 +77,7 @@ export function ContactFormPart({ className, demo = false }: { className?: strin
 /** The delivery address chosen on the review step, with Change back to it. */
 export function AddressFormPart({ className, demo = false }: { className?: string; demo?: boolean }) {
   const { c, outside } = useReady()
+  const abroad = useAbroad()
   if (c)
     return (
       <div className={className}>
@@ -71,6 +85,7 @@ export function AddressFormPart({ className, demo = false }: { className?: strin
       </div>
     )
   if (!outside || !demo) return null
+  const sample = abroad ? sampleShopper(abroad) : DEMO_SHOPPER
   return (
     <div className={className}>
       <div className="flex justify-between items-center mb-4">
@@ -80,10 +95,11 @@ export function AddressFormPart({ className, demo = false }: { className?: strin
         <span className="text-accent-600 dark:text-accent-400 text-sm font-medium">Change</span>
       </div>
       <div className="ui-card bg-surface p-4 rounded-lg">
-        <p className="font-semibold text-foreground">{DEMO_ADDRESS.name}</p>
-        <p className="text-foreground-secondary mt-2">{DEMO_ADDRESS.line1}</p>
-        <p className="text-foreground-secondary">{DEMO_ADDRESS.city}</p>
-        <p className="text-foreground-secondary mt-2">Phone: {DEMO_ADDRESS.phone}</p>
+        <p className="font-semibold text-foreground">{sample.name}</p>
+        {sample.address.map((line, i) => (
+          <p key={line} className={`text-foreground-secondary${i ? '' : ' mt-2'}`}>{line}</p>
+        ))}
+        <p className="text-foreground-secondary mt-2">Phone: {sample.phone}</p>
       </div>
     </div>
   )
@@ -220,6 +236,7 @@ export function CheckoutCoupon({ c, className }: { c: CheckoutParts; className?:
 export function PaymentStepPart({ demo = [] }: { demo?: DemoLine[] }) {
   const { c, outside } = useReady()
   const money = useStoreFormatters().money
+  const abroad = useAbroad()
   if (c?.builtInPayment) return null
   if (c)
     return (
@@ -243,7 +260,7 @@ export function PaymentStepPart({ demo = [] }: { demo?: DemoLine[] }) {
       {/* i18n-ignore */}
       <h2 className="ui-heading text-xl font-bold text-foreground mb-4">Payment Method</h2>
       <div className="space-y-3">
-        {['UPI', 'Cards, netbanking and wallets', 'Cash on delivery'].map((label, i) => (
+        {(abroad ? DEMO_METHODS_ABROAD : DEMO_METHODS).map((label, i) => (
           <div key={label} className={`flex items-center gap-3 rounded-lg border px-4 py-3 ${i === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20' : 'border-border-default'}`}>
             <span className={`w-4 h-4 rounded-full border-2 ${i === 0 ? 'border-accent-500 bg-accent-500' : 'border-border-secondary'}`} />
             <span className="text-sm font-medium text-foreground">{label}</span>
@@ -251,7 +268,7 @@ export function PaymentStepPart({ demo = [] }: { demo?: DemoLine[] }) {
         ))}
       </div>
       <span className="ui-btn mt-6 w-full bg-accent-500 text-white px-6 py-3 rounded-lg font-semibold flex items-center justify-center">
-        {total > 0 ? `Pay ${money(total)}` : 'Place Order'}
+        {isEuropeanStore(abroad) ? 'Order and pay' : total > 0 ? `Pay ${money(total)}` : 'Place Order'}
       </span>
     </div>
   )

@@ -2508,6 +2508,7 @@
   "packages/store-core/src/lib/site/preview.ts": ["storefront","business"],
   "packages/store-core/src/lib/site/profile-page.ts": ["admin"],
   "packages/store-core/src/lib/site/reference.ts": ["controller","admin"],
+  "packages/store-core/src/lib/site/sample-shopper.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/site/self-hosted-fonts.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/site/site-generation.ts": ["admin"],
   "packages/store-core/src/lib/site/store.ts": ["controller","storefront","admin","business","showcase"],

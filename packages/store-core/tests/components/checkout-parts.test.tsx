@@ -81,7 +81,7 @@ vi.mock('@/components/payments', () => ({
 
 import CheckoutView, { CheckoutGate } from '@/components/visitor/site/code/parts/checkout/CheckoutView'
 import { CheckoutProvider } from '@/components/visitor/site/code/parts/checkout/context'
-import { AddressFormPart, DeliveryOptionsPart, OrderSummaryPart, PaymentStepPart } from '@/components/visitor/site/code/parts/checkout/parts'
+import { AddressFormPart, ContactFormPart, DeliveryOptionsPart, OrderSummaryPart, PaymentStepPart } from '@/components/visitor/site/code/parts/checkout/parts'
 import CartView from '@/components/visitor/site/code/parts/cart/CartView'
 import { CartPartsProvider } from '@/components/visitor/site/code/parts/cart/context'
 import { CartLinesPart, CartSummaryPart, CheckoutButtonPart } from '@/components/visitor/site/code/parts/cart/parts'
@@ -131,6 +131,32 @@ async function placeCod() {
   await waitFor(() => expect(calls.some(c => c.url === '/api/orders/create')).toBe(true))
   return calls.find(c => c.url === '/api/orders/create')!.body
 }
+
+describe('the checkout in a design preview', () => {
+  const line = { id: 'l1', name: 'Lamp', price: 20, qty: 2 } as any
+  const text = () => {
+    const { container } = render(
+      <>
+        <ContactFormPart demo />
+        <AddressFormPart demo />
+        <PaymentStepPart demo={[line]} />
+      </>
+    )
+    return container.textContent ?? ''
+  }
+
+  it('an Indian store sees an Indian shopper and its ways to pay', () => {
+    const shown = text()
+    for (const w of ['Asha Verma', 'Bengaluru, Karnataka 560038', 'UPI', 'Cash on delivery', 'Pay ₹40']) expect(shown).toContain(w)
+  })
+
+  it('a German store sees nothing of India', () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const shown = text()
+    for (const w of ['Alex Morgan', '10115 Sample Town', 'Germany', '+49 ', 'PayPal', 'Bank transfer', 'Order and pay']) expect(shown).toContain(w)
+    expect(shown).not.toMatch(/Asha|Bengaluru|UPI|netbanking|Cash on delivery|\+91/)
+  })
+})
 
 describe('cart and checkout parts', () => {
   it('built-in checkout and an AI composition place the same order', async () => {

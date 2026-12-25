@@ -5,6 +5,7 @@ import { formatDate } from '@jeffi/i18n'
 import { siteCard } from '@/lib/site/card'
 import { money } from '@/lib/site/data/format'
 import { siteFormat } from '@/lib/site/data/site-format'
+import { sampleShopper, type SampleShopper } from '@/lib/site/sample-shopper'
 import type { ProductView, SiteData, StoreView } from '@/lib/site/data/types'
 import { ProductItem } from '../../common/SiteCard'
 import { ImagePlaceholder } from '../../common/tiles'
@@ -21,7 +22,8 @@ const field = 'ui-input block w-full rounded-lg border border-border-secondary b
 const label = 'mb-2 block text-sm font-medium text-foreground-secondary'
 const h2 = 'text-sm font-semibold text-foreground'
 
-const CUSTOMER = { name: 'Priya Sharma', initials: 'PS', email: 'priya.sharma@example.com', address: ['Flat 4B, Lotus Residency', '12 Gandhi Road, T. Nagar', 'Chennai, Tamil Nadu 600017'] }
+const CUSTOMER: SampleShopper = { name: 'Priya Sharma', initials: 'PS', email: 'priya.sharma@example.com', phone: '', address: ['Flat 4B, Lotus Residency', '12 Gandhi Road, T. Nagar', 'Chennai, Tamil Nadu 600017'] }
+const customerIn = (country: string) => (country === 'IN' ? CUSTOMER : sampleShopper(country))
 // i18n-keys: storefront.preview.status.*
 const STATUS: { key: string; tone: string }[] = [
   { key: 'shipped', tone: 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300' },
@@ -87,7 +89,8 @@ function AuthCard({ children }: { children: ReactNode }) {
   )
 }
 
-export function SignInPreview({ store }: { store: string }) {
+/** `country`: the store's; outside India the code comes by email, so there is no channel to pick. */
+export function SignInPreview({ store, country = 'IN' }: { store: string; country?: string }) {
   const t = useTranslations('storefront.preview')
   const ta = useTranslations('storefront.skeleton.auth')
   return (
@@ -98,6 +101,7 @@ export function SignInPreview({ store }: { store: string }) {
       <Divider text={ta('loginDivider')} />
       <div className="space-y-5">
         <Field name={ta('identifierLabel')} hint={ta('identifierPlaceholder')} />
+        {country === 'IN' && (
         <div>
           <span className={label}>{ta('sendVia')}</span>
           <div className="flex gap-2">
@@ -111,6 +115,7 @@ export function SignInPreview({ store }: { store: string }) {
             ))}
           </div>
         </div>
+        )}
         <span className={`${btn} w-full`}>{t('sendOtp')}</span>
       </div>
       <p className="mt-6 text-center text-sm text-foreground-secondary">
@@ -156,15 +161,15 @@ export function SignUpPreview({ store, country = 'IN' }: { store: string; countr
   )
 }
 
-function Avatar({ className }: { className: string }) {
-  return <div className={`flex shrink-0 items-center justify-center rounded-full text-xl font-bold ${className}`}>{CUSTOMER.initials}</div>
+function Avatar({ who, className }: { who: SampleShopper; className: string }) {
+  return <div className={`flex shrink-0 items-center justify-center rounded-full text-xl font-bold ${className}`}>{who.initials}</div>
 }
 
-function Address() {
+function Address({ who }: { who: SampleShopper }) {
   return (
     <div className="text-sm leading-relaxed text-foreground-secondary">
-      <p className="font-medium text-foreground">{CUSTOMER.name}</p>
-      {CUSTOMER.address.map(l => (
+      <p className="font-medium text-foreground">{who.name}</p>
+      {who.address.map(l => (
         <p key={l}>{l}</p>
       ))}
     </div>
@@ -172,7 +177,8 @@ function Address() {
 }
 
 /** The account overview: the shopper's profile, order numbers, recent orders, default address and wishlist. */
-export async function AccountPreview({ data }: { data: SiteData }) {
+export async function AccountPreview({ data, country = 'IN' }: { data: SiteData; country?: string }) {
+  const who = customerIn(country)
   const t = await getTranslations('storefront.preview')
   const ts = await getTranslations('storefront.skeleton')
   const tc = await getTranslations('common')
@@ -190,10 +196,10 @@ export async function AccountPreview({ data }: { data: SiteData }) {
       <div className="bg-gradient-to-br from-accent-600 to-accent-500 px-4 pb-8 pt-8 dark:from-accent-700 dark:to-accent-600 lg:hidden">
         <div className="flex items-center gap-4">
           {/* theme-exempt: white tint over the accent header */}
-          <Avatar className="h-14 w-14 bg-white/20 text-white" />
+          <Avatar who={who} className="h-14 w-14 bg-white/20 text-white" />
           <div className="min-w-0">
-            <p className="truncate text-lg font-bold leading-tight text-white">{CUSTOMER.name}</p>
-            <p className="truncate text-sm text-white/70">{CUSTOMER.email}</p>
+            <p className="truncate text-lg font-bold leading-tight text-white">{who.name}</p>
+            <p className="truncate text-sm text-white/70">{who.email}</p>
           </div>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-2">
@@ -209,10 +215,10 @@ export async function AccountPreview({ data }: { data: SiteData }) {
       <div className="container mx-auto px-4 py-4 lg:py-6">
         <div className="space-y-4">
           <div className={`${card} hidden items-center gap-4 p-5 lg:flex`}>
-            <Avatar className="h-14 w-14 bg-accent-500/10 text-accent-600" />
+            <Avatar who={who} className="h-14 w-14 bg-accent-500/10 text-accent-600" />
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold text-foreground">{CUSTOMER.name}</p>
-              <p className="text-sm text-foreground-muted">{CUSTOMER.email}</p>
+              <p className="text-lg font-bold text-foreground">{who.name}</p>
+              <p className="text-sm text-foreground-muted">{who.email}</p>
             </div>
             <span className={ghost}>{t('editProfile')}</span>
           </div>
@@ -255,7 +261,7 @@ export async function AccountPreview({ data }: { data: SiteData }) {
             <div className="space-y-4">
               <div className={`${card} p-4 sm:p-5`}>
                 <h2 className={`ui-heading ${h2} mb-3`}>{ts('account.defaultAddress')}</h2>
-                <Address />
+                <Address who={who} />
               </div>
               <div className={`${card} flex items-center justify-between gap-3 p-4 sm:p-5`}>
                 <div>
@@ -275,7 +281,8 @@ export async function AccountPreview({ data }: { data: SiteData }) {
 const STEPS = ['ordered', 'confirmed', 'shipped', 'outForDelivery', 'delivered']
 
 /** One order: its status and tracking, items, address, payment and actions. */
-export async function OrderPreview({ data }: { data: SiteData }) {
+export async function OrderPreview({ data, country = 'IN' }: { data: SiteData; country?: string }) {
+  const who = customerIn(country)
   const t = await getTranslations('storefront.preview')
   const ts = await getTranslations('storefront.skeleton.total')
   const tq = await getTranslations('storefront.product.sticky')
@@ -329,7 +336,7 @@ export async function OrderPreview({ data }: { data: SiteData }) {
           <div className="space-y-4">
             <div className={`${card} p-4 sm:p-5`}>
               <h2 className={`ui-heading ${h2} mb-3`}>{t('deliveryAddress')}</h2>
-              <Address />
+              <Address who={who} />
             </div>
             <div className={`${card} space-y-2 p-4 text-sm sm:p-5`}>
               <h2 className={`ui-heading ${h2} mb-1`}>{t('payment')}</h2>

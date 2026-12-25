@@ -1555,7 +1555,7 @@
     "firstName": "الاسم الأول",
     "emailAddress": "البريد الإلكتروني",
     "mobileNumber": "رقم الجوال",
-    "mobilePlaceholder": "رقم مكوّن من 10 أرقام",
+    "mobilePlaceholder": "رقم الهاتف",
     "haveAccount": "لديك حساب بالفعل؟ <link>تسجيل الدخول</link>",
     "editProfile": "تعديل الملف الشخصي",
     "noOrders": "لا توجد طلبات بعد",
@@ -1578,7 +1578,7 @@
     "payment": "الدفع",
     "delivery": "التوصيل",
     "free": "مجانًا",
-    "paidByUpi": "تم الدفع عبر UPI",
+    "paidByUpi": "تم الدفع بالبطاقة",
     "addProduct": "+ إضافة منتج",
     "policyText": {
       "privacy": "كيف نجمع معلوماتك الشخصية ونستخدمها ونحميها.",

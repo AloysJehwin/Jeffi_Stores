@@ -1555,7 +1555,7 @@
     "firstName": "Nome",
     "emailAddress": "Endereço de e-mail",
     "mobileNumber": "Número de celular",
-    "mobilePlaceholder": "Número de 10 dígitos",
+    "mobilePlaceholder": "Número de telefone",
     "haveAccount": "Já tem uma conta? <link>Entrar</link>",
     "editProfile": "Editar perfil",
     "noOrders": "Nenhum pedido ainda",
@@ -1578,7 +1578,7 @@
     "payment": "Pagamento",
     "delivery": "Entrega",
     "free": "Grátis",
-    "paidByUpi": "Pago com UPI",
+    "paidByUpi": "Pago com cartão",
     "addProduct": "+ Adicionar produto",
     "policyText": {
       "privacy": "Como coletamos, usamos e protegemos suas informações pessoais.",
