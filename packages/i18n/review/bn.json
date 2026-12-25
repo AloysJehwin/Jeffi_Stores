@@ -43016,5 +43016,15 @@
   "email.owner.billing.storeClosing.title": "claude (session translation)",
   "email.owner.billing.storeClosing.line": "claude (session translation)",
   "email.owner.billing.storeClosing.keep": "claude (session translation)",
-  "controller.console.tenantTabs.overview.closesOn": "claude (session translation)"
+  "controller.console.tenantTabs.overview.closesOn": "claude (session translation)",
+  "controller.ecom.wallet.descriptionAbroad": "claude (session translation)",
+  "controller.ecom.wallet.addedAbroad": "claude (session translation)",
+  "controller.ecom.wallet.usageNoteAbroad": "claude (session translation)",
+  "controller.ecom.wallet.ask": "claude (session translation)",
+  "controller.ecom.wallet.breakdownAbroad": "claude (session translation)",
+  "controller.ecom.wallet.breakdownUsd": "claude (session translation)",
+  "controller.api.topUpAbroad": "claude (session translation)",
+  "controller.api.upiIndiaOnly": "claude (session translation)",
+  "admin.api.topUpInConsole": "claude (session translation)",
+  "admin.commerce.wallet.abroad.topUp": "claude (session translation)"
 }

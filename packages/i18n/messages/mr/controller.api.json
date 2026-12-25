@@ -99,5 +99,7 @@
   "teamWaSystemHandoffTo": "एका वर्कफ्लोने {to} यांच्याकडे सोपवले: {reason}",
   "teamWaSystemTakeover": "{name} यांनी वर्कफ्लोकडून हाती घेतले",
   "teamWaSystemHandback": "{name} यांनी वर्कफ्लोकडे परत दिले",
-  "codesReachIndianNumbersOnly": "सध्या कोड फक्त भारतीय नंबरवर पोहोचतात. तुमचा ईमेल वापरा."
+  "codesReachIndianNumbersOnly": "सध्या कोड फक्त भारतीय नंबरवर पोहोचतात. तुमचा ईमेल वापरा.",
+  "topUpAbroad": "भारताबाहेरील स्टोअरसाठी ऑनलाइन टॉप-अप अद्याप सुरू नाही. शिल्लक जमा करण्यासाठी support@jeffistores.in वर लिहा.",
+  "upiIndiaOnly": "UPI फक्त भारतातील स्टोअरसाठी चालते."
 }

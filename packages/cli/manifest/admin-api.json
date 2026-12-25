@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "19c9b5b11af3ac1754ba80c9fa3998889fc6febef8109f526abd462ea119ffa5",
+ "manifestHash": "b8ffccc2da84a43b6d8bc21651e15a113ab4331cc093f15d893e88a4efe6acb1",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -16883,7 +16883,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "A wallet top-up pays the platform for shared-Delhivery shipping cost, so it always runs on the central Razorpay account (getCentralRazorpay) — never the tenant's own keys.",
+   "summary": "A wallet top-up pays the platform for shared-Delhivery shipping cost, so it always runs on the central Razorpay account (getCentralRazorpay) — never the tenant's own keys. Outside India the owner tops up in the Jeffi console.",
    "command": "financial-wallet-topup create-order"
   },
   {

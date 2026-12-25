@@ -8,17 +8,20 @@ import { getWalletBalance } from '@/lib/payments/wallet'
 import { getCentralRazorpay, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { adminApi } from '@/lib/i18n/api-text'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
 // A wallet top-up pays the platform for shared-Delhivery shipping cost, so it always runs on the
-// central Razorpay account (getCentralRazorpay) — never the tenant's own keys.
+// central Razorpay account (getCentralRazorpay) — never the tenant's own keys. Outside India the owner tops up in the
+// Jeffi console.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'delhivery:write')) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
+  if (!(await getStoreRegion()).isIndia) return NextResponse.json({ error: await adminApi('topUpInConsole') }, { status: 409 })
   // Confirm it's you first when the sign-in policy asks for it on payouts and top-ups.
   const stepUp = await requireStepUp(request, admin, 'payouts')
   if (stepUp) return stepUp

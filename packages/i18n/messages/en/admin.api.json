@@ -180,5 +180,6 @@
     "notShippable": "This order cannot be marked shipped in its current status.",
     "shippedInFuture": "The shipping time cannot be in the future.",
     "orderChanged": "The order changed meanwhile. Reload it and try again."
-  }
+  },
+  "topUpInConsole": "The store's owner adds balance in the Jeffi console."
 }

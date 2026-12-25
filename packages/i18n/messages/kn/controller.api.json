@@ -99,5 +99,7 @@
   "teamWaSystemHandoffTo": "ಒಂದು ವರ್ಕ್‌ಫ್ಲೋ {to} ಅವರಿಗೆ ಹಸ್ತಾಂತರಿಸಿದೆ: {reason}",
   "teamWaSystemTakeover": "{name} ವರ್ಕ್‌ಫ್ಲೋದಿಂದ ವಹಿಸಿಕೊಂಡರು",
   "teamWaSystemHandback": "{name} ವರ್ಕ್‌ಫ್ಲೋಗೆ ಹಿಂತಿರುಗಿಸಿದರು",
-  "codesReachIndianNumbersOnly": "ಸದ್ಯಕ್ಕೆ ಕೋಡ್‌ಗಳು ಭಾರತೀಯ ಸಂಖ್ಯೆಗಳಿಗೆ ಮಾತ್ರ ತಲುಪುತ್ತವೆ. ನಿಮ್ಮ ಇಮೇಲ್ ಬಳಸಿ."
+  "codesReachIndianNumbersOnly": "ಸದ್ಯಕ್ಕೆ ಕೋಡ್‌ಗಳು ಭಾರತೀಯ ಸಂಖ್ಯೆಗಳಿಗೆ ಮಾತ್ರ ತಲುಪುತ್ತವೆ. ನಿಮ್ಮ ಇಮೇಲ್ ಬಳಸಿ.",
+  "topUpAbroad": "ಭಾರತದ ಹೊರಗಿನ ಸ್ಟೋರ್‌ಗಳಿಗೆ ಆನ್‌ಲೈನ್ ಟಾಪ್-ಅಪ್ ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ. ಬ್ಯಾಲೆನ್ಸ್ ಸೇರಿಸಲು support@jeffistores.in ಗೆ ಬರೆಯಿರಿ.",
+  "upiIndiaOnly": "UPI ಭಾರತದ ಸ್ಟೋರ್‌ಗಳಿಗೆ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ."
 }

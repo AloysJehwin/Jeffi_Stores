@@ -8,6 +8,7 @@ vi.mock('@/lib/payments/wallet', async orig => ({ ...(await orig<typeof import('
 vi.mock('@/lib/auth/account-security', () => ({ requireStepUp: vi.fn(async () => null) }))
 vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: vi.fn(), isRazorpayEnabled: vi.fn() }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/financial/wallet/topup/create-order/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -17,6 +18,8 @@ import { getWalletBalance } from '@/lib/payments/wallet'
 import { requireStepUp } from '@/lib/auth/account-security'
 import { getCentralRazorpay, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const ADMIN = { adminId: 'a1', role: 'admin', scopes: ['delhivery'] }
 const create = vi.fn()
@@ -30,6 +33,7 @@ const req = (body?: unknown) =>
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(centralRazorpay).mockResolvedValue({ key_id: 'rzp_test_key', key_secret: 's' } as any)
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
   vi.mocked(hasScope).mockReturnValue(true)
   vi.mocked(requireStepUp).mockResolvedValue(null as any)
@@ -42,6 +46,14 @@ beforeEach(() => {
 })
 
 describe('POST /api/admin/financial/wallet/topup/create-order', () => {
+  it('sends a store abroad to its owner in the Jeffi console', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    const res = await POST(req({ amountInr: 1000 }))
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toContain('Jeffi console')
+    expect(create).not.toHaveBeenCalled()
+  })
+
   it('returns 401 when unauthenticated', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(null as any)
     expect((await POST(req({ amountInr: 1000 }))).status).toBe(401)

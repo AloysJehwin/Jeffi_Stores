@@ -1224,6 +1224,7 @@
   "packages/store-core/src/lib/billing/messaging-locks.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/billing/payment-required.ts": ["controller"],
   "packages/store-core/src/lib/billing/platform-invoice.ts": ["controller","storefront","admin"],
+  "packages/store-core/src/lib/billing/platform-pay.ts": ["controller","admin"],
   "packages/store-core/src/lib/billing/requested-addons.ts": ["controller"],
   "packages/store-core/src/lib/billing/topup-amounts.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/billing/topup.ts": ["controller","storefront","admin"],

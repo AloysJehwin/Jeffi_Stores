@@ -6323,7 +6323,8 @@
       "description": "Prepaid balance the platform debits for messaging and AI.",
       "debitsSub": "AI, messages + charges",
       "lowBanner": "Balance is below the minimum. AI and messages may stop until you top up.",
-      "title": "Wallet"
+      "title": "Wallet",
+      "topUp": "The store's owner adds balance in the <console>Jeffi console</console> or writes to us at <mail>{email}</mail>."
     }
   },
   "inflation": {
