@@ -1,4 +1,4 @@
--- Release statements schema-diff.sh never applies (it adds no FKs and never alters a column).
+-- Release statements schema-diff.sh never applies (it adds no FKs and no triggers, and never alters a column).
 -- Run on jeffi_stores as app_user by 10-platform-schema.sh; idempotent.
 
 -- Phone-channel campaign logs carry no email.
@@ -216,5 +216,39 @@ END $$;
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_tracking_updates_created_by_admin_id_fkey' AND conrelid = 'public.order_tracking_updates'::regclass) THEN
     ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_created_by_admin_id_fkey FOREIGN KEY (created_by_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+
+-- order_trackers, withdrawal_requests, team_wa_conversations.consent_by (new tables and a new column: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_trackers_order_id_fkey' AND conrelid = 'public.order_trackers'::regclass) THEN
+    ALTER TABLE ONLY public.order_trackers ADD CONSTRAINT order_trackers_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'withdrawal_requests_order_id_fkey' AND conrelid = 'public.withdrawal_requests'::regclass) THEN
+    ALTER TABLE ONLY public.withdrawal_requests ADD CONSTRAINT withdrawal_requests_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'withdrawal_requests_user_id_fkey' AND conrelid = 'public.withdrawal_requests'::regclass) THEN
+    ALTER TABLE ONLY public.withdrawal_requests ADD CONSTRAINT withdrawal_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'withdrawal_requests_handled_by_fkey' AND conrelid = 'public.withdrawal_requests'::regclass) THEN
+    ALTER TABLE ONLY public.withdrawal_requests ADD CONSTRAINT withdrawal_requests_handled_by_fkey FOREIGN KEY (handled_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'team_wa_conversations_consent_by_fkey' AND conrelid = 'public.team_wa_conversations'::regclass) THEN
+    ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_consent_by_fkey FOREIGN KEY (consent_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+
+-- The audit trigger of a new table (the diff creates no triggers).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_audit_tax_rates' AND tgrelid = 'public.tax_rates'::regclass) THEN
+    CREATE TRIGGER trg_audit_tax_rates AFTER INSERT OR DELETE OR UPDATE ON public.tax_rates FOR EACH ROW EXECUTE FUNCTION public.audit_row_change();
   END IF;
 END $$;
