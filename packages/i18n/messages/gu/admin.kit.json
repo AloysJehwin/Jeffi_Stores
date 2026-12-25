@@ -1302,10 +1302,6 @@
     "showing": "{label} બતાવી રહ્યા છીએ",
     "notFound": "આ પેજ પર {label} મળ્યું નહીં"
   },
-  "live": {
-    "waiting": "આ પેજ પર નવા ફેરફારો છે",
-    "apply": "હમણાં અપડેટ કરો"
-  },
   "abroad": {
     "listPrice": "યાદી કિંમત",
     "listPriceRequired": "યાદી કિંમત *",

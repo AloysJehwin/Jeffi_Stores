@@ -8,7 +8,7 @@ import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import UnitRulesPanel, { ProductUnitRule } from '@/components/admin/UnitRulesPanel'
 import BaseUnitForm, { BaseUnitRow } from '@/components/admin/BaseUnitForm'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -172,7 +172,6 @@ export default function UnitsManager({
   useEffect(() => {
     load()
   }, [productId, variantId, subVariantId])
-  useLiveHold(formMode !== null)
   useLiveRefresh(() => {
     if (formMode === null && !saving) void load(true)
   })

@@ -1302,10 +1302,6 @@
     "showing": "{label} দেখানো হচ্ছে",
     "notFound": "এই পেজে {label} পাওয়া যায়নি"
   },
-  "live": {
-    "waiting": "এই পেজে নতুন পরিবর্তন আছে",
-    "apply": "এখনই আপডেট করুন"
-  },
   "abroad": {
     "listPrice": "তালিকা মূল্য",
     "listPriceRequired": "তালিকা মূল্য *",

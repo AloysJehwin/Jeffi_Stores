@@ -10,7 +10,7 @@ import type { AlertConfig, AlertRow, NotifySettings } from '@/lib/google-ads/ale
 import { inputCls, btnGhost, btnPrimary } from '@/components/admin/google-ads/fields'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { DATE_TIME } from './skeletons'
-import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Overview > Alerts: what the rules after each sync found, with the per-store thresholds.
@@ -61,7 +61,6 @@ export default function AlertsPanel() {
     load()
   }, [load])
   useLiveRefresh(() => void load(true))
-  useLiveHold(editing)
 
   async function send(method: 'POST' | 'PUT', body: unknown, key: string, url = '/api/admin/google-ads/alerts') {
     setBusy(key)

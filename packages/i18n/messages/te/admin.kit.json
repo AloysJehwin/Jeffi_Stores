@@ -1302,10 +1302,6 @@
     "showing": "{label} చూపిస్తోంది",
     "notFound": "ఈ పేజీలో {label} కనబడలేదు"
   },
-  "live": {
-    "waiting": "ఈ పేజీలో కొత్త మార్పులు ఉన్నాయి",
-    "apply": "ఇప్పుడే అప్‌డేట్ చేయండి"
-  },
   "abroad": {
     "listPrice": "జాబితా ధర",
     "listPriceRequired": "జాబితా ధర *",

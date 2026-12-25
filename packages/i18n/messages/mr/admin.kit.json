@@ -1302,10 +1302,6 @@
     "showing": "{label} दाखवत आहे",
     "notFound": "या पानावर {label} सापडले नाही"
   },
-  "live": {
-    "waiting": "या पेजवर नवीन बदल आहेत",
-    "apply": "आता अपडेट करा"
-  },
   "abroad": {
     "listPrice": "सूची किंमत",
     "listPriceRequired": "सूची किंमत *",

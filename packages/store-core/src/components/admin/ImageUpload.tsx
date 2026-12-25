@@ -61,6 +61,9 @@ export default function ImageUpload({
   // autosave (before the widget is touched) would report an empty image set.
   const didInitNotify = useRef(false)
 
+  // Seeded again only when the saved pictures changed: a page refresh brings the same ones in a new list, and
+  // pictures just picked must stay.
+  const saved = existingImages.map(img => `${img.id}:${img.is_primary}`).join()
   useEffect(() => {
     if (existingImages && existingImages.length > 0) {
       const seeded = existingImages.map(img => ({
@@ -77,7 +80,8 @@ export default function ImageUpload({
         notifyChange(seeded)
       }
     }
-  }, [existingImages])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved])
 
   useEffect(() => {
     return () => {
